@@ -1,5 +1,4 @@
 import type { Scenario, SubTerritoryId } from "../../engine/types";
-import { keepBasket } from "./recruitment";
 import type { PlanningSession } from "./selection";
 
 /**
@@ -10,23 +9,19 @@ import type { PlanningSession } from "./selection";
 export function focusOn(scenario: Scenario, session: PlanningSession, subTerritoryId: SubTerritoryId): PlanningSession {
   const sub = scenario.index.subTerritories.get(subTerritoryId);
   if (sub === undefined) return session;
-  const draft = session.draft.selectedTerritoryId === sub.territoryId
-    ? { ...session.draft, focusedSubTerritoryId: subTerritoryId }
-    : { ...keepBasket(session.draft), orders: session.draft.orders, focusedSubTerritoryId: subTerritoryId, selectedTerritoryId: sub.territoryId, selectedUnitIds: [] };
+  if (session.draft.selectedTerritoryId === sub.territoryId) return { ...session, draft: { ...session.draft, focusedSubTerritoryId: subTerritoryId } };
+  // Another territory: the selection and any half-given order go, every planned order stays.
+  const draft = { ...session.draft, focusedSubTerritoryId: subTerritoryId, selectedTerritoryId: sub.territoryId, selectedUnitIds: [] };
+  delete draft.selectedAircraftId;
+  delete draft.stage;
+  delete draft.feedback;
   return { ...session, draft };
 }
 
+/** Back to the territory: only the focus and an open aircraft go; every planned order stays. */
 export function unfocus(session: PlanningSession): PlanningSession {
-  const { feedback, orders, selectedTerritoryId, selectedUnitIds, stage } = session.draft;
-  return {
-    ...session,
-    draft: {
-      ...keepBasket(session.draft),
-      orders,
-      selectedUnitIds,
-      ...(feedback === undefined ? {} : { feedback }),
-      ...(selectedTerritoryId === undefined ? {} : { selectedTerritoryId }),
-      ...(stage === undefined ? {} : { stage })
-    }
-  };
+  const draft = { ...session.draft };
+  delete draft.focusedSubTerritoryId;
+  delete draft.selectedAircraftId;
+  return { ...session, draft };
 }
