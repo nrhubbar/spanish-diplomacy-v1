@@ -119,6 +119,7 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
     snapshotLabel: document.snapshotLabel,
     sources: document.sources.map((source) => ({ id: source.id as SourceId, title: source.title, ...(source.url === undefined ? {} : { url: source.url }) })),
     territories,
+    ...(document.theme === undefined ? {} : { theme: document.theme }),
     unitTypes,
     units,
     victory: document.victory

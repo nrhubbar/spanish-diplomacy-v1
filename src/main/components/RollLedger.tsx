@@ -1,6 +1,8 @@
 import type { JSX } from "react";
 import { signed } from "../presentation/odds";
 import type { RollLedgerData } from "../presentation/rollLedger";
+import "../i18n/en/app";
+import { useT } from "../i18n/useT";
 
 interface RollLedgerProps extends RollLedgerData {
   readonly title?: string;
@@ -13,13 +15,14 @@ function tone(value: number): "minus" | "none" | "plus" {
 }
 
 /** The effects on a battle's roll as one running list, plus in green and minus in red, with the total below. */
-export function RollLedger({ rows, title = "Effects on the roll:", total, totalLabel = "Total" }: RollLedgerProps): JSX.Element {
+export function RollLedger({ rows, title, total, totalLabel }: RollLedgerProps): JSX.Element {
+  const t = useT();
   return (
     <table className="roll-ledger">
-      <caption>{title}</caption>
+      <caption>{title ?? t("app.ledger.dieModifiers")}</caption>
       <tbody>
         {rows.length === 0
-          ? <tr><td colSpan={2}>Nothing changes the roll.</td></tr>
+          ? <tr><td colSpan={2}>{t("app.ledger.noChange")}</td></tr>
           : rows.map((row, index) => (
             <tr key={`${row.label}-${String(index)}`}>
               <th scope="row">
@@ -38,7 +41,7 @@ export function RollLedger({ rows, title = "Effects on the roll:", total, totalL
       </tbody>
       <tfoot>
         <tr>
-          <th scope="row">{totalLabel}</th>
+          <th scope="row">{totalLabel ?? t("app.ledger.total")}</th>
           <td className="roll-ledger-value" data-tone={tone(total)}>{signed(total)}</td>
         </tr>
       </tfoot>

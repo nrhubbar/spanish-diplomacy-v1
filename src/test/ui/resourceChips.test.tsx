@@ -2,13 +2,16 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, it } from "vitest";
+import { Ledger } from "../../main/components/header/Ledger";
 import { ResourceChips } from "../../main/components/header/ResourceChips";
 import { initialGameState } from "../../main/engine/resolution";
-import type { FactionId, GameState, Scenario, SubTerritoryId, UnitTypeId } from "../../main/engine/types";
+import type { FactionId, GameState, ResourceId, Scenario, SubTerritoryId, UnitTypeId } from "../../main/engine/types";
 import { RegistryContext } from "../../main/hooks";
+import { ledgersFor } from "../../main/presentation/ledger";
 import type { PlanningSession } from "../../main/state/planning";
 import { emptyDraft, type Draft } from "../../main/state/session";
-import { faction, spain, spainId, territory, testRegistry, testStore, testGame } from "../support";
+import { faction, spain, spainId, spainWithAir, territory, testRegistry, testStore, testGame } from "../support";
+import { draftOf } from "../drafts";
 
 afterEach(cleanup);
 
@@ -61,14 +64,14 @@ describe("the resource chips (X1, EB-12)", () => {
     expect(contested?.querySelector(".ledger-value")?.textContent).toBe("+0");
     expect(detail.textContent).toContain("You hold 40.");
     expect(detail.textContent).not.toContain("This turn's Build and Recruit orders spend");
-    const others = within(detail).getByRole("list", { name: "Other factions" });
+    const others = within(detail).getByRole("list", { name: "Other sides" });
     expect(within(others).getAllByText("hidden")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: /^Funds /u }));
     expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("reads Manpower in full, recon-revealed balances, and this turn's Recruit orders on the balance", async () => {
-    const draft: Draft = { ...emptyDraft, recruits: [{ factionId: republic, kind: "recruit", territoryId: territory("madrid"), unitTypeId: "militia-column" as UnitTypeId }] };
+    const draft: Draft = draftOf({ recruits: [{ factionId: republic, kind: "recruit", territoryId: territory("madrid"), unitTypeId: "militia-column" as UnitTypeId }] });
     const { user } = renderChips(start, { draft });
     expect(screen.getByRole("button", { name: /^Manpower 7k /u })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Manpower /u }));
@@ -83,7 +86,7 @@ describe("the resource chips (X1, EB-12)", () => {
     const plain = renderChips(state);
     const before = Number(plain.container.querySelector(".resource-income")?.textContent.replace("+", ""));
     cleanup();
-    const draft: Draft = { ...emptyDraft, replenishments: [{ factionId: republic, kind: "replenish", unitId: worn.id }] };
+    const draft: Draft = draftOf({ replenishments: [{ factionId: republic, kind: "replenish", unitId: worn.id }] });
     const { container, user } = renderChips(state, { draft });
     const chip = screen.getByRole("button", { name: /^Funds /u });
     // The balance keeps the 40: the Replenish comes off the next-turn figure.
@@ -126,5 +129,18 @@ describe("the resource chips (X1, EB-12)", () => {
     expect(renderChips(start, { scenario: { ...scenario, rules: { ...scenario.rules, economy: "none" } } }).container.querySelector(".resource-chip")).toBeNull();
     cleanup();
     expect(renderChips({ ...start, treasuries: {} }).container.querySelector(".resource-chip")).toBeNull();
+  });
+});
+
+describe("the Upkeep row (D1)", () => {
+  it("folds its lines away and back", async () => {
+    const scenario = spainWithAir();
+    const ledger = ledgersFor(scenario, initialGameState(scenario), republic, []).find((entry) => entry.resourceId === ("manpower" as ResourceId))!;
+    render(<Ledger ledger={ledger} scenario={scenario} />);
+    const fold = screen.getByRole("button", { name: "Upkeep" });
+    expect(fold.getAttribute("aria-expanded")).toBe("true");
+    expect(within(screen.getByRole("table")).getByRole("row", { name: /^Militia column, \d+ at 1\.5k/u })).toBeDefined();
+    await userEvent.setup().click(fold);
+    expect(screen.queryByRole("row", { name: /^Militia column/u })).toBeNull();
   });
 });

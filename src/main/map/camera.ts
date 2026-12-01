@@ -26,12 +26,23 @@ export interface ViewportInsets {
 
 export interface CameraBounds {
   readonly content: MapRect;
+  /**
+   * U-13: the deepest zoom, in screen pixels per map unit: where a marker fits the map's
+   * smallest territory (`mapFit`). Without it the camera stops at four times the framing.
+   */
+  readonly deepestScale?: number;
   readonly focus: MapRect;
 }
 
 export type SemanticLevel = "overview" | "operational" | "detail";
 
 export const cameraLimits = { maxZoom: 4, minZoom: 1, zoomStep: 0.25 } as const;
+
+/** The deepest camera zoom for this viewport: the map's deepest scale over the framing scale. */
+export function maxZoomFor(viewport: Viewport, bounds: CameraBounds): number {
+  if (bounds.deepestScale === undefined) return cameraLimits.maxZoom;
+  return Math.max(cameraLimits.minZoom, bounds.deepestScale / fitScale(viewport, bounds));
+}
 
 function fitScale(viewport: Viewport, bounds: CameraBounds): number {
   const usableWidth = Math.max(1, viewport.width - viewport.insetRight);
@@ -53,12 +64,12 @@ export function initialCamera(viewport: Viewport, bounds: CameraBounds): Camera 
   };
 }
 
-export function clampCamera(camera: Camera, bounds: CameraBounds): Camera {
+export function clampCamera(camera: Camera, bounds: CameraBounds, viewport: Viewport): Camera {
   const { content } = bounds;
   return {
     centerX: Math.min(content.x + content.width, Math.max(content.x, camera.centerX)),
     centerY: Math.min(content.y + content.height, Math.max(content.y, camera.centerY)),
-    zoom: Math.min(cameraLimits.maxZoom, Math.max(cameraLimits.minZoom, camera.zoom))
+    zoom: Math.min(maxZoomFor(viewport, bounds), Math.max(cameraLimits.minZoom, camera.zoom))
   };
 }
 
@@ -87,19 +98,45 @@ export function screenToMap(point: MapPoint, camera: Camera, viewport: Viewport,
 
 export function panCamera(camera: Camera, deltaX: number, deltaY: number, viewport: Viewport, bounds: CameraBounds): Camera {
   const scale = pixelsPerUnit(camera, viewport, bounds);
-  return clampCamera({ ...camera, centerX: camera.centerX - deltaX / scale, centerY: camera.centerY - deltaY / scale }, bounds);
+  return clampCamera({ ...camera, centerX: camera.centerX - deltaX / scale, centerY: camera.centerY - deltaY / scale }, bounds, viewport);
 }
 
 /** Zooms while keeping the map point under `focus` (screen pixels) fixed. */
 export function zoomCameraAt(camera: Camera, zoom: number, focus: MapPoint, viewport: Viewport, bounds: CameraBounds): Camera {
   const anchor = screenToMap(focus, camera, viewport, bounds);
-  const next = clampCamera({ ...camera, zoom }, bounds);
+  const next = clampCamera({ ...camera, zoom }, bounds, viewport);
   const scale = pixelsPerUnit(next, viewport, bounds);
   return clampCamera({
     centerX: anchor.x - (focus.x - viewport.width / 2) / scale,
     centerY: anchor.y - (focus.y - viewport.height / 2) / scale,
     zoom: next.zoom
-  }, bounds);
+  }, bounds, viewport);
+}
+
+/** A screen rectangle, in pixels from the map's top left. */
+export interface ScreenArea {
+  readonly height: number;
+  readonly width: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Pans the least that brings a map point into a screen area, `margin` pixels in from its edges
+ * (or to its middle when the area is narrower than that): so the card host never hides the place
+ * it describes. A point already inside leaves the camera as it is.
+ */
+export function revealPoint(camera: Camera, point: MapPoint, area: ScreenArea, margin: number, viewport: Viewport, bounds: CameraBounds): Camera {
+  const at = mapToScreen(point, camera, viewport, bounds);
+  const shift = (value: number, start: number, length: number): number => {
+    const inset = Math.min(margin, length / 2);
+    if (value < start + inset) return start + inset - value;
+    if (value > start + length - inset) return start + length - inset - value;
+    return 0;
+  };
+  const dx = shift(at.x, area.x, area.width);
+  const dy = shift(at.y, area.y, area.height);
+  return dx === 0 && dy === 0 ? camera : panCamera(camera, dx, dy, viewport, bounds);
 }
 
 export function semanticLevel(zoom: number): SemanticLevel {

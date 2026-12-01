@@ -135,4 +135,6 @@ export interface UpkeepRules {
 export interface MovementRules {
   /** M5: armies a friendly port lands per turn, per port level. */
   readonly landingsPerPortLevel: number;
+  /** The players' word for each move mode (`engine/network/reach.ts` names them); a mode left out keeps the game's own word. */
+  readonly modeNames?: Readonly<Partial<Record<"march" | "motor" | "rail" | "sea", string | undefined>>> | undefined;
 }

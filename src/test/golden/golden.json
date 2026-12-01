@@ -5,11 +5,11 @@
   "A Fighter squadron cannot fly that mission.",
   "A Reconnaissance flight cannot fly that mission.",
   "A demoralized unit cannot attack. It can move only into empty or friendly territory.",
+  "A unit can sail only from the lane's port, and your side must hold it.",
   "Albacete is not yours.",
   "Alicante is not yours.",
   "Almería is not yours.",
   "Already built.",
-  "An army can sail only from the lane's port, and your side must hold it.",
   "Andalucía is contested. No new units can be recruited there.",
   "Andalucía is contested. Units replenish only in uncontested ground.",
   "Aragón is contested. No new units can be recruited there.",
@@ -53,14 +53,14 @@
   "Can't be built in Álava.",
   "Can't be built in Ávila.",
   "Cantabria is not yours.",
-  "Capital sub-territory only.",
+  "Capital district only.",
   "Castellón is not yours.",
   "Castilla-La Mancha is contested. No new units can be recruited there.",
   "Castilla-La Mancha is contested. Units replenish only in uncontested ground.",
   "Ceuta is not yours.",
   "Choose a different territory as the destination.",
   "Ciudad Real is not yours.",
-  "Contested: building waits until the territory is held whole.",
+  "Contested. No building until it is held whole.",
   "Cuenca is not yours.",
   "Cáceres is not yours.",
   "Cádiz is not yours.",
@@ -101,48 +101,48 @@
   "Needs 2 more Funds and 3 more Manpower.",
   "Needs 5 more Funds.",
   "Needs Airfield first.",
-  "Needs a Airfield in Badajoz.",
-  "Needs a Airfield in Bizkaia.",
-  "Needs a Airfield in Burgos.",
-  "Needs a Airfield in Cantabria.",
-  "Needs a Airfield in Ceuta.",
-  "Needs a Airfield in La Rioja.",
-  "Needs a Airfield in Murcia.",
-  "Needs a Airfield in Navarra.",
-  "Needs a Airfield in Oviedo.",
-  "Needs a Airfield in Toledo.",
-  "Needs a Barracks in La Rioja and a Factory in La Rioja.",
-  "Needs a Barracks in La Rioja.",
-  "Needs a Depot in Badajoz and a Factory in Extremadura.",
-  "Needs a Depot in Badajoz.",
-  "Needs a Depot in Cantabria.",
-  "Needs a Depot in Ceuta and a Factory in Ceuta.",
-  "Needs a Depot in Ceuta.",
-  "Needs a Depot in La Rioja and a Factory in La Rioja.",
-  "Needs a Depot in La Rioja.",
-  "Needs a Depot in Mallorca and a Factory in Islas Baleares.",
-  "Needs a Depot in Mallorca.",
-  "Needs a Depot in Melilla and a Factory in Melilla.",
-  "Needs a Depot in Melilla.",
-  "Needs a Depot in Murcia.",
-  "Needs a Depot in Oviedo.",
-  "Needs a Depot in Sevilla.",
-  "Needs a Depot in Toledo.",
-  "Needs a Factory in Ceuta.",
-  "Needs a Factory in Extremadura.",
-  "Needs a Factory in Islas Baleares.",
-  "Needs a Factory in La Rioja.",
-  "Needs a Factory in Melilla.",
-  "Needs a Factory in Navarra.",
+  "Needs Airfield in Badajoz.",
+  "Needs Airfield in Bizkaia.",
+  "Needs Airfield in Burgos.",
+  "Needs Airfield in Cantabria.",
+  "Needs Airfield in Ceuta.",
+  "Needs Airfield in La Rioja.",
+  "Needs Airfield in Murcia.",
+  "Needs Airfield in Navarra.",
+  "Needs Airfield in Oviedo.",
+  "Needs Airfield in Toledo.",
+  "Needs Barracks in La Rioja and Factory in La Rioja.",
+  "Needs Barracks in La Rioja.",
+  "Needs Depot in Badajoz and Factory in Extremadura.",
+  "Needs Depot in Badajoz.",
+  "Needs Depot in Cantabria.",
+  "Needs Depot in Ceuta and Factory in Ceuta.",
+  "Needs Depot in Ceuta.",
+  "Needs Depot in La Rioja and Factory in La Rioja.",
+  "Needs Depot in La Rioja.",
+  "Needs Depot in Mallorca and Factory in Islas Baleares.",
+  "Needs Depot in Mallorca.",
+  "Needs Depot in Melilla and Factory in Melilla.",
+  "Needs Depot in Melilla.",
+  "Needs Depot in Murcia.",
+  "Needs Depot in Oviedo.",
+  "Needs Depot in Sevilla.",
+  "Needs Depot in Toledo.",
+  "Needs Factory in Ceuta.",
+  "Needs Factory in Extremadura.",
+  "Needs Factory in Islas Baleares.",
+  "Needs Factory in La Rioja.",
+  "Needs Factory in Melilla.",
+  "Needs Factory in Navarra.",
   "Needs a city.",
   "Needs a railway first.",
   "No rail line your side holds reaches that capital this turn.",
   "No railway runs here.",
   "No sea lane joins those territories.",
-  "No way out through your own sub-territories.",
-  "Not in contested ground: units here attack or withdraw.",
-  "Not raised by the Republican Government.",
-  "Not raised by the Republican Government. Needs a Barracks in La Rioja.",
+  "No way out through your own districts.",
+  "Not contested ground. Units here move as usual.",
+  "Not raised by Republican Government.",
+  "Not raised by Republican Government. Needs Barracks in La Rioja.",
   "Only a general can be sacked.",
   "Only aircraft fly missions.",
   "Ourense is not yours.",
@@ -151,11 +151,11 @@
   "País Vasco is contested. No new units can be recruited there.",
   "País Vasco is contested. Units replenish only in uncontested ground.",
   "Pontevedra is not yours.",
-  "Recon looks at ground another faction holds.",
+  "Recon looks at ground another side holds.",
   "Reconnaissance flight units cannot replenish.",
   "Salamanca is not yours.",
   "Segovia is not yours.",
-  "Selected unit belongs to another player.",
+  "Selected unit belongs to another side.",
   "Sevilla is not yours.",
   "Sierra de Guadarrama is not yours.",
   "Soria is not yours.",
@@ -201,156 +201,156 @@
   "11": [
    {
     "board": "c725bcdb5d8c74b1",
-    "lines": "512815fd093eb169",
-    "refusals": "e65351a31897d1af"
+    "lines": "45429404fd2b5137",
+    "refusals": "78434608e2a660e4"
    },
    {
     "board": "934c5e6627792f38",
-    "lines": "9a4030eca45cfab3",
+    "lines": "f171060639a7fd4d",
     "refusals": ""
    },
    {
     "board": "018af256d034853e",
-    "lines": "2741e80ed5337435",
+    "lines": "19da97106c1d8186",
     "refusals": ""
    },
    {
     "board": "4a10479ab2689b9a",
-    "lines": "5b42c296f87eeec7",
+    "lines": "aa35f15ea49c35fa",
     "refusals": ""
    },
    {
     "board": "40d40da87994833a",
-    "lines": "d16e8eddbf633bd1",
-    "refusals": "082d0ad99087eb3a"
+    "lines": "95b10e93d12eb3bd",
+    "refusals": "eb61c0f5ed4b639b"
    },
    {
     "board": "2e8044583e6d0cef",
-    "lines": "c1172d72de4a1c25",
+    "lines": "ed53a8f55ef413f5",
     "refusals": ""
    },
    {
     "board": "58de5caab2d55658",
-    "lines": "8216776e4fb7b161",
+    "lines": "89d7bb8c97c70e25",
     "refusals": ""
    },
    {
     "board": "df61fa71910468a5",
-    "lines": "45c46586313958d7",
+    "lines": "cedf3b43871c6953",
     "refusals": ""
    },
    {
     "board": "20c879af3e6fec9f",
-    "lines": "04ca9a3070a66203",
-    "refusals": "93fe7b07fbefeaaf"
+    "lines": "493cbd1a50152f1b",
+    "refusals": "085481d0f296b3c7"
    },
    {
     "board": "d8e3ab879639e69f",
-    "lines": "da5e63f40d7ae049",
+    "lines": "8abf831abf8e2607",
     "refusals": ""
    }
   ],
   "1001": [
    {
     "board": "59eda5543661d7c8",
-    "lines": "878c47274f0ec04d",
-    "refusals": "7fad6aa3d463a8f0"
+    "lines": "728dc32d27f1744c",
+    "refusals": "2bd38f743f72f475"
    },
    {
     "board": "a019b2eb6a6d9871",
-    "lines": "f69df5cfe46ec969",
+    "lines": "fc74c383ce3cd349",
     "refusals": ""
    },
    {
     "board": "1f1c58d43131d398",
-    "lines": "33d6c4c43db3c886",
+    "lines": "6d026dd4630b1ecd",
     "refusals": ""
    },
    {
     "board": "0cc61e19a959d87e",
-    "lines": "a5c4a470598b7a15",
+    "lines": "353e8728b92fd6a3",
     "refusals": ""
    },
    {
     "board": "6d57121502074297",
-    "lines": "73a0d84ae5daeca7",
-    "refusals": "0cdca6641481f6d5"
+    "lines": "fd44aa1a543bec4c",
+    "refusals": "ce953c4b73e1b927"
    },
    {
     "board": "605b04ee70852b0c",
-    "lines": "290d92e8345ed3b2",
+    "lines": "91c39023321d9879",
     "refusals": ""
    },
    {
     "board": "23c9fdaa6cb28ef0",
-    "lines": "28a887a5de0a6101",
+    "lines": "8c24eb1d2f8eecf8",
     "refusals": ""
    },
    {
     "board": "20b455d6d5cbe1ea",
-    "lines": "284252518f7110af",
+    "lines": "98fa93f983129c97",
     "refusals": ""
    },
    {
     "board": "48091f41541a6f55",
-    "lines": "e443f320e705e665",
-    "refusals": "298045880a536aa2"
+    "lines": "94a3edf071e8122b",
+    "refusals": "111cb783840613e6"
    },
    {
     "board": "00ba22d0e0966a79",
-    "lines": "64b1c27cd72448ab",
+    "lines": "4954124b43b1c34c",
     "refusals": ""
    }
   ],
   "1234": [
    {
     "board": "881216b886521048",
-    "lines": "f43b65d599fb5af3",
-    "refusals": "ca8c43c365f74386"
+    "lines": "0cd0ca60cc4c2ef4",
+    "refusals": "f61f2ace93a719c2"
    },
    {
     "board": "6fa505d904c455ba",
-    "lines": "29da0a53be9c11f1",
+    "lines": "0f4320d62503f27d",
     "refusals": ""
    },
    {
     "board": "86775a63166fcb1e",
-    "lines": "98316c15a6dfddab",
+    "lines": "bc36d5baed73c95b",
     "refusals": ""
    },
    {
     "board": "6f4662005d00f173",
-    "lines": "dfd6946722d8f441",
+    "lines": "e8c543f3a53cea87",
     "refusals": ""
    },
    {
     "board": "3e1dd5cb4d1a160e",
-    "lines": "4a4bdef10485e456",
-    "refusals": "bd1debd7b58fab0a"
+    "lines": "452bf6c71d1927c7",
+    "refusals": "e4118683474f84de"
    },
    {
     "board": "83212ab9b5a13e7b",
-    "lines": "a171a93dbf9662c7",
+    "lines": "afe6845b5c588a0b",
     "refusals": ""
    },
    {
     "board": "7e985f264dd42b02",
-    "lines": "de1aa10be754ce60",
+    "lines": "9fd2bb575dc59b74",
     "refusals": ""
    },
    {
     "board": "4085799a4bbce2b2",
-    "lines": "a58042d497841ed4",
+    "lines": "f40f7088c08d20fe",
     "refusals": ""
    },
    {
     "board": "8ff3db37f8924a89",
-    "lines": "fed7292b786118a1",
-    "refusals": "370cbb09085ed3ac"
+    "lines": "7eddefa487a23a42",
+    "refusals": "25fd1dbbfd2248c1"
    },
    {
     "board": "85f0ef69ad2b375a",
-    "lines": "596cb22210f79217",
+    "lines": "bf39efc75e1dc096",
     "refusals": ""
    }
   ]

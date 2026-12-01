@@ -2,6 +2,7 @@ import type { JSX } from "react";
 import type { GameState, Scenario } from "../../engine/types";
 import type { BattleGroup } from "../../presentation/battle";
 import { ruleNote } from "../../presentation/battleRules";
+import { glyphs } from "../../presentation/glyphs";
 
 /**
  * The rule behind an unusual battle, as a disclosure: keyboard and touch friendly, and read in
@@ -13,7 +14,7 @@ export function BattleRule({ finalState, group, scenario }: { readonly finalStat
   return (
     <details className="battle-rule">
       <summary>
-        <span aria-hidden="true" className="battle-rule-icon">i</span>
+        <span aria-hidden="true" className="battle-rule-icon">{glyphs.info}</span>
         {note.title}
       </summary>
       <ol>

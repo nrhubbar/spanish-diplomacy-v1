@@ -7,11 +7,12 @@ import { initialGameState } from "../main/engine/resolution";
 import { type GameState, isMoveOrder, type MoveOrder, type Scenario, type TurnOutcome, type TurnResolutionResult } from "../main/engine/types";
 import { legalDestinations } from "../main/engine/validation";
 import { groupRoutes } from "../main/map/routes";
-import { describeOutcome, describeOutcomeGroup, groupOutcomes } from "../main/presentation/text";
+import { describeOutcome, describeOutcomeGroup, groupOutcomes } from "../main/presentation/reportText";
 import { OutcomeSummary } from "../main/screens/ResultPanels";
-import { chooseOrderKind, clickMapTerritory, openSetup, startGame } from "../main/state/gameSlice";
+import { chooseProposalTarget, clickMapTerritory, giveProposal, openSetup, proposeAction, startGame } from "../main/state/gameSlice";
 import { emptyDraft } from "../main/state/session";
-import { type ArmySpec, battlefield, battlesOf, faction, loadedDice, move, play as resolve, spainM2, spainId, territory, testStore, tiny, unit, withUnits, testGame, told } from "./support";
+import { type ArmySpec, battlefield, battlesOf, faction, loadedDice, move, play as resolve, spainM2, spainId, territory, testStore, tiny, unit, withUnits, testGame } from "./support";
+import { shapeOf } from "./drafts";
 
 // Friendly consolidation: armies of one faction never block, bounce, fight, or disband each
 // other. Only other factions stop a move or fight it (M11, M17-M21).
@@ -241,20 +242,21 @@ describe("friendly consolidation (planning and computer players)", () => {
     store.dispatch(openSetup());
     store.dispatch(startGame("11"));
     // Murcia -> Valencia, where two friendly regiments hold.
-    // Selecting a territory selects all of its unordered armies, so each step is: select,
-    // open the order menu, choose Move, pick the destination.
+    // A place's card applies to all of its armies without an order (U-20), so each step is: open
+    // the place, Move, tap the target, Give the order.
     const moveAll = (from: string, to: string) => {
       store.dispatch(clickMapTerritory(territory(from)));
-      store.dispatch(chooseOrderKind("move"));
+      store.dispatch(proposeAction("move"));
       store.dispatch(clickMapTerritory(territory(to)));
+      store.dispatch(giveProposal());
     };
     moveAll("murcia", "valencia");
     // Valencia x2 and Madrid x4 -> Castilla-La Mancha, all six into one territory.
     moveAll("valencia", "castilla-la-mancha");
     moveAll("madrid", "castilla-la-mancha");
     const session = store.getState().game.session;
-    expect(session.phase === "planning" && session.draft.feedback).toBeUndefined();
-    expect(session.phase === "planning" && session.draft.orders.map((order) => `${order.unitId}->${order.to}`)).toEqual([
+    expect(session.phase === "planning" && session.draft.feedback?.code).toBe("order-given");
+    expect(session.phase === "planning" && shapeOf(session).orders.map((order) => `${order.unitId}->${order.to}`)).toEqual([
       "rep-sevilla-34->valencia",
       "rep-otumba-9->castilla-la-mancha",
       "rep-guadalajara-10->castilla-la-mancha",
@@ -273,19 +275,21 @@ describe("friendly consolidation (planning and computer players)", () => {
     const game = { assignments: { [faction("republic")]: "local-human" as const }, history: [], ready: [], scenarioId: spainId, gameId: testGame, state: { ...start, units } };
     const store = testStore({ game: { session: { draft: emptyDraft, factionId: faction("republic"), game, phase: "planning" } } });
     store.dispatch(clickMapTerritory(territory("madrid")));
-    store.dispatch(chooseOrderKind("move"));
+    store.dispatch(proposeAction("move"));
     // Castilla y Leon is held by the Northern command; Castilla-La Mancha is the Republic's own.
-    store.dispatch(clickMapTerritory(territory("castilla-y-leon")));
-    const session = store.getState().game.session;
-    expect(session.phase === "planning" && session.draft.orders).toEqual([]);
-    expect(told(scenario, session.phase === "planning" ? session.draft.feedback : undefined)).toBe("A demoralized unit cannot attack. It can move only into empty or friendly territory.");
-    // A territory that is not connected keeps its own explanation.
-    store.dispatch(clickMapTerritory(territory("galicia")));
-    const far = store.getState().game.session;
-    expect(told(scenario, far.phase === "planning" ? far.draft.feedback : undefined)).toMatch(/not connected to Madrid/);
+    // Neither it nor Galicia, which is not connected, is a target: choosing one opens nothing.
+    for (const elsewhere of ["castilla-y-leon", "galicia"]) {
+      store.dispatch(chooseProposalTarget({ kind: "territory", territoryId: territory(elsewhere) }));
+      store.dispatch(giveProposal());
+      const session = store.getState().game.session;
+      expect(session.phase === "planning" && session.draft.cursor.proposal).toMatchObject({ action: "move" });
+      expect(session.phase === "planning" && session.draft.cursor.proposal?.target).toBeUndefined();
+      expect(session.phase === "planning" && shapeOf(session).orders).toEqual([]);
+    }
     store.dispatch(clickMapTerritory(territory("castilla-la-mancha")));
+    store.dispatch(giveProposal());
     const planned = store.getState().game.session;
-    expect(planned.phase === "planning" && planned.draft.orders.map((order) => order.to)).toEqual(["castilla-la-mancha", "castilla-la-mancha", "castilla-la-mancha", "castilla-la-mancha"]);
+    expect(planned.phase === "planning" && shapeOf(planned).orders.map((order) => order.to)).toEqual(["castilla-la-mancha", "castilla-la-mancha", "castilla-la-mancha", "castilla-la-mancha"]);
   });
 
   it("lets computer players stack units: crowding is a preference, not a rule", () => {
@@ -345,20 +349,20 @@ const lines = (result: TurnResolutionResult) =>
 describe("friendly consolidation (turn report)", () => {
   afterEach(cleanup);
 
-  it("reports formations that moved together as one line that names the faction and every opposing origin", () => {
+  it("reports formations that moved together as one line that names every opposing origin", () => {
     expect(lines(reportedCase(false)).slice(0, 3)).toEqual([
-      "Republican Government: Wad-Ras Infantry Regiment No. 1 and Covadonga Infantry Regiment No. 4 tried to move together from Castilla-La Mancha to Extremadura and bounced: standoff with Northern Insurgent Command (from Castilla y Le\u00f3n) and Southern Insurgent Command (from Andaluc\u00eda).",
-      "Northern Insurgent Command: San Marcial Infantry Regiment No. 22 and San Quint\u00edn Infantry Regiment No. 25 tried to move together from Castilla y Le\u00f3n to Extremadura and bounced: standoff with Republican Government (from Castilla-La Mancha) and Southern Insurgent Command (from Andaluc\u00eda).",
-      "Southern Insurgent Command: Granada Infantry Regiment No. 6 and Lepanto Infantry Regiment No. 5 tried to move together from Andaluc\u00eda to Extremadura and bounced: standoff with Republican Government (from Castilla-La Mancha) and Northern Insurgent Command (from Castilla y Le\u00f3n)."
+      "Wad-Ras Infantry Regiment No. 1 and Covadonga Infantry Regiment No. 4 were turned back at Extremadura. Northern Insurgent Command (from Castilla y Le\u00f3n) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter.",
+      "San Marcial Infantry Regiment No. 22 and San Quint\u00edn Infantry Regiment No. 25 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter.",
+      "Granada Infantry Regiment No. 6 and Lepanto Infantry Regiment No. 5 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Northern Insurgent Command (from Castilla y Le\u00f3n) also tried to enter."
     ]);
   });
 
   it("reports a group lost to a capture of its origin, and the capture itself", () => {
     expect(lines(reportedCase(true)).slice(0, 2)).toEqual([
-      "Republican Government: Wad-Ras Infantry Regiment No. 1 and Covadonga Infantry Regiment No. 4 were lost. They tried to move together from Castilla-La Mancha to Extremadura and bounced: standoff with Northern Insurgent Command (from Castilla y Le\u00f3n) and Southern Insurgent Command (from Andaluc\u00eda). Northern Insurgent Command took Castilla-La Mancha.",
-      "Northern Insurgent Command: San Marcial Infantry Regiment No. 22 and San Quint\u00edn Infantry Regiment No. 25 tried to move together from Castilla y Le\u00f3n to Extremadura and bounced: standoff with Republican Government (from Castilla-La Mancha) and Southern Insurgent Command (from Andaluc\u00eda)."
+      "Wad-Ras Infantry Regiment No. 1 and Covadonga Infantry Regiment No. 4 were turned back at Extremadura. Northern Insurgent Command (from Castilla y Le\u00f3n) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter. Northern Insurgent Command took Castilla-La Mancha behind them, and they were lost.",
+      "San Marcial Infantry Regiment No. 22 and San Quint\u00edn Infantry Regiment No. 25 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter."
     ]);
-    expect(lines(reportedCase(true))).toContain("Northern Insurgent Command: Arag\u00f3n Infantry Regiment No. 17 moved from Arag\u00f3n to Castilla-La Mancha.");
+    expect(lines(reportedCase(true))).toContain("Arag\u00f3n Infantry Regiment No. 17, Arag\u00f3n to Castilla-La Mancha.");
   });
 
   it("groups only same-faction, same-route, same-result outcomes and lists several origins of one faction", () => {
@@ -380,10 +384,10 @@ describe("friendly consolidation (turn report)", () => {
       ["rep-wad-ras-1"], ["rep-covadonga-4"], ["south-granada-6"], ["south-legion"], [], [], [], [], [], []
     ]);
     const report = groupOutcomes(result.outcomes).map((group) => describeOutcomeGroup(field.scenario, group, result.outcomes));
-    expect(report[0]).toBe("Republican Government: Wad-Ras Infantry Regiment No. 1 tried to move from Castilla-La Mancha to Extremadura and bounced: standoff with Southern Insurgent Command (from Andaluc\u00eda and Castilla y Le\u00f3n).");
-    expect(report[1]).toBe("Republican Government: Covadonga Infantry Regiment No. 4 moved from Madrid to Castilla-La Mancha as reinforcements.");
+    expect(report[0]).toBe("Wad-Ras Infantry Regiment No. 1 was turned back at Extremadura. Southern Insurgent Command (from Andaluc\u00eda and Castilla y Le\u00f3n) also tried to enter.");
+    expect(report[1]).toBe("Covadonga Infantry Regiment No. 4 reinforced Castilla-La Mancha from Madrid.");
     // Without the turn's outcomes the standoff still names the faction.
-    expect(describeOutcome(field.scenario, result.outcomes[0]!)).toContain("bounced: standoff with Southern Insurgent Command.");
+    expect(describeOutcome(field.scenario, result.outcomes[0]!)).toContain("was turned back at Extremadura. Southern Insurgent Command also tried to enter.");
   });
 
   it("keeps holds and impossible orders on their own lines", () => {
@@ -398,7 +402,7 @@ describe("friendly consolidation (turn report)", () => {
       "Red Guard held.",
       "Red Rangers held.",
       "Blue Union had no units to order.",
-      "Red League: Red Guard was disbanded after an impossible order: Destination is not connected to the unit's territory."
+      "Red Guard was disbanded after an impossible order. Destination is not connected to the unit's territory."
     ]);
   });
 
@@ -411,7 +415,8 @@ describe("friendly consolidation (turn report)", () => {
       ["Northern Insurgent Command2 events", "Bounced (2)", 1],
       [expect.stringMatching(/2 events$/u), "Bounced (2)", 1]
     ]);
-    expect(screen.getByText(/A faction's own units never block each other/)).toBeVisible();
+    // The rule is said once, on the Rules page (text audit, row 35).
+    expect(screen.queryByText(/own units never block each other/)).toBeNull();
     cleanup();
 
     const scenario = spainM2();

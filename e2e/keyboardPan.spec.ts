@@ -1,19 +1,28 @@
 import { expect, test } from "@playwright/test";
 import { waitForCameraStill } from "./mapCamera";
+import { startGame } from "./turn";
 
 // K1: holding a pan key moves the map continuously. Assertions are tolerant on purpose: frame
 // timing varies between machines and browsers, so they check shape, not pixel counts.
 
 test("holding D pans the map right in small, steady steps (K1)", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".map-vector")).toBeVisible();
+  await startGame(page);
+  // U-13: no zoom buttons; the wheel, a trackpad or the keys zoom.
+  await expect(page.getByRole("button", { name: /zoom/i })).toHaveCount(0);
   const surface = page.locator(".map-surface");
   await surface.focus();
-  // Zoomed in, so a half-second pan never reaches the edge of the map.
-  for (let step = 0; step < 4; step += 1) await page.keyboard.press("+");
-  await expect(surface).toHaveAttribute("data-zoom", "2.00");
+  // Zoomed in with the wheel over the middle of the map, so a half-second pan never reaches its edge.
+  const frame = await surface.boundingBox();
+  if (frame === null) throw new Error("no map");
+  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  // A phone's screen scales the wheel's steps down, so it may take more than one.
+  for (let turn = 0; turn < 10 && await surface.getAttribute("data-semantic-level") !== "detail"; turn += 1) {
+    const before = await surface.getAttribute("data-zoom") ?? "";
+    await page.mouse.wheel(0, -400);
+    await expect(surface).not.toHaveAttribute("data-zoom", before);
+  }
+  await expect(surface).toHaveAttribute("data-semantic-level", "detail");
+  await waitForCameraStill(page);
 
   await page.evaluate(() => {
     const map = document.querySelector(".map-surface");

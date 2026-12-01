@@ -20,6 +20,20 @@ export const textSchema = z.string().min(1);
 
 export const citationSchema = z.strictObject({ sourceId: slugSchema, reference: textSchema.optional() });
 
+/** The game screens' palette, named as the stylesheet's colour variables (`paperDeep` is `--paper-deep`). */
+export const themeColourNames = ["canvas", "paper", "paperDeep", "ink", "inkSoft", "rule", "accent", "accentDark"] as const;
+
+export const themeSchema = z
+  .strictObject({
+    ui: z
+      .strictObject(Object.fromEntries(themeColourNames.map((name) => [name, colorSchema])) as Record<(typeof themeColourNames)[number], typeof colorSchema>)
+      .meta({
+        description:
+          "The game screens' colours: canvas behind the panels, paper and paperDeep for panels, ink and inkSoft for text, rule for lines, accent and accentDark for buttons and their hover. Body text needs 7:1 against paper; accents 4.5:1."
+      })
+  })
+  .meta({ description: "How the scenario looks. Absent means the game's own colours." });
+
 /**
  * Where a block's numbers come from: every number in data has a source or a design note. The
  * same two fields, `sources` and `note`, are used on every block and entry that carries numbers.

@@ -1,0 +1,67 @@
+import { addMessages } from "../index";
+
+/**
+ * The battle cards of the turn report: where a battle was, who holds the place now, the summary
+ * line, and the note that explains a battle of more than two sides. Side names take no "the".
+ */
+export const battle = addMessages({
+  "battle.road": "the road between {places}",
+  "battle.columnBelow": "below 1:1",
+  "battle.column": "{column}:1",
+
+  "battle.roadWon": "{side} won the road and moved on.",
+  "battle.roadNone": "Neither side won the road. Both turned back.",
+  "battle.held": "{place} held by {sides}.",
+  "battle.taken": "{side} took {place}.",
+  "battle.leftEmpty": "{place} was left empty.",
+
+  "battle.summaryBattles": "{count, plural, one {# battle} other {# battles}}",
+  "battle.summaryTaken": "{count, plural, one {# territory} other {# territories}} changed hands",
+  "battle.summaryMen": "{count, plural, one {# man} other {# men}} lost",
+  "battle.summaryDestroyed": "{count, plural, one {# unit} other {# units}} destroyed",
+  "battle.summaryDemoralized": "{count, plural, one {# unit} other {# units}} demoralized",
+
+  "battle.meetingTitle": "How a meeting on the road is decided",
+  "battle.meetingSetOut": "Units of {attacker} and {defender} set out along {road} from opposite ends and met on the way.",
+  "battle.meetingFight": "{attacker} had the greater attack and attacked with {attack} against a defence of {defence}. On the road neither side gets a dug-in or side bonus.",
+  "battle.meetingNone": "Neither side won, so both returned to where they started.",
+  "battle.meetingWon": "{side} won and carried on as if the road were clear. The other side returned to where it started.",
+
+  "battle.standingTitle": "Why units sharing a territory fought",
+  "battle.standingSides": "Units of {sides} were all still in {place} after the other battles.",
+  "battle.standingFight": "{attacker} had the greatest attack there and attacked with {attack} against the next strongest, whose defence was {defence}.",
+  "battle.standingRule": "Neither side gets a dug-in bonus in a standing battle. Results apply as in any other battle, and a defender that must retreat leaves the territory.",
+
+  "battle.entryTitle": "How several sides entering one territory are decided",
+  "battle.entrySides": "No unit held {place} when {sides} entered it together.",
+  "battle.entryDefender": "{defender} had the greatest attack, so it stood as defender, with its attack of {defence} as its defence and no dug-in bonus. Every other side fought it.",
+
+  "battle.assaultTitle": "How a battle with several attackers is decided",
+  "battle.assaultSides": "{attackers} attacked {place} at once. Each fought the defenders separately, all from the same starting values, so the order did not matter.",
+  "battle.assaultResults": "The defenders took every result they received. Their losses added up, and any result that removed them removed them.",
+
+  "battle.claimNone": "No attack succeeded, so the defenders held {place}.",
+  "battle.claimOne": "Only {side} succeeded, so it claimed {place} alone.",
+  "battle.claimSeveral": "Several attackers succeeded. The one with the most attack left after its own losses moves in. Attack left: {left}.",
+  "battle.claimLeft": "{side} {attack}",
+  "battle.claimMovedIn": "{side} moved in. The others returned home without further loss.",
+  "battle.claimTie": "That was a tie, so every claimant returned home and {place} was left empty.",
+
+  "battle.airTitle": "Air battle",
+  "battle.dieRoll": "Die roll {die}",
+  "battle.outcome": "Outcome: ",
+  "battle.airCaption": "What each score in the air gives",
+  "battle.score": "Score",
+  "battle.result": "Result",
+  "battle.effect": "Effect",
+  "battle.oddsWord": " odds",
+  "battle.bandsCaption": "What each score does at {column}",
+  "battle.noEffects": "No unit lost men or morale.",
+  "battle.engagement": "{side} attack: {result}",
+  "battle.total": "total {value} ",
+  "battle.whoFought": "Who fought",
+  "battle.whoCaption": "The units on each side and what each counted for",
+  "battle.unitColumn": "Unit, men and morale",
+  "battle.countedColumn": "Counted for",
+  "battle.from": " {dot} from {place}"
+} as const);

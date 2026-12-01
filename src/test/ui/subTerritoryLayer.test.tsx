@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
 import type { GameState, SubTerritoryId } from "../../main/engine/types";
 import type { MapLayerProps } from "../../main/map/layers/slots";
-import { SubTerritoryLayer, SubTerritoryWash, subTerritoryAt } from "../../main/map/layers/SubTerritoryLayer";
+import { SubTerritoryLayer, SubTerritoryWash } from "../../main/map/layers/SubTerritoryLayer";
 import { type MapView, staticMapView } from "../../main/map/view";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
 import { spainId, spainM2, testRegistry } from "../support";
@@ -46,15 +46,12 @@ describe("the sub-territory wash (X2)", () => {
     expect(sevilla?.querySelector(".sub-territory-hatch")).toHaveAttribute("fill", "url(#sub-territory-hatch)");
     // At the overview, uncontested provinces are not drawn at all.
     expect(layer?.querySelector("[data-sub-territory-id='madrid']")).toBeNull();
-    expect(layer?.querySelector(".sub-territory-hit")).toBeNull();
   });
 
-  it("makes every other province hit-testable when zoomed in", async () => {
+  it("draws no district for tapping when zoomed in (U-10): only the contested ones are washed", async () => {
     const container = renderLayer(SubTerritoryWash, { level: "operational" });
-    await waitFor(() => { expect(container.querySelector(".sub-territory-hit")).not.toBeNull(); });
-    const madrid = container.querySelector("[data-sub-territory-id='madrid']");
-    expect(madrid).toHaveClass("sub-territory-hit");
-    expect(container.querySelector("g[data-sub-territory-id='sevilla']")).not.toBeNull();
+    await waitFor(() => { expect(container.querySelector("g[data-sub-territory-id='sevilla']")).not.toBeNull(); });
+    expect(container.querySelector("[data-sub-territory-id='madrid']")).toBeNull();
   });
 
   it("washes a province with no holder in parchment", async () => {
@@ -143,35 +140,6 @@ describe("sub-territory names, stars and the focus outline (X2, X3)", () => {
   });
 });
 
-describe("finding the province under a point (X3)", () => {
-  it("finds nothing where the browser cannot hit-test", () => {
-    expect(subTerritoryAt(1, 1)).toBeUndefined();
-  });
-
-  it("reads the nearest province id under the point", () => {
-    const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    hit.setAttribute("data-sub-territory-id", "henares");
-    const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    group.setAttribute("data-sub-territory-id", "sevilla");
-    const inner = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    group.append(inner);
-    const plain = document.createElement("div");
-    const fake = vi.fn<(x: number, y: number) => Element[]>();
-    Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: fake });
-    try {
-      fake.mockReturnValueOnce([plain, hit]);
-      expect(subTerritoryAt(3, 4)).toBe("henares");
-      expect(fake).toHaveBeenCalledWith(3, 4);
-      fake.mockReturnValueOnce([inner]);
-      expect(subTerritoryAt(3, 4)).toBe("sevilla");
-      fake.mockReturnValueOnce([plain]);
-      expect(subTerritoryAt(3, 4)).toBeUndefined();
-    } finally {
-      delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
-    }
-  });
-});
-
 describe("sub-territory borders past 250% (note 4)", () => {
   function renderWithBorders(Component: Layer, borders: boolean) {
     const scenarioPackage = spainPackage();
@@ -186,10 +154,10 @@ describe("sub-territory borders past 250% (note 4)", () => {
   it("outlines every uncontested sub-territory, and only when asked", async () => {
     const container = renderWithBorders(SubTerritoryWash, true);
     await waitFor(() => { expect(container.querySelector(".sub-territory-border")).not.toBeNull(); });
-    expect(container.querySelector("[data-sub-territory-id='madrid']")).toHaveClass("sub-territory-hit", "sub-territory-border");
+    expect(container.querySelector("[data-sub-territory-id='madrid']")).toHaveClass("sub-territory-border");
     cleanup();
     const plain = renderWithBorders(SubTerritoryWash, false);
-    await waitFor(() => { expect(plain.querySelector(".sub-territory-hit")).not.toBeNull(); });
+    await waitFor(() => { expect(plain.querySelector("g[data-sub-territory-id]")).not.toBeNull(); });
     expect(plain.querySelector(".sub-territory-border")).toBeNull();
   });
 

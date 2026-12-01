@@ -1,12 +1,11 @@
 import { requireFaction } from "../engine/lookup";
+import { railFullRefusal } from "../engine/movement/routes";
 import type { StandingOrder } from "../engine/orders";
 import type { FactionId, HeldBackCause, Refusal, Scenario, TerritoryId, UnitId } from "../engine/types";
-import type { MusterKind } from "./muster";
-import { heldBackRefusal } from "./musterFit";
-import { unitsNamed } from "./recruitment";
-import { refusalsText } from "./refusals";
-import { type ReplenishSkip, skippedText } from "./replenish";
-import { listNames, territoryName } from "./text";
+import { formatList, t } from "../i18n";
+import "../i18n/en/feedback";
+import { refusalsText, refusalText } from "./refusals";
+import { territoryName, unitName } from "./text";
 
 /**
  * What the player is told about a change they made, as data: a code and the ids and numbers it
@@ -18,43 +17,38 @@ export type Feedback =
   /** N3: an army of these moves would be held back at the reveal. */
   | { readonly cause: HeldBackCause; readonly code: "held-back"; readonly from: TerritoryId; readonly to: TerritoryId }
   | { readonly code: "disband-planned"; readonly unitIds: readonly UnitId[] }
-  | { readonly aircraft: number; readonly code: "muster-ordered"; readonly kind: MusterKind; readonly territoryId: TerritoryId; readonly units: number }
-  | { readonly code: "not-connected"; readonly from: TerritoryId; readonly to: TerritoryId }
-  /** N6: the target is further than the aircraft flies, in territories. */
-  | { readonly code: "out-of-range"; readonly range: number }
+  /** Contract 2.1: an order was given. */
+  | { readonly code: "order-given"; readonly order: "air-mission" | "move" | "sack" | "withdraw"; readonly territoryId?: TerritoryId | undefined; readonly unitIds: readonly UnitId[] }
   /** B12: a faction with no player this device can give it. */
   | { readonly code: "player-needed"; readonly factionId: FactionId }
   | { readonly code: "recruit-slots"; readonly slots: number }
-  | { readonly code: "replenish-none"; readonly skipped: readonly ReplenishSkip[] }
-  | { readonly code: "replenish-planned"; readonly skipped: readonly ReplenishSkip[]; readonly units: number }
-  | { readonly code: "stay-planned"; readonly order: StandingOrder | "attack" | "hold"; readonly units: number }
+  | { readonly code: "replenish-planned"; readonly units: number }
+  /** Dig in (U-16): the units keep their standing order, and nothing is recorded. */
+  | { readonly code: "stay-planned"; readonly order: StandingOrder; readonly units: number }
   /** N3: Ground Support cancelled with the attack it was planned for, after what the change itself had to say. */
   | { readonly before?: Feedback; readonly code: "support-cancelled"; readonly territoryIds: readonly TerritoryId[] }
-  | { readonly code: PlainCode };
-
-/** Feedback that says all there is to say with its code alone. */
-type PlainCode =
-  | "build-queued"
-  | "cannot-entrench"
-  | "cannot-move-together"
-  | "cannot-rest"
-  | "every-unit-moving"
-  | "move-not-chosen"
-  | "no-mission-target"
-  | "no-territory-selected"
-  | "no-units-here"
-  | "no-units-selected"
-  | "no-way-out"
-  | "not-your-unit"
-  | "nothing-to-hit"
-  | "replenish-unpaid"
-  | "same-destination"
-  | "unreachable-together"
-  | "withdraw-target";
+  | { readonly code: "build-queued" };
 
 /** One or more refusals of the engine's, as feedback. */
 export function refusedFeedback(...refusals: readonly Refusal[]): Feedback {
   return { code: "refused", refusals };
+}
+
+/** Why an army can't go, as the reveal would hold it back. */
+export function heldBackText(scenario: Scenario, cause: HeldBackCause, to: TerritoryId): string {
+  const place = territoryName(scenario, to);
+  switch (cause.reason) {
+    case "allowance":
+      return t("feedback.tooFar", { place });
+    case "rail-full":
+      return refusalText(scenario, railFullRefusal(cause.rail));
+    case "port-landings":
+      return t("feedback.portFull", { place });
+    case "amphibious-lane":
+      return t("feedback.laneUsed", { place });
+    case "cannot-fight":
+      return t("feedback.notAlone");
+  }
 }
 
 /** The feedback in words. */
@@ -63,59 +57,40 @@ export function feedbackText(scenario: Scenario, feedback: Feedback): string {
     case "refused":
       return refusalsText(scenario, feedback.refusals);
     case "held-back":
-      return heldBackRefusal(scenario, feedback.cause, feedback.from, feedback.to);
+      return heldBackText(scenario, feedback.cause, feedback.to);
     case "disband-planned":
-      return `${unitsNamed(scenario, feedback.unitIds)} will disband at the end of the turn.`;
-    case "muster-ordered": {
-      const { aircraft, kind, territoryId, units } = feedback;
-      const what = [...(units === 0 ? [] : [unitCount(units)]), ...(aircraft === 0 ? [] : [`${String(aircraft)} aircraft`])].join(" and ");
-      return `${what === "" ? "No units are" : what} ordered to ${kind} ${territoryName(scenario, territoryId)}.`;
-    }
-    case "not-connected":
-      return `${territoryName(scenario, feedback.to)} is not connected to ${territoryName(scenario, feedback.from)}. Choose a highlighted territory.`;
-    case "out-of-range":
-      return `Out of range: it flies up to ${feedback.range === 1 ? "1 territory" : `${String(feedback.range)} territories`} from its airfield.`;
+      return t("feedback.disbandPlanned", { count: feedback.unitIds.length });
+    case "order-given":
+      return orderGivenText(scenario, feedback);
     case "player-needed":
-      return `Choose a local or computer player for ${requireFaction(scenario, feedback.factionId).name}. Online play is coming later.`;
+      return t("feedback.playerNeeded", { side: requireFaction(scenario, feedback.factionId).name });
     case "recruit-slots":
-      return `At most ${String(feedback.slots)} new units a turn can be recruited here.`;
-    case "replenish-none":
-      return `No selected unit can replenish. ${skippedText(scenario, feedback.skipped)}`;
-    case "replenish-planned": {
-      const skips = skippedText(scenario, feedback.skipped);
-      return `${unitCount(feedback.units)} will replenish.${skips === "" ? "" : ` ${skips}`}`;
-    }
+      return t("feedback.recruitSlots", { count: feedback.slots });
+    case "replenish-planned":
+      return t("feedback.replenishPlanned", { count: feedback.units });
     case "stay-planned":
-      return `${unitCount(feedback.units)} will ${feedback.order === "attack" ? "attack where they stand" : feedback.order}.`;
+      return feedback.order === "rest" ? t("feedback.rest", { count: feedback.units }) : t("feedback.dugIn", { count: feedback.units });
     case "support-cancelled": {
-      const note = `Ground Support over ${listNames(feedback.territoryIds.map((id) => territoryName(scenario, id)))} is cancelled too: none of your units go there now.`;
+      const note = t("feedback.supportCancelled", { places: formatList(feedback.territoryIds.map((id) => territoryName(scenario, id))) });
       return feedback.before === undefined ? note : `${feedbackText(scenario, feedback.before)} ${note}`;
     }
-    default:
-      return plainText[feedback.code];
+    case "build-queued":
+      return t("feedback.buildQueued");
   }
 }
 
-const plainText: Readonly<Record<PlainCode, string>> = {
-  "build-queued": "Queued. It is paid when orders are revealed.",
-  "cannot-entrench": "Demoralized units cannot entrench. They rest instead.",
-  "cannot-move-together": "These units cannot move anywhere together this turn.",
-  "cannot-rest": "Only demoralized units rest.",
-  "every-unit-moving": "Every unit here is moving. Select one to change its order.",
-  "move-not-chosen": "Select units and choose Move first.",
-  "no-mission-target": "Nothing in range for this mission.",
-  "no-territory-selected": "Select a territory first.",
-  "no-units-here": "None of your units are in this territory.",
-  "no-units-selected": "Select at least one unit first.",
-  "no-way-out": "These units have no way out through your own sub-territories.",
-  "not-your-unit": "Select one of your own units.",
-  "nothing-to-hit": "Nothing to hit there.",
-  "replenish-unpaid": "Not enough Funds or Manpower left to replenish.",
-  "same-destination": "Choose a different territory as the destination.",
-  "unreachable-together": "These units cannot move there together. Choose a highlighted territory.",
-  "withdraw-target": "Withdraw to a highlighted territory: one you hold whole, reached through your own sub-territories."
-};
-
-function unitCount(count: number): string {
-  return count === 1 ? "1 unit" : `${String(count)} units`;
+function orderGivenText(scenario: Scenario, { order, territoryId, unitIds }: Extract<Feedback, { readonly code: "order-given" }>): string {
+  const place = territoryId === undefined ? "" : territoryName(scenario, territoryId);
+  const [first] = unitIds;
+  const unit = first === undefined ? "" : unitName(scenario, first);
+  switch (order) {
+    case "move":
+      return t("feedback.moveGiven", { count: unitIds.length, place });
+    case "withdraw":
+      return t("feedback.withdrawGiven", { count: unitIds.length, place });
+    case "air-mission":
+      return territoryId === undefined ? t("feedback.flyGivenNowhere", { unit }) : t("feedback.flyGiven", { place, unit });
+    case "sack":
+      return t("feedback.sackGiven", { unit });
+  }
 }

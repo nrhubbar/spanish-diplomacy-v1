@@ -125,12 +125,12 @@ describe("Build orders ($4, $5)", () => {
     const state = start();
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("port-quarter"), building("airfield")))).toMatch(/not yours/);
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-town-quarter"), building("barracks")))).toBe("Already built.");
-    expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-hills"), building("palace")))).toBe("Capital sub-territory only.");
+    expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-hills"), building("palace")))).toBe("Capital district only.");
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("highlands"), building("palace")))).toBe("Needs a city.");
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-town-quarter"), building("paved-airfield")))).toBe("Needs Airfield first.");
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-hills"), develop("industry")))).toBe("Needs a city.");
     expect(siteRefusal(scenario, state, faction("red"), sub("west-town-quarter"), building("palace"))).toBeUndefined();
-    expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("nowhere"), rail))).toBe("Unknown sub-territory.");
+    expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("nowhere"), rail))).toBe("Unknown district.");
     // Declog D12: a station is repaired up to its best link, single rail (1) here.
     expect(said(scenario, siteRefusal(scenario, withSites(state, { "west-hills": { rail: 1 } }), faction("red"), sub("west-hills"), rail))).toBe("Max level is 1.");
     const contested = withSites(state, { highlands: { holder: faction("red") }, "west-hills": { holder: faction("blue") } });
@@ -141,7 +141,7 @@ describe("Build orders ($4, $5)", () => {
 
   it("counts queued items toward levels and upgrades", () => {
     const queued = withBuildOrders(scenario, start(), [build("red", "west-town-quarter", building("airfield")), build("red", "west-hills", rail)]);
-    expect(said(scenario, siteRefusal(scenario, queued, faction("red"), sub("west-town-quarter"), building("airfield")))).toBe("Already in the queue.");
+    expect(said(scenario, siteRefusal(scenario, queued, faction("red"), sub("west-town-quarter"), building("airfield")))).toBe("Already being built.");
     expect(siteRefusal(scenario, queued, faction("red"), sub("west-town-quarter"), building("paved-airfield"))).toBeUndefined();
     expect(queued.treasuries[faction("red")]).toEqual({ funds: 1, manpower: 5 });
     const twice = withBuildOrders(scenario, start(), [build("red", "west-hills", rail), build("red", "west-hills", rail)]);

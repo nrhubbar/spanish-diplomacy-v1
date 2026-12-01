@@ -54,7 +54,7 @@ export function pointerMove(
     ...start.camera,
     centerX: start.camera.centerX - deltaX / scale,
     centerY: start.camera.centerY - deltaY / scale
-  }, bounds);
+  }, bounds, viewport);
   return { camera, state: { moved: true, pointers, start } };
 }
 

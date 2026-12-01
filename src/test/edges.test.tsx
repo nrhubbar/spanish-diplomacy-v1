@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 import { cleanup, render, renderHook, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { generateComputerSubmission } from "../main/ai/computerPlayer";
-import { GameHeader } from "../main/components/GameHeader";
 import { isNeighbor, neighborsOf, requireFaction } from "../main/engine/lookup";
 import { seededRandom } from "../main/engine/random";
 import { initialGameState, resolveTurn } from "../main/engine/resolution";
@@ -13,10 +11,11 @@ import { evaluateVictory } from "../main/engine/victory";
 import { RegistryContext, useRegistry, useSessionIn } from "../main/hooks";
 import { mapTerritory } from "../main/map/anchors";
 import { CampaignMap } from "../main/map/CampaignMap";
+import { defaultLayers } from "../main/map/layers/layerChoice";
+import { mapWords } from "../main/screens/MapScreenFrame";
 import { gestureFixtures } from "./gestureFixtures";
 import { mapKeyIntent } from "../main/map/keyboard";
 import { legendEntries } from "../main/map/MapLegend";
-import { MapPane } from "../main/map/MapPane";
 import { placeCounters } from "../main/map/placement";
 import { groupRoutes } from "../main/map/routes";
 import { staticMapView } from "../main/map/view";
@@ -27,7 +26,7 @@ import { createScenarioRegistry } from "../main/scenarios/registry";
 import { applyCommand, createGame } from "../main/game/service";
 import type { GameRecord, GameView, Seat } from "../main/game/types";
 import { addNotification } from "../main/state/notificationSlice";
-import { cancelOrder, chooseDestination, chooseOrder, clearSelection, type PlanningSession } from "../main/state/planning";
+import { backOut, chooseAllUnits, chooseTarget, emptyPlan, type PlanningSession, propose } from "../main/state/planning";
 import { selectRevealedOrders, selectSubmissionStatus } from "../main/state/selectors";
 import { emptyDraft } from "../main/state/session";
 import { loadMapAssets } from "../main/state/mapAssetsSlice";
@@ -38,7 +37,8 @@ import { openSetup } from "../main/state/gameSlice";
 import { MemoryRouter } from "react-router";
 import tinyMap from "./fixtures/scenarios/tiny-front/map.json";
 import tinyScenario from "./fixtures/scenarios/tiny-front/scenario.json";
-import { commanded, faction, move, spainId, territory, testRegistry, testStore, tiny, tinyId, unit, withUnits, testGame, testPlayer, told } from "./support";
+import { commanded, faction, move, spainId, territory, testRegistry, testStore, tiny, tinyId, unit, withUnits, testGame, testPlayer } from "./support";
+import { draftOf, shapeOf } from "./drafts";
 
 type Json = Record<string, unknown>;
 
@@ -140,21 +140,21 @@ describe("engine and computer edge cases", () => {
     }
   });
 
-  it("explains a destination choice made outside move mode", () => {
+  it("ignores a target chosen while no order is being given", () => {
     const scenario = tiny();
     const game: GameView = { assignments: {}, history: [], ready: [], scenarioId: tinyId, gameId: testGame, state: initialGameState(scenario) };
     const planning: PlanningSession = { draft: emptyDraft, factionId: faction("red"), game, phase: "planning" };
-    expect(told(scenario, chooseDestination(scenario, planning, territory("harbor")).draft.feedback)).toContain("choose Move first");
+    expect(chooseTarget(scenario, planning, { kind: "territory", territoryId: territory("harbor") })).toBe(planning);
   });
 
-  it("keeps a territory-less draft intact when clearing or cancelling, and refuses orders with no destinations", () => {
+  it("keeps a territory-less draft intact when choosing all or backing out, and opens no order for units not there", () => {
     const scenario = tiny();
     const game: GameView = { assignments: {}, history: [], ready: [], scenarioId: tinyId, gameId: testGame, state: initialGameState(scenario) };
-    const planning: PlanningSession = { draft: { orders: [], selectedUnitIds: [unit("red-guard")], stage: { orderKind: "move", step: "choose-destination" } }, factionId: faction("red"), game, phase: "planning" };
-    expect(clearSelection(planning).draft).toEqual({ orders: [], selectedUnitIds: [] });
-    expect(cancelOrder(planning).draft).toEqual({ orders: [], selectedUnitIds: [unit("red-guard")] });
-    const stranded: PlanningSession = { ...planning, draft: { orders: [], selectedTerritoryId: territory("westfold"), selectedUnitIds: [unit("ghost")] } };
-    expect(chooseOrder(scenario, stranded, "move").draft).toMatchObject({ feedback: { code: "cannot-move-together" }, selectedUnitIds: ["ghost"] });
+    const planning: PlanningSession = { draft: draftOf({ selectedUnitIds: [unit("red-guard")], stage: { orderKind: "move", step: "choose-destination" } }), factionId: faction("red"), game, phase: "planning" };
+    expect(chooseAllUnits(planning).draft).toEqual({ cursor: {}, plan: emptyPlan });
+    expect(backOut(planning).draft).toEqual({ cursor: { chosenUnitIds: [unit("red-guard")] }, plan: emptyPlan });
+    const stranded: PlanningSession = { ...planning, draft: draftOf({ selectedTerritoryId: territory("westfold"), selectedUnitIds: [unit("ghost")] }) };
+    expect(shapeOf(propose(scenario, stranded, "move"))).toMatchObject({ selectedUnitIds: [], stage: undefined });
   });
 });
 
@@ -219,28 +219,13 @@ describe("component edge cases", () => {
     quiet.mockRestore();
   });
 
-  it("shows ready chips and hides the scenario picker with one scenario", () => {
-    render(<GameHeader kicker="k" status={[{ abbreviation: "R", factionId: faction("red"), name: "Red", ready: true }]} title="t" />, { wrapper: ({ children }) => <Provider store={testStore()}>{children}</Provider> });
-    expect(screen.getByText("ready")).toBeInTheDocument();
-    cleanup();
+  it("hides the scenario picker with one scenario", () => {
     const onlySpain = Object.fromEntries(Object.entries(builtInSources.scenarios).filter(([path]) => path.includes(spainId)));
     const registry = createScenarioRegistry({ ...builtInSources, scenarios: onlySpain });
     const store = createAppStore({ registry });
     store.dispatch(openSetup());
     render(<Provider store={store}><RegistryContext value={registry}><SetupScreen /></RegistryContext></Provider>);
     expect(screen.queryByLabelText("Scenario")).not.toBeInTheDocument();
-  });
-
-  it("renders a sheet pane with focus content and without a footer", async () => {
-    const onToggle = vi.fn();
-    const sizing = { mapWidth: 1000, onStop: vi.fn(), onWidth: vi.fn(), stop: "bar" as const, width: 300 };
-    render(<MapPane content={{ body: <p>Body</p>, sheetFocus: <span>Pick one</span>, title: "Orders" }} layout="sheet" {...sizing} onToggle={onToggle} open={false} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Pick one");
-    await userEvent.setup().click(screen.getByRole("button", { name: "Orders" }));
-    expect(onToggle).toHaveBeenCalled();
-    cleanup();
-    render(<MapPane content={{ body: <p>Body</p>, title: "Orders" }} layout="side" {...sizing} onToggle={onToggle} open />);
-    expect(screen.getByText("Body")).toBeVisible();
   });
 
   it("renders a map without a pane, with disbanded routes and an uncontrolled city", async () => {
@@ -253,22 +238,11 @@ describe("component edge cases", () => {
       { factionId: faction("blue"), orders: [move("blue", "blue-marines", "harbor", "highlands")] }
     ], 1);
     const game: GameState = { ...state, cityControl: {} };
-    render(<CampaignMap assets={assets} game={game} scenarioPackage={pkg} view={{ ...staticMapView, outcomes: [...result.outcomes, ...result.outcomes] }} />);
+    render(<CampaignMap assets={assets} game={game} layers={defaultLayers} scenarioPackage={pkg} view={{ ...staticMapView, outcomes: [...result.outcomes, ...result.outcomes] }} words={mapWords(pkg.scenario)} />);
     await screen.findByRole("application", { name: /map/ });
     expect(document.querySelector('[data-route-kind="bounced"]')).not.toBeNull();
     expect(document.querySelector(".map-route-count")).not.toBeNull();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
-  });
-
-  it("uses the bottom sheet on narrow maps", async () => {
-    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(480);
-    const pkg = testRegistry().require(tinyId);
-    const assets = await testRegistry().loadAssets(tinyId);
-    render(<CampaignMap assets={assets} game={initialGameState(pkg.scenario)} pane={{ body: <p>Body</p>, footer: <button type="button">Go</button>, title: "Orders" }} scenarioPackage={pkg} view={staticMapView} />);
-    await screen.findByRole("application", { name: /map/ });
-    expect(document.querySelector(".campaign-map")).toHaveAttribute("data-pane-layout", "sheet");
-    expect(screen.getByRole("button", { name: "Orders" })).toHaveAttribute("aria-expanded", "false");
-    width.mockRestore();
   });
 
   it("names a shared victory", async () => {
@@ -279,7 +253,7 @@ describe("component edge cases", () => {
     render(<Provider store={store}><RegistryContext value={testRegistry()}><MemoryRouter><ResultsScreen /></MemoryRouter></RegistryContext></Provider>);
     expect(screen.getByRole("heading", { level: 1, name: "Red League and Blue Union share victory" })).toBeVisible();
     expect(await screen.findByText(/equal claims/)).toBeVisible();
-    expect(screen.getByText("No territory changed hands.")).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Score" })).toBeVisible();
     expect(screen.getByText(/3 units held/)).toBeVisible();
   });
 });

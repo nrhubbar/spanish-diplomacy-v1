@@ -5,6 +5,8 @@ import { sideFactions } from "../../presentation/battle";
 import { glyphs } from "../../presentation/glyphs";
 import { cssVariables } from "../../components/style";
 import { factionName, listNames, territoryName, unitName } from "../../presentation/text";
+import "../../i18n/en/battle";
+import { useT } from "../../i18n/useT";
 
 /** Both sides of one battle: factions, each army with its value, and the side totals. */
 export function BattleSides({ battle, scenario }: { readonly battle: BattleOutcome; readonly scenario: Scenario }): JSX.Element {
@@ -27,6 +29,7 @@ interface SideBlockProps {
 }
 
 function SideBlock({ role, scenario, side, site, value }: SideBlockProps): JSX.Element {
+  const t = useT();
   const factions = sideFactions(side);
   const color = factions[0] === undefined ? "#5b4d40" : requireFaction(scenario, factions[0]).color;
   return (
@@ -35,7 +38,7 @@ function SideBlock({ role, scenario, side, site, value }: SideBlockProps): JSX.E
         <span className="battle-side-role">{role}</span>
         <span className="battle-side-faction">{listNames(factions.map((id) => factionName(scenario, id)))}</span>
         <span className="battle-side-value">
-          <span className="visually-hidden">{`total ${value} `}</span>
+          <span className="visually-hidden">{t("battle.total", { value })}</span>
           {String(side.value)}
         </span>
       </p>
@@ -44,7 +47,7 @@ function SideBlock({ role, scenario, side, site, value }: SideBlockProps): JSX.E
           <li key={army.unitId}>
             <span>
               {unitName(scenario, army.unitId)}
-              {army.from === site ? null : <span className="battle-army-from">{` ${glyphs.dot} from ${territoryName(scenario, army.from)}`}</span>}
+              {army.from === site ? null : <span className="battle-army-from">{t("battle.from", { dot: glyphs.dot, place: territoryName(scenario, army.from) })}</span>}
             </span>
             <span className="battle-army-value">
               <span className="visually-hidden">{`${value} `}</span>

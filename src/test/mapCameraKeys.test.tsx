@@ -6,7 +6,6 @@ import { panStepPixels } from "../main/map/keyboard";
 import { useMapCamera } from "../main/map/useMapCamera";
 
 const bounds: CameraBounds = { content: { height: 4000, width: 4000, x: 0, y: 0 }, focus: { height: 1000, width: 1000, x: 1500, y: 1500 } };
-const noInsets = () => ({ bottom: 0, right: 0 });
 
 let now = 0;
 let frames = new Map<number, FrameRequestCallback>();
@@ -25,8 +24,8 @@ function keyDown(key: string, code: string, repeat = false, modifiers: { readonl
   return event as typeof event & KeyboardEvent<HTMLDivElement>;
 }
 
-async function mountCamera() {
-  const hook = renderHook(() => useMapCamera(bounds, noInsets, vi.fn()));
+async function mountCamera(given: CameraBounds = bounds) {
+  const hook = renderHook(() => useMapCamera(given, vi.fn()));
   await act(async () => {
     hook.result.current.containerRef(document.createElement("div"));
     await Promise.resolve();
@@ -126,5 +125,29 @@ describe("smooth keyboard panning in the camera hook (K1)", () => {
     expect(frames.size).toBe(1);
     unmount();
     expect(frames.size).toBe(0);
+  });
+});
+
+describe("zoom keys and the card's reveal (U-13, U-7)", () => {
+  it("zooms by a factor on plus and minus, stops at the map's deepest scale, and resets on zero", async () => {
+    const { result } = await mountCamera({ ...bounds, deepestScale: 1000 });
+    const framing = pixelsPerUnit({ ...result.current.camera, zoom: 1 }, result.current.viewport, bounds);
+    act(() => { result.current.onKeyDown(keyDown("+", "Equal")); });
+    expect(result.current.camera.zoom).toBeCloseTo(1.25);
+    act(() => { result.current.onKeyDown(keyDown("-", "Minus")); });
+    expect(result.current.camera.zoom).toBeCloseTo(1);
+    for (let press = 0; press < 80; press += 1) act(() => { result.current.onKeyDown(keyDown("+", "Equal")); });
+    expect(result.current.camera.zoom).toBeCloseTo(1000 / framing);
+    act(() => { result.current.onKeyDown(keyDown("0", "Digit0")); });
+    expect(result.current.camera.zoom).toBe(1);
+  });
+
+  it("pans a point into the area the card leaves free", async () => {
+    const { result } = await mountCamera();
+    const { viewport } = result.current;
+    const before = result.current.camera;
+    act(() => { result.current.reveal({ x: before.centerX, y: before.centerY }, { height: viewport.height, width: viewport.width / 4, x: 0, y: 0 }); });
+    expect(result.current.camera.centerX).toBeGreaterThan(before.centerX);
+    expect(result.current.camera.centerY).toBe(before.centerY);
   });
 });

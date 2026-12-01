@@ -2,6 +2,8 @@ import { Fragment, type JSX, useId, useState } from "react";
 import type { Scenario } from "../../engine/types";
 import { signedResourceAmount } from "../../presentation/economy";
 import type { Ledger as LedgerData } from "../../presentation/ledger";
+import "../../i18n/en/app";
+import { useT } from "../../i18n/useT";
 
 /**
  * U11 (note 16): the balance view, one flat list. Each territory's row shows its yield; a
@@ -9,6 +11,7 @@ import type { Ledger as LedgerData } from "../../presentation/ledger";
  * opens into a line per unit type, D1), then the total, which is the chip's next-turn figure.
  */
 export function Ledger({ ledger, scenario }: { readonly ledger: LedgerData; readonly scenario: Scenario }): JSX.Element {
+  const t = useT();
   const amount = (value: number): string => signedResourceAmount(scenario, ledger.resourceId, value);
   const id = useId();
   const [open, setOpen] = useState(true);
@@ -29,7 +32,7 @@ export function Ledger({ ledger, scenario }: { readonly ledger: LedgerData; read
               {row.kind === "territory" ? (
                 <td className="ledger-yield">
                   {amount(row.yield)}
-                  {row.loss > 0 ? <span className="ledger-loss">{` ${amount(-row.loss)} contested`}</span> : null}
+                  {row.loss > 0 ? <span className="ledger-loss">{t("app.ledger.contested", { amount: amount(-row.loss) })}</span> : null}
                 </td>
               ) : null}
               <td className="ledger-value">{amount(row.value)}</td>
@@ -45,7 +48,7 @@ export function Ledger({ ledger, scenario }: { readonly ledger: LedgerData; read
       </tbody>
       <tfoot>
         <tr>
-          <th colSpan={2} scope="row">Next turn</th>
+          <th colSpan={2} scope="row">{t("app.ledger.nextTurn")}</th>
           <td className="ledger-value">{amount(ledger.total)}</td>
         </tr>
       </tfoot>

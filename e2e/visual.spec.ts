@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { chooseMove, endTurnAnyway, selectTerritory } from "./turn";
+import { waitForCameraStill } from "./mapCamera";
+import { chooseMove, endTurn, selectTerritory, startGame } from "./turn";
 
 // Reviewed visual baselines (Revision 5, section 8.3). Chromium on Linux only: other engines
 // and operating systems raster WebGL and fonts differently, and CI runs on Linux. Refresh them
@@ -17,11 +18,9 @@ test.beforeEach(async ({ browserName, page }) => {
   });
 });
 
-async function startGame(page: Page): Promise<void> {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".map-vector")).toBeVisible();
+/** Starts Spain and waits until the relief is drawn in full. */
+async function startSettled(page: Page): Promise<void> {
+  await startGame(page);
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-refined", "true", { timeout: 15000 });
   // Loaded after a quiet moment; waited for, so it cannot fade in between two screenshots.
@@ -30,26 +29,33 @@ async function startGame(page: Page): Promise<void> {
 
 test("setup", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
+  await page.getByRole("button", { exact: true, name: "Create game" }).click();
   await expect(page).toHaveScreenshot("setup.png");
 });
 
 test("planning at every zoom level", async ({ page }) => {
-  await startGame(page);
+  await startSettled(page);
   await expect(page).toHaveScreenshot("planning-overview.png");
   await selectTerritory(page, "madrid");
   await chooseMove(page);
   await expect(page).toHaveScreenshot("planning-destinations.png");
-  for (let step = 0; step < 2; step += 1) await page.getByRole("button", { name: "Zoom in" }).click();
+  // No zoom buttons (U-13): the plus key zooms about the middle of the map, a quarter a press.
+  const surface = page.locator(".map-surface");
+  await surface.focus();
+  for (let step = 0; step < 2; step += 1) await page.keyboard.press("+");
+  await expect(surface).toHaveAttribute("data-semantic-level", "operational");
+  await waitForCameraStill(page);
   await expect(page).toHaveScreenshot("planning-operational.png");
-  for (let step = 0; step < 3; step += 1) await page.getByRole("button", { name: "Zoom in" }).click();
+  for (let step = 0; step < 3; step += 1) await page.keyboard.press("+");
+  await expect(surface).toHaveAttribute("data-semantic-level", "detail");
+  await waitForCameraStill(page);
   await expect(page).toHaveScreenshot("planning-detail.png");
 });
 
 test("resolution", async ({ page }) => {
-  await startGame(page);
-  await endTurnAnyway(page);
-  // Start Next Turn appears under the pointer that pressed End Turn; keep hover out of the baseline.
+  await startSettled(page);
+  await endTurn(page);
+  // Plan turn 2 appears under the pointer that pressed End turn; keep hover out of the baseline.
   await page.mouse.move(0, 0);
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-refined", "true", { timeout: 15000 });
@@ -65,10 +71,7 @@ test("flat-map fallback", async ({ page }) => {
       return type.startsWith("webgl") ? null : (original as (...args: unknown[]) => RenderingContext | null).call(this, type, ...rest);
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".map-vector")).toBeVisible();
+  await startGame(page);
   await expect(page.locator(".terrain-fallback")).toBeVisible();
   // The flat images show while WebGL starts; wait for the fallback notice so the frame is settled.
   await expect(page.getByRole("complementary", { name: "Notifications" })).toBeVisible();

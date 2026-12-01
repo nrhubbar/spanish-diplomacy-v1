@@ -31,8 +31,6 @@ import { applyCommand, createGame } from "../main/game/service";
 import type { GameCommand, GameId, GameRecord, PlayerId, PlayerView, Seat } from "../main/game/types";
 import { type Feedback, feedbackText } from "../main/presentation/feedback";
 import { refusalText } from "../main/presentation/refusals";
-import { clickMapTerritory } from "../main/state/gameSlice";
-import { pushView } from "../main/state/paneSlice";
 import { type InGameSession, isInGame } from "../main/state/session";
 import { sessionFromView } from "../main/state/sessionView";
 import { createAppStore } from "../main/state/store";
@@ -151,11 +149,6 @@ export function testStore(preloadedState?: Parameters<typeof createAppStore>[0][
   return createAppStore({ client, registry, ...(preloadedState === undefined ? {} : { preloadedState }) });
 }
 
-/** A map click on a territory as the planning screen makes it (U3): select it, and open Territory Info. */
-export function clickTerritoryIn(store: ReturnType<typeof testStore>, id: string): void {
-  store.dispatch(clickMapTerritory(territory(id)));
-  store.dispatch(pushView({ id: territory(id), kind: "territory" }));
-}
 
 /** One army for `battlefield`. Synthetic ids get a definition of the given type and strength. */
 export interface ArmySpec {

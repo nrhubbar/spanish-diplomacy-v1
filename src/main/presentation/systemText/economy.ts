@@ -1,51 +1,68 @@
 import { currentLevel } from "../../engine/economy/catalogue";
-import type { BuildProject, EconomyTurnOutcome, SubTerritoryId } from "../../engine/types";
-import { amountText, projectBaseName, signedAmountText } from "../economy";
+import type { EconomyTurnOutcome } from "../../engine/types";
+import { t } from "../../i18n";
+import "../../i18n/en/report";
+import { amountText, nothingText, projectBaseName, signedAmountText } from "../economy";
 import { refusalText } from "../refusals";
-import { factionLabel, type ReportLineContext, type ReportLines, subTerritoryLabel } from "./lines";
+import { factionLabel, type ReportLines, subTerritoryLabel } from "./lines";
 
 /**
- * $1-$8, U3: the economy outcomes as report sentences, naming the project, the sub-territory and
+ * $1-$8, U3: the economy outcomes as report sentences, naming the project, the district and
  * the amounts. Income, queued, progressing and refunded builds are private (CT-46); a forfeit
  * reaches both holders, and only the previous holder reads what it paid.
  */
-
-/** "a Factory", or "Farms to level 2" once the level is known from the board. */
-function finished(context: ReportLineContext, project: BuildProject, subTerritoryId: SubTerritoryId): string {
-  const name = projectBaseName(context.scenario, project);
-  if (project.kind === "building") return `a ${name}`;
-  const site = context.state?.subTerritories[subTerritoryId];
-  return site === undefined ? `${name} by a level` : `${name} to level ${String(currentLevel(site, project))}`;
-}
-
 export const economyLines: ReportLines<EconomyTurnOutcome> = {
   "build-queued": (outcome, { scenario }) => {
-    const where = subTerritoryLabel(scenario, outcome.order.subTerritoryId);
-    const when = outcome.position === 0 ? "work starts this turn" : `${String(outcome.position)} ahead of it in the queue`;
-    return `${factionLabel(scenario, outcome.order.factionId)} paid ${amountText(scenario, outcome.paid, " and ")} for ${projectBaseName(scenario, outcome.order.project)} at ${where}; ${when}.`;
+    const values = {
+      ahead: outcome.position,
+      amount: amountText(scenario, outcome.paid, " and "),
+      district: subTerritoryLabel(scenario, outcome.order.subTerritoryId),
+      project: projectBaseName(scenario, outcome.order.project)
+    };
+    return t(outcome.position === 0 ? "report.buildStarts" : "report.buildWaits", values);
   },
   "build-progressed": (outcome, { scenario }) =>
-    `${projectBaseName(scenario, outcome.project)} at ${subTerritoryLabel(scenario, outcome.subTerritoryId)}: ${String(outcome.progress)} of ${String(outcome.turns)} turns done.`,
-  "build-completed": (outcome, context) =>
-    `${factionLabel(context.scenario, outcome.factionId)} ${outcome.project.kind === "building" ? "built" : "raised"} ${finished(context, outcome.project, outcome.subTerritoryId)} at ${subTerritoryLabel(context.scenario, outcome.subTerritoryId)}.`,
+    t("report.buildProgressed", {
+      district: subTerritoryLabel(scenario, outcome.subTerritoryId),
+      done: outcome.progress,
+      project: projectBaseName(scenario, outcome.project),
+      turns: outcome.turns
+    }),
+  "build-completed": ({ project, subTerritoryId }, { scenario, state }) => {
+    const values = { district: subTerritoryLabel(scenario, subTerritoryId), project: projectBaseName(scenario, project) };
+    if (project.kind === "building") return t("report.built", values);
+    // The level is read from the board, when the report has it.
+    const site = state?.subTerritories[subTerritoryId];
+    return site === undefined ? t("report.raisedOne", values) : t("report.raisedTo", { ...values, level: currentLevel(site, project) });
+  },
   "build-forfeited": (outcome, { scenario, viewer }) => {
-    const lost = viewer === outcome.previousHolder ? `; the ${amountText(scenario, outcome.lost, " and ")} paid for it is lost` : "";
-    return `${projectBaseName(scenario, outcome.project)} at ${subTerritoryLabel(scenario, outcome.subTerritoryId)} passed, unfinished, from ${factionLabel(scenario, outcome.previousHolder)} to ${factionLabel(scenario, outcome.newHolder)}${lost}.`;
+    const forfeited = t("report.forfeited", {
+      district: subTerritoryLabel(scenario, outcome.subTerritoryId),
+      next: factionLabel(scenario, outcome.newHolder),
+      previous: factionLabel(scenario, outcome.previousHolder),
+      project: projectBaseName(scenario, outcome.project)
+    });
+    return viewer === outcome.previousHolder ? `${forfeited} ${t("report.forfeitedPaid", { amount: amountText(scenario, outcome.lost, " and ") })}` : forfeited;
   },
   "build-refunded": (outcome, { scenario }) => {
     const refund = amountText(scenario, outcome.refund, " and ");
-    return `${projectBaseName(scenario, outcome.project)} at ${subTerritoryLabel(scenario, outcome.subTerritoryId)} was not built. ${refusalText(scenario, outcome.refusal)}${refund === "nothing" ? "" : ` ${refund} refunded.`}`;
+    const line = t("report.notBuilt", {
+      district: subTerritoryLabel(scenario, outcome.subTerritoryId),
+      project: projectBaseName(scenario, outcome.project),
+      reason: refusalText(scenario, outcome.refusal)
+    });
+    return refund === nothingText() ? line : `${line} ${t("report.refunded", { amount: refund })}`;
   },
   income: (outcome, { scenario }) => {
+    const income = t("report.income", { amount: signedAmountText(scenario, outcome.paid) });
     const cut = amountText(scenario, outcome.cut, " and ");
-    const raids = cut === "nothing" ? "" : `, after raids cut ${cut}`;
-    return `${factionLabel(scenario, outcome.factionId)}'s income from territories held whole: ${signedAmountText(scenario, outcome.paid)}${raids}.`;
+    return cut === nothingText() ? income : `${income} ${t("report.incomeRaids", { amount: cut })}`;
   },
   upkeep: (outcome, { scenario }) => {
-    const due = `${factionLabel(scenario, outcome.factionId)}'s units cost ${amountText(scenario, outcome.due, " and ")} in upkeep.`;
+    const due = t("report.upkeep", { amount: amountText(scenario, outcome.due, " and ") });
     const short = amountText(scenario, outcome.short, " and ");
-    if (short === "nothing") return due;
+    if (short === nothingText()) return due;
     const men = outcome.left.reduce((sum, entry) => sum + entry.men, 0);
-    return `${due} ${short} could not be paid, and ${men === 0 ? "no more men could leave" : `${String(men)} men left their units`}.`;
+    return `${due} ${t("report.upkeepShort", { amount: short })} ${t("report.menLeft", { men })}`;
   }
 };

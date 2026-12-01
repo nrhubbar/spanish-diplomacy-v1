@@ -1,7 +1,7 @@
 import { type JSX, memo } from "react";
 import { requireFaction } from "../../engine/lookup";
 import { hasSubTerritories } from "../../presentation/holdings";
-import type { FactionId, GameState, Scenario, SubTerritoryId, TerritoryId } from "../../engine/types";
+import type { FactionId, GameState, Scenario, TerritoryId } from "../../engine/types";
 import { glyphs } from "../../presentation/glyphs";
 import type { MapPackage } from "../../scenarios/loader";
 import type { MapLayerProps } from "./slots";
@@ -11,10 +11,10 @@ import { type SubTerritoryPaths, useSubTerritoryPaths } from "./subTerritoryGeom
  * X2 (Q-UX-02): sub-territories on the map. Provinces are drawn only in contested territories,
  * each washed in its holder's colour under faint diagonal lines; from the operational zoom their
  * names and every territory's capital star appear. Two layers: the wash sits under the vector
- * layer (borders, rivers, cities and names stay on top) and the labels above it. Zoomed in, every
- * sub-territory is hit-testable from the wash, so a click on the selected territory can focus the
- * pane on one (X3, `subTerritoryAt`). Past 250% zoom, with the Sub-territories layer on, every
- * sub-territory's border and name show (note 4, `showsSubTerritoryBorders`).
+ * layer (borders, rivers, cities and names stay on top) and the labels above it. Districts are
+ * never tapped on the map (U-10, U-14: they are rows in the place card). Past 250% zoom, with the
+ * Sub-territories layer on, every sub-territory's border and name show (note 4,
+ * `showsSubTerritoryBorders`).
  */
 
 /** The sub-territory layers' props: the shared ones, and whether every border and name shows. */
@@ -46,26 +46,25 @@ interface WashProps {
   readonly borders: boolean;
   readonly contested: ReadonlySet<TerritoryId>;
   readonly game: GameState;
-  readonly hitTestAll: boolean;
   readonly paths: SubTerritoryPaths;
   readonly scenario: Scenario;
 }
 
 /** The provinces themselves, in map units; re-rendered when holders change, not on pan or zoom. */
-const WashPaths = memo(function WashPaths({ borders, contested, game, hitTestAll, paths, scenario }: WashProps): JSX.Element {
+const WashPaths = memo(function WashPaths({ borders, contested, game, paths, scenario }: WashProps): JSX.Element {
   const color = (id: FactionId | undefined): string => (id === undefined ? "#d8c59d" : requireFaction(scenario, id).color);
   return (
     <>
       {scenario.subTerritories.map((sub) => {
         const d = paths.get(sub.id);
         const shown = contested.has(sub.territoryId);
-        if (d === undefined || (!shown && !hitTestAll)) return null;
+        if (d === undefined || (!shown && !borders)) return null;
         return shown ? (
           <g data-holder={game.subTerritories[sub.id]?.holder} data-sub-territory-id={sub.id} key={sub.id}>
             <path className="sub-territory-fill" d={d} fill={color(game.subTerritories[sub.id]?.holder)} fillRule="evenodd" />
             <path className="sub-territory-hatch" d={d} fill="url(#sub-territory-hatch)" fillRule="evenodd" />
           </g>
-        ) : <path className={borders ? "sub-territory-hit sub-territory-border" : "sub-territory-hit"} d={d} data-sub-territory-id={sub.id} fillRule="evenodd" key={sub.id} />;
+        ) : <path className="sub-territory-border" d={d} data-sub-territory-id={sub.id} fillRule="evenodd" key={sub.id} />;
       })}
     </>
   );
@@ -74,8 +73,8 @@ const WashPaths = memo(function WashPaths({ borders, contested, game, hitTestAll
 /** Under the vector layer: holder washes and diagonal lines in contested territories. */
 export function SubTerritoryWash(props: SubTerritoryLayerProps): JSX.Element | null {
   const partition = partitionOf(props);
-  const zoomed = props.level !== "overview";
-  const needed = partition !== undefined && (partition.contested.size > 0 || zoomed);
+  // U-10: districts are never tapped on the map, so only shaded ones are drawn.
+  const needed = partition !== undefined && (partition.contested.size > 0 || props.borders === true);
   const paths = useSubTerritoryPaths(needed ? partition.svgPath : undefined);
   if (!needed || paths === undefined) return null;
   const { scale, transform } = screenTransform(props.toScreen);
@@ -87,7 +86,7 @@ export function SubTerritoryWash(props: SubTerritoryLayerProps): JSX.Element | n
         </pattern>
       </defs>
       <g transform={transform}>
-        <WashPaths borders={props.borders ?? false} contested={partition.contested} game={props.game} hitTestAll={zoomed} paths={paths} scenario={props.scenarioPackage.scenario} />
+        <WashPaths borders={props.borders ?? false} contested={partition.contested} game={props.game} paths={paths} scenario={props.scenarioPackage.scenario} />
       </g>
     </svg>
   );
@@ -129,17 +128,4 @@ export function SubTerritoryLayer(props: SubTerritoryLayerProps): JSX.Element | 
       })}
     </svg>
   );
-}
-
-/**
- * X3: the sub-territory under a screen point, from the wash's hit paths (zoomed in only). The
- * wash sits under the vector layer, so it is found by point rather than by event target.
- */
-export function subTerritoryAt(x: number, y: number): SubTerritoryId | undefined {
-  if (typeof document.elementsFromPoint !== "function") return undefined;
-  for (const element of document.elementsFromPoint(x, y)) {
-    const id = element.closest("[data-sub-territory-id]")?.getAttribute("data-sub-territory-id");
-    if (id !== null && id !== undefined) return id as SubTerritoryId;
-  }
-  return undefined;
 }

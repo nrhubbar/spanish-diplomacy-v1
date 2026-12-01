@@ -1,75 +1,125 @@
-import { type JSX, type ReactNode, useCallback, useEffect, useRef } from "react";
-import type { FactionId, GameState, ScenarioId } from "../engine/types";
+import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { requireFaction } from "../engine/lookup";
+import type { FactionId, GameState, Scenario, ScenarioId } from "../engine/types";
 import { useAppDispatch, useAppSelector, useMapAssets, useScenarioPackage } from "../hooks";
-import { CampaignMap } from "../map/CampaignMap";
-import type { PaneContent } from "../map/MapPane";
-import type { MapBriefing } from "../map/usePaneView";
+import { CampaignMap, type MapCover, type MapWords } from "../map/CampaignMap";
+import { markerRowText, type TerritoryMarker } from "../map/markers";
 import type { MapView } from "../map/view";
-import { briefingAutoOpened } from "../state/briefingSlice";
-import { mapLayersChosen } from "../state/mapLayersSlice";
+import { territoryName } from "../presentation/text";
 import { addInfoNotification } from "../state/notificationSlice";
-import { BriefingView } from "./BriefingView";
+import { type CardContent, CardHost } from "./shell/CardHost";
+import { t } from "../i18n";
+import "../i18n/en/shell";
+import { useT } from "../i18n/useT";
+import "../i18n/en/app";
 
 interface MapScreenFrameProps {
-  /** The faction whose Briefing the "i" control shows. Without one, the map has no Briefing. */
-  readonly briefingFor?: FactionId;
+  readonly bottomBar: ReactNode;
+  /** The card shown; undefined leaves the host empty and the map fills the screen (U-7). */
+  readonly card: CardContent | undefined;
   readonly game: GameState;
-  readonly header: ReactNode;
   readonly label: string;
-  readonly pane: PaneContent;
+  readonly onCloseCard: () => void;
   readonly scenarioId: ScenarioId;
+  readonly topBar: ReactNode;
   readonly view: MapView;
+  /** The player at the screen, whose markers are placed first. */
+  readonly viewer?: FactionId;
 }
 
-/** Full-width game layout: compact header, then the map with its in-map details pane. */
-export function MapScreenFrame({ briefingFor, game, header, label, pane, scenarioId, view }: MapScreenFrameProps): JSX.Element {
+/** One side's row on a marker, spoken: "Republic: 5 units, attack 12, defence 23". */
+function rowWords(scenario: Scenario, row: TerritoryMarker["rows"][number], words: typeof t): string {
+  const side = requireFaction(scenario, row.factionId).name;
+  if (row.count === 0) return words("shell.map.rowOnlyAircraft", { aircraft: row.aircraft, side });
+  const values = { attack: row.attack, defence: row.defence, side, units: row.count };
+  return row.aircraft === 0 ? words("shell.map.row", values) : words("shell.map.rowAircraft", { ...values, aircraft: row.aircraft });
+}
+
+/** The map's words for this scenario (the map holds no English). */
+export function mapWords(scenario: Scenario, words: typeof t = t): MapWords {
+  return {
+    fold: (count: number) => words("shell.map.fold", { count }),
+    instructions: words("shell.map.instructions"),
+    label: words("shell.map.label", { scenario: scenario.name }),
+    marker: (marker: TerritoryMarker) => words("shell.map.marker", {
+      place: territoryName(scenario, marker.territoryId),
+      rows: marker.rows.map((row) => rowWords(scenario, row, words)).join(". ")
+    })
+  };
+}
+
+/** The visible rows' text, for tests and tools that read the marker without its spoken label. */
+export const markerText = (marker: TerritoryMarker): string => marker.rows.map(markerRowText).join(" / ");
+
+const noCover: MapCover = { bottom: 0, right: 0 };
+
+/**
+ * The game layout (M4 U-6, U-7): the one-row top bar, the map, the card host over the map, and
+ * the bottom bar. The card host floats over the map, so opening a card never reframes the map;
+ * the map is told what it covers and pans the chosen place clear of it.
+ */
+export function MapScreenFrame({ bottomBar, card, game, label, onCloseCard, scenarioId, topBar, view, viewer }: MapScreenFrameProps): JSX.Element {
   const dispatch = useAppDispatch();
   const scenarioPackage = useScenarioPackage(scenarioId);
   const assets = useMapAssets(scenarioId);
-  const briefing = useBriefing(briefingFor, game, scenarioId, assets !== undefined);
   const layers = useAppSelector((state) => state.mapLayers.chosen);
+  const translate = useT();
+  const words = useMemo(() => mapWords(scenarioPackage.scenario, translate), [scenarioPackage.scenario, translate]);
   const notified = useRef(false);
   const onTerrainFallback = useCallback((reason: string) => {
     if (notified.current) return;
     notified.current = true;
     dispatch(addInfoNotification(reason));
   }, [dispatch]);
+  const [stage, setStage] = useState<HTMLElement | null>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  const cover = useCover(stage, host);
 
   return (
     <main aria-label={label} className="game-screen">
-      {header}
-      {assets === undefined ? (
-        <div className="map-loading" role="status">Loading the map</div>
-      ) : (
-        <CampaignMap
-          assets={assets}
-          {...(briefing === undefined ? {} : { briefing })}
-          game={game}
-          layers={layers}
-          onLayersChange={(chosen) => { dispatch(mapLayersChosen(chosen)); }}
-          onTerrainFallback={onTerrainFallback}
-          pane={pane}
-          scenarioPackage={scenarioPackage}
-          view={view}
-        />
-      )}
+      {/* The screen's name for assistive technology; the bars say the rest on screen. */}
+      <h1 className="visually-hidden">{label}</h1>
+      {topBar}
+      <div className="game-stage" data-card={card !== undefined} ref={setStage}>
+        {assets === undefined ? (
+          <div className="map-loading" role="status">{t("app.loadingMap")}</div>
+        ) : (
+          <CampaignMap
+            assets={assets}
+            cover={cover}
+            game={game}
+            layers={layers}
+            onTerrainFallback={onTerrainFallback}
+            scenarioPackage={scenarioPackage}
+            view={view}
+            {...(viewer === undefined ? {} : { viewer })}
+            words={words}
+          />
+        )}
+        <CardHost card={card} hostRef={setHost} onClose={onCloseCard} />
+      </div>
+      {bottomBar}
     </main>
   );
 }
 
-/**
- * The faction's Briefing. On turn 1 it opens by itself the first time this player's map
- * appears, and is then recorded so it never opens by itself again this game (B4).
- */
-function useBriefing(factionId: FactionId | undefined, game: GameState, scenarioId: ScenarioId, mapShown: boolean): MapBriefing | undefined {
-  const dispatch = useAppDispatch();
-  const { scenario } = useScenarioPackage(scenarioId);
-  const alreadyOpened = useAppSelector((state) => factionId !== undefined && state.briefing.autoOpenedFor.includes(factionId));
-  const openOnStart = factionId !== undefined && game.turnNumber === 1 && !alreadyOpened;
+/** How much of the stage the card host covers: from the right when docked there, else from the bottom. */
+function useCover(stage: HTMLElement | null, host: HTMLElement | null): MapCover {
+  const [cover, setCover] = useState<MapCover>(noCover);
   useEffect(() => {
-    if (mapShown && openOnStart) dispatch(briefingAutoOpened(factionId));
-  }, [dispatch, factionId, mapShown, openOnStart]);
-  return factionId === undefined
-    ? undefined
-    : { body: <BriefingView factionId={factionId} scenario={scenario} state={game} />, openOnStart };
+    if (stage === null || host === null) return undefined;
+    // The observer reports each element once at the start, so the first measure needs no call here.
+    const measure = (): void => {
+      const outer = stage.getBoundingClientRect();
+      const inner = host.getBoundingClientRect();
+      const docked = inner.left - outer.left > 1;
+      const next = docked ? { bottom: 0, right: Math.max(0, outer.right - inner.left) } : { bottom: Math.max(0, outer.bottom - inner.top), right: 0 };
+      setCover((current) => (current.bottom === next.bottom && current.right === next.right ? current : next));
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    observer.observe(stage);
+    return () => { observer.disconnect(); };
+  }, [host, stage]);
+  return host === null ? noCover : cover;
 }

@@ -1,9 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { endTurnAnyway } from "./turn";
+import { bar, cardHost, endTurn, startGame } from "./turn";
 
-// F1 on a real report: Spain fights standing battles every turn (M27), so the first turn's
-// report always has battle cards, and on a busy turn the third card on starts collapsed.
+// F1 and U-23 on a real report: Spain fights standing battles every turn (M27), so the first
+// turn's Report always lists battles. A place tapped on the map opens its battle card.
 
 async function expectAccessible(page: Page): Promise<void> {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -12,22 +12,20 @@ async function expectAccessible(page: Page): Promise<void> {
 }
 
 interface Target {
-  readonly collapsed: boolean;
   readonly territoryId: string;
   readonly x: number;
   readonly y: number;
 }
 
 /**
- * A battle territory to click, and a point on it that hits its region rather than a counter or
- * the pane. Collapsed cards come first, so the click has a card to open.
+ * A battle territory to tap, and a point on the screen that hits it: its region, or its marker,
+ * which is part of it (U-10). `battles` are the places of the Report's battles, worst first; the
+ * later ones are tried first, so the tap opens one that is not at the top of the Report.
  */
-async function battleTarget(page: Page): Promise<Target> {
-  const target = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll<HTMLDetailsElement>("details.battle-card")];
-    const ordered = [...cards.filter((card) => !card.open), ...cards.filter((card) => card.open)];
-    for (const card of ordered) {
-      for (const territoryId of card.dataset["places"]?.split(" ") ?? []) {
+async function battleTarget(page: Page, battles: readonly (readonly string[])[]): Promise<Target> {
+  const target = await page.evaluate((list) => {
+    for (const places of [...list].reverse()) {
+      for (const territoryId of places) {
         const region = document.querySelector(`.map-region[data-territory-id="${territoryId}"]`);
         if (region === null) continue;
         const box = region.getBoundingClientRect();
@@ -35,42 +33,41 @@ async function battleTarget(page: Page): Promise<Target> {
           for (let column = 1; column < 12; column += 1) {
             const x = box.left + (box.width * column) / 12;
             const y = box.top + (box.height * row) / 12;
-            // The point and a margin around it must all hit the region, clear of its edges and of counters.
+            // The point and a margin around it must all hit the territory, clear of its edges.
             const clear = [[0, 0], [-8, 0], [8, 0], [0, -8], [0, 8]].every(([dx = 0, dy = 0]) =>
               document.elementFromPoint(x + dx, y + dy)?.closest("[data-territory-id]")?.getAttribute("data-territory-id") === territoryId);
-            if (clear) return { collapsed: !card.open, territoryId, x, y };
+            if (clear) return { territoryId, x, y };
           }
         }
       }
     }
     return null;
-  });
-  if (target === null) throw new Error("no battle territory to click on the map");
+  }, battles);
+  if (target === null) throw new Error("no battle territory to tap on the map");
   return target;
 }
 
-test("focuses a battle territory on a real turn-1 report: its card opens, in view (F1)", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".map-vector")).toBeVisible();
-  await endTurnAnyway(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeVisible();
-  await expect(page.locator(".map-vector")).toBeVisible();
-  await expect(page.locator("details.battle-card").first()).toBeAttached();
+test("a battle territory tapped on a real turn-1 report opens its battle card, in view (F1)", async ({ page }) => {
+  await startGame(page);
+  await endTurn(page);
+  await expect(page.getByRole("complementary", { name: "Turn report" })).toBeVisible();
+  const rows = page.locator(".report-battle");
+  await expect(rows.first()).toBeAttached();
+  const battles = await rows.evaluateAll((elements) => elements.map((row) => row.getAttribute("data-places")?.split(" ") ?? []));
 
-  const target = await battleTarget(page);
-  // Cards after the second start collapsed; a busy turn's click must open one.
-  if (await page.locator("details.battle-card").count() > 2) expect(target.collapsed).toBe(true);
+  // The map alone, as after a tap on Map: the tap must open the card by itself.
+  await bar(page, "map").click();
+  await expect(cardHost(page)).toHaveCount(0);
+  const target = await battleTarget(page, battles);
   await page.mouse.click(target.x, target.y);
 
-  // On a phone the collapsed sheet opens by itself to show the card.
-  const report = page.getByRole("complementary", { name: "Turn report" });
-  await expect(report.getByRole("button", { name: "Hide turn report" })).toBeVisible();
-  const card = report.locator('details.battle-card[data-focused="true"]').first();
-  await expect(card).toHaveAttribute("data-places", new RegExp(`\\b${target.territoryId}\\b`));
-  await expect(card).toHaveAttribute("open", "");
+  const card = cardHost(page).locator("article.battle-card");
+  await expect(card).toHaveAttribute("data-places", new RegExp(`(^| )${target.territoryId}( |$)`));
+  await expect(cardHost(page).getByText(new RegExp(`^Battle \\d+ of ${String(battles.length)}$`))).toBeVisible();
+  await expect(bar(page, "report")).toHaveAttribute("aria-pressed", "true");
   await expect(card).toBeInViewport();
+  // The back link returns to the Report, whose title it names.
+  await expect(cardHost(page).getByRole("button", { exact: true, name: "Turn report" })).toBeVisible();
   await expect(page.locator(`[data-highlight="origin"][data-territory-highlight="${target.territoryId}"]`)).toBeAttached();
   await expectAccessible(page);
 });

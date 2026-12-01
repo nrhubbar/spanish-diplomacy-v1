@@ -28,6 +28,7 @@ import type {
   ConnectionDefinition,
   FactionDefinition,
   Neighbor,
+  ScenarioTheme,
   SourceDefinition,
   TerritoryDefinition,
   UnitDefinition,
@@ -106,6 +107,8 @@ export interface Scenario {
   readonly subTerritories: readonly SubTerritoryDefinition[];
   readonly subTerritoryBorders: readonly (readonly [SubTerritoryId, SubTerritoryId])[];
   readonly territories: readonly TerritoryDefinition[];
+  /** The scenario's own colours for the game screens; absent keeps the game's. Display only. */
+  readonly theme?: ScenarioTheme;
   readonly unitTypes: readonly UnitTypeDefinition[];
   readonly units: readonly UnitDefinition[];
   readonly victory: VictoryRules;

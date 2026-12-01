@@ -1,16 +1,19 @@
 import type { JSX } from "react";
 import type { BattleOutcome, Scenario } from "../../engine/types";
 import { whoFought } from "../../presentation/battleLedger";
+import "../../i18n/en/battle";
+import { useT } from "../../i18n/useT";
 
 /** D7: every unit in the battle with the men and morale it fought with and what it counted for, folded away. */
 export function WhoFought({ battle, scenario }: { readonly battle: BattleOutcome; readonly scenario: Scenario }): JSX.Element {
+  const t = useT();
   return (
     <details className="who-fought">
-      <summary>Who fought</summary>
+      <summary>{t("battle.whoFought")}</summary>
       <table>
-        <caption className="visually-hidden">The units on each side and what each counted for</caption>
+        <caption className="visually-hidden">{t("battle.whoCaption")}</caption>
         <thead>
-          <tr><th scope="col">Unit, men and morale</th><th scope="col">Counted for</th></tr>
+          <tr><th scope="col">{t("battle.unitColumn")}</th><th scope="col">{t("battle.countedColumn")}</th></tr>
         </thead>
         {whoFought(scenario, battle).map(({ fighters, heading }) => (
           <tbody key={heading}>

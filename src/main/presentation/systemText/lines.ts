@@ -1,5 +1,6 @@
 import { requireFaction, requireSubTerritory, requireTerritory, requireUnitType } from "../../engine/lookup";
 import type { FactionId, GameState, Scenario, SubTerritoryId, TerritoryId, UnitId, UnitTypeId } from "../../engine/types";
+import { formatList } from "../../i18n";
 import { unitName } from "../unitName";
 
 /**
@@ -25,10 +26,9 @@ export type ReportLines<O extends { readonly kind: string }> = {
   readonly [K in O["kind"]]: (outcome: Extract<O, { readonly kind: K }>, context: ReportLineContext) => string;
 };
 
-/** "A", "A and B", "A, B and C". */
+/** "A", "A and B", "A, B and C", in the current language. */
 export function listNames(names: readonly string[]): string {
-  const last = names.length - 1;
-  return last < 1 ? names.join("") : `${names.slice(0, last).join(", ")} and ${String(names[last])}`;
+  return formatList(names);
 }
 
 export function factionLabel(scenario: Scenario, id: FactionId): string {
@@ -60,9 +60,4 @@ export function unitsLabel(scenario: Scenario, ids: readonly UnitId[]): string {
 
 export function typeLabel(scenario: Scenario, id: UnitTypeId): string {
   return requireUnitType(scenario, id).name;
-}
-
-/** The singular or plural word for a count: `plural(n, "unit", "units")`. */
-export function plural(count: number, one: string, many: string): string {
-  return count === 1 ? one : many;
 }

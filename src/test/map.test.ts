@@ -4,6 +4,8 @@ import {
   clampCamera,
   initialCamera,
   mapToScreen,
+  maxZoomFor,
+  revealPoint,
   panCamera,
   screenToMap,
   semanticLevel,
@@ -13,8 +15,6 @@ import {
 import { idleGesture, pointerDown, pointerMove, pointerUp } from "../main/map/gesture";
 import { classifyKeyTarget, mapKeyIntent, shouldHandleMapKey } from "../main/map/keyboard";
 import { legendEntries } from "../main/map/MapLegend";
-import { paneLayoutFor } from "../main/map/MapPane";
-import { paneWidthFor } from "../main/map/paneSize";
 import { prepareGeometry, prepareSymbol } from "../main/map/markup";
 import { intersects, placeCounters, visibleContextLabels } from "../main/map/placement";
 import { groupRoutes, routeCurve } from "../main/map/routes";
@@ -24,11 +24,12 @@ import { initialGameState, resolveTurn } from "../main/engine/resolution";
 import { type BattleOutcome, type BouncedMoveOutcome, type GradeId, isMoveOrder } from "../main/engine/types";
 import {
   bounceReason,
-  controlDescription,
-  controllerName,
   describeOutcome,
   describeOutcomeGroup,
-  groupOutcomes,
+  groupOutcomes
+} from "../main/presentation/reportText";
+import {
+  controllerName,
   listNames,
   unitDesignation
 } from "../main/presentation/text";
@@ -59,7 +60,7 @@ describe("camera", () => {
     const zoomed = zoomCameraAt(camera, 2, focus, viewport, bounds);
     expect(zoomed.zoom).toBe(2);
     expect(screenToMap(focus, zoomed, viewport, bounds).x).toBeCloseTo(before.x);
-    expect(clampCamera({ centerX: -50, centerY: 999, zoom: 9 }, bounds)).toEqual({ centerX: 0, centerY: 200, zoom: 4 });
+    expect(clampCamera({ centerX: -50, centerY: 999, zoom: 9 }, bounds, viewport)).toEqual({ centerX: 0, centerY: 200, zoom: 4 });
     expect(visibleRect({ centerX: 100, centerY: 100, zoom: 1 }, viewport, bounds).width).toBeCloseTo(600 / 4);
   });
 
@@ -224,10 +225,36 @@ describe("markup and rendering helpers", () => {
     expect(terrainFrustum({ height: 10, width: 20, x: 5, y: 7 })).toEqual({ bottom: -17, left: 5, right: 25, top: -7 });
   });
 
-  it("chooses the pane layout from the map width", () => {
-    expect(paneLayoutFor(600)).toBe("sheet");
-    expect(paneLayoutFor(1200)).toBe("side");
-    expect([paneWidthFor(500), paneWidthFor(1200), paneWidthFor(3000)]).toEqual([300, 360, 416]);
+  it("stops zooming where the map's deepest scale is reached, for this viewport (U-13)", () => {
+    // The framing scale here is min(400 / 100, 400 / 100) = 4 pixels a unit, without insets.
+    const plain = { height: 400, insetBottom: 0, insetRight: 0, width: 400 };
+    const deep: CameraBounds = { ...bounds, deepestScale: 40 };
+    expect(maxZoomFor(plain, bounds)).toBe(4);
+    expect(maxZoomFor(plain, deep)).toBe(10);
+    // A bigger screen frames the map at a larger scale, so it needs less camera zoom for the same depth.
+    expect(maxZoomFor({ ...plain, height: 800, width: 800 }, deep)).toBe(5);
+    // Never below the framing zoom, however shallow the limit.
+    expect(maxZoomFor(plain, { ...bounds, deepestScale: 1 })).toBe(1);
+    expect(clampCamera({ centerX: 100, centerY: 100, zoom: 50 }, deep, plain).zoom).toBe(10);
+    expect(zoomCameraAt(initialCamera(plain, deep), 12, { x: 200, y: 200 }, plain, deep).zoom).toBe(10);
+  });
+
+  it("pans the least that brings a place clear of the card (U-7)", () => {
+    const plain = { height: 400, insetBottom: 0, insetRight: 0, width: 400 };
+    const camera = initialCamera(plain, bounds);
+    // The point (100, 140) is drawn at (200, 360): under a card covering the bottom half.
+    expect(mapToScreen({ x: 100, y: 140 }, camera, plain, bounds)).toEqual({ x: 200, y: 360 });
+    const top = { height: 200, width: 400, x: 0, y: 0 };
+    const moved = revealPoint(camera, { x: 100, y: 140 }, top, 48, plain, bounds);
+    expect(mapToScreen({ x: 100, y: 140 }, moved, plain, bounds).y).toBeCloseTo(152);
+    expect(moved.centerX).toBe(camera.centerX);
+    // A point already clear leaves the camera alone; one off the left edge pans right.
+    expect(revealPoint(camera, { x: 100, y: 80 }, top, 48, plain, bounds)).toBe(camera);
+    const left = revealPoint(camera, { x: 52, y: 100 }, { height: 400, width: 200, x: 0, y: 0 }, 48, plain, bounds);
+    expect(mapToScreen({ x: 52, y: 100 }, left, plain, bounds).x).toBeCloseTo(48);
+    // An area narrower than two margins brings the place to its middle.
+    const narrow = revealPoint(camera, { x: 100, y: 140 }, { height: 60, width: 400, x: 0, y: 0 }, 48, plain, bounds);
+    expect(mapToScreen({ x: 100, y: 140 }, narrow, plain, bounds).y).toBeCloseTo(30);
   });
 
   it("builds legend entries from what is shown (V9)", () => {
@@ -259,13 +286,13 @@ describe("player-facing text", () => {
     expect(text).toContain("impossible order");
     expect(describeOutcome(scenario, { factionId: faction("red"), kind: "no-move" })).toContain("no units");
     expect(describeOutcome(scenario, { factionId: faction("red"), kind: "no-move", unitId: "red-guard" as never })).toBe("Red Guard held.");
-    expect(bounceReason(scenario, { holdingFactionIds: [faction("blue")], kind: "held" })).toBe("held by Blue Union");
-    expect(bounceReason(scenario, { kind: "standoff", opposingFactionIds: [faction("blue"), faction("red")] })).toBe("standoff with Blue Union and Red League");
+    const bounce = { count: 1, order: move("red", "red-rangers", "highlands", "harbor"), outcomes: [], units: "Red Rangers" };
+    expect(bounceReason(scenario, { holdingFactionIds: [faction("blue")], kind: "held" }, bounce)).toBe("Red Rangers was turned back at Harbor by Blue Union.");
+    expect(bounceReason(scenario, { kind: "standoff", opposingFactionIds: [faction("blue"), faction("red")] }, { ...bounce, count: 2, units: "Red Rangers and Red Guard" }))
+      .toBe("Red Rangers and Red Guard were turned back at Harbor. Blue Union and Red League also tried to enter.");
     expect(listNames(["A", "B", "C"])).toBe("A, B and C");
     expect(turnLabel(scenario, 1)).toContain("Day 1");
     expect(turnLabel(scenario, 2)).toBe("Turn 2");
-    expect(controlDescription(scenario, undefined)).toBe("Uncontrolled");
-    expect(controlDescription(scenario, { factionIds: [faction("red"), faction("blue")], kind: "contested" })).toBe("Contested by Red League and Blue Union");
     expect(controllerName(scenario, { factionIds: [], kind: "contested" })).toBe("Contested");
     expect(unitDesignation("Wad-Ras Infantry Regiment No. 1")).toBe("WR1");
     expect(unitDesignation("Asturian Workers Militia")).toBe("AWM");
@@ -283,7 +310,7 @@ describe("player-facing text", () => {
       men: 500,
       order: move("red", "red-rangers", "highlands", "harbor")
     });
-    expect(text).toBe("Red League: Red Rangers was lost. It tried to move from Highlands to Harbor and bounced: held by Blue Union. Blue Union took Highlands.");
+    expect(text).toBe("Red Rangers was turned back at Harbor by Blue Union. Blue Union took Highlands behind it, and it was lost.");
   });
 
   it("gives one-line headlines for battles and unit statuses", () => {
@@ -318,11 +345,11 @@ describe("player-facing text", () => {
       order: move("red", "red-rangers", "highlands", "harbor"),
       retreatedTo: territory("westfold")
     };
-    expect(describeOutcome(scenario, bounced)).toBe("Red League: Red Rangers tried to move from Highlands to Harbor and bounced: held by Blue Union. It fell back to Westfold.");
+    expect(describeOutcome(scenario, bounced)).toBe("Red Rangers was turned back at Harbor by Blue Union. It fell back to Westfold.");
     expect(describeOutcomeGroup(scenario, { outcome: bounced, unitIds: [unit("red-rangers"), unit("red-guard")] })).toContain("They fell back to Westfold.");
     expect(describeOutcome(scenario, { factionId: faction("red"), kind: "recovered", territoryId: territory("westfold"), unitId: unit("red-guard") }))
       .toBe("Red Guard recovered its morale in Westfold.");
     expect(describeOutcome(scenario, { kind: "reinforcement-arrived", order: move("red", "red-rangers", "highlands", "westfold") }))
-      .toBe("Red League: Red Rangers moved from Highlands to Westfold as reinforcements.");
+      .toBe("Red Rangers reinforced Westfold from Highlands.");
   });
 });

@@ -8,7 +8,7 @@ import type { SoundOutput } from "../../main/audio/director";
 import { storageKey } from "../../main/state/soundLevels";
 import { startSound } from "../../main/audio/start";
 import { storedSound } from "../../main/audio/stored";
-import { GameMenu } from "../../main/components/header/GameMenu";
+import { MoreList } from "../../main/screens/shell/MoreList";
 import type { ConnectionHint } from "../../main/connection";
 import type { MapRect } from "../../main/scenarios/loader";
 import { RegistryContext } from "../../main/hooks";
@@ -172,7 +172,7 @@ describe("sound controls", () => {
     const { store } = sound({ effectiveType: "2g" });
     const at = (path: string) => render(<Provider store={store}><RegistryContext value={testRegistry()}><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></RegistryContext></Provider>);
     at("/settings");
-    expect(screen.getByText(/Saving data/)).toBeVisible();
+    expect(screen.getByText(/Data saver is on/)).toBeVisible();
     cleanup();
     at("/");
     await userEvent.click(screen.getByRole("button", { name: "Credits" }));
@@ -180,11 +180,9 @@ describe("sound controls", () => {
     expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
   });
 
-  it("is in Settings and not in the game's menu, which leads there (N9)", async () => {
-    render(<Provider store={testStore()}><MemoryRouter><GameMenu /></MemoryRouter></Provider>);
-    await userEvent.click(screen.getByRole("button", { name: "Menu" }));
+  it("is in Settings and not in More, which leads there (N9)", () => {
+    render(<Provider store={testStore()}><MemoryRouter><MoreList /></MemoryRouter></Provider>);
     expect(screen.queryAllByRole("slider")).toEqual([]);
-    expect(screen.getByRole("button", { name: "Settings" })).toBeVisible();
     cleanup();
     render(<Provider store={testStore()}><RegistryContext value={testRegistry()}><MemoryRouter><SettingsScreen /></MemoryRouter></RegistryContext></Provider>);
     expect(within(screen.getByRole("region", { name: "Sound" })).getAllByRole("slider")).toHaveLength(3);

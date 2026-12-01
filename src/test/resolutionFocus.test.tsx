@@ -10,7 +10,7 @@ import { victoryProgress } from "../main/engine/victory";
 import type { TurnReport } from "../main/game/types";
 import { RegistryContext } from "../main/hooks";
 import { groupBattles } from "../main/presentation/battle";
-import { battleKeysAt, eventsAt, revealInPane } from "../main/screens/report/focus";
+import { battleKeysAt, eventsBySideAt, revealInPane } from "../main/screens/report/focus";
 import type { Session } from "../main/state/session";
 import { roadMeeting, spainShowcaseOutcomes } from "./battleFixtures";
 import { faction, spain, spainId, territory, testRegistry, testStore, testGame } from "./support";
@@ -63,94 +63,68 @@ function region(territoryId: string): Element {
   return element;
 }
 
-function card(territoryId: string): HTMLDetailsElement {
-  const element = [...document.querySelectorAll<HTMLDetailsElement>("details.battle-card")]
-    .find((candidate) => candidate.dataset["places"]?.split(" ").includes(territoryId) === true);
-  if (element === undefined) throw new Error(`No card for ${territoryId}`);
-  return element;
-}
-
-const focusedCards = (): readonly (string | undefined)[] =>
-  [...document.querySelectorAll<HTMLElement>('details.battle-card[data-focused="true"]')].map((element) => element.dataset["places"]);
-
 const highlighted = (): string | null | undefined =>
   document.querySelector('[data-highlight="origin"]')?.getAttribute("data-territory-highlight");
 
-describe("turn report focus (F1)", () => {
+describe("turn report focus (F1, U-23)", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
   });
 
-  it("opens, highlights, and scrolls to a collapsed card when its territory is clicked", async () => {
-    const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+  /** The card host, by its title. */
+  const shownCard = (): HTMLElement => document.querySelector<HTMLElement>(".card-host")!;
+  const cardTitle = (): string | null | undefined => shownCard().querySelector(".card-title")?.textContent;
+
+  it("opens a place's battle card when its territory is tapped, and goes back to the report", async () => {
     const { store, user } = await renderReport(session(spainShowcaseOutcomes()));
     const before = store.getState().game.session;
-    expect(card("madrid").open).toBe(false);
+    expect(cardTitle()).toBe("Turn report");
     await user.click(region("madrid"));
-    expect(card("madrid").open).toBe(true);
-    expect(focusedCards()).toEqual(["madrid"]);
-    expect(scroll.mock.contexts).toContain(card("madrid"));
+    expect(cardTitle()).toMatch(/Madrid$/u);
+    expect(shownCard().querySelector(".battle-card[data-fixed='true']")).not.toBeNull();
     expect(highlighted()).toBe("madrid");
     // Focus is screen state only: nothing reaches the game.
     expect(store.getState().game.session).toBe(before);
-    expect(screen.getByRole("status")).toHaveTextContent("Madrid: its battle is shown below.");
+    // Back to the report lets go of the place too.
+    await user.click(within(shownCard()).getByRole("button", { name: "Turn report" }));
+    expect(cardTitle()).toBe("Turn report");
+    expect(highlighted()).toBeUndefined();
   });
 
-  it("focuses a counter's territory, and marks that place's armies as pressed", async () => {
+  it("focuses a marker's territory and marks that marker as chosen (U-10)", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes()));
-    const militia = document.querySelector('.unit-counter[data-unit-id="rep-asturian-militia"]');
-    if (!(militia instanceof HTMLElement)) throw new Error("no militia counter");
-    expect(militia).toHaveAttribute("aria-pressed", "false");
-    await user.click(militia);
-    expect(card("asturias").open).toBe(true);
-    expect(focusedCards()).toEqual(["asturias"]);
+    const marker = document.querySelector<HTMLElement>('.map-marker[data-territory-id="asturias"]');
+    if (marker === null) throw new Error("no Asturias marker");
+    expect(marker).toHaveAttribute("data-selected", "false");
+    await user.click(marker);
+    expect(cardTitle()).toMatch(/Asturias$/u);
     expect(highlighted()).toBe("asturias");
-    expect(document.querySelector('.unit-counter[data-unit-id="rep-asturian-militia"]')).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector('.map-marker[data-territory-id="asturias"]')).toHaveAttribute("data-selected", "true");
   });
 
-  it("tells what happened at a place without a battle, or that nothing did", async () => {
-    const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+  it("tells what happened at a place without a battle, each side's lines under its heading, or that nothing did", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes()));
     await user.click(region("valencia"));
     const note = screen.getByRole("region", { name: "What happened in Valencia" });
-    expect(within(note).getByText(/moved from Valencia to Castilla-La Mancha as reinforcements/)).toBeVisible();
+    expect(within(note).getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toContain("Republican Government (you)");
     expect(within(note).getByText(/recovered its morale in Valencia/)).toBeVisible();
-    expect(within(note).getByText(/fell back to Valencia/)).toBeVisible();
-    expect(scroll.mock.contexts).toContain(note);
-    expect(focusedCards()).toEqual([]);
-    await user.click(region("aragon"));
-    expect(screen.getByRole("region", { name: "What happened in Arag\u00f3n" })).toHaveTextContent(/changed hands: Republican Government . Southern/);
     await user.click(region("galicia"));
     expect(screen.getByText("Nothing happened in Galicia this turn.")).toBeVisible();
     expect(highlighted()).toBe("galicia");
   });
 
-  it("clears the focus on the same place again or on empty map, and leaves opened cards open", async () => {
+  it("clears the focus on the same place again or on the sea", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes()));
     await user.click(region("murcia"));
-    expect(focusedCards()).toEqual(["murcia"]);
+    expect(cardTitle()).toMatch(/Murcia$/u);
     await user.click(region("murcia"));
-    expect(focusedCards()).toEqual([]);
     expect(highlighted()).toBeUndefined();
-    expect(card("murcia").open).toBe(true);
+    expect(cardTitle()).toBe("Turn report");
     await user.click(region("galicia"));
     expect(screen.getByText("Nothing happened in Galicia this turn.")).toBeVisible();
     await user.click(screen.getByRole("application", { name: /map/ }));
     expect(screen.queryByText("Nothing happened in Galicia this turn.")).toBeNull();
-    expect(screen.getByRole("status")).toBeEmptyDOMElement();
-  });
-
-  it("lets the player close a focused card, and opens it again on the next focus", async () => {
-    const { user } = await renderReport(session(spainShowcaseOutcomes()));
-    await user.click(region("madrid"));
-    const summary = card("madrid").querySelector("summary");
-    if (summary === null) throw new Error("no summary");
-    await user.click(summary);
-    expect(card("madrid").open).toBe(false);
-    await user.click(region("madrid"));
-    await user.click(region("madrid"));
-    expect(card("madrid").open).toBe(true);
   });
 
   it("focuses by keyboard, keeping keyboard focus on the map", async () => {
@@ -159,51 +133,32 @@ describe("turn report focus (F1)", () => {
     if (!(murcia instanceof SVGElement)) throw new Error("no murcia region");
     murcia.focus();
     await user.keyboard("{Enter}");
-    expect(focusedCards()).toEqual(["murcia"]);
+    expect(cardTitle()).toMatch(/Murcia$/u);
     expect(document.activeElement).toBe(region("murcia"));
-    await user.keyboard(" ");
-    expect(focusedCards()).toEqual([]);
-    const militia = document.querySelector('.unit-counter[data-unit-id="rep-asturian-militia"]');
-    if (!(militia instanceof HTMLElement)) throw new Error("no militia counter");
-    militia.focus();
-    await user.keyboard("{Enter}");
-    expect(focusedCards()).toEqual(["asturias"]);
-    expect(document.activeElement?.closest(".map-surface")).not.toBeNull();
   });
 
-  it("splits only the focused place into single armies below 125% zoom (Z2)", async () => {
+  it("opens the report again on a tap after the player closed it, and leaves the map alone on Map (U-7)", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes()));
-    const madridGroup = /^Republican Government, 4 units in Madrid/;
-    expect(screen.getByRole("button", { name: madridGroup })).toBeInTheDocument();
-    expect(document.querySelector('.unit-counter[data-unit-id="rep-wad-ras-1"]')).toBeNull();
-    await user.click(region("madrid"));
-    expect(screen.queryByRole("button", { name: madridGroup })).toBeNull();
-    expect(document.querySelector('.unit-counter[data-unit-id="rep-wad-ras-1"]')).not.toBeNull();
-    // Every other place keeps its summed counters.
-    expect(document.querySelectorAll(".unit-counter-group").length).toBeGreaterThan(0);
-    await user.click(region("madrid"));
-    expect(screen.getByRole("button", { name: madridGroup })).toBeInTheDocument();
-  });
-
-  it("keeps keyboard focus on the map when a summed counter opens into single armies", async () => {
-    // A phone's overview sums each faction's armies in a territory into one counter.
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
-    const { user } = await renderReport(session(spainShowcaseOutcomes()));
-    const group = document.querySelector(".unit-counter-group");
-    if (!(group instanceof HTMLElement)) throw new Error("the overview has no summed counters");
-    group.focus();
-    await user.keyboard("{Enter}");
-    expect(group.isConnected).toBe(false);
-    expect(document.activeElement?.closest(".map-surface")).not.toBeNull();
-    expect(document.activeElement?.getAttribute("data-territory-id")).toBe(highlighted());
+    expect(screen.getByRole("complementary", { name: "Turn report" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Map" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await user.click(region("galicia"));
+    expect(screen.getByRole("complementary", { name: "Turn report" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Orders" }));
+    expect(screen.getByRole("complementary", { name: "Orders" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Orders" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByRole("complementary", { name: "More" })).toBeVisible();
+    await user.click(within(screen.getByRole("complementary", { name: "More" })).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 
   it("focuses on the game-over screen too", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes(), "game-over"), "/game-over");
-    expect(screen.getByRole("heading", { level: 1, name: /wins$/ })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: /wins$/ })).toBeInTheDocument();
     await user.click(region("asturias"));
-    expect(focusedCards()).toEqual(["asturias"]);
-    expect(card("asturias").open).toBe(true);
+    expect(cardTitle()).toMatch(/Asturias$/u);
   });
 });
 
@@ -219,7 +174,7 @@ describe("turn report focus helpers (F1)", () => {
   it("lists nothing for a quiet place and ignores armies that only held", () => {
     const result = session([{ factionId: faction("republic"), kind: "no-move" }]);
     if (result.phase !== "resolution") throw new Error("not a resolution");
-    expect(eventsAt(spain(), { ...result.result, controlChanges: [] }, territory("galicia"))).toEqual([]);
+    expect(eventsBySideAt(spain(), result.result, territory("galicia"), faction("republic"))).toEqual([]);
   });
 
   it("scrolls without animation when the player asks for reduced motion", () => {

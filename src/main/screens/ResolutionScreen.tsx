@@ -1,24 +1,26 @@
-import { type JSX, useCallback, useMemo, useState } from "react";
-import type { Scenario, TerritoryId, UnitState } from "../engine/types";
-import { GameHeader } from "../components/GameHeader";
-import type { HeaderSlotProps } from "../components/header/slots";
+import { type JSX, useState } from "react";
+import type { TerritoryId } from "../engine/types";
 import { useAppDispatch, useAppSelector, useRegistry, useSessionIn } from "../hooks";
 import type { MapView } from "../map/view";
-import { glyphs } from "../presentation/glyphs";
 import { listNames, factionName } from "../presentation/text";
-import { turnLabel } from "../presentation/turn";
 import { openSetup, startNextTurn } from "../state/gameSlice";
 import { selectRevealedOrders } from "../state/selectors";
 import type { Session } from "../state/session";
 import { sessionViewer } from "../state/viewer";
 import { MapScreenFrame } from "./MapScreenFrame";
-import { BattleReport } from "./report/BattleReport";
-import { FocusNote, OutcomeSummary, RevealedOrdersPanel, TerritoryChanges, VictoryProgressPanel } from "./ResultPanels";
-import { battleKeysAt } from "./report/focus";
+import { BottomBar, type BarItem } from "./shell/BottomBar";
+import type { CardContent } from "./shell/CardHost";
+import { useMore } from "./shell/useMore";
+import { TopBar } from "./shell/TopBar";
+import { RevealedOrdersPanel } from "./ResultPanels";
+import { SubTerritoryChanges } from "./report/SubTerritoryChanges";
 import { TurnConditions } from "./report/TurnConditions";
 import { Treasury } from "./report/Treasury";
+import { useReportCard } from "./report/useReportCard";
 import { flavorKey } from "../presentation/battleText";
-import { groupBattles } from "../presentation/battle";
+import "../i18n/en/shell";
+import "../i18n/en/summary";
+import { useT } from "../i18n/useT";
 
 type ResultSession = Extract<Session, { readonly phase: "resolution" | "game-over" }>;
 
@@ -27,86 +29,113 @@ export function ResultsScreen(): JSX.Element {
   return <Results session={useSessionIn("resolution", "game-over")} />;
 }
 
-const conditionText = {
-  cities: "by holding the decisive cities",
-  shared: "with equal claims after simultaneous resolution",
-  territories: "by controlling the most territory"
-} as const;
+
+/** Which card the host shows: the report opens first, as the turn's news. */
+type Card = "none" | "report" | "orders" | "more";
 
 function Results({ session }: { readonly session: ResultSession }): JSX.Element {
   const dispatch = useAppDispatch();
+  const t = useT();
   const { scenario } = useRegistry().require(session.game.scenarioId);
   const { game, result } = session;
   const seed = useAppSelector((state) => state.game.view?.seed);
-  // F1: local UI state, never game state. Clicking the focused place again, or empty map, clears it.
+  const [card, setCard] = useState<Card>("report");
+  // F1: local UI state, never game state. Choosing the focused place again, or the sea, clears it.
   const [focused, setFocused] = useState<TerritoryId | undefined>(undefined);
-  const focus = useCallback((territoryId: TerritoryId) => {
-    setFocused((current) => (current === territoryId ? undefined : territoryId));
-  }, []);
-  const clearFocus = useCallback(() => { setFocused(undefined); }, []);
-  const view = useMemo<MapView>(() => ({
+  const victory = result.victory;
+  const winners = victory === undefined ? "" : listNames(victory.factionIds.map((id) => factionName(scenario, id)));
+  const over = session.phase === "game-over";
+  const shared = victory !== undefined && victory.factionIds.length > 1;
+  const title = over && victory !== undefined
+    ? t(shared ? "summary.shareVictory" : "summary.wins", { winners })
+    : t("summary.resolution");
+  const victoryLine = victory === undefined ? "" : {
+    cities: t(shared ? "summary.sharedCities" : "summary.wonCities", { winners }),
+    shared: t("summary.sharedClaims", { winners }),
+    territories: t(shared ? "summary.sharedTerritories" : "summary.wonTerritories", { winners })
+  }[victory.condition];
+  const viewer = sessionViewer(session);
+  const report = useReportCard({
+    controlChanges: result.controlChanges,
+    extra: (
+      <>
+        <SubTerritoryChanges result={result} scenario={scenario} />
+        <TurnConditions result={result} scenario={scenario} />
+        <Treasury result={result} scenario={scenario} viewer={viewer} />
+      </>
+    ),
+    focusedTerritoryId: focused,
+    ...(over && victory !== undefined
+      ? {
+          lead: (
+            <section className="pane-section victory-callout">
+              <p>{victoryLine}</p>
+              {seed === undefined ? null : <p className="game-seed">{t("summary.seed", { seed })}</p>}
+            </section>
+          )
+        }
+      : {}),
+    result,
+    scenario,
+    scoreState: result.finalState,
+    seed: flavorKey(game.gameId),
+    onBack: () => { setFocused(undefined); },
+    title: t(over ? "summary.result" : "summary.turnReport"),
+    viewer
+  });
+  // U-23: a place with a battle opens its battle card; any other place, what happened there.
+  const focus = (territoryId: TerritoryId): void => {
+    const again = focused === territoryId;
+    setFocused(again ? undefined : territoryId);
+    setCard("report");
+    if (again || !report.openBattleAt(territoryId)) report.closeBattle();
+  };
+  const clearFocus = (): void => { setFocused(undefined); };
+  const view: MapView = {
     changedTerritoryIds: result.controlChanges.map((change) => change.territoryId),
     destinationIds: [],
     ...(focused === undefined ? {} : { focusedTerritoryId: focused }),
     onSelectNothing: clearFocus,
     onSelectTerritory: focus,
-    onSelectUnit: (unit: UnitState) => { focus(unit.territoryId); },
     orderedUnitIds: new Set(),
     outcomes: result.outcomes,
     plannedOrders: [],
-    // The focused place's armies read as pressed, so pressing one again says it clears the focus.
-    selectedUnitIds: new Set(Object.values(game.state.units).filter((unit) => unit.territoryId === focused).map((unit) => unit.id))
-  }), [clearFocus, focus, focused, game.state, result]);
-  const focusedBattle = useMemo(
-    () => focused !== undefined && battleKeysAt(groupBattles(result.outcomes), focused).length > 0,
-    [focused, result.outcomes]
-  );
-  const victory = result.victory;
-  const winners = victory === undefined ? "" : listNames(victory.factionIds.map((id) => factionName(scenario, id)));
-  const over = session.phase === "game-over";
-  const title = over && victory !== undefined
-    ? `${winners} ${victory.factionIds.length > 1 ? "share victory" : "wins"}`
-    : "Turn resolution";
+    selectedUnitIds: new Set()
+  };
+  const more = useMore({ game: game.state, scenario, view });
+  const shownCard: CardContent | undefined = card === "report"
+    ? report.card
+    : card === "orders"
+      ? { body: <RevealedOrdersPanel revealed={selectRevealedOrders(session)} scenario={scenario} />, title: t("shell.bar.orders") }
+      : card === "more"
+        ? more.card
+        : undefined;
+  const toggle = (next: Card) => () => {
+    report.closeBattle();
+    more.reset();
+    setCard(card === next ? "none" : next);
+  };
+  const items: readonly BarItem[] = [
+    { icon: "map", id: "map", label: t("shell.bar.map"), onPress: () => { setCard("none"); }, pressed: card === "none" },
+    { icon: "list", id: "orders", label: t("shell.bar.orders"), onPress: toggle("orders"), pressed: card === "orders" },
+    { icon: "report", id: "report", label: t("shell.bar.report"), onPress: toggle("report"), pressed: card === "report" },
+    { icon: "more", id: "more", label: t("shell.bar.more"), onPress: toggle("more"), pressed: card === "more" }
+  ];
+  const main = over
+    ? <button className="main-button" onClick={() => dispatch(openSetup())} type="button">{t("shell.bar.newCampaign")}</button>
+    : <button className="main-button" onClick={() => dispatch(startNextTurn())} type="button">{t("shell.bar.planTurn", { turn: result.finalState.turnNumber + 1 })}</button>;
 
   return (
     <MapScreenFrame
+      bottomBar={<BottomBar items={items} label={title} main={main} />}
+      card={shownCard}
       game={game.state}
-      header={<GameHeader kicker={`${turnLabel(scenario, game.state.turnNumber)} ${glyphs.dot} ${over ? "Campaign concluded" : "Orders revealed"}`} slots={headerSlots(scenario, session)} title={title} />}
       label={title}
-      pane={{
-        // A focused place opens a collapsed pane, so the player sees its card or note.
-        ...(focused === undefined ? {} : { attentionKey: focused }),
-        body: (
-          <>
-            <FocusNote battle={focusedBattle} focusedTerritoryId={focused} result={result} scenario={scenario} viewer={sessionViewer(session)} />
-            {over && victory !== undefined ? (
-              <section className="pane-section victory-callout">
-                <p>{`${winners} ${victory.factionIds.length > 1 ? "share the victory" : "won"} ${conditionText[victory.condition]}.`}</p>
-                {seed === undefined ? null : <p className="game-seed">{`Game seed: ${seed}`}</p>}
-              </section>
-            ) : null}
-            <TerritoryChanges result={result} scenario={scenario} />
-            <BattleReport focusedTerritoryId={focused} result={result} scenario={scenario} seed={flavorKey(game.gameId)} />
-            <TurnConditions result={result} scenario={scenario} />
-            <OutcomeSummary result={result} scenario={scenario} viewer={sessionViewer(session)} />
-            <Treasury result={result} scenario={scenario} viewer={sessionViewer(session)} />
-            <VictoryProgressPanel result={result} scenario={scenario} />
-            <RevealedOrdersPanel revealed={selectRevealedOrders(session)} scenario={scenario} />
-          </>
-        ),
-        footer: over
-          ? <button className="primary-action" onClick={() => dispatch(openSetup())} type="button">Set Up Another Campaign</button>
-          : <button className="primary-action" onClick={() => dispatch(startNextTurn())} type="button">Start Next Turn</button>,
-        title: over ? "Result" : "Turn report"
-      }}
+      onCloseCard={() => { setCard("none"); }}
       scenarioId={game.scenarioId}
+      topBar={<TopBar scenario={scenario} state={result.finalState} {...(viewer === undefined ? {} : { viewer })} />}
       view={view}
+      {...(viewer === undefined ? {} : { viewer })}
     />
   );
-}
-
-/** The header slots of a report: the visible final state, seen by the report's viewer. */
-function headerSlots(scenario: Scenario, session: ResultSession): HeaderSlotProps {
-  const viewer = sessionViewer(session);
-  return { scenario, state: session.result.finalState, ...(viewer === undefined ? {} : { viewer }) };
 }

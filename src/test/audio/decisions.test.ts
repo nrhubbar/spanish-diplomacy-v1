@@ -6,14 +6,16 @@ import { chooseSource, firstTrack, joinStep, nextTrack, type MusicSource } from 
 import type { CueId } from "../../main/audio/sounds";
 import { connectionHint, savingData } from "../../main/connection";
 import { initialGameState } from "../../main/engine/resolution";
-import type { ActorKind, AirMissionOrder, BuildOrder, MoveOrder, RecruitOrder, SackOrder } from "../../main/engine/types";
+import type { ActorKind, AirMissionOrder, BuildOrder, MoveOrder, RecruitOrder, SackOrder, SubTerritoryId } from "../../main/engine/types";
 import { layersToShow } from "../../main/map/useDetailWanted";
 import { wantsDetail } from "../../main/map/terrainRendering";
-import { changeRecruitQuantity, clickMapTerritory, endTurn, orderFromMuster, selectAllAvailableUnits } from "../../main/state/gameSlice";
-import { type Assignments, type Draft, emptyDraft, type Session } from "../../main/state/session";
+import { changeRecruitQuantity, chooseAllUnitChoices, clickMapTerritory, endTurn, giveProposal, openSubject } from "../../main/state/gameSlice";
+import { type Assignments, type Session } from "../../main/state/session";
 import { timeRanOut } from "../../main/state/timeout";
 import { clockWarned, type TimerState } from "../../main/state/timerSlice";
 import { faction, spainId, spainWithAir, territory, unit, testGame } from "../support";
+import { draftOf, type DraftShape } from "../drafts";
+import { type Feedback } from "../../main/presentation/feedback";
 
 type Planning = Extract<Session, { readonly phase: "planning" }>;
 
@@ -21,11 +23,13 @@ const scenario = spainWithAir();
 const scenarioOf = () => scenario;
 const state = initialGameState(scenario);
 
-function planning(draft: Partial<Draft> = {}, humans = 1, factionId = "republic"): Planning {
+function planning(draft: DraftShape = {}, humans = 1, factionId = "republic"): Planning {
   const kind = (at: number): ActorKind => (at < humans ? "local-human" : "computer");
   const assignments: Assignments = { [faction("republic")]: kind(0), [faction("north")]: kind(1), [faction("south")]: kind(2) };
-  return { draft: { ...emptyDraft, ...draft }, factionId: faction(factionId), game: { assignments, history: [], ready: [], scenarioId: spainId, gameId: testGame, state }, phase: "planning" };
+  return { draft: draftOf({ ...draft }), factionId: faction(factionId), game: { assignments, history: [], ready: [], scenarioId: spainId, gameId: testGame, state }, phase: "planning" };
 }
+/** The same plan, with something said: what a refused order leaves. */
+const told = (session: Planning, feedback: Feedback): Planning => ({ ...session, draft: { ...session.draft, feedback } });
 const timer: TimerState = { minutes: 1 };
 const at = (session: Session, clock: TimerState = timer): HeardState => ({ session, timer: clock });
 const heard = (before: Session, after: Session, action: { readonly type: string } = { type: "any" }) => cuesFor(scenarioOf, at(before), at(after), action);
@@ -35,9 +39,11 @@ const flight = { factionId: faction("republic"), kind: "air-mission", mission: {
 const sack = { factionId: faction("republic"), kind: "sack", unitId: unit("g") } as unknown as SackOrder;
 const build = { kind: "build" } as unknown as BuildOrder;
 const recruit = { factionId: faction("republic"), kind: "recruit", territoryId: territory("madrid"), unitTypeId: "infantry" } as unknown as RecruitOrder;
+/** What a refused order is told. */
+const refusal: Feedback = { code: "refused", refusals: [{ code: "one-order-per-unit" }] };
 
 describe("cues", () => {
-  it.each<[string, Partial<Draft>, Partial<Draft>, readonly CueId[]]>([
+  it.each<[string, DraftShape, DraftShape, readonly CueId[]]>([
     ["a march", {}, { orders: [moved("a")] }, ["march"]],
     ["aircraft over a march", {}, { airOrders: [flight], orders: [moved("a")] }, ["air"]],
     ["an air mission", {}, { airOrders: [flight] }, ["air"]],
@@ -49,11 +55,18 @@ describe("cues", () => {
     ["the first recruit", {}, { recruits: [recruit] }, ["recruit"]],
     ["one more recruit", { recruits: [recruit] }, { recruits: [recruit, recruit] }, ["order"]],
     ["one recruit fewer", { recruits: [recruit, recruit] }, { recruits: [recruit] }, ["cancel"]],
-    ["an army told to stay", {}, { orderedToStay: [unit("a")] }, ["order"]],
+    ["an army told to stay", {}, { feedback: { code: "stay-planned", order: "entrench", units: 1 } }, ["order"]],
+    ["a moving army told to stay", { orders: [moved("a")] }, { feedback: { code: "stay-planned", order: "entrench", units: 1 } }, ["order"]],
     ["a cancelled move", { orders: [moved("a")] }, {}, ["cancel"]],
     ["selecting", {}, { selectedUnitIds: [unit("a")] }, []]
   ])("%s", (_name, before, after, cues) => {
     expect(heard(planning(before), planning(after))).toEqual(cues);
+  });
+
+  it("hears an army told to stay once, not again while the player looks elsewhere", () => {
+    const entrenched = planning({ feedback: { code: "stay-planned", order: "entrench", units: 1 } });
+    const looking: Planning = { ...entrenched, draft: { ...entrenched.draft, cursor: { districtId: "madrid" as SubTerritoryId } } };
+    expect(heard(entrenched, looking, openSubject({ kind: "place", territoryId: territory("madrid") }))).toEqual([]);
   });
 
   it("is one sound for a group, the rarest way it goes", () => {
@@ -79,18 +92,19 @@ describe("cues", () => {
       expect(heard(planning(after, 2), planning({}, 2))).toEqual(["order"]);
     }
     const orders = [moved("a")];
-    expect(heard(planning({ orders }, 2), planning({ feedback: { code: "no-mission-target" }, orders }, 2), { type: orderFromMuster.type })).toEqual(["order"]);
+    const secret = planning({ orders }, 2);
+    expect(heard(secret, told(secret, refusal), giveProposal())).toEqual(["order"]);
   });
 
   it("sounds a refusal only for an order that changed nothing and was told why", () => {
     const orders = [moved("a")];
     const before = planning({ orders });
-    const refused = planning({ feedback: { code: "no-mission-target" }, orders });
-    expect(heard({ ...before, draft: { ...before.draft, orders } }, refused, changeRecruitQuantity({ quantity: 1, territoryId: territory("madrid"), unitTypeId: recruit.unitTypeId }))).toEqual(["refused"]);
-    expect(heard(before, planning({ feedback: { code: "build-queued" }, orders: [moved("a")] }), { type: orderFromMuster.type })).toEqual([]);
-    expect(heard(before, refused, selectAllAvailableUnits())).toEqual([]);
+    const refused = told(before, refusal);
+    expect(heard({ ...before, draft: { ...before.draft } }, refused, changeRecruitQuantity({ quantity: 1, territoryId: territory("madrid"), unitTypeId: recruit.unitTypeId }))).toEqual(["refused"]);
+    expect(heard(before, planning({ feedback: { code: "build-queued" }, orders: [moved("a")] }), giveProposal())).toEqual([]);
+    expect(heard(before, refused, chooseAllUnitChoices())).toEqual([]);
     expect(heard(before, refused, clickMapTerritory(territory("madrid")))).toEqual([]);
-    const choosing = planning({ orders, stage: { orderKind: "move", step: "choose-destination" } });
+    const choosing: Planning = { ...before, draft: { ...before.draft, cursor: draftOf({ stage: { orderKind: "move", step: "choose-destination" } }).cursor } };
     expect(heard(choosing, refused, clickMapTerritory(territory("madrid")))).toEqual(["refused"]);
   });
 

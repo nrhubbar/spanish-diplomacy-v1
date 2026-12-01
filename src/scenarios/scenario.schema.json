@@ -3081,6 +3081,29 @@
           "exclusiveMinimum": 0,
           "maximum": 9007199254740991
         },
+        "modeNames": {
+          "description": "The players' word for each move mode the scenario has (Spain: Motor; 1805: Ride). A mode left out keeps the game's own word.",
+          "type": "object",
+          "properties": {
+            "march": {
+              "type": "string",
+              "minLength": 1
+            },
+            "motor": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rail": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sea": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
         "sources": {
           "default": [],
           "description": "Citations for the numbers.",
@@ -4121,6 +4144,65 @@
         "roster"
       ],
       "additionalProperties": false
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "ui": {
+          "type": "object",
+          "properties": {
+            "canvas": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "paper": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "paperDeep": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "ink": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "inkSoft": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "rule": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "accentDark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [
+            "canvas",
+            "paper",
+            "paperDeep",
+            "ink",
+            "inkSoft",
+            "rule",
+            "accent",
+            "accentDark"
+          ],
+          "additionalProperties": false,
+          "description": "The game screens' colours: canvas behind the panels, paper and paperDeep for panels, ink and inkSoft for text, rule for lines, accent and accentDark for buttons and their hover. Body text needs 7:1 against paper; accents 4.5:1."
+        }
+      },
+      "required": [
+        "ui"
+      ],
+      "additionalProperties": false,
+      "description": "How the scenario looks. Absent means the game's own colours."
     }
   },
   "required": [

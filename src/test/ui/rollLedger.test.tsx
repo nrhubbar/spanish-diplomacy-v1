@@ -27,12 +27,12 @@ describe("the roll ledger", () => {
     expect(named({ kind: "pass", name: "Pajares", roll: -2 })).toBe("Pajares pass, crossed by every unit");
     expect(named({ factionId: north, kind: "air-support", role: "attack", roll: 6, unitIds: [unit("a"), unit("b")] })).toBe("Ground Support, 2 aircraft");
     expect(named({ factionId: north, kind: "air-support", role: "defence", roll: -3, unitIds: [] })).toBe("Defenders' Ground Support");
-    expect(named({ kind: "barricades", roll: -1 })).toBe("Barricades (city held)");
+    expect(named({ kind: "barricades", roll: -1 })).toBe("City held");
   });
 
   it("sums its rows, without the effects that change nothing", () => {
     expect(rollLedger(scenario, [{ kind: "barricades", roll: -1 }, { kind: "dug-in", level: 0, roll: 0 }, { kind: "odds-overflow", roll: 3 }])).toEqual({
-      rows: [{ label: "Barricades (city held)", value: -1 }, { label: "Odds beyond 6:1", value: 3 }],
+      rows: [{ label: "City held", value: -1 }, { label: "Odds beyond 6:1", value: 3 }],
       total: 2
     });
   });
@@ -66,7 +66,7 @@ describe("the roll ledger", () => {
 
   it("shows plus in green and minus in red, the total last, and says when nothing changes the roll", () => {
     const { rerender } = render(<RollLedger rows={[{ label: "Barricades", value: -1 }, { label: "Support", value: 1 }]} total={0} totalLabel="Total known now" />);
-    const table = screen.getByRole("table", { name: "Effects on the roll:" });
+    const table = screen.getByRole("table", { name: "Die modifiers" });
     const cell = (name: string): HTMLElement => within(within(table).getByRole("rowheader", { name }).closest("tr")!).getByRole("cell");
     expect(cell("Barricades")).toHaveAttribute("data-tone", "minus");
     expect(cell("Barricades")).toHaveTextContent("\u22121");

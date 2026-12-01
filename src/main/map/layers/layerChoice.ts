@@ -1,11 +1,11 @@
 import type { RoadLevel } from "../../engine/types";
-import type { Viewport } from "../camera";
-import type { PaneLayout } from "../MapPane";
-import type { ScreenRect } from "../placement";
 import type { MapView } from "../view";
 import { type LayerId, layerIds } from "../../presentation/mapLayers";
 
 export * from "../../presentation/mapLayers";
+
+/** Where the layers control sits: under a side pane, or as one button on a phone. */
+export type PaneLayout = "side" | "sheet";
 
 /**
  * U13 (Q-R2-8): the map's layers, the presets that switch several at once, the layers an order
@@ -34,10 +34,6 @@ export function shownLayers(chosen: readonly LayerId[], view: OrderContext): rea
   return layerIds.filter((layer) => on.has(layer));
 }
 
-/** The layers that are off, as the map's `data-hidden-layers` attribute lists them for the stylesheet. */
-export function hiddenLayers(shown: readonly LayerId[]): string {
-  return layerIds.filter((layer) => !shown.includes(layer)).join(" ");
-}
 
 /** Note 4: every sub-territory's border and name show past this zoom (250%). */
 const subTerritoryBorderZoom = 2.5;
@@ -57,15 +53,4 @@ export function roadStyle(level: RoadLevel): RoadStyle {
   return level === "main"
     ? { dash: undefined, opacity: 0.7, width: 1.8 }
     : { dash: "3 3", opacity: 0.45, width: 1 };
-}
-
-/** The toolbar's footprint: a bar centred along the bottom of the free map on desktop, one button top right on a phone. */
-const toolbarSize = { height: 46, width: 340 } as const;
-const phoneButtonSize = { height: 48, width: 104 } as const;
-
-/** U13: the screen area the layers control covers, so counters and names keep clear of it (V4). */
-export function layersControlObstacle(layout: PaneLayout, viewport: Pick<Viewport, "height" | "insetRight" | "width">): ScreenRect {
-  if (layout === "sheet") return { ...phoneButtonSize, x: viewport.width - phoneButtonSize.width, y: 0 };
-  const free = viewport.width - viewport.insetRight;
-  return { ...toolbarSize, x: free / 2 - toolbarSize.width / 2, y: viewport.height - toolbarSize.height };
 }

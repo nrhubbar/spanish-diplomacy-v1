@@ -4,16 +4,13 @@ import type { BuildingEffect, BuildingId, BuildProject, DevelopmentId, FactionId
 import {
   amountText,
   buildingEffectText,
-  levelsOf,
   projectBaseName,
   projectEffectText,
   projectName,
-  projectTerms,
   resourceAmount,
   resourceAmountInFull,
   signedAmountText,
-  signedResourceAmount,
-  turnsLeftText
+  signedResourceAmount
 } from "../../main/presentation/economy";
 import { spain } from "../support";
 import { pinned } from "../pinned";
@@ -110,27 +107,5 @@ describe("projects in words ($3-$5)", () => {
     expect(projectEffectText(odd, development("farms"))).toBe("+0.6 grain a turn");
     // A building with no effects that unlocks nothing says nothing.
     expect(projectEffectText({ ...scenario, unitTypes: [] }, building("barracks"))).toBeUndefined();
-  });
-
-  it("writes a queue option's terms", () => {
-    expect(projectTerms(scenario, development("farms"))).toBe(`6 Funds ${dot} 3 turns ${dot} +0.6k Manpower a turn`);
-    expect(projectTerms(scenario, building("mystery"))).toBe("");
-    const quick: Scenario = { ...scenario, index: { ...scenario.index, development: new Map([...scenario.index.development].map(([id, track]) => [id, { ...track, upgrade: { ...track.upgrade, turns: 1 } }])) } };
-    expect(projectTerms(quick, development("mines"))).toBe(`8 Funds ${dot} 1 turn ${dot} +1.5 Funds a turn`);
-    const bare: Scenario = { ...scenario, unitTypes: [] };
-    expect(projectTerms(bare, building("barracks"))).toMatch(/^\d+ Funds .*turns?$/u);
-  });
-
-  it("gives levels for pips and turns left", () => {
-    expect(levelsOf(scenario, madrid, development("farms"))).toEqual({ level: 1, max: 3 });
-    expect(levelsOf(scenario, madrid, building("barracks"))).toEqual({ level: 1, max: 1 });
-    expect(levelsOf(scenario, madrid, building("fortifications"))).toEqual({ level: 0, max: 1 });
-    expect(levelsOf(scenario, madrid, development("orchards"))).toEqual({ level: 0, max: 0 });
-    expect(levelsOf(scenario, madrid, rail).level).toBe(2);
-    const noImprovements = { ...scenario };
-    delete (noImprovements as { improvements?: unknown }).improvements;
-    expect(levelsOf(noImprovements, madrid, port)).toEqual({ level: 0, max: 0 });
-    expect(turnsLeftText(1)).toBe("1 turn left");
-    expect(turnsLeftText(2)).toBe("2 turns left");
   });
 });

@@ -14,6 +14,18 @@
     "air": "missions"
   },
   "map": "./map.json",
+  "theme": {
+    "ui": {
+      "canvas": "#ddd6c3",
+      "paper": "#f5f0e1",
+      "paperDeep": "#e8e0c9",
+      "ink": "#1e1b26",
+      "inkSoft": "#4a4452",
+      "rule": "#bfb6a0",
+      "accent": "#1f5138",
+      "accentDark": "#143826"
+    }
+  },
   "victory": {
     "territoryShare": 0.4,
     "cityShare": 0.5,
@@ -29337,6 +29349,11 @@
   },
   "movement": {
     "landingsPerPortLevel": 2,
+    "modeNames": {
+      "march": "March",
+      "motor": "Ride",
+      "sea": "Sail"
+    },
     "note": "Design note: two armies a turn for each port level."
   },
   "d20": {

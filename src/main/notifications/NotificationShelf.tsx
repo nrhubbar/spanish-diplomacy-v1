@@ -6,14 +6,14 @@ import {
   type NotificationAction,
   type NotificationTone
 } from "../state/notificationSlice";
+import "../i18n/en/app";
+import { useT } from "../i18n/useT";
+import type { MessageKey } from "../i18n";
 
-const toneLabels: Record<NotificationTone, string> = {
-  error: "Error",
-  info: "Info",
-  warning: "Warning"
-};
+const toneLabels = { error: "app.notice.error", info: "app.notice.info", warning: "app.notice.warning" } as const satisfies Record<NotificationTone, MessageKey>;
 
 export function NotificationShelf(): JSX.Element | null {
+  const t = useT();
   const dispatch = useAppDispatch();
   const notifications = useAppSelector(selectNotifications);
 
@@ -22,14 +22,14 @@ export function NotificationShelf(): JSX.Element | null {
   }
 
   return (
-    <aside className="notification-shelf" aria-label="Notifications" aria-live="polite">
+    <aside className="notification-shelf" aria-label={t("app.notices")} aria-live="polite">
       {notifications.map((notification) => (
         <article className={`notification notification-${notification.tone}`} key={notification.id}>
-          <strong>{toneLabels[notification.tone]}</strong>
+          <strong>{t(toneLabels[notification.tone])}</strong>
           <p>{notification.message}</p>
           {notification.action === undefined ? null : <NotificationButton action={notification.action} id={notification.id} />}
           <button type="button" onClick={() => dispatch(removeNotification(notification.id))}>
-            Dismiss
+            {t("app.notice.dismiss")}
           </button>
         </article>
       ))}

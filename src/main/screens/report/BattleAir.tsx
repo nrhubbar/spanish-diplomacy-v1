@@ -2,6 +2,8 @@ import type { JSX } from "react";
 import { RollLedger } from "../../components/RollLedger";
 import type { AirBattleOutcome, Scenario } from "../../engine/types";
 import { airBattleView } from "../../presentation/battleAir";
+import "../../i18n/en/battle";
+import { useT } from "../../i18n/useT";
 
 interface BattleAirProps {
   readonly air: AirBattleOutcome;
@@ -14,25 +16,26 @@ interface BattleAirProps {
  * Ground Support, who was driven off and who was lost.
  */
 export function BattleAir({ air, scenario }: BattleAirProps): JSX.Element {
+  const t = useT();
   const view = airBattleView(scenario, air);
   return (
-    <section aria-label="Air battle" className="battle-air">
-      <p className="battle-air-heading">Air battle</p>
+    <section aria-label={t("battle.airTitle")} className="battle-air">
+      <p className="battle-air-heading">{t("battle.airTitle")}</p>
       <div className="battle-roll battle-roll-d20">
         <p className="battle-die">
-          <span className="visually-hidden">{`Die roll ${String(view.die)}`}</span>
+          <span className="visually-hidden">{t("battle.dieRoll", { die: String(view.die) })}</span>
           <span aria-hidden="true" className="d20-face">{String(view.die)}</span>
         </p>
         <RollLedger rows={view.ledger.rows} total={view.ledger.total} />
         <p className="battle-outcome">
-          {"Outcome: "}
+          {t("battle.outcome")}
           <span className="battle-outcome-score">{String(view.score)}</span>
           {view.clamp === undefined ? null : <span className="battle-outcome-clamp">{` (${view.clamp})`}</span>}
         </p>
         <table className="battle-bands">
-          <caption className="visually-hidden">What each score in the air gives</caption>
+          <caption className="visually-hidden">{t("battle.airCaption")}</caption>
           <thead className="visually-hidden">
-            <tr><th scope="col">Score</th><th scope="col">Result</th><th scope="col">Effect</th></tr>
+            <tr><th scope="col">{t("battle.score")}</th><th scope="col">{t("battle.result")}</th><th scope="col">{t("battle.effect")}</th></tr>
           </thead>
           <tbody>
             {view.bands.map((band) => (

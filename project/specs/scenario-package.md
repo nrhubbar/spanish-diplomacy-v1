@@ -1,6 +1,6 @@
 # Scenario Package Specification (spec version 2)
 
-A scenario package is the rules data for one playable scenario: factions, territories and how they connect, cities, units and their combat values, the combat rules' numbers, and victory parameters. The game engine interprets it; it contains no presentation. Its companion map package (`map-package.md`) holds everything visual.
+A scenario package is the rules data for one playable scenario: factions, territories and how they connect, cities, units and their combat values, the combat rules' numbers, and victory parameters. The game engine interprets it; beyond names, colours and the optional `theme`, it contains no presentation. Its companion map package (`map-package.md`) holds the map's visuals.
 
 - Machine-readable schema: `src/scenarios/scenario.schema.json` (JSON Schema draft 2020-12), generated from `scenarioSchema.ts` and its parts (`coreSchema.ts`, `modularSchema.ts`, `systemsSchema.ts`) by `npm run spec:build`. A unit test fails if the two drift. The schema has one variant per ruleset, so it states which blocks each ruleset takes.
 - Version 1 is dropped: both packages were migrated in one commit (E1). A package with `specVersion: 1` fails to load.
@@ -40,6 +40,7 @@ All ids are lowercase kebab-case (`[a-z0-9]+(-[a-z0-9]+)*`) and are never shown 
 | `cities[]` | `{ id, name, territoryId, countsForVictory, initialController? }` | Cities; a city without `initialController` starts unoccupied. |
 | `units[]` | see below | Starting formations. |
 | `sources[]` | `{ id, title, url? }` | Source catalog for historical data. |
+| `theme` | `{ ui: { canvas, paper, paperDeep, ink, inkSoft, rule, accent, accentDark } }`, each `#rrggbb` | Optional. U-35: the game screens' colours while this scenario's game is on screen, set as the stylesheet variables of the same names (`--paper-deep` for `paperDeep`); the start and setup screens keep the game's own. Body text (`ink`, `inkSoft`) needs 7:1 against `paper`, and `accent` and `accentDark` 4.5:1 (a unit test checks every shipped palette). Absent means the game's own colours, which are Spain's. |
 
 Faction: `id`, `name`, `abbreviation` (1-4 characters, used on narrow screens), `color` (`#rrggbb`, the faction's identity color everywhere), `motivation` (one sentence on setup), `defaultActor` (`local-human` or `computer`), `objectiveTerritoryIds` (used by computer players), and `briefing: { objective, firstTurnHint }`.
 
@@ -104,7 +105,7 @@ Every block and catalogue entry that carries numbers (`ai`, unit types, sub-terr
 | `buildings[]` | `{ id, name, cost, turns, capitalOnly, cityOnly, upgradeOf?, effects[] }` | $4. Building effects: `recruit-slots { extra }`, `replenish-cap { share }` (Hospital, D28.1), `replenish-discount { resource, share }` (Depot, D28.1), `rail-capacity { units }`, `airbase`, `all-weather-airbase`, `defence-roll { roll }`. |
 | `improvements` | `{ rail: { cost, turns, maxLevel }, port: { ... }, railDamageOnContest }` | $4, $8: the station level (rail) and port (0-2). A station starts at its best link (single 1, main 2), sets the units that may board there, loses `railDamageOnContest` when its territory becomes contested, and the rail improvement repairs it a level at a time, never above its best link nor `maxLevel` (2 in Spain). |
 | `recruitment` | `{ maxPerTerritory, replenishCostShare, replenishShare }` | R2, R5, D7. |
-| `movement` | `{ landingsPerPortLevel }` | M5, D7. Rail range is `linkModifiers.rail.rangeByLevel` (R5). |
+| `movement` | `{ landingsPerPortLevel, modeNames? }` | M5, D7. Rail range is `linkModifiers.rail.rangeByLevel` (R5). `modeNames` (U-35) gives the players' word for each move mode, `{ march?, motor?, rail?, sea? }`: Spain's Motor is 1805's Ride (its all-cavalry road march). A mode left out keeps the game's own word. |
 | `d20` | see below | D1-D7, C6. |
 | `weather` | `{ outcomes[], seasons[], zones[] }` | T2, T4. |
 | `calendar` | `{ start: { year, month, half }, turnsPerYear: 24 }` | T1: half-month turns; turn 1 is the start. |

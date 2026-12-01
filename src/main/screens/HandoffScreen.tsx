@@ -3,9 +3,12 @@ import { requireFaction } from "../engine/lookup";
 import { useAppDispatch, useRegistry, useSessionIn } from "../hooks";
 import { turnLabel } from "../presentation/turn";
 import { beginPlanning } from "../state/gameSlice";
+import "../i18n/en/app";
+import { useT } from "../i18n/useT";
 
 /** Private handoff between people sharing the device. Shows no orders. */
 export function HandoffScreen(): JSX.Element {
+  const t = useT();
   const dispatch = useAppDispatch();
   const registry = useRegistry();
   const session = useSessionIn("handoff");
@@ -16,14 +19,14 @@ export function HandoffScreen(): JSX.Element {
   return (
     <main className="screen card-screen handoff-screen" aria-labelledby="handoff-title">
       <p className="screen-kicker">{turnLabel(scenario, session.game.state.turnNumber)}</p>
-      <h1 id="handoff-title">{`Pass to ${next.name}`}</h1>
+      <h1 id="handoff-title">{t("app.handoff.title", { side: next.name })}</h1>
       <p className="screen-copy">
         {from === undefined
-          ? `When the ${next.name} player has the device, begin planning.`
-          : `${from.name} has submitted its orders. Pass the device to the ${next.name} player.`}
+          ? t("app.handoff.first", { side: next.name })
+          : t("app.handoff.next", { from: from.name, side: next.name })}
       </p>
       <div className="action-row">
-        <button onClick={() => { dispatch(beginPlanning()); }} type="button">{`Continue to ${next.name}`}</button>
+        <button onClick={() => { dispatch(beginPlanning()); }} type="button">{t("app.handoff.continue", { side: next.name })}</button>
       </div>
     </main>
   );

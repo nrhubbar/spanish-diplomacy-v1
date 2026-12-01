@@ -9,7 +9,6 @@ import {
   capitalLabel,
   factionLabel,
   listNames,
-  plural,
   subTerritoryLabel,
   territoryLabel,
   typeLabel,
@@ -32,7 +31,7 @@ describe("the map legend (V9)", () => {
     expect(container.querySelector("details.map-legend summary")?.textContent).toBe("Legend");
     const texts = entryTexts();
     for (const name of scenario.factions.map((entry) => entry.name)) expect(texts).toContain(name);
-    expect(texts.some((text) => /attack-defence, men as a bar$/u.test(text))).toBe(true);
+    expect(texts.some((text) => /^\u00d75 12-23Units: how many, attack-defence$/u.test(text))).toBe(true);
     expect(texts).toContain("Contested");
     expect(texts).toContain("Sea crossing");
     expect(texts.some((text) => text.startsWith("Possible destination"))).toBe(false);
@@ -55,7 +54,7 @@ describe("the map legend (V9)", () => {
     const view: MapView = { ...staticMapView, destinationIds: [territory("castilla-la-mancha")], outcomes, plannedOrders: [order] };
     const { container } = render(<MapLegend game={game} scenario={scenario} view={view} />);
     const texts = entryTexts();
-    expect(texts).toEqual(expect.arrayContaining(["Possible destination", "Planned move", "Completed move", "Bounced move", "Demoralized: half values, cannot attack", "Dug in: one pip per level of works"]));
+    expect(texts).toEqual(expect.arrayContaining(["Possible destination: its number is its row in the card", "Planned move", "Completed move", "Bounced move", "Demoralized: half values, cannot attack", "Dug in: one pip per level"]));
     expect(texts.some((text) => /^(Army|Units?) lost or surrendered$/u.test(text))).toBe(true);
     expect(texts.some((text) => text.startsWith("Battle: "))).toBe(true);
     expect(container.querySelectorAll(".legend-medallion").length).toBeGreaterThan(0);
@@ -63,10 +62,10 @@ describe("the map legend (V9)", () => {
     expect(container.querySelector(".legend-swatch.legend-planned")).not.toBeNull();
   });
 
-  it("shows the odds wording once estimates are at hand, and a reinforcement as a completed move", () => {
+  it("shows the destination wording while targets are pinned, and a reinforcement as a completed move", () => {
     const order = move("republic", "rep-wad-ras-1", "madrid", "castilla-la-mancha");
-    const view: MapView = { ...staticMapView, destinationEstimates: new Map(), destinationIds: [territory("madrid")], outcomes: [{ kind: "reinforcement-arrived", order } as unknown as TurnOutcome] };
-    expect(legendEntries(scenario, start, view)).toEqual(expect.arrayContaining(["destination-odds", "moved"]));
+    const view: MapView = { ...staticMapView, destinationIds: [territory("madrid")], destinationPins: new Map([[territory("madrid"), 1]]), outcomes: [{ kind: "reinforcement-arrived", order } as unknown as TurnOutcome] };
+    expect(legendEntries(scenario, start, view)).toEqual(expect.arrayContaining(["destination", "moved"]));
   });
 
   it("keys a d20 battle by its grade's family", () => {
@@ -136,8 +135,6 @@ describe("report-line helpers", () => {
     const recruited = raisedUnitId(faction("republic"), "militia-column" as UnitTypeId, 2);
     expect(unitLabel(scenario, recruited)).toBe("Militia column No. 2");
     expect(unitsLabel(scenario, [unit("rep-wad-ras-1"), recruited])).toMatch(/^.+ and Militia column No\. 2$/u);
-    expect(plural(1, "unit", "units")).toBe("unit");
-    expect(plural(0, "unit", "units")).toBe("units");
-    expect(plural(3, "unit", "units")).toBe("units");
+    expect(listNames(["Madrid", "Toledo", "Teruel"])).toBe("Madrid, Toledo and Teruel");
   });
 });

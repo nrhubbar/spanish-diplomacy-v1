@@ -2,6 +2,8 @@ import type { JSX } from "react";
 import type { Scenario, SubTerritoryChangeCause, TurnResolutionResult } from "../../engine/types";
 import { glyphs } from "../../presentation/glyphs";
 import { factionName, territoryName } from "../../presentation/text";
+import "../../i18n/en/summary";
+import { useT } from "../../i18n/useT";
 
 const causes: Readonly<Record<SubTerritoryChangeCause, string>> = {
   battle: "ground taken in battle",
@@ -15,10 +17,11 @@ const causes: Readonly<Record<SubTerritoryChangeCause, string>> = {
  * below the fold (m18).
  */
 export function SubTerritoryChanges({ result, scenario }: { readonly result: TurnResolutionResult; readonly scenario: Scenario }): JSX.Element | null {
+  const t = useT();
   if (result.subTerritoryChanges.length === 0) return null;
   return (
     <details className="sub-territory-changes">
-      <summary>{`Sub-territories changed (${String(result.subTerritoryChanges.length)})`}</summary>
+      <summary>{t("summary.districtsChanged", { count: result.subTerritoryChanges.length })}</summary>
       <ul className="change-list">
         {result.subTerritoryChanges.map((change) => {
           const sub = scenario.index.subTerritories.get(change.subTerritoryId);

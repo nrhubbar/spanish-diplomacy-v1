@@ -1,134 +1,104 @@
 import { expect, type Page, test } from "@playwright/test";
+import { bar, cardHost, chooseMove, endTurn, giveOrderTo, selectTerritory, startGame } from "./turn";
 
-// The map pane's size, the Invade pane and the casualty chip, in a real layout.
-
-async function plan(page: Page): Promise<void> {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".map-vector")).toBeVisible();
-  await page.keyboard.press("Escape");
-}
-
-/** Opens the Invade pane from the quick actions of a right-click (a long-press on a phone). */
-async function invade(page: Page, territoryId: string): Promise<void> {
-  await page.locator(`.map-region[data-territory-id="${territoryId}"]`).dispatchEvent("contextmenu", { bubbles: true, button: 2, clientX: 200, clientY: 300 });
-  await page.getByRole("menuitem", { name: /^Invade/ }).click();
-  await expect(page.getByRole("region", { name: "Invade" })).toBeVisible();
-}
+// The card host's size, Invade and Reinforce, and the casualties, in a real layout.
 
 const fits = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-/** How many of the Invade pane's own unit cards are at least half in the pane's view. */
-const cardsInView = (page: Page): Promise<number> => page.evaluate(() => {
-  const view = document.querySelector(".map-pane-body")?.getBoundingClientRect();
-  if (view === undefined) return 0;
-  return [...document.querySelectorAll(".muster-card")].filter((card) => {
-    const box = card.getBoundingClientRect();
-    return Math.min(box.bottom, view.bottom) - Math.max(box.top, view.top) >= box.height / 2;
-  }).length;
-});
+/** Opens Invade on a place from its card. */
+async function invade(page: Page, territoryId: string, name: string): Promise<void> {
+  await selectTerritory(page, territoryId);
+  await cardHost(page).getByRole("button", { exact: true, name: "Invade" }).click();
+  await expect(cardHost(page).getByRole("heading", { name: `Invade ${name}` })).toBeVisible();
+}
 
-test("the pane's grip drags, takes keys, resets and is remembered", async ({ isMobile, page }) => {
-  test.skip(isMobile, "The side pane is for wide screens.");
-  await plan(page);
-  const grip = page.getByRole("separator", { name: "Pane width" });
-  const pane = page.locator(".map-pane");
-  const width = async (): Promise<number> => Math.round((await pane.boundingBox())?.width ?? 0);
-  const before = await width();
-  const box = await grip.boundingBox();
-  if (box === null) throw new Error("The grip has no box.");
-  await page.mouse.move(box.x + 9, box.y + 100);
-  await page.mouse.down();
-  await page.mouse.move(box.x - 71, box.y + 100, { steps: 4 });
-  await page.mouse.up();
-  await expect.poll(width).toBe(before + 80);
-  await grip.focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect.poll(width).toBe(before + 96);
-  await page.keyboard.press("Home");
-  await expect.poll(width).toBe(300);
-  await page.keyboard.press("End");
-  const widest = Number(await grip.getAttribute("aria-valuemax"));
-  await expect.poll(width).toBe(widest);
-  await page.reload();
-  await plan(page);
-  await expect.poll(width).toBe(widest);
-  // A narrower window clamps it again, and nothing ever scrolls sideways.
-  for (const { max, size } of [{ max: 514, size: 1280 }, { max: 300, size: 1024 }]) {
-    await page.setViewportSize({ height: 800, width: size });
-    await expect(grip).toHaveAttribute("aria-valuemax", String(max));
-    await expect.poll(width).toBe(max);
+test("the card docks right, 400 px wide, between the bars, and nothing scrolls sideways", async ({ isMobile, page }) => {
+  test.skip(isMobile, "A phone's card sits at the bottom (below).");
+  await startGame(page);
+  await selectTerritory(page, "madrid");
+  const card = cardHost(page);
+  for (const width of [1440, 1280, 1024]) {
+    await page.setViewportSize({ height: 800, width });
+    await expect.poll(async () => Math.round((await card.boundingBox())?.width ?? 0)).toBe(400);
+    const [box, top, bottom] = await Promise.all([card.boundingBox(), page.locator(".top-bar").boundingBox(), page.locator(".bottom-bar").boundingBox()]);
+    expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(width);
+    expect(box?.y ?? 0).toBeGreaterThanOrEqual((top?.y ?? 0) + (top?.height ?? 0) - 1);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual((bottom?.y ?? 0) + 1);
     expect(await fits(page)).toBe(true);
   }
-  await page.setViewportSize({ height: 800, width: 1440 });
-  await grip.dblclick();
-  await expect.poll(width).toBe(before);
 });
 
-test("Invade shows unit cards at once, with the order button in the odds card", async ({ page }) => {
-  await plan(page);
-  await invade(page, "castilla-y-leon");
-  const pane = page.getByRole("region", { name: "Invade" });
-  const [first] = await pane.getByRole("checkbox").all();
-  await first?.check();
-  const odds = pane.locator(".muster-odds");
-  await expect(odds.getByRole("table", { name: "Effects on the roll:" })).toBeVisible();
-  await expect(odds.getByRole("button", { name: /^Order 1 unit to invade/ })).toBeVisible();
-  await expect(page.locator(".unit-counter[data-selected=true]").first()).toBeAttached();
-  await page.locator(".map-pane-body").evaluate((body) => { body.scrollTop = 500; });
-  await expect.poll(() => cardsInView(page)).toBeGreaterThanOrEqual(3);
-  expect(await page.locator(".map-pane-body").evaluate((body) => body.scrollWidth <= body.clientWidth)).toBe(true);
+test("Invade lists every force that can reach, with the forecast on top and Give the order", async ({ page }) => {
+  await startGame(page);
+  await invade(page, "castilla-y-leon", "Castilla y León");
+  const card = cardHost(page);
+  const forces = card.getByRole("list", { exact: true, name: "Your forces" });
+  await expect(forces.getByRole("button", { name: /^Add / })).not.toHaveCount(0);
+  expect(await forces.getByRole("button", { name: /^Add / }).count()).toBeGreaterThanOrEqual(3);
+  const give = card.getByRole("button", { exact: true, name: "Give the order" });
+  await expect(give).toBeDisabled();
+  await card.getByRole("button", { exact: true, name: "Add Cantabria" }).click();
+  await expect(card.getByRole("button", { exact: true, name: "Remove Cantabria" })).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByText("1 unit from Cantabria")).toBeVisible();
+  await expect(card.getByText(/^≈ \d+:\d+ · \d+%$/)).toBeVisible();
+  await expect(give).toBeEnabled();
+  // A tap on a force's place on the map adds it too.
+  await selectTerritory(page, "madrid");
+  await expect(card.getByRole("button", { exact: true, name: "Remove Madrid" })).toHaveAttribute("aria-pressed", "true");
+  expect(await card.locator(".card-body").evaluate((body) => body.scrollWidth <= body.clientWidth)).toBe(true);
+  await give.click();
+  await expect(card.getByRole("list", { name: "Orders here" })).toContainText("Cantabria to Castilla y León");
 });
 
-test("cancelling an invasion takes its Ground Support line off the map too", async ({ isMobile, page }) => {
+test("taking back an attack takes its Ground Support off the map too", async ({ isMobile, page }) => {
   test.skip(isMobile, "The same orders, given on a wide screen.");
-  await plan(page);
-  await invade(page, "castilla-y-leon");
-  const pane = page.getByRole("region", { name: "Invade" });
-  await pane.getByRole("checkbox", { name: "Covadonga Infantry Regiment No. 4" }).check();
-  await pane.getByRole("region", { name: "Ground Support" }).getByRole("checkbox").first().check();
-  await pane.getByRole("button", { name: "Order 1 unit and 1 aircraft to invade" }).click();
-  await expect(page.locator(".map-route-planned")).toHaveCount(1);
+  await startGame(page);
+  await selectTerritory(page, "madrid");
+  await chooseMove(page);
+  await giveOrderTo(page, "Castilla y León");
+  const card = cardHost(page);
+  await card.getByRole("button", { name: /^Breguet XIX Light Bombers/ }).click();
+  await card.getByRole("button", { exact: true, name: "Fly" }).click();
+  await card.getByRole("button", { name: /^Ground Support/ }).click();
+  await card.getByRole("list", { name: "Ground Support" }).getByRole("button", { name: /^Castilla y León/ }).click();
+  await card.getByRole("button", { exact: true, name: "Give the order" }).click();
+  await expect(page.locator(".map-routes .map-route")).toHaveCount(1);
   await expect(page.locator(".air-mission-line")).toHaveCount(1);
-  // This turn: the move's own Cancel.
-  await page.locator(".map-pane").getByRole("button", { name: /^Cancel/ }).first().click();
-  await expect(page.locator(".map-route-planned")).toHaveCount(0);
+  await bar(page, "orders").click();
+  await card.getByRole("button", { exact: true, name: "Remove Madrid to Castilla y León" }).click();
+  await expect(page.locator(".map-routes .map-route")).toHaveCount(0);
   await expect(page.locator(".air-mission-line")).toHaveCount(0);
-  await expect(page.locator(".map-pane")).toContainText("Ground Support over Castilla y León is cancelled too: none of your units go there now.");
+  await expect(card).toContainText("Ground Support over Castilla y León is cancelled too. None of your units go there now.");
 });
 
-test("the phone's sheet opens tall for Invade and stops where it is dragged", async ({ isMobile, page }) => {
-  test.skip(!isMobile, "The sheet is for phones.");
-  await plan(page);
-  await invade(page, "castilla-y-leon");
-  const sheet = page.locator(".map-pane");
-  await expect(sheet).toHaveAttribute("data-stop", "tall");
-  const grip = page.getByRole("separator", { name: "Pane height" });
-  await grip.focus();
-  await page.keyboard.press("ArrowDown");
-  await expect(sheet).toHaveAttribute("data-stop", "half");
-  await page.keyboard.press("ArrowDown");
-  await expect(sheet).toHaveAttribute("data-stop", "bar");
-  // The collapsed bar fits the room the camera leaves clear below the land (its height and margin).
-  expect((await sheet.boundingBox())?.height ?? 0).toBeLessThanOrEqual(64);
+test("on a phone the card takes the bottom half, and up to 85% for Invade's list", async ({ isMobile, page }) => {
+  test.skip(!isMobile, "The card sits at the bottom on phones.");
+  await startGame(page);
+  const screen = page.viewportSize()?.height ?? 0;
+  const card = cardHost(page);
+  await selectTerritory(page, "madrid");
+  await expect(card).toHaveAttribute("data-tall", "false");
+  expect((await card.boundingBox())?.height ?? screen).toBeLessThanOrEqual(screen / 2 + 1);
+  await invade(page, "castilla-y-leon", "Castilla y León");
+  await expect(card).toHaveAttribute("data-tall", "true");
+  const box = await card.boundingBox();
+  expect(box?.height ?? screen).toBeLessThanOrEqual(screen * 0.85 + 1);
+  expect(Math.round(box?.width ?? 0)).toBe(page.viewportSize()?.width ?? 0);
   expect(await fits(page)).toBe(true);
 });
 
-test("the casualty chip is beside the faction's name and opens the split", async ({ page }) => {
-  await plan(page);
-  const chip = page.getByRole("button", { name: "0 casualties: none yet" });
-  await expect(chip).toBeVisible();
-  await chip.click();
-  const split = page.getByRole("region", { name: "Casualties since turn 1" });
-  await expect(split).toBeVisible();
-  const box = await split.boundingBox();
+test("the Report says the men lost in battle, and stays on the screen", async ({ page }) => {
+  await startGame(page);
+  await endTurn(page);
+  const report = page.getByRole("complementary", { exact: true, name: "Turn report" });
+  await expect(report.getByText(/^You lost (no men|[\d,]+ men|1 man) in battle\.$/)).toBeVisible();
+  const box = await report.boundingBox();
   expect(box !== null && box.x >= 0 && box.x + box.width <= (page.viewportSize()?.width ?? 0)).toBe(true);
   expect(await fits(page)).toBe(true);
 });
 
-test("the pane counts the trains while units are ticked, and never orders more than they take", async ({ page }) => {
+test("Reinforce sends a force by the route the trains can take, and the order holds", async ({ page }) => {
   // Madrid opens with four units and six train places, so this game's stations and yards board half as many.
   await page.route(/\/spanish-civil-war-1936\/scenario\.json/, async (route) => {
     const response = await route.fetch();
@@ -137,20 +107,23 @@ test("the pane counts the trains while units are ticked, and never orders more t
     expect(fewer).not.toBe(body);
     await route.fulfill({ body: fewer, response });
   });
-  await plan(page);
-  await page.locator('.map-region[data-territory-id="valencia"]').dispatchEvent("contextmenu", { bubbles: true, button: 2, clientX: 200, clientY: 300 });
-  await page.getByRole("menuitem", { name: /^Reinforce/ }).click();
-  const pane = page.getByRole("region", { exact: true, name: "Reinforce" });
-  const madrid = pane.getByRole("region", { name: "From Madrid" });
-  await expect(madrid).toContainText("Rail: 0 of 3 places");
-  await madrid.getByRole("button", { name: "Select all from Madrid" }).click();
-  await expect(madrid).toContainText("Rail: 3 of 3 places");
-  await expect(pane.getByRole("alert")).toHaveCount(0);
-  // Pressed again, it clears them; nothing stays ticked.
-  await madrid.getByRole("button", { name: "Clear all from Madrid" }).click();
-  await expect(madrid).toContainText("Rail: 0 of 3 places");
-  await madrid.getByRole("button", { name: "Select all from Madrid" }).click();
-  await pane.getByRole("button", { name: /^Order \d+ units to reinforce/ }).click();
-  await expect(pane).toBeHidden();
-  await expect(page.locator(".map-pane")).not.toContainText("places left at Madrid");
+  await startGame(page);
+  await selectTerritory(page, "valencia");
+  const card = cardHost(page);
+  await card.getByRole("button", { exact: true, name: "More…" }).click();
+  await card.getByRole("button", { exact: true, name: "Reinforce" }).click();
+  await expect(card.getByRole("heading", { name: "Reinforce Valencia" })).toBeVisible();
+  const madrid = card.getByRole("list", { name: "From Madrid" });
+  // The row says how they go (U-21).
+  await expect(madrid).toContainText(/ · by (rail|march)|units ·/);
+  await card.getByRole("button", { exact: true, name: "Add Madrid" }).click();
+  await expect(card.getByText(/units? from Madrid$/)).toBeVisible();
+  // Pressed again, it takes them out; nothing stays added.
+  await card.getByRole("button", { exact: true, name: "Remove Madrid" }).click();
+  await expect(card.getByRole("button", { exact: true, name: "Give the order" })).toBeDisabled();
+  await card.getByRole("button", { exact: true, name: "Add Madrid" }).click();
+  await card.getByRole("button", { exact: true, name: "Give the order" }).click();
+  await expect(card.getByRole("heading", { name: "Valencia" })).toBeVisible();
+  await expect(card.locator(".card-feedback")).toHaveAttribute("data-tone", "given");
+  await expect(card.getByRole("list", { name: "Orders here" })).toContainText("Madrid to Valencia");
 });

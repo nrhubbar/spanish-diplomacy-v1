@@ -14,6 +14,18 @@
     "air": "missions"
   },
   "map": "./map.json",
+  "theme": {
+    "ui": {
+      "canvas": "#e6dfcd",
+      "paper": "#fbf6ea",
+      "paperDeep": "#efe7d4",
+      "ink": "#241d18",
+      "inkSoft": "#5b4d40",
+      "rule": "#c9bba0",
+      "accent": "#7d2f2a",
+      "accentDark": "#5f211d"
+    }
+  },
   "victory": {
     "territoryShare": 0.51,
     "cityShare": 0.75,
@@ -7997,6 +8009,12 @@
   },
   "movement": {
     "landingsPerPortLevel": 1,
+    "modeNames": {
+      "march": "March",
+      "motor": "Motor",
+      "rail": "Rail",
+      "sea": "Sea"
+    },
     "note": "Declog D7. Rail range is the links' (linkModifiers rail rangeByLevel, R5)."
   },
   "d20": {

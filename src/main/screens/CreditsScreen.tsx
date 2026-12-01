@@ -3,9 +3,12 @@ import { useLocation, useNavigate } from "react-router";
 import { credits } from "../audio/credits";
 import { useSession } from "../hooks";
 import { paths, routeForSession } from "../state/routing";
+import "../i18n/en/app";
+import { useT } from "../i18n/useT";
 
 /** Who made the music and sounds. Back returns to Settings when it was opened there. */
 export function CreditsScreen(): JSX.Element {
+  const t = useT();
   const navigate = useNavigate();
   const session = useSession();
   const opened: unknown = useLocation().state;
@@ -13,8 +16,8 @@ export function CreditsScreen(): JSX.Element {
 
   return (
     <main className="screen card-screen" aria-labelledby="credits-title">
-      <p className="screen-kicker">With thanks</p>
-      <h1 id="credits-title">Credits</h1>
+      <p className="screen-kicker">{t("app.credits.kicker")}</p>
+      <h1 id="credits-title">{t("app.credits")}</h1>
       {credits.map(({ lines, title }) => (
         <section aria-label={title} className="settings-section" key={title}>
           <h2>{title}</h2>
@@ -28,7 +31,7 @@ export function CreditsScreen(): JSX.Element {
         </section>
       ))}
       <div className="action-row">
-        <button className="secondary-button" onClick={() => { void navigate(back); }} type="button">Back</button>
+        <button className="secondary-button" onClick={() => { void navigate(back); }} type="button">{t("app.back")}</button>
       </div>
     </main>
   );

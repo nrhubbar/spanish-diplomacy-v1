@@ -26,6 +26,14 @@
   --wash-opacity: 0.34;
   --contested-opacity: 0.55;
   --destination-opacity: 0.5;
+  // U-2 to U-4: sizes for `data-size="standard"` (and no setting); Large is below. Every tap target
+  // is at least --tap both ways, with --tap-gap between targets; nothing is smaller than --text-small.
+  --tap: 56px;
+  --tap-main: 64px;
+  --tap-gap: 8px;
+  --text-body: 16px;
+  --text-small: 14px;
+  --text-title: 22px;
 
   color: var(--ink);
   background: var(--canvas);
@@ -34,6 +42,17 @@
   line-height: 1.5;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+// The colours above are the defaults; a scenario's theme sets them on the root while its game is on
+// screen (`display.ts`). The sizes follow the player's Text and buttons setting.
+:root[data-size="large"] {
+  --tap: 64px;
+  --tap-main: 72px;
+  --tap-gap: 10px;
+  --text-body: 19px;
+  --text-small: 16px;
+  --text-title: 26px;
 }
 
 *,

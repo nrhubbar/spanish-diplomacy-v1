@@ -11,6 +11,7 @@ import {
   sourceSchema,
   territoryShape,
   textSchema,
+  themeSchema,
   unitSchema,
   victorySchema
 } from "./coreSchema.ts";
@@ -121,7 +122,8 @@ export const scenarioSchema = z
     weather: weatherSchema.optional(),
     calendar: calendarSchema.optional(),
     air: airSchema.optional(),
-    generals: generalsSchema.optional()
+    generals: generalsSchema.optional(),
+    theme: themeSchema.optional()
   })
   .meta({ title: "Spanish Diplomacy scenario package", description: "Rules data interpreted by the game engine." });
 

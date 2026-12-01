@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
@@ -13,13 +13,13 @@ import type { AirMissionOrder, FactionId, GameState, RecruitOrder, Scenario, Sub
 import { victoryProgress } from "../main/engine/victory";
 import { viewFor } from "../main/engine/visibility";
 import { RegistryContext } from "../main/hooks";
-import { describeOutcome } from "../main/presentation/text";
+import { describeOutcome } from "../main/presentation/reportText";
 import type { ScenarioRegistry } from "../main/scenarios/registry";
 import { paths } from "../main/state/routing";
 import type { GameRecord, TurnReport } from "../main/game/types";
 import { emptyDraft, type InGameSession } from "../main/state/session";
 import { createAppStore } from "../main/state/store";
-import { faction, projected, shippedRegistry, spain, spainId, clickTerritoryIn, territory, testRegistry, tiny, unit, testGame } from "./support";
+import { faction, projected, shippedRegistry, spain, spainId, territory, testRegistry, tiny, unit, testGame } from "./support";
 
 afterEach(cleanup);
 
@@ -27,6 +27,13 @@ const republic = faction("republic");
 const north = faction("north");
 const south = faction("south");
 const funds = "funds" as never;
+
+/** A territory on the planning map, as a tap finds it. */
+const region = (id: string): Element => {
+  const element = document.querySelector(`.map-region[data-territory-id="${id}"]`);
+  if (element === null) throw new Error(`No region ${id}`);
+  return element;
+};
 
 /** Mounts a session as its host sends it: projected for the player at the screen, with nothing more in the store. */
 function mount(registry: ScenarioRegistry, session: InGameSession, path: string, record: Partial<GameRecord> = {}) {
@@ -114,13 +121,13 @@ describe("the turn report keeps other factions' secrets (CT-45, CT-46)", () => {
     expect(page).not.toContain(line(outcomes[1]));
     const chip = screen.getByRole("button", { name: /^Funds/ });
     await userEvent.click(chip);
-    expect(within(screen.getByRole("list", { name: "Other factions" })).getAllByText("hidden")).toHaveLength(2);
+    expect(within(screen.getByRole("list", { name: "Other sides" })).getAllByText("hidden")).toHaveLength(2);
     for (const secret of ["888", "999"]) expect(document.body.textContent).not.toContain(secret);
   });
 });
 
 describe("hot-seat planning after another player locked orders (CT-52)", () => {
-  it("shows the earlier player's readiness only: no orders, queue, training or balance", async () => {
+  it("shows nothing of the earlier player's: no orders, queue, training or balance", async () => {
     const scenario = spain();
     const state = busy(scenario);
     const locked: RecruitOrder = { factionId: republic, kind: "recruit", territoryId: territory("catalunya"), unitTypeId: "militia-column" as UnitTypeId };
@@ -139,34 +146,13 @@ describe("hot-seat planning after another player locked orders (CT-52)", () => {
     const store = mount(testRegistry(), session, paths.orders, { orders });
     expectHeld(store, { orders, session }, [JSON.stringify(own), "888"], [JSON.stringify(locked), "777", "999", "t_republic_militia-column_x_1"]);
     await screen.findByRole("application", { name: /map/ });
-    expect(screen.getAllByRole("listitem").find((item) => item.textContent.startsWith("Republican Government"))).toHaveTextContent(/ready$/);
-    act(() => { clickTerritoryIn(store, "catalunya"); });
-    await userEvent.click(await screen.findByRole("tab", { name: "Buildings" }));
-    await userEvent.click(within(screen.getByRole("article", { name: "Barcelona" })).getByRole("button", { expanded: false }));
-    expect(screen.getAllByText("Queue hidden")).not.toHaveLength(0);
-    await userEvent.click(screen.getByRole("tab", { name: "Recruit" }));
-    expect(screen.queryByRole("list", { name: /training$/u })).toBeNull();
+    // Who is ready is no longer in the top bar (U-9); the view still carries it, as checked above.
+    // The earlier player's place opens on what anyone can see of it.
+    await userEvent.click(region("catalunya"));
+    expect(screen.getByRole("complementary", { name: "Catalu\u00f1a" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /^Funds/ }));
-    expect(within(screen.getByRole("list", { name: "Other factions" })).getAllByText("hidden")).toHaveLength(2);
+    expect(within(screen.getByRole("list", { name: "Other sides" })).getAllByText("hidden")).toHaveLength(2);
     for (const secret of ["777", "999", "Militia column (new)"]) expect(document.body.textContent).not.toContain(secret);
-  });
-});
-
-describe("what recon shows in the pane (U4)", () => {
-  it("lists a revealed enemy territory's training and reads its empty queues as empty", async () => {
-    const scenario = spain();
-    const state = busy(scenario, { reveals: [{ territoryId: territory("catalunya"), untilTurn: 2, viewerFactionId: north }] });
-    const emptied = { ...state, subTerritories: { ...state.subTerritories, barcelona: { ...state.subTerritories["barcelona" as SubTerritoryId]!, queue: [] } } };
-    const session: InGameSession = { draft: emptyDraft, factionId: north, game: { assignments: { [north]: "local-human", [republic]: "computer", [south]: "computer" }, history: [], ready: [], scenarioId: spainId, gameId: testGame, state: emptied }, phase: "planning" };
-    const store = mount(testRegistry(), session, paths.orders);
-    await screen.findByRole("application", { name: /map/ });
-    act(() => { clickTerritoryIn(store, "catalunya"); });
-    await userEvent.click(await screen.findByRole("tab", { name: /^Recruit/u }));
-    expect(within(screen.getByRole("list", { name: "Barcelona training" })).getByText("(Republican Government, recon)", { exact: false })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("tab", { name: /^Buildings/u }));
-    await userEvent.click(within(screen.getByRole("article", { name: "Barcelona" })).getByRole("button", { expanded: false }));
-    expect(screen.getAllByText("Queue empty (recon)").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Queue hidden")).toBeNull();
   });
 });
 

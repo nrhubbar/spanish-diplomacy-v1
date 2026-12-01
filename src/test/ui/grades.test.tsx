@@ -11,7 +11,7 @@ import {
   isBattle,
   resultKeyOf
 } from "../../main/presentation/grades";
-import { chanceTone, modifierName, modifierPhrase, oddsSummary, percent, signed } from "../../main/presentation/odds";
+import { chanceTone, modifierName, percent, signed } from "../../main/presentation/odds";
 import { BattleRoll } from "../../main/screens/report/BattleRoll";
 import { army, madridRepulsed, resistance, side } from "../battleFixtures";
 import { faction, spainWithAir, territory } from "../support";
@@ -118,14 +118,14 @@ describe("modifier names and odds words (C15, A2, D5, D7)", () => {
 
   it("names every modifier kind", () => {
     const cases: readonly (readonly [CombatModifier, string | RegExp])[] = [
-      [{ kind: "dug-in", level: 3, roll: -3 }, "Dug in level 3 (+3)"],
+      [{ kind: "dug-in", level: 3, roll: -3 }, "Dug in 3 (+3)"],
       [resistance, "Popular resistance +1"],
       [{ kind: "odds-overflow", roll: 2 }, "Odds beyond 6:1"],
       [{ halvings: 1, kind: "odds-halving", roll: -1 }, "Odds below 1:1 (1 halving)"],
       [{ halvings: 2, kind: "odds-halving", roll: -2 }, "Odds below 1:1 (2 halvings)"],
       [{ factionId: faction("republic"), generalId: general, kind: "general", role: "defence", roll: -1 }, "General"],
       [{ generalId: general, kind: "trait", role: "attack", roll: 1, traitId: "siege-master" as TraitId }, "General's trait: siege master"],
-      [{ kind: "barricades", roll: -2 }, "Barricades (city held)"],
+      [{ kind: "barricades", roll: -2 }, "City held"],
       [{ kind: "unit-bonus", points: 6, role: "attack", roll: 2, unitTypeId: "artillery-group" as UnitTypeId }, /\S/u],
       [{ kind: "unit-bonus", points: 6, role: "attack", roll: 2, unitTypeId: "no-such-type" as UnitTypeId }, "Supporting arms"],
       [{ factionId: faction("north"), kind: "fatigue", role: "attack", roll: -1 }, "Fatigued"],
@@ -140,13 +140,6 @@ describe("modifier names and odds words (C15, A2, D5, D7)", () => {
     expect(modifierName({ kind: "unit-bonus", points: 6, role: "attack", roll: 2, unitTypeId: "artillery-group" as UnitTypeId })).toBe("Supporting arms");
   });
 
-  it("phrases odds steps and the weather with their roll change", () => {
-    expect(modifierPhrase({ kind: "odds-overflow", roll: 2 })).toBe("Odds beyond 6:1 +2");
-    expect(modifierPhrase({ halvings: 1, kind: "odds-halving", roll: -1 })).toBe(`Odds below 1:1 (1 halving) ${minus}1`);
-    expect(modifierPhrase({ kind: "weather", roll: 0, weatherId: "rain" as WeatherId })).toBe("Rain 0");
-    expect(modifierPhrase({ kind: "dug-in", level: 1, roll: -1 })).toBe("Dug in level 1 (+1)");
-  });
-
   it("signs numbers, rounds percentages and tones chances", () => {
     expect(signed(2)).toBe("+2");
     expect(signed(-3)).toBe(`${minus}3`);
@@ -156,13 +149,6 @@ describe("modifier names and odds words (C15, A2, D5, D7)", () => {
     expect(chanceTone(0.5)).toBe("even");
     expect(chanceTone(0.2)).toBe("poor");
   });
-
-  it("summarises reinforcement, unopposed moves and battles", () => {
-    expect(oddsSummary({ kind: "reinforcement" } as never)).toMatchObject({ chip: "Reinforce", tone: "safe" });
-    expect(oddsSummary({ kind: "unopposed" } as never)).toMatchObject({ chip: "Unopposed", tone: "safe" });
-    const summary = oddsSummary({ kind: "battle", oddsLabel: "2:1", takeChance: 0.5 } as never);
-    expect(summary).toEqual({ chip: `\u2248 2:1 ${dot} 50%`, label: `Approx. 2:1 ${dot} 50%`, sentence: "Approximately 2:1, 50 percent to take it.", tone: "even" });
-  });
 });
 
 describe("the d20 battle card's roll (D8)", () => {
@@ -171,12 +157,12 @@ describe("the d20 battle card's roll (D8)", () => {
   it("shows the odds, the die, every term, the score and the column's bands", () => {
     const battle = d20Battle({ die: 12, modifiers: [{ kind: "dug-in", level: 2, roll: -2 }, resistance], score: 9 });
     const { container } = render(<BattleRoll battle={battle} scenario={scenario} />);
-    expect(container.querySelector(".battle-odds")).toHaveTextContent(`2:1 odds ${dot} the 2:1 column of the d20 table`);
+    expect(container.querySelector(".battle-odds")).toHaveTextContent("2:1 odds");
     expect(screen.getByText("Die roll 12")).toBeInTheDocument();
-    const ledger = screen.getByRole("table", { name: "Effects on the roll:" });
+    const ledger = screen.getByRole("table", { name: "Die modifiers" });
     expect(within(ledger).getAllByRole("row").map((row) => row.textContent)).toEqual([`Dug in, level 2${minus}2`, `Popular resistance${minus}1`, `Total${minus}3`]);
     expect(container.querySelector(".battle-outcome")).toHaveTextContent(/^Outcome: 9$/u);
-    const table = screen.getByRole("table", { name: "What each score in the 2:1 column does" });
+    const table = screen.getByRole("table", { name: "What each score does at 2:1" });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.length).toBe(battleBands(scenario, battle).length);
     const current = rows.filter((row) => row.getAttribute("aria-current") === "true");
@@ -185,10 +171,10 @@ describe("the d20 battle card's roll (D8)", () => {
     expect(rows.some((row) => row.getAttribute("data-ground") === "all")).toBe(true);
   });
 
-  it("says when the score was kept within 0 to 20, and reads the lowest column", () => {
+  it("says when the score was kept on the table, and reads the lowest odds", () => {
     const battle = d20Battle({ column: 0, die: 2, modifiers: [{ halvings: 2, kind: "odds-halving", roll: -4 }], oddsLabel: "1:4", score: 0 });
     const { container } = render(<BattleRoll battle={battle} scenario={scenario} />);
-    expect(container.querySelector(".battle-outcome")).toHaveTextContent(`Outcome: 0 (${minus}2, kept within 0 to 20)`);
-    expect(container.querySelector(".battle-odds")).toHaveTextContent("the below 1:1 column");
+    expect(container.querySelector(".battle-outcome")).toHaveTextContent(`Outcome: 0 (${minus}2, counted as 0)`);
+    expect(container.querySelector(".battle-odds")).toHaveTextContent("1:4 odds");
   });
 });

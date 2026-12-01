@@ -4,7 +4,6 @@ import { amountText, resourceAmount, signedAmountText, signedResourceAmount } fr
 import { ledgersFor } from "../../main/presentation/ledger";
 import { signedTenths, tenths } from "../../main/presentation/numbers";
 import { signed } from "../../main/presentation/odds";
-import { disbandSaving, menShort } from "../../main/presentation/recruitment";
 import { initialGameState } from "../../main/engine/resolution";
 import type { ResourceId } from "../../main/engine/types";
 import { faction, spainWithAir } from "../support";
@@ -28,20 +27,18 @@ describe("tenths (N5)", () => {
     expect([2, 0, -1, 0.4].map(signed)).toEqual(["+2", "0", `${minus}1`, "+0.4"]);
   });
 
-  it("is what amounts, upkeep, men and casualties print through", () => {
+  it("is what amounts and casualties print through", () => {
     const scenario = spainWithAir();
     expect(resourceAmount(scenario, manpower, 14.25)).toBe("14.3k");
     expect(signedResourceAmount(scenario, manpower, -0.75)).toBe(`${minus}0.8k`);
     expect(amountText(scenario, { [funds]: 0.02, [manpower]: 1.26 })).toContain("<0.1 Funds");
     expect(signedAmountText(scenario, { [funds]: 1.25 })).toBe("+1.3 Funds");
-    expect(disbandSaving(scenario, [{ upkeep: { [manpower]: 0.25 } }])).toBe("Saves 0.3k Manpower a turn");
-    expect([menShort(700), menShort(2450)]).toEqual(["700 men", "2.5k men"]);
     expect([950, 12_449, 999_949, 999_950, 1_249_500].map(menInShort)).toEqual(["950", "12.4k", "999.9k", "1M", "1.2M"]);
   });
 
   it("rounds a ledger's true total, not the sum of its rounded rows", () => {
     const scenario = spainWithAir();
-    const ledger = ledgersFor(scenario, initialGameState(scenario), faction("republic"), {}).find(({ resourceId }) => resourceId === manpower)!;
+    const ledger = ledgersFor(scenario, initialGameState(scenario), faction("republic"), []).find(({ resourceId }) => resourceId === manpower)!;
     expect(ledger.total).toBeCloseTo(ledger.rows.reduce((sum, row) => sum + row.value, 0), 3);
   });
 });

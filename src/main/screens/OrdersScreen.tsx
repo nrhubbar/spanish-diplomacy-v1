@@ -1,30 +1,29 @@
-import { type JSX, useMemo } from "react";
+import { type JSX, useCallback, useMemo, useState } from "react";
 import { planningMapView } from "./planningMapView";
 import { requireFaction } from "../engine/lookup";
 import type { Scenario } from "../engine/types";
-import { GameHeader } from "../components/GameHeader";
 import { EndTurnButton } from "../components/header/EndTurnButton";
-import { TurnNav } from "../components/header/TurnNav";
-import { useAppDispatch, useAppSelector, useRegistry, useSessionIn } from "../hooks";
+import { useAppDispatch, useRegistry, useSessionIn } from "../hooks";
 import type { MapView } from "../map/view";
-import { feedbackText } from "../presentation/feedback";
-import { glyphs } from "../presentation/glyphs";
-import { queueCounts } from "../presentation/thisTurn";
-import { turnLabel } from "../presentation/turn";
-import { cancelOrderStage } from "../state/gameSlice";
-import { opensTall, popView, topView, viewKey } from "../state/paneSlice";
-import { type PlanningSession, selectedDestinations, selectedEstimates, tickedOnMap } from "../state/planning";
-import { selectSubmissionStatus } from "../state/selectors";
-import { useMapActions } from "./actions/useMapActions";
+import "../i18n/en/orders";
+import "../i18n/en/shell";
+import "../i18n/en/summary";
+import { useT } from "../i18n/useT";
+import { flavorKey } from "../presentation/battleText";
+import type { TodoOpen } from "../presentation/orderList";
+import { clickMapTerritory, openSubject } from "../state/gameSlice";
+import { planOrders, type PlanningSession } from "../state/planning";
+import { BriefingView } from "./BriefingView";
+import { ordersCard } from "./cards/OrdersCard";
+import { choosingTarget, mapPins, targetRowsOf } from "./cards/proposalViews";
+import { useOrderCard } from "./cards/useOrderCard";
 import { MapScreenFrame } from "./MapScreenFrame";
-import { OddsInfo } from "./OddsInfo";
-import { DestinationPanel } from "./shell/DestinationPanel";
-import { planningMapHandlers } from "./shell/mapHandlers";
-import { focusWhenShown } from "./shell/focus";
-import { paneViewTitle } from "./shell/paneTitles";
-import { PaneViewBody } from "./shell/PaneViewBody";
-import { hasSelectionBar, SelectionBar } from "./shell/SelectionBar";
-import { TargetPanel } from "./shell/TargetPanel";
+import { BottomBar, type BarItem } from "./shell/BottomBar";
+import type { CardContent } from "./shell/CardHost";
+import { ordersCount } from "./shell/layout";
+import { useMore } from "./shell/useMore";
+import { useReportCard } from "./report/useReportCard";
+import { TopBar } from "./shell/TopBar";
 import { useEscape } from "./shell/useEscape";
 
 export function OrdersScreen(): JSX.Element {
@@ -33,86 +32,91 @@ export function OrdersScreen(): JSX.Element {
   return <Orders scenario={registry.require(session.game.scenarioId).scenario} session={session} />;
 }
 
+/** Which card the host shows: none (the map alone), a place's (with its lists), the Orders list, the Report, or More. */
+type Card = "none" | "place" | "orders" | "report" | "more";
+
 function Orders({ scenario, session }: { readonly scenario: Scenario; readonly session: PlanningSession }): JSX.Element {
   const dispatch = useAppDispatch();
+  const t = useT();
   const { draft, factionId, game } = session;
   const faction = requireFaction(scenario, factionId);
-  const stack = useAppSelector((state) => state.pane.stack);
-  const shown = topView(stack);
-  const choices = useAppSelector((state) => state.pane.muster);
-  const ticked = useMemo(() => tickedOnMap(scenario, session, shown, choices), [choices, scenario, session, shown]);
-  const previous = stack.at(-2);
-  const destinations = useMemo(() => selectedDestinations(scenario, session), [scenario, session]);
-  const estimates = useMemo(
-    () => selectedEstimates(scenario, session, destinations),
-    [destinations, scenario, session]
-  );
-  // N6: once a raid's territory is chosen, the pane lists its sub-territories, so the phone's sheet opens on them.
-  const choosing = draft.stage !== undefined && (draft.stage.step === "choose-destination" || draft.stage.territoryId === undefined);
-  useEscape(draft.stage !== undefined, () => dispatch(cancelOrderStage()));
-  const actions = useMapActions(scenario, session, dispatch);
-  const { handlers: actionHandlers, onTap } = actions;
-  const view = useMemo<MapView>(() => {
-    const clicks = planningMapHandlers(dispatch, scenario, draft);
-    // U7: a tap on a territory the units can't reach explains why, on a phone.
-    const onSelectTerritory: MapView["onSelectTerritory"] = (territoryId, input) => { onTap(territoryId, input); clicks.onSelectTerritory(territoryId); };
-    return { ...planningMapView(scenario, session, destinations, estimates, ticked), ...clicks, onSelectTerritory, ...actionHandlers };
-  }, [actionHandlers, destinations, dispatch, draft, estimates, onTap, scenario, session, ticked]);
-  const counts = queueCounts(scenario, game.state, factionId, draft);
-  const endTurnButton = <EndTurnButton scenario={scenario} session={session} />;
+  // U-7: the map alone at rest; a tap opens a place's card.
+  const [card, setCard] = useState<Card>(() => (draft.cursor.subject === undefined ? "none" : "place"));
+  // A refusal from the host while no card is open opens the card that says it.
+  const [seenFeedback, setSeenFeedback] = useState(draft.feedback);
+  if (draft.feedback !== seenFeedback) {
+    setSeenFeedback(draft.feedback);
+    if (draft.feedback !== undefined && card === "none" && draft.cursor.subject !== undefined) setCard("place");
+  }
+  const rows = useMemo(() => (choosingTarget(scenario, session) ? targetRowsOf(scenario, session) : []), [scenario, session]);
+  const pins = useMemo(() => mapPins(scenario, session, rows), [rows, scenario, session]);
+  const placeCard = useOrderCard(scenario, session, rows);
+  const close = useCallback(() => {
+    if (draft.cursor.subject !== undefined) dispatch(openSubject(undefined));
+    setCard("none");
+  }, [dispatch, draft.cursor.subject]);
+  useEscape(card !== "none", close);
+  const view = useMemo<MapView>(() => ({
+    ...planningMapView(scenario, session, card === "place" ? pins : new Map()),
+    // U-10: a tap opens the place's card, or picks a target or force of the open list; a tap on the sea closes the card.
+    onSelectNothing: () => { if (draft.cursor.proposal === undefined) close(); },
+    onSelectTerritory: (territoryId) => {
+      dispatch(clickMapTerritory(territoryId));
+      setCard("place");
+    }
+  }), [card, close, dispatch, draft.cursor.proposal, pins, scenario, session]);
+  const openFromList = (open: TodoOpen): void => {
+    dispatch(openSubject(open));
+    setCard("place");
+  };
+  const lastTurn = game.history.at(-1);
+  const report = useReportCard({
+    result: lastTurn === undefined ? undefined : { finalState: game.state, outcomes: lastTurn.outcomes },
+    scenario,
+    scoreState: game.state,
+    seed: flavorKey(game.gameId),
+    title: t("summary.title"),
+    viewer: factionId
+  });
+  const more = useMore({
+    briefing: <BriefingView factionId={factionId} scenario={scenario} state={game.state} />,
+    game: game.state,
+    scenario,
+    view
+  });
+  const shownCard: CardContent | undefined = card === "place"
+    ? placeCard
+    : card === "orders"
+      ? ordersCard({ onOpen: openFromList, scenario, session }, t("orders.title"))
+      : card === "report" ? report.card : card === "more" ? more.card : undefined;
+  /** The bar's buttons open their card at its start, and close it when it shows. */
+  const toggle = (next: "orders" | "report" | "more"): void => {
+    if (card === next) {
+      setCard("none");
+      return;
+    }
+    report.closeBattle();
+    more.reset();
+    setCard(next);
+  };
+  const items: readonly BarItem[] = [
+    { icon: "map", id: "map", label: t("shell.bar.map"), onPress: close, pressed: shownCard === undefined },
+    { count: ordersCount(planOrders(draft.plan)), icon: "list", id: "orders", label: t("shell.bar.orders"), onPress: () => { toggle("orders"); }, pressed: card === "orders" },
+    { icon: "report", id: "report", label: t("shell.bar.report"), onPress: () => { toggle("report"); }, pressed: card === "report" },
+    { icon: "more", id: "more", label: t("shell.bar.more"), onPress: () => { toggle("more"); }, pressed: card === "more" }
+  ];
 
   return (
-    <>
     <MapScreenFrame
-      briefingFor={factionId}
+      bottomBar={<BottomBar items={items} label={faction.name} main={<EndTurnButton onPress={() => { setCard("orders"); }} pressed={card === "orders"} />} />}
+      card={shownCard}
       game={game.state}
-      header={(
-        <GameHeader
-          actions={(
-            <>
-              <TurnNav active={shown.kind} building={counts.building} recruiting={counts.recruiting} />
-              {endTurnButton}
-            </>
-          )}
-          kicker={`${turnLabel(scenario, game.state.turnNumber)} ${glyphs.dot} Planning`}
-          slots={{ scenario, state: game.state, viewer: factionId }}
-          status={selectSubmissionStatus(scenario, session)}
-          title={faction.name}
-        />
-      )}
       label={`${faction.name} orders`}
-      pane={{
-        attentionKey: [draft.selectedTerritoryId, draft.feedback === undefined ? "" : feedbackText(scenario, draft.feedback), draft.orders.length, viewKey(shown)].join("|"),
-        ...(previous === undefined ? {} : { back: { label: paneViewTitle(scenario, previous), onBack: () => dispatch(popView()) } }),
-        barAction: endTurnButton,
-        ...(choosing
-          ? {
-              sheetFocus: (
-                <>
-                  {/* A2: the phone's collapsed sheet hides the destination list, so its "i" rides in the bar. */}
-                  {estimates.size === 0 ? <span>Choose a highlighted territory.</span> : (
-                    <OddsInfo label="About the destination odds"><span>Choose a highlighted territory.</span></OddsInfo>
-                  )}
-                  <button className="text-button" onClick={() => dispatch(cancelOrderStage())} ref={focusWhenShown} type="button">Cancel</button>
-                </>
-              )
-            }
-          : {}),
-        body: (
-          <>
-            <DestinationPanel estimates={estimates} scenario={scenario} session={session} />
-            <TargetPanel scenario={scenario} session={session} />
-            <PaneViewBody scenario={scenario} session={session} view={shown} />
-          </>
-        ),
-        ...(hasSelectionBar(draft) ? { footer: <SelectionBar scenario={scenario} session={session} /> } : {}),
-        ...(opensTall(shown) ? { tall: true } : {}),
-        title: paneViewTitle(scenario, shown)
-      }}
+      onCloseCard={close}
       scenarioId={game.scenarioId}
+      topBar={<TopBar scenario={scenario} state={game.state} viewer={factionId} />}
       view={view}
+      viewer={factionId}
     />
-    {actions.overlay}
-    </>
   );
 }

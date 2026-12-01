@@ -4,7 +4,7 @@ import { moveModes } from "../../main/engine/network/reach";
 import type { FactionId, GameState, Order, Scenario, TurnOutcome, ValidationResult } from "../../main/engine/types";
 import { validateOrder } from "../../main/engine/validation";
 import { linkWorks } from "../../main/engine/types/state";
-import { describeOutcome } from "../../main/presentation/text";
+import { describeOutcome } from "../../main/presentation/reportText";
 import { playTurns } from "./playTurns";
 import { shippedRegistry, spainId } from "../support";
 

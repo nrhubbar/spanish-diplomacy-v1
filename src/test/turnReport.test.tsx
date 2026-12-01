@@ -15,8 +15,8 @@ import type {
   UnitTypeId
 } from "../main/engine/types";
 import { systemOutcomeKinds } from "../main/presentation/systemText";
-import { FocusNote, OutcomeSummary } from "../main/screens/ResultPanels";
-import { eventsAt, systemOutcomePlaces } from "../main/screens/report/focus";
+import { OutcomeSummary } from "../main/screens/ResultPanels";
+import { eventsBySideAt, systemOutcomePlaces } from "../main/screens/report/focus";
 import { groupOpen, outcomeGroups, sectionKinds } from "../main/screens/report/groups";
 import { spentBy } from "../main/presentation/treasury";
 import { Treasury } from "../main/screens/report/Treasury";
@@ -69,7 +69,7 @@ describe("the turn report's groups (D25, M10)", () => {
     expect(summaries).toEqual([
       ["Cut off (1)", true],
       ["Stopped on the way (1)", true],
-      ["By rail and sea (1)", false],
+      ["Long moves (1)", false],
       ["Fatigue (1)", false],
       ["Recruitment (1)", false],
       ["Building (1)", false],
@@ -92,8 +92,8 @@ describe("the turn report's groups (D25, M10)", () => {
 
     render(<OutcomeSummary result={result([queued, completed])} scenario={scenario} viewer={republic} />);
     const lines = within(screen.getByText("Building (2)").closest("details")!).getAllByRole("listitem").map((item) => item.textContent);
-    expect(lines[0]).toMatch(/built a Hospital at Girona/u);
-    expect(lines[1]).toMatch(/paid 10 Funds for Hospital/u);
+    expect(lines[0]).toBe("Hospital built at Girona.");
+    expect(lines[1]).toMatch(/^Paid 10 Funds for Hospital/u);
   });
 
   it("sums routine build progress into one line once there are three", () => {
@@ -101,7 +101,7 @@ describe("the turn report's groups (D25, M10)", () => {
     render(<OutcomeSummary result={result([completed, progress("girona", 1), progress("lleida", 2), progress("tarragona", 3)])} scenario={scenario} viewer={republic} />);
     const lines = within(screen.getByText("Building (4)").closest("details")!).getAllByRole("listitem").map((item) => item.textContent);
     expect(lines).toEqual([
-      "Republican Government built a Hospital at Girona.",
+      "Hospital built at Girona.",
       "3 builds progressed: Hospital at Girona, 1 of 4 turns done; Hospital at Lleida, 2 of 4 turns done; Hospital at Tarragona, 3 of 4 turns done."
     ]);
   });
@@ -111,7 +111,7 @@ describe("the Treasury (D25)", () => {
   it("gives the viewer's income and what this turn's orders spent", () => {
     render(<Treasury result={result([income, queued, started])} scenario={scenario} viewer={republic} />);
     const section = screen.getByRole("region", { name: "Treasury" });
-    expect(section).toHaveTextContent(/income from territories held whole: \+14 Funds/u);
+    expect(section).toHaveTextContent(/Income from territories held whole: \+14 Funds/u);
     expect(section).toHaveTextContent("Spent this turn: 12 Funds and 3k Manpower.");
   });
 
@@ -154,21 +154,19 @@ describe("focus notes for Milestone 3 outcomes (D25, F1)", () => {
     expect(systemOutcomePlaces(scenario, state, { ...completed, subTerritoryId: sub("nowhere") })).toEqual([]);
   });
 
-  it("lists a place's events most serious first, in the viewer's words", () => {
-    const events = eventsAt(scenario, result([queued, transit, intercepted, started]), territory("madrid"), { state, viewer: republic });
-    expect(events).toHaveLength(2);
-    expect(events[0]).toMatch(/stopped in Castilla-La Mancha/u);
-    expect(events[1]).toMatch(/travelled Madrid/u);
+  it("lists a place's events by side, most serious first, in the viewer's words", () => {
+    const sides = eventsBySideAt(scenario, { ...result([queued, transit, intercepted, started]), finalState: state }, territory("madrid"), republic);
+    expect(sides.map((side) => side.factionId)).toEqual([republic]);
+    const lines = sides[0]!.lines;
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toMatch(/stopped in Castilla-La Mancha/u);
+    expect(lines[1]).toMatch(/travelled Madrid/u);
     // Training comes before builds; within builds, the finished one before the queued one.
-    expect(eventsAt(scenario, result([queued, completed, started]), territory("catalunya"))).toEqual([
+    expect(eventsBySideAt(scenario, result([queued, completed, started]), territory("catalunya"), republic).flatMap((side) => side.lines)).toEqual([
       expect.stringMatching(/began training/u),
-      expect.stringMatching(/built a Hospital/u),
-      expect.stringMatching(/paid 10 Funds/u)
+      expect.stringMatching(/Hospital built/u),
+      expect.stringMatching(/^Paid 10 Funds/u)
     ]);
-  });
-
-  it("renders the note with the viewer's lines", () => {
-    render(<FocusNote battle={false} focusedTerritoryId={territory("catalunya")} result={result([paused])} scenario={scenario} viewer={republic} />);
-    expect(screen.getByRole("region", { name: /What happened in Catalu\u00f1a/u })).toHaveTextContent(/contested/u);
+    expect(eventsBySideAt(scenario, result([paused]), territory("catalunya"), republic).flatMap((side) => side.lines).join(" ")).toMatch(/contested/u);
   });
 });

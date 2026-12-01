@@ -221,7 +221,14 @@ export const upkeepSchema = z.strictObject({
   ...basisShape
 });
 
+/** R5: the move modes, as in `engine/network/reach.ts`. */
+export const moveModeSchema = z.enum(["march", "motor", "rail", "sea"]);
+
 export const movementSchema = z.strictObject({
   landingsPerPortLevel: positiveWholeSchema,
+  modeNames: z
+    .strictObject(Object.fromEntries(moveModeSchema.options.map((mode) => [mode, textSchema.optional()])) as Record<z.infer<typeof moveModeSchema>, z.ZodOptional<typeof textSchema>>)
+    .optional()
+    .meta({ description: "The players' word for each move mode the scenario has (Spain: Motor; 1805: Ride). A mode left out keeps the game's own word." }),
   ...basisShape
 });

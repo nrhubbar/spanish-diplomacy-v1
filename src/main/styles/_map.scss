@@ -405,3 +405,8 @@
 .battle-icon:focus-within {
   z-index: 5;
 }
+
+// iOS shows its own callout on a long-press; the map has no long-press (U-8).
+.map-surface {
+  -webkit-touch-callout: none;
+}

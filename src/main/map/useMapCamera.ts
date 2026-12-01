@@ -4,10 +4,12 @@ import {
   type CameraBounds,
   cameraLimits,
   initialCamera,
+  revealPoint,
+  type ScreenArea,
   type Viewport,
-  type ViewportInsets,
   zoomCameraAt
 } from "./camera";
+import type { MapPoint } from "../scenarios/loader";
 import { idleGesture, pointerDown, pointerMove, pointerUp } from "./gesture";
 import { classifyKeyTarget, mapKeyIntent, panKeyDown, shouldHandleMapKey } from "./keyboard";
 import { keyCode, useKeyPan } from "./useKeyPan";
@@ -25,19 +27,27 @@ export interface MapCameraControls {
   readonly reset: () => void;
   /** False until the container has been measured; layers render only once it is true. */
   readonly measured: boolean;
+  /** Pans the least that brings a map point into a screen area (`revealPoint`). */
+  readonly reveal: (point: MapPoint, area: ScreenArea) => void;
   readonly viewport: Viewport;
-  readonly zoomBy: (delta: number) => void;
+  /** Zooms about the middle by a factor. */
+  readonly zoomBy: (factor: number) => void;
+  /** Zooms by a factor about the point of a pointer event. */
+  readonly zoomAt: (factor: number, at: { readonly clientX: number; readonly clientY: number }) => void;
 }
 
 const unmeasured: Viewport = { height: 0, insetBottom: 0, insetRight: 0, width: 0 };
 
+/** How far in from the free area's edge a revealed place is brought. */
+const revealMargin = 48;
+
 /**
  * Owns the camera: measures the container, frames the focus area once, and turns wheel,
- * pointer, and keyboard input into camera changes through the pure camera/gesture modules.
+ * pointer (drag and pinch) and keyboard input into camera changes through the pure camera and
+ * gesture modules. There are no zoom buttons (U-13).
  */
 export function useMapCamera(
   bounds: CameraBounds,
-  insetsFor: (width: number) => ViewportInsets,
   onSelect: (target: EventTarget | null) => void
 ): MapCameraControls {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
@@ -46,15 +56,13 @@ export function useMapCamera(
   const gesture = useRef(idleGesture);
   const dragged = useRef(false);
   const framed = useRef(false);
-  // Re-measures on resize and whenever the pane insets change; frames the map only once.
+  // Re-measures on resize; frames the map only once. The card host floats over the map, so it
+  // never changes the framing (the map would jump each time a card opened).
   useEffect(() => {
     if (element === null) return undefined;
     const measure = (): void => {
-      const insets = insetsFor(element.clientWidth);
-      const next: Viewport = { height: element.clientHeight, insetBottom: insets.bottom, insetRight: insets.right, width: element.clientWidth };
-      setViewport((current) =>
-        current.width === next.width && current.height === next.height
-          && current.insetRight === next.insetRight && current.insetBottom === next.insetBottom ? current : next);
+      const next: Viewport = { height: element.clientHeight, insetBottom: 0, insetRight: 0, width: element.clientWidth };
+      setViewport((current) => (current.width === next.width && current.height === next.height ? current : next));
       if (!framed.current) {
         framed.current = true;
         setCamera(initialCamera(next, bounds));
@@ -63,7 +71,7 @@ export function useMapCamera(
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => { observer.disconnect(); };
-  }, [element, bounds, insetsFor]);
+  }, [element, bounds]);
 
   useEffect(() => {
     if (element === null) return undefined;
@@ -85,13 +93,23 @@ export function useMapCamera(
     return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
   }, [element]);
 
-  const zoomBy = useCallback((delta: number) => {
-    const focus = { x: (viewport.width - viewport.insetRight) / 2, y: (viewport.height - viewport.insetBottom) / 2 };
-    setCamera((current) => zoomCameraAt(current, current.zoom + delta, focus, viewport, bounds));
+  // Keys zoom by a factor, so each press is as big a step at 40x as at 1x.
+  const zoomBy = useCallback((factor: number) => {
+    const focus = { x: viewport.width / 2, y: viewport.height / 2 };
+    setCamera((current) => zoomCameraAt(current, current.zoom * factor, focus, viewport, bounds));
   }, [viewport, bounds]);
+
+  const zoomAt = useCallback((factor: number, at: { readonly clientX: number; readonly clientY: number }) => {
+    const focus = local(at);
+    setCamera((current) => zoomCameraAt(current, current.zoom * factor, focus, viewport, bounds));
+  }, [local, viewport, bounds]);
 
   const reset = useCallback(() => {
     setCamera(initialCamera(viewport, bounds));
+  }, [viewport, bounds]);
+
+  const reveal = useCallback((point: MapPoint, area: ScreenArea) => {
+    setCamera((current) => revealPoint(current, point, area, revealMargin, viewport, bounds));
   }, [viewport, bounds]);
 
   const consumeDrag = useCallback(() => {
@@ -118,10 +136,10 @@ export function useMapCamera(
         startPan();
         return;
       case "zoom-in":
-        zoomBy(cameraLimits.zoomStep);
+        zoomBy(1 + cameraLimits.zoomStep);
         return;
       case "zoom-out":
-        zoomBy(-cameraLimits.zoomStep);
+        zoomBy(1 / (1 + cameraLimits.zoomStep));
         return;
       case "reset":
         reset();
@@ -162,7 +180,9 @@ export function useMapCamera(
     onPointerUp,
     measured: viewport.width > 0,
     reset,
+    reveal,
     viewport,
+    zoomAt,
     zoomBy
   };
 }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ClientCommand, GameClient, GameEvent } from "../main/game/client";
-import type { Order } from "../main/engine/types";
+import type { Order, UnitState } from "../main/engine/types";
 import type { GameCommand } from "../main/game/types";
-import { beginPlanning, clickMapTerritory, commandRefused, disbandUnit, endTurn, exitGame, openSetup, returnHome, selectAllAvailableUnits, setActorKind, startGame, startNextTurn, viewReceived } from "../main/state/gameSlice";
-import { draftFrom, submittedDraftOrders } from "../main/state/planning";
+import { beginPlanning, chooseAllUnitChoices, clickMapTerritory, commandRefused, endTurn, exitGame, giveProposal, openSetup, proposeAction, returnHome, setActorKind, startGame, startNextTurn, toggleUnitChoice, viewReceived } from "../main/state/gameSlice";
+import { draftFrom, planFromOrders, submittedDraftOrders } from "../main/state/planning";
 import { emptyDraft } from "../main/state/session";
 import { createAppStore } from "../main/state/store";
 import { timeRanOut } from "../main/state/timeout";
@@ -18,6 +18,16 @@ function playing() {
   const store = createAppStore({ client, registry: testRegistry() });
   const inGame = (): GameCommand[] => sent.flatMap((command) => (command.kind === "game" ? [command.command] : []));
   return { host, inGame, sent, session: () => store.getState().game.session, store };
+}
+
+/** Disband one unit as its place's card does: open the place, choose the unit alone, Disband, Give the order. */
+function disband(game: ReturnType<typeof playing>, unit: UnitState): void {
+  const { host, store } = game;
+  store.dispatch(clickMapTerritory(unit.territoryId));
+  const others = Object.values(host.record()!.state.units).filter((other) => other.factionId === unit.factionId && other.territoryId === unit.territoryId && other.id !== unit.id);
+  for (const other of others) store.dispatch(toggleUnitChoice(other.id));
+  store.dispatch(proposeAction("disband"));
+  store.dispatch(giveProposal());
 }
 
 function start(kinds: Partial<Record<"north" | "republic" | "south", "computer" | "local-human">>, seed = "5") {
@@ -46,12 +56,13 @@ describe("what the screens ask of the game's host", () => {
   });
 
   it("saves the orders each time they change, numbered upward, and not when only the selection does", () => {
-    const { host, inGame, store } = start({ republic: "local-human" });
+    const game = start({ republic: "local-human" });
+    const { host, inGame, store } = game;
     store.dispatch(clickMapTerritory(territory("madrid")));
-    store.dispatch(selectAllAvailableUnits());
+    store.dispatch(chooseAllUnitChoices());
     expect(inGame()).toEqual([]);
     const unit = Object.values(host.record()!.state.units).find((candidate) => candidate.factionId === faction("republic"))!;
-    store.dispatch(disbandUnit(unit.id));
+    disband(game, unit);
     const [first] = inGame();
     expect(first).toMatchObject({ factionId: "republic", kind: "save-orders", orders: [{ kind: "disband", unitId: unit.id }], turnNumber: 1 });
     expect(host.record()!.orders[faction("republic")]?.orders).toHaveLength(1);
@@ -69,7 +80,7 @@ describe("what the screens ask of the game's host", () => {
     expect(report.game.state.turnNumber).toBe(1);
     expect(report.game.history).toEqual([]);
     store.dispatch(startNextTurn());
-    expect(session()).toMatchObject({ draft: { orders: [] }, factionId: "republic", phase: "planning" });
+    expect(session()).toMatchObject({ draft: { plan: { entries: [] } }, factionId: "republic", phase: "planning" });
     expect((session() as typeof report).game.state.turnNumber).toBe(2);
     expect((session() as typeof report).game.history.map((turn) => turn.turnNumber)).toEqual([1]);
   });
@@ -148,10 +159,11 @@ describe("what the screens ask of the game's host", () => {
   });
 
   it("ignores a view that another overtook, and takes up the orders last saved when a seat is opened afresh", () => {
-    const { host, session, store } = start({ republic: "local-human" });
+    const game = start({ republic: "local-human" });
+    const { host, session, store } = game;
     const older = store.getState().game.view!;
     const unit = Object.values(host.record()!.state.units).find((candidate) => candidate.factionId === faction("republic"))!;
-    store.dispatch(disbandUnit(unit.id));
+    disband(game, unit);
     store.dispatch(endTurn());
     expect(session().phase).toBe("resolution");
     store.dispatch(viewReceived(older));
@@ -162,7 +174,7 @@ describe("what the screens ask of the game's host", () => {
     const view = reloaded.store.getState().game.view!;
     reloaded.store.dispatch(openSetup());
     reloaded.store.dispatch(viewReceived({ ...view, saved: { ended: false, orders, revision: 4 } }));
-    expect(reloaded.session()).toMatchObject({ draft: { disbands: orders }, phase: "planning" });
+    expect(reloaded.session()).toMatchObject({ draft: { cursor: {}, plan: planFromOrders(orders) }, phase: "planning" });
     // Nothing is saved by looking, and the next save is numbered after the one it found.
     reloaded.store.dispatch(endTurn());
     expect(reloaded.inGame().at(-1)).toMatchObject({ kind: "end-turn", orders });

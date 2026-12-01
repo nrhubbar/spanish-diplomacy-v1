@@ -5,31 +5,35 @@ import { applyCommand, createGame } from "../main/game/service";
 import type { PlayerId, Seat } from "../main/game/types";
 import {
   beginPlanning,
-  cancelOrderStage,
-  chooseOrderKind,
+  cancelProposal,
+  chooseAllUnitChoices,
+  chooseProposalTarget,
   chooseScenario,
-  clearUnitSelection,
   clickMapTerritory,
-  clickMapUnit,
+  digInUnits,
   endTurn,
   exitGame,
+  giveProposal,
   openSetup,
-  removePlannedOrder,
+  openSubject,
+  proposeAction,
+  removeFromPlan,
+  replenishUnits,
   returnHome,
-  selectAllAvailableUnits,
   setActorKind,
   startGame,
   startNextTurn,
-  toggleUnitSelection
+  toggleUnitChoice
 } from "../main/state/gameSlice";
 import { loadMapAssets } from "../main/state/mapAssetsSlice";
 import { isPathAllowed, paths, routeForSession } from "../main/state/routing";
 import { selectRevealedOrders, selectSubmissionStatus } from "../main/state/selectors";
-import { chooseOrder, orderCounts, orderKindsFor, orderOf, type PlanningSession } from "../main/state/planning";
-import type { Session } from "../main/state/session";
+import { offersHere, type PlanningSession, unitKey } from "../main/state/planning";
+import { emptyDraft, type Session } from "../main/state/session";
 import { createAppStore } from "../main/state/store";
 import { initialGameState } from "../main/engine/resolution";
-import { armyIn, faction, spain, spainId, territory, testRegistry, testStore, tiny, tinyId, unit, testGame, testPlayer, told } from "./support";
+import { faction, spain, spainId, territory, testRegistry, testStore, tiny, tinyId, unit, testGame, testPlayer, told } from "./support";
+import { compactShapeOf, shapeOf } from "./drafts";
 
 function startWith(assignments: Record<string, ActorKind>, scenarioId: ScenarioId = spainId, seed = 11) {
   const store = testStore();
@@ -179,123 +183,97 @@ describe("planning drafts", () => {
   const draftOf = (store: ReturnType<typeof testStore>) => {
     const current = session(store);
     if (current.phase !== "planning") throw new Error(`Expected planning, got ${current.phase}`);
-    return current.draft;
+    return compactShapeOf(current);
   };
 
-  it("selects every unordered army in a territory by default, then toggles single armies", () => {
+  it("chooses every unordered army in a territory by default, then toggles single armies (U-20)", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("valencia")));
     expect(draftOf(store)).toEqual({ orders: [], selectedTerritoryId: "valencia", selectedUnitIds: ["rep-otumba-9", "rep-guadalajara-10"] });
-    store.dispatch(toggleUnitSelection(unit("rep-otumba-9")));
+    store.dispatch(toggleUnitChoice(unit("rep-otumba-9")));
     expect(draftOf(store).selectedUnitIds).toEqual(["rep-guadalajara-10"]);
-    store.dispatch(toggleUnitSelection(unit("rep-otumba-9")));
-    expect(draftOf(store).selectedUnitIds).toEqual(["rep-guadalajara-10", "rep-otumba-9"]);
-    store.dispatch(clearUnitSelection());
-    expect(draftOf(store)).toEqual({ orders: [], selectedTerritoryId: "valencia", selectedUnitIds: [] });
-    store.dispatch(selectAllAvailableUnits());
+    store.dispatch(toggleUnitChoice(unit("rep-otumba-9")));
     expect(draftOf(store).selectedUnitIds).toEqual(["rep-otumba-9", "rep-guadalajara-10"]);
+    store.dispatch(toggleUnitChoice(unit("rep-otumba-9")));
+    store.dispatch(toggleUnitChoice(unit("rep-guadalajara-10")));
+    expect(draftOf(store)).toEqual({ orders: [], selectedTerritoryId: "valencia", selectedUnitIds: [] });
+    // Another side's unit, or one elsewhere, is not the place's to choose.
+    store.dispatch(toggleUnitChoice(unit("north-zamora-29")));
+    expect(draftOf(store).selectedUnitIds).toEqual([]);
+    store.dispatch(chooseAllUnitChoices());
+    expect(draftOf(store).selectedUnitIds).toEqual(["rep-otumba-9", "rep-guadalajara-10"]);
+    store.dispatch(openSubject(undefined));
+    expect(draftOf(store)).toEqual({ orders: [], selectedUnitIds: [] });
   });
 
-  it("selects a counter's whole territory first, then toggles counters inside it", () => {
-    const store = startWith({});
-    store.dispatch(clickMapUnit(unit("rep-guadalajara-10")));
-    expect(draftOf(store)).toMatchObject({ selectedTerritoryId: "valencia", selectedUnitIds: ["rep-otumba-9", "rep-guadalajara-10"] });
-    store.dispatch(clickMapUnit(unit("rep-guadalajara-10")));
-    expect(draftOf(store).selectedUnitIds).toEqual(["rep-otumba-9"]);
-    store.dispatch(clickMapUnit(unit("north-zamora-29")));
-    expect(draftOf(store)).toMatchObject({ feedback: { code: "no-units-here" }, selectedTerritoryId: "galicia", selectedUnitIds: [] });
-    store.dispatch(toggleUnitSelection(unit("rep-otumba-9")));
-    expect(draftOf(store)).toMatchObject({ selectedTerritoryId: "valencia", selectedUnitIds: ["rep-otumba-9", "rep-guadalajara-10"] });
-    store.dispatch(clickMapUnit(unit("no-such-unit")));
-    expect(draftOf(store).selectedTerritoryId).toBe("valencia");
-  });
-
-  it("gives the selected armies an order from the selection bar, then selects nothing (note 11)", () => {
+  it("gives the chosen armies an order, then chooses those still without one (note 11, U-20)", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("valencia")));
-    store.dispatch(toggleUnitSelection(unit("rep-otumba-9")));
-    store.dispatch(chooseOrderKind("move"));
+    store.dispatch(toggleUnitChoice(unit("rep-otumba-9")));
+    store.dispatch(proposeAction("move"));
     expect(draftOf(store).stage).toEqual({ orderKind: "move", step: "choose-destination" });
     store.dispatch(clickMapTerritory(territory("castilla-la-mancha")));
+    // A target opens the forecast; nothing is planned before Give the order (U-15).
+    expect(draftOf(store).orders).toEqual([]);
+    store.dispatch(giveProposal());
     expect(draftOf(store)).toEqual({
+      feedback: { code: "order-given", order: "move", territoryId: "castilla-la-mancha", unitIds: ["rep-guadalajara-10"] },
       orders: [{ factionId: "republic", from: "valencia", kind: "move", to: "castilla-la-mancha", unitId: "rep-guadalajara-10" }],
       selectedTerritoryId: "valencia",
-      selectedUnitIds: []
+      selectedUnitIds: ["rep-otumba-9"]
     });
-    store.dispatch(removePlannedOrder(unit("rep-guadalajara-10")));
+    store.dispatch(removeFromPlan([unitKey(unit("rep-guadalajara-10"))]));
     expect(draftOf(store).orders).toEqual([]);
   });
 
-  it("closes the destination choice whenever the selection changes", () => {
+  it("closes the target list whenever the chosen units change", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("madrid")));
-    for (const change of [toggleUnitSelection(unit("rep-wad-ras-1")), selectAllAvailableUnits()]) {
-      store.dispatch(chooseOrderKind("move"));
+    for (const change of [toggleUnitChoice(unit("rep-wad-ras-1")), chooseAllUnitChoices()]) {
+      store.dispatch(proposeAction("move"));
       expect(draftOf(store).stage).toEqual({ orderKind: "move", step: "choose-destination" });
       store.dispatch(change);
       expect(draftOf(store).stage).toBeUndefined();
     }
   });
 
-  it("cancels an order and keeps the armies selected", () => {
+  it("backs out of an order and keeps the armies chosen", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("valencia")));
-    store.dispatch(toggleUnitSelection(unit("rep-otumba-9")));
-    store.dispatch(chooseOrderKind("move"));
-    store.dispatch(cancelOrderStage());
+    store.dispatch(toggleUnitChoice(unit("rep-otumba-9")));
+    store.dispatch(proposeAction("move"));
+    store.dispatch(cancelProposal());
     expect(draftOf(store)).toEqual({ orders: [], selectedTerritoryId: "valencia", selectedUnitIds: ["rep-guadalajara-10"] });
   });
 
-  it("targets a counter's territory while choosing a destination", () => {
+  it("leaves an open target list alone on a tap off its targets, and plans nothing it does not list (U-10, B8)", () => {
     const store = startWith({});
+    store.dispatch(proposeAction("move"));
+    expect(draftOf(store)).toEqual({ orders: [], selectedUnitIds: [] });
     store.dispatch(clickMapTerritory(territory("madrid")));
-    store.dispatch(chooseOrderKind("move"));
-    store.dispatch(clickMapUnit(unit("north-zamora-29")));
-    expect(told(spain(), draftOf(store).feedback)).toContain("Galicia is not connected to Madrid");
-    store.dispatch(clickMapUnit(unit("rep-wad-ras-1")));
-    expect(told(spain(), draftOf(store).feedback)).toContain("different territory");
-  });
-
-  it("gives one inline message for each invalid step (B8)", () => {
-    const store = startWith({});
-    const feedback = () => told(spain(), draftOf(store).feedback);
-    store.dispatch(selectAllAvailableUnits());
-    expect(feedback()).toContain("Select a territory");
-    store.dispatch(chooseOrderKind("move"));
-    expect(feedback()).toContain("at least one unit");
-    store.dispatch(clickMapTerritory(territory("galicia")));
-    expect(feedback()).toContain("None of your units");
-    store.dispatch(toggleUnitSelection(unit("north-zamora-29")));
-    expect(feedback()).toContain("your own");
-    store.dispatch(clickMapTerritory(territory("madrid")));
-    store.dispatch(chooseOrderKind("move"));
-    store.dispatch(clickMapTerritory(territory("madrid")));
-    expect(feedback()).toContain("different territory");
-    store.dispatch(clickMapTerritory(territory("galicia")));
-    expect(feedback()).toContain("not connected");
+    store.dispatch(proposeAction("move"));
+    for (const stray of ["madrid", "galicia"]) {
+      store.dispatch(clickMapTerritory(territory(stray)));
+      expect(draftOf(store)).toMatchObject({ orders: [], selectedTerritoryId: "madrid", stage: { orderKind: "move", step: "choose-destination" } });
+    }
+    store.dispatch(chooseProposalTarget({ kind: "territory", territoryId: territory("galicia") }));
+    expect(draftOf(store)).toMatchObject({ orders: [], stage: { orderKind: "move", step: "choose-destination" } });
+    expect(draftOf(store).feedback).toBeUndefined();
     expect(store.getState().notifications.notifications).toEqual([]);
-    store.dispatch(clickMapTerritory(territory("castilla-y-leon")));
-    expect(draftOf(store).selectedUnitIds).toEqual([]);
-    // A moving army can be selected again to change its order.
-    store.dispatch(toggleUnitSelection(unit("rep-wad-ras-1")));
-    expect(draftOf(store)).toMatchObject({ selectedTerritoryId: "madrid", selectedUnitIds: ["rep-wad-ras-1"] });
-    store.dispatch(clickMapTerritory(territory("madrid")));
-    expect(feedback()).toContain("Every unit here is moving");
-    store.dispatch(clearUnitSelection());
-    expect(feedback()).toBeUndefined();
   });
 
-  it("explains when selected armies have nowhere to go together", () => {
+  it("offers no target across the sea to armies that cannot sail", () => {
     const store = startWith({}, tinyId);
     store.dispatch(clickMapTerritory(territory("westfold")));
-    store.dispatch(chooseOrderKind("move"));
+    store.dispatch(proposeAction("move"));
     expect(draftOf(store).stage).toEqual({ orderKind: "move", step: "choose-destination" });
     store.dispatch(clickMapTerritory(territory("isle")));
-    expect(told(tiny(), draftOf(store).feedback)).toContain("not connected");
+    expect(draftOf(store)).toMatchObject({ orders: [], stage: { orderKind: "move", step: "choose-destination" } });
+    expect(draftOf(store).feedback).toBeUndefined();
   });
 });
 
-describe("standing orders: Entrench and Rest (O1-O5)", () => {
+describe("standing orders: Dig in and Rest (O1-O5, U-16)", () => {
   const planningOf = (store: ReturnType<typeof testStore>): PlanningSession => {
     const current = session(store);
     if (current.phase !== "planning") throw new Error(`Expected planning, got ${current.phase}`);
@@ -311,68 +289,80 @@ describe("standing orders: Entrench and Rest (O1-O5)", () => {
     return { ...planning, game: { ...planning.game, state: { ...planning.game.state, units } } };
   };
   const scenario = spain();
-  const republicArmies = Object.values(initialGameState(scenario).units).filter((army) => army.factionId === "republic");
+  const digInOffer = (planning: PlanningSession) => offersHere(scenario, planning).find((offer) => offer.kind === "dig-in");
 
-  it("gives every army without a move its standing order: healthy armies entrench, demoralized ones rest", () => {
-    const planning = planningOf(startWith({}));
-    expect(orderCounts(planning)).toEqual({ entrench: republicArmies.length, move: 0, replenish: 0, rest: 0 });
-    const tired = shaken(planning, ["rep-otumba-9"]);
-    expect(orderOf(tired, armyIn(tired.game.state, "rep-otumba-9"))).toBe("rest");
-    expect(orderOf(tired, armyIn(tired.game.state, "rep-guadalajara-10"))).toBe("entrench");
-    expect(orderCounts(tired)).toEqual({ entrench: republicArmies.length - 1, move: 0, replenish: 0, rest: 1 });
-  });
-
-  it("selects armies that entrench by default, and offers Entrench to healthy armies only", () => {
+  it("chooses armies without an order by default, and offers Dig in to the healthy ones only", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("valencia")));
     const planning = planningOf(store);
-    expect(planning.draft.selectedUnitIds).toEqual(["rep-otumba-9", "rep-guadalajara-10"]);
-    expect(orderKindsFor(planning)).toEqual(["move", "entrench"]);
-    expect(told(scenario, chooseOrder(scenario, planning, "rest").draft.feedback)).toBe("Only demoralized units rest.");
+    expect(shapeOf(planning).selectedUnitIds).toEqual(["rep-otumba-9", "rep-guadalajara-10"]);
+    expect(digInOffer(planning)).toMatchObject({ availability: { ok: true }, unitIds: ["rep-otumba-9", "rep-guadalajara-10"] });
+    const tired = shaken(planning, ["rep-otumba-9"]);
+    expect(digInOffer(tired)).toMatchObject({ availability: { ok: true }, unitIds: ["rep-guadalajara-10"] });
   });
 
-  it("offers Rest to demoralized armies only, and never lets them entrench", () => {
+  it("never lets demoralized armies dig in: they rest", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("valencia")));
-    const tired = shaken(planningOf(store), ["rep-otumba-9"]);
-    // A mixed selection is offered Move only: Rest is never offered to a healthy army.
-    expect(orderKindsFor(tired)).toEqual(["move"]);
-    const restOnly = { ...tired, draft: { ...tired.draft, selectedUnitIds: [unit("rep-otumba-9")] } };
-    expect(orderKindsFor(restOnly)).toEqual(["move", "rest"]);
-    expect(told(scenario, chooseOrder(scenario, restOnly, "entrench").draft.feedback)).toContain("Demoralized units cannot entrench");
-    expect(chooseOrder(scenario, restOnly, "rest").draft).toMatchObject({ feedback: { code: "stay-planned", order: "rest", units: 1 }, orders: [] });
+    store.dispatch(toggleUnitChoice(unit("rep-guadalajara-10")));
+    const restOnly = shaken(planningOf(store), ["rep-otumba-9"]);
+    const offer = digInOffer(restOnly);
+    expect(offer?.availability.ok).toBe(false);
+    if (offer?.availability.ok !== false) throw new Error("Expected a refusal.");
+    expect(told(scenario, { code: "refused", refusals: [offer.availability.refusal] })).toBe("Demoralized units can't dig in. They rest.");
   });
 
-  it("cancels a move with Entrench, replaces it with another Move, and returns to Entrench when cleared", () => {
+  it("cancels a move with Dig in, replaces it with another Move, and records no order for it", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("valencia")));
-    store.dispatch(chooseOrderKind("move"));
+    store.dispatch(proposeAction("move"));
     store.dispatch(clickMapTerritory(territory("castilla-la-mancha")));
-    expect(orderCounts(planningOf(store)).move).toBe(2);
+    store.dispatch(giveProposal());
+    expect(shapeOf(planningOf(store)).orders).toHaveLength(2);
 
-    // A moving army can be selected; Move again replaces its order rather than adding one.
-    store.dispatch(toggleUnitSelection(unit("rep-otumba-9")));
-    store.dispatch(chooseOrderKind("move"));
+    // Every army here has an order, so all are chosen; Move again replaces an order where it stands rather than adding one.
+    store.dispatch(toggleUnitChoice(unit("rep-guadalajara-10")));
+    store.dispatch(proposeAction("move"));
     store.dispatch(clickMapTerritory(territory("catalunya")));
-    expect(planningOf(store).draft.orders.map((order) => [order.unitId, order.to])).toEqual([
-      ["rep-guadalajara-10", "castilla-la-mancha"],
-      ["rep-otumba-9", "catalunya"]
+    store.dispatch(giveProposal());
+    expect(shapeOf(planningOf(store)).orders.map((order) => [order.unitId, order.to])).toEqual([
+      ["rep-otumba-9", "catalunya"],
+      ["rep-guadalajara-10", "castilla-la-mancha"]
     ]);
 
-    store.dispatch(toggleUnitSelection(unit("rep-otumba-9")));
-    store.dispatch(chooseOrderKind("entrench"));
-    expect(planningOf(store).draft).toEqual({
+    store.dispatch(digInUnits({ unitIds: [unit("rep-otumba-9")] }));
+    expect(compactShapeOf(planningOf(store))).toEqual({
       feedback: { code: "stay-planned", order: "entrench", units: 1 },
-      orderedToStay: ["rep-otumba-9"],
       orders: [{ factionId: "republic", from: "valencia", kind: "move", to: "castilla-la-mancha", unitId: "rep-guadalajara-10" }],
       selectedTerritoryId: "valencia",
-      selectedUnitIds: []
+      selectedUnitIds: ["rep-otumba-9"]
     });
+    expect(store.getState().standing.dugIn).toEqual(["rep-otumba-9"]);
 
-    store.dispatch(removePlannedOrder(unit("rep-guadalajara-10")));
-    const cleared = planningOf(store);
-    expect(cleared.draft.orders).toEqual([]);
-    expect(orderCounts(cleared)).toEqual({ entrench: republicArmies.length, move: 0, replenish: 0, rest: 0 });
+    store.dispatch(removeFromPlan([unitKey(unit("rep-guadalajara-10"))]));
+    expect(planningOf(store).draft.plan.entries).toEqual([]);
+  });
+});
+
+describe("Replenish in one action (R5, U12)", () => {
+  it("replenishes the open place's worn units, and does nothing with no place open", () => {
+    const scenario = spain();
+    const start = initialGameState(scenario);
+    const worn = Object.values(start.units).find((army) => army.factionId === faction("republic") && army.territoryId === territory("valencia"))!;
+    const state = { ...start, units: { ...start.units, [worn.id]: { ...worn, strength: Math.round(worn.strength / 2) } } };
+    const game = { assignments: { [faction("republic")]: "local-human" as const }, history: [], ready: [], scenarioId: spainId, gameId: testGame, state };
+    const store = testStore({ game: { session: { draft: emptyDraft, factionId: faction("republic"), game, phase: "planning" } } });
+    const planning = (): PlanningSession => {
+      const current = session(store);
+      if (current.phase !== "planning") throw new Error(`Expected planning, got ${current.phase}`);
+      return current;
+    };
+    store.dispatch(replenishUnits());
+    expect(planning().draft.plan.entries).toEqual([]);
+    store.dispatch(clickMapTerritory(territory("valencia")));
+    store.dispatch(replenishUnits());
+    expect(shapeOf(planning()).replenishments.map((order) => order.unitId)).toEqual([worn.id]);
+    expect(planning().draft.feedback).toEqual({ code: "replenish-planned", units: 1 });
   });
 });
 

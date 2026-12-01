@@ -26,9 +26,10 @@
     stroke-width: 1.4px;
   }
 
-  .sub-territory-hit {
-    fill: transparent;
-    stroke: none;
+  // An uncontested district's outline only (note 4): never filled, never a target (U-10).
+  .sub-territory-border {
+    fill: none;
+    pointer-events: none;
   }
 }
 
@@ -38,7 +39,7 @@
   .sub-territory-name {
     fill: var(--ink-soft);
     font-family: var(--serif);
-    font-size: 11px;
+    font-size: var(--text-small, 14px);
     font-style: italic;
     paint-order: stroke;
     stroke: rgb(251 246 234 / 78%);
@@ -49,7 +50,7 @@
 
   .sub-territory-star {
     fill: var(--paper);
-    font-size: 13px;
+    font-size: var(--text-small, 14px);
     paint-order: stroke;
     stroke: var(--ink);
     stroke-linejoin: round;

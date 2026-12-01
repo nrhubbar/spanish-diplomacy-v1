@@ -7,8 +7,7 @@ import { type UpkeepLine, upkeepLines } from "../engine/economy/upkeep";
 import { priceReplenishments, replenishQuote } from "../engine/recruitment/rules";
 import { toThousandth } from "../engine/resources";
 import { resourceAmount } from "./economy";
-import { glyphs } from "./glyphs";
-import type { BuildOrder, DisbandOrder, FactionId, GameState, RecruitOrder, ReplenishOrder, ResourceId, Resources, Scenario, TerritoryId, UnitState } from "../engine/types";
+import type { FactionId, GameState, Order, ResourceId, Resources, Scenario, TerritoryId, UnitState } from "../engine/types";
 
 /**
  * U11 (note 16): the balance view behind the Funds and Manpower chips, one flat list of rows.
@@ -57,13 +56,6 @@ export interface Ledger {
   readonly total: number;
 }
 
-export interface LedgerOrders {
-  readonly builds?: readonly BuildOrder[];
-  readonly disbands?: readonly DisbandOrder[];
-  readonly recruits?: readonly RecruitOrder[];
-  readonly replenishments?: readonly ReplenishOrder[];
-}
-
 interface TerritoryYield {
   readonly contested: boolean;
   readonly held: number;
@@ -94,20 +86,20 @@ function territoryYields(scenario: Scenario, state: GameState, viewer: FactionId
 }
 
 /** U11: one ledger per resource, in the scenario's order. */
-export function ledgersFor(scenario: Scenario, state: GameState, viewer: FactionId, orders: LedgerOrders): readonly Ledger[] {
+export function ledgersFor(scenario: Scenario, state: GameState, viewer: FactionId, planned: readonly Order[]): readonly Ledger[] {
   const income = incomeFor(scenario, state, viewer);
   const territories = territoryYields(scenario, state, viewer);
   const balance = treasuryOf(state, viewer);
-  const upfront = plannedSpend(scenario, [...orders.builds ?? [], ...orders.recruits ?? []]);
-  const queued = Object.values(state.subTerritories).flatMap((site) => site.queue).filter((item) => item.factionId === viewer).length + (orders.builds ?? []).length;
-  const replenishing = (orders.replenishments ?? []).flatMap((order): UnitState[] => {
-    const unit = state.units[order.unitId];
+  const upfront = plannedSpend(scenario, planned);
+  const queued = Object.values(state.subTerritories).flatMap((site) => site.queue).filter((item) => item.factionId === viewer).length + planned.filter((order) => order.kind === "build").length;
+  const replenishing = planned.flatMap((order): UnitState[] => {
+    const unit = order.kind === "replenish" ? state.units[order.unitId] : undefined;
     return unit === undefined ? [] : [unit];
   });
   // B2: Replenish takes whole points and leaves the fraction it owes in the carry.
   const replenishPaid = priceReplenishments(scenario, state, viewer, replenishing).total;
   const replenishOwed = sumResources(...replenishing.flatMap((unit) => replenishQuote(scenario, state, unit)?.owed ?? []));
-  const paying = upkeepLines(scenario, state, viewer, [...orders.disbands ?? [], ...orders.recruits ?? []]);
+  const paying = upkeepLines(scenario, state, viewer, planned.filter((order) => order.kind === "disband" || order.kind === "recruit"));
   return scenario.resources.map((resource): Ledger => {
     const id = resource.id;
     const places = territories
@@ -155,54 +147,4 @@ function upkeepRow(scenario: Scenario, id: ResourceId, paying: readonly UpkeepLi
 
 function expense(key: string, label: string, note: string, value: number, kind: LedgerRow["kind"] = "expense"): LedgerRow {
   return { key, kind, label, loss: 0, note, value, yield: 0 };
-}
-
-/** Where each resource comes from, from the scenario's development tracks: "Funds come from Mines and Industry." */
-export function yieldSources(scenario: Scenario): readonly string[] {
-  return scenario.resources.flatMap((resource) => {
-    const tracks = scenario.development.filter((track) => track.resource === resource.id).map((track) => track.name);
-    return tracks.length === 0 ? [] : [`${resource.name} comes from ${tracks.join(" and ")}.`];
-  });
-}
-
-export interface ProductionRow {
-  readonly capital: boolean;
-  /** Development levels: "Farms 1 \u00b7 Industry 3", or "No development". */
-  readonly levels: string;
-  readonly name: string;
-  /** U3: a raid cut this sub-territory's yield this turn. */
-  readonly raided: boolean;
-  /** Another faction holds it; its yield goes there, or nowhere while contested. */
-  readonly holder: FactionId;
-  readonly subTerritoryId: string;
-  readonly yield: Resources;
-}
-
-export interface Production {
-  readonly contested: boolean;
-  /** The sum of the sub-territories' yields: what the holder is paid when it holds the territory whole. */
-  readonly total: Resources;
-  readonly rows: readonly ProductionRow[];
-}
-
-/** U9: the Production tab: what each sub-territory of a territory yields, and the territory's total. */
-export function productionOf(scenario: Scenario, state: GameState, territoryId: TerritoryId): Production {
-  const rows = subTerritoriesOf(scenario, territoryId).flatMap((sub): ProductionRow[] => {
-    const site = state.subTerritories[sub.id];
-    if (site === undefined) return [];
-    const levels = scenario.development.flatMap((track) => {
-      const level = site.development[track.id] ?? 0;
-      return level > 0 ? [`${track.name} ${String(level)}`] : [];
-    });
-    return [{
-      capital: scenario.index.territories.get(territoryId)?.capitalSubTerritoryId === sub.id,
-      holder: site.holder,
-      levels: levels.length === 0 ? "No development" : levels.join(` ${glyphs.dot} `),
-      name: sub.name,
-      raided: state.raidCuts.some((cut) => cut.subTerritoryId === sub.id && cut.turnNumber === state.turnNumber),
-      subTerritoryId: sub.id,
-      yield: subTerritoryYield(scenario, site)
-    }];
-  });
-  return { contested: holdersIn(scenario, state.subTerritories, territoryId).length > 1, rows, total: sumResources(...rows.map((row) => row.yield)) };
 }

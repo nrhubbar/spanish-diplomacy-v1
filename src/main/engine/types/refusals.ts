@@ -46,12 +46,15 @@ export type OrderRefusal =
   | Plain<"unit-of-another-faction">
   | Plain<"unknown-unit">;
 
-/** M1-M5, R5: moves, and the routes they take. */
+/** M1-M5, R5: moves, the routes they take, and staying (O1, O5). */
 export type MovementRefusal =
+  | Plain<"cannot-fight-alone">
   | Plain<"demoralized-attack">
+  | Plain<"dig-in-demoralized">
   | Plain<"enemy-ground-on-the-way">
   | Plain<"foot-only">
   | Plain<"lane-port-not-held">
+  | Plain<"lane-used">
   | Plain<"march-neighbours-only">
   | Plain<"motor-contested-ground">
   | Plain<"motor-needs-road">
@@ -64,6 +67,7 @@ export type MovementRefusal =
   | Plain<"no-rail-to-capital">
   | Plain<"no-sea-lane">
   | Plain<"out-of-reach">
+  | Plain<"port-full">
   | (Plain<"rail-full"> & RailShortage)
   | Plain<"route-ends-elsewhere">
   | Plain<"route-repeats-territory">
@@ -89,6 +93,7 @@ export type AirRefusal =
   | Plain<"raid-own-ground">
   | Plain<"recon-own-ground">
   | Plain<"sack-needs-general">
+  | (Plain<"support-full"> & { /** The most aircraft whose Ground Support counts in one battle. */ readonly max: number })
   | Plain<"target-out-of-range">
   | Plain<"unknown-target">;
 

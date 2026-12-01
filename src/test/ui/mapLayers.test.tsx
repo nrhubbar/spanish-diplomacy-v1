@@ -1,31 +1,29 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../main/app";
 import { initialGameState } from "../../main/engine/resolution";
-import type { LinkDefinition, Scenario, SubTerritoryId, UnitId } from "../../main/engine/types";
+import type { LinkDefinition, Scenario, ScenarioId, SubTerritoryId, UnitId } from "../../main/engine/types";
 import { RegistryContext } from "../../main/hooks";
 import { CampaignMap } from "../../main/map/CampaignMap";
+import type { LayerId } from "../../main/map/layers/layerChoice";
 import {
   activePreset,
   autoLayers,
   defaultLayers,
-  hiddenLayers,
-  layerIds,
-  layersControlObstacle,
   presetLayers,
   roadStyle,
   shownLayers,
   showsSubTerritoryBorders,
   toggleLayer
 } from "../../main/map/layers/layerChoice";
-import { LayersToolbar } from "../../main/map/layers/LayersToolbar";
 import { RoadLayer } from "../../main/map/layers/RoadLayer";
 import { passTitle, roadKinds, roadSegments } from "../../main/map/layers/roads";
 import { legendEntries, MapLegend } from "../../main/map/MapLegend";
-import { staticMapView } from "../../main/map/view";
+import { type MapView, staticMapView } from "../../main/map/view";
+import { mapWords } from "../../main/screens/MapScreenFrame";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
 import { mapLayersChosen } from "../../main/state/mapLayersSlice";
 import { paths } from "../../main/state/routing";
@@ -49,31 +47,114 @@ function withoutSubTerritories(map: ScenarioPackage["map"]): ScenarioPackage["ma
   return bare;
 }
 
-describe("battle icons on the resolution map (B5)", () => {
-  it("are kept clear by the counters, so a focused territory's fanned-out stack leaves its icon clickable", async () => {
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1408);
+describe("the map's hit areas (U-10)", () => {
+  async function renderSpain(view: MapView, layers: readonly LayerId[] = defaultLayers) {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1280);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(704);
     const pkg = shippedRegistry().require(spainId);
     const assets = await shippedRegistry().loadAssets(spainId);
-    render(<CampaignMap
-      assets={assets}
-      game={initialGameState(pkg.scenario)}
-      scenarioPackage={pkg}
-      view={{ ...staticMapView, focusedTerritoryId: territory("asturias"), onSelectTerritory: vi.fn(), outcomes: [standingBattle] }}
-    />);
-    await screen.findByRole("application", { name: /map/ });
-    const at = (element: HTMLElement): { readonly x: number; readonly y: number } => ({ x: Number.parseFloat(element.style.left), y: Number.parseFloat(element.style.top) });
-    const icon = document.querySelector<HTMLElement>(".battle-icon");
-    if (icon === null) throw new Error("no battle icon");
-    const centre = at(icon);
-    const counters = [...document.querySelectorAll<HTMLElement>(".unit-counter")];
-    expect(counters.length).toBeGreaterThan(3);
-    // The icon's button is 24 px across its centre.
-    const covering = counters.filter((counter) => {
-      const { x, y } = at(counter);
-      return x < centre.x + 12 && centre.x - 12 < x + Number.parseFloat(counter.style.width) && y < centre.y + 12 && centre.y - 12 < y + Number.parseFloat(counter.style.height);
-    });
-    expect(covering.map((counter) => counter.title)).toEqual([]);
+    const result = render(<CampaignMap assets={assets} game={initialGameState(pkg.scenario)} layers={layers} scenarioPackage={pkg} view={view} viewer={faction("republic")} words={mapWords(pkg.scenario)} />);
+    await screen.findByRole("application", { name: /map/u });
+    return { ...result, pkg };
+  }
+
+  it("selects the territory of a region, a marker, a callout or a battle mark, and nothing on the sea", async () => {
+    const onSelectTerritory = vi.fn();
+    const onSelectNothing = vi.fn();
+    await renderSpain({ ...staticMapView, onSelectNothing, onSelectTerritory, outcomes: [standingBattle] });
+    const markers = [...document.querySelectorAll<HTMLElement>(".map-marker")];
+    expect(markers.length).toBeGreaterThan(5);
+    // Every marker is a picture of its territory's forces, never a button of its own.
+    expect(screen.queryAllByRole("button", { name: /units/u })).toEqual([]);
+    const madrid = document.querySelector<HTMLElement>('.map-marker[data-territory-id="madrid"]')!;
+    expect(madrid).toHaveAccessibleName(/^Madrid\. Republican Government: \d+ units, attack \d+, defence \d+, 2 aircraft$/u);
+    await userEvent.click(madrid);
+    expect(onSelectTerritory).toHaveBeenLastCalledWith("madrid", "mouse");
+    const callout = markers.find((marker) => marker.dataset["callout"] === "true")!;
+    await userEvent.click(callout);
+    expect(onSelectTerritory).toHaveBeenLastCalledWith(callout.dataset["territoryId"], "mouse");
+    await userEvent.click(document.querySelector<HTMLElement>(".battle-icon")!);
+    expect(onSelectTerritory).toHaveBeenLastCalledWith("asturias", "mouse");
+    // U-8: a right-click opens the place, as a tap does.
+    fireEvent.contextMenu(document.querySelector('.map-region[data-territory-id="galicia"]')!);
+    expect(onSelectTerritory).toHaveBeenLastCalledWith("galicia", "mouse");
+    fireEvent.click(document.querySelector(".map-surface")!);
+    expect(onSelectNothing).toHaveBeenCalledTimes(1);
+    fireEvent.pointerDown(document.querySelector(".map-surface")!, { pointerId: 4, pointerType: "touch" });
+    fireEvent.click(document.querySelector('.map-region[data-territory-id="aragon"]')!);
+    expect(onSelectTerritory).toHaveBeenLastCalledWith("aragon", "touch");
+  });
+
+  it("draws one marker per territory with forces, the selected one marked, and no unit counters", async () => {
+    const { pkg } = await renderSpain({ ...staticMapView, selectedTerritoryId: territory("madrid") });
+    const places = new Set(Object.values(initialGameState(pkg.scenario).units).map((entry) => entry.territoryId));
+    const drawn = [...document.querySelectorAll<HTMLElement>(".map-marker")].map((marker) => marker.dataset["territoryId"]);
+    expect(new Set(drawn).size).toBe(drawn.length);
+    expect(drawn.every((id) => places.has(id as never))).toBe(true);
+    expect(document.querySelector('.map-marker[data-selected="true"]')).toHaveAttribute("data-territory-id", "madrid");
+    expect(document.querySelector(".unit-counter")).toBeNull();
+    expect(document.querySelector(".map-surface")).toHaveAttribute("data-max-zoom");
+  });
+
+  it("names the deepest zoom it allows, and goes no deeper (U-12)", async () => {
+    await renderSpain(staticMapView);
+    const surface = document.querySelector<HTMLElement>(".map-surface")!;
+    const limit = Number(surface.dataset["maxZoom"]);
+    expect(limit).toBeGreaterThan(1);
+    for (let press = 0; press < 60; press += 1) fireEvent.keyDown(surface, { key: "+" });
+    expect(Number(surface.dataset["zoom"])).toBeCloseTo(limit, 1);
+  });
+
+  it("prints place names at the small text size, so they grow under Large (U-3, U-4)", async () => {
+    const ratio = (): number => {
+      const label = document.querySelector(".map-territory-labels text")!;
+      return Number(label.getAttribute("font-size")) / Number(label.getAttribute("stroke-width"));
+    };
+    await renderSpain(staticMapView);
+    expect(ratio()).toBeCloseTo(14 / 3.5, 3);
+    cleanup();
+    document.documentElement.style.setProperty("--text-small", "16px");
+    try {
+      await renderSpain(staticMapView);
+      expect(ratio()).toBeCloseTo(16 / 3.5, 3);
+    } finally {
+      document.documentElement.style.removeProperty("--text-small");
+    }
+  });
+
+  it("counts the markers with no room on a chip, which zooms in about itself when tapped (U-12)", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(412);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    const id = "third-coalition-1805" as ScenarioId;
+    const pkg = shippedRegistry().require(id);
+    const assets = await shippedRegistry().loadAssets(id);
+    const onSelectTerritory = vi.fn();
+    render(<CampaignMap assets={assets} game={initialGameState(pkg.scenario)} layers={defaultLayers} scenarioPackage={pkg} view={{ ...staticMapView, onSelectTerritory }} words={mapWords(pkg.scenario)} />);
+    const map = await screen.findByRole("application", { name: /map/u });
+    const chips = [...document.querySelectorAll<HTMLElement>(".marker-fold")];
+    expect(chips.length).toBeGreaterThan(0);
+    const [chip] = chips;
+    const count = chip!.dataset["fold"]!.split(" ").length;
+    expect(chip).toHaveTextContent(`+${String(count)}`);
+    expect(chip).toHaveAccessibleName(`${String(count)} more ${count === 1 ? "place" : "places"} with forces nearby`);
+    fireEvent.click(chip!, { clientX: 200, clientY: 300 });
+    expect(Number(map.getAttribute("data-zoom"))).toBeCloseTo(2);
+    expect(onSelectTerritory).not.toHaveBeenCalled();
+  });
+
+  it("mounts only the layers that are on (U-36)", async () => {
+    const view = { ...staticMapView, outcomes: [standingBattle] };
+    await renderSpain(view, presetLayers("logistics"));
+    expect(document.querySelector(".road-layer")).not.toBeNull();
+    expect(document.querySelector(".battle-icon-layer")).toBeNull();
+    expect(document.querySelector(".map-routes, .map-route-line")).toBeNull();
+    cleanup();
+    vi.restoreAllMocks();
+    await renderSpain(view, ["battles"]);
+    expect(document.querySelector(".road-layer")).toBeNull();
+    expect(document.querySelector(".rail-layer")).toBeNull();
+    expect(document.querySelector(".sub-territory-labels")).toBeNull();
+    expect(document.querySelector(".battle-icon-layer")).not.toBeNull();
   });
 });
 
@@ -106,8 +187,6 @@ describe("layer presets and switches (U13)", () => {
     const economy = presetLayers("economy");
     expect(shownLayers(economy, { ...idle, destinationIds: [territory("madrid")], selectedUnitIds: units("a") })).toEqual(["sub-territories", "rail", "roads", "order-lines"]);
     expect(shownLayers(economy, idle)).toEqual(economy);
-    expect(hiddenLayers(economy)).toBe("rail roads order-lines battles");
-    expect(hiddenLayers(layerIds)).toBe("");
   });
 
   it("shows every sub-territory border past 250% zoom, with the Sub-territories layer on", () => {
@@ -126,14 +205,7 @@ describe("layer presets and switches (U13)", () => {
     expect(track.dash).toBeDefined();
   });
 
-  it("keeps counters clear of the bar on desktop and of the button on a phone", () => {
-    const side = layersControlObstacle("side", { height: 700, insetRight: 400, width: 1400 });
-    expect(side.y + side.height).toBe(700);
-    expect(side.x + side.width / 2).toBe(500);
-    const sheet = layersControlObstacle("sheet", { height: 800, insetRight: 0, width: 400 });
-    expect(sheet.y).toBe(0);
-    expect(sheet.x + sheet.width).toBe(400);
-  });
+
 });
 
 describe("roads and passes from the links (U8)", () => {
@@ -207,61 +279,11 @@ describe("the legend follows the layers (U13)", () => {
     expect(logistics).not.toContain("planned");
     render(<MapLegend game={state} layers={presetLayers("logistics")} scenario={scenario} view={view} />);
     expect(screen.getByText("Main road")).toBeInTheDocument();
-    expect(screen.getByText("Mountain pass: hover for its name").querySelector(".legend-pass")).not.toBeNull();
+    expect(screen.getByText("Mountain pass").querySelector(".legend-pass")).not.toBeNull();
   });
 });
 
-describe("the Map Layers toolbar (U13)", () => {
-  it("offers the presets then More on desktop, and switches a preset or a layer", async () => {
-    const onChange = vi.fn();
-    render(<LayersToolbar auto={[]} chosen={defaultLayers} layout="side" onChange={onChange} />);
-    const bar = screen.getByRole("group", { name: "Map layers" });
-    const presetsGroup = within(bar).getByRole("group", { name: "Layer presets" });
-    expect(within(presetsGroup).getAllByRole("button").map((button) => button.textContent)).toEqual(["Orders", "Logistics", "Economy"]);
-    expect(screen.getByRole("button", { name: "Orders layers" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Logistics layers" }));
-    expect(onChange).toHaveBeenLastCalledWith(presetLayers("logistics"));
-    await userEvent.click(screen.getByText("More"));
-    await userEvent.click(screen.getByRole("switch", { name: "Roads" }));
-    expect(onChange).toHaveBeenLastCalledWith(toggleLayer(defaultLayers, "roads"));
-    expect(screen.getByText(/^Orders: /u)).toBeInTheDocument();
-  });
-
-  it("locks a layer the order in progress needs, and names a mix that is no preset", () => {
-    render(<LayersToolbar auto={["roads"]} chosen={["rail"]} layout="side" onChange={vi.fn()} />);
-    const roads = screen.getByRole("switch", { name: /^Roads/u });
-    expect(roads).toBeChecked();
-    expect(roads).toBeDisabled();
-    expect(screen.getByText("on for this order")).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Battles" })).not.toBeChecked();
-    expect(screen.getByText("Your own mix of layers.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /layers$/u, pressed: true })).toBeNull();
-  });
-
-  it("folds into one Layers button on a phone", async () => {
-    const onChange = vi.fn();
-    render(<LayersToolbar auto={[]} chosen={defaultLayers} layout="sheet" onChange={onChange} />);
-    expect(screen.queryByRole("group", { name: "Map layers" })).toBeNull();
-    await userEvent.click(screen.getByText("Layers"));
-    await userEvent.click(screen.getByRole("button", { name: "Economy layers" }));
-    expect(onChange).toHaveBeenLastCalledWith(presetLayers("economy"));
-  });
-
-  it("keeps its own choice on a map without a store, and hides what is off", async () => {
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1280);
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
-    const pkg = spainPackage();
-    const assets = await testRegistry().loadAssets(spainId);
-    render(<CampaignMap assets={assets} game={initialGameState(pkg.scenario)} scenarioPackage={pkg} view={staticMapView} />);
-    await screen.findByRole("application", { name: /map/u });
-    const map = document.querySelector(".campaign-map");
-    expect(map).toHaveAttribute("data-hidden-layers", "roads");
-    expect(document.querySelector(".road-layer")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Logistics layers" }));
-    expect(map).toHaveAttribute("data-hidden-layers", "order-lines battles");
-    expect(document.querySelector(".road-layer")).not.toBeNull();
-  });
-
+describe("the map layers (U13)", () => {
   it("keeps the player's choice in the store, so it survives the map remounting", async () => {
     const registry = shippedRegistry();
     const { scenario } = registry.require(spainId);
@@ -279,10 +301,10 @@ describe("the Map Layers toolbar (U13)", () => {
       </Provider>
     );
     await screen.findByRole("application", { name: /map/u });
-    await userEvent.click(screen.getByText("Layers"));
-    await userEvent.click(screen.getByRole("button", { name: "Economy layers" }));
-    expect(store.getState().mapLayers.chosen).toEqual(presetLayers("economy"));
-    act(() => { store.dispatch(mapLayersChosen(defaultLayers)); });
-    expect(screen.getByRole("button", { name: "Orders layers" })).toHaveAttribute("aria-pressed", "true");
+    // The switches move under More (U-6); the map draws the store's choice, and no toolbar of its own.
+    expect(screen.queryByText("Layers")).toBeNull();
+    expect(document.querySelector(".road-layer")).toBeNull();
+    act(() => { store.dispatch(mapLayersChosen(presetLayers("logistics"))); });
+    expect(document.querySelector(".road-layer")).not.toBeNull();
   });
 });

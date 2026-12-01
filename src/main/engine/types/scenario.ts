@@ -116,6 +116,14 @@ export interface UnitTypeDefinition {
   readonly symbol?: UnitSymbol;
 }
 
+/** The colours of the game screens, as `#rrggbb`; each is the stylesheet variable of the same name (`paperDeep` is `--paper-deep`). */
+export type ThemeColour = "canvas" | "paper" | "paperDeep" | "ink" | "inkSoft" | "rule" | "accent" | "accentDark";
+
+/** How a scenario looks. Display only: the rules never read it. */
+export interface ScenarioTheme {
+  readonly ui: Readonly<Record<ThemeColour, string>>;
+}
+
 export interface SourceDefinition {
   readonly id: SourceId;
   readonly title: string;

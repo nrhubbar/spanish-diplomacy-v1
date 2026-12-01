@@ -1,0 +1,87 @@
+import type { JSX } from "react";
+import type { Scenario } from "../../engine/types";
+import { useAppDispatch, useAppSelector } from "../../hooks";
+import { useT } from "../../i18n/useT";
+import "../../i18n/en/card";
+import "../../i18n/en/orders";
+import { everyoneElse, orderGroups, stillToDo, type TodoOpen } from "../../presentation/orderList";
+import { endTurn, removeFromPlan } from "../../state/gameSlice";
+import { planOrders, type PlanningSession } from "../../state/planning";
+import type { CardContent } from "../shell/CardHost";
+import { FeedbackLine } from "./FeedbackLine";
+import { PickList, type PickRow } from "./PickList";
+
+interface OrdersProps {
+  /** Opens the card a Still to do row is about. */
+  readonly onOpen: (open: TodoOpen) => void;
+  readonly scenario: Scenario;
+  readonly session: PlanningSession;
+}
+
+/**
+ * Pattern 3 (U-17, U-18): the one list of orders. Still to do at the top, each row opening its
+ * place; then every order given, a group move as one row, each with Remove; then what everyone
+ * else will do. The turn ends from here, with Send orders.
+ */
+function OrdersList({ onOpen, scenario, session }: OrdersProps): JSX.Element {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  const dugIn = useAppSelector((state) => state.standing.dugIn);
+  const { draft, factionId, game: { state } } = session;
+  const planned = planOrders(draft.plan);
+  const todo = stillToDo(scenario, state, factionId, planned, new Set(dugIn));
+  const groups = orderGroups(scenario, state, factionId, draft.plan.entries);
+  const others = everyoneElse(scenario, state, factionId, planned);
+  return (
+    <div className="orders-list">
+      {/* What Remove did beyond its row (N3: a Ground Support cancelled with its attack), or the host's refusal of the orders sent. */}
+      <FeedbackLine only={["support-cancelled", "refused", "held-back"]} scenario={scenario} session={session} />
+      {todo.length === 0 ? null : (
+        <section className="card-section" data-section="todo">
+          <h3 className="card-heading">{t("orders.stillToDo")}</h3>
+          <PickList
+            label={t("orders.stillToDo")}
+            rows={todo.map((row): PickRow => {
+              const { open } = row;
+              return { id: row.id, ...(open === undefined ? {} : { onPick: () => { onOpen(open); } }), title: row.text };
+            })}
+          />
+        </section>
+      )}
+      {groups.length === 0 ? <p className="card-note">{t("orders.none")}</p> : groups.map((group) => (
+        <section className="card-section" key={group.kind}>
+          <h3 className="card-heading">{group.label}</h3>
+          <PickList
+            label={group.label}
+            rows={group.rows.map((row): PickRow => ({
+              actions: <button aria-label={t("card.removeNamed", { name: row.title })} className="row-button" onClick={() => dispatch(removeFromPlan(row.keys))} type="button">{t("card.remove")}</button>,
+              detail: row.detail,
+              id: row.id,
+              ...(row.odds === undefined ? {} : { odds: row.odds }),
+              title: row.title
+            }))}
+          />
+        </section>
+      ))}
+      {others.length === 0 ? null : (
+        <section className="card-section" data-section="others">
+          <h3 className="card-heading">{t("orders.everyoneElse")}</h3>
+          <ul aria-label={t("orders.everyoneElse")} className="plain-list others-list">
+            {others.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function SendOrders(): JSX.Element {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  return <button className="main-button send-orders" onClick={() => dispatch(endTurn())} type="button">{t("orders.sendOrders")}</button>;
+}
+
+/** The Orders card for the card host (U-18: End turn opens it; Send orders is its last button). */
+export function ordersCard(props: OrdersProps, title: string): CardContent {
+  return { body: <OrdersList {...props} />, footer: <SendOrders />, tall: true, title };
+}

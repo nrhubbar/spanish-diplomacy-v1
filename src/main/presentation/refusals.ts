@@ -8,9 +8,11 @@ import {
   requireTerritory,
   requireUnitType
 } from "../engine/lookup";
-import type { MoveMode } from "../engine/network/reach";
 import type { RailShortage, RecruitRequirement, Refusal, Scenario, TerritoryId } from "../engine/types";
+import { moveModeName, scenarioFeatures } from "./features";
 import { listNames } from "./systemText/lines";
+import { t } from "../i18n";
+import "../i18n/en/refusals";
 
 /**
  * The engine's refusals in words. The engine says why with a code and ids (`Refusal`); these
@@ -23,188 +25,199 @@ export function refusalText(scenario: Scenario, refusal: Refusal): string {
   switch (refusal.code) {
     // Any order.
     case "one-order-per-unit":
-      return "A unit can receive only one order per turn.";
+      return t("refusals.oneOrderPerUnit");
     case "order-of-another-faction":
-      return "An order belongs to another faction.";
+      return t("refusals.orderOfAnotherFaction");
     case "order-unavailable":
-      return "This order is not available in this scenario.";
+      return t("refusals.orderUnavailable");
     case "submission-of-another-faction":
-      return "Submission belongs to another faction.";
+      return t("refusals.submissionOfAnotherFaction");
     case "unit-elsewhere":
-      return "Selected unit is no longer in that territory.";
+      return t("refusals.unitElsewhere");
     case "unit-of-another-faction":
-      return "Selected unit belongs to another player.";
+      return t("refusals.unitOfAnotherFaction");
     case "unknown-unit":
-      return "Unknown unit.";
+      return t("refusals.unknownUnit");
     // Moves and routes.
+    case "cannot-fight-alone":
+      return t("refusals.cannotFightAlone");
     case "demoralized-attack":
-      return "A demoralized unit cannot attack. It can move only into empty or friendly territory.";
+      return t("refusals.demoralizedAttack");
+    case "dig-in-demoralized":
+      return t("refusals.digInDemoralized");
     case "enemy-ground-on-the-way":
-      return "Only the last step of a move may enter enemy or contested ground.";
+      return t("refusals.enemyGroundOnTheWay");
     case "foot-only":
-      return "Only foot units can cross where there is no road.";
+      return t("refusals.footOnly");
     case "lane-port-not-held":
-      return "An army can sail only from the lane's port, and your side must hold it.";
+      return t("refusals.lanePortNotHeld");
+    case "lane-used":
+      return t("refusals.laneUsed");
     case "march-neighbours-only":
-      return "March reaches only a neighbouring territory.";
+      return t("refusals.marchNeighboursOnly", { mode: moveModeName(scenario, "march") });
     case "motor-contested-ground":
-      return "Motor can't enter contested ground.";
+      return t("refusals.motorContestedGround", { mode: moveModeName(scenario, "motor") });
     case "motor-needs-road":
-      return `Motor needs a ${scenario.linkModifiers.road?.motorLevel === "main" ? "main road" : "road"} all the way.`;
+      return t(scenario.linkModifiers.road?.motorLevel === "main" ? "refusals.motorNeedsMainRoad" : "refusals.motorNeedsRoad", { mode: moveModeName(scenario, "motor") });
     case "motor-needs-trucks":
-      return "Motor needs trucks for every unit.";
+      // U-35: without trucks in the scenario, only an army that is all mounted goes this way.
+      return t(scenarioFeatures(scenario).trucks ? "refusals.motorNeedsTrucks" : "refusals.motorNeedsMounts", { mode: moveModeName(scenario, "motor") });
     case "motor-pass-closed":
-      return `Motor can't cross the ${requirePassName(scenario, ...refusal.link)} pass.`;
+      return t("refusals.motorPass", { mode: moveModeName(scenario, "motor"), pass: requirePassName(scenario, ...refusal.link) });
     case "motor-too-far":
-      return `Motor reaches at most ${String(refusal.territories)} territories.`;
+      return t("refusals.motorReach", { count: refusal.territories, mode: moveModeName(scenario, "motor") });
     case "no-border-from-pocket":
-      return "Your ground there does not border it.";
+      return t("refusals.noBorderFromPocket");
     case "no-rail-line":
-      return "No rail line your side holds reaches it this turn.";
+      return t("refusals.noRailLine");
     case "no-rail-to-capital":
-      return "No rail line your side holds reaches that capital this turn.";
+      return t("refusals.noRailToCapital");
     case "no-sea-lane":
-      return "No sea lane joins those territories.";
+      return t("refusals.noSeaLane");
     case "not-connected":
-      return "Destination is not connected to the unit's territory.";
+      return t("refusals.notConnected");
     case "out-of-reach":
-      return "Out of reach this turn.";
+      return t("refusals.outOfReach");
+    case "port-full":
+      return t("refusals.portFull");
     case "rail-full":
       return railFullText(scenario, refusal);
     case "route-ends-elsewhere":
-      return "The route does not end at the destination.";
+      return t("refusals.routeEndsElsewhere");
     case "route-repeats-territory":
-      return "A route may not enter the same territory twice.";
+      return t("refusals.routeRepeatsTerritory");
     case "route-shape":
-      return "That route is not one of the allowed shapes of move.";
+      return t("refusals.routeShape");
     case "same-destination":
-      return "Choose a different territory as the destination.";
+      return t("refusals.sameDestination");
     case "sea-closed":
-      return "The sea is closed by winter storms this turn.";
+      return t("refusals.seaClosed");
     case "unit-cannot-move":
-      return "This unit cannot move.";
+      return t("refusals.unitCannotMove");
     // Contested ground.
     case "move-in-contested-ground":
-      return "Not in contested ground: units here attack or withdraw.";
+      return t("refusals.moveInContestedGround");
     case "unit-cannot-withdraw":
-      return "This unit cannot withdraw.";
+      return t("refusals.unitCannotWithdraw");
     case "withdraw-no-way-out":
-      return "No way out through your own sub-territories.";
+      return t("refusals.withdrawNoWayOut");
     case "withdraw-not-contested":
-      return "Withdraw is only for contested ground. Use Move.";
+      return t("refusals.withdrawNotContested");
     case "withdraw-target":
-      return "Withdraw to a neighbouring territory you hold whole.";
+      return t("refusals.withdrawTarget");
     // Air missions and generals.
     case "grounded-by-weather":
-      return "Grounded by the weather.";
+      return t("refusals.groundedByWeather");
     case "mission-needs-aircraft":
-      return "Only aircraft fly missions.";
+      return t("refusals.missionNeedsAircraft");
     case "mission-not-flown":
-      return `A ${requireUnitType(scenario, refusal.unitTypeId).name} cannot fly that mission.`;
+      return t("refusals.wrongMission", { type: requireUnitType(scenario, refusal.unitTypeId).name });
     case "no-airfield":
-      return "The aircraft has no airfield to fly from.";
+      return t("refusals.noAirfield");
     case "raid-own-ground":
-      return "Raids target ground another faction holds.";
+      return t("refusals.raidOwnGround");
     case "recon-own-ground":
-      return "Recon looks at ground another faction holds.";
+      return t("refusals.reconOwnGround");
     case "sack-needs-general":
-      return "Only a general can be sacked.";
+      return t("refusals.sackNeedsGeneral");
+    case "support-full":
+      return t("refusals.supportFull", { max: refusal.max });
     case "target-out-of-range":
-      return "The target is out of range.";
+      return t("refusals.targetOutOfRange");
     case "unknown-target":
-      return "Unknown target.";
+      return t("refusals.unknownTarget");
     // Building and link works.
     case "already-built":
-      return "Already built.";
+      return t("refusals.alreadyBuilt");
     case "already-queued":
-      return "Already in the queue.";
+      return t("refusals.alreadyQueued");
     case "build-contested":
-      return "Contested: building waits until the territory is held whole.";
+      return t("refusals.buildContested");
     case "link-busy":
-      return "Another work on this link is in the queue.";
+      return t("refusals.linkBusy");
     case "link-main-line-already":
-      return "This is a main line already.";
+      return t("refusals.linkMainLineAlready");
     case "link-needs-railway":
-      return "Needs a railway first.";
+      return t("refusals.linkNeedsRailway");
     case "link-not-at-end":
-      return "Queue link works at one end of the link.";
+      return t("refusals.linkNotAtEnd");
     case "link-not-bordering":
-      return "Those sub-territories don't border each other.";
+      return t("refusals.linkNotBordering");
     case "link-railway-already":
-      return "There is a railway here already.";
+      return t("refusals.linkRailwayAlready");
     case "link-road-serves":
-      return "Trucks can use this road already.";
+      return t("refusals.linkRoadServes");
     case "max-level":
-      return `Max level is ${String(refusal.level)}.`;
+      return t("refusals.maxLevel", { level: refusal.level });
     case "needs-building":
-      return `Needs ${requireBuilding(scenario, refusal.buildingId).name} first.`;
+      return t("refusals.needsBuilding", { building: requireBuilding(scenario, refusal.buildingId).name });
     case "needs-capital":
-      return "Capital sub-territory only.";
+      return t("refusals.needsCapital");
     case "needs-city":
-      return "Needs a city.";
+      return t("refusals.needsCity");
     case "no-railway":
-      return "No railway runs here.";
+      return t("refusals.noRailway");
     case "not-buildable-here":
-      return `Can't be built in ${requireSubTerritory(scenario, refusal.subTerritoryId).name}.`;
+      return t("refusals.notHere", { district: requireSubTerritory(scenario, refusal.subTerritoryId).name });
     case "project-unavailable":
-      return "Not available in this scenario.";
+      return t("refusals.projectUnavailable");
     case "resources-short":
-      return `Needs ${refusal.short.map(({ amount, resourceId }) => `${String(amount)} more ${requireResource(scenario, resourceId).name}`).join(" and ")}.`;
+      return t("refusals.needsMore", { amounts: listNames(refusal.short.map(({ amount, resourceId }) => t("refusals.moreOf", { amount, resource: requireResource(scenario, resourceId).name }))) });
     case "site-captured":
-      return "The sub-territory changed hands before work began.";
+      return t("refusals.siteCaptured");
     case "site-not-held":
-      return `${requireSubTerritory(scenario, refusal.subTerritoryId).name} is not yours.`;
+      return t("refusals.notYours", { place: requireSubTerritory(scenario, refusal.subTerritoryId).name });
     case "unknown-site":
-      return "Unknown sub-territory.";
+      return t("refusals.unknownSite");
     // Recruiting, replenishing and disbanding.
     case "capital-fell-before-training":
-      return "The capital fell before training began.";
+      return t("refusals.capitalFellBeforeTraining");
     case "capital-fell-in-training":
-      return "The capital fell while the unit was training; its payment is lost.";
+      return t("refusals.capitalFellInTraining");
     case "full-strength":
-      return "This unit is at full strength and in good order.";
+      return t("refusals.fullStrength");
     case "full-strength-demoralized":
-      return "This unit is at full strength. It recovers its morale by resting, or with a general's rally.";
+      return t("refusals.fullStrengthDemoralized");
     case "payment-short-at-reveal":
-      return "Not enough Funds or Manpower when the orders were revealed.";
+      return t("refusals.paymentShortAtReveal");
     case "recruit-contested":
-      return `${requireTerritory(scenario, refusal.territoryId).name} is contested. No new units can be recruited there.`;
+      return t("refusals.recruitContested", { territory: requireTerritory(scenario, refusal.territoryId).name });
     case "recruit-locked":
       return refusalsText(scenario, refusal.refusals);
     case "recruit-not-held":
-      return `You must hold ${requireTerritory(scenario, refusal.territoryId).name} to recruit there.`;
+      return t("refusals.recruitNotHeld", { territory: requireTerritory(scenario, refusal.territoryId).name });
     case "recruit-slots-full":
-      return `At most ${String(refusal.slots)} new units a turn can be recruited there.`;
+      return t("refusals.recruitFull", { slots: refusal.slots });
     case "recruiting-unavailable":
-      return "Recruiting is not part of this scenario.";
+      return t("refusals.recruitingUnavailable");
     case "replenish-contested":
-      return `${requireTerritory(scenario, refusal.territoryId).name} is contested. Units replenish only in uncontested ground.`;
+      return t("refusals.replenishContested", { territory: requireTerritory(scenario, refusal.territoryId).name });
     case "replenish-not-held":
-      return "Units replenish only in territory you hold.";
+      return t("refusals.replenishNotHeld");
     case "replenishing-unavailable":
-      return "Replenishing is not part of this scenario.";
+      return t("refusals.replenishingUnavailable");
     case "requirements-missing":
-      return `Needs ${missingWords(scenario, refusal.territoryId, refusal.missing)}.`;
+      return t("refusals.needsMissing", { missing: missingWords(scenario, refusal.territoryId, refusal.missing) });
     case "type-cannot-disband":
-      return `${requireUnitType(scenario, refusal.unitTypeId).name} units cannot disband.`;
+      return t("refusals.cannotDisband", { type: requireUnitType(scenario, refusal.unitTypeId).name });
     case "type-cannot-replenish":
-      return `${requireUnitType(scenario, refusal.unitTypeId).name} units cannot replenish.`;
+      return t("refusals.cannotReplenish", { type: requireUnitType(scenario, refusal.unitTypeId).name });
     case "type-not-raised-by":
-      return `Not raised by the ${requireFaction(scenario, refusal.factionId).name}.`;
+      return t("refusals.notRaisedBy", { side: requireFaction(scenario, refusal.factionId).name });
     case "type-not-recruited":
-      return `${requireUnitType(scenario, refusal.unitTypeId).name} cannot be recruited.`;
+      return t("refusals.cannotRecruit", { type: requireUnitType(scenario, refusal.unitTypeId).name });
     case "unit-fell-back":
-      return "The unit fell back.";
+      return t("refusals.unitFellBack");
     case "unit-fought":
-      return "The unit fought a battle.";
+      return t("refusals.unitFought");
     case "unit-lost":
-      return "The unit was lost before the men arrived.";
+      return t("refusals.unitLost");
     case "unknown-territory":
-      return "Unknown territory.";
+      return t("refusals.unknownTerritory");
     case "unknown-unit-type":
-      return "Unknown unit type.";
+      return t("refusals.unknownUnitType");
     case "upkeep-short":
-      return `Next turn's upkeep would leave you short of ${refusal.resourceIds.map((id) => requireResource(scenario, id).name).join(" and ")}.`;
+      return t("refusals.upkeepShort", { resources: listNames(refusal.resourceIds.map((id) => requireResource(scenario, id).name)) });
     default:
       return unwritten(refusal);
   }
@@ -215,41 +228,6 @@ export function refusalsText(scenario: Scenario, refusals: readonly Refusal[]): 
   return refusals.map((refusal) => refusalText(scenario, refusal)).join(" ");
 }
 
-/** The move mode a refusal is about, when its sentence opens by naming one. */
-export function refusedMode(refusal: Refusal): MoveMode | undefined {
-  switch (refusal.code) {
-    case "march-neighbours-only":
-      return "march";
-    case "motor-contested-ground":
-    case "motor-needs-road":
-    case "motor-needs-trucks":
-    case "motor-pass-closed":
-    case "motor-too-far":
-      return "motor";
-    case "rail-full":
-      return "rail";
-    default:
-      return undefined;
-  }
-}
-
-/** U12: why a unit can't replenish, in a few words for a list. */
-export function replenishSkipText(scenario: Scenario, refusal: Refusal): string {
-  switch (refusal.code) {
-    case "full-strength":
-    case "full-strength-demoralized":
-      return "at full strength";
-    case "replenish-contested":
-      return "in contested ground";
-    case "replenish-not-held":
-      return "outside your territory";
-    case "type-cannot-replenish":
-      return `${requireUnitType(scenario, refusal.unitTypeId).name} units cannot replenish`;
-    default:
-      return refusalText(scenario, refusal);
-  }
-}
-
 /** R3: the building's or the track's name. */
 export function requirementName(scenario: Scenario, requirement: RecruitRequirement): string {
   return requirement.kind === "building"
@@ -257,22 +235,21 @@ export function requirementName(scenario: Scenario, requirement: RecruitRequirem
     : requireDevelopment(scenario, requirement.developmentId).name;
 }
 
-/** R3: "a Barracks in Valladolid and a Factory in Castilla y Leon": buildings belong in the capital, tracks anywhere in the territory. */
+/** R3: "Barracks in Valladolid and Factory in Castilla y Leon": buildings belong in the capital, tracks anywhere in the territory. */
 function missingWords(scenario: Scenario, territoryId: TerritoryId, missing: readonly RecruitRequirement[]): string {
   const territory = requireTerritory(scenario, territoryId);
   const capital = territory.capitalSubTerritoryId;
   const places = { building: capital === undefined ? territory.name : requireSubTerritory(scenario, capital).name, development: territory.name };
-  return (["building", "development"] as const).flatMap((kind) => {
-    const names = missing.filter((requirement) => requirement.kind === kind).map((requirement) => `a ${requirementName(scenario, requirement)}`);
-    return names.length === 0 ? [] : [`${listNames(names)} in ${places[kind]}`];
-  }).join(" and ");
+  return listNames((["building", "development"] as const).flatMap((kind) => {
+    const names = missing.filter((requirement) => requirement.kind === kind).map((requirement) => requirementName(scenario, requirement));
+    return names.length === 0 ? [] : [t("refusals.namesIn", { names: listNames(names), place: places[kind] })];
+  }));
 }
 
 /** D5: the refusal of an army its trains can't take whole, with the places left. */
 function railFullText(scenario: Scenario, { boarding, left, places }: RailShortage): string {
   const station = requireSubTerritory(scenario, boarding).name;
-  if (left === 0) return `Rail has no places left at ${station} this turn.`;
-  return `Rail has only ${String(left)} ${left === 1 ? "place" : "places"} left at ${station} this turn, and ${String(places)} units would board.`;
+  return left === 0 ? t("refusals.railFull", { station }) : t("refusals.railShort", { left, places, station });
 }
 
 /** A code no sentence covers: the compiler rules it out, so only data from another version reaches this. */

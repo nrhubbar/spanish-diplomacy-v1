@@ -3,7 +3,7 @@ import { initialGameState, resolveTurn } from "../main/engine/resolution";
 import { carryOf, carryScale, holdings } from "../main/engine/carry";
 import { chargeReplenish, priceReplenishments, replenishQuote, uncharge } from "../main/engine/recruitment/rules";
 import { viewFor } from "../main/engine/visibility";
-import { replenishDetail, replenishPriceLabel } from "../main/presentation/recruitment";
+import { replenishPriceLabel } from "../main/presentation/recruitment";
 import type { BuildingId, GameState, Resources, SubTerritoryId, TurnOutcome, UnitState } from "../main/engine/types";
 import { faction, spainWithAir, unit, withoutUpkeep } from "./support";
 import { pinned } from "./pinned";
@@ -43,8 +43,8 @@ describe("Replenish prices carry their fractions (B2, D28.3)", () => {
     expect(quote.owed).toEqual(amount(387, 65));
     expect(quote.cost).toEqual(amount(0, 0));
     expect(quote.men).toBe(100);
-    // The order menu and the report say so rather than "nothing".
-    expect(replenishDetail(scenario, state, [regiment])).toContain("under a point, added to later orders");
+    // The card and the report say so rather than "nothing".
+    expect(replenishPriceLabel(scenario, priceReplenishments(scenario, state, republic, [regiment]).total)).toBe("under a point, added to later orders");
     expect(replenishPriceLabel(scenario, amount(1, 0))).toBe("1 Funds");
   });
 

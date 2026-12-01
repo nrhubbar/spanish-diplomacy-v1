@@ -1,188 +1,184 @@
+import { type MessageKey, t } from "../i18n";
+import { dispatch } from "../i18n/en/dispatch";
+import { argumentNames } from "../i18n/format";
 import type { OutcomeKey } from "./outcomes";
 
 /**
- * Field-dispatch flavor text for battle results and army statuses: restrained, factual, and
- * in English, with every name arriving through a placeholder so place names keep their
- * Spanish spelling and no scenario is named in code.
+ * Which field dispatch may be written for a battle result or unit status. The words are in the
+ * `dispatch` catalog (`i18n/en/dispatch.ts`); every name arrives through a placeholder, so place
+ * names keep their own spelling and no scenario is named in code.
  *
- * Faction placeholders (`{attacker}`, `{defender}`) carry full faction names, and may carry
- * several joined, so lines put "the" or "forces of the" before them and never use them as
- * adjectives. `{army}` is one army's name, `{losses}` a formatted count of men.
+ * Each outcome has at least four lines that need only its required values, so the report reads
+ * differently from battle to battle. Which one is chosen depends on a seed from the game, the
+ * turn and the battle (`battleText.ts`), never on chance.
  */
 
-export const outcomePlaceholders = ["attacker", "defender", "army", "territory", "city", "origin", "retreat", "losses"] as const;
+export const outcomePlaceholders = ["unit", "territory", "city", "origin", "retreat", "losses"] as const;
 
 export type OutcomePlaceholder = (typeof outcomePlaceholders)[number];
 
-/** Values the presenter supplies, by placeholder. */
-export type OutcomeValues = Partial<Readonly<Record<OutcomePlaceholder, string>>>;
+/** A dispatch line's key. */
+export type DispatchKey = keyof typeof dispatch;
+
+/** Values the presenter supplies, by placeholder. `losses` is a number of men. */
+export type OutcomeValues = Partial<Readonly<Record<OutcomePlaceholder, string | number>>>;
 
 export interface OutcomeTextEntry {
-  /** A short name for the outcome, for headings and accessible labels. */
+  /** A short name for the outcome, for headings and accessible labels, in the current language. */
   readonly title: string;
+  readonly titleKey: MessageKey;
   /** Placeholders the presenter always supplies for this key. */
   readonly required: readonly OutcomePlaceholder[];
   /** Placeholders supplied only when they apply; lines using them are chosen only then. */
   readonly optional: readonly OutcomePlaceholder[];
-  readonly lines: readonly string[];
+  /** Lines true whoever holds the place afterwards. */
+  readonly lines: readonly DispatchKey[];
+  /** Lines that say the attackers took or hold the place: chosen only when they did. */
+  readonly taken: readonly DispatchKey[];
 }
 
-const battle = ["attacker", "defender", "territory"] as const satisfies readonly OutcomePlaceholder[];
-const armyStatus = ["army", "territory"] as const satisfies readonly OutcomePlaceholder[];
+function entry(
+  titleKey: MessageKey,
+  required: readonly OutcomePlaceholder[],
+  optional: readonly OutcomePlaceholder[],
+  lines: readonly DispatchKey[],
+  taken: readonly DispatchKey[] = []
+): OutcomeTextEntry {
+  return {
+    get title() {
+      return t(titleKey);
+    },
+    lines,
+    optional,
+    required,
+    taken,
+    titleKey
+  };
+}
+
+const battle = ["territory"] as const satisfies readonly OutcomePlaceholder[];
+const costly = ["territory", "losses"] as const satisfies readonly OutcomePlaceholder[];
+const unitStatus = ["unit", "territory"] as const satisfies readonly OutcomePlaceholder[];
 
 export const outcomeText: Readonly<Record<OutcomeKey, OutcomeTextEntry>> = {
-  "attacker-eliminated": {
-    title: "Attacker eliminated",
-    required: battle,
-    optional: ["city"],
-    lines: [
-      "The attack on {territory} failed. The forces of the {defender} held, and no attacking unit returned to its lines.",
-      "Forces of the {attacker} sent against {territory} were lost to the last unit.",
-      "Nothing more has been heard of the columns sent against {city}."
-    ]
-  },
-  "attacker-attrition": {
-    title: "Attacker attrition",
-    required: [...battle, "losses"],
-    optional: ["city", "origin"],
-    lines: [
-      "Forces of the {attacker} pressed the attack on {territory} and gained no ground. Losses: {losses} men.",
-      "Repeated assaults on {territory} broke against prepared positions, at a cost of {losses} men.",
-      "The line before {city} held through the day. The attackers returned to {origin} having lost {losses} men."
-    ]
-  },
-  "attacker-demoralized": {
-    title: "Attacker demoralized",
-    required: battle,
-    optional: ["city", "origin"],
-    lines: [
-      "The assault on {territory} stalled under steady fire. Forces of the {attacker} fell back in disorder.",
-      "The {defender} held {territory}. The attackers withdrew, shaken, and are in no state to attack again soon.",
-      "The attack came apart short of {city}. Its columns are regrouping at {origin}."
-    ]
-  },
-  "both-demoralized": {
-    title: "Both sides demoralized",
-    required: battle,
-    optional: ["city"],
-    lines: [
-      "Neither side could hold the field at {territory}. Both withdrew, shaken and short of ammunition.",
-      "A day of confused fighting around {territory} settled nothing. Forces of the {attacker} fell back; those of the {defender} held their ground, badly shaken.",
-      "Fighting before {city} ended in exhaustion on both sides."
-    ]
-  },
-  "defender-demoralized": {
-    title: "Defender demoralized",
-    required: battle,
-    optional: ["retreat"],
-    lines: [
-      "The line at {territory} gave way under steady pressure. Its defenders withdrew in poor order.",
-      "Forces of the {defender} fell back from {territory} on {retreat}, shaken but intact.",
-      "Forces of the {attacker} occupied {territory} after its defenders withdrew."
-    ]
-  },
-  "defender-exchange": {
-    title: "Exchange",
-    required: [...battle, "losses"],
-    optional: ["city"],
-    lines: [
-      "Forces of the {attacker} took {territory}, but the defenders contested every street. Losses: {losses} men.",
-      "{territory} has changed hands at heavy cost to both sides. The attackers lost {losses} men.",
-      "{city} was taken after a hard fight. No unit of the {defender} remains in {territory}."
-    ]
-  },
-  "defender-eliminated": {
-    title: "Defender eliminated",
-    required: battle,
-    optional: ["city"],
-    lines: [
-      "{territory} has fallen. None of its defenders got away.",
-      "The position of the {defender} at {territory} was overrun. Forces of the {attacker} now hold the ground.",
-      "By nightfall, forces of the {attacker} held every road into {city}."
-    ]
-  },
-  demoralized: {
-    title: "Demoralized",
-    required: armyStatus,
-    optional: [],
-    lines: [
-      "The {army} is badly shaken and in need of rest.",
-      "Reports from {territory} describe the {army} as tired and short of officers. It is in no condition to attack.",
-      "Morale in the {army} is low after the fighting around {territory}."
-    ]
-  },
-  "dug-in": {
-    title: "Dug in",
-    required: ["defender", "territory"],
-    optional: ["city"],
-    lines: [
-      "Forces of the {defender} have dug in around {territory}.",
-      "The {defender} has used the quiet to strengthen its positions at {territory}.",
-      "Trenches and barricades now cover the approaches to {city}."
-    ]
-  },
-  recovered: {
-    title: "Recovered",
-    required: armyStatus,
-    optional: [],
-    lines: [
-      "Rested and resupplied, the {army} is ready to fight again.",
-      "The {army} has recovered its order at {territory}."
-    ]
-  },
-  "reinforcement-arrived": {
-    title: "Reinforcement arrived",
-    required: armyStatus,
-    optional: ["origin"],
-    lines: [
-      "The {army} reached {territory} in time to join its defence.",
-      "The {army} arrived from {origin} and took up positions in {territory}.",
-      "Fresh troops of the {army} have joined the defence of {territory}."
-    ]
-  },
-  surrendered: {
-    title: "Surrendered",
-    required: armyStatus,
-    optional: ["attacker"],
-    lines: [
-      "Cut off at {territory} with nowhere to fall back, the {army} laid down its arms.",
-      "With every road out of {territory} closed, the {army} surrendered to forces of the {attacker}."
-    ]
-  }
+  "attacker-eliminated": entry("dispatch.attackerEliminated.title", battle, ["city"], [
+    "dispatch.attackerEliminated.1",
+    "dispatch.attackerEliminated.2",
+    "dispatch.attackerEliminated.3",
+    "dispatch.attackerEliminated.4",
+    "dispatch.attackerEliminated.5",
+    "dispatch.attackerEliminated.city"
+  ]),
+  "attacker-attrition": entry("dispatch.attackerAttrition.title", costly, ["city", "origin"], [
+    "dispatch.attackerAttrition.1",
+    "dispatch.attackerAttrition.2",
+    "dispatch.attackerAttrition.3",
+    "dispatch.attackerAttrition.4",
+    "dispatch.attackerAttrition.city",
+    "dispatch.attackerAttrition.cityOrigin"
+  ]),
+  "attacker-demoralized": entry("dispatch.attackerDemoralized.title", battle, ["city", "origin"], [
+    "dispatch.attackerDemoralized.1",
+    "dispatch.attackerDemoralized.2",
+    "dispatch.attackerDemoralized.3",
+    "dispatch.attackerDemoralized.4",
+    "dispatch.attackerDemoralized.cityOrigin"
+  ]),
+  "both-demoralized": entry("dispatch.bothDemoralized.title", battle, ["city"], [
+    "dispatch.bothDemoralized.1",
+    "dispatch.bothDemoralized.2",
+    "dispatch.bothDemoralized.3",
+    "dispatch.bothDemoralized.4",
+    "dispatch.bothDemoralized.city"
+  ]),
+  "defender-demoralized": entry("dispatch.defenderDemoralized.title", battle, ["retreat"], [
+    "dispatch.defenderDemoralized.1",
+    "dispatch.defenderDemoralized.2",
+    "dispatch.defenderDemoralized.3",
+    "dispatch.defenderDemoralized.4",
+    "dispatch.defenderDemoralized.retreat"
+  ], ["dispatch.defenderDemoralized.taken"]),
+  "defender-exchange": entry("dispatch.defenderExchange.title", costly, ["city"], [
+    "dispatch.defenderExchange.1",
+    "dispatch.defenderExchange.2",
+    "dispatch.defenderExchange.3",
+    "dispatch.defenderExchange.4"
+  ], ["dispatch.defenderExchange.taken", "dispatch.defenderExchange.taken2", "dispatch.defenderExchange.takenCity"]),
+  "defender-eliminated": entry("dispatch.defenderEliminated.title", battle, ["city"], [
+    "dispatch.defenderEliminated.1",
+    "dispatch.defenderEliminated.2",
+    "dispatch.defenderEliminated.3",
+    "dispatch.defenderEliminated.4"
+  ], ["dispatch.defenderEliminated.taken", "dispatch.defenderEliminated.taken2", "dispatch.defenderEliminated.takenCity"]),
+  demoralized: entry("dispatch.demoralized.title", unitStatus, [], [
+    "dispatch.demoralized.1",
+    "dispatch.demoralized.2",
+    "dispatch.demoralized.3",
+    "dispatch.demoralized.4"
+  ]),
+  "dug-in": entry("dispatch.dugIn.title", battle, ["city"], [
+    "dispatch.dugIn.1",
+    "dispatch.dugIn.2",
+    "dispatch.dugIn.3",
+    "dispatch.dugIn.4",
+    "dispatch.dugIn.city"
+  ]),
+  recovered: entry("dispatch.recovered.title", unitStatus, [], [
+    "dispatch.recovered.1",
+    "dispatch.recovered.2",
+    "dispatch.recovered.3",
+    "dispatch.recovered.4"
+  ]),
+  "reinforcement-arrived": entry("dispatch.reinforcementArrived.title", unitStatus, ["origin"], [
+    "dispatch.reinforcementArrived.1",
+    "dispatch.reinforcementArrived.2",
+    "dispatch.reinforcementArrived.3",
+    "dispatch.reinforcementArrived.4",
+    "dispatch.reinforcementArrived.origin"
+  ]),
+  surrendered: entry("dispatch.surrendered.title", unitStatus, [], [
+    "dispatch.surrendered.1",
+    "dispatch.surrendered.2",
+    "dispatch.surrendered.3",
+    "dispatch.surrendered.4"
+  ])
 };
 
-const placeholderPattern = /\{([a-z]+)\}/g;
+/** Lines for a place the attackers broke into and all left, too evenly matched for one to stay (section 1.6). */
+export const leftEmptyLines: readonly DispatchKey[] = ["dispatch.leftEmpty.1", "dispatch.leftEmpty.2", "dispatch.leftEmpty.3", "dispatch.leftEmpty.4"];
 
 function isPlaceholder(name: string): name is OutcomePlaceholder {
   return outcomePlaceholders.some((placeholder) => placeholder === name);
 }
 
-/** The placeholder names a line uses, in order of appearance, including unknown ones. */
-export function linePlaceholders(line: string): string[] {
-  return (line.match(placeholderPattern) ?? []).map((token) => token.slice(1, -1));
+/** Whether every value a line needs is supplied. */
+export function lineFits(line: DispatchKey, values: OutcomeValues): boolean {
+  // Read from English, so a translation never changes which line a battle gets.
+  return argumentNames(dispatch[line]).every((name) => isPlaceholder(name) && values[name] !== undefined);
 }
 
-/** Replaces each placeholder in one pass, so substituted values are never re-read. */
-export function fillLine(line: string, values: OutcomeValues): string {
-  return line.replace(placeholderPattern, (token, name: string) => {
-    const value = isPlaceholder(name) ? values[name] : undefined;
-    if (value === undefined) throw new Error(`No value for ${token} in "${line}".`);
-    return value;
-  });
+/** One of the lines that fit the values, picked by seed (wrapping negative and large seeds), filled. */
+function pick(what: string, lines: readonly DispatchKey[], values: OutcomeValues, seed: number): string {
+  if (!Number.isSafeInteger(seed)) throw new Error(`Outcome line seed ${String(seed)} is not an integer.`);
+  const usable = lines.filter((line) => lineFits(line, values));
+  const line = usable[((seed % usable.length) + usable.length) % usable.length];
+  if (line === undefined) throw new Error(`Outcome "${what}" has no line for the values given.`);
+  return t(line, values);
 }
 
 /**
  * One filled line for an outcome. Lines whose optional placeholders are not all supplied are
- * skipped; the rest are picked by `seed`, so the same battle always reads the same, in play
- * and in replays. Pass a stable integer such as the battle's index in the turn.
+ * skipped, and lines that say the attackers hold the place are used only when `taken`; the rest
+ * are picked by `seed`, so the same battle always reads the same, in play and in replays.
  */
-export function outcomeLine(key: OutcomeKey, values: OutcomeValues, seed: number): string {
-  if (!Number.isSafeInteger(seed)) throw new Error(`Outcome line seed ${String(seed)} is not an integer.`);
+export function outcomeLine(key: OutcomeKey, values: OutcomeValues, seed: number, taken = false): string {
   const entry = outcomeText[key];
   const missing = entry.required.filter((name) => values[name] === undefined);
   if (missing.length > 0) throw new Error(`Outcome "${key}" needs ${missing.map((name) => `{${name}}`).join(", ")}.`);
-  const usable = entry.lines.filter((line) => linePlaceholders(line).every((name) => isPlaceholder(name) && values[name] !== undefined));
-  const line = usable[((seed % usable.length) + usable.length) % usable.length];
-  if (line === undefined) throw new Error(`Outcome "${key}" has no line for the values given.`);
-  return fillLine(line, values);
+  return pick(key, taken ? [...entry.lines, ...entry.taken] : entry.lines, values, seed);
+}
+
+/** One filled line for a place left empty: `values` needs `territory`. */
+export function leftEmptyLine(values: OutcomeValues, seed: number): string {
+  return pick("left-empty", leftEmptyLines, values, seed);
 }

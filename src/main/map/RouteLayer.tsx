@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { glyphs } from "../presentation/glyphs";
 import type { BattleOutcome, FactionId, GameState, Scenario, TerritoryId, TurnOutcome } from "../engine/types";
 import { battleKind } from "../presentation/battle";
 import { isBattle } from "../presentation/grades";
@@ -155,8 +156,8 @@ function Route({ factionColor: colorOf, points, route, unit }: RouteProps): JSX.
       )}
       {route.count > 1 ? (
         <g className="map-route-badge" transform={`translate(${String(badge.x)} ${String(badge.y)}) scale(${String(unit)})`}>
-          <rect className="map-route-count" height={15} rx={7.5} stroke={factionColor} strokeWidth={2} width={22} x={-11} y={-7.5} />
-          <text className="map-route-count-text" fontSize={10.5} textAnchor="middle" y={3.8}>{`x${String(route.count)}`}</text>
+          <rect className="map-route-count" height={20} rx={10} stroke={factionColor} strokeWidth={2} width={30} x={-15} y={-10} />
+          <text className="map-route-count-text" fontSize={14} textAnchor="middle" y={5}>{`${glyphs.times}${String(route.count)}`}</text>
         </g>
       ) : null}
     </g>
