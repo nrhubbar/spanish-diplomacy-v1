@@ -1,11 +1,11 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Ledger } from "../../main/components/header/Ledger";
 import { ResourceChips } from "../../main/components/header/ResourceChips";
 import { initialGameState } from "../../main/engine/resolution";
-import type { FactionId, GameState, ResourceId, Scenario, SubTerritoryId, UnitTypeId } from "../../main/engine/types";
+import type { FactionId, GameState, ResourceId, Scenario, SubTerritoryId, TerritoryId, UnitTypeId } from "../../main/engine/types";
 import { RegistryContext } from "../../main/hooks";
 import { ledgersFor } from "../../main/presentation/ledger";
 import type { PlanningSession } from "../../main/state/planning";
@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 const republic = faction("republic");
 
-function renderChips(state: GameState, options: { readonly draft?: Draft; readonly scenario?: Scenario; readonly viewer?: FactionId | undefined } = {}) {
+function renderChips(state: GameState, options: { readonly draft?: Draft; readonly onOpenPlace?: (id: TerritoryId) => void; readonly scenario?: Scenario; readonly viewer?: FactionId | undefined } = {}) {
   const session: PlanningSession = { draft: options.draft ?? emptyDraft, factionId: republic, game: { assignments: { [republic]: "local-human" }, history: [], ready: [], scenarioId: spainId, gameId: testGame, state }, phase: "planning" };
   const store = testStore({ game: { session } });
   const user = userEvent.setup();
@@ -25,7 +25,7 @@ function renderChips(state: GameState, options: { readonly draft?: Draft; readon
   const { container } = render(
     <Provider store={store}>
       <RegistryContext value={testRegistry()}>
-        <ResourceChips scenario={options.scenario ?? spain()} state={state} {...(viewer === undefined ? {} : { viewer })} />
+        <ResourceChips onOpenPlace={options.onOpenPlace} scenario={options.scenario ?? spain()} state={state} {...(viewer === undefined ? {} : { viewer })} />
       </RegistryContext>
     </Provider>
   );
@@ -51,7 +51,7 @@ describe("the resource chips (X1, EB-12)", () => {
     const next = chip.querySelector(".resource-income")?.textContent;
     await user.click(chip);
     const detail = screen.getByRole("region", { name: "Funds detail" });
-    expect(detail.querySelector("strong")?.textContent).toBe(`Funds: 40 now \u00b7 ${String(next)} next turn`);
+    expect(detail.querySelector("strong")?.textContent).toBe(`Funds: 40 \u00b7 ${String(next)} next turn`);
     const table = within(detail).getByRole("table");
     const rows = within(table).getAllByRole("row");
     expect(rows.at(-1)?.textContent).toBe(`Next turn${String(next)}`);
@@ -67,6 +67,19 @@ describe("the resource chips (X1, EB-12)", () => {
     const others = within(detail).getByRole("list", { name: "Other sides" });
     expect(within(others).getAllByText("hidden")).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: /^Funds /u }));
+    expect(screen.queryByRole("region")).toBeNull();
+  });
+
+  it("closes with its X, and a territory row opens that place", async () => {
+    const onOpenPlace = vi.fn<(id: TerritoryId) => void>();
+    const { user } = renderChips(start, { onOpenPlace });
+    await user.click(screen.getByRole("button", { name: /^Funds /u }));
+    await user.click(within(screen.getByRole("region", { name: "Funds detail" })).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("region")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Funds /u })).toHaveAttribute("aria-expanded", "false");
+    await user.click(screen.getByRole("button", { name: /^Funds /u }));
+    await user.click(within(screen.getByRole("region", { name: "Funds detail" })).getByRole("button", { name: "Madrid" }));
+    expect(onOpenPlace).toHaveBeenCalledWith(territory("madrid"));
     expect(screen.queryByRole("region")).toBeNull();
   });
 

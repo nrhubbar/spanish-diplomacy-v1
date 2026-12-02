@@ -40,6 +40,8 @@ export interface LedgerRow {
   readonly note?: string;
   /** What the row adds to next turn, after any loss. */
   readonly value: number;
+  /** A territory row's place, which the row opens. */
+  readonly territoryId?: TerritoryId;
   /** A territory's yield before any loss. */
   readonly yield: number;
 }
@@ -111,6 +113,7 @@ export function ledgersFor(scenario: Scenario, state: GameState, viewer: Faction
         label: place.name,
         loss: place.contested ? place.amount : 0,
         ...(place.contested ? { note: `${String(place.held)}/${String(place.of)} held` } : {}),
+        territoryId: place.territoryId,
         value: place.contested ? 0 : place.amount,
         yield: place.amount
       }))

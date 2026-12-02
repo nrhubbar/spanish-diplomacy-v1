@@ -51,7 +51,8 @@ export function BriefingView({ factionId, scenario, state }: BriefingViewProps):
   );
 }
 
-function StandingMeter({ label, measure }: { readonly label: string; readonly measure: VictoryMeasure }): JSX.Element {
+/** One measure of the standing toward victory, as words and a meter (the Briefing, the turn card). */
+export function StandingMeter({ label, measure }: { readonly label: string; readonly measure: VictoryMeasure }): JSX.Element {
   const t = useT();
   const { held, needed, total } = measure;
   const summary = t("app.briefing.standing", { held, needed, total });

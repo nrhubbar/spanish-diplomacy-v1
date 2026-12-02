@@ -134,7 +134,7 @@ describe("move mode names", () => {
 describe("the theme on screen", () => {
   it("sets the variables and the size, and takes the variables away without a theme", () => {
     const root = fakeRoot();
-    applyDisplay(root, { size: "large" }, requireTheme(europeId));
+    applyDisplay(root, { reviewOrders: true, size: "large" }, requireTheme(europeId));
     expect(root.dataset["size"]).toBe("large");
     expect(root.properties.get("--paper")).toBe("#f5f0e1");
     expect(root.properties.size).toBe(8);

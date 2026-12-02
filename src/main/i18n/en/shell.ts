@@ -10,7 +10,7 @@ export const shell = addMessages({
   "shell.bar.report": "Report",
   "shell.bar.more": "More",
   "shell.bar.endTurn": "End turn",
-  "shell.bar.planTurn": "Plan turn {turn}",
+  "shell.bar.planTurn": "Start planning",
   "shell.bar.newCampaign": "New campaign",
   "shell.card.close": "Close",
 
@@ -46,6 +46,10 @@ export const shell = addMessages({
   "shell.settings.sound": "Sound",
   "shell.settings.timer": "This game has a turn timer of {minutes, plural, one {# minute} other {# minutes}}. It was set when the game began.",
   "shell.settings.allSettings": "Sources and credits",
+  "shell.settings.turn": "Ending the turn",
+  "shell.settings.reviewOrders": "Review orders before sending",
+  "shell.settings.reviewOn": "End turn opens your orders first; Send orders ends the turn.",
+  "shell.settings.reviewOff": "End turn sends your orders at once.",
 
   "shell.map.territories": "Territories",
   "shell.map.legendUnits": "Units: how many, attack-defence",

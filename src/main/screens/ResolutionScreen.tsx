@@ -123,7 +123,7 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
   ];
   const main = over
     ? <button className="main-button" onClick={() => dispatch(openSetup())} type="button">{t("shell.bar.newCampaign")}</button>
-    : <button className="main-button" onClick={() => dispatch(startNextTurn())} type="button">{t("shell.bar.planTurn", { turn: result.finalState.turnNumber + 1 })}</button>;
+    : <button className="main-button" onClick={() => dispatch(startNextTurn())} type="button">{t("shell.bar.planTurn")}</button>;
 
   return (
     <MapScreenFrame

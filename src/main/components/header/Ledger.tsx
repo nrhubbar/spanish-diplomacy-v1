@@ -1,5 +1,5 @@
 import { Fragment, type JSX, useId, useState } from "react";
-import type { Scenario } from "../../engine/types";
+import type { Scenario, TerritoryId } from "../../engine/types";
 import { signedResourceAmount } from "../../presentation/economy";
 import type { Ledger as LedgerData } from "../../presentation/ledger";
 import "../../i18n/en/app";
@@ -8,9 +8,15 @@ import { useT } from "../../i18n/useT";
 /**
  * U11 (note 16): the balance view, one flat list. Each territory's row shows its yield; a
  * contested one shows its loss on the same row and pays nothing. The expense rows follow (Upkeep
- * opens into a line per unit type, D1), then the total, which is the chip's next-turn figure.
+ * opens into a line per unit type, D1), then the total, which is the chip's next-turn figure. A
+ * territory's name opens that place when the screen can show it.
  */
-export function Ledger({ ledger, scenario }: { readonly ledger: LedgerData; readonly scenario: Scenario }): JSX.Element {
+export function Ledger({ ledger, onOpenPlace, scenario }: {
+  readonly ledger: LedgerData;
+  /** A territory row opens its place (the card, the map framed on it); without it the rows are text. */
+  readonly onOpenPlace?: ((territoryId: TerritoryId) => void) | undefined;
+  readonly scenario: Scenario;
+}): JSX.Element {
   const t = useT();
   const amount = (value: number): string => signedResourceAmount(scenario, ledger.resourceId, value);
   const id = useId();
@@ -22,7 +28,9 @@ export function Ledger({ ledger, scenario }: { readonly ledger: LedgerData; read
           <Fragment key={row.key}>
             <tr data-kind={row.kind} data-contested={row.loss > 0}>
               <th colSpan={row.kind === "territory" ? 1 : 2} scope="row">
-                {row.lines === undefined ? row.label : (
+                {row.territoryId !== undefined && onOpenPlace !== undefined ? (
+                  <button className="ledger-place" onClick={() => { if (row.territoryId !== undefined) onOpenPlace(row.territoryId); }} type="button">{row.label}</button>
+                ) : row.lines === undefined ? row.label : (
                   <button aria-controls={row.lines.map((line) => `${id}-${line.key}`).join(" ")} aria-expanded={open} className="ledger-fold" onClick={() => { setOpen(!open); }} type="button">
                     {row.label}
                   </button>

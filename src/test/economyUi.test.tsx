@@ -63,7 +63,7 @@ describe("the Funds and Manpower chips (X1, $6)", () => {
     // EB-12: Manpower reads through its display scale, as in the approved capture ("Manpower 18k").
     const manpower = screen.getByRole("button", { name: /^Manpower 10k \+3\.5k ?next turn$/ });
     await userEvent.click(manpower);
-    expect(screen.getByRole("region", { name: "Manpower detail" })).toHaveTextContent("Manpower: 10k now \u00b7 +3.5k next turn");
+    expect(screen.getByRole("region", { name: "Manpower detail" })).toHaveTextContent("Manpower: 10k \u00b7 +3.5k next turn");
     expect(screen.getByRole("region", { name: "Manpower detail" })).toHaveTextContent("You hold 10k (10,000).");
     await userEvent.click(funds);
     expect(funds).toHaveAttribute("aria-expanded", "true");

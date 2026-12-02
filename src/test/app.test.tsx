@@ -91,7 +91,7 @@ describe("application flow", () => {
     expect(within(report).getByRole("heading", { name: "What happened" })).toBeVisible();
     expect(within(report).getByRole("heading", { name: "Score" })).toBeVisible();
     expect(report.querySelectorAll(".score-list meter").length).toBeGreaterThan(0);
-    await user.click(screen.getByRole("button", { name: /^Plan turn \d+$/u }));
+    await user.click(screen.getByRole("button", { name: "Start planning" }));
     await screen.findByRole("application", { name: /map/ });
     expect(screen.getByRole("banner", { name: /Turn 2 . Early August 1936/ })).toBeVisible();
   });
@@ -114,7 +114,7 @@ describe("application flow", () => {
     // effect, so one render is empty) and the results screen is lazy, so it may suspend once.
     expect(await screen.findByRole("heading", { level: 1, name: "Turn resolution" })).toBeInTheDocument();
     expect(await screen.findByRole("complementary", { name: "Turn report" })).toBeVisible();
-    expect(screen.getByRole("button", { name: /^Plan turn \d+$/u })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start planning" })).toBeVisible();
   });
 
   it("plays an all-computer game straight to the turn report", async () => {
@@ -129,7 +129,7 @@ describe("application flow", () => {
     // The header renders at once; the pane with the report waits for the map assets, which each
     // new store loads asynchronously. Wait for the report, not just the heading.
     await screen.findByRole("complementary", { name: "Turn report" });
-    await user.click(screen.getByRole("button", { name: /^Plan turn \d+$/u }));
+    await user.click(screen.getByRole("button", { name: "Start planning" }));
     expect(await screen.findByRole("banner", { name: /^Turn 2/ })).toBeVisible();
     expect(screen.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeInTheDocument();
     expect(await screen.findByRole("complementary", { name: "Turn report" })).toBeVisible();
@@ -153,7 +153,7 @@ describe("application flow", () => {
     await endTheTurn(user);
     expect(await screen.findByRole("heading", { level: 1, name: "Red League wins" })).toBeVisible();
     expect(screen.getByText(/won by controlling the most territory/)).toBeVisible();
-    expect(screen.queryByRole("button", { name: /^Plan turn \d+$/u })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start planning" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "New campaign" }));
     // The route follows the session a moment later; wait for it rather than racing it.
     expect(await screen.findByRole("heading", { name: "Choose the players" })).toBeVisible();

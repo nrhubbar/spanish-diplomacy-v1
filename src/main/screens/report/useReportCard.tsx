@@ -164,8 +164,8 @@ function Headline({ controlChanges, outcomes, scenario, viewer }: { readonly con
   );
 }
 
-/** Every side's score toward victory, the player's first: a long list scrolls with the card. */
-function Scores({ scenario, state, viewer }: { readonly scenario: Scenario; readonly state: GameState; readonly viewer: FactionId | undefined }): JSX.Element {
+/** Every side's score toward victory, the player's first: a long list scrolls with the card. The top bar's Sides card shows it too. */
+export function Scores({ scenario, state, viewer }: { readonly scenario: Scenario; readonly state: GameState; readonly viewer: FactionId | undefined }): JSX.Element {
   const t = useT();
   const id = useId();
   return (
