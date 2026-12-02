@@ -91,9 +91,16 @@ export function possibleHere(scenario: Scenario, sub: SubTerritoryDefinition, pr
  * queue paused by contested ground, or a link work waiting on its far end, finishes later.
  */
 export function finishTurn(scenario: Scenario, turnNumber: number, queue: readonly QueueItem[], project: BuildProject): number {
-  const turns = (item: BuildProject): number => projectCost(scenario, item)?.turns ?? 1;
-  const ahead = queue.reduce((sum, item, at) => sum + turns(item.project) - (at === 0 ? item.progress : 0), 0);
-  return turnNumber - 1 + ahead + turns(project);
+  return queueFinishTurns(scenario, turnNumber, [...queue, { progress: 0, project }]).at(-1) ?? turnNumber;
+}
+
+/** $5: the turn at whose end each project in a queue stands, in queue order, as `finishTurn` counts. */
+export function queueFinishTurns(scenario: Scenario, turnNumber: number, queue: readonly Pick<QueueItem, "progress" | "project">[]): readonly number[] {
+  let ahead = 0;
+  return queue.map((item, at) => {
+    ahead += (projectCost(scenario, item.project)?.turns ?? 1) - (at === 0 ? item.progress : 0);
+    return turnNumber - 1 + ahead;
+  });
 }
 
 /**

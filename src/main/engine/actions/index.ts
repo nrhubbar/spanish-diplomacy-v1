@@ -19,5 +19,5 @@ export type {
 export { actionsFor } from "./units";
 export { targetsFor } from "./targets";
 export { forcesFor, operationOn } from "./forces";
-export { buildChoices, recruitChoices } from "./production";
+export { buildChoices, queueFinishTurns, recruitChoices } from "./production";
 export { moveOrdersAlong, routeLegs } from "./plan";
