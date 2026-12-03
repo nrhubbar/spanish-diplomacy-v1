@@ -1,6 +1,5 @@
 import type { FactionId, Scenario, ScenarioId } from "../engine/types";
 import type { ClientCommand, CreateGame, GameClient, GameEvent } from "./client";
-import { givenSeed } from "./client";
 import { parseCommand } from "./commandSchema";
 import { playerView } from "./projection";
 import { applyCommand, createGame } from "./service";
@@ -44,7 +43,6 @@ export function createLocalHost({ now = Date.now, randomSeed, rollScheme = "keye
 
   const create = (command: CreateGame): void => {
     const { scenario: rules, version } = scenario(command.scenarioId);
-    const chosen = givenSeed(command.seed);
     const seats = Object.fromEntries(rules.factions.map((faction): [FactionId, Seat] =>
       [faction.id, command.assignments[faction.id] === "computer" ? { kind: "computer" } : { kind: "human", playerId: device }]));
     made += 1;
@@ -54,8 +52,9 @@ export function createLocalHost({ now = Date.now, randomSeed, rollScheme = "keye
       rollScheme,
       scenarioVersion: version,
       seats,
-      seed: chosen ?? randomSeed(),
-      seedChosen: chosen !== undefined,
+      // Every game is random: players never choose a seed (seeds are for tests only).
+      seed: randomSeed(),
+      seedChosen: false,
       timerMinutes: command.timerMinutes
     }, now());
     push();

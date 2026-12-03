@@ -8,6 +8,7 @@ import { planMoves } from "./orders/move";
 import type { ComputerPlayerContext, OrderPlanner, PlanningContext } from "./orders/planner";
 import { planDisbands } from "./orders/disband";
 import { planRecruits } from "./orders/recruit";
+import { planRebases } from "./orders/rebase";
 import { planReplenishment } from "./orders/replenish";
 import { planSackings } from "./orders/sack";
 import { planWithdrawals } from "./orders/withdraw";
@@ -28,7 +29,8 @@ const planners: readonly OrderPlanner<Order>[] = [
   planBuilds,
   planAirMissions,
   planSackings,
-  planGeneralMoves
+  planGeneralMoves,
+  planRebases
 ];
 
 /**

@@ -79,9 +79,20 @@ export const weatherSchema = z
   })
   .meta({ description: "T2: one d20 roll a turn, read against each zone's seasonal table." });
 
+/** T1: the turn lengths the calendar knows: a season (4 a year), a month (12) or half a month (24). */
+export const turnsPerYearValues = [4, 12, 24] as const;
+
 export const calendarSchema = z.strictObject({
-  start: z.strictObject({ year: z.number().int(), month: monthSchema, half: z.enum(["early", "late"]) }),
-  turnsPerYear: z.literal(24),
+  start: z
+    .strictObject({
+      year: z.number().int(),
+      month: monthSchema,
+      half: z.enum(["early", "late"]).optional().meta({ description: "With half-month turns, the half of the month turn 1 falls in. Absent: early." })
+    })
+    .meta({ description: "Turn 1. With season turns, the month a season starts in (December, March, June or September)." }),
+  turnsPerYear: z
+    .literal(turnsPerYearValues)
+    .meta({ description: "How long a turn is: 24, half a month (\"Late July 1936\"); 12, a month (\"July 1936\"); 4, a season (\"Autumn 1936\")." }),
   ...basisShape
 });
 
@@ -110,11 +121,18 @@ export const traitEffectSchema = z.discriminatedUnion("@type", [
   markerEntry("no-rally")
 ]);
 
+/** L21: how many generals each faction's roster holds (Revision 2: 3 to 12). */
+export const rosterSize = { max: 12, min: 3 } as const;
+
 export const generalsSchema = z.strictObject({
   traits: z.array(z.strictObject({ id: slugSchema, name: textSchema, effects: z.array(traitEffectSchema).min(1) })),
   roster: z
     .array(z.strictObject({ id: slugSchema, name: textSchema, factionId: slugSchema, trait: slugSchema, sources: z.array(citationSchema).default([]) }))
-    .meta({ description: "U5: each faction's commanders in roster order, 3 to 5 per faction (L21)." }),
+    .min(rosterSize.min)
+    .meta({ description: `U5: each faction's commanders in roster order, ${String(rosterSize.min)} to ${String(rosterSize.max)} per faction (L21).` }),
+  replacementTurns: positiveWholeSchema
+    .default(1)
+    .meta({ description: "D7: turns from the turn a general dies or is sacked to the turn the next one on the roster starts in the faction's capital: 1, the next turn." }),
   ...basisShape
 });
 

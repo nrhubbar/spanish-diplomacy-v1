@@ -1,0 +1,261 @@
+// Revision 2's Recruit and Build sections (screens/cards/RecruitSection.tsx, BuildSection.tsx),
+// and Revision 3's queues (QueueList.tsx) and Production card. No row changes size as orders
+// are given: a reason has one line of its own, kept empty when there is none. Recruit, Build and
+// queue cards share one shape: the same padding, background and 4px between cards (item 16).
+
+.buy-section,
+.buy-district {
+  display: grid;
+  gap: var(--tap-gap, 8px);
+}
+
+.buy-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li + li {
+    margin-top: 0;
+  }
+}
+
+.buy-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.buy-title {
+  font-weight: 800;
+}
+
+.buy-detail {
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+// One line, always there: a long reason is cut short rather than pushing the row taller.
+.buy-reason {
+  overflow: hidden;
+  color: var(--disband);
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buy-heading {
+  margin: 0;
+  color: var(--ink-soft);
+  font: 800 var(--text-small, 14px) var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+// One card shape for a type to raise, a project to build and a queued item.
+.buy-type,
+.buy-project,
+.queue-row {
+  min-height: var(--tap, 56px);
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+// Recruit: the marker, the type's words, then its reason beside the stepper, under the words, so
+// the words have the row's width on the narrowest phone.
+.buy-type {
+  display: grid;
+  grid-template-areas:
+    "marker text text"
+    "marker reason steps";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: center;
+
+  > .nato-marker {
+    grid-area: marker;
+    align-self: start;
+    margin-top: 2px;
+  }
+
+  > .buy-text {
+    grid-area: text;
+  }
+
+  > .buy-reason {
+    grid-area: reason;
+  }
+
+  > .stepper {
+    grid-area: steps;
+  }
+
+  &[data-greyed="true"] > .buy-text {
+    color: var(--ink-soft);
+  }
+}
+
+// Where the marker and the stepper don't fit side by side (large text on the narrowest phone),
+// the stepper takes the second row from under the marker, its reason beside it.
+.buy-list:has(> .buy-type) {
+  container-type: inline-size;
+}
+
+@container (max-width: 20rem) {
+  .buy-type {
+    grid-template-areas:
+      "marker text text"
+      "steps steps reason";
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+// Build: each project one full-width button, its picture first and Add's mark last, shaped as
+// a Recruit card.
+.buy-project {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  width: 100%;
+  color: var(--ink);
+  font: 700 var(--text-body, 16px) var(--sans);
+  text-align: left;
+
+  > .line-icon:first-child {
+    grid-row: 1 / span 2;
+  }
+
+  > .buy-text,
+  > .buy-reason {
+    grid-column: 2;
+  }
+
+  > .line-icon:last-child {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+  }
+
+  &[data-greyed="true"] > .buy-text {
+    color: var(--ink-soft);
+  }
+}
+
+// Item 15: the districts, all closed, set in under Build with a rule on their left, so they read
+// as Build's own sub-menu; tighter than the card's sections.
+.buy-districts {
+  display: grid;
+  margin-left: 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--rule);
+
+  > .fold:first-child {
+    border-top: 0;
+  }
+
+  > .fold > .fold-summary {
+    min-height: 44px;
+  }
+
+  > .fold > .fold-body {
+    gap: 4px;
+    padding-bottom: 8px;
+  }
+}
+
+// Item 12: a queued item. Its marker or picture, its words (a button on the Production card),
+// Remove for this turn's orders; under them its progress and the turns left. The left edge is
+// coloured by where it stands.
+.queue-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: center;
+  border-left: 5px solid var(--rule);
+
+  > .nato-marker,
+  > .line-icon {
+    align-self: start;
+    margin-top: 2px;
+  }
+
+  > .buy-text,
+  > .queue-open {
+    grid-column: 2;
+  }
+
+  > .buy-remove {
+    grid-column: 3;
+  }
+
+  > .queue-progress {
+    grid-column: 2 / span 2;
+  }
+
+  &[data-stage="building"],
+  &[data-stage="training"] {
+    border-left-color: var(--success);
+  }
+
+  &[data-stage="ordered"] {
+    border-left-color: var(--accent);
+  }
+
+  &[data-stage="paused"] {
+    border-left-color: var(--gold);
+  }
+}
+
+.queue-open {
+  display: grid;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 var(--text-body, 16px) var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+
+.queue-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  > progress {
+    flex: 1;
+    min-width: 0;
+    height: 6px;
+    accent-color: var(--success);
+  }
+}
+
+.queue-left {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+}
+
+.buy-place {
+  display: grid;
+  gap: 4px;
+}
+
+.buy-remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}

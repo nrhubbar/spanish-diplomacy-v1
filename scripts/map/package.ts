@@ -26,8 +26,17 @@ export function insideTerritory(rings: readonly Ring[], point: Point): boolean {
   return containsPoint(rings, point);
 }
 
-export function hexColor(color: readonly [number, number, number]): string {
-  return `#${color.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
+/** An RGB colour (0-255 a channel) as `hsla(h, s%, l%, 1)`, whole numbers, as every colour in the packages is written. */
+export function hslaColor(color: readonly [number, number, number]): string {
+  const [red, green, blue] = color.map((channel) => Math.round(channel) / 255) as [number, number, number];
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const lightness = (max + min) / 2;
+  const chroma = max - min;
+  const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * lightness - 1));
+  const sector = chroma === 0 ? 0 : max === red ? ((green - blue) / chroma) % 6 : max === green ? (blue - red) / chroma + 2 : (red - green) / chroma + 4;
+  const hue = (Math.round(sector * 60) + 360) % 360;
+  return `hsla(${String(hue)}, ${String(Math.round(saturation * 100))}%, ${String(Math.round(lightness * 100))}%, 1)`;
 }
 
 /**

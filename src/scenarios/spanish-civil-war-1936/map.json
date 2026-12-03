@@ -14,7 +14,7 @@
     "width": 1166,
     "height": 1075
   },
-  "background": "#486072",
+  "background": "hsla(206, 23%, 36%, 1)",
   "geometry": {
     "svg": "assets/maps/iberia-regions.svg",
     "stripSelectors": []

@@ -3,6 +3,7 @@ import { assess } from "../main/ai/assessment";
 import { planWithdrawals } from "../main/ai/orders/withdraw";
 import { createPlan } from "../main/ai/plan";
 import { generateComputerSubmission } from "../main/ai/computerPlayer";
+import { initialStandingRoles } from "../main/engine/d20/roles";
 import { seededRandom } from "../main/engine/random";
 import { type GameState, isMoveOrder, type Scenario } from "../main/engine/types";
 import { victoryProgress } from "../main/engine/victory";
@@ -95,25 +96,32 @@ describe("victory defence (D23)", () => {
 
 describe("withdrawals from the seat and the last objective (D24)", () => {
   const context = (scenario: Scenario, state: GameState, factionId: string) => ({ factionId: faction(factionId), memory: {}, planned: [], random: seededRandom(1), scenario, state });
+  /** Item 23: the Republic as the stored attacker of the standing battle there. */
+  const republicAttacks = (state: GameState, where: string, defender: string): GameState => ({
+    ...state,
+    standingRoles: { ...state.standingRoles, [territory(where)]: { attacker: faction("republic"), defender: faction(defender) } }
+  });
 
   it("does not abandon the seat while it can still be held", () => {
     // Granada No. 6 holds part of Andalucia, the South's seat and its only objective with units,
     // against six Republican regiments: 24 to 6. The old 2:1 rule withdrew it.
     const scenario = lightBarricades(pinned(spain()));
-    const state = withUnits(scenario, [
+    const state = republicAttacks(withUnits(scenario, [
       ["south-granada-6", "south", "andalucia"],
       ["rep-vitoria-8", "republic", "andalucia"], ["rep-sevilla-34", "republic", "andalucia"], ["rep-castilla-3", "republic", "andalucia"],
       ["rep-otumba-9", "republic", "andalucia"], ["rep-guadalajara-10", "republic", "andalucia"], ["rep-wad-ras-1", "republic", "andalucia"]
-    ]);
+    ]), "andalucia", "south");
     expect(planWithdrawals(context(scenario, state, "south"))).toEqual([]);
     // The same odds on ordinary ground are hopeless, even odds of losing it whole: the North's
     // Caceres garrison, in Extremadura, which is neither its seat nor an objective.
-    const elsewhere = withUnits(scenario, [
+    const elsewhere = republicAttacks(withUnits(scenario, [
       ["north-argel-27", "north", "extremadura"],
       ["rep-vitoria-8", "republic", "extremadura"], ["rep-sevilla-34", "republic", "extremadura"], ["rep-castilla-3", "republic", "extremadura"],
       ["rep-otumba-9", "republic", "extremadura"], ["rep-guadalajara-10", "republic", "extremadura"], ["rep-wad-ras-1", "republic", "extremadura"]
-    ]);
+    ]), "extremadura", "north");
     expect(planWithdrawals(context(scenario, elsewhere, "north")).map((order) => order.unitId)).toEqual([unit("north-argel-27")]);
+    // The attacker never gives ground for its own standing battle: as the scenario has it, the North attacks in Extremadura.
+    expect(planWithdrawals(context(scenario, { ...elsewhere, standingRoles: initialStandingRoles(scenario) }, "north"))).toEqual([]);
   });
 
   it("on a hopeless seat, withdraws all but a rearguard, and a lone defender stays (R2, S3)", () => {
@@ -124,14 +132,14 @@ describe("withdrawals from the seat and the last objective (D24)", () => {
       ["rep-catalan-columns", "republic", "andalucia"], ["rep-durruti-column", "republic", "andalucia"]
     ];
     // Leaving would leave the Republic alone there, which takes Andalucia whole (R2).
-    const lone = withUnits(scenario, [["south-granada-6", "south", "andalucia"], ...republicans]);
+    const lone = republicAttacks(withUnits(scenario, [["south-granada-6", "south", "andalucia"], ...republicans]), "andalucia", "south");
     expect(planWithdrawals(context(scenario, lone, "south"))).toEqual([]);
     // With two, the stronger stays as the rearguard and the other leaves.
     const more: Placement = [
       ["rep-wad-ras-1", "republic", "andalucia"], ["rep-covadonga-4", "republic", "andalucia"], ["rep-basque-column", "republic", "andalucia"],
       ["rep-santander-column", "republic", "andalucia"], ["rep-barcelona-security", "republic", "andalucia"]
     ];
-    const full = withUnits(scenario, [["south-granada-6", "south", "andalucia"], ["south-cadiz-33", "south", "andalucia"], ...republicans, ...more]);
+    const full = republicAttacks(withUnits(scenario, [["south-granada-6", "south", "andalucia"], ["south-cadiz-33", "south", "andalucia"], ...republicans, ...more]), "andalucia", "south");
     // A worn second regiment: the stand is hopeless with it too.
     const two: GameState = { ...full, units: { ...full.units, [unit("south-cadiz-33")]: { ...armyIn(full, "south-cadiz-33"), strength: 20 } } };
     const leaving = planWithdrawals(context(scenario, two, "south")).map((order) => order.unitId);

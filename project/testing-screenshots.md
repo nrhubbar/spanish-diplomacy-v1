@@ -34,25 +34,20 @@ The number orders captures by the player's journey. Look at the test in `e2e/cap
 
 | Capture | Screen |
 |---|---|
-| `01-home`, `02-setup` | Home and game setup |
-| `03-planning-overview` | Turn 1 planning, whole map |
-| `04a-territory-selected`, `04b-order-menu`, `04-choosing-destination`, `05-planned-orders` | Selecting Madrid, the order menu, choosing a destination, and orders on the map |
-| `06-operational-zoom`, `07-detail-zoom` | Map zoomed in two and five steps |
-| `08-pane-collapsed`, `08b-pane-open` | Orders pane hidden and shown |
-| `09-resolution`, `10-resolution-legend`, `10b-resolution-report` | Turn resolution, the legend, the turn report (phone) |
-| `11-handoff` to `14-game-over` | Hot-seat handoff and game over (tiny-front fixture) |
-| `15-relief-zoom4-*` | Relief close-ups at device pixel ratio 2 |
-| `16a`–`16c` briefing | The in-map Briefing |
-| `17-*` counters, `17a`–`17c` | Counter states at overview and detail zoom; army list |
-| `18-destination-odds` | Odds on destinations (map chips and pane) |
-| `19a`–`19g` battle cards | Turn report battle cards, three-sided battle and its rule, collapsed cards, legend, the d20 card (`19f`), a battle icon's tooltip (`19g`) |
-| `20a`–`20f` | Weather and the turn timer: setup, planning, destinations, paused, ten seconds, time ran out |
-| `21a`–`21d` | Economy: the Build tab, the focused build list, a queued build, a resource chip's detail |
-| `22a`–`22e` | Sub-territories and contested ground: overview, orders, Withdraw, zoom, the focus view |
-| `23a`–`23c` | Movement: destinations, the route card, rail at the operational zoom |
-| `24a`–`24d` | Air and generals: the general's pill, a raid, an interception, the air report |
-| `25a`–`25d` | Recruitment: the Recruit tab, locked details, units in training, a provincial territory |
-| `26-replenish` | The Replenish order on turn 2 (X7) |
+| `01-home`, `02-setup`, `02b-setup-sticky-bar` | Start and game setup, then setup with the 1805 scenario's many sides under the bar that keeps Back and the start button in sight |
+| `03-planning` | Turn 1 planning at rest: the map alone, with one marker per side |
+| `04a-place-card`, `04b-place-card-contested` | The card for Madrid, then for contested Andalucía with its attacker and defender banner |
+| `05a-menu` to `05e-briefing` | Menu's dialog, then its Rules, Legend, Map layers and Briefing pages |
+| `06a-settings`, `06b-settings-large`, `06c-planning-large` | Settings (in Menu) at Standard and at Large, and the planning screen at Large |
+| `07-report-turn-1` | The Report before any turn is over (the scores) |
+| `08a-results` to `08d-results-map` | The results screen: the turn report, a battle's row folded open, the Orders card, the map alone |
+| `09-report-turn-2` | Last turn's Report from the bottom bar on turn 2 |
+| `10-resource-detail` | The Funds chip's detail in the top bar |
+| `11-handoff` to `13b-game-over` | Hot-seat hand-off, a move, and game over (tiny-front fixture) |
+| `14a`–`14e` | Weather and the turn timer: setup, planning, paused, ten seconds, time ran out |
+| `15-relief-*` | Relief close-ups at the deepest zoom, device pixel ratio 2 (desktop only) |
+| `16-markers-deepest` | Markers at the deepest zoom over Madrid |
+| `17a`–`17o` | The order flows: Units with No order yet's units ticked and the order rows under them, Move or attack's targets with their odds and pins, the order given (with Undo), a unit's details table, Invade with a place added, Recruit, Build, an aircraft's mission rows, a raid's districts, the Orders list, the Production card, an enemy place's forces opened, then `17m` Units grouped by order, `17n` Change order (a unit back in No order yet, ticked), `17o` Invade's folds (the odds, a closed section per sending place, On the die) |
 
 ## Adding a capture
 

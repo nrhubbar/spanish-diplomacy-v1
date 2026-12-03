@@ -1,0 +1,158 @@
+[
+{"id":"U-1","idea":"audience","text":"Which way up do we design the phone for?","context":"Spain is wider than tall, so in portrait the map needs only the top half of the screen.","options":[
+{"label":"A. Portrait first; landscape also works","rationale":"Most phone use is portrait and one-handed. Landscape gets the desktop layout, with the card docked at the side.","recommended":true},
+{"label":"B. Landscape first","rationale":"Every strategy game studied is landscape. It needs two hands and leaves little height for a card."},
+{"label":"C. Portrait only","rationale":"Least work. Turning the phone would do nothing."}]},
+{"id":"U-2","idea":"audience","text":"What is the smallest thing a player has to tap?","context":"Today 82% of targets on the planning screen are under 44 px one way. 48 px is about 9 mm.","options":[
+{"label":"A. 48 px everywhere, 56 px for main buttons","rationale":"Android's figure, above the WCAG enhanced level. Leaves room for five or six rows in the card.","recommended":true},
+{"label":"B. 56 px everywhere, 64 px for main buttons","rationale":"Nearer the 14 to 19 mm the older-adult studies point to. About one row fewer on screen."},
+{"label":"C. 44 px","rationale":"The WCAG enhanced level. More fits, and the studies say it is small for this audience."}]},
+{"id":"U-3","idea":"audience","text":"What is the smallest text?","context":"Today 90% of the words on the planning screen are under 16 px.","options":[
+{"label":"A. 16 px body; 14 px bold for small labels; nothing smaller","rationale":"The NN/g minimum for older readers. The mockups are drawn this way.","recommended":true},
+{"label":"B. 18 px body; 16 px labels","rationale":"Easier still. Each card holds about a fifth less."},
+{"label":"C. Keep today's sizes and add a large-text setting","rationale":"Least change. Players who need it must find the setting first."}]},
+{"id":"U-4","idea":"audience","text":"Should there be a size setting?","options":[
+{"label":"A. Yes: Standard and Large, for text and buttons together","rationale":"One study found older adults choose their own best size well. Two steps keep testing manageable.","recommended":true},
+{"label":"B. No: one size that passes the rubric","rationale":"Nothing to find or to test twice."},
+{"label":"C. Follow the phone's own text-size setting, no control of ours","rationale":"Respects what the player already chose. Buttons would not grow with it."}]},
+
+{"id":"U-5","idea":"patterns","text":"Do we commit to the three patterns for everything?","context":"Place card, pick list, Orders list. Today there are 43 patterns for 43 features.","options":[
+{"label":"A. Yes. A feature that can't fit is redesigned or cut","rationale":"The whole gain is that a player learns three things once. One exception teaches them to expect more.","recommended":true},
+{"label":"B. Yes for orders; air and building may keep their own screens","rationale":"Less redesign of the two most involved features, which the playtesters never used."},
+{"label":"C. No. Keep today's patterns and make each one touch-sized","rationale":"Far less work. The game stays as hard to learn."}]},
+{"id":"U-6","idea":"patterns","text":"What goes in the bottom bar?","options":[
+{"label":"A. Map, Orders, Report, More, and End turn","rationale":"Four worded buttons and the one that ends the turn, always in the same place.","recommended":true},
+{"label":"B. Map, Orders, Report, Treasury, More; End turn only inside Orders","rationale":"Makes room for the money. End turn is one step further away and harder to press by accident."},
+{"label":"C. End turn and a menu","rationale":"Most room for the map. Hidden menus cut use from 86% to 57% in one study."}]},
+{"id":"U-7","idea":"patterns","text":"With nothing selected, what does the bottom half show?","options":[
+{"label":"A. What still has no order: idle forces, unspent Funds, aircraft on the ground","rationale":"The playtesters never used aircraft or built on turn 1. Each row opens the place it is about.","recommended":true},
+{"label":"B. The Orders list","rationale":"One fewer screen to build. It says nothing on turn 1."},
+{"label":"C. Nothing: the map fills the screen until a tap","rationale":"More map. Half of it is Africa and sea."}]},
+{"id":"U-8","idea":"patterns","text":"What happens to long-press and the right-click menu?","context":"Long-press is today the only way to the Invade and Reinforce panes. Nothing on screen says it exists.","options":[
+{"label":"A. Gone on touch; right-click on desktop opens the same place card","rationale":"Nothing is reachable only by a hidden gesture. Desktop players keep a shortcut.","recommended":true},
+{"label":"B. Gone everywhere","rationale":"Strictly one way to do each thing."},
+{"label":"C. Keep both as shortcuts to the new card","rationale":"Costs little once the card exists. A slow tap by an unsteady finger would open it by accident."}]},
+{"id":"U-9","idea":"patterns","text":"Which of these may go if they don't fit the three patterns?","context":"Choose all. Each would be folded into the place card or More, or dropped.","multi":true,"options":[
+{"label":"The Production tab","rationale":"Its facts become one line on the place card.","recommended":true},
+{"label":"Tapping districts on the zoomed map","rationale":"They become rows in the card.","recommended":true},
+{"label":"Dragging the pane to resize it, and the sheet handle","rationale":"The card has fixed sizes.","recommended":true},
+{"label":"The casualty and readiness chips in the header","rationale":"They move to the Report and the Orders list.","recommended":true},
+{"label":"Map layer presets and switches","rationale":"Cut to one or two switches under More."},
+{"label":"None of these","rationale":"Keep every feature and find each a place."}]},
+
+{"id":"U-10","idea":"map","text":"What does a tap on the map hit?","context":"Today a tap can hit a territory, a counter, an aircraft or a district, and counters cover the territories.","options":[
+{"label":"A. Territories only. Markers are not separate targets; units are picked in the card","rationale":"18 large targets and one meaning for a tap.","recommended":true},
+{"label":"B. Territories, and one marker for each force","rationale":"A force can be picked straight off the map. Markers would have to be 48 px and would crowd the north."},
+{"label":"C. As now: every counter","rationale":"No change for those used to it. Fails the size test."}]},
+{"id":"U-11","idea":"map","text":"What does a marker show with the whole of Spain in view?","options":[
+{"label":"A. For each side there: number of units and attack-defence, as in ×5 12-23","rationale":"What a board wargamer reads off a counter. One marker a side in place of up to five counters.","recommended":true},
+{"label":"B. Attack-defence only","rationale":"Smaller markers. The unit count moves to the card."},
+{"label":"C. A coloured disc with the number of units; strengths in the card","rationale":"Cleanest map, like RISK. Strength is the number that matters when planning."}]},
+{"id":"U-12","idea":"map","text":"How do we handle the small northern provinces?","context":"Asturias, Cantabria, País Vasco, La Rioja and Navarra lie within 180 px on a phone. Choose all that apply.","multi":true,"options":[
+{"label":"Set their markers out to sea, joined by a line","rationale":"What a printed map does. Works at any zoom.","recommended":true},
+{"label":"A tap that lands between several places asks which one","rationale":"Nobody can miss. One extra tap, and only there.","recommended":true},
+{"label":"Open the phone map zoomed in on the player's own front","rationale":"Bigger targets, but the rest of Spain is off screen at the start."},
+{"label":"Smaller markers in small provinces","rationale":"Fits without callouts. Fails the text-size test."}]},
+{"id":"U-13","idea":"map","text":"How does zoom work on a phone?","options":[
+{"label":"A. Two 48 px buttons; pinch also works; zooming never changes what a tap means","rationale":"Today, past 145% the same tap starts picking districts.","recommended":true},
+{"label":"B. As now: zooming in reveals unit counters and districts to tap","rationale":"Keeps the detailed map for those who like it. Two sets of rules for one gesture."},
+{"label":"C. No zoom on a phone","rationale":"Simplest. The card's map already frames what it is about."}]},
+{"id":"U-14","idea":"map","text":"How are districts (sub-territories) reached?","options":[
+{"label":"A. As rows in the place card, asked for only when a build or raid could go to more than one","rationale":"Most orders never need one. The map still shades them.","recommended":true},
+{"label":"B. By zooming in and tapping, as now","rationale":"No change. Small, precise targets."},
+{"label":"C. Never on a phone: builds go to the capital district unless changed on desktop","rationale":"Least on screen. Phone players lose a real choice."}]},
+
+{"id":"U-15","idea":"orders","text":"How is an order committed?","context":"Today a move commits on the tap, Disband asks in place, Invade has a button and End Turn sometimes has a dialog.","options":[
+{"label":"A. A forecast with Give the order for anything with a target or a loss; one tap for the rest; Remove undoes any","rationale":"The player always sees the odds before committing. Recruit and build stay quick.","recommended":true},
+{"label":"B. Everything commits at once, with an Undo bar","rationale":"Fastest. The forecast would have to be read after the fact."},
+{"label":"C. Everything asks for confirmation","rationale":"Safest and most uniform. Tiring when recruiting several units."}]},
+{"id":"U-16","idea":"orders","text":"What do units in contested ground do with no order?","context":"Today they attack, and a healthy unit has no way to stay without attacking. A Hold order would be a rule change.","options":[
+{"label":"A. Attack as now, shown in the Orders list, with a new Hold order to stop them","rationale":"No surprise change to the balance, and the player can see it and choose.","recommended":true},
+{"label":"B. Attack as now, shown in the list; no Hold order","rationale":"No rule change. The only way to stop is still to withdraw."},
+{"label":"C. Hold by default; attacking is a choice","rationale":"Safest for a new player. A larger balance change, and the computer player would need retuning."}]},
+{"id":"U-17","idea":"orders","text":"What about units with no order when the turn ends?","options":[
+{"label":"A. Listed in Orders under Everyone else with what they will do; no warning dialog","rationale":"The dialog fires on nearly every turn today, so players learn to dismiss it.","recommended":true},
+{"label":"B. Keep the warning dialog as well","rationale":"A second check. One more thing to read on every turn."},
+{"label":"C. Every unit must be given an order","rationale":"Nothing is ever a surprise. Twenty taps a turn late in the game."}]},
+{"id":"U-18","idea":"orders","text":"How does the turn end?","options":[
+{"label":"A. End turn opens the Orders list; Send orders is its last button","rationale":"Always two taps, always the same, with the plan in front of you.","recommended":true},
+{"label":"B. One tap when nothing is idle; otherwise the list","rationale":"Quicker on a good turn. It behaves differently from turn to turn."},
+{"label":"C. One tap, then a yes or no dialog","rationale":"Familiar. The dialog shows nothing to check."}]},
+{"id":"U-19","idea":"orders","text":"How are the odds written?","options":[
+{"label":"A. About 1 chance in 7, with the ratio beside it in small type","rationale":"Plain words first; wargamers still get their 1:1.","recommended":true},
+{"label":"B. As now: ≈ 1:1 · 15%","rationale":"Compact and exact. Percentages are read less well than chances."},
+{"label":"C. A word: Unlikely, Even, Likely, Near certain","rationale":"Easiest to read. Hides the difference between 15% and 30%."}]},
+{"id":"U-20","idea":"orders","text":"Which units does an order apply to?","options":[
+{"label":"A. All of that side's units in the place, unless Choose units is opened","rationale":"The common case in one tap. Splitting a force is one level down.","recommended":true},
+{"label":"B. Always pick units from a list first","rationale":"Nothing moves by default. One more step on every order."},
+{"label":"C. All units; no splitting on a phone","rationale":"Simplest. Leaving a garrison behind becomes impossible."}]},
+{"id":"U-21","idea":"orders","text":"Who chooses rail, trucks or marching?","context":"Today the choice exists only behind a long-press. The audit's worst line, Why not March or Motor?, comes from there.","options":[
+{"label":"A. The game picks the best; the row says how (by rail); a Change route row appears only when there is a real choice","rationale":"No decision to make on most moves, and no explaining of options that don't exist.","recommended":true},
+{"label":"B. Always ask","rationale":"The player always knows. One more list on every move."},
+{"label":"C. The game always picks","rationale":"Nothing to learn. Loses the case of saving the trains for another force."}]},
+
+{"id":"U-22","idea":"text","text":"How hard do we cut the text?","context":"About 1,340 strings and 6,400 words today.","options":[
+{"label":"A. Follow the audit: cut or shorten the explaining lines, rules to one Rules page, facts said once","rationale":"Fixes what makes it read as machine-written: the number of sentences.","recommended":true},
+{"label":"B. Rewrite in a better voice but keep the explanations where they are","rationale":"Nothing is lost for a new player. The screen stays full."},
+{"label":"C. Harder: no hints on screen at all, only names and numbers","rationale":"Closest to a printed wargame. A new player has only the Rules page."}]},
+{"id":"U-23","idea":"text","text":"Which voice?","options":[
+{"label":"A. A staff officer's note: short, concrete, numbers first","rationale":"The voice of the dispatch lines the game already has, and of a printed rulebook.","recommended":true},
+{"label":"B. Period flavour throughout, in the manner of the dispatches","rationale":"More atmosphere. Harder to keep plain for refusals and costs."},
+{"label":"C. A friendly guide that explains as you go","rationale":"Warmer for beginners. It is the voice you want to lose."}]},
+{"id":"U-24","idea":"text","text":"What do we call a sub-territory?","context":"The word is in 25 strings today.","options":[
+{"label":"A. District","rationale":"Plain and short. The audit's suggestion.","recommended":true},
+{"label":"B. Province","rationale":"What most of them are in Spain. Not true of every scenario."},
+{"label":"C. Sector","rationale":"A military word that fits any map."},
+{"label":"D. Keep sub-territory","rationale":"No change."}]},
+{"id":"U-25","idea":"text","text":"How is strength written?","options":[
+{"label":"A. 12-23 on the map; attack 12, defence 23 in words on the card","rationale":"Counter notation where space is tight, words where there is room.","recommended":true},
+{"label":"B. Words everywhere","rationale":"Nothing to learn. Markers get wide."},
+{"label":"C. One strength number on the map","rationale":"Simplest marker. Hides that militia defend far better than they attack."}]},
+{"id":"U-26","idea":"text","text":"Where does the text live in the code?","context":"Today 143 files hold strings, and there is no glossary: side and faction, army and unit, neighboring and neighbouring all ship.","options":[
+{"label":"A. One catalogue for each area, a glossary, and a test that fails on banned words and over-long lines","rationale":"The voice guide becomes something the build checks.","recommended":true},
+{"label":"B. Fix the words where they are","rationale":"Least code change. Nothing stops it drifting back."},
+{"label":"C. A full translation framework now","rationale":"Ready for other languages. A lot of plumbing for one language."}]},
+{"id":"U-27","idea":"text","text":"How does a new player learn the game?","options":[
+{"label":"A. The still-to-do list on the map card and a six-line Rules page","rationale":"Teaches by what needs doing. Nothing to sit through.","recommended":true},
+{"label":"B. A guided first turn, step by step","rationale":"Hardest to get lost. More to build, and it must be skippable."},
+{"label":"C. The Briefing only, shortened","rationale":"Least work. The playtesters read it and still missed the economy."}]},
+
+{"id":"U-28","idea":"model","text":"Do we split the plan from the selection and make it one keyed list of orders?","context":"No change to the engine or to what is saved. About 25 files and 44 test files touch the plan.","options":[
+{"label":"A. Yes, first, before any screen changes","rationale":"The Orders list, Remove, undo and the forecast all rest on it.","recommended":true},
+{"label":"B. Only where each new screen needs it","rationale":"Smaller steps. Two models live side by side for a while."},
+{"label":"C. Leave it for the multiplayer milestone","rationale":"Keeps this milestone on the interface. The three patterns would be built on seven collections."}]},
+{"id":"U-29","idea":"model","text":"Where does the answer to \"what can I do here?\" come from?","context":"Today five functions answer it, none in the engine.","options":[
+{"label":"A. One engine query with coded reasons, tested against the validators","rationale":"The place card, the computer player's tests and the multiplayer host all use one answer.","recommended":true},
+{"label":"B. One function in the presentation layer over today's validators","rationale":"Quicker to write. Rules about the plan as a whole stay in the browser."},
+{"label":"C. Each list works it out for itself","rationale":"No new shared code. It is how the present inconsistency grew."}]},
+{"id":"U-30","idea":"model","text":"When does the saved order list gain the Hold order?","context":"Only if you chose a Hold order above. No game is stored anywhere yet.","options":[
+{"label":"A. In Milestone 4, while nothing is stored","rationale":"Changing the format later means migrating saved games.","recommended":true},
+{"label":"B. In Milestone 6, with the online host","rationale":"One format change, made once."},
+{"label":"C. Never: told-to-stay remains on the device only","rationale":"No rule or format change. A reload forgets it, as now."}]},
+{"id":"U-31","idea":"model","text":"What about the likely bug on main?","context":"Closing a district's card in the Buildings tab appears to drop planned air missions and Sack orders. Read from the code, not reproduced.","options":[
+{"label":"A. Reproduce it with a test, then fix it on main now","rationale":"It loses a player's orders without a word. Small fix.","recommended":true},
+{"label":"B. Leave it: the plan split removes the cause","rationale":"No throwaway fix. It stays in the live game until Milestone 4 lands."},
+{"label":"C. Reproduce it and tell me before fixing","rationale":"You decide once it is confirmed."}]},
+
+{"id":"U-32","idea":"scope","text":"In what order do we do the work?","options":[
+{"label":"A. Model, then shell and map, then orders, then buying and flying, then report and words","rationale":"Each revision stands on the last. The first one changes nothing you can see.","recommended":true},
+{"label":"B. Words first","rationale":"Cheap and visible at once. Much of the text sits on screens that will be replaced."},
+{"label":"C. The phone shell first, on today's model","rationale":"Something to hold soonest. The shell would be rewired when the model changes."}]},
+{"id":"U-33","idea":"scope","text":"What happens to the desktop version?","options":[
+{"label":"A. The same parts, changed in step with the phone each revision","rationale":"One interface to learn and to maintain. Desktop gains the forecast, the Orders list and the bigger targets.","recommended":true},
+{"label":"B. Phone first; desktop follows in a later revision","rationale":"Faster to a phone build. Two interfaces to keep working meanwhile."},
+{"label":"C. Desktop keeps today's interface","rationale":"No risk to what works. Every later feature is built twice."}]},
+{"id":"U-34","idea":"scope","text":"How do we test it?","context":"Choose all that apply.","multi":true,"options":[
+{"label":"The rubric as automated checks on a phone viewport: target sizes, text sizes, nothing behind hover","rationale":"Measured on every build, so it can't slide back.","recommended":true},
+{"label":"Three-agent playtests on a phone viewport, as in Revision 5","rationale":"Shows whether features are found and used.","recommended":true},
+{"label":"Two or three real players aged 55 or over, on their own phones","rationale":"The only test of real fingers and real eyes.","recommended":true},
+{"label":"Unit tests only","rationale":"Least effort. Says nothing about whether it can be used."}]},
+{"id":"U-35","idea":"scope","text":"Must the new interface also serve the 1805 scenario?","context":"The experimental Europe map has more territories than Spain.","options":[
+{"label":"A. Spain is the target; nothing in the interface may assume Spain","rationale":"Keeps the milestone focused without painting the engine's second scenario into a corner.","recommended":true},
+{"label":"B. Both must pass the rubric","rationale":"Proves the patterns are general. Europe's small states are a harder marker problem."},
+{"label":"C. Spain only","rationale":"Simplest. The 1805 scenario may need its own work later."}]},
+{"id":"U-36","idea":"scope","text":"How strict are we about drawing less?","context":"Today the page holds 2,059 elements while a move is chosen, 1,048 of them with no size.","options":[
+{"label":"A. Set budgets and test them: nothing built while hidden, a ceiling on elements at rest","rationale":"Older phones are slower, and this audience keeps them longer.","recommended":true},
+{"label":"B. Clean up whatever the redesign touches; no budget","rationale":"Most of the gain comes free with fewer counters and no tabs."},
+{"label":"C. Leave it","rationale":"No measured slowness has been reported."}]}
+]

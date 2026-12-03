@@ -18,10 +18,10 @@
 }
 
 .battle-card {
-  border: 1px solid rgb(36 29 24 / 28%);
+  border: 1px solid hsla(25, 20%, 12%, 0.28);
   border-radius: 8px;
-  background: rgb(255 253 247 / 82%);
-  box-shadow: 0 1px 3px rgb(36 29 24 / 12%);
+  background: hsla(45, 100%, 98%, 0.82);
+  box-shadow: 0 1px 3px hsla(25, 20%, 12%, 0.12);
 }
 
 .battle-card-summary {
@@ -83,7 +83,8 @@
   line-height: 1.2;
 }
 
-.battle-occupation {
+.battle-occupation,
+.battle-loss {
   color: var(--ink-soft);
   font-size: 0.82rem;
 }
@@ -115,15 +116,15 @@
 }
 
 .battle-card[data-focused="true"] {
-  border-color: #7a5a06;
+  border-color: hsla(43, 91%, 25%, 1);
   box-shadow:
     0 0 0 2px var(--gold),
-    0 0 10px 2px rgb(217 165 32 / 55%);
+    0 0 10px 2px hsla(43, 74%, 49%, 0.55);
 }
 
 // F1: what happened at a focused place without a battle, above the rest of the report.
 .focus-note {
-  border-bottom: 1px solid rgb(36 29 24 / 15%);
+  border-bottom: 1px solid hsla(25, 20%, 12%, 0.15);
   scroll-margin-block: 0.75rem;
 
   ul {
@@ -144,7 +145,7 @@
   display: grid;
   gap: 0.5rem;
   padding-top: 0.6rem;
-  border-top: 1px solid rgb(36 29 24 / 14%);
+  border-top: 1px solid hsla(25, 20%, 12%, 0.14);
 }
 
 .battle-engagement-heading {
@@ -187,7 +188,7 @@
   padding: 0.4rem 0.5rem;
   border-left: 4px solid var(--faction-color);
   border-radius: 4px;
-  background: color-mix(in srgb, var(--faction-color) 9%, #fffdf7);
+  background: color-mix(in srgb, var(--faction-color) 9%, hsla(45, 100%, 98%, 1));
   font-size: 0.8rem;
 }
 
@@ -272,7 +273,7 @@
   }
 
   tr + tr {
-    border-top: 1px dotted rgb(36 29 24 / 22%);
+    border-top: 1px dotted hsla(25, 20%, 12%, 0.22);
   }
 }
 
@@ -284,7 +285,7 @@
 }
 
 tr.battle-roll-total {
-  border-top: 1.5px solid rgb(36 29 24 / 55%);
+  border-top: 1.5px solid hsla(25, 20%, 12%, 0.55);
 }
 
 .battle-effects {
@@ -317,11 +318,11 @@ tr.battle-roll-total {
   }
 
   li[data-effect="loss"]::before {
-    background: #b2561c;
+    background: hsla(23, 73%, 40%, 1);
   }
 
   li[data-effect="demoralized"]::before {
-    background: #c07a14;
+    background: hsla(36, 81%, 42%, 1);
   }
 
   li[data-effect="retreat"]::before {
@@ -337,7 +338,7 @@ tr.battle-roll-total {
 
 .battle-rule {
   border-radius: 6px;
-  background: rgb(46 95 135 / 8%);
+  background: hsla(207, 49%, 35%, 0.08);
   font-size: 0.82rem;
 
   summary {
@@ -431,7 +432,7 @@ tr.battle-roll-total {
 
 .map-outcome-battle svg {
   overflow: visible;
-  filter: drop-shadow(0 0 1.5px rgb(251 246 234 / 95%));
+  filter: drop-shadow(0 0 1.5px hsla(42, 68%, 95%, 0.95));
 }
 
 .legend-icon {
@@ -461,7 +462,7 @@ tr.battle-roll-total {
   border-radius: 2px;
   background:
     linear-gradient(var(--ink), var(--ink)) 3px calc(100% - 2px) / 60% 2px no-repeat,
-    #f3e9d8;
+    hsla(38, 53%, 90%, 1);
   font-size: 0.7rem;
   font-weight: 800;
   line-height: 1;
@@ -483,7 +484,7 @@ tr.battle-roll-total {
   display: grid;
   gap: 6px;
   padding-bottom: 8px;
-  border-bottom: 1px dashed rgb(36 29 24 / 25%);
+  border-bottom: 1px dashed hsla(25, 20%, 12%, 0.25);
 }
 
 .battle-air-heading {
@@ -496,4 +497,25 @@ tr.battle-roll-total {
 
 .battle-air-result {
   margin: 0;
+}
+
+// Revision 4 (item 7): the Attacker and Defender badges (`.role-badge`, in `_cards`) on the
+// report's battle rows and on each side of a battle.
+.battle-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  font-size: var(--text-small, 0.85rem);
+}
+
+.battle-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.battle-side-role .role-badge {
+  letter-spacing: normal;
+  text-transform: none;
 }

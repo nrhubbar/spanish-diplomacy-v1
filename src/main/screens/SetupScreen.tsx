@@ -1,12 +1,13 @@
-import { type JSX, useId, useState } from "react";
+import type { JSX } from "react";
 import type { ActorKind } from "../engine/types";
 import { TimerChoice } from "../components/timer/TimerChoice";
-import { givenSeed, maxSeedLength } from "../game/client";
 import { useAppDispatch, useRegistry, useSessionIn } from "../hooks";
 import { feedbackText } from "../presentation/feedback";
 import { glyphs } from "../presentation/glyphs";
 import { cssVariables } from "../components/style";
 import { chooseScenario, returnHome, setActorKind, startGame } from "../state/gameSlice";
+import "../i18n/en/app";
+import { useT } from "../i18n/useT";
 
 /** M2 section 3 labels (OD-4). */
 const actorOptions: readonly { readonly disabled?: boolean; readonly label: string; readonly value: ActorKind }[] = [
@@ -16,21 +17,24 @@ const actorOptions: readonly { readonly disabled?: boolean; readonly label: stri
 ];
 
 export function SetupScreen(): JSX.Element {
+  const t = useT();
   const dispatch = useAppDispatch();
   const registry = useRegistry();
   const session = useSessionIn("setup");
   const { scenario } = registry.require(session.scenarioId);
   const scenarios = registry.list();
-  const [seed, setSeed] = useState("");
-  const seedHint = useId();
+  // The side the one player at this device plays; with several (or none), the campaign.
+  const humans = scenario.factions.filter((faction) => session.assignments[faction.id] === "local-human");
+  const [only] = humans;
+  const startLabel = humans.length === 1 && only !== undefined ? t("app.setup.startAs", { side: only.name }) : t("app.setup.start");
 
   return (
     <main className="screen card-screen setup-screen" aria-labelledby="setup-title">
-      <p className="screen-kicker">{`New campaign ${glyphs.dot} ${scenario.snapshotLabel}`}</p>
-      <h1 id="setup-title">Choose the players</h1>
+      <p className="screen-kicker">{t("app.setup.kicker", { dot: glyphs.dot, scenario: scenario.snapshotLabel })}</p>
+      <h1 id="setup-title">{t("app.setup.title")}</h1>
       {scenarios.length > 1 ? (
         <label className="scenario-picker">
-          Scenario
+          {t("app.setup.scenario")}
           <select
             onChange={(event) => {
               const chosen = scenarios.find((summary) => summary.id === event.target.value);
@@ -43,19 +47,14 @@ export function SetupScreen(): JSX.Element {
         </label>
       ) : null}
       <TimerChoice />
-      <label className="scenario-picker">
-        Game seed (optional)
-        <input aria-describedby={seedHint} autoComplete="off" maxLength={maxSeedLength} onChange={(event) => { setSeed(event.target.value); }} type="text" value={seed} />
-      </label>
-      <p className="pane-hint" id={seedHint}>The same seed gives the same dice. Leave it empty for a secret one, shown when the game ends. Whoever chooses a seed could work out the dice.</p>
-      <p className="screen-copy">Assign each command to someone at this device or to a computer player.</p>
+      <p className="screen-copy">{t("app.setup.copy")}</p>
       <div className="faction-grid">
         {scenario.factions.map((faction) => (
           <article className="faction-card" key={faction.id} style={cssVariables({ "--faction-color": faction.color })}>
             <p className="faction-abbreviation">{faction.abbreviation}</p>
             <h2>{faction.name}</h2>
             <p>{faction.motivation}</p>
-            <label htmlFor={`actor-${faction.id}`}>Player</label>
+            <label htmlFor={`actor-${faction.id}`}>{t("app.setup.player")}</label>
             <select
               id={`actor-${faction.id}`}
               onChange={(event) => {
@@ -71,11 +70,14 @@ export function SetupScreen(): JSX.Element {
           </article>
         ))}
       </div>
-      {session.feedback === undefined ? null : <p className="inline-feedback" role="alert">{feedbackText(scenario, session.feedback)}</p>}
-      <div className="action-row">
-        <button className="secondary-button" onClick={() => { dispatch(returnHome()); }} type="button">Back</button>
-        <button onClick={() => { dispatch(startGame(givenSeed(seed))); }} type="button">Start Campaign</button>
-      </div>
+      {/* Revision 4 (items 2, 3): Back and Start stay on screen, however many sides the scenario has. */}
+      <footer className="setup-bar">
+        {session.feedback === undefined ? null : <p className="inline-feedback" role="alert">{feedbackText(scenario, session.feedback)}</p>}
+        <div className="screen-actions">
+          <button className="secondary-button" onClick={() => { dispatch(returnHome()); }} type="button">{t("app.back")}</button>
+          <button onClick={() => { dispatch(startGame()); }} type="button">{startLabel}</button>
+        </div>
+      </footer>
     </main>
   );
 }

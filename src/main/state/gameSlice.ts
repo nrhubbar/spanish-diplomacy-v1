@@ -1,35 +1,34 @@
 import { createAction, createReducer } from "@reduxjs/toolkit";
-import type { ActorKind, AirMission, AirMissionKind, BuildOrder, FactionId, Scenario, ScenarioId, SubTerritoryId, TerritoryId, UnitId, UnitTypeId } from "../engine/types";
+import type { ActionKind, TargetRef } from "../engine/actions";
+import type { ActorKind, BuildOrder, FactionId, Scenario, ScenarioId, TerritoryId, UnitId, UnitTypeId } from "../engine/types";
 import type { GameRefusal, PlayerView } from "../game/types";
 import { refusedFeedback } from "../presentation/feedback";
 import type { ScenarioRegistry } from "../scenarios/registry";
 import {
-  cancelBuild,
+  backOut,
   cancelIdleSupport,
-  cancelOrder,
-  chooseOrder,
-  clearSelection,
-  clickTerritory,
-  clickUnit,
-  closeAircraft,
-  focusOn,
-  type MusterOrder,
-  orderMuster,
+  chooseAllUnits,
+  chooseRoute,
+  chooseTarget,
+  digIn,
+  giveOrder,
+  openSubject as openSubjectOf,
   planBuild,
-  planDisband,
-  removeOrder,
-  selectAllAvailable,
-  setAirMission,
-  chooseMission,
-  chooseTargetSite,
-  setRecruitQuantity,
-  takeBackRecruit,
-  toggleSack,
-  toggleUnit,
+  type PlanKey,
   type PlanningSession,
-  unfocus
+  propose,
+  removeEntries,
+  replenishHere,
+  setRecruitQuantity,
+  type Subject,
+  tapTerritory,
+  toggleForce,
+  toggleUnit
 } from "./planning";
-import type { Assignments, OrderKind, Session } from "./session";
+import { type DropUndo, restoreDraft as restoreDraftOf, undoDrop as undoDropOf } from "./planning/dropUndo";
+import type { Draft } from "./planning/plan";
+import { takeBackOrders } from "./planning/groupOrder";
+import type { Assignments, Session } from "./session";
 import { sessionFromView } from "./sessionView";
 
 export interface GameState {
@@ -49,46 +48,55 @@ export const chooseScenario = createAction<ScenarioId>("game/chooseScenario");
 export const setActorKind = createAction<{ readonly factionId: FactionId; readonly kind: ActorKind }>("game/setActorKind");
 export const returnHome = createAction("game/returnHome");
 export const exitGame = createAction("game/exitGame");
-/** Asks the host for a game, on the player's own seed when they gave one (`clientMiddleware`). */
-export const startGame = createAction("game/startGame", (seed?: string) => ({ payload: seed === undefined ? {} : { seed } }));
+/** Asks the host for a game, on a fresh random seed (`clientMiddleware`). */
+export const startGame = createAction("game/startGame");
 /** A view from the game's host. */
 export const viewReceived = createAction<PlayerView>("game/viewReceived");
 /** The host refused a command, and why. */
 export const commandRefused = createAction<{ readonly refusal: GameRefusal; readonly turnNumber?: number }>("game/commandRefused");
 export const beginPlanning = createAction("game/beginPlanning");
+/** U-10: a tap on the map. It opens the place's card, or picks a target or a force of the open list (`tapTerritory`). */
 export const clickMapTerritory = createAction<TerritoryId>("game/clickMapTerritory");
-export const clickMapUnit = createAction<UnitId>("game/clickMapUnit");
-export const toggleUnitSelection = createAction<UnitId>("game/toggleUnitSelection");
-export const selectAllAvailableUnits = createAction("game/selectAllAvailableUnits");
-export const clearUnitSelection = createAction("game/clearUnitSelection");
-export const chooseOrderKind = createAction<OrderKind>("game/chooseOrderKind");
-/** D1: sends one unit home at the end of the turn; cleared with `removePlannedOrder`. */
-export const disbandUnit = createAction<UnitId>("game/disbandUnit");
-/** N6: an aircraft's mission starts choosing its target on the map. */
-export const chooseAirMission = createAction<{ readonly mission: AirMissionKind; readonly unitId: UnitId }>("game/chooseAirMission");
-/** N6: the sub-territory under a click, or named in the list, while a raid chooses its target. */
-export const chooseRaidSite = createAction<SubTerritoryId>("game/chooseRaidSite");
-export const cancelOrderStage = createAction("game/cancelOrderStage");
-export const removePlannedOrder = createAction<UnitId>("game/removePlannedOrder");
+/** U-10: opens a place's card, or an aircraft's or general's from it; undefined closes it. */
+export const openSubject = createAction<Subject | undefined>("game/openSubject");
+/** U-20: Choose units: a unit of the place, or of a force while Invade or Reinforce is open. */
+export const toggleUnitChoice = createAction<UnitId>("game/toggleUnitChoice");
+/** Revision 3 (item 11): Tick all (true) or untick all (false) of the open place's units. */
+export const chooseAllUnitChoices = createAction<boolean>("game/chooseAllUnitChoices");
+/** Starts an action from the open card (contract 2.2's kinds). */
+export const proposeAction = createAction<ActionKind>("game/proposeAction");
+/** A row of a target list: Revision 3 (item 13), the order is given at once, by the route chosen (`routeIndex`) or the best. */
+export const chooseProposalTarget = createAction("game/chooseProposalTarget", (target: TargetRef, routeIndex?: number) => ({
+  payload: { routeIndex, target }
+}));
+/** U-21: Change route. */
+export const chooseProposalRoute = createAction<number>("game/chooseProposalRoute");
+/** U-5: Add or Remove a force of Invade or Reinforce, by where it stands. */
+export const toggleProposalForce = createAction<TerritoryId>("game/toggleProposalForce");
+/** U-15: Give the order. */
+export const giveProposal = createAction("game/giveProposal");
+/** Back one step of the open proposal; from its first step, back to the card. */
+export const cancelProposal = createAction("game/cancelProposal");
+/** O1, U-16: Dig in, one tap, for these units of the open place. No order is recorded. */
+/** Revision 4 (item 4): Change order: these units' orders are taken back and they are ticked for another. */
+export const takeBackUnitOrders = createAction<readonly UnitId[]>("game/takeBackUnitOrders");
+
+export const digInUnits = createAction<{ readonly unitIds: readonly UnitId[] }>("game/digInUnits");
+/** R5: Replenish, one tap, for the open place's units. */
+export const replenishUnits = createAction("game/replenishUnits");
+/** Contract 2.1, U-15: Remove. Takes orders of any kind out of the plan by their keys; the one way to cancel an order. */
+export const removeFromPlan = createAction<readonly PlanKey[]>("game/removeFromPlan");
+/** Revision 3 (item 1): Undo after a drop, while the plan still holds what it gave (`planning/dropUndo`). */
+export const undoDrop = createAction<DropUndo>("game/undoDrop");
+/** Revision 3 (item 1): a drop that could not be given whole puts the draft back as it was. */
+export const restoreDraft = createAction<Draft>("game/restoreDraft");
+/** U-18: Send orders, the last button of the Orders list. */
 export const endTurn = createAction("game/endTurn");
-/** U6: the Invade or Reinforce pane's orders, given in one go. */
-export const orderFromMuster = createAction<MusterOrder>("game/orderFromMuster");
-/** X3: focus the pane on a sub-territory, or (undefined) back to its territory. */
-export const focusSubTerritory = createAction<SubTerritoryId | undefined>("game/focusSubTerritory");
-/** X4: how many units of a type the draft recruits at a territory (m3r1-recruit-replenish). */
+/** X4: how many units of a type the draft recruits at a territory. */
 export const changeRecruitQuantity = createAction<{ readonly quantity: number; readonly territoryId: TerritoryId; readonly unitTypeId: UnitTypeId }>("game/changeRecruitQuantity");
-/** Takes back one of a territory's Recruit orders, by its place among them. */
-export const cancelRecruitOrder = createAction<{ readonly at: number; readonly territoryId: TerritoryId }>("game/cancelRecruitOrder");
 export const startNextTurn = createAction("game/startNextTurn");
-/** U2: plan an aircraft's mission, or with none stand it down (m3r1-air-generals). */
-export const planAirMission = createAction<{ readonly mission?: AirMission; readonly unitId: UnitId }>("game/planAirMission");
-/** U2: close the selected aircraft's missions. */
-export const closeAircraftPane = createAction("game/closeAircraftPane");
-/** U5: plan, or withdraw, a Sack order for a general. */
-export const toggleSackOrder = createAction<UnitId>("game/toggleSackOrder");
-/** $5: plan a Build order for this turn, or cancel the one at an index. */
+/** $5: plan a Build order for this turn. */
 export const queueBuildOrder = createAction<BuildOrder>("game/queueBuildOrder");
-export const cancelBuildOrder = createAction<number>("game/cancelBuildOrder");
 
 function setupFor(scenario: Scenario): Session {
   const assignments: Record<FactionId, ActorKind> = {};
@@ -146,45 +154,41 @@ export function createGameReducer(dependencies: GameReducerDependencies) {
         return { ...state, session: { assignments: session.assignments, phase: "setup", scenarioId: session.scenarioId } };
       })
       .addCase(clickMapTerritory, (state, { payload }) =>
-        planned(state, (scenario, planning) => clickTerritory(scenario, planning, payload)))
-      .addCase(clickMapUnit, (state, { payload }) =>
-        planned(state, (scenario, planning) => clickUnit(scenario, planning, payload)))
-      .addCase(toggleUnitSelection, (state, { payload }) =>
-        planned(state, (_scenario, planning) => toggleUnit(planning, payload)))
-      .addCase(selectAllAvailableUnits, (state) =>
-        planned(state, (scenario, planning) => selectAllAvailable(planning, scenario)))
-      .addCase(clearUnitSelection, (state) =>
-        planned(state, (_scenario, planning) => clearSelection(planning)))
-      .addCase(focusSubTerritory, (state, { payload }) =>
-        planned(state, (scenario, planning) => (payload === undefined ? unfocus(planning) : focusOn(scenario, planning, payload))))
+        planned(state, (scenario, planning) => tapTerritory(scenario, planning, payload)))
+      .addCase(openSubject, (state, { payload }) =>
+        planned(state, (_scenario, planning) => openSubjectOf(planning, payload)))
+      .addCase(toggleUnitChoice, (state, { payload }) =>
+        planned(state, (scenario, planning) => toggleUnit(scenario, planning, payload)))
+      .addCase(chooseAllUnitChoices, (state, { payload }) =>
+        planned(state, (scenario, planning) => chooseAllUnits(scenario, planning, payload)))
+      .addCase(proposeAction, (state, { payload }) =>
+        planned(state, (scenario, planning) => propose(scenario, planning, payload)))
+      .addCase(chooseProposalTarget, (state, { payload }) =>
+        planned(state, (scenario, planning) => chooseTarget(scenario, planning, payload.target, payload.routeIndex)))
+      .addCase(chooseProposalRoute, (state, { payload }) =>
+        planned(state, (_scenario, planning) => chooseRoute(planning, payload)))
+      .addCase(toggleProposalForce, (state, { payload }) =>
+        planned(state, (scenario, planning) => toggleForce(scenario, planning, payload)))
+      .addCase(giveProposal, (state) =>
+        planned(state, (scenario, planning) => giveOrder(scenario, planning)))
+      .addCase(cancelProposal, (state) =>
+        planned(state, (_scenario, planning) => backOut(planning)))
+      .addCase(takeBackUnitOrders, (state, { payload }) =>
+        planned(state, (scenario, planning) => takeBackOrders(scenario, planning, payload)))
+      .addCase(digInUnits, (state, { payload }) =>
+        planned(state, (scenario, planning) => digIn(scenario, planning, payload.unitIds)))
+      .addCase(replenishUnits, (state) =>
+        planned(state, (scenario, planning) => replenishHere(scenario, planning)))
       .addCase(queueBuildOrder, (state, { payload }) =>
         planned(state, (scenario, planning) => planBuild(scenario, planning, payload)))
-      .addCase(cancelBuildOrder, (state, { payload }) =>
-        planned(state, (scenario, planning) => cancelBuild(scenario, planning, payload)))
-      .addCase(chooseOrderKind, (state, { payload }) =>
-        planned(state, (scenario, planning) => chooseOrder(scenario, planning, payload)))
-      .addCase(cancelOrderStage, (state) =>
-        planned(state, (_scenario, planning) => cancelOrder(planning)))
-      .addCase(orderFromMuster, (state, { payload }) =>
-        planned(state, (scenario, planning) => orderMuster(scenario, planning, payload)))
-      .addCase(disbandUnit, (state, { payload }) =>
-        planned(state, (scenario, planning) => planDisband(scenario, planning, [payload])))
-      .addCase(removePlannedOrder, (state, { payload }) =>
-        planned(state, (_scenario, planning) => removeOrder(planning, payload)))
-      .addCase(planAirMission, (state, { payload }) =>
-        planned(state, (scenario, planning) => setAirMission(scenario, planning, payload.unitId, payload.mission)))
-      .addCase(chooseAirMission, (state, { payload }) =>
-        planned(state, (scenario, planning) => chooseMission(scenario, planning, payload.unitId, payload.mission)))
-      .addCase(chooseRaidSite, (state, { payload }) =>
-        planned(state, (scenario, planning) => chooseTargetSite(scenario, planning, payload)))
-      .addCase(closeAircraftPane, (state) =>
-        planned(state, (_scenario, planning) => closeAircraft(planning)))
-      .addCase(toggleSackOrder, (state, { payload }) =>
-        planned(state, (scenario, planning) => toggleSack(scenario, planning, payload)))
+      .addCase(removeFromPlan, (state, { payload }) =>
+        planned(state, (scenario, planning) => removeEntries(scenario, planning, payload)))
+      .addCase(undoDrop, (state, { payload }) =>
+        planned(state, (_scenario, planning) => undoDropOf(planning, payload)))
+      .addCase(restoreDraft, (state, { payload }) =>
+        planned(state, (_scenario, planning) => restoreDraftOf(planning, payload)))
       .addCase(changeRecruitQuantity, (state, { payload }) =>
         planned(state, (scenario, planning) => setRecruitQuantity(scenario, planning, payload.territoryId, payload.unitTypeId, payload.quantity)))
-      .addCase(cancelRecruitOrder, (state, { payload }) =>
-        planned(state, (_scenario, planning) => takeBackRecruit(planning, payload.territoryId, payload.at)))
       .addCase(startNextTurn, (state) => {
         const { session, view } = state;
         if (session.phase !== "resolution" || view === undefined) return state;

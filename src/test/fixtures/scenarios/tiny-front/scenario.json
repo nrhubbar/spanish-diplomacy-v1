@@ -64,7 +64,7 @@
   "unitTypes": [{ "id": "foot", "name": "Foot", "attack": 4, "defence": 5, "kind": "ground", "symbol": "infantry", "orders": ["move"] }],
   "factions": [
     {
-      "id": "red", "name": "Red League", "abbreviation": "RED", "color": "#b03a2e",
+      "id": "red", "name": "Red League", "abbreviation": "RED", "color": "hsla(6, 59%, 44%, 1)",
       "motivation": "Hold the west and take the harbor.", "defaultActor": "local-human",
       "objectiveTerritoryIds": ["harbor", "isle"],
       "briefing": {
@@ -73,7 +73,7 @@
       }
     },
     {
-      "id": "blue", "name": "Blue Union", "abbreviation": "BLU", "color": "#2e5f9a",
+      "id": "blue", "name": "Blue Union", "abbreviation": "BLU", "color": "hsla(213, 54%, 39%, 1)",
       "motivation": "Push west from the harbor.", "defaultActor": "computer",
       "objectiveTerritoryIds": ["westfold", "highlands"],
       "briefing": {
@@ -87,7 +87,7 @@
     { "id": "highlands", "name": "Highlands", "countsForVictory": true, "initialControl": { "@type": "controlled", "@data": { "factionId": "red" } } },
     { "id": "harbor", "name": "Harbor", "countsForVictory": true, "initialControl": { "@type": "controlled", "@data": { "factionId": "blue" } } },
     { "id": "lowlands", "name": "Lowlands", "countsForVictory": true, "initialControl": { "@type": "controlled", "@data": { "factionId": "blue" } } },
-    { "id": "isle", "name": "Isle", "countsForVictory": true, "initialControl": { "@type": "contested", "@data": { "factionIds": ["red", "blue"] } } }
+    { "id": "isle", "name": "Isle", "countsForVictory": true, "initialControl": { "@type": "contested", "@data": { "factionIds": ["red", "blue"], "attackerFactionId": "red" } } }
   ],
   "connections": [
     { "@type": "land", "@data": { "between": ["westfold", "highlands"] } },

@@ -430,20 +430,71 @@ export function routeOffers(
   unitIds: readonly UnitId[],
   planned: readonly MoveOrder[]
 ): RouteOffers {
+  const { full, routes } = exploreRoutes(scenario, state, factionId, from, unitIds, planned, {});
+  return { full, routes: new Map([...routes].map(([to, [best]]) => [to, best])) };
+}
+
+/** What the game offers units setting out together, with every move mode that reaches each destination (U-21). */
+export interface RouteChoices {
+  /** D5: the destinations with no route because their trains can't take the units whole. */
+  readonly full: ReadonlyMap<TerritoryId, RailShortage>;
+  /** For each destination, `routeOffers`' route first, then the first route of each other mode that reaches it. */
+  readonly routes: ReadonlyMap<TerritoryId, readonly [MoveRoute, ...MoveRoute[]]>;
+}
+
+/**
+ * U-21: `routeOffers` with the other ways there: for each destination the route the game offers
+ * first, then the first route of each other move mode, tried in the same order under the same
+ * rules (allowance, capacity, the hooks). With `target`, only routes to it are tried.
+ */
+export function routeChoices(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  from: TerritoryId,
+  unitIds: readonly UnitId[],
+  planned: readonly MoveOrder[],
+  target?: TerritoryId
+): RouteChoices {
+  return exploreRoutes(scenario, state, factionId, from, unitIds, planned, { everyMode: true, ...(target === undefined ? {} : { target }) });
+}
+
+/**
+ * The one walk over the shapes a move may take (M1-M5): a single step or a sea leg first, then a
+ * pure ride, a march, a step and a ride, and a ride and a step. Within a shape the first found
+ * wins, in scenario order. Without `everyMode` a destination takes the first route found; with
+ * it, also the first of each other mode. `target` skips every other destination.
+ */
+function exploreRoutes(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  from: TerritoryId,
+  unitIds: readonly UnitId[],
+  planned: readonly MoveOrder[],
+  options: { readonly everyMode?: boolean; readonly target?: TerritoryId }
+): { readonly full: ReadonlyMap<TerritoryId, RailShortage>; readonly routes: ReadonlyMap<TerritoryId, [MoveRoute, ...MoveRoute[]]> } {
   const movement = armyMovement(scenario, state, factionId, from, unitIds);
   const rides = ridesFor(scenario, state, factionId);
   const ordered = new Set(unitIds);
   const usage = usageOf(plannedRoutes(scenario, state, planned.filter((order) => order.factionId === factionId && !ordered.has(order.unitId))));
   const places = railPlaces(scenario, state, unitIds);
-  const found = new Map<TerritoryId, MoveRoute>();
+  const found = new Map<TerritoryId, [MoveRoute, ...MoveRoute[]]>();
   const full = new Map<TerritoryId, RailShortage>();
   // M23: a demoralized unit cannot attack, so it may not enter where another faction stands.
   const demoralized = unitIds.some((unitId) => state.units[unitId]?.morale.demoralized === true);
   // D27.1: units that cannot fight only reinforce their own side (M11), as step 1 holds them back otherwise.
   const fighterless = unitIds.length > 0 && !hasFighter(scenario, state.raised, unitIds);
+  const tried = (to: TerritoryId, legs: readonly MoveLeg[]): boolean => {
+    const routes = found.get(to);
+    if (routes === undefined) return false;
+    if (options.everyMode !== true) return true;
+    const shape = shapeOf(legs);
+    return shape === undefined || routes.some((route) => route.mode === modeOf(shape));
+  };
   const offer = (legs: readonly MoveLeg[]): void => {
     const to = legs[legs.length - 1]?.to;
-    if (to === undefined || to === from || found.has(to)) return;
+    if (to === undefined || to === from || (options.target !== undefined && to !== options.target) || tried(to, legs)) return;
     if (demoralized && enemyArmyIn(state, factionId, to)) return;
     if (fighterless && !reinforces(state, factionId, to, ordered)) return;
     // C1: a module may refuse the move outright (no move leaves contested ground, `orderVerdict`).
@@ -453,12 +504,14 @@ export function routeOffers(
     if (!check.ok || !fitsAllowance(check.route.cost, check.route.steps, movement.allowance)) return;
     const party: RouteParty = { army: armyKey(scenario, { factionId, from, legs, to }), places, route: check.route };
     if (hasRoom(scenario, state, party, usage)) {
-      found.set(to, check.route);
+      const routes = found.get(to);
+      if (routes === undefined) found.set(to, [check.route]);
+      else routes.push(check.route);
       return;
     }
     const shortage = railShortage(scenario, state, party, usage);
     // The first ride tried is the one to name, as it is the one the game would have offered.
-    if (shortage !== undefined && !full.has(to)) full.set(to, shortage);
+    if (shortage !== undefined && !full.has(to) && !found.has(to)) full.set(to, shortage);
   };
 
   for (const neighbor of neighborsOf(scenario, from)) offer([{ kind: neighbor.kind, to: neighbor.territoryId }]);

@@ -8,15 +8,16 @@ import { canWithdraw } from "../../engine/partition/orders";
 import { withdrawRoutes } from "../../engine/partition/paths";
 import type { FactionId, TerritoryId, UnitId, UnitState, WithdrawOrder } from "../../engine/types";
 import { canFight } from "../../engine/units/fighting";
+import { standingRoleAt } from "../../engine/d20/roles";
 import { assess, type Assessment } from "../assessment";
 import type { OrderPlanner, PlanningContext } from "./planner";
 
 /**
  * H5: the computer player's Withdraw orders, in contested ground only (C1). By default its units
  * there attack (the M27 standing battle) or sweep. It withdraws:
- * - every unit, when the position is hopeless: the strongest enemy faction there would attack in
- *   the standing battle (its attack is at least the faction's own), and the engine's own odds for
- *   that battle, without works as M27 fights it, give it at least the profile's
+ * - every unit, when the position is hopeless: the faction defends there and its stored attacker
+ *   (item 23; the strongest, with several) would attack in the standing battle, and the engine's
+ *   own odds for that battle, without works as M27 fights it, give it at least the profile's
  *   `withdraw.hopelessTakeChance` of taking the territory whole; or every unit there is
  *   demoralized;
  * - its demoralized units, when healthy ones stay to hold, since a demoralized unit cannot
@@ -63,8 +64,9 @@ function order(factionId: FactionId, unitId: UnitId, from: TerritoryId, to: Terr
 
 /**
  * Whether holding the contested territory is hopeless. Values are summed as a battle side sums
- * them (M12); a demoralized unit cannot attack (M23). Only the attack of the faction that would
- * attack in the standing battle threatens the faction's units there.
+ * them (M12); a demoralized unit cannot attack (M23). The standing battle's roles are fixed
+ * (item 23): only a faction that defends there is attacked, and only by the stored attackers;
+ * the strongest of them, each fighting its own battle, is the threat.
  */
 function hopeless(
   { factionId, scenario, state }: PlanningContext,
@@ -74,15 +76,17 @@ function hopeless(
   lastStand: boolean
 ): boolean {
   if (!lastStand && own.every((unit) => unit.morale.demoralized)) return true;
+  const role = standingRoleAt(scenario, state, territoryId);
+  if (role?.defender !== factionId) return false;
   const { withdraw } = requireAiProfile(scenario, factionId);
   const attackOf = (units: readonly UnitState[]): number => units.filter((unit) => !unit.morale.demoralized).reduce((sum, unit) => sum + armyValue(scenario, unit, "attack"), 0);
   const defence = own.reduce((sum, unit) => sum + armyValue(scenario, unit, "defence"), 0);
-  const attackBy = new Map<FactionId, number>();
-  for (const unit of enemies) attackBy.set(unit.factionId, (attackBy.get(unit.factionId) ?? 0) + attackOf([unit]));
-  const [attacker, attack] = [...attackBy].sort((left, right) => right[1] - left[1] || compareIds(left[0], right[0]))[0] ?? [undefined, 0];
-  // The faction attacks in the standing battle itself when its attack is the greatest (M27).
-  if (attacker === undefined || attack <= 0 || attack < attackOf(own)) return false;
-  const odds = oddsForValues(scenario, state, { attackerFactionId: attacker, defenderFactionIds: [factionId], diggingIn: false, territoryId }, attack, defence);
+  const threats = [role.attacker, ...(role.extraAttackers ?? [])]
+    .map((attacker) => ({ attack: attackOf(enemies.filter((unit) => unit.factionId === attacker)), attacker }))
+    .sort((left, right) => right.attack - left.attack || compareIds(left.attacker, right.attacker));
+  const [threat] = threats;
+  if (threat === undefined || threat.attack <= 0) return false;
+  const odds = oddsForValues(scenario, state, { attackerFactionId: threat.attacker, defenderFactionIds: [factionId], diggingIn: false, territoryId }, threat.attack, defence);
   return odds.takeChance >= (lastStand ? withdraw.lastStandTakeChance : withdraw.hopelessTakeChance);
 }
 

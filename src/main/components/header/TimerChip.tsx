@@ -4,6 +4,8 @@ import { useAppDispatch, useAppSelector, useSession } from "../../hooks";
 import { timeRanOut } from "../../state/timeout";
 import { clockKey, clockWarned, pauseClock, planningBudgetMs, remainingMs, resumeClock, startClock, type PlanningClock } from "../../state/timerSlice";
 import type { HeaderSlotProps } from "./slots";
+import "../../i18n/en/app";
+import { useT } from "../../i18n/useT";
 
 /**
  * T6: warnings at 1 minute and at 10 seconds left. The chip turns amber, then red, and a polite
@@ -56,6 +58,7 @@ interface RunningClockProps {
 }
 
 function RunningClock({ budgetMs, clock, clockId, pausable }: RunningClockProps): JSX.Element {
+  const t = useT();
   const dispatch = useAppDispatch();
   const [now, setNow] = useState(() => Date.now());
   const fired = useRef<{ readonly at: number; readonly clockId: string } | undefined>(undefined);
@@ -93,7 +96,7 @@ function RunningClock({ budgetMs, clock, clockId, pausable }: RunningClockProps)
   const announcement = warnings.find((warning) => warning.seconds === lastWarning)?.message ?? "";
   return (
     <div className="timer-chip header-meter" data-level={level}>
-      <span className="timer-face" role="timer" aria-label={`Time left to plan: ${clockText(left)}`}>
+      <span className="timer-face" role="timer" aria-label={t("app.timer.left", { time: clockText(left) })}>
         <svg aria-hidden="true" fill="none" focusable="false" height="1em" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" viewBox="0 0 24 24" width="1em">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
@@ -102,7 +105,7 @@ function RunningClock({ budgetMs, clock, clockId, pausable }: RunningClockProps)
       </span>
       <span aria-live="polite" className="visually-hidden">{announcement}</span>
       {pausable ? (
-        <button aria-label="Pause the turn timer" className="timer-pause" onClick={() => dispatch(pauseClock({ now: Date.now() }))} type="button">
+        <button aria-label={t("app.timer.pause")} className="timer-pause" onClick={() => dispatch(pauseClock({ now: Date.now() }))} type="button">
           <svg aria-hidden="true" fill="currentColor" focusable="false" height="0.9em" viewBox="0 0 24 24" width="0.9em"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
         </button>
       ) : null}
@@ -113,13 +116,14 @@ function RunningClock({ budgetMs, clock, clockId, pausable }: RunningClockProps)
 
 /** Q-TIMER-4: the pause covers the map like the handoff screen, so nobody plans or peeks. */
 function PauseCover({ left, onResume }: { readonly left: number; readonly onResume: () => void }): JSX.Element {
+  const t = useT();
   return createPortal(
     <div aria-labelledby="pause-title" aria-modal="true" className="pause-cover" role="dialog">
       <div className="pause-card">
-        <p className="screen-kicker">Turn timer</p>
-        <h2 id="pause-title">Paused</h2>
-        <p>{`${clockText(left)} left to plan. The clock waits until you resume.`}</p>
-        <button autoFocus onClick={onResume} type="button">Resume</button>
+        <p className="screen-kicker">{t("app.timer.legend")}</p>
+        <h2 id="pause-title">{t("app.timer.paused")}</h2>
+        <p>{t("app.timer.pauseCopy", { time: clockText(left) })}</p>
+        <button autoFocus onClick={onResume} type="button">{t("app.timer.resume")}</button>
       </div>
     </div>,
     document.body

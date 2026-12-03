@@ -8,7 +8,7 @@ import type {
   TerritoryId
 } from "../ids";
 import type { BuildingEffect, DevelopmentEffect } from "./effects";
-import type { TerrainKind } from "./rules";
+import type { BuildingIcon, TerrainKind } from "./rules";
 import type { SourceCitation } from "./scenario";
 
 /** $1: an amount of each resource, keyed by resource id. Missing ids are zero. */
@@ -37,6 +37,8 @@ export interface DevelopmentDefinition {
   readonly cityOnly: boolean;
   /** What each level does beyond its yield. */
   readonly effects: readonly DevelopmentEffect[];
+  /** Its picture in the Build list; the plain development picture when left out. */
+  readonly icon?: BuildingIcon;
   readonly id: DevelopmentId;
   readonly maxLevel: number;
   readonly name: string;
@@ -59,6 +61,8 @@ export interface BuildingDefinition extends BuildCost {
   /** Only a sub-territory with a city may build it. */
   readonly cityOnly: boolean;
   readonly effects: readonly BuildingEffect[];
+  /** Its picture in the Build list; the plain building picture when left out. */
+  readonly icon?: BuildingIcon;
   readonly id: BuildingId;
   readonly name: string;
   /** An upgrade (the paved airfield) needs this building first. */
@@ -135,4 +139,6 @@ export interface UpkeepRules {
 export interface MovementRules {
   /** M5: armies a friendly port lands per turn, per port level. */
   readonly landingsPerPortLevel: number;
+  /** The players' word for each move mode (`engine/network/reach.ts` names them); a mode left out keeps the game's own word. */
+  readonly modeNames?: Readonly<Partial<Record<"march" | "motor" | "rail" | "sea", string | undefined>>> | undefined;
 }

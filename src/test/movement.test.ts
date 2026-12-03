@@ -7,7 +7,6 @@ import { holdsWhole, railCapacity, railReach, rideableNetwork } from "../main/en
 import { moveRoutes, validateRoute } from "../main/engine/movement/routes";
 import type { GameState, MoveLeg, MoveOrder, Scenario, SubTerritoryId, SubTerritoryState, TerritoryId, TurnResolutionResult } from "../main/engine/types";
 import { validateMoveOrder } from "../main/engine/validation";
-import { armyLeaving, routeChips, routeTag } from "../main/presentation/movement";
 import { loadPackage } from "../main/scenarios/loader";
 import { type Json, modularMap, modularScenario } from "./modularFixture";
 import { faction, move, submissionsOf, territory, unit } from "./support";
@@ -308,25 +307,6 @@ describe("movement: the computer player (H5)", () => {
       order("red", "red-second", "westfold", [rail("highlands"), land("harbor")])
     ]);
     expect(routed.map((planned) => `${planned.unitId}>${planned.to}>${String(planned.legs?.length ?? 0)}`)).toEqual(["red-guard>highlands>0", "red-second>harbor>2"]);
-  });
-});
-
-describe("movement: what the planning screen says (X5)", () => {
-  it("tags routes and sums up the army leaving", () => {
-    const scenario = load();
-    const state = initialGameState(scenario);
-    const routes = moveRoutes(scenario, state, faction("red"), territory("westfold"), [unit("red-guard"), unit("red-second")]);
-    const harbor = routes.get(territory("harbor"));
-    if (harbor === undefined) throw new Error("route");
-    expect(routeTag(harbor, true)).toBe("Rail, then attack");
-    // m8: the map plaque and the pane row use the same words.
-    expect(routeTag(harbor, false)).toBe("Rail, then march");
-    expect(routeChips(scenario, harbor, [], 1, undefined).map((chip) => chip.kind)).toEqual(["rail", "transit"]);
-    expect(armyLeaving(scenario, state, faction("red"), territory("westfold"), [unit("red-guard"), unit("red-second")])?.line)
-      .toBe("1 move this turn: no trucks (1 truck for these 2 units would give +1). Rail does not use moves.");
-    const step = routes.get(territory("highlands"));
-    if (step === undefined) throw new Error("route");
-    expect(routeChips(scenario, step, [], 1, undefined).map((chip) => chip.text)).toEqual(["Mountain entry (highlands)"]);
   });
 });
 

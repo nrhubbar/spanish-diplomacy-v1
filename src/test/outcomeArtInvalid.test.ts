@@ -15,8 +15,8 @@ vi.mock("../main/assets/outcomes/medallionSources", () => {
 
 describe("outcome art with broken sources", () => {
   it("refuses a medallion without a ring or a viewBox", () => {
-    expect(() => outcomeMedallion("recovered", { ring: "#123456" })).toThrow('Medallion "recovered" has no ring.');
-    expect(() => outcomeMedallion("demoralized", { ring: "#123456" })).toThrow('Outcome medallion "demoralized" needs a viewBox.');
-    expect(() => outcomeMedallion("surrendered", { ring: "#123456" })).toThrow("needs a viewBox");
+    expect(() => outcomeMedallion("recovered", { ring: "hsla(210, 50%, 20%, 1)" })).toThrow('Medallion "recovered" has no ring.');
+    expect(() => outcomeMedallion("demoralized", { ring: "hsla(210, 50%, 20%, 1)" })).toThrow('Outcome medallion "demoralized" needs a viewBox.');
+    expect(() => outcomeMedallion("surrendered", { ring: "hsla(210, 50%, 20%, 1)" })).toThrow("needs a viewBox");
   });
 });

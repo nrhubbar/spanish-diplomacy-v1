@@ -82,7 +82,8 @@ function fallbackTerritory(scenario: Scenario, state: Pick<GameState, "control" 
  *    `general-death` stream; a survivor follows the retreat, or goes to the fallback territory.
  * 3. The best general with each army rallies the units that started the turn demoralized and
  *    were not demoralized again this turn (C5, D5, D27.4).
- * 4. Replacement generals due this turn appear in the fallback territory (D7, D27.7).
+ * 4. Replacement generals due to start next turn appear in the fallback territory (D7, D27.7):
+ *    with `replacementTurns` 1, the one called for a general who died this turn, or was sacked.
  * Air battles are reported, then Ground Support missions with the battle they joined and whether
  * they counted (R11).
  */
@@ -223,7 +224,7 @@ export const commandChanges: Phase = (draft) => {
   const arrivals: UnitState[] = [];
   const pendingLeft: Record<FactionId, GameState["generals"][FactionId]> = { ...generals };
   for (const [factionId, entry] of Object.entries(generals) as [FactionId, GameState["generals"][FactionId]][]) {
-    const due = entry.pending.filter((pending) => pending.arrivesOnTurn <= turn);
+    const due = entry.pending.filter((pending) => pending.arrivesOnTurn <= turn + 1);
     if (due.length === 0) continue;
     const territoryId = fallbackTerritory(scenario, { control, subTerritories: draft.systems.subTerritories }, factionId);
     if (territoryId === undefined) continue;
@@ -237,7 +238,7 @@ export const commandChanges: Phase = (draft) => {
       armies = replaceArmies(armies, [unit]);
       events.push({ factionId, generalId: pending.generalId, kind: "replacement-arrived", territoryId, unitId: unit.id });
     }
-    pendingLeft[factionId] = { ...entry, pending: entry.pending.filter((pending) => pending.arrivesOnTurn > turn) };
+    pendingLeft[factionId] = { ...entry, pending: entry.pending.filter((pending) => pending.arrivesOnTurn > turn + 1) };
   }
 
   return {

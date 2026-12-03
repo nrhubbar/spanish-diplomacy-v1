@@ -1,0 +1,175 @@
+// Revision 2's shared pieces: one button per row with its icon first (`.action-row`), the line
+// icon itself (components/LineIcon.tsx), and the collapsible section (components/Fold.tsx).
+
+.line-icon {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+// Full width, the icon then the word, and under the word why it is greyed when it is.
+.action-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap, 56px);
+  padding: 6px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-deep);
+  color: var(--ink);
+  font: 700 var(--text-body, 16px) var(--sans);
+  text-align: left;
+
+  &[data-main="true"] {
+    min-height: var(--tap-main, 64px);
+    border-color: var(--accent-dark);
+    background: var(--accent);
+    color: hsla(35, 100%, 97%, 1);
+  }
+
+  &[aria-disabled="true"] {
+    border-color: var(--rule);
+    background: var(--paper-deep);
+    color: var(--ink-soft);
+    cursor: not-allowed;
+  }
+
+  .action-reason {
+    grid-column: 2;
+  }
+}
+
+.action-rows {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fold {
+  border-top: 1px solid var(--rule);
+
+  &[open] > .fold-summary::after {
+    transform: rotate(90deg);
+  }
+}
+
+.fold-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap, 56px);
+  cursor: pointer;
+  font: 700 var(--text-body, 16px) var(--sans);
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  // The open-and-close chevron, last on the row.
+  &::after {
+    width: 0.5em;
+    height: 0.5em;
+    margin-left: auto;
+    border-top: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    content: "";
+    transform: rotate(45deg);
+    transition: transform 120ms ease;
+  }
+}
+
+.fold-title {
+  flex: 1;
+}
+
+.fold-count {
+  color: var(--ink-soft);
+}
+
+.fold-body {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+  padding-bottom: 8px;
+}
+
+// Revision 3 (item 7): a die and a signed number for anything that changes a battle's roll.
+.die-chip {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--paper-deep);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  .line-icon {
+    width: 1.1em;
+    height: 1.1em;
+  }
+}
+
+// Revision 3 (item 26): an icon that says what it means, on tap, hover or focus.
+.icon-tip {
+  position: relative;
+  display: inline-flex;
+}
+
+.icon-tip-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  color: inherit;
+  background: none;
+  cursor: help;
+}
+
+.icon-tip[data-open="true"] .icon-tip-button {
+  background: var(--paper-deep);
+}
+
+.icon-tip-note {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -6px;
+  z-index: 20;
+  width: max-content;
+  max-width: 16rem;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--paper);
+  background: var(--ink);
+  font-size: var(--text-small, 14px);
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+// Revision 3 (item 4): a side's flag beside its name.
+.flag {
+  flex: none;
+  width: 1.5em;
+  height: 1em;
+  border: 1px solid var(--ink);
+  vertical-align: -0.15em;
+}

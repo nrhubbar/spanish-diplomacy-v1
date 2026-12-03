@@ -9,14 +9,10 @@ import { seededRandom } from "../main/engine/random";
 import { raisedUnitId } from "../main/engine/recruitment/rules";
 import { initialGameState } from "../main/engine/resolution";
 import type { GameState, MoveOrder, RaisedUnitDefinition, SubTerritoryId, SubTerritoryState, TerritoryId, UnitId, UnitState, UnitTypeId } from "../main/engine/types";
-import { modeChips } from "../main/presentation/moveModes";
-import { routeDetail } from "../main/presentation/movement";
-import { muster } from "../main/presentation/muster";
-import { reachNote } from "../main/presentation/reachNote";
-import { destinationRoutes } from "../main/screens/movement/destinationRoutes";
-import type { Draft } from "../main/state/session";
-import { chooseDestination, musterOrderFrom, musterRefusal, orderMuster, type PlanningSession } from "../main/state/planning";
+import { refusalText } from "../main/presentation/refusals";
+import { chooseTarget, giveOrder, type PlanningSession, proposalForces, propose, toggleUnit } from "../main/state/planning";
 import { faction, play, said, spainWithAir, territory, testGame, unit, told } from "./support";
+import { draftOf, type DraftShape, shapeOf } from "./drafts";
 
 /** D5: a station's trains take a number of units a turn, and an army whole or not at all. */
 
@@ -67,8 +63,8 @@ const near = (unitId: UnitId): MoveOrder => ({ factionId: republic, from: madrid
 const full = [...pair.map((id): MoveOrder => ({ factionId: republic, from: madrid, kind: "move", legs: [{ kind: "rail", to: valencia }], to: valencia, unitId: id })), ...raisedIds("infantry-regiment", 2).map(near)];
 const ride = (unitId: UnitId, to: TerritoryId = valencia): MoveOrder => ({ factionId: republic, from: madrid, kind: "move", legs: [{ kind: "rail", to }], to, unitId });
 
-function session(draft: Partial<Draft> = {}, state: GameState = start): PlanningSession {
-  return { draft: { orders: [], selectedUnitIds: [], ...draft }, factionId: republic, game: { assignments: {}, history: [], ready: [], scenarioId: scenario.id, gameId: testGame, state }, phase: "planning" };
+function session(draft: DraftShape = {}, state: GameState = start): PlanningSession {
+  return { draft: draftOf({ selectedUnitIds: [], ...draft }), factionId: republic, game: { assignments: {}, history: [], ready: [], scenarioId: scenario.id, gameId: testGame, state }, phase: "planning" };
 }
 
 describe("the trains' places", () => {
@@ -118,8 +114,7 @@ describe("giving a rail order", () => {
     expect(offers.full.get(valencia)).toEqual({ boarding: station(madrid), left: 2, places: 3 });
     // A destination with another way there is not refused.
     expect([...offers.full.keys()].some((to) => offers.routes.has(to))).toBe(false);
-    const note = reachNote(scenario, valencia, reachFor(scenario, start, republic, regiments).get(valencia));
-    expect(note?.lines).toContainEqual({ mode: "rail", text: "Rail has only 2 places left at Madrid this turn, and 3 units would board." });
+    expect(refusalText(scenario, railFullRefusal(offers.full.get(valencia)!))).toBe("Rail has only 2 places left at Madrid this turn, and 3 units would board.");
   });
 
   it("counts the orders already planned in the reasons", () => {
@@ -133,60 +128,30 @@ describe("giving a rail order", () => {
   });
 
   it("refuses the chosen destination with the places left", () => {
-    const choosing = session({ selectedTerritoryId: madrid, selectedUnitIds: regiments, stage: { orderKind: "move", step: "choose-destination" } });
-    const refused = chooseDestination(scenario, choosing, valencia);
-    expect(refused.draft.orders).toEqual([]);
+    const choosing = propose(scenario, session({ selectedTerritoryId: madrid, selectedUnitIds: regiments }), "move");
+    const refused = chooseTarget(scenario, choosing, { kind: "territory", territoryId: valencia });
+    expect(shapeOf(giveOrder(scenario, refused)).orders).toEqual([]);
     expect(told(scenario, refused.draft.feedback)).toBe("Rail has only 2 places left at Madrid this turn, and 3 units would board.");
-    const sent = chooseDestination(scenario, session({ ...choosing.draft, selectedUnitIds: pair }), valencia);
-    expect(sent.draft.orders).toHaveLength(2);
-  });
-
-  it("shows the places the ride would use, the units aboard included", () => {
-    const planned = [ride(lastOne)];
-    const routes = destinationRoutes(scenario, session({ orders: planned, selectedTerritoryId: madrid, selectedUnitIds: [pair[0] as UnitId] }));
-    const route = routes?.routes.get(valencia);
-    if (routes === undefined || route === undefined) throw new Error("no ride offered");
-    expect(routes.placesUsed(route)).toBe(2);
-    expect(routeDetail(scenario, start, route, routes.placesUsed(route))).toContain("uses 2 of Madrid's 2 train places");
-    const step = routes.routes.get(territory("castilla-la-mancha"));
-    expect(step?.rail === undefined && step !== undefined ? routes.placesUsed(step) : undefined).toBe(0);
+    const pairChoosing = propose(scenario, session({ selectedTerritoryId: madrid, selectedUnitIds: pair }), "move");
+    const sent = giveOrder(scenario, chooseTarget(scenario, pairChoosing, { kind: "territory", territoryId: valencia }));
+    expect(shapeOf(sent).orders).toHaveLength(2);
   });
 });
 
 describe("the Invade and Reinforce panes", () => {
-  const picks = (ids: readonly UnitId[]) => ({ modes: new Map(), support: new Set<UnitId>(), units: new Set(ids) });
-  const order = (ids: readonly UnitId[], given = session()) =>
-    musterOrderFrom(muster(scenario, given.game.state, republic, valencia, "reinforce", { orders: given.draft.orders }), picks(ids));
+  /** Valencia's Reinforce with these units of Madrid's added one by one. */
+  const reinforce = (ids: readonly UnitId[], given = session()): PlanningSession =>
+    ids.reduce((current, id) => toggleUnit(scenario, current, id), propose(scenario, { ...given, draft: { ...given.draft, cursor: { subject: { kind: "place", territoryId: valencia } } } }, "reinforce"));
 
-  it("orders ticked units that fit, and refuses the whole order when they don't", () => {
-    expect(musterRefusal(scenario, session(), order(pair))).toBeUndefined();
-    const refused = orderMuster(scenario, session(), order(regiments));
-    expect(refused.draft.orders).toEqual([]);
-    expect(told(scenario, refused.draft.feedback)).toBe("Rail has only 2 places left at Madrid this turn, and 3 units would board.");
-  });
-
-  it("still lists a unit once the rides to the same place are full, so one can replace another", () => {
-    const ordered = orderMuster(scenario, session(), order(pair));
-    expect(ordered.draft.orders).toHaveLength(2);
-    const swapped = order([pair[0] as UnitId, lastOne], ordered);
-    expect(swapped.moves.map((each) => each.unitId)).toEqual(expect.arrayContaining([pair[0], lastOne]));
-    expect(orderMuster(scenario, ordered, swapped).draft.orders.map((each) => each.unitId).sort()).toEqual([pair[0] as UnitId, lastOne].sort());
-    // With both places at Madrid taken, the third marches next door and boards there, so the order is never refused.
-    const full = muster(scenario, ordered.game.state, republic, valencia, "reinforce", { orders: ordered.draft.orders }, picks(regiments));
-    expect([...full.picks.units]).toEqual(regiments);
-    const given = musterOrderFrom(full, full.picks);
-    expect(given.moves.filter((each) => each.legs?.[0]?.kind === "land")).toHaveLength(1);
-    expect(full.groups.find((group) => group.from === madrid)?.trains[0]).toBe("Rail: 2 of 2 places");
-    expect(musterRefusal(scenario, ordered, given)).toBeUndefined();
-  });
-
-  it("takes the trains other orders fill off a card, and says why", () => {
-    const offered = moveRoutes(scenario, opening, republic, madrid, [lastOne]).get(valencia);
-    if (offered === undefined) throw new Error("no ride offered");
-    const rail = (others: readonly MoveOrder[]) => modeChips(scenario, start, republic, lastOne, { ...offered, mode: "motor", shape: "march" }, others).find((chip) => chip.mode === "rail");
-    expect(rail([])).toMatchObject({ ok: true });
-    const blocked = modeChips(scenario, crowded, republic, lastOne, { ...offered, mode: "motor", shape: "march" }, full).find((chip) => chip.mode === "rail");
-    expect(blocked).toEqual({ mode: "rail", ok: false, reason: "Rail has no places left at Madrid this turn." });
+  it("offers from a place only the units its trains take, and orders those added", () => {
+    const fromMadrid = proposalForces(scenario, reinforce([])).find((force) => force.from === madrid);
+    expect(fromMadrid?.unitIds).toEqual(expect.arrayContaining([...pair]));
+    expect(fromMadrid?.unitIds).not.toContain(lastOne);
+    const two = reinforce(pair);
+    expect(two.draft.feedback).toBeUndefined();
+    expect(shapeOf(giveOrder(scenario, two)).orders.map((order) => order.unitId)).toEqual(pair);
+    // The regiment the trains leave behind is not among the forces, so adding it changes nothing.
+    expect(reinforce(regiments).draft.cursor.proposal?.unitIds).toEqual(pair);
   });
 });
 

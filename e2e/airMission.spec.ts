@@ -1,51 +1,58 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForCameraStill } from "./mapCamera";
+import { bar, cardHost, noOrderYet, selectTerritory, startGame } from "./turn";
 
-// N6: a mission's target is chosen on the map; there is no drop-down.
+// N6: a mission's target is a row of a list, or its numbered place on the map; there is no drop-down.
+// Revision 2: an aircraft is a unit, ticked in Units; its missions are rows of Orders (no Fly).
+// Revision 4: those rows sit in No order yet, under its units.
+// Revision 3: a tap on a target gives the mission at once.
 
-async function openBomber(page: Page): Promise<void> {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".air-layer .unit-counter").first()).toBeAttached();
-  if (await page.getByRole("complementary", { name: "Briefing" }).isVisible()) await page.getByRole("button", { exact: true, name: "Briefing" }).click();
-  await page.locator('.map-region[data-territory-id="madrid"]').focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: /^Breguet XIX Light Bombers/ }).last().click();
-  await expect(page.getByRole("heading", { name: "Breguet XIX Light Bombers" })).toBeVisible();
-  await waitForCameraStill(page);
+/** Opens Madrid and ticks its bomber in No order yet, whose order rows then offer its missions. */
+async function tickBomber(page: Page): Promise<void> {
+  await selectTerritory(page, "madrid");
+  await noOrderYet(cardHost(page)).getByRole("checkbox", { name: /^Breguet XIX Light Bombers/ }).check();
 }
 
-const mission = (page: Page, name: string) => page.getByRole("group", { name: "Mission" }).getByRole("button", { exact: true, name });
-const panel = (page: Page) => page.getByRole("region", { name: "Choosing a target" });
+const mission = (page: Page, name: string) => noOrderYet(cardHost(page)).getByRole("list", { exact: true, name: "Orders" }).getByRole("button", { name: new RegExp(`^${name}`) });
 
-test("plans Ground Support by a click on a highlighted territory", async ({ page }) => {
-  await openBomber(page);
+test("plans Ground Support by a tap on a numbered territory", async ({ page }) => {
+  await startGame(page);
+  await tickBomber(page);
   await mission(page, "Ground Support").click();
-  await expect(panel(page)).toBeVisible();
+  await waitForCameraStill(page);
+  const targets = cardHost(page).getByRole("list", { exact: true, name: "Ground Support" });
+  await expect(targets).toBeVisible();
   await expect(page.getByRole("combobox")).toHaveCount(0);
-  await expect(page.locator(".map-highlights > *")).not.toHaveCount(0);
-  await page.locator('.map-region[data-territory-id="castilla-y-leon"]').focus();
-  await page.keyboard.press("Enter");
-  await expect(panel(page)).toHaveCount(0);
-  await expect(page.locator(".air-target-card")).toContainText("Ground Support Castilla y León");
+  // Each row's number is its place's pin on the map.
+  await expect(page.locator(".pin-layer .target-pin")).not.toHaveCount(0);
+  const pin = page.locator('.pin-layer .target-pin[data-territory-id="castilla-y-leon"]');
+  await expect(pin).toHaveText(await targets.getByRole("button", { name: /^Castilla y León/ }).locator(".pick-number").innerText());
+  await selectTerritory(page, "castilla-y-leon");
+  await expect(cardHost(page).getByRole("status")).toContainText("Castilla y León");
+  await bar(page, "orders").click();
+  await expect(cardHost(page).getByRole("list", { exact: true, name: "Command" })).toContainText(/Ground Support.*Castilla y León/);
 });
 
-test("leaves with Escape, says why a territory is no target, and raids a sub-territory", async ({ page }) => {
-  await openBomber(page);
+test("leaves with Close, offers only ground another side holds, and raids a district", async ({ page }) => {
+  await startGame(page);
+  await tickBomber(page);
   await mission(page, "Raid").click();
-  await expect(panel(page)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(panel(page)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Breguet XIX Light Bombers" })).toBeVisible();
+  const targets = cardHost(page).getByRole("list", { exact: true, name: "Raid" });
+  await expect(targets).toBeVisible();
+  await cardHost(page).getByRole("button", { exact: true, name: "Close" }).click();
+  await expect(cardHost(page)).toHaveCount(0);
+  await expect(page.locator(".pin-layer .target-pin")).toHaveCount(0);
 
+  await tickBomber(page);
   await mission(page, "Raid").click();
-  await page.locator('.map-region[data-territory-id="madrid"]').focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("Raids target ground another faction holds.").first()).toBeVisible();
-  await page.locator('.map-region[data-territory-id="castilla-y-leon"]').focus();
-  await page.keyboard.press("Enter");
-  await expect(panel(page)).toContainText("Choose what to raid in Castilla y León.");
-  await panel(page).getByRole("button", { name: /^Burgos/ }).click();
-  await expect(page.locator(".air-target-card")).toContainText("Raid Burgos");
+  // A raid targets ground another side holds: the player's own Madrid is not a target, and a tap on it leaves the list.
+  await expect(targets.getByRole("button", { name: /^Madrid/ })).toHaveCount(0);
+  await selectTerritory(page, "madrid");
+  await expect(targets).toBeVisible();
+  await selectTerritory(page, "castilla-y-leon");
+  await expect(cardHost(page).getByRole("heading", { name: "Which district?" })).toBeVisible();
+  await cardHost(page).getByRole("button", { name: /^Burgos/ }).click();
+  await expect(cardHost(page).getByRole("status")).toContainText("flies over Castilla y León");
+  await bar(page, "orders").click();
+  await expect(cardHost(page).getByRole("list", { exact: true, name: "Command" })).toContainText(/Raid.*Burgos/);
 });

@@ -154,7 +154,7 @@ describe("capacity and route failures (M-8, M3, M5)", () => {
     expect(check([{ kind: "rail", to: territory("galicia") }])).toBe("No rail line your side holds reaches that capital this turn.");
     expect(check([{ kind: "sea", to: territory("islas-baleares") }])).toBe("No sea lane joins those territories.");
     expect(check([{ kind: "land", to: territory("catalunya") }])).toBe("Destination is not connected to the unit's territory.");
-    expect(check([])).toBe("That route is not one of the allowed shapes of move.");
+    expect(check([])).toBe("That route can't be ordered.");
     expect(check([{ kind: "rail", to: territory("catalunya") }, { kind: "land", to: territory("castilla-la-mancha") }])).toBe("A route may not enter the same territory twice.");
     const astray = { ...routed("republic", "rep-wad-ras-1", "madrid", [{ kind: "land", to: territory("castilla-la-mancha") }]), to: territory("aragon") };
     expect(validateMoveOrder(scenario, state, astray)).toEqual({ ok: false, refusal: { code: "route-ends-elsewhere" } });
@@ -176,6 +176,6 @@ describe("sea lanes that name no ports, and the held-back line (M5, D27.1)", () 
     const { movementLines } = await import("../main/presentation/systemText/movement");
     const scenario = spainWithAir();
     const line = movementLines["move-held-back"]({ factionId: faction("north"), from: territory("castilla-y-leon"), kind: "move-held-back", reason: "cannot-fight", to: territory("castilla-la-mancha"), unitIds: [unit("north-general-mola")] }, { scenario });
-    expect(line).toContain("with no unit that can fight, it cannot enter Castilla-La Mancha on its own");
+    expect(line).toBe("General Mola's Headquarters stayed in Castilla y Le\u00f3n. With no fighting unit, it could not enter Castilla-La Mancha alone.");
   });
 });

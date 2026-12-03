@@ -13,6 +13,8 @@ import { routeCurve } from "./routes";
 import { highlightedTerritoryId, type MapView } from "./view";
 import { RiverLayer, WaterLabelLayer } from "./WaterLayer";
 import type { VisibleWater } from "./waterLabels";
+import { t } from "../i18n";
+import "../i18n/en/shell";
 
 interface VectorLayerProps {
   /** The neutral labels to draw, already checked against the screen edges and counters. */
@@ -21,7 +23,11 @@ interface VectorLayerProps {
   readonly geometry: PreparedGeometry;
   readonly level: SemanticLevel;
   readonly map: MapPackage;
+  /** U13: the order lines layer is on; off, the route layer is not mounted. */
+  readonly orderLines: boolean;
   /** Map units per screen pixel; every stroke, label, and icon is sized with it (V1). */
+  /** U-3, U-4: the small text size in pixels; territory and city names print at it. */
+  readonly labelPx: number;
   readonly unit: number;
   readonly scenario: Scenario;
   /** Drawn in screen pixels over the shapes and under every name and city (B4: the rail). */
@@ -31,6 +37,7 @@ interface VectorLayerProps {
   /** The water names to draw, already checked against the screen edges and counters. */
   readonly water: VisibleWater;
 }
+
 
 /** Stable region geometry; re-rendered only when the package changes, never on pan or zoom. */
 const Geometry = memo(function Geometry({ markup }: { readonly markup: string }): JSX.Element {
@@ -45,7 +52,7 @@ const Borders = memo(function Borders({ outlines }: { readonly outlines: Prepare
   return <g aria-hidden="true" className="map-borders" dangerouslySetInnerHTML={{ __html: [...outlines.values()].join("") }} />;
 });
 
-export function VectorLayer({ contextLabels, game, geometry, level, map, scenario, underlay, unit, view, visible, water }: VectorLayerProps): JSX.Element {
+export function VectorLayer({ contextLabels, game, geometry, labelPx, level, map, orderLines, scenario, underlay, unit, view, visible, water }: VectorLayerProps): JSX.Element {
   const factionColor = (id: FactionId): string => requireFaction(scenario, id).color;
   const anchor = (id: TerritoryId) => territoryAnchor(map, id);
   const showDetail = level !== "overview";
@@ -53,7 +60,7 @@ export function VectorLayer({ contextLabels, game, geometry, level, map, scenari
 
   return (
     <svg
-      aria-label="Territories"
+      aria-label={t("shell.map.territories")}
       className="map-vector"
       preserveAspectRatio="none"
       role="group"
@@ -126,7 +133,7 @@ export function VectorLayer({ contextLabels, game, geometry, level, map, scenari
           if (entry.label.tier === "detail" && !showDetail) return null;
           const name = territoryName(scenario, territoryId);
           return (
-            <text fontSize={12.5 * unit} key={territoryId} strokeWidth={3.5 * unit} textAnchor="middle" x={entry.label.x} y={entry.label.y}>{name}</text>
+            <text fontSize={labelPx * unit} key={territoryId} strokeWidth={3.5 * unit} textAnchor="middle" x={entry.label.x} y={entry.label.y}>{name}</text>
           );
         })}
       </g>
@@ -138,15 +145,15 @@ export function VectorLayer({ contextLabels, game, geometry, level, map, scenari
           const labelled = position.tier === "overview" || showDetail;
           return (
             <g key={city.id}>
-              <circle cx={position.x} cy={position.y} fill={controller === undefined ? "#d8c59d" : factionColor(controller)} r={3.4 * unit} stroke="#241d18" strokeWidth={1.1 * unit} />
+              <circle cx={position.x} cy={position.y} fill={controller === undefined ? "hsla(41, 43%, 73%, 1)" : factionColor(controller)} r={3.4 * unit} stroke="hsla(25, 20%, 12%, 1)" strokeWidth={1.1 * unit} />
               {labelled ? (
-                <text fontSize={11.5 * unit} strokeWidth={3 * unit} x={position.x + 5.5 * unit} y={position.y + 4 * unit}>{city.name}</text>
+                <text fontSize={labelPx * unit} strokeWidth={3 * unit} x={position.x + 5.5 * unit} y={position.y + 4 * unit}>{city.name}</text>
               ) : null}
             </g>
           );
         })}
       </g>
-      <RouteLayer anchor={anchor} factionColor={factionColor} game={game} scenario={scenario} subPoint={(id) => map.subTerritories?.entries.get(id)?.capital} unit={unit} view={view} />
+      {orderLines ? <RouteLayer anchor={anchor} factionColor={factionColor} game={game} scenario={scenario} subPoint={(id) => map.subTerritories?.entries.get(id)?.capital} unit={unit} view={view} /> : null}
     </svg>
   );
 }
@@ -191,7 +198,7 @@ function territoryStyles(scenario: Scenario, map: MapPackage, game: GameState, v
       rules.push(`${selector}{fill:${factionColor(control.factionId)};}`);
     } else if (control?.kind === "contested" && partitioned) {
       // X2: the sub-territory wash below shows each holder; the region keeps only a hover tint.
-      rules.push(`${selector}{fill:rgb(255 255 255 / 30%);fill-opacity:0;}`);
+      rules.push(`${selector}{fill:hsla(0, 0%, 100%, 0.3);fill-opacity:0;}`);
     } else if (control?.kind === "contested") {
       rules.push(`${selector}{fill:url(#contested-${territory.id});fill-opacity:var(--contested-opacity);}`);
     }

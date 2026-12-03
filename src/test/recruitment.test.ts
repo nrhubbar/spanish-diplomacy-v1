@@ -79,7 +79,7 @@ describe("where and what a faction may recruit (R2, R3, D7)", () => {
     expect(typeLock(scenario, start, north, territory("la-rioja"), scenario.index.unitTypes.get(type("militia-column"))!).refusals).toEqual([]);
     const lock = typeLock(scenario, start, north, territory("la-rioja"), scenario.index.unitTypes.get(type("artillery-group"))!);
     expect(lock.missing.map((entry) => (entry.kind === "building" ? entry.buildingId : entry.developmentId))).toEqual(["barracks", "factory"]);
-    expect(said(scenario, lock.refusals[0])).toMatch(/^Needs a Barracks in .+ and a Factory in La Rioja\.$/u);
+    expect(said(scenario, lock.refusals[0])).toMatch(/^Needs Barracks in .+ and Factory in La Rioja\.$/u);
   });
 
   it("limits types to factions (colonial veterans are not Republican)", () => {

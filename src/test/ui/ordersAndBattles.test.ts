@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
-import type { BattleOutcome, GameState, GradeId, SubTerritoryId, TurnOutcome } from "../../main/engine/types";
+import type { BattleOutcome, GameState, GradeId, TurnOutcome } from "../../main/engine/types";
 import { affectedFaction, attackSucceeded, changedHands, claimants, decisiveBattle, groupBattles, groupTerritory, siteKey } from "../../main/presentation/battle";
-import { chooseDestination, chooseOrder, type PlanningSession } from "../../main/state/planning";
-import type { Draft } from "../../main/state/session";
+import { chooseTarget, giveOrder, offersHere, type PlanningSession, propose, stageOf } from "../../main/state/planning";
 import { army, loss, madridRepulsed, roadMeeting, side } from "../battleFixtures";
-import { armyIn, faction, spain, spainId, territory, unit, testGame, told } from "../support";
+import { faction, spain, spainId, territory, unit, testGame, told } from "../support";
+import { draftOf, type DraftShape, shapeOf } from "../drafts";
 
 function d20(overrides: Partial<BattleOutcome> = {}): BattleOutcome {
   return {
@@ -75,59 +75,34 @@ describe("order choices at the edges (O2, C1, P6)", () => {
   const scenario = spain();
   const start = initialGameState(scenario);
 
-  function planning(state: GameState, draft: Draft, factionId = "republic"): PlanningSession {
-    return { draft, factionId: faction(factionId), game: { assignments: {}, history: [], ready: [], scenarioId: spainId, gameId: testGame, state }, phase: "planning" };
+  function planning(state: GameState, shape: DraftShape, factionId = "republic"): PlanningSession {
+    return { draft: draftOf(shape), factionId: faction(factionId), game: { assignments: {}, history: [], ready: [], scenarioId: spainId, gameId: testGame, state }, phase: "planning" };
   }
 
-  it("asks for a selection before any order", () => {
-    expect(told(scenario, chooseOrder(scenario, planning(start, { orders: [], selectedUnitIds: [] }), "attack").draft.feedback)).toMatch(/^Select at least one (army|unit) first\.$/u);
+  it("opens no order before a place is open", () => {
+    const nothing = planning(start, { selectedUnitIds: [] });
+    expect(offersHere(scenario, nothing)).toEqual([]);
+    expect(propose(scenario, nothing, "move")).toBe(nothing);
   });
 
-  it("plans Attack and Hold where the units stand, with or without a territory selected", () => {
-    const vitoria = unit("rep-vitoria-8");
-    const attack = chooseOrder(scenario, planning(start, { orders: [], selectedTerritoryId: territory("andalucia"), selectedUnitIds: [vitoria] }), "attack");
-    expect(told(scenario, attack.draft.feedback)).toMatch(/^1 (army|unit) will attack where they stand\.$/u);
-    expect(attack.draft.selectedTerritoryId).toBe("andalucia");
-    const hold = chooseOrder(scenario, planning(start, { orders: [], selectedUnitIds: [vitoria, unit("rep-wad-ras-1")] }), "hold");
-    expect(told(scenario, hold.draft.feedback)).toMatch(/^2 (armies|units) will hold\.$/u);
-    expect(hold.draft.selectedUnitIds).toEqual([]);
-    expect(hold.draft.selectedTerritoryId).toBeUndefined();
+  it("refuses a withdrawal with no way out, and plans one to a place held whole", () => {
+    const trapped = propose(scenario, planning(start, { selectedTerritoryId: territory("islas-baleares"), selectedUnitIds: [unit("rep-baleares-37")] }), "withdraw");
+    expect(stageOf(trapped.draft)).toBeUndefined();
+    expect(told(scenario, trapped.draft.feedback)).toMatch(/no way out through your own districts\.$/iu);
+    const asturias = propose(scenario, planning(start, { selectedTerritoryId: territory("asturias"), selectedUnitIds: [unit("rep-asturian-militia")] }), "withdraw");
+    expect(stageOf(asturias.draft)).toEqual({ orderKind: "withdraw", step: "choose-destination" });
+    const given = giveOrder(scenario, chooseTarget(scenario, asturias, { kind: "territory", territoryId: territory("cantabria") }));
+    expect(shapeOf(given).orders).toEqual([{ factionId: "republic", from: "asturias", kind: "withdraw", to: "cantabria", unitId: "rep-asturian-militia" }]);
   });
 
-  it("refuses a withdrawal with no way out, and plans the only one at once", () => {
-    const trapped = chooseOrder(scenario, planning(start, { orders: [], selectedTerritoryId: territory("islas-baleares"), selectedUnitIds: [unit("rep-baleares-37")] }), "withdraw");
-    expect(told(scenario, trapped.draft.feedback)).toMatch(/no way out through your own sub-territories\.$/u);
-    const asturias = chooseOrder(scenario, planning(start, { orders: [], selectedTerritoryId: territory("asturias"), selectedUnitIds: [unit("rep-asturian-militia")] }), "withdraw");
-    expect(asturias.draft.orders).toEqual([{ factionId: "republic", from: "asturias", kind: "withdraw", to: "cantabria", unitId: "rep-asturian-militia" }]);
-  });
-
-  it("says where a withdrawal may go when the choice is refused", () => {
-    // R1: with Granada the Málaga regiment's pocket has two ways out, so it must choose.
-    const granada = start.subTerritories["granada" as SubTerritoryId];
-    if (granada === undefined) throw new Error("granada");
-    const joined: GameState = { ...start, subTerritories: { ...start.subTerritories, ["granada" as SubTerritoryId]: { ...granada, holder: faction("republic") } } };
-    const choosing = chooseOrder(scenario, planning(joined, { orders: [], selectedTerritoryId: territory("andalucia"), selectedUnitIds: [unit("rep-vitoria-8")] }), "withdraw");
-    expect(told(scenario, chooseDestination(scenario, choosing, territory("andalucia")).draft.feedback)).toBe("Choose a different territory as the destination.");
-    expect(told(scenario, chooseDestination(scenario, choosing, territory("galicia")).draft.feedback)).toMatch(/^Withdraw to a highlighted territory/u);
-  });
-
-  it("refuses Rest to healthy units and Entrench to demoralized ones, with or without a territory", () => {
-    expect(told(scenario, chooseOrder(scenario, planning(start, { orders: [], selectedUnitIds: [unit("rep-wad-ras-1")] }), "rest").draft.feedback)).toMatch(/^Only demoralized (armies|units) rest\.$/u);
-    const shaken = armyIn(start, "rep-wad-ras-1");
-    const state: GameState = { ...start, units: { ...start.units, [shaken.id]: { ...shaken, morale: { demoralized: true, quietTurns: 0 } } } };
-    expect(told(scenario, chooseOrder(scenario, planning(state, { orders: [], selectedUnitIds: [shaken.id] }), "entrench").draft.feedback)).toMatch(/cannot entrench\. They rest instead\.$/u);
-    const resting = chooseOrder(scenario, planning(state, { orders: [], selectedUnitIds: [shaken.id] }), "rest");
-    expect(told(scenario, resting.draft.feedback)).toMatch(/^1 (army|unit) will rest\.$/u);
-    expect(resting.draft.selectedUnitIds).toEqual([]);
-  });
-
-  it("explains a destination that is not connected, or that the units cannot reach together", () => {
+  it("lists no destination that is not connected, and keeps a ride's legs", () => {
     const madrid = [unit("rep-wad-ras-1"), unit("rep-covadonga-4")];
-    const choosing = chooseOrder(scenario, planning(start, { orders: [], selectedTerritoryId: territory("madrid"), selectedUnitIds: madrid }), "move");
-    expect(choosing.draft.stage).toEqual({ orderKind: "move", step: "choose-destination" });
-    expect(told(scenario, chooseDestination(scenario, choosing, territory("ceuta")).draft.feedback)).toMatch(/is not connected to Madrid\. Choose a highlighted territory\.$/u);
+    const choosing = propose(scenario, planning(start, { selectedTerritoryId: territory("madrid"), selectedUnitIds: madrid }), "move");
+    expect(shapeOf(choosing).stage).toEqual({ orderKind: "move", step: "choose-destination" });
+    expect(chooseTarget(scenario, choosing, { kind: "territory", territoryId: territory("ceuta") })).toBe(choosing);
     // A move by rail keeps its legs.
-    const ride = chooseDestination(scenario, choosing, territory("valencia"));
-    expect(ride.draft.orders[0]?.kind === "move" ? ride.draft.orders[0].legs?.map((leg) => leg.kind) : []).toContain("rail");
+    const ride = giveOrder(scenario, chooseTarget(scenario, choosing, { kind: "territory", territoryId: territory("valencia") }));
+    const [first] = shapeOf(ride).orders;
+    expect(first?.kind === "move" ? first.legs?.map((leg) => leg.kind) : []).toContain("rail");
   });
 });

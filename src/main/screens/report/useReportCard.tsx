@@ -1,0 +1,231 @@
+import { type JSX, type ReactNode, useId, useMemo, useState } from "react";
+import { requireFaction } from "../../engine/lookup";
+import type { ControlChange, FactionId, GameState, Scenario, TerritoryId, TurnOutcome } from "../../engine/types";
+import { formatList } from "../../i18n";
+import "../../i18n/en/summary";
+import { useT } from "../../i18n/useT";
+import { cssVariables } from "../../components/style";
+import { Fold } from "../../components/Fold";
+import { battleMark } from "../../presentation/battleMark";
+import { battleSummary } from "../../presentation/battleText";
+import { factionName, territoryName } from "../../presentation/text";
+import { battlesWorstFirst, menLostIn, reportHeadline, sideScores } from "../../presentation/turnSummary";
+import { OutcomeSummary, type ReportSource } from "../ResultPanels";
+import type { CardContent } from "../shell/CardHost";
+import { BattleCard } from "./BattleCard";
+import { factionReportTitle } from "./factions";
+import { battleKeysAt, eventsBySideAt } from "./focus";
+
+export interface ReportCardOptions {
+  /** The turn's control changes, when the screen has them (the results screen). */
+  readonly controlChanges?: readonly ControlChange[];
+  /** Sections after the battles and what happened: the conditions and the treasury. */
+  readonly extra?: ReactNode;
+  /** A place chosen on the map; without a battle there, the card tells what happened there. */
+  readonly focusedTerritoryId?: TerritoryId | undefined;
+  /** Above everything: the result of a finished game. */
+  readonly lead?: ReactNode;
+  /** The turn's outcomes and the board they left; undefined before the first turn is over. */
+  readonly result: ReportSource | undefined;
+  readonly scenario: Scenario;
+  /** The board the scores are read from. */
+  readonly scoreState: GameState;
+  /** The game's seed, which picks each battle's flavor line so replays read the same. */
+  readonly seed: number;
+  readonly title: string;
+  readonly viewer: FactionId | undefined;
+}
+
+export interface ReportCard {
+  readonly card: CardContent;
+  /** Folds every battle shut again. */
+  readonly closeBattle: () => void;
+  /** Folds shut the battles fought at a place, leaving the others as they are. */
+  readonly closeBattleAt: (territoryId: TerritoryId) => void;
+  /** Opens the worst battle fought at a place and brings it into view; false when none was. */
+  readonly openBattleAt: (territoryId: TerritoryId) => boolean;
+}
+
+/** The battles open, for this turn's outcomes only (a new turn starts with all shut), and the one to bring into view. */
+interface OpenBattles {
+  readonly keys: ReadonlySet<string>;
+  readonly outcomes: readonly TurnOutcome[] | undefined;
+  /** The battle to bring into view, and how many times one has been asked for, so asking again scrolls again. */
+  readonly reveal?: { readonly count: number; readonly key: string };
+}
+
+/**
+ * U-23, Revision 3 (item 18): the Report card. A headline of what changed for the player, every
+ * side's score folded shut, the battles worst first, each a row that folds open onto its battle
+ * card, then what happened, side by side. The results screen and last turn's report are the
+ * same card.
+ */
+export function useReportCard(options: ReportCardOptions): ReportCard {
+  const { result, title, viewer } = options;
+  const outcomes = result?.outcomes;
+  const battles = useMemo(() => (outcomes === undefined ? [] : battlesWorstFirst(outcomes, viewer)), [outcomes, viewer]);
+  const [opened, setOpened] = useState<OpenBattles>({ keys: new Set(), outcomes });
+  const shown: OpenBattles = opened.outcomes === outcomes ? opened : { keys: new Set(), outcomes };
+  const toggle = (key: string, open: boolean): void => {
+    if (shown.keys.has(key) === open) return;
+    const keys = new Set(shown.keys);
+    if (open) keys.add(key);
+    else keys.delete(key);
+    setOpened({ keys, outcomes });
+  };
+  const closeBattle = (): void => { setOpened({ keys: new Set(), outcomes }); };
+  const openBattleAt = (territoryId: TerritoryId): boolean => {
+    const keys = battleKeysAt(battles, territoryId);
+    const group = battles.find((each) => keys.includes(each.key));
+    if (group === undefined) return false;
+    setOpened({ keys: new Set([...shown.keys, group.key]), outcomes, reveal: { count: (shown.reveal?.count ?? 0) + 1, key: group.key } });
+    return true;
+  };
+  const closeBattleAt = (territoryId: TerritoryId): void => {
+    const at = new Set(battleKeysAt(battles, territoryId));
+    setOpened({ keys: new Set([...shown.keys].filter((key) => !at.has(key))), outcomes });
+  };
+  return {
+    card: { body: <ReportBody battles={battles} onToggle={toggle} open={shown} options={options} />, title },
+    closeBattle,
+    closeBattleAt,
+    openBattleAt
+  };
+}
+
+interface ReportBodyProps {
+  readonly battles: ReturnType<typeof battlesWorstFirst>;
+  readonly onToggle: (key: string, open: boolean) => void;
+  readonly open: OpenBattles;
+  readonly options: ReportCardOptions;
+}
+
+function ReportBody({ battles, onToggle, open, options }: ReportBodyProps): JSX.Element {
+  const { controlChanges, extra, focusedTerritoryId, lead, result, scenario, scoreState, seed, viewer } = options;
+  const t = useT();
+  const battlesId = useId();
+  if (result === undefined) {
+    return (
+      <>
+        <p className="pane-hint">{t("summary.firstTurn")}</p>
+        <ScoreFold scenario={scenario} state={scoreState} viewer={viewer} />
+      </>
+    );
+  }
+  const focusedKeys = focusedTerritoryId === undefined ? [] : battleKeysAt(battles, focusedTerritoryId);
+  return (
+    <>
+      {lead}
+      {viewer === undefined ? null : <Headline controlChanges={controlChanges} outcomes={result.outcomes} scenario={scenario} viewer={viewer} />}
+      {focusedTerritoryId === undefined || focusedKeys.length > 0 ? null : (
+        <PlaceNote result={result} scenario={scenario} territoryId={focusedTerritoryId} viewer={viewer} />
+      )}
+      <ScoreFold scenario={scenario} state={scoreState} viewer={viewer} />
+      <section aria-labelledby={battlesId} className="pane-section report-battles">
+        <h3 id={battlesId}>{t("summary.battles")}</h3>
+        {battles.length === 0 ? <p className="pane-hint">{t("summary.noBattles")}</p> : <p className="battle-summary">{battleSummary(battles)}</p>}
+        {battles.length === 0 ? null : (
+          <ol aria-labelledby={battlesId} className="report-battle-list">
+            {battles.map((group) => (
+              <li key={group.key}>
+                <BattleCard
+                  finalState={result.finalState}
+                  focused={focusedKeys.includes(group.key)}
+                  group={group}
+                  {...(viewer === undefined ? {} : { loss: t("summary.battleLoss", { men: menLostIn(group, viewer) }) })}
+                  mark={battleMark(scenario, group, result.finalState, viewer)}
+                  onToggle={(isOpen) => { onToggle(group.key, isOpen); }}
+                  open={open.keys.has(group.key)}
+                  {...(open.reveal?.key === group.key ? { reveal: open.reveal.count } : {})}
+                  scenario={scenario}
+                  seed={seed}
+                />
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+      <OutcomeSummary result={result} scenario={scenario} viewer={viewer} />
+      {extra}
+    </>
+  );
+}
+
+/** The score, folded shut (Revision 3, item 18): the battles come first. */
+function ScoreFold({ scenario, state, viewer }: { readonly scenario: Scenario; readonly state: GameState; readonly viewer: FactionId | undefined }): JSX.Element {
+  const t = useT();
+  return (
+    <Fold section="score" title={t("summary.score")}>
+      <ScoreList label={t("summary.score")} scenario={scenario} state={state} viewer={viewer} />
+    </Fold>
+  );
+}
+
+/** What changed for the player: places taken and lost, and men lost in battle. */
+function Headline({ controlChanges, outcomes, scenario, viewer }: { readonly controlChanges: readonly ControlChange[] | undefined; readonly outcomes: readonly TurnOutcome[]; readonly scenario: Scenario; readonly viewer: FactionId }): JSX.Element {
+  const t = useT();
+  const { lost, menLost, won } = reportHeadline(outcomes, viewer, controlChanges);
+  const names = (ids: readonly TerritoryId[]): string => formatList(ids.map((id) => territoryName(scenario, id)));
+  return (
+    <section className="pane-section report-headline">
+      {won.length > 0 ? <p className="report-won">{t("summary.won", { places: names(won) })}</p> : null}
+      {lost.length > 0 ? <p className="report-lost">{t("summary.lost", { places: names(lost) })}</p> : null}
+      {won.length === 0 && lost.length === 0 ? <p>{t("summary.quiet")}</p> : null}
+      <p>{t("summary.men", { men: menLost })}</p>
+    </section>
+  );
+}
+
+/** Every side's score toward victory, the player's first: a long list scrolls in place. */
+function ScoreList({ label, scenario, state, viewer }: { readonly label: string; readonly scenario: Scenario; readonly state: GameState; readonly viewer: FactionId | undefined }): JSX.Element {
+  const t = useT();
+  return (
+    // Twenty-two sides in Europe: the list scrolls in place, so the battles stay near.
+    <ol aria-label={label} className="score-list" tabIndex={0}>
+      {sideScores(scenario, state, viewer).map((score) => {
+        const name = factionName(scenario, score.factionId);
+        return (
+          <li data-own={score.factionId === viewer} key={score.factionId} style={cssVariables({ "--faction-color": requireFaction(scenario, score.factionId).color })}>
+            <span className="score-side">{score.factionId === viewer ? t("summary.scoreYou", { side: name }) : name}</span>
+            <span className="score-line">
+              {t("summary.scoreLine", { cities: score.cities.held, neededCities: score.cities.needed, neededTerritories: score.territories.needed, territories: score.territories.held })}
+            </span>
+            <meter aria-hidden="true" max={score.territories.needed} min={0} value={Math.min(score.territories.held, score.territories.needed)} />
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Every side's score under its heading: the top bar's Sides card. */
+export function Scores({ scenario, state, viewer }: { readonly scenario: Scenario; readonly state: GameState; readonly viewer: FactionId | undefined }): JSX.Element {
+  const t = useT();
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="pane-section report-scores">
+      <h3 id={id}>{t("summary.score")}</h3>
+      <ScoreList label={t("summary.score")} scenario={scenario} state={state} viewer={viewer} />
+    </section>
+  );
+}
+
+/** A place without a battle: what happened there, each side's lines under its own heading. */
+function PlaceNote({ result, scenario, territoryId, viewer }: { readonly result: ReportSource; readonly scenario: Scenario; readonly territoryId: TerritoryId; readonly viewer: FactionId | undefined }): JSX.Element {
+  const t = useT();
+  const place = territoryName(scenario, territoryId);
+  const sides = eventsBySideAt(scenario, result, territoryId, viewer);
+  return (
+    <div className="focus-status" role="status">
+    <section aria-label={t("summary.at", { place })} className="pane-section focus-note">
+      <h3>{place}</h3>
+      {sides.length === 0 ? <p className="pane-hint">{t("summary.nothingAt", { place })}</p> : sides.map((side) => (
+        <div className="focus-side" key={side.factionId ?? "other"}>
+          <h4>{factionReportTitle(scenario, side.factionId, viewer)}</h4>
+          <ul>{side.lines.map((line, index) => <li key={`${String(index)}:${line}`}>{line}</li>)}</ul>
+        </div>
+      ))}
+    </section>
+    </div>
+  );
+}

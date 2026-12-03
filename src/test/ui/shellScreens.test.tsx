@@ -1,30 +1,31 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type JSX, useState } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../main/app";
-import { raisedUnitId } from "../../main/engine/recruitment/rules";
 import { initialGameState } from "../../main/engine/resolution";
-import type { BuildingId, GameState, Scenario, SubTerritoryId, SystemOutcome, TerritoryId, UnitTypeId } from "../../main/engine/types";
+import type { BuildingId, GameState, Scenario, SubTerritoryId, SystemOutcome, UnitTypeId } from "../../main/engine/types";
 import { RegistryContext } from "../../main/hooks";
-import { cancelAction } from "../../main/screens/shell/cancel";
-import { DestinationPanel } from "../../main/screens/shell/DestinationPanel";
-import { planningMapHandlers } from "../../main/screens/shell/mapHandlers";
-import { paneViewTitle } from "../../main/screens/shell/paneTitles";
-import { SelectionBar } from "../../main/screens/shell/SelectionBar";
-import { TerritoryView } from "../../main/screens/shell/views/TerritoryView";
 import { outcomesSeen, turnRecord } from "../../main/game/service";
-import { openView, type PaneView, pushView } from "../../main/state/paneSlice";
-import type { Draft, Session } from "../../main/state/session";
-import { faction, move, spain, spainId, spainWithAir, territory, testRegistry, testStore, unit, testGame } from "../support";
+import { CardHost } from "../../main/screens/shell/CardHost";
+import { MenuDialog } from "../../main/screens/shell/MenuDialog";
+import { useEscape } from "../../main/screens/shell/useEscape";
+import { setReviewOrders } from "../../main/state/displaySlice";
+import type { Session } from "../../main/state/session";
+import { faction, spain, spainId, territory, testRegistry, testStore, unit, testGame } from "../support";
+import { draftOf, type DraftShape, shapeOf } from "../drafts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const republic = faction("republic");
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 
-function planningStore(state: GameState, draft: Draft = { orders: [], selectedUnitIds: [] }, history?: Parameters<typeof turnRecord>[2], scenario: Scenario = spain()) {
+function planningStore(state: GameState, shape: DraftShape = { selectedUnitIds: [] }, history?: Parameters<typeof turnRecord>[2], scenario: Scenario = spain()) {
   const game = {
     assignments: { [faction("north")]: "computer" as const, [republic]: "local-human" as const, [faction("south")]: "computer" as const },
     history: history === undefined ? [] : [{ outcomes: outcomesSeen(turnRecord(scenario, state, history), republic), turnNumber: state.turnNumber }],
@@ -32,7 +33,7 @@ function planningStore(state: GameState, draft: Draft = { orders: [], selectedUn
     // Turn 2: the Briefing opens by itself only on turn 1.
     state: { ...state, turnNumber: 2 }
   };
-  const session: Session = { draft, factionId: republic, game, phase: "planning" };
+  const session: Session = { draft: draftOf(shape), factionId: republic, game, phase: "planning" };
   return testStore({ game: { session } });
 }
 
@@ -50,48 +51,67 @@ function renderOrders(store: ReturnType<typeof testStore>) {
   return { user };
 }
 
-const pane = (): HTMLElement => document.querySelector<HTMLElement>(".map-pane")!;
-const banner = (): HTMLElement => screen.getByRole("banner");
+const pane = (): HTMLElement => document.querySelector<HTMLElement>(".card-host")!;
+/** Menu's own dialog (Revision 3, item 9). */
+const menu = (): HTMLElement => document.querySelector<HTMLElement>("dialog.menu-dialog[open]")!;
+/** U-6: the bottom bar, named for the side at the screen. */
+const bar = (): HTMLElement => screen.getByRole("navigation", { name: "Republican Government" });
+/** Revision 2: the top bar, with the turn chip, World and Menu. */
+const top = (): HTMLElement => screen.getByRole("banner");
+/** Opens the Orders card from the bottom bar. */
+async function openOrders(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(within(bar()).getByRole("button", { name: /^Orders/u }));
+}
+const region = (id: string): Element => {
+  const element = document.querySelector(`.map-region[data-territory-id="${id}"]`);
+  if (element === null) throw new Error(`No region ${id}`);
+  return element;
+};
+const shapeIn = (store: ReturnType<typeof testStore>) => {
+  const session = store.getState().game.session;
+  if (session.phase !== "planning") throw new Error("not planning");
+  return shapeOf(session);
+};
 
-describe("U1: the top bar", () => {
-  it("opens Last turn, Recruitment and Building in the pane, with their counts, and back again", async () => {
-    const start = initialGameState(spain());
-    const trainingId = raisedUnitId(republic, "infantry-regiment" as UnitTypeId, 1);
-    const state: GameState = {
-      ...start,
-      training: [{ factionId: republic, paid: {}, paused: false, territoryId: territory("catalunya"), turnsLeft: 2, typeId: "infantry-regiment" as UnitTypeId, unitId: trainingId }]
-    };
-    const store = planningStore(state, { orders: [], recruits: [{ factionId: republic, kind: "recruit", territoryId: territory("valencia"), unitTypeId: "militia-column" as UnitTypeId }], selectedUnitIds: [] });
+describe("U-6, U-7: the bottom bar and the card host", () => {
+  it("opens Orders, Report and Menu, with the Orders count, and closes on Map", async () => {
+    const store = planningStore(initialGameState(spain()), { recruits: [{ factionId: republic, kind: "recruit", territoryId: territory("valencia"), unitTypeId: "militia-column" as UnitTypeId }], selectedUnitIds: [] });
     const { user } = renderOrders(store);
-    await screen.findByRole("complementary", { name: "This turn" });
-    const nav = within(banner()).getByRole("navigation", { name: "This turn's views" });
-    expect(within(nav).getByRole("button", { name: "Recruitment 2" })).toHaveAttribute("aria-pressed", "false");
-    expect(within(nav).getByRole("button", { name: "Building 0" })).toBeVisible();
+    await screen.findByRole("application", { name: /map/u });
+    // At rest: the map alone, Map pressed, and the Orders count (one Recruit order given).
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(within(bar()).getAllByRole("button").map((button) => button.textContent)).toEqual(["Map", "Orders 1", "Report", "End turn"]);
+    expect(within(bar()).getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(within(nav).getByRole("button", { name: "Recruitment 2" }));
-    expect(screen.getByRole("complementary", { name: "Recruitment" })).toBeVisible();
-    expect(within(nav).getByRole("button", { name: "Recruitment 2" })).toHaveAttribute("aria-pressed", "true");
-    // U9: the global view lists the same two items the count does, by territory.
-    expect(within(pane()).getAllByRole("progressbar")).toHaveLength(1);
-    expect(within(pane()).getByRole("list", { name: "Catalu\u00f1a training" })).toHaveTextContent("2 turns left");
-    expect(within(pane()).getByRole("list", { name: "Valencia training" })).toHaveTextContent("starts this turn");
-    // The back link names the view under it.
-    await user.click(within(pane()).getByRole("button", { name: "This turn" }));
-    expect(screen.getByRole("complementary", { name: "This turn" })).toBeVisible();
+    await openOrders(user);
+    expect(screen.getByRole("complementary", { name: "Orders" })).toBeVisible();
+    expect(within(bar()).getByRole("button", { name: /^Orders/u })).toHaveAttribute("aria-pressed", "true");
+    expect(within(bar()).getByRole("button", { name: "Map" })).toHaveAttribute("aria-pressed", "false");
+    // Pressing the shown card's button again closes it.
+    await openOrders(user);
+    expect(screen.queryByRole("complementary")).toBeNull();
 
-    await user.click(within(nav).getByRole("button", { name: "Building 0" }));
-    expect(screen.getByRole("complementary", { name: "Building" })).toBeVisible();
-    expect(within(pane()).getByText(/^Nothing is being built\./u)).toBeVisible();
-    // Pressing the shown view's button again goes back.
-    await user.click(within(nav).getByRole("button", { name: "Building 0" }));
-    expect(screen.getByRole("complementary", { name: "This turn" })).toBeVisible();
+    // Revision 3: Menu (top bar's right) opens its own dialog, not the card host.
+    await user.click(within(top()).getByRole("button", { name: "Menu" }));
+    const more = screen.getByRole("dialog", { name: "Menu" });
+    expect(within(more.querySelector<HTMLElement>(".card-body")!).getAllByRole("button").map((button) => button.textContent)).toEqual(["Rules", "Legend", "Map layers", "Settings", "Briefing", "Exit game"]);
+    expect(within(top()).getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await user.click(within(more).getByRole("button", { name: "Close" }));
 
-    // Turn 1 of this record has no report yet.
-    await user.click(within(nav).getByRole("button", { name: "Last turn" }));
+    // Turn 1 of this record has no report yet; the scores show all the same.
+    await user.click(within(bar()).getByRole("button", { name: "Report" }));
     expect(within(pane()).getByText("This is the first turn: there is no report yet.")).toBeVisible();
+    expect(within(pane()).getAllByRole("listitem").length).toBe(3);
+    // Close and Map both give the screen back to the map.
+    await user.click(within(pane()).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await user.click(within(bar()).getByRole("button", { name: "Report" }));
+    await user.click(within(bar()).getByRole("button", { name: "Map" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  it("leaves Recruitment and Building out without recruitment or an economy", async () => {
+  it("lists the Briefing, Settings and Exit game in Menu, and goes from the Briefing back to Menu", async () => {
     const scenario = spain();
     const bare: Scenario = { ...scenario, rules: { ...scenario.rules, economy: "none", recruitment: "none" } };
     const store = planningStore(initialGameState(scenario));
@@ -107,124 +127,129 @@ describe("U1: the top bar", () => {
         </RegistryContext>
       </Provider>
     );
-    await screen.findByRole("complementary", { name: "This turn" });
-    const nav = within(banner()).getByRole("navigation", { name: "This turn's views" });
-    expect(within(nav).getAllByRole("button").map((button) => button.textContent)).toEqual(["Last turn"]);
-    await user.click(within(nav).getByRole("button", { name: "Last turn" }));
-    expect(screen.getByRole("complementary", { name: "Last turn" })).toBeVisible();
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(within(top()).getByRole("button", { name: "Menu" }));
+    expect(within(menu().querySelector<HTMLElement>(".card-body")!).getAllByRole("button").map((button) => button.textContent)).toEqual(["Rules", "Legend", "Map layers", "Settings", "Briefing", "Exit game"]);
+    await user.click(within(menu()).getByRole("button", { name: "Briefing" }));
+    expect(screen.getByRole("dialog", { name: "Briefing" })).toBeVisible();
+    await user.click(within(menu()).getByRole("button", { name: "Menu" }));
+    expect(screen.getByRole("dialog", { name: "Menu" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("opens the menu, closes it with Escape or a click outside, and goes to Settings", async () => {
-    const { user } = renderOrders(planningStore(initialGameState(spain())));
-    await screen.findByRole("complementary", { name: "This turn" });
-    const menu = within(banner()).getByRole("button", { name: "Menu" });
-    await user.click(menu);
-    expect(menu).toHaveAttribute("aria-expanded", "true");
-    await user.keyboard("{Escape}");
-    expect(menu).toHaveAttribute("aria-expanded", "false");
-    await user.click(menu);
-    // A key other than Escape, or a click inside, leaves it open.
-    await user.keyboard("a");
-    await user.click(screen.getByRole("group", { name: "Game menu" }));
-    expect(menu).toHaveAttribute("aria-expanded", "true");
-    await user.click(within(banner()).getByRole("heading", { level: 1 }));
-    expect(menu).toHaveAttribute("aria-expanded", "false");
-    await user.click(menu);
-    await user.click(menu);
-    expect(menu).toHaveAttribute("aria-expanded", "false");
-    await user.click(menu);
-    await user.click(screen.getByRole("button", { name: "Settings" }));
+  it("opens Rules, Legend, Map layers and Settings as cards of Menu, and asks before leaving the game", async () => {
+    const store = planningStore(initialGameState(spain()));
+    const { user } = renderOrders(store);
+    await screen.findByRole("application", { name: /map/u });
+    const open = async (row: string): Promise<HTMLElement> => {
+      await user.click(within(menu()).getByRole("button", { name: row }));
+      return screen.getByRole("dialog", { name: row });
+    };
+    await user.click(within(top()).getByRole("button", { name: "Menu" }));
+    // U-27: six lines, with the scenario's own numbers.
+    const rules = await open("Rules");
+    expect(within(rules).getAllByRole("listitem")).toHaveLength(6);
+    await user.click(within(rules).getByRole("button", { name: "Menu" }));
+    const legend = await open("Legend");
+    expect(within(legend).getByText(/^Units: how many, attack-defence$/u)).toBeVisible();
+    await user.click(within(legend).getByRole("button", { name: "Menu" }));
+    const layers = await open("Map layers");
+    // Spain has rail; every layer is one switch.
+    expect(within(layers).getAllByRole("switch").map((input) => input.parentElement?.textContent)).toEqual(["Districts", "Rail", "Roads", "Order lines", "Battles"]);
+    await user.click(within(layers).getByRole("switch", { name: "Roads" }));
+    expect(store.getState().mapLayers.chosen).toContain("roads");
+    expect(document.querySelector(".road-layer")).not.toBeNull();
+    await user.click(within(layers).getByRole("button", { name: "Menu" }));
+    const settings = await open("Settings");
+    // Revision 2: End turn reviews the orders first unless the player turns it off.
+    const review = within(settings).getByRole("checkbox", { name: "Review orders before sending" });
+    expect(review).toBeChecked();
+    expect(within(settings).getByText("End turn opens your orders first. Send orders ends the turn.")).toBeVisible();
+    await user.click(review);
+    expect(store.getState().display.reviewOrders).toBe(false);
+    expect(within(settings).getByText("End turn sends your orders at once.")).toBeVisible();
+    expect(within(settings).getByRole("radio", { name: "Standard" })).toBeChecked();
+    await user.click(within(settings).getByRole("radio", { name: "Large" }));
+    expect(store.getState().display.size).toBe("large");
+    expect(within(settings).getAllByRole("slider").length).toBeGreaterThan(0);
+    await user.click(within(settings).getByRole("button", { name: "Credits" }));
     expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(await screen.findByRole("complementary", { name: "This turn" })).toBeVisible();
+    expect(await screen.findByRole("application", { name: /map/u })).toBeVisible();
+    await user.click(within(top()).getByRole("button", { name: "Menu" }));
+    await user.click(screen.getByRole("button", { name: "Exit game" }));
+    expect(screen.getByRole("button", { name: "Stay" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Stay" }));
+    await user.click(screen.getByRole("button", { name: "Exit game" }));
+    await user.click(screen.getByRole("button", { name: "Leave" }));
+    expect(store.getState().game.session.phase).toBe("idle");
+  });
+
+  it("opens Menu over the place card, takes the focus in, and gives it back to Menu on Escape (Revision 3)", async () => {
+    const store = planningStore(initialGameState(spain()));
+    const { user } = renderOrders(store);
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(region("madrid"));
+    const place = screen.getByRole("complementary", { name: "Madrid" });
+    const menuButton = within(top()).getByRole("button", { name: "Menu" });
+    await user.click(menuButton);
+    const dialog = screen.getByRole("dialog", { name: "Menu" });
+    expect(dialog).toHaveAttribute("open");
+    expect(within(dialog).getByRole("heading", { name: "Menu" })).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Rules" }));
+    expect(within(screen.getByRole("dialog", { name: "Rules" })).getByRole("heading", { name: "Rules" })).toHaveFocus();
+    // Escape belongs to the dialog: the place card underneath stays as it was.
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(menuButton).toHaveFocus();
+    expect(screen.getByRole("complementary", { name: "Madrid" })).toBe(place);
+    // Opened again, Menu starts at its list.
+    await user.click(menuButton);
+    expect(screen.getByRole("dialog", { name: "Menu" })).toBeVisible();
   });
 });
 
-describe("U2: End Turn", () => {
-  it("ends at once when every army has an order", async () => {
-    const scenario = spain();
-    const state = initialGameState(scenario);
-    const own = Object.values(state.units).filter((entry) => entry.factionId === republic).map((entry) => entry.id);
-    const store = planningStore(state, { orderedToStay: own, orders: [], selectedUnitIds: [] });
+describe("U-17, U-18: End turn", () => {
+  it("opens the Orders card with no dialog, and Send orders ends the turn", async () => {
+    const store = planningStore(initialGameState(spain()));
     const { user } = renderOrders(store);
-    await screen.findByRole("complementary", { name: "This turn" });
-    await user.click(within(banner()).getByRole("button", { name: "End Turn" }));
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(within(bar()).getByRole("button", { name: "End turn" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Orders" })).toBeVisible();
+    expect(within(bar()).getByRole("button", { name: "End turn" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(pane()).getByText(/^No orders yet\./u)).toBeVisible();
+    expect(store.getState().game.session.phase).toBe("planning");
+    await user.click(within(pane()).getByRole("button", { name: "Send orders" }));
     expect(store.getState().game.session.phase).not.toBe("planning");
   });
 
-  it("lists the armies with no order and goes back on Escape", async () => {
-    const scenario = spain();
-    const state = initialGameState(scenario);
-    const own = Object.values(state.units).filter((entry) => entry.factionId === republic).map((entry) => entry.id);
-    const store = planningStore(state, { orderedToStay: own.slice(1), orders: [], selectedUnitIds: [] });
+  it("sends the orders at once when Review orders before sending is off", async () => {
+    const store = planningStore(initialGameState(spain()));
+    store.dispatch(setReviewOrders(false));
     const { user } = renderOrders(store);
-    await screen.findByRole("complementary", { name: "This turn" });
-    await user.click(within(banner()).getByRole("button", { name: "End Turn" }));
-    const confirm = screen.getByRole("alertdialog", { name: "1 army has no order" });
-    expect(within(confirm).getAllByRole("listitem")).toHaveLength(1);
-    expect(within(confirm).getByRole("button", { name: "Back" })).toHaveFocus();
-    await user.keyboard("a");
-    expect(screen.getByRole("alertdialog")).toBeVisible();
+    await screen.findByRole("application", { name: /map/u });
+    const end = within(bar()).getByRole("button", { name: "End turn" });
+    expect(end).not.toHaveAttribute("aria-pressed");
+    await user.click(end);
+    expect(screen.queryByRole("complementary", { name: "Orders" })).toBeNull();
+    expect(store.getState().game.session.phase).not.toBe("planning");
+  });
+
+  it("goes back to the map on Escape, the turn still being planned", async () => {
+    const store = planningStore(initialGameState(spain()));
+    const { user } = renderOrders(store);
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(within(bar()).getByRole("button", { name: "End turn" }));
+    expect(screen.getByRole("complementary", { name: "Orders" })).toBeVisible();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).toBeNull();
     expect(store.getState().game.session.phase).toBe("planning");
   });
 });
 
-describe("U3: the pane's views", () => {
-  it("shows every view by its title, with placeholders for the views still to come", async () => {
-    const store = planningStore(initialGameState(spain()));
-    renderOrders(store);
-    await screen.findByRole("complementary", { name: "This turn" });
-    const views: readonly [PaneView, string][] = [
-      [{ kind: "invade", target: territory("aragon") }, "Invade Arag\u00f3n"],
-      [{ kind: "reinforce", target: territory("madrid") }, "Reinforce Madrid"],
-      [{ kind: "build", territory: territory("catalunya") }, "Build in Catalu\u00f1a"],
-      [{ kind: "build", subTerritory: sub("girona"), territory: territory("catalunya") }, "Build in Girona"],
-      [{ kind: "recruit", territory: territory("catalunya") }, "Recruit in Catalu\u00f1a"],
-      [{ kind: "territory", id: territory("madrid") }, "Territory info"]
-    ];
-    for (const [view, title] of views) {
-      act(() => { store.dispatch(pushView(view)); });
-      expect(screen.getByRole("complementary", { name: title })).toBeVisible();
-      expect(paneViewTitle(spain(), view)).toBe(title);
-    }
-    expect(pane().querySelector("[data-placeholder]")).toBeNull();
-    act(() => { store.dispatch(openView({ kind: "thisTurn" })); });
-    expect(screen.getByRole("complementary", { name: "This turn" })).toBeVisible();
-  });
-
-  it("lists This turn's orders by type or by region and cancels them", async () => {
-    const scenario = spain();
-    const state = initialGameState(scenario);
-    const draft: Draft = {
-      builds: [{ factionId: republic, kind: "build", project: { buildingId: "fortifications" as BuildingId, kind: "building" }, subTerritoryId: sub("barcelona") }],
-      orders: [move("republic", "rep-wad-ras-1", "madrid", "aragon")],
-      replenishments: [{ factionId: republic, kind: "replenish", unitId: unit("rep-covadonga-4") }],
-      selectedUnitIds: []
-    };
-    const store = planningStore(state, draft, undefined, scenario);
-    const { user } = renderOrders(store);
-    await screen.findByRole("complementary", { name: "This turn" });
-    expect(within(pane()).getByText("Turn 2 \u00b7 3 orders given this turn")).toBeVisible();
-    expect(within(pane()).getByRole("list", { name: "Unit orders (2)" })).toBeVisible();
-    expect(within(pane()).getByRole("list", { name: "Builds (1)" })).toBeVisible();
-    await user.click(within(pane()).getByRole("button", { name: "By region" }));
-    expect(within(pane()).getByRole("button", { name: "By region" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(pane()).getByRole("list", { name: "Madrid (2)" })).toBeVisible();
-    await user.click(within(pane()).getByRole("button", { name: /^Cancel Fortifications/ }));
-    expect(within(pane()).queryByRole("list", { name: "Catalu\u00f1a (1)" })).not.toBeInTheDocument();
-    const session = store.getState().game.session;
-    expect(session.phase === "planning" ? session.draft.builds : undefined).toEqual([]);
-  });
-
-  it("says when no order is given yet", async () => {
-    renderOrders(planningStore(initialGameState(spain())));
-    await screen.findByRole("complementary", { name: "This turn" });
-    expect(within(pane()).getByText(/^No orders yet\./u)).toBeVisible();
-  });
-
+describe("U3: the report card", () => {
   it("shows last turn's report by faction, the player's own first", async () => {
     const scenario = spain();
     const state = initialGameState(scenario);
@@ -232,147 +257,236 @@ describe("U3: the pane's views", () => {
     const ours: SystemOutcome = { factionId: republic, kind: "build-completed", project: { buildingId: "fortifications" as BuildingId, kind: "building" }, subTerritoryId: sub("barcelona") };
     const store = planningStore(state, undefined, [theirs, ours]);
     const { user } = renderOrders(store);
-    await screen.findByRole("complementary", { name: "This turn" });
-    await user.click(within(banner()).getByRole("button", { name: "Last turn" }));
-    const last = screen.getByRole("complementary", { name: "Last turn" });
-    expect(within(last).getByText(/^Turn 1 \u00b7 what happened, your faction first$/u)).toBeVisible();
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(within(bar()).getByRole("button", { name: "Report" }));
+    const last = screen.getByRole("complementary", { name: "Report" });
+    // Revision 3 (item 18): the score is folded shut.
+    const score = last.querySelector<HTMLDetailsElement>('details.fold[data-section="score"]')!;
+    expect(score.querySelector("summary")).toHaveTextContent("Score");
+    expect(score.open).toBe(false);
     const sections = [...last.querySelectorAll(".faction-report")].map((section) => section.querySelector("h4")?.textContent);
     expect(sections[0]).toMatch(/^Republican Government \(you\)1 event$/u);
     expect(sections).toHaveLength(2);
   });
 });
 
-describe("U4: the selection bar", () => {
-  it("names the selection with no territory, and leaves out a feedback line it does not have", () => {
-    const scenario = spain();
-    const state = initialGameState(scenario);
-    const game = { assignments: {}, history: [], ready: [], scenarioId: spainId, gameId: testGame, state };
-    const session = { draft: { orders: [], selectedUnitIds: [unit("rep-wad-ras-1")] }, factionId: republic, game, phase: "planning" as const };
-    render(<Provider store={testStore({ game: { session } })}><SelectionBar scenario={scenario} session={session} /></Provider>);
-    expect(screen.getByText("1 unit selected").parentElement).toHaveTextContent(/^1 unit selectedClear$/u);
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+describe("U-8, U-10: a tap or a right-click opens the place card", () => {
+  it("opens the place's card, with no menu or wheel, a long press does nothing more, and a click off every place closes it", async () => {
+    const store = planningStore(initialGameState(spain()));
+    renderOrders(store);
+    await screen.findByRole("application", { name: /map/u });
+    // At rest the card host is empty: the map fills the screen (U-7).
+    expect(screen.queryByRole("complementary")).toBeNull();
+    fireEvent.contextMenu(region("castilla-y-leon"), { clientX: 300, clientY: 200 });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(shapeIn(store).selectedTerritoryId).toBe("castilla-y-leon");
+    expect(screen.getByRole("complementary", { name: "Castilla y Le\u00f3n" })).toBeVisible();
+    vi.useFakeTimers();
+    fireEvent.pointerDown(region("extremadura"), { clientX: 120, clientY: 300, pointerId: 1, pointerType: "touch" });
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(shapeIn(store).selectedTerritoryId).toBe("castilla-y-leon");
+    // A right-click off every territory, like a tap on the sea, closes the card (U-10).
+    fireEvent.contextMenu(document.querySelector(".map-surface")!);
+    expect(shapeIn(store).selectedTerritoryId).toBeUndefined();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });
 
-describe("This turn's Cancel", () => {
-  it("dispatches the action that undoes each kind of line", () => {
-    const where: TerritoryId = territory("valencia");
-    expect(cancelAction({ kind: "order", unitId: unit("a") }).type).toBe("game/removePlannedOrder");
-    expect(cancelAction({ kind: "air", unitId: unit("a") })).toEqual({ payload: { unitId: "a" }, type: "game/planAirMission" });
-    expect(cancelAction({ kind: "sack", unitId: unit("a") }).type).toBe("game/toggleSackOrder");
-    expect(cancelAction({ kind: "recruit", territoryId: where, unitTypeId: "militia-column" as UnitTypeId })).toEqual({ payload: { quantity: 0, territoryId: "valencia", unitTypeId: "militia-column" }, type: "game/changeRecruitQuantity" });
-    expect(cancelAction({ index: 2, kind: "build" })).toEqual({ payload: 2, type: "game/cancelBuildOrder" });
-  });
-});
-
-describe("the planning map's clicks (U3)", () => {
-  const scenario = spain();
-  const record = (draft: Draft) => {
-    const actions: string[] = [];
-    const handlers = planningMapHandlers((action) => actions.push(action.type), scenario, draft);
-    return { actions, handlers };
-  };
-
-  it("selects and opens Territory Info, except while a destination is chosen", () => {
-    const idle = record({ orders: [], selectedUnitIds: [] });
-    idle.handlers.onSelectTerritory(territory("madrid"));
-    idle.handlers.onSelectUnit(initialGameState(scenario).units[unit("rep-wad-ras-1")]!);
-    expect(idle.actions).toEqual(["game/clickMapTerritory", "pane/pushView", "game/clickMapUnit", "pane/pushView"]);
-    const choosing = record({ orders: [], selectedTerritoryId: territory("madrid"), selectedUnitIds: [unit("rep-wad-ras-1")], stage: { orderKind: "move", step: "choose-destination" } });
-    choosing.handlers.onSelectTerritory(territory("aragon"));
-    expect(choosing.actions).toEqual(["game/clickMapTerritory"]);
-  });
-
-  it("focuses a sub-territory on a second click inside the selected territory", () => {
-    const inMadrid = record({ orders: [], selectedTerritoryId: territory("madrid"), selectedUnitIds: [] });
-    inMadrid.handlers.onSelectSubTerritory(sub("madrid"));
-    inMadrid.handlers.onSelectSubTerritory(sub("burgos"));
-    expect(inMadrid.actions).toEqual(["game/focusSubTerritory"]);
-  });
-});
-
-describe("the destination panel (O1, C15)", () => {
-  const scenario = spain();
-  const state = initialGameState(scenario);
-  const game = { assignments: {}, history: [], ready: [], scenarioId: spainId, gameId: testGame, state };
-  const show = (draft: Draft) => {
-    const session = { draft, factionId: republic, game, phase: "planning" as const };
-    return render(<Provider store={testStore({ game: { session } })}><RegistryContext value={testRegistry()}><DestinationPanel estimates={new Map()} scenario={scenario} session={session} /></RegistryContext></Provider>);
-  };
-  const selected: Draft = { orders: [], selectedTerritoryId: territory("asturias"), selectedUnitIds: [unit("rep-wad-ras-1")] };
-
-  it("shows nothing outside a destination choice", () => {
-    expect(show(selected).container).toBeEmptyDOMElement();
-    cleanup();
-    expect(show({ orders: [], selectedUnitIds: [], stage: { orderKind: "move", step: "choose-destination" } }).container).toBeEmptyDOMElement();
-  });
-
-  it("shows a Withdraw's callout alone, and a Move's army without odds when there are none", () => {
-    show({ ...selected, stage: { orderKind: "withdraw", step: "choose-destination" } });
-    expect(screen.getByRole("button", { name: "Cancel withdrawal" })).toHaveFocus();
-    expect(screen.queryByRole("group", { name: "Army leaving" })).not.toBeInTheDocument();
-    cleanup();
-    show({ ...selected, selectedTerritoryId: territory("madrid"), stage: { orderKind: "move", step: "choose-destination" } });
-    expect(screen.getByRole("button", { name: "Cancel move" })).toBeVisible();
-    expect(screen.getByRole("group", { name: "Army leaving" })).toBeVisible();
-    expect(screen.queryByRole("list", { name: "Destinations" })).not.toBeInTheDocument();
-  });
-});
-
-describe("Territory Info with an aircraft selected (U2)", () => {
-  it("shows the aircraft's missions", () => {
-    const scenario = spainWithAir();
-    const state = initialGameState(scenario);
-    const game = { assignments: {}, history: [], ready: [], scenarioId: spainId, gameId: testGame, state };
-    const session = { draft: { orders: [], selectedAircraftId: unit("rep-breguet-bombers"), selectedTerritoryId: territory("madrid"), selectedUnitIds: [] }, factionId: republic, game, phase: "planning" as const };
-    render(<Provider store={testStore({ game: { session } })}><RegistryContext value={testRegistry()}><TerritoryView scenario={scenario} session={session} territoryId={territory("madrid")} /></RegistryContext></Provider>);
-    expect(screen.getByRole("heading", { name: /Breguet/u })).toBeVisible();
-  });
-});
-
-describe("the phone's This turn bar while a destination is chosen (A2)", () => {
-  it("shows the odds note and Cancel for a Move, and the plain line for a Withdraw", async () => {
-    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+describe("closing the card (U-7)", () => {
+  it("stays closed when closing it drops an open Move and clears its message", async () => {
     const state = initialGameState(spain());
-    const own = (where: string) => Object.values(state.units).filter((entry) => entry.factionId === republic && entry.territoryId === where).map((entry) => entry.id);
-    const store = planningStore(state, { orders: [], selectedTerritoryId: territory("madrid"), selectedUnitIds: own("madrid"), stage: { orderKind: "move", step: "choose-destination" } });
+    const own = Object.values(state.units).filter((entry) => entry.factionId === republic && entry.territoryId === territory("madrid")).map((entry) => entry.id);
+    const store = planningStore(state, { feedback: { code: "stay-planned", order: "entrench", units: 1 }, selectedTerritoryId: territory("madrid"), selectedUnitIds: own, stage: { orderKind: "move", step: "choose-destination" } });
     const { user } = renderOrders(store);
-    await screen.findByRole("complementary", { name: "This turn" });
-    const bar = document.querySelector<HTMLElement>(".map-pane-bar-focus")!;
-    expect(within(bar).getByRole("button", { name: "About the destination odds" })).toBeInTheDocument();
-    await user.click(within(bar).getByRole("button", { name: "Cancel" }));
+    await screen.findByRole("application", { name: /map/u });
+    expect(document.querySelector(".card-host")).not.toBeNull();
+    await user.click(within(bar()).getByRole("button", { name: "Map" }));
     const session = store.getState().game.session;
-    expect(session.phase === "planning" ? session.draft.stage : "?").toBeUndefined();
-    cleanup();
-
-    renderOrders(planningStore(state, { orders: [], selectedTerritoryId: territory("asturias"), selectedUnitIds: own("asturias"), stage: { orderKind: "withdraw", step: "choose-destination" } }));
-    await screen.findByRole("complementary", { name: "This turn" });
-    expect(document.querySelector(".map-pane-bar-focus")).toHaveTextContent(/^Choose a highlighted territory\.Cancel$/u);
-    width.mockRestore();
+    expect(session.phase === "planning" ? [shapeOf(session).stage, session.draft.feedback, session.draft.cursor.subject] : "?").toEqual([undefined, undefined, undefined]);
+    expect(document.querySelector(".card-host")).toBeNull();
   });
 });
 
-describe("U2, U3: stay orders in This turn", () => {
-  it("lists the armies told to stay, without those given another order since, and cancels them", async () => {
-    const state = initialGameState(spain());
-    const draft: Draft = {
-      feedback: { code: "stay-planned", order: "entrench", units: 1 },
-      orderedToStay: [unit("rep-wad-ras-1"), unit("rep-covadonga-4"), unit("rep-gone")],
-      orders: [move("republic", "rep-covadonga-4", "madrid", "aragon")],
-      selectedUnitIds: []
-    };
-    const store = planningStore(state, draft);
+describe("the card host (U-7)", () => {
+  it("shows a card's title, back link, body and footer, and closes", async () => {
+    const onBack = vi.fn();
+    const onClose = vi.fn();
+    render(<CardHost card={{ back: { label: "Madrid", onBack }, body: <p>Body</p>, bodyFocusable: true, footer: <button type="button">Go</button>, tall: true, title: "Card" }} onClose={onClose} />);
+    const host = screen.getByRole("complementary", { name: "Card" });
+    expect(host).toHaveAttribute("data-tall", "true");
+    expect(host.querySelector(".card-body")).toHaveAttribute("tabindex", "0");
+    expect(within(host).getByRole("button", { name: "Go" })).toBeVisible();
+    await userEvent.click(within(host).getByRole("button", { name: "Madrid" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    await userEvent.click(within(host).getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shrinks to one bar while it has a focus line, mounting no body, and is empty with no card", () => {
+    const { rerender } = render(<CardHost card={{ back: { label: "Madrid", onBack: vi.fn() }, body: <p>Body</p>, focus: <span>Choose a place.</span>, title: "Card" }} onClose={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Choose a place.");
+    expect(screen.queryByText("Body")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Madrid" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Card" })).toHaveAttribute("data-focus", "true");
+    rerender(<CardHost card={undefined} onClose={vi.fn()} />);
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
+  it("gives a new card the focus its opener held, and leaves focus where it still is (B3)", () => {
+    const { rerender } = render(<CardHost card={{ body: <button type="button">Move</button>, title: "Madrid" }} onClose={vi.fn()} />);
+    screen.getByRole("button", { name: "Move" }).focus();
+    // The next card replaces the button that opened it: focus goes to its title.
+    rerender(<CardHost card={{ body: <button type="button">Castilla</button>, title: "Move from Madrid" }} onClose={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Move from Madrid" })).toHaveFocus();
+    // Focus on a control that stays (Close) stays there.
+    screen.getByRole("button", { name: "Close" }).focus();
+    rerender(<CardHost card={{ body: <button type="button">Castilla</button>, title: "Attack Castilla" }} onClose={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+  });
+});
+
+/** Menu's dialog, open until its Close or Escape, over a screen whose Escape would leave. */
+function MenuOverScreen({ leave }: { readonly leave: () => void }): JSX.Element {
+  const [open, setOpen] = useState(true);
+  useEscape(true, leave);
+  return <MenuDialog onClose={() => { setOpen(false); }} open={open} page={{ body: <p>Rows</p>, title: "Menu" }} />;
+}
+
+describe("Escape (N6, U-7)", () => {
+  it("keeps Escape inside Menu's dialog: it closes Menu, and the window never hears it (Revision 3, item 9)", async () => {
+    // In a browser React removes the dialog's content between the listeners, before the window's
+    // Escape (useEscape) could see the key came from inside; so the key must not reach the window.
+    const leave = vi.fn();
+    const heard = vi.fn();
+    const listen = (event: KeyboardEvent): void => { if (event.key === "Escape") heard(); };
+    window.addEventListener("keydown", listen);
+    try {
+      render(<Provider store={testStore()}><MenuOverScreen leave={leave} /></Provider>);
+      screen.getByRole("heading", { name: "Menu" }).focus();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("heading", { name: "Menu" })).toBeNull();
+      expect(heard).not.toHaveBeenCalled();
+      expect(leave).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", listen);
+    }
+  });
+
+  it("calls back only while active, and not from inside a dialog", async () => {
+    const leave = vi.fn();
+    render(<><div aria-modal="true" role="dialog"><button type="button">OK</button></div><div data-own-escape="true"><button type="button">Menu item</button></div></>);
+    const { rerender } = renderHook(({ active }) => { useEscape(active, leave); }, { initialProps: { active: false } });
+    await userEvent.keyboard("{Escape}");
+    expect(leave).not.toHaveBeenCalled();
+    rerender({ active: true });
+    await userEvent.keyboard("a{Escape}");
+    expect(leave).toHaveBeenCalledTimes(1);
+    screen.getByRole("button", { name: "OK" }).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(leave).toHaveBeenCalledTimes(1);
+    // The game menu closes itself on Escape.
+    screen.getByRole("button", { name: "Menu item" }).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Revision 2: the top bar's turn chip, World and Funds", () => {
+  it("opens the turn's card with the casualties and the goal, and World with every side's standing", async () => {
+    const state = { ...initialGameState(spain()), casualties: { [republic]: 1200, [faction("north")]: 0, [faction("south")]: 800 } };
+    const store = planningStore(state);
     const { user } = renderOrders(store);
-    await screen.findByRole("complementary", { name: "This turn" });
-    const list = within(pane()).getByRole("list", { name: "Unit orders (2)" });
-    expect(within(list).getAllByRole("listitem").map((item) => item.querySelector(".order-route")?.textContent)).toEqual([
-      "Move · Madrid → Aragón",
-      "Entrench · Madrid"
-    ]);
-    await user.click(within(list).getByRole("button", { name: /^Cancel Wad-Ras/u }));
-    expect(within(pane()).getByRole("list", { name: "Unit orders (1)" })).toBeVisible();
-    // The feedback was about the cancelled order, so it goes.
-    expect(within(pane()).queryByText("1 unit will entrench.")).not.toBeInTheDocument();
+    await screen.findByRole("application", { name: /map/u });
+    const chip = within(top()).getByRole("button", { name: "REP 2 \u00b7 Early August 1936" });
+    expect(chip).toHaveTextContent(/^REP 2 \u00b7 Early August 1936$/u);
+    await user.click(chip);
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    const turn = screen.getByRole("complementary", { name: "Turn 2 \u00b7 Early August 1936" });
+    expect(within(turn).getByText("2,000 men lost, all sides together.")).toBeVisible();
+    // Only the sides that have lost men, then the total.
+    expect(within(turn).getAllByRole("row").map((row) => row.textContent)).toEqual(["Republican Government1,200", "Southern Insurgent Command800", "All sides2,000"]);
+    expect(within(turn).getByRole("heading", { name: "Your goal" })).toBeVisible();
+    expect(turn.querySelectorAll("meter")).toHaveLength(2);
+    await user.click(within(top()).getByRole("button", { name: "World" }));
+    const sides = screen.getByRole("complementary", { name: "World" });
+    expect(within(sides).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(top()).getByRole("button", { name: "World" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(top()).getByRole("button", { name: "World" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
+  it("says no one has fallen before any battle", async () => {
+    const store = planningStore(initialGameState(spain()));
+    const { user } = renderOrders(store);
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(within(top()).getByRole("button", { name: /^REP 2 /u }));
+    expect(within(pane()).getByText("None yet.")).toBeVisible();
+    expect(within(pane()).queryByRole("table")).toBeNull();
+  });
+
+  it("opens a place from a territory row of the Funds detail, and closes the detail", async () => {
+    const store = planningStore(initialGameState(spain()));
+    const { user } = renderOrders(store);
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(within(top()).getByRole("button", { name: /^Funds /u }));
+    const detail = screen.getByRole("region", { name: "Funds detail" });
+    expect(detail).not.toHaveTextContent(/ now /u);
+    await user.click(within(detail).getByRole("button", { name: "Madrid" }));
+    expect(screen.queryByRole("region", { name: "Funds detail" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Madrid" })).toBeVisible();
+    expect(shapeIn(store).selectedTerritoryId).toBe("madrid");
+  });
+});
+
+describe("Revision 2: a tapped stack opens on the map into its units", () => {
+  it("shows each unit with its NATO marker, glows the selected ones, and ticks them as the card does", async () => {
+    const store = planningStore(initialGameState(spain()));
+    const { user } = renderOrders(store);
+    await screen.findByRole("application", { name: /map/u });
+    expect(screen.queryByRole("group", { name: /^Units in/u })).toBeNull();
+    await user.click(region("madrid"));
+    const stack = screen.getByRole("group", { name: "Units in Madrid" });
+    const own = within(stack).getAllByRole("button");
+    expect(own.length).toBeGreaterThan(1);
+    expect(stack.querySelectorAll(".nato-marker").length).toBeGreaterThanOrEqual(own.length);
+    // Revision 3 (item 11): nothing is ticked on opening; a tap ticks and glows a unit.
+    const selected = (): readonly string[] => {
+      const session = store.getState().game.session;
+      return session.phase === "planning" ? shapeOf(session).selectedUnitIds : [];
+    };
+    const glowing = (): readonly string[] => [...document.querySelectorAll<HTMLElement>('.unit-stack [data-selected="true"]')].map((element) => element.dataset["unitId"] ?? "").sort();
+    expect(glowing()).toEqual([...selected()].sort());
+    expect(selected()).toEqual([]);
+    const first = own.find((button) => button.getAttribute("aria-pressed") === "false")!;
+    const unitId = first.dataset["unitId"]!;
+    const button = (): HTMLElement => document.querySelector<HTMLElement>(`.unit-stack [data-unit-id="${unitId}"]`)!;
+    await user.click(first);
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(selected()).toContain(unitId);
+    expect(glowing()).toEqual([...selected()].sort());
+    await user.click(button());
+    expect(selected()).not.toContain(unitId);
+    // The card stays on the place: the tap ticked a unit, not another place.
+    expect(screen.getByRole("complementary", { name: "Madrid" })).toBeVisible();
+    // Enter on the unit, as a keyboard user would, ticks it again.
+    button().focus();
+    await user.keyboard("{Enter}");
+    expect(button()).toHaveAttribute("aria-pressed", "true");
+    expect(selected()).toContain(unitId);
+  });
+
+  it("shows another side's units as pictures, which open their place like the marker", async () => {
+    const store = planningStore(initialGameState(spain()));
+    const { user } = renderOrders(store);
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(region("castilla-y-leon"));
+    const stack = screen.getByRole("group", { name: "Units in Castilla y Le\u00f3n" });
+    expect(within(stack).queryAllByRole("button")).toEqual([]);
+    const pictures = within(stack).getAllByRole("img");
+    expect(pictures.length).toBeGreaterThan(0);
+    await user.click(pictures[0]!);
+    expect(shapeIn(store).selectedTerritoryId).toBe("castilla-y-leon");
   });
 });

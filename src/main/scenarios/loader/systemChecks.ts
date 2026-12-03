@@ -1,5 +1,6 @@
 import type { ScenarioDocument } from "../schema/scenarioSchema";
 import { bandsCoverD20, idSet, type Issues } from "./issues";
+import { rosterSize } from "../schema/systemsSchema";
 
 /** Rules L20-L22 and L25: weather, generals, the d20 table, and the raid and air battle tables. */
 export function checkSystems(document: ScenarioDocument, issues: Issues): void {
@@ -46,7 +47,7 @@ function checkWeather(document: ScenarioDocument, issues: Issues): void {
   });
 }
 
-/** L21: traits resolve; each faction fields 3 to 5 generals and names a seat territory. */
+/** L21: traits resolve; each faction fields 3 to 12 generals (`rosterSize`) and names a seat territory. */
 function checkGenerals(document: ScenarioDocument, issues: Issues): void {
   const generals = document.generals;
   if (generals === undefined) return;
@@ -63,7 +64,9 @@ function checkGenerals(document: ScenarioDocument, issues: Issues): void {
   });
   document.factions.forEach((faction, index) => {
     const count = generals.roster.filter((general) => general.factionId === faction.id).length;
-    if (count < 3 || count > 5) issues.add(`generals.roster: "${faction.id}" has ${String(count)} generals; each faction needs 3 to 5 (L21)`);
+    if (count < rosterSize.min || count > rosterSize.max) {
+      issues.add(`generals.roster: "${faction.id}" has ${String(count)} generals; each faction needs ${String(rosterSize.min)} to ${String(rosterSize.max)} (L21)`);
+    }
     if (faction.seatTerritoryId === undefined) issues.add(`factions[${index}]: "${faction.id}" needs a seatTerritoryId (L21)`);
     else issues.ref(`factions[${index}].seatTerritoryId`, faction.seatTerritoryId, territories, "territory");
   });

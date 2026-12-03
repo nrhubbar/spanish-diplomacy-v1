@@ -1,8 +1,10 @@
-import { currentLevel, maxLevel, projectCost, queuedLevel, sameProject } from "../engine/economy/catalogue";
+import { queuedLevel, sameProject } from "../engine/economy/catalogue";
 import { amountOf } from "../engine/economy/resources";
 import type { BuildingEffect, BuildProject, DevelopmentEffect, LinkWork, RecruitRequirement, ResourceId, Resources, Scenario, SubTerritoryState } from "../engine/types";
 import { glyphs } from "./glyphs";
 import { signedTenths, tenths } from "./numbers";
+import { formatNumber, type MessageKey, t } from "../i18n";
+import "../i18n/en/common";
 
 /**
  * Words for the economy ($1-$5): amounts, projects and building effects. Resources are named
@@ -31,13 +33,18 @@ export function resourceAmountInFull(scenario: Scenario, resourceId: ResourceId,
   return String(full).replace(/\B(?=(\d{3})+(?!\d))/gu, ",");
 }
 
+/** What an amount of nothing reads as. Callers compare against it, so they never test for the English word. */
+export function nothingText(): string {
+  return t("common.nothing");
+}
+
 /** "6 Funds \u00b7 3k Manpower"-style list; zeros left out; "nothing" when empty. */
 export function amountText(scenario: Scenario, amount: Resources, joiner = separator): string {
   const parts = scenario.resources.flatMap((resource) => {
     const value = amount[resource.id] ?? 0;
     return value === 0 ? [] : [`${resourceAmount(scenario, resource.id, value)} ${resource.name}`];
   });
-  return parts.length === 0 ? "nothing" : parts.join(joiner);
+  return parts.length === 0 ? nothingText() : parts.join(joiner);
 }
 
 /** "+6 Funds \u00b7 +1k Manpower"; zeros left out; "nothing" when empty. */
@@ -46,11 +53,11 @@ export function signedAmountText(scenario: Scenario, amount: Resources): string 
     const value = amount[resource.id] ?? 0;
     return value === 0 ? [] : [`${signedResourceAmount(scenario, resource.id, value)} ${resource.name}`];
   });
-  return parts.length === 0 ? "nothing" : parts.join(separator);
+  return parts.length === 0 ? nothingText() : parts.join(separator);
 }
 
 /** R7: the link works as the build lists name them. */
-const linkWorkNames: Readonly<Record<LinkWork, string>> = { "new-rail": "New rail line", "rail-upgrade": "Rail upgrade", "road-upgrade": "Road upgrade" };
+const linkWorkNames = { "new-rail": "common.work.newRail", "rail-upgrade": "common.work.railUpgrade", "road-upgrade": "common.work.roadUpgrade" } as const satisfies Readonly<Record<LinkWork, MessageKey>>;
 
 /** The project's base name: the building, the track, Rail or Port, or the link work. */
 export function projectBaseName(scenario: Scenario, project: BuildProject): string {
@@ -60,9 +67,9 @@ export function projectBaseName(scenario: Scenario, project: BuildProject): stri
     case "development":
       return scenario.index.development.get(project.developmentId)?.name ?? project.developmentId;
     case "improvement":
-      return project.improvement === "rail" ? "Rail" : "Port";
+      return t(project.improvement === "rail" ? "common.work.rail" : "common.work.port");
     case "link":
-      return linkWorkNames[project.work];
+      return t(linkWorkNames[project.work]);
   }
 }
 
@@ -76,31 +83,31 @@ export function projectName(scenario: Scenario, site: SubTerritoryState | undefi
 
 /** What a development track's level does beyond its yield, in a few words. */
 function developmentEffectText(effect: DevelopmentEffect): string {
-  return `+${String(effect.extra)} ${effect.extra === 1 ? "Recruit order" : "Recruit orders"} a turn`;
+  return t("common.effect.recruitOrders", { count: effect.extra });
 }
 
 /** What a building effect does, in a few words. */
 export function buildingEffectText(scenario: Scenario, effect: BuildingEffect): string {
   switch (effect.kind) {
     case "replenish-cap":
-      return `replenishes ${String(Math.round(effect.share * 100))}% more men a turn`;
+      return t("common.effect.replenishMore", { share: formatNumber(effect.share, { style: "percent" }) });
     case "replenish-discount":
-      return `replenishing costs ${String(Math.round(effect.share * 100))}% less ${scenario.resources.find((resource) => resource.id === effect.resource)?.name ?? effect.resource}`;
+      return t("common.effect.replenishCheaper", { resource: scenario.resources.find((resource) => resource.id === effect.resource)?.name ?? effect.resource, share: formatNumber(effect.share, { style: "percent" }) });
     case "rail-capacity":
-      return `+${String(effect.units)} ${effect.units === 1 ? "unit" : "units"} a turn by rail`;
+      return t("common.effect.railUnits", { count: effect.units });
     case "airbase":
-      return "bases aircraft";
+      return t("common.effect.basesAircraft");
     case "all-weather-airbase":
-      return "flies in Mud and Snow";
+      return t("common.effect.allWeather");
     case "defence-roll":
-      return `+${String(effect.roll)} defence`;
+      return t("common.effect.defence", { roll: String(effect.roll) });
   }
 }
 
 /** The unit types whose recruitment needs the project, as "recruits Infantry, Cavalry". */
 function unlocksText(scenario: Scenario, project: RecruitRequirement): string | undefined {
   const types = scenario.unitTypes.filter((type) => type.recruit?.requires.some((requirement) => sameProject(requirement, project)) === true).map((type) => type.name);
-  return types.length === 0 ? undefined : `recruits ${types.slice(0, 3).join(", ")}${types.length > 3 ? glyphs.ellipsis : ""}`;
+  return types.length === 0 ? undefined : t("common.effect.recruits", { types: `${types.slice(0, 3).join(", ")}${types.length > 3 ? glyphs.ellipsis : ""}` });
 }
 
 /** What finishing the project gives: yield, effects, or what it unlocks. */
@@ -109,14 +116,14 @@ export function projectEffectText(scenario: Scenario, project: BuildProject): st
     case "development": {
       const track = scenario.index.development.get(project.developmentId);
       if (track === undefined) return undefined;
-      const yields = `${signedResourceAmount(scenario, track.resource, track.yieldPerLevel)} ${scenario.resources.find((resource) => resource.id === track.resource)?.name ?? track.resource} a turn`;
+      const yields = t("common.effect.yields", { amount: signedResourceAmount(scenario, track.resource, track.yieldPerLevel), resource: scenario.resources.find((resource) => resource.id === track.resource)?.name ?? track.resource });
       const unlocks = unlocksText(scenario, project);
       return [yields, ...track.effects.map(developmentEffectText), ...(unlocks === undefined ? [] : [unlocks])].join(", ");
     }
     case "improvement":
-      return project.improvement === "rail" ? "longer rail moves" : "lands more armies";
+      return t(project.improvement === "rail" ? "common.effect.longerRail" : "common.effect.moreLandings");
     case "link":
-      return project.work === "road-upgrade" ? "a road trucks can use" : "longer rail moves";
+      return t(project.work === "road-upgrade" ? "common.effect.truckRoad" : "common.effect.longerRail");
     case "building": {
       const building = scenario.index.buildings.get(project.buildingId);
       if (building === undefined) return undefined;
@@ -127,32 +134,8 @@ export function projectEffectText(scenario: Scenario, project: BuildProject): st
   }
 }
 
-/** "8 Funds \u00b7 2 turns \u00b7 +1k Manpower a turn": a queue option's line. */
-export function projectTerms(scenario: Scenario, project: BuildProject): string {
-  const cost = projectCost(scenario, project);
-  if (cost === undefined) return "";
-  const effect = projectEffectText(scenario, project);
-  const turns = `${String(cost.turns)} ${cost.turns === 1 ? "turn" : "turns"}`;
-  return [amountText(scenario, cost.cost), turns, ...(effect === undefined ? [] : [effect])].join(separator);
-}
-
-/** Levels for pips: the current level and the most it can reach. */
-export function levelsOf(scenario: Scenario, site: SubTerritoryState, project: BuildProject): { readonly level: number; readonly max: number } {
-  return { level: currentLevel(site, project), max: maxLevel(scenario, project) };
-}
-
-/** "2 turns left" for a queue item. */
-export function turnsLeftText(turnsLeft: number): string {
-  return `${String(turnsLeft)} ${turnsLeft === 1 ? "turn" : "turns"} left`;
-}
-
 /** How much of one resource an amount holds, as the header shows it. */
 export function amountHeld(scenario: Scenario, amount: Resources, resourceId: ResourceId): string {
   return resourceAmount(scenario, resourceId, amountOf(amount, resourceId));
 }
 
-/** A production table's cell: one resource of a yield, a dash for none. */
-export function yieldCell(scenario: Scenario, amount: Resources, resourceId: ResourceId): string {
-  const value = amountOf(amount, resourceId);
-  return value === 0 ? glyphs.minus : signedResourceAmount(scenario, resourceId, value);
-}

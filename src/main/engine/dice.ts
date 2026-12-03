@@ -2,7 +2,7 @@ import { deriveSeed, type RandomSource, seededRandom } from "./random";
 
 /**
  * M26: every battle of a turn draws from its own random stream, chosen by the battle's index.
- * The first draw is the battle's die; a standing battle (M27) draws its tie-break rolls after it.
+ * The first draw is the battle's die.
  */
 export type BattleDice = (battleIndex: number) => RandomSource;
 

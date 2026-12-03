@@ -152,7 +152,7 @@ describe("harness core on the tiny-front fixture", () => {
       variants: [{
         name: "green",
         patch: [
-          { op: "add", path: "/factions/-", value: { ...red, abbreviation: "GRN", color: "#2e8b57", id: "green", name: "Green" } },
+          { op: "add", path: "/factions/-", value: { ...red, abbreviation: "GRN", color: "hsla(146, 50%, 36%, 1)", id: "green", name: "Green" } },
           // L23: every faction needs a computer-player profile.
           { op: "add", path: "/ai/profiles/green", value: scenario.ai.profiles[faction("red")] },
           { op: "test", path: "/territories/3/id", value: "lowlands" },

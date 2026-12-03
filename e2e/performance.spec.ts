@@ -1,8 +1,9 @@
 import { type CDPSession, expect, type Page, test } from "@playwright/test";
 import { waitForCameraStill } from "./mapCamera";
+import { cardHost, openMenu, startButton, startGame } from "./turn";
 
-// Performance budgets P2, P3, and P5 (Revision 5, section 8.3), and the held-key panning cost
-// (Revision 7, C.3). Chromium only; numbers are printed so they can be recorded, and asserted
+// Performance budgets P2, P3, and P5 (Revision 5, section 8.3), the held-key panning cost
+// (Revision 7, C.3), and the element ceiling at rest (Milestone 4, U-36). Chromium only; numbers are printed so they can be recorded, and asserted
 // against the recorded budgets with room to spare: these are guards against a gross regression,
 // not measurements.
 
@@ -22,9 +23,9 @@ test("P2 and P3: interactive map and selection response", async ({ page, isMobil
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   }
   await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
+  await page.getByRole("button", { exact: true, name: "Create game" }).click();
   const started = await page.evaluate(() => performance.now());
-  await page.getByRole("button", { name: "Start Campaign" }).click();
+  await startButton(page).click();
   await expect(page.locator(".map-vector")).toBeVisible();
   const interactive = await page.evaluate((start) => performance.now() - start, started);
   // Median of several selections, so one scheduling hiccup on a busy machine does not fail
@@ -68,14 +69,14 @@ test("P5: repeated games leave no canvases or WebGL contexts behind", async ({ p
   });
   await page.goto("./");
   for (let cycle = 0; cycle < 20; cycle += 1) {
-    await page.getByRole("button", { name: "Create Game" }).click();
-    await page.getByRole("button", { name: "Start Campaign" }).click();
+    await page.getByRole("button", { exact: true, name: "Create game" }).click();
+    await startButton(page).click();
     await expect(page.locator(".map-vector")).toBeVisible();
     // Every fifth game draws its relief first; the others may be left before WebGL starts.
     if (cycle % 5 === 0) await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", "webgl");
-    await page.getByRole("button", { exact: true, name: "Menu" }).click();
-    await page.getByRole("button", { name: "Exit Game" }).click();
-    await page.getByRole("button", { name: "Leave" }).click();
+    const menu = await openMenu(page);
+    await menu.getByRole("button", { exact: true, name: "Exit game" }).click();
+    await menu.getByRole("button", { exact: true, name: "Leave" }).click();
     await expect(page.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
   }
   await expect(page.locator("canvas")).toHaveCount(0);
@@ -83,13 +84,36 @@ test("P5: repeated games leave no canvases or WebGL contexts behind", async ({ p
   expect((await contexts()).opened).toBeGreaterThanOrEqual(4);
 });
 
+// U-36: nothing is built while it is hidden, so the planning screen at rest (the map alone, with
+// nothing chosen) holds a bounded number of elements. The ceilings sit well above today's counts
+// (about 560 and 1,230 on the desktop), so only a gross regression fails: a hidden layer or list
+// mounted again.
+for (const { ceiling, scenario } of [{ ceiling: 900, scenario: "Spain, July 1936" }, { ceiling: 1600, scenario: "Europe, September 1805" }]) {
+  test(`U-36: turn 1 at rest stays under ${String(ceiling)} elements in ${scenario}`, async ({ page }) => {
+    await startGame(page, scenario);
+    await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", /./, { timeout: 15000 });
+    await expect(page.locator(".map-marker").first()).toBeAttached();
+    await expect(cardHost(page)).toHaveCount(0);
+    // Revision 3 (item 20): each turn starts zoomed in on the player's places, where district
+    // names show by design (about 370 more in Europe). The ceilings are for the whole map, so the
+    // count is taken after zero resets the view.
+    await page.locator(".map-surface").focus();
+    await page.keyboard.press("0");
+    await expect(page.locator(".map-surface")).toHaveAttribute("data-zoom", "1.00");
+    await waitForCameraStill(page);
+    const elements = await page.evaluate(() => document.getElementsByTagName("*").length);
+    console.log(`PERF-ELEMENTS ${test.info().project.name} ${scenario}: ${String(elements)}`);
+    expect(elements).toBeLessThan(ceiling);
+  });
+}
+
 interface PanCost {
   readonly frames: number;
   /** Frame intervals in ms. */
   readonly max: number;
   readonly p50: number;
   readonly p95: number;
-  /** JavaScript time per frame (React render, counter layout, the pan loop), from DevTools. */
+  /** JavaScript time per frame (React render, marker layout, the pan loop), from DevTools. */
   readonly script: number;
   /** Style recalculation and layout time per frame. */
   readonly style: number;
@@ -142,10 +166,7 @@ const describeCost = (cost: PanCost): string =>
  * On a phone it also holds the 4x CPU throttle; detaching any session would lift the throttle.
  */
 async function startPanning(page: Page, isMobile: boolean): Promise<CDPSession> {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".map-vector")).toBeVisible();
+  await startGame(page);
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", /./, { timeout: 15000 });
   await page.locator(".map-surface").focus();
   const cdp = await page.context().newCDPSession(page);
@@ -154,8 +175,8 @@ async function startPanning(page: Page, isMobile: boolean): Promise<CDPSession> 
   return cdp;
 }
 
-// A 60 Hz frame is 16.7 ms. Every camera change re-renders the map and lays out the counters
-// again. These run against the development build, whose React adds several times the work of
+// A 60 Hz frame is 16.7 ms. Every camera change re-renders the map and places the markers and
+// their callouts again. These run against the development build, whose React adds several times the work of
 // production. The budget for JavaScript per frame is one frame on desktop and four on a 4x
 // throttled phone. Frame intervals are printed, not asserted: headless Chromium draws the WebGL
 // relief in software, which dominates them (compare the flat-map run).
@@ -167,11 +188,13 @@ test("C.3: per-frame cost while holding a pan key", async ({ page, isMobile }) =
   // A first, discarded pan, so warm-up work does not count against the first zoom.
   await holdPan(page, cdp, "a", 300);
   const report: string[] = [];
-  // 100% sums every stack; 125% lays out individual counters and checks them for crowding,
-  // the most expensive layout; 175% is the operational level with its larger counters.
-  for (const [zoom, presses, key] of [["1.00", 0, "d"], ["1.25", 1, "a"], ["1.75", 2, "d"]] as const) {
+  // Each plus press zooms by a quarter. At 100% many markers are callouts beside small
+  // territories; zooming in moves them inside, and the operational level shows more of the map's
+  // detail.
+  for (const [level, presses, key] of [["overview", 0, "d"], ["overview", 1, "a"], ["operational", 2, "d"]] as const) {
     for (let press = 0; press < presses; press += 1) await page.keyboard.press("+");
-    await expect(surface).toHaveAttribute("data-zoom", zoom);
+    await expect(surface).toHaveAttribute("data-semantic-level", level);
+    const zoom = await surface.getAttribute("data-zoom") ?? "";
     const cost = await holdPan(page, cdp, key);
     report.push(`zoom=${zoom} ${describeCost(cost)}`);
     expect(cost.frames).toBeGreaterThan(1);

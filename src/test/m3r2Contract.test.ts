@@ -144,7 +144,7 @@ describe("the new report events (R1, R2, R11)", () => {
 
   it("reads them as plain sentences", () => {
     const start = "Air battle over Madrid, Northern Insurgent Command against Republican Government";
-    expect(airLines["air-battle"](battle, context)).toBe(`${start}: Contested sky (9); no Ground Support counts.`);
+    expect(airLines["air-battle"](battle, context)).toBe(`${start}. Contested sky (9). No Ground Support counted.`);
     const plane = (id: string, factionId: string): AirBattleAircraft => ({ airRoll: 1, factionId: faction(factionId), mission: "support", supportRoll: 3, unitId: unit(id) });
     const bomber = plane("r_north_bomber-squadron_1", "north");
     const fighter = plane("r_republic_fighter-squadron_1", "republic");
@@ -154,20 +154,20 @@ describe("the new report events (R1, R2, R11)", () => {
     };
     const none = { roll: 0, unitIds: [] };
     expect(airLines["air-battle"](fought, context)).toBe(
-      `${start}: Contested sky (9); no Ground Support counts; Northern Insurgent Command's aircraft return home; Republican Government's aircraft return home.`
+      `${start}. Contested sky (9). No Ground Support counted. Northern Insurgent Command's aircraft returned home. Republican Government's aircraft returned home.`
     );
     const row = { aircraftLost: { attacker: 1, defender: 0 }, name: "Defender commands the air", support: "defender", upTo: 3 } as const;
     expect(airLines["air-battle"]({ ...fought, aircraftLost: [bomber.unitId], result: { ...fought.result, row, score: 2 }, support: { attacker: none, defender: { roll: 3, unitIds: [fighter.unitId] } } }, context)).toBe(
-      `${start}: Defender commands the air (2); Republican Government gets Ground Support; Northern Insurgent Command loses ${unitName(scenario, bomber.unitId)}; Northern Insurgent Command's other aircraft are driven off.`
+      `${start}. Defender commands the air (2). Republican Government got Ground Support. Northern Insurgent Command lost ${unitName(scenario, bomber.unitId)}. Northern Insurgent Command's other aircraft were driven off.`
     );
     // The winner may have no Ground Support to give, and a side with no aircraft left has none to drive off.
     const swept = { ...row, aircraftLost: { attacker: 0, defender: 1 }, name: "Attacker commands the air", support: "attacker" } as const;
     expect(airLines["air-battle"]({ ...fought, aircraftLost: [fighter.unitId], result: { ...fought.result, row: swept, score: 19 } }, context)).toBe(
-      `${start}: Attacker commands the air (19); no Ground Support counts; Republican Government loses ${unitName(scenario, fighter.unitId)}.`
+      `${start}. Attacker commands the air (19). No Ground Support counted. Republican Government lost ${unitName(scenario, fighter.unitId)}.`
     );
-    expect(contestedLines["pocket-cut"](cut as never, context)).toBe("Republican Government: 1 army is cut off in Andalucía, in a pocket of Málaga.");
-    expect(contestedLines["pocket-cut"]({ ...cut, unitIds: [unit("a"), unit("b")] }, context)).toMatch(/: 2 armies are cut off/u);
-    expect(contestedLines["territory-flipped"](flipped as never, context)).toBe("Northern Insurgent Command now holds all of País Vasco: no other side has ground armies there.");
+    expect(contestedLines["pocket-cut"](cut as never, context)).toBe("1 unit is cut off in Andalucía, in a pocket of Málaga.");
+    expect(contestedLines["pocket-cut"]({ ...cut, unitIds: [unit("a"), unit("b")] }, context)).toMatch(/^2 units are cut off/u);
+    expect(contestedLines["territory-flipped"](flipped as never, context)).toBe("Northern Insurgent Command holds all of País Vasco.");
   });
 
   it("shows them to every side", () => {

@@ -1,9 +1,7 @@
 import { type JSX, useMemo } from "react";
 import type { MoveRoute } from "../../engine/movement/routes";
-import type { GameState, Scenario, SubTerritoryId, TerritoryId } from "../../engine/types";
-import { routeTag, selectionRoutes } from "../../presentation/movement";
+import type { Scenario, SubTerritoryId } from "../../engine/types";
 import { plannedRides, railLines, rideableStations, ridesFor, routeStops, selectedArmy } from "../../presentation/railLayer";
-import type { MapView } from "../view";
 import type { MapPackage, MapPoint, MapSubTerritory } from "../../scenarios/loader";
 import type { MapLayerProps } from "./slots";
 
@@ -12,6 +10,10 @@ type Point = { readonly x: number; readonly y: number };
 interface RailLayerProps extends MapLayerProps {
   /** The phone sheet layout: branch lines (level 1) wait for the detail zoom (M4). */
   readonly narrow?: boolean;
+  /** U13: the rail layer is on: lines and stations. */
+  readonly rail?: boolean;
+  /** U13: the order lines layer is on: traced rail and sea routes. */
+  readonly routes?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ interface RailLayerProps extends MapLayerProps {
  * A `<g>` in screen pixels, drawn inside the vector layer under the names and cities (B4); see
  * `VectorLayer`'s `underlay`.
  */
-export function RailLayer({ game, level, narrow = false, scenarioPackage, toScreen, view }: RailLayerProps): JSX.Element | null {
+export function RailLayer({ game, level, narrow = false, rail = true, routes: tracing = true, scenarioPackage, toScreen, view }: RailLayerProps): JSX.Element | null {
   const { map, scenario } = scenarioPackage;
   const links = useMemo(() => railLines(scenario, game), [scenario, game]);
   const selection = useMemo(() => selectedArmy(game, [...view.selectedUnitIds]), [game, view.selectedUnitIds]);
@@ -46,9 +48,10 @@ export function RailLayer({ game, level, narrow = false, scenarioPackage, toScre
     return entry === undefined ? undefined : toScreen(entry.capital);
   };
   const branchLines = narrow ? level === "detail" : level !== "overview";
-  const shown = links.filter((link) => branchLines || link.level >= 2 || (rideable.has(link.a) && rideable.has(link.b)));
+  const shown = rail ? links.filter((link) => branchLines || link.level >= 2 || (rideable.has(link.a) && rideable.has(link.b))) : [];
   const stations = new Set(shown.flatMap((link) => [link.a, link.b]));
-  const traced = [...routes, ...planned];
+  const traced = tracing ? [...routes, ...planned] : [];
+  if (shown.length === 0 && traced.length === 0) return null;
 
   return (
     <g aria-hidden="true" className="rail-layer" data-testid="rail-layer">
@@ -94,18 +97,6 @@ const noStations: ReadonlyMap<SubTerritoryId, MapSubTerritory> = new Map();
 /** Each sub-territory's points on the map (`m3r1-sub-territories`' map field); empty without them. */
 function stationPoints(map: MapPackage): ReadonlyMap<SubTerritoryId, MapSubTerritory> {
   return map.subTerritories?.entries ?? noStations;
-}
-
-/** X5: each highlighted destination's route tag ("By rail"), for the odds plaques. */
-export function destinationTags(scenario: Scenario, game: GameState, view: MapView): ReadonlyMap<TerritoryId, string> | undefined {
-  const selection = selectedArmy(game, [...view.selectedUnitIds]);
-  if (selection === undefined) return undefined;
-  const routes = selectionRoutes(scenario, game, selection.factionId, selection.from, [...view.selectedUnitIds], view.plannedOrders);
-  if (routes === undefined) return undefined;
-  return new Map([...routes].flatMap(([to, route]): [TerritoryId, string][] => {
-    const tag = routeTag(route, view.destinationEstimates?.get(to)?.kind === "battle");
-    return tag === undefined ? [] : [[to, tag]];
-  }));
 }
 
 /** Map points a route passes: territory labels for its ends and steps, each station for a ride. */

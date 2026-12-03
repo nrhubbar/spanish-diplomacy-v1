@@ -129,7 +129,9 @@ describe("turn resolution (single-step movement)", () => {
       ["standing", "islas-baleares"],
       ["standing", "pais-vasco"]
     ]);
-    expect(battlesOf(result).map((battle) => battle.grade)).toEqual(["stalemate", "stalemate", "stalemate", "attacker-repulsed", "attacker-repulsed", "attacker-repulsed"]);
+    // Item 23: each attacker is the one the scenario names for that contest.
+    expect(battlesOf(result).map((battle) => battle.attackerFactionId)).toEqual(["south", "republic", "republic", "north", "republic", "north"]);
+    expect(battlesOf(result).map((battle) => battle.grade)).toEqual(["stalemate", "attack-checked", "attack-checked", "attacker-repulsed", "attacker-repulsed", "attacker-repulsed"]);
     expect(result.controlChanges).toEqual([]);
     expect(result.finalState.control[territory("aragon")]?.kind).toBe("contested");
   });
@@ -152,7 +154,7 @@ describe("turn resolution (single-step movement)", () => {
     const result = resolveTurn(scenario, state, [
       { factionId: faction("north"), orders: [move("north", "north-milan-32", "asturias", "galicia")] }
     ], 1, loadedDice([8, 11, 14, 8, 8, 8]));
-    expect(battlesOf(result).map((battle) => battle.grade).slice(0, 2)).toEqual(["stalemate", "stalemate"]);
+    expect(battlesOf(result).map((battle) => battle.grade).slice(0, 2)).toEqual(["stalemate", "attack-checked"]);
     expect(result.finalState.cityControl[city("oviedo")]).toBe("north");
     expect(result.finalState.control[territory("asturias")]?.kind).toBe("contested");
   });

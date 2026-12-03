@@ -1,12 +1,15 @@
 import type { RecruitmentTurnOutcome, Resources, Scenario } from "../../engine/types";
+import { t } from "../../i18n";
+import "../../i18n/en/report";
 import { replenishPriceLabel, resourcesLabel, turnsLabel } from "../recruitment";
 import { refusalText } from "../refusals";
 import { capitalLabel, type ReportLines, territoryLabel, typeLabel, unitLabel } from "./lines";
+import { nothingText } from "../economy";
 
-/** " 6 Funds refunded." after a reason, or nothing when nothing comes back. */
-function refunded(scenario: Scenario, amount: Resources): string {
+/** A reason, then " 6 Funds refunded." when anything comes back. */
+function withRefund(scenario: Scenario, line: string, amount: Resources): string {
   const label = resourcesLabel(scenario, amount);
-  return label === "nothing" ? "" : ` ${label} refunded.`;
+  return label === nothingText() ? line : `${line} ${t("report.refunded", { amount: label })}`;
 }
 
 /**
@@ -16,16 +19,30 @@ function refunded(scenario: Scenario, amount: Resources): string {
  */
 export const recruitmentLines: ReportLines<RecruitmentTurnOutcome> = {
   "training-started": (outcome, { scenario }) =>
-    `${unitLabel(scenario, outcome.unitId)} began training at ${capitalLabel(scenario, outcome.order.territoryId)} for ${resourcesLabel(scenario, outcome.paid)}; ready in ${turnsLabel(outcome.turnsLeft)}.`,
+    t("report.trainingStarted", {
+      place: capitalLabel(scenario, outcome.order.territoryId),
+      price: resourcesLabel(scenario, outcome.paid),
+      turns: turnsLabel(outcome.turnsLeft),
+      unit: unitLabel(scenario, outcome.unitId)
+    }),
   "training-completed": (outcome, { scenario }) =>
-    `${unitLabel(scenario, outcome.unitId)} finished training at ${capitalLabel(scenario, outcome.territoryId)}. It can move next turn.`,
+    t("report.trainingDone", { place: capitalLabel(scenario, outcome.territoryId), unit: unitLabel(scenario, outcome.unitId) }),
   "training-paused": (outcome, { scenario }) =>
-    `${unitLabel(scenario, outcome.unitId)} stopped training at ${capitalLabel(scenario, outcome.territoryId)} while ${territoryLabel(scenario, outcome.territoryId)} is contested.`,
+    t("report.trainingPaused", { place: capitalLabel(scenario, outcome.territoryId), territory: territoryLabel(scenario, outcome.territoryId), unit: unitLabel(scenario, outcome.unitId) }),
   "training-refunded": (outcome, { scenario }) =>
-    `A ${typeLabel(scenario, outcome.typeId)} at ${capitalLabel(scenario, outcome.territoryId)} was not raised. ${refusalText(scenario, outcome.refusal)}${refunded(scenario, outcome.refund)}`,
+    withRefund(scenario, t("report.notRaised", {
+      place: capitalLabel(scenario, outcome.territoryId),
+      reason: refusalText(scenario, outcome.refusal),
+      type: typeLabel(scenario, outcome.typeId)
+    }), outcome.refund),
   "replenish-applied": (outcome, { scenario }) =>
-    `${unitLabel(scenario, outcome.order.unitId)} took in ${String(outcome.men)} men for ${replenishPriceLabel(scenario, outcome.paid)}${outcome.recovered ? " and recovered its morale" : ""}.`,
+    t(outcome.recovered ? "report.replenishedRecovered" : "report.replenished", {
+      men: outcome.men,
+      price: replenishPriceLabel(scenario, outcome.paid),
+      unit: unitLabel(scenario, outcome.order.unitId)
+    }),
   "replenish-cancelled": (outcome, { scenario }) =>
-    `${unitLabel(scenario, outcome.order.unitId)} was not replenished: ${refusalText(scenario, outcome.refusal)}${refunded(scenario, outcome.refund)}`,
-  "unit-disbanded": (outcome, { scenario }) => `${unitLabel(scenario, outcome.unitId)} was disbanded in ${territoryLabel(scenario, outcome.territoryId)}.`
+    withRefund(scenario, t("report.notReplenished", { reason: refusalText(scenario, outcome.refusal), unit: unitLabel(scenario, outcome.order.unitId) }), outcome.refund),
+  "unit-disbanded": (outcome, { scenario }) =>
+    t("report.disbanded", { territory: territoryLabel(scenario, outcome.territoryId), unit: unitLabel(scenario, outcome.unitId) })
 };

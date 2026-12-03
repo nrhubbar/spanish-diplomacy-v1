@@ -3,9 +3,10 @@ import type { BattleOutcome, Scenario } from "../../engine/types";
 import { RollLedger } from "../../components/RollLedger";
 import { battleLedger } from "../../presentation/battleLedger";
 import { columnLabel } from "../../presentation/battleText";
-import { glyphs } from "../../presentation/glyphs";
 import { battleBands, gradeEffect } from "../../presentation/grades";
 import { WhoFought } from "./WhoFought";
+import "../../i18n/en/battle";
+import { useT } from "../../i18n/useT";
 
 /**
  * D8, D7: a d20 battle's roll. The odds and column, the die, then one ledger of everything that
@@ -14,28 +15,29 @@ import { WhoFought } from "./WhoFought";
  * (Q-D20-3 note). Who fought folds out below.
  */
 export function BattleRoll({ battle, scenario }: { readonly battle: BattleOutcome; readonly scenario: Scenario }): JSX.Element {
+  const t = useT();
   const ledger = battleLedger(scenario, battle);
   const bands = battleBands(scenario, battle);
   return (
     <div className="battle-roll battle-roll-d20">
       <p className="battle-odds">
         <span className="battle-odds-label">{battle.oddsLabel}</span>
-        {` odds ${glyphs.dot} the ${columnLabel(battle.column)} column of the d20 table`}
+        {t("battle.oddsWord")}
       </p>
       <p className="battle-die">
-        <span className="visually-hidden">{`Die roll ${String(battle.die)}`}</span>
+        <span className="visually-hidden">{t("battle.dieRoll", { die: String(battle.die) })}</span>
         <span aria-hidden="true" className="d20-face">{String(battle.die)}</span>
       </p>
-      <RollLedger rows={ledger.rows} total={ledger.total} />
+      <RollLedger chips rows={ledger.rows} total={ledger.total} />
       <p className="battle-outcome">
-        {"Outcome: "}
+        {t("battle.outcome")}
         <span className="battle-outcome-score">{String(ledger.outcome)}</span>
         {ledger.clamp === undefined ? null : <span className="battle-outcome-clamp">{` (${ledger.clamp})`}</span>}
       </p>
       <table className="battle-bands">
-        <caption className="visually-hidden">{`What each score in the ${columnLabel(battle.column)} column does`}</caption>
+        <caption className="visually-hidden">{t("battle.bandsCaption", { column: columnLabel(battle.column) })}</caption>
         <thead className="visually-hidden">
-          <tr><th scope="col">Score</th><th scope="col">Result</th><th scope="col">Effect</th></tr>
+          <tr><th scope="col">{t("battle.score")}</th><th scope="col">{t("battle.result")}</th><th scope="col">{t("battle.effect")}</th></tr>
         </thead>
         <tbody>
           {bands.map(({ band, grade, hit, range }) => (

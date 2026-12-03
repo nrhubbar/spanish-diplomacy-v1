@@ -5,6 +5,7 @@ import { sackGenerals } from "../generals/changes";
 import { hookedGrounded } from "../hooks";
 import type { Phase } from "../phases/draft";
 import type {
+  AircraftRebasedOutcome,
   AirMissionOrder,
   AirTurnOutcome,
   BuildingId,
@@ -30,19 +31,28 @@ import { missionTerritory } from "./validation";
 /**
  * Step 1, after the engine's reveal (AG-3, AG-4): sackings take effect, then aircraft
  * are taken off the board until step 9, so they never march, fight on the ground or hold it (D17).
+ * An aircraft with a valid Move rebases now (Revision 2): it is set aside at its new base, and
+ * step 9 brings it back there.
  */
 export const setAside: Phase = (input) => {
   const draft = sackGenerals(input, validOrdersOf(input, "sack"));
   const { scenario, start } = draft.input;
+  const rebases = new Map(draft.orders.valid.map((order) => [order.unitId, order.to]));
   const aside: Record<UnitId, UnitState> = {};
+  const rebased: AircraftRebasedOutcome[] = [];
   for (const unit of Object.values(draft.armies)) {
-    if (unitKindIn(scenario, start.raised, unit.id) === "air") aside[unit.id] = unit;
+    if (unitKindIn(scenario, start.raised, unit.id) !== "air") continue;
+    const to = rebases.get(unit.id);
+    aside[unit.id] = { ...unit, territoryId: to ?? unit.territoryId };
+    if (to !== undefined) rebased.push({ factionId: unit.factionId, from: unit.territoryId, kind: "aircraft-rebased", ordered: true, to, unitId: unit.id });
   }
+  rebased.sort((a, b) => compareIds(a.unitId, b.unitId));
   const keep = (order: { readonly unitId: UnitId }): boolean => aside[order.unitId] === undefined;
   const origins = new Map([...draft.orders.origins].filter(([id]) => aside[id] === undefined));
   return {
     ...draft,
     armies: removeArmies(draft.armies, Object.keys(aside) as UnitId[]),
+    events: [...draft.events, ...rebased],
     orders: {
       ...draft.orders,
       advances: draft.orders.advances.filter(keep),

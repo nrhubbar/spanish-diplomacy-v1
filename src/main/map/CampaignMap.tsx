@@ -1,169 +1,227 @@
-import type { GameState } from "../engine/types";
+import { type JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { FactionId, GameState, TerritoryId, UnitId } from "../engine/types";
 import { cssVariables } from "../components/style";
 import { territoryName } from "../presentation/text";
 import type { ScenarioPackage } from "../scenarios/loader";
 import type { MapAssets } from "../scenarios/registry";
-import { MapControls } from "./MapControls";
+import { mapTerritory } from "./anchors";
+import { type CameraBounds, maxZoomFor, semanticLevel } from "./camera";
+import { type LayerId, shownLayers } from "./layers/layerChoice";
 import { MapLayers } from "./MapLayers";
-import { MapLegend } from "./MapLegend";
-import { MapPane, type PaneContent, paneLayoutFor } from "./MapPane";
-import { type CameraBounds, semanticLevel } from "./camera";
-import { autoLayers, defaultLayers, hiddenLayers, type LayerId, shownLayers } from "./layers/layerChoice";
-import { LayersToolbar } from "./layers/LayersToolbar";
-import { subTerritoryAt } from "./layers/SubTerritoryLayer";
+import { type MapFit, mapFit } from "./mapFit";
+import { type MarkerMetrics, markerMetrics, referenceSize, type TerritoryMarker } from "./markers";
 import { prepareGeometry } from "./markup";
+import { unitAt } from "./stacks";
+import { dragging } from "./unitDrag";
 import { useFocusRescue } from "./useFocusRescue";
-import { useMapCamera } from "./useMapCamera";
-import { useTerritoryPress } from "./useTerritoryPress";
-import { type MapBriefing, usePaneView } from "./usePaneView";
-import { highlightedTerritoryId, type MapView } from "./view";
-import { type JSX, useCallback, useMemo, useState } from "react";
+import { homeRect } from "./homeFrame";
+import { type HomeFrame, useMapCamera } from "./useMapCamera";
+import { highlightedTerritoryId, type MapView, type PointerInput } from "./view";
+
+/** The map's words, from the screen: the map itself holds no English (U-26). */
+export interface MapWords {
+  /** How a unit card or a marker that can be dragged onto a place is used (Revision 3, item 1). */
+  readonly drag: { readonly card: string; readonly marker: string };
+  /** A fold chip's words: how many markers it counts. */
+  readonly fold: (count: number) => string;
+  /** How to move, zoom and choose, spoken with the map. */
+  readonly instructions: string;
+  readonly label: string;
+  readonly marker: (marker: TerritoryMarker) => string;
+  /** An opened stack's name: "Units in Madrid". */
+  readonly stack: (territoryId: TerritoryId) => string;
+  /** A unit's name, in an opened stack. */
+  readonly unit: (unitId: UnitId) => string;
+}
+
+/** How much of the map the card host covers, in pixels from its bottom and its right. */
+export interface MapCover {
+  readonly bottom: number;
+  readonly right: number;
+}
 
 interface CampaignMapProps {
   readonly assets: MapAssets;
-  readonly briefing?: MapBriefing;
+  /** The card host over the map; the chosen place is panned clear of it. */
+  readonly cover?: MapCover;
+  /** Revision 3 (item 20): each turn starts framed on the viewer's own ground (the planning screen). */
+  readonly frameHome?: boolean;
   readonly game: GameState;
-  /** U13: the player's choice of layers and where a change goes; without them the map keeps its own. */
-  readonly layers?: readonly LayerId[];
-  readonly onLayersChange?: (layers: readonly LayerId[]) => void;
+  /** U13: the player's choice of layers; what an order in progress needs is added to it. */
+  readonly layers: readonly LayerId[];
   readonly onTerrainFallback?: (reason: string) => void;
-  readonly pane?: PaneContent;
   readonly scenarioPackage: ScenarioPackage;
   readonly view: MapView;
+  /** The player at the screen, whose markers are placed first. */
+  readonly viewer?: FactionId;
+  readonly words: MapWords;
 }
 
-/** Map package interpreter: terrain, vector geometry, counters, controls, and the details pane. */
-export function CampaignMap({ assets, briefing, game, layers, onLayersChange, onTerrainFallback, pane, scenarioPackage, view }: CampaignMapProps): JSX.Element {
+const uncovered: MapCover = { bottom: 0, right: 0 };
+
+/** How far one tap on a fold chip zooms in. */
+const foldZoom = 2;
+
+/**
+ * The map: terrain, territories, markers and order lines, and nothing else (U-10 to U-14). A tap,
+ * a click, Enter on a focused place or a right-click selects the territory under it; a marker,
+ * a callout or a battle mark is part of its territory; a unit of an opened stack ticks or
+ * unticks for the next order (Revision 2). Drag to pan; pinch, the wheel or the
+ * trackpad and the plus and minus keys zoom, as deep as a marker needs to fit the map's
+ * smallest territory.
+ */
+export function CampaignMap({ assets, cover = uncovered, frameHome = false, game, layers, onTerrainFallback, scenarioPackage, view, viewer, words }: CampaignMapProps): JSX.Element {
   const { map, scenario } = scenarioPackage;
-  const paneView = usePaneView(pane, briefing);
-  const [ownLayers, setOwnLayers] = useState(defaultLayers);
-  const chosen = layers ?? ownLayers;
-  const auto = autoLayers(view);
-  const shown = shownLayers(chosen, view);
-  const bounds = useMemo<CameraBounds>(() => ({ content: map.viewBox, focus: map.focus }), [map]);
+  const shown = shownLayers(layers, view);
+  const metrics = useMarkerMetrics();
   const geometry = useMemo(
     () => prepareGeometry(assets.geometrySvg, map, (id) => territoryName(scenario, id)),
     [assets.geometrySvg, map, scenario]
   );
+  const fit = useMemo(() => cachedFit(map, geometry.shapes, metrics), [geometry.shapes, map, metrics]);
+  const bounds = useMemo<CameraBounds>(() => ({ content: map.viewBox, deepestScale: fit.deepestScale, focus: map.focus }), [fit.deepestScale, map]);
+  const { control, turnNumber } = game;
+  const home = useMemo<HomeFrame | undefined>(() => {
+    if (!frameHome || viewer === undefined) return undefined;
+    const rect = homeRect({ control }, viewer, geometry.shapes);
+    return rect === undefined ? undefined : { key: `${String(turnNumber)}:${viewer}`, rect };
+  }, [control, frameHome, geometry.shapes, turnNumber, viewer]);
 
-  const territoryAt = useCallback((target: EventTarget | null) => {
-    // React hands its handlers elements only; anything else names no territory.
-    const value = (target as Partial<Element> | null)?.closest?.("[data-territory-id]")?.getAttribute("data-territory-id");
-    return scenario.territories.find((candidate) => candidate.id === value)?.id;
-  }, [scenario]);
-  const selectFrom = useCallback((target: EventTarget | null, input?: "mouse" | "touch") => {
+  // How the last press was made, so a screen can answer a finger differently (U7).
+  const input = useRef<PointerInput>("mouse");
+  const selectFrom = useCallback((target: EventTarget | null) => {
     if (!(target instanceof Element)) return;
-    const territoryId = territoryAt(target);
-    if (territoryId !== undefined) view.onSelectTerritory?.(territoryId, input);
+    const territoryId = territoryAt(target, scenarioPackage);
+    if (territoryId !== undefined) view.onSelectTerritory?.(territoryId, input.current);
     else view.onSelectNothing?.();
-  }, [territoryAt, view]);
-  // U5, U7: right-click and long-press open a territory's quick actions; the mouse over one feeds the reach card.
-  const press = useTerritoryPress(view, territoryAt);
+  }, [scenarioPackage, view]);
 
-  const {
-    camera,
-    consumeDrag,
-    containerRef,
-    onKeyDown,
-    onPointerCancel,
-    onPointerDown,
-    onPointerMove,
-    onPointerUp,
-    measured,
-    reset,
-    viewport,
-    zoomBy
-  } = useMapCamera(bounds, paneView.insetsFor, selectFrom);
-  const layout = paneLayoutFor(viewport.width);
-  const paneWidth = paneView.widthFor(viewport.width);
-  const paneOpen = paneView.isOpen(layout);
-  const paneContent = paneView.content;
+  const { camera, consumeDrag, containerRef, measured, onKeyDown, onPointerCancel, onPointerDown, onPointerMove, onPointerUp, reveal, viewport, zoomAt } =
+    useMapCamera(bounds, selectFrom, home);
   const level = semanticLevel(camera.zoom);
-  const focusRescue = useFocusRescue(highlightedTerritoryId(view));
+  const highlighted = highlightedTerritoryId(view);
+  const focusRescue = useFocusRescue(highlighted);
+
+  // The card opened on a place covers part of the map: bring the place into the part left free.
+  useEffect(() => {
+    if (highlighted === undefined || !measured) return;
+    reveal(mapTerritory(map, highlighted).label, { height: viewport.height - cover.bottom, width: viewport.width - cover.right, x: 0, y: 0 });
+  }, [cover.bottom, cover.right, highlighted, map, measured, reveal, viewport.height, viewport.width]);
 
   return (
-    <section
-      aria-label="Campaign map"
-      className="campaign-map"
-      data-pane-layout={layout}
-      data-hidden-layers={hiddenLayers(shown)}
-      data-pane-open={paneContent !== undefined && paneOpen}
-      style={cssVariables({ "--map-background": map.background, "--pane-width": `${String(paneWidth)}px` })}
-    >
+    <section aria-label={words.label} className="campaign-map" style={cssVariables({ "--map-background": map.background })}>
       <div
         aria-describedby="map-instructions"
         aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight + - 0"
+        aria-label={words.label}
+        aria-roledescription="map"
         className="map-surface"
         data-camera-x={camera.centerX.toFixed(1)}
+        data-max-zoom={maxZoomFor(viewport, bounds).toFixed(2)}
         data-semantic-level={level}
         data-zoom={camera.zoom.toFixed(2)}
-        onClick={(event) => {
-          if (consumeDrag() || press.consumeLongPress()) return;
-          selectFrom(event.target, press.lastInput());
-          // X3: zoomed in, the click may also focus the pane on the sub-territory under it.
-          if (level !== "overview" && view.onSelectSubTerritory !== undefined) {
-            const subTerritoryId = subTerritoryAt(event.clientX, event.clientY);
-            if (subTerritoryId !== undefined) view.onSelectSubTerritory(subTerritoryId);
-          }
-        }}
         onBlur={focusRescue.onBlur}
+        onClick={(event) => {
+          if (consumeDrag()) return;
+          const { target } = event;
+          if (target instanceof Element) {
+            // U-12: a fold chip zooms in about itself, so the markers it counts find room.
+            if (target.closest("[data-fold]") !== null) {
+              zoomAt(foldZoom, event);
+              return;
+            }
+            // Revision 2: a unit of an opened stack ticks or unticks, as its row in the card does
+            // (only a screen that ticks units draws them as buttons).
+            const unitId = unitAt(target, game);
+            if (unitId !== undefined) {
+              view.onToggleUnit?.(unitId);
+              return;
+            }
+          }
+          selectFrom(target);
+        }}
+        // U-8: right-click opens the place card, as a tap does; the browser's menu never shows over the map.
+        onContextMenu={(event) => {
+          event.preventDefault();
+          selectFrom(event.target);
+        }}
         onFocus={focusRescue.onFocus}
-        onContextMenu={press.onContextMenu}
         onKeyDown={onKeyDown}
-        onPointerCancel={(event) => { press.onPointerEnd(); onPointerCancel(event); }}
-        onPointerDown={(event) => { press.onPointerDown(event); onPointerDown(event); }}
-        onPointerLeave={press.onPointerLeave}
-        onPointerMove={(event) => { press.onPointerMove(event); onPointerMove(event); }}
-        onPointerUp={(event) => { press.onPointerEnd(); onPointerUp(event); }}
+        onPointerCancel={onPointerCancel}
+        onPointerDown={(event) => {
+          input.current = event.pointerType === "touch" ? "touch" : "mouse";
+          onPointerDown(event);
+        }}
+        // Item 1: while units are dragged, the pointer is theirs; the map does not pan under them.
+        onPointerMove={(event) => { if (!dragging()) onPointerMove(event); }}
+        onPointerUp={onPointerUp}
         ref={containerRef}
         role="application"
-        aria-roledescription="map"
-        aria-label={`${scenario.name} map`}
         tabIndex={0}
       >
-        <span className="visually-hidden" id="map-instructions">
-          Drag, or hold W, A, S, and D or the arrow keys, to pan. Scroll, pinch, or use plus and minus to zoom. Press zero to reset the view.
-          Tab to a territory and press Enter to select it.
-        </span>
+        <span className="visually-hidden" id="map-instructions">{words.instructions}</span>
         {measured ? (
           <MapLayers
             assets={assets}
             bounds={bounds}
             camera={camera}
+            describeFold={words.fold}
+            describeMarker={words.marker}
+            describeStack={words.stack}
+            describeUnit={words.unit}
+            dragHint={words.drag}
+            fit={fit}
             game={game}
             geometry={geometry}
             layers={shown}
-            layout={layout}
             level={level}
+            markerMetrics={metrics}
             onTerrainFallback={onTerrainFallback}
             scenarioPackage={scenarioPackage}
             view={view}
+            viewer={viewer}
             viewport={viewport}
           />
         ) : null}
       </div>
-      <MapControls
-        {...(briefing === undefined ? {} : { briefing: { onToggle: () => { paneView.toggleBriefing(paneOpen); }, shown: paneView.briefingShown } })}
-        onReset={reset}
-        onZoom={zoomBy}
-        zoom={camera.zoom}
-      />
-      <MapLegend game={game} layers={shown} scenario={scenario} view={view} />
-      <LayersToolbar auto={auto} chosen={chosen} layout={layout} onChange={onLayersChange ?? setOwnLayers} />
-      {/* The pane waits for measurement so it never flashes in the wrong layout. */}
-      {paneContent === undefined || !measured ? null : (
-        <MapPane
-          content={paneContent}
-          layout={layout}
-          mapWidth={viewport.width}
-          onStop={paneView.setStop}
-          onToggle={() => { paneView.togglePane(layout, paneOpen); }}
-          onWidth={paneView.setWidth}
-          open={paneOpen}
-          stop={paneView.stopIn(layout)}
-          width={paneWidth}
-        />
-      )}
     </section>
   );
+}
+
+/** U-10: the territory a tap on this element means: a region, a marker, a callout or a battle mark. */
+export function territoryAt(target: Element, { scenario }: Pick<ScenarioPackage, "scenario">): TerritoryId | undefined {
+  const value = target.closest("[data-territory-id]")?.getAttribute("data-territory-id");
+  return scenario.territories.find((candidate) => candidate.id === value)?.id;
+}
+
+/** A map's fit is the same every time it mounts, at a given text size: worked out once. */
+const fits = new WeakMap<ScenarioPackage["map"], Map<number, MapFit>>();
+
+function cachedFit(map: ScenarioPackage["map"], shapes: Parameters<typeof mapFit>[1], metrics: MarkerMetrics): MapFit {
+  const bySize = fits.get(map) ?? new Map<number, MapFit>();
+  fits.set(map, bySize);
+  const known = bySize.get(metrics.row);
+  if (known !== undefined) return known;
+  const fit = mapFit(map, shapes, referenceSize(metrics));
+  bySize.set(metrics.row, fit);
+  return fit;
+}
+
+/** The small text size (`--text-small`, U-3) the markers print at, following the size setting. */
+export function readTextSmall(declared = getComputedStyle(document.documentElement).getPropertyValue("--text-small")): number {
+  // A custom property reads back as written: only a pixel size is taken ("0.875rem" is not 0.875 px).
+  const match = /^\s*(\d+(?:\.\d+)?)px\s*$/u.exec(declared);
+  const value = match === null ? Number.NaN : Number(match[1]);
+  return value >= 10 && value <= 40 ? value : 14;
+}
+
+function useMarkerMetrics() {
+  const [textPx, setTextPx] = useState(readTextSmall);
+  useEffect(() => {
+    // The size setting (U-4) changes `data-size` on the root; markers resize at once.
+    const observer = new MutationObserver(() => { setTextPx(readTextSmall()); });
+    observer.observe(document.documentElement, { attributeFilter: ["data-size", "style", "class"], attributes: true });
+    return () => { observer.disconnect(); };
+  }, []);
+  return useMemo(() => markerMetrics(textPx), [textPx]);
 }

@@ -39,6 +39,23 @@ export const unitSymbolSchema = z.enum([
   "fixed-wing",
   "headquarters"
 ]);
+export const buildingIconSchema = z.enum([
+  "airfield",
+  "barracks",
+  "depot",
+  "factory",
+  "farms",
+  "fortifications",
+  "fortress",
+  "foundry",
+  "hospital",
+  "mines",
+  "paved-airfield",
+  "rail-yard",
+  "remount",
+  "trade"
+]);
+const iconField = buildingIconSchema.optional().meta({ description: "The picture the Build list shows for it; the app draws it. A plain one when left out." });
 export const airMissionSchema = z.enum(["raid", "patrol", "support", "recon"]);
 export const terrainSchema = z.enum(["open", "mountain", "swamp"]);
 const roleSchema = z.enum(["attack", "defence"]);
@@ -89,6 +106,12 @@ export const modularUnitTypeSchema = z.strictObject({
   foot: z.boolean().default(false).meta({ description: "R5: a foot unit may March across a link with no road. Absent means false." }),
   symbol: unitSymbolSchema.meta({ description: "NATO APP-6A function shown on the counter; the map package draws it." }),
   orders: z.array(unitOrderKindSchema).min(1).meta({ description: "Order kinds a unit of this type may take." }),
+  moveRequires: z
+    .strictObject({
+      buildings: z.array(slugSchema).min(1).meta({ description: "Building ids the destination needs, each (or an upgrade of it) in a sub-territory there the unit's side holds." })
+    })
+    .optional()
+    .meta({ description: "What a territory needs for a unit of this type to move there: aircraft rebase only to an airfield. Absent: nothing." }),
   effects: z.array(unitEffectSchema).default([]),
   recruit: z
     .strictObject({
@@ -179,6 +202,7 @@ export const linkProjectsSchema = z.strictObject({
 export const developmentSchema = z.strictObject({
   id: slugSchema,
   name: textSchema,
+  icon: iconField,
   resource: slugSchema,
   yieldPerLevel: positiveThousandthsSchema.meta({ description: "Points a turn for each level, to thousandths." }),
   maxLevel: positiveWholeSchema,
@@ -191,6 +215,7 @@ export const developmentSchema = z.strictObject({
 export const buildingSchema = z.strictObject({
   id: slugSchema,
   name: textSchema,
+  icon: iconField,
   ...buildCostShape,
   capitalOnly: z.boolean().default(false),
   cityOnly: z.boolean().default(false),
@@ -221,7 +246,14 @@ export const upkeepSchema = z.strictObject({
   ...basisShape
 });
 
+/** R5: the move modes, as in `engine/network/reach.ts`. */
+export const moveModeSchema = z.enum(["march", "motor", "rail", "sea"]);
+
 export const movementSchema = z.strictObject({
   landingsPerPortLevel: positiveWholeSchema,
+  modeNames: z
+    .strictObject(Object.fromEntries(moveModeSchema.options.map((mode) => [mode, textSchema.optional()])) as Record<z.infer<typeof moveModeSchema>, z.ZodOptional<typeof textSchema>>)
+    .optional()
+    .meta({ description: "The players' word for each move mode the scenario has (Spain: Motor; 1805: Ride). A mode left out keeps the game's own word." }),
   ...basisShape
 });

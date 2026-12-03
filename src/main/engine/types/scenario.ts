@@ -1,4 +1,5 @@
 import type {
+  BuildingId,
   CityId,
   FactionId,
   GeneralId,
@@ -27,11 +28,35 @@ export interface FactionBriefing {
   readonly objective: string;
 }
 
+/**
+ * Item 4: one layer of a side's flag. Positions and sizes are shares of the flag: x and w of its
+ * width, y, h and r of its height.
+ */
+export type FlagLayer =
+  | { readonly kind: "field"; readonly colour: string }
+  | { readonly kind: "hstripes" | "vstripes"; readonly colours: readonly string[]; readonly weights?: readonly number[] }
+  | { readonly kind: "cross"; readonly colour: string; readonly width: number; readonly x?: number; readonly length?: number }
+  | { readonly kind: "saltire"; readonly colour: string; readonly width: number }
+  | { readonly kind: "burgundy-cross"; readonly colour: string; readonly width: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
+  | { readonly kind: "canton"; readonly colour: string; readonly x?: number; readonly y?: number; readonly w: number; readonly h: number }
+  | { readonly kind: "disc"; readonly colour: string; readonly cx: number; readonly cy: number; readonly r: number }
+  | { readonly kind: "crescent"; readonly colour: string; readonly cx: number; readonly cy: number; readonly r: number; readonly star?: boolean }
+  | { readonly kind: "lozenges"; readonly colours: readonly [string, string]; readonly columns: number; readonly rows: number };
+
+/** Item 4: a side's period flag, simplified: its layers, bottom first. */
+export interface FlagDefinition {
+  readonly layers: readonly FlagLayer[];
+  /** Width to height. Absent: 3:2. */
+  readonly ratio?: readonly [number, number];
+}
+
 export interface FactionDefinition {
   readonly abbreviation: string;
   readonly briefing: FactionBriefing;
   readonly color: string;
   readonly defaultActor: ActorKind;
+  /** Item 4: absent, the flag is a plain field in `color`. */
+  readonly flag?: FlagDefinition;
   readonly id: FactionId;
   readonly motivation: string;
   readonly name: string;
@@ -54,6 +79,8 @@ export interface TerritoryDefinition {
   readonly initialControl: TerritoryControl;
   readonly isolatedReason?: string;
   readonly name: string;
+  /** Item 23: the attacker of the standing battle in a territory contested at the start. */
+  readonly startAttackerFactionId?: FactionId;
   /** T2: the territory's climate zone. Present when the weather module is on. */
   readonly weatherZoneId?: WeatherZoneId;
 }
@@ -106,6 +133,12 @@ export interface UnitTypeDefinition {
   readonly foot?: boolean;
   readonly id: UnitTypeId;
   readonly kind: UnitKind;
+  /**
+   * Revision 2: what a destination needs for a unit of this type to move there: each building,
+   * or an upgrade of it, in a sub-territory there its side holds (aircraft rebase to an airfield).
+   * Absent: nothing.
+   */
+  readonly moveRequires?: { readonly buildingIds: readonly BuildingId[] };
   readonly name: string;
   /** W5: the order kinds a unit of this type may take. */
   readonly orders: readonly UnitOrderKind[];
@@ -114,6 +147,16 @@ export interface UnitTypeDefinition {
   readonly upkeep: Resources;
   /** W5: the NATO function its counter shows. */
   readonly symbol?: UnitSymbol;
+}
+
+/** The colours of the game screens, as `hsla(...)`; each is the stylesheet variable of the same name (`paperDeep` is `--paper-deep`). */
+export type ThemeColour =
+  | "canvas" | "paper" | "paperDeep" | "ink" | "inkSoft" | "rule" | "accent" | "accentDark" | "focus"
+  | "gold" | "goldBright" | "goldGlint" | "goldWash" | "route" | "routeHalo" | "bounce" | "disband" | "success" | "wood";
+
+/** How a scenario looks. Display only: the rules never read it. */
+export interface ScenarioTheme {
+  readonly ui: Readonly<Record<ThemeColour, string>>;
 }
 
 export interface SourceDefinition {

@@ -1,4 +1,6 @@
 import type { FactionId, GameState, Scenario, TurnOutcome } from "../../engine/types";
+import { t } from "../../i18n";
+import "../../i18n/en/summary";
 import { factionName } from "../../presentation/text";
 import { outcomeGroups } from "./groups";
 
@@ -39,11 +41,11 @@ export function outcomesByFaction(scenario: Scenario, state: Pick<GameState, "su
 
 /** A faction section's heading: "Republican Government (you)", or "Other events". */
 export function factionReportTitle(scenario: Scenario, factionId: FactionId | undefined, viewer: FactionId | undefined): string {
-  if (factionId === undefined) return "Other events";
-  return factionId === viewer ? `${factionName(scenario, factionId)} (you)` : factionName(scenario, factionId);
+  if (factionId === undefined) return t("summary.otherEvents");
+  return factionId === viewer ? t("summary.scoreYou", { side: factionName(scenario, factionId) }) : factionName(scenario, factionId);
 }
 
 /** "8 events". */
 export function eventCount(count: number): string {
-  return `${String(count)} ${count === 1 ? "event" : "events"}`;
+  return t("summary.events", { count });
 }

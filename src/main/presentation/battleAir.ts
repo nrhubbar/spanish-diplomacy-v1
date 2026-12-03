@@ -1,4 +1,6 @@
 import type { AirBattleOutcome, AirBattleRow, BattleOutcome, Scenario, TurnOutcome } from "../engine/types";
+import { type MessageKey, t } from "../i18n";
+import "../i18n/en/air";
 import { glyphs } from "./glyphs";
 import { signed } from "./odds";
 import type { RollLedgerData, RollLedgerRow } from "./rollLedger";
@@ -20,7 +22,7 @@ export function airBattleFor(outcomes: readonly TurnOutcome[], battle: BattleOut
 
 /** One row of the air battle table, as the card lists it. */
 export interface AirBandView {
-  /** "Defenders' Ground Support; attackers lose one aircraft". */
+  /** "Defenders get Ground Support. Attackers lose one aircraft." */
   readonly effect: string;
   readonly hit: boolean;
   readonly name: string;
@@ -30,7 +32,7 @@ export interface AirBandView {
 
 export interface AirBattleView {
   readonly bands: readonly AirBandView[];
-  /** "−2, kept within 0 to 20" when the score had to be kept on the table. */
+  /** "−2, counted as 0" when the score had to be kept on the table. */
   readonly clamp: string | undefined;
   readonly die: number;
   readonly ledger: RollLedgerData;
@@ -41,31 +43,31 @@ export interface AirBattleView {
 
 type Role = "attacker" | "defender";
 
-const missionNames = { patrol: "on Patrol", support: "on Ground Support" } as const;
-const roleNames = { attacker: "attackers", defender: "defenders" } as const;
+const missionKeys = { patrol: "air.onPatrol", support: "air.onSupport" } as const satisfies Readonly<Record<string, MessageKey>>;
+const roleKeys = { attacker: "air.attackers", defender: "air.defenders" } as const satisfies Readonly<Record<Role, MessageKey>>;
 
 function ledgerOf(scenario: Scenario, { input, territoryId }: AirBattleOutcome): RollLedgerData {
   const rows = (role: Role, sign: 1 | -1): readonly RollLedgerRow[] => [
-    ...input[role].aircraft.map((aircraft) => ({ label: `${unitName(scenario, aircraft.unitId)} ${missionNames[aircraft.mission]} ${glyphs.dot} ${roleNames[role]}`, value: sign * aircraft.airRoll })),
-    ...(input[role].antiAir > 0 ? [{ label: `Anti-air in ${territoryName(scenario, territoryId)} ${glyphs.dot} ${roleNames[role]}`, value: sign * input[role].antiAir }] : [])
+    ...input[role].aircraft.map((aircraft) => ({ label: `${t(missionKeys[aircraft.mission], { unit: unitName(scenario, aircraft.unitId) })} ${glyphs.dot} ${t(roleKeys[role])}`, value: sign * aircraft.airRoll })),
+    ...(input[role].antiAir > 0 ? [{ label: `${t("air.antiAir", { territory: territoryName(scenario, territoryId) })} ${glyphs.dot} ${t(roleKeys[role])}`, value: sign * input[role].antiAir }] : [])
   ];
   const all = [...rows("attacker", 1), ...rows("defender", -1)];
   return { rows: all.filter((row) => row.value !== 0), total: all.reduce((sum, row) => sum + row.value, 0) };
 }
 
-/** "one aircraft", "2 aircraft". */
-export function aircraftCount(count: number): string {
-  return `${count === 1 ? "one" : String(count)} aircraft`;
-}
+const bandKeys = {
+  attacker: { driven: "air.bandAttackersDriven", lose: "air.bandAttackersLose", support: "air.bandAttackersSupport" },
+  defender: { driven: "air.bandDefendersDriven", lose: "air.bandDefendersLose", support: "air.bandDefendersSupport" }
+} as const satisfies Readonly<Record<Role, Readonly<Record<string, MessageKey>>>>;
 
 /** Whose Ground Support a row gives, and what becomes of the other side's aircraft. */
 function bandEffect({ aircraftLost, support }: AirBattleRow): string {
   const lost = (["attacker", "defender"] as const)
     .filter((role) => aircraftLost[role] > 0)
-    .map((role) => `${roleNames[role]} lose ${aircraftCount(aircraftLost[role])}`);
-  if (support === "none") return ["No Ground Support", ...(lost.length === 0 ? ["every aircraft returns home"] : lost)].join("; ");
-  const [winner, loser] = support === "attacker" ? ["Attackers'", "defenders"] : ["Defenders'", "attackers"];
-  return [`${winner} Ground Support`, ...(lost.length === 0 ? [`${loser} driven off`] : lost)].join("; ");
+    .map((role) => t(bandKeys[role].lose, { count: aircraftLost[role] }));
+  if (support === "none") return [t("air.bandNoSupport"), ...(lost.length === 0 ? [t("air.bandAllHome")] : lost)].join(" ");
+  const loser = support === "attacker" ? "defender" : "attacker";
+  return [t(bandKeys[support].support), ...(lost.length === 0 ? [t(bandKeys[loser].driven)] : lost)].join(" ");
 }
 
 /** The table's rows, each with its range of scores and what it gives. */
@@ -86,8 +88,8 @@ function supportSum({ input, support }: AirBattleOutcome, role: Role): string {
   const { roll, unitIds } = support[role];
   const each = input[role].aircraft.filter((aircraft) => unitIds.includes(aircraft.unitId)).map((aircraft) => aircraft.supportRoll);
   const most = Math.max(...each);
-  const count = `${String(unitIds.length)} aircraft`;
-  return each.every((value) => value === most) ? `+${String(most)} ${glyphs.times} ${count} = +${String(roll)}` : `+${String(roll)} from ${count}`;
+  const count = unitIds.length;
+  return each.every((value) => value === most) ? t("air.supportEach", { count, each: String(most), total: String(roll) }) : t("air.supportFrom", { count, total: String(roll) });
 }
 
 /** R11: what the air battle did to one side: the aircraft it lost, then its Ground Support or what became of its other aircraft. */
@@ -98,18 +100,21 @@ function sideResults(scenario: Scenario, outcome: AirBattleOutcome, role: Role):
   const owners = (some: typeof aircraft): readonly string[] => [...new Set(some.map((entry) => factionName(scenario, entry.factionId)))];
   const lost = aircraft.filter(({ unitId }) => outcome.aircraftLost.includes(unitId));
   const left = aircraft.filter(({ unitId }) => !outcome.aircraftLost.includes(unitId));
-  const losses = lost.map((entry) => `${factionName(scenario, entry.factionId)} loses ${unitName(scenario, entry.unitId)}, shot down.`);
+  const losses = lost.map((entry) => t("air.shotDown", { side: factionName(scenario, entry.factionId), unit: unitName(scenario, entry.unitId) }));
   if (support === role) {
     const counts = outcome.support[role].roll > 0
-      ? `${listNames(owners(aircraft.filter(({ unitId }) => outcome.support[role].unitIds.includes(unitId))))}'s Ground Support counts: ${supportSum(outcome, role)} on the ${role === "attacker" ? "attack" : "defence"} roll.`
-      : `${aircraft.length === 0 ? factionName(scenario, outcome.input[role].factionId) : listNames(owners(aircraft))} wins the air, but has no Ground Support to give.`;
+      ? t(role === "attacker" ? "air.supportAttack" : "air.supportDefence", {
+        sides: listNames(owners(aircraft.filter(({ unitId }) => outcome.support[role].unitIds.includes(unitId)))),
+        sum: supportSum(outcome, role)
+      })
+      : t("air.wonNoSupport", { side: aircraft.length === 0 ? factionName(scenario, outcome.input[role].factionId) : listNames(owners(aircraft)) });
     return [...losses, counts];
   }
-  return [...losses, ...owners(left).map((name) => {
+  return [...losses, ...owners(left).flatMap((name) => {
     const theirs = left.filter((entry) => factionName(scenario, entry.factionId) === name);
-    const without = theirs.some((entry) => entry.mission === "support") ? " and give no Ground Support" : "";
-    const other = lost.some((entry) => factionName(scenario, entry.factionId) === name) ? "other " : "";
-    return `${name}'s ${other}aircraft ${support === "none" ? "return home" : "are driven off"}${without}.`;
+    const other = lost.some((entry) => factionName(scenario, entry.factionId) === name);
+    const away = support === "none" ? (other ? "air.homeOther" : "air.home") : other ? "air.drivenOther" : "air.driven";
+    return [t(away, { side: name }), ...(theirs.some((entry) => entry.mission === "support") ? [t("air.noSupportGiven", { side: name })] : [])];
   })];
 }
 
@@ -119,7 +124,7 @@ export function airBattleView(scenario: Scenario, outcome: AirBattleOutcome): Ai
   const raw = die + modifier;
   return {
     bands: airBands(scenario.air?.battleTable ?? [], score),
-    clamp: raw === score ? undefined : `${raw < 0 ? signed(raw) : String(raw)}, kept within 0 to 20`,
+    clamp: raw === score ? undefined : t("air.clamp", { raw: raw < 0 ? signed(raw) : String(raw), score: String(score) }),
     die,
     ledger: ledgerOf(scenario, outcome),
     results: (["attacker", "defender"] as const).flatMap((role) => sideResults(scenario, outcome, role)),

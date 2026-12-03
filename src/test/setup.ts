@@ -29,3 +29,13 @@ HTMLElement.prototype.setPointerCapture = function setPointerCapture(): void {};
 
 // jsdom does not scroll.
 HTMLElement.prototype.scrollIntoView = function scrollIntoView(): void {};
+
+// jsdom has `<dialog>` but not its methods: opening sets `open`, closing clears it and says so.
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement): void {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement): void {
+  if (!this.open) return;
+  this.open = false;
+  this.dispatchEvent(new Event("close"));
+};

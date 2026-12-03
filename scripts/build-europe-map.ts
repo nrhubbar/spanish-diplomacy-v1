@@ -12,7 +12,7 @@ import { edgeIndex } from "./map/edgeIndex.ts";
 import * as config from "./map/europe-1805.ts";
 import type { LonLat, Rect } from "./map/europe-1805.ts";
 import { containsPoint, distanceToEdges, item, pathData, type Point, poleOfInaccessibility, polygonRings, relativePath, ringArea } from "./map/geometry.ts";
-import { asciiJson, hexColor, roundPoint } from "./map/package.ts";
+import { asciiJson, hslaColor, roundPoint } from "./map/package.ts";
 import { lambertConformalConic, webMercatorPixel } from "./map/projection.ts";
 import { blur, colorRamp, type Color, createGrid, distanceField, type Grid, hillshade, sampleBicubic, smoothstep } from "./map/raster.ts";
 
@@ -325,7 +325,7 @@ await writeFile(mapUrl, asciiJson({
   id: "europe-1805",
   viewBox: config.viewBox,
   focus: config.focus,
-  background: hexColor(config.art.background),
+  background: hslaColor(config.art.background),
   geometry: { svg: config.outputs.geometry, stripSelectors: [] },
   terrain: { layers: [{ image: config.outputs.overview, bounds: config.terrain.overview.bounds }, { image: config.outputs.detail, bounds: config.terrain.detail.bounds }] },
   regions: Object.fromEntries(drawn.map(({ id }) => [regionId(id), { territoryId: id }])),

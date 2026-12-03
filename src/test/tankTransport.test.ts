@@ -8,8 +8,7 @@ import { raisedDefinition, raisedUnitId } from "../main/engine/recruitment/rules
 import { initialGameState } from "../main/engine/resolution";
 import type { GameState, Scenario, TerritoryId, UnitId, UnitState, UnitTypeId } from "../main/engine/types";
 import { carriesOf, isTruckType } from "../main/engine/units/fighting";
-import { armyLeaving } from "../main/presentation/movement";
-import { armyIn, faction, spain, territory, unit, withUnits } from "./support";
+import { armyIn, faction, spain, unit, withUnits } from "./support";
 import { pinned } from "./pinned";
 import { holdWhole } from "./air/holdWhole";
 
@@ -17,7 +16,6 @@ import { holdWhole } from "./air/holdWhole";
 
 const scenario = spain();
 const republic = faction("republic");
-const madrid = territory("madrid");
 const raise = (type: string, serial = 1): UnitId => raisedUnitId(republic, type as UnitTypeId, serial);
 const tank = raise("tank-company");
 const truck = raise("truck-column");
@@ -89,19 +87,6 @@ describe("the computer player's tanks", () => {
     const orders = planRecruits({ factionId: republic, memory: {}, planned: [], random: seededRandom(1), scenario: tanksOnly, state: rich });
     expect(orders.filter((order) => order.unitTypeId === "truck-column")).toHaveLength(1);
     expect(orders.some((order) => order.unitTypeId === "tank-company")).toBe(true);
-  });
-});
-
-describe("the army summary", () => {
-  const line = (raised: readonly UnitId[], army: readonly UnitId[], target: Scenario = scenario) => armyLeaving(target, board(raised, target), republic, madrid, army)?.line;
-
-  it("says what carries the army, trucks or not", () => {
-    expect(line([tank], [tank])).toBe("2 moves this turn: needs no trucks. Rail does not use moves.");
-    expect(line([tank], [tank, foot])).toBe("2 moves this turn: transport for 1, 1 unit to carry. Rail does not use moves.");
-    expect(line([tank, truck], [tank, truck, foot, second])).toBe("2 moves this turn: transport for 3, 2 units to carry. Rail does not use moves.");
-    expect(line([truck], [truck, foot])).toBe("2 moves this turn: 1 truck for 1 unit. Rail does not use moves.");
-    const noTrucks: Scenario = { ...scenario, unitTypes: scenario.unitTypes.filter((type) => !isTruckType(type)) };
-    expect(line([], [foot], noTrucks)).toBe("1 move this turn: no trucks. Rail does not use moves.");
   });
 });
 

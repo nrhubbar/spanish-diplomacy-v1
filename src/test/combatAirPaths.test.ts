@@ -149,26 +149,29 @@ describe("territory battles with three factions (M19, C3)", () => {
 });
 
 describe("standing battles (M27, C2, C3)", () => {
-  it("has the capital holder defend when three factions share a territory, though its attack is the greatest", () => {
-    const { scenario: board, state } = field([
+  it("without stored roles, has the capital holder defend against each other side in id order (item 23)", () => {
+    const { scenario: board, state: withRoles } = field([
       { faction: "republic", id: "r1", territory: "andalucia", type: "infantry-regiment" },
       { faction: "republic", id: "r2", territory: "andalucia", type: "infantry-regiment" },
       { faction: "north", id: "n1", territory: "andalucia", type: "infantry-regiment" },
       ...["s1", "s2", "s3"].map((id): ArmySpec => ({ faction: "south", id, territory: "andalucia", type: "colonial-veterans" }))
     ]);
-    const [standing] = battles(resolveTurn(board, state, [], 3, loadedD20([10])));
-    expect(standing?.site.kind).toBe("standing");
-    expect(standing?.attackerFactionId).toBe("republic");
-    expect(standing?.defender.armies.map((army) => army.unitId)).toEqual(["s1", "s2", "s3"]);
+    const state: GameState = { ...withRoles, standingRoles: {} };
+    const fought = battles(resolveTurn(board, state, [], 3, loadedD20([10, 10])));
+    expect(fought.map((battle) => [battle.site.kind, battle.attackerFactionId, battle.defender.armies.map((army) => army.unitId)])).toEqual([
+      ["standing", "north", ["s1", "s2", "s3"]],
+      ["standing", "republic", ["s1", "s2", "s3"]]
+    ]);
   });
 
-  it("settles equal standing attacks with a seeded tie-break", () => {
+  it("lets the stored attacker attack, with no tie-break, when the attacks are equal (item 23)", () => {
     const { scenario: board, state } = field([
       { faction: "republic", id: "r1", territory: "andalucia", type: "infantry-regiment" },
       { faction: "south", id: "s1", territory: "andalucia", type: "infantry-regiment" }
     ]);
     const [standing] = battles(resolveTurn(board, state, [], 3));
-    expect(standing?.site).toMatchObject({ kind: "standing", tieBreaks: [{ factionIds: ["republic", "south"], role: "attack" }] });
+    expect(standing).toMatchObject({ attackerFactionId: "south", site: { kind: "standing" } });
+    expect(standing?.site).not.toHaveProperty("tieBreaks");
   });
 
   it("leaves the territory empty when the defender is ousted and the attackers break up", () => {

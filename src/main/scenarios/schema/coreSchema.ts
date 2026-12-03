@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { flagSchema } from "./flagSchema.ts";
 
 /**
  * The core of the scenario schema. Imports only zod (and sibling schema
@@ -10,7 +11,14 @@ export const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Ids are lowercase kebab-case.")
   .meta({ description: "Stable kebab-case identifier. Never shown to players." });
 
-const colorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colors are #rrggbb hex values.");
+/** Revision 3 (item 19): every colour is `hsla(h, s%, l%, a)`: hue 0-360, saturation and lightness 0-100, alpha 0-1. */
+export const colorSchema = z
+  .string()
+  .regex(/^hsla\((\d{1,3}(?:\.\d+)?), (\d{1,3}(?:\.\d+)?)%, (\d{1,3}(?:\.\d+)?)%, ((?:0|1)(?:\.\d+)?)\)$/u, "Colours are hsla(h, s%, l%, a) values.")
+  .refine((value) => {
+    const [h, s, l, a] = (value.match(/[\d.]+/gu) ?? []).map(Number);
+    return h !== undefined && s !== undefined && l !== undefined && a !== undefined && h <= 360 && s <= 100 && l <= 100 && a <= 1;
+  }, "Hue runs to 360, saturation and lightness to 100%, alpha to 1.");
 export const wholeSchema = z.number().int().nonnegative();
 export const positiveWholeSchema = z.number().int().positive();
 /** Points of a resource, to thousandths of a point. */
@@ -19,6 +27,23 @@ export const shareSchema = z.number().gte(0).lte(1);
 export const textSchema = z.string().min(1);
 
 export const citationSchema = z.strictObject({ sourceId: slugSchema, reference: textSchema.optional() });
+
+/** The game screens' palette, named as the stylesheet's colour variables (`paperDeep` is `--paper-deep`): every colour of `:root`. */
+export const themeColourNames = [
+  "canvas", "paper", "paperDeep", "ink", "inkSoft", "rule", "accent", "accentDark", "focus",
+  "gold", "goldBright", "goldGlint", "goldWash", "route", "routeHalo", "bounce", "disband", "success", "wood"
+] as const;
+
+export const themeSchema = z
+  .strictObject({
+    ui: z
+      .strictObject(Object.fromEntries(themeColourNames.map((name) => [name, colorSchema])) as Record<(typeof themeColourNames)[number], typeof colorSchema>)
+      .meta({
+        description:
+          "The game screens' colours, each the stylesheet variable of the same name in kebab case: canvas behind the panels, paper and paperDeep for panels, ink and inkSoft for text, rule for lines, accent and accentDark for buttons and their hover, focus for the focus ring and links, the golds for highlighted places, route and routeHalo for order lines, bounce, disband and success for outcomes, wood for frames. Body text needs 7:1 against paper; accents 4.5:1."
+      })
+  })
+  .meta({ description: "How the scenario looks. Absent means the game's own colours." });
 
 /**
  * Where a block's numbers come from: every number in data has a source or a design note. The
@@ -60,7 +85,10 @@ export const resourcesSchema = z
 const controlSchema = z.discriminatedUnion("@type", [
   typedEntry("controlled", { factionId: slugSchema }),
   typedEntry("contested", {
-    factionIds: z.array(slugSchema).min(2).meta({ description: "Factions with a meaningful presence. At least two." })
+    factionIds: z.array(slugSchema).min(2).meta({ description: "Factions with a meaningful presence. At least two." }),
+    attackerFactionId: slugSchema.meta({
+      description: "The side that attacks in the territory's standing battle each turn until only one side has units there. One of factionIds; the other side (with three or more, the holder of the capital sub-territory) defends."
+    })
   })
 ]);
 
@@ -104,6 +132,7 @@ export const factionShape = {
   color: colorSchema,
   motivation: textSchema,
   defaultActor: z.enum(["local-human", "computer"]),
+  flag: flagSchema.optional(),
   objectiveTerritoryIds: z.array(slugSchema),
   briefing: z
     .strictObject({

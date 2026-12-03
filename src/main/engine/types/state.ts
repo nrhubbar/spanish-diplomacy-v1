@@ -118,7 +118,7 @@ export interface WeatherState {
 
 /** D7: a replacement general on his way, after a death or a sacking. */
 export interface PendingGeneral {
-  /** The turn at whose end he appears in the faction's seat territory. */
+  /** The turn he starts in the faction's seat territory: he appears there at the end of the turn before. */
   readonly arrivesOnTurn: number;
   readonly factionId: FactionId;
   readonly generalId: GeneralId;
@@ -147,6 +147,18 @@ export interface RaidCut {
   readonly turnNumber: number;
 }
 
+/**
+ * Item 23 (M27): who fights a standing battle in a contested territory. The side whose move made
+ * the place contested attacks; the side it attacked defends. Reinforcing, losses and morale never
+ * change them. A third side that stays after its own assault joins as a further attacker.
+ */
+export interface StandingRole {
+  readonly attacker: FactionId;
+  readonly defender: FactionId;
+  /** Other sides that attack the same defender, each in its own battle. */
+  readonly extraAttackers?: readonly FactionId[];
+}
+
 export interface GameState {
   /**
    * Men each faction has lost since the first turn (`engine/casualties.ts`), public like the
@@ -161,6 +173,11 @@ export interface GameState {
   readonly raidCuts: readonly RaidCut[];
   readonly raised: Readonly<Record<UnitId, RaisedUnitDefinition>>;
   readonly reveals: readonly ReconReveal[];
+  /**
+   * Item 23: the fixed sides of each contested territory's standing battle, kept until only one
+   * side has units there. Public, like the units. Absent: none.
+   */
+  readonly standingRoles?: Readonly<Record<TerritoryId, StandingRole>>;
   /** Every sub-territory, keyed by id. Empty without sub-territories. */
   readonly subTerritories: Readonly<Record<SubTerritoryId, SubTerritoryState>>;
   readonly training: readonly TrainingItem[];

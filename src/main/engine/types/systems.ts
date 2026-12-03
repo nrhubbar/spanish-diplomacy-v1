@@ -93,10 +93,13 @@ export interface WeatherRules {
   readonly zones: readonly WeatherZone[];
 }
 
-/** T1: half-month turns from a start date. Turn 1 is the start. */
+/**
+ * T1: turns from a start date, each a season (4 a year), a month (12) or half a month (24). Turn
+ * 1 is the start; `half` says which half of its month under half-month turns (absent: early).
+ */
 export interface CalendarRules {
-  readonly start: { readonly half: "early" | "late"; readonly month: number; readonly year: number };
-  readonly turnsPerYear: 24;
+  readonly start: { readonly half?: "early" | "late" | undefined; readonly month: number; readonly year: number };
+  readonly turnsPerYear: 4 | 12 | 24;
 }
 
 /** U3: the raid roll's outcomes. */
@@ -130,6 +133,12 @@ export interface GeneralTrait {
 }
 
 /** U5: one named commander. A faction's roster is its generals in scenario order. */
+/** D7 (Revision 2): how generals come back. */
+export interface GeneralRules {
+  /** Turns from the turn a general dies or is sacked to the turn his replacement starts in the faction's capital (1: the next). */
+  readonly replacementTurns: number;
+}
+
 export interface GeneralDefinition {
   readonly factionId: FactionId;
   readonly id: GeneralId;

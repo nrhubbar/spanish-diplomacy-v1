@@ -60,7 +60,7 @@ describe("recruiting sites and types (R2, R3, D7)", () => {
     expect(capitalOf(capitalless, murcia)).toBeUndefined();
     expect(holdsTerritory(capitalless, start, republic, murcia)).toBe(true);
     // No capital: no capital buildings, so a Barracks is missing "in Murcia" (the territory).
-    expect(typeLock(capitalless, start, republic, murcia, typeOf("infantry-regiment")).refusals.map((refusal) => said(capitalless, refusal))).toEqual(["Needs a Barracks in Murcia."]);
+    expect(typeLock(capitalless, start, republic, murcia, typeOf("infantry-regiment")).refusals.map((refusal) => said(capitalless, refusal))).toEqual(["Needs Barracks in Murcia."]);
     expect(recruitSlots(capitalless, start, murcia)).toBe(3);
   });
 

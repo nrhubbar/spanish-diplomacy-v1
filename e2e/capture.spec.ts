@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
-import { expect, type Page, test } from "@playwright/test";
-import { zoomFullyOn } from "./mapCamera";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { waitForCameraStill, zoomFullyOn } from "./mapCamera";
+import { bar, cardHost, chooseMove, endTurn, fold, menuDialog, noOrderYet, openFold, openMenu, selectTerritory, sendOrders, startButton, startGame, tickAll, unitGroup, unitsSection } from "./turn";
 
 // Visual review pass: walks every screen and state and saves full-page captures under
 // build/e2e/screenshots. Run with `npm run e2e:capture` while iterating on the UI.
@@ -18,429 +19,286 @@ async function waitForMap(page: Page): Promise<void> {
     await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
     await expect(page.locator(".terrain-layer")).toHaveAttribute("data-refined", "true", { timeout: 15000 });
   }
+  await waitForCameraStill(page);
+}
+
+/**
+ * Scrolls the card's own scroll so this element is at its top. (`scrollIntoView` would also
+ * scroll the screen's clipped boxes and lift the whole card on a phone.)
+ */
+async function scrollCardTo(element: Locator): Promise<void> {
+  await element.evaluate((target) => {
+    const body = target.closest(".card-body");
+    if (body !== null) body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top;
+  });
+}
+
+/** The card host showing the card of this title. */
+function card(page: Page, title: string) {
+  return page.getByRole("complementary", { exact: true, name: title });
 }
 
 test("@capture walks every screen", async ({ page }) => {
   await page.goto("./");
+  await expect(page.getByRole("heading", { level: 1, name: "Spanish Diplomacy" })).toBeVisible();
   await capture(page, "01-home");
-  await page.getByRole("button", { name: "Create Game" }).click();
+  await page.getByRole("button", { exact: true, name: "Create game" }).click();
+  await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
   await capture(page, "02-setup");
-  await page.getByRole("button", { name: "Start Campaign" }).click();
+  // Revision 4 (items 2, 3): with the 1805 scenario's many sides the cards scroll under a bar that
+  // keeps Back and the start button in sight.
+  await page.getByLabel("Scenario").selectOption({ label: "Europe, September 1805" });
+  await expect(page.locator(".setup-bar")).toBeInViewport({ ratio: 1 });
+  await expect(startButton(page)).toBeInViewport({ ratio: 1 });
+  await capture(page, "02b-setup-sticky-bar");
+  await page.getByLabel("Scenario").selectOption({ label: "Spain, July 1936" });
+  await startButton(page).click();
   await waitForMap(page);
-  await capture(page, "03-planning-overview");
+  await expect(cardHost(page)).toHaveCount(0);
+  await capture(page, "03-planning");
 
-  await page.locator('.map-region[data-territory-id="madrid"]').focus();
-  await page.keyboard.press("Enter");
-  await capture(page, "04a-territory-selected");
-  await page.getByRole("button", { name: "Give Selected Units Order" }).click();
-  await capture(page, "04b-order-menu");
-  await page.getByRole("button", { exact: true, name: "Move" }).click();
-  await capture(page, "04-choosing-destination");
-  await page.locator('.map-region[data-territory-id="castilla-la-mancha"]').focus();
-  await page.keyboard.press("Enter");
-  await page.locator('.map-region[data-territory-id="valencia"]').focus();
-  await page.keyboard.press("Enter");
-  await capture(page, "05-planned-orders");
+  // A place card: one of the player's places, then contested ground with its districts.
+  await selectTerritory(page, "madrid");
+  await expect(cardHost(page)).toContainText("Madrid");
+  await waitForCameraStill(page);
+  await capture(page, "04a-place-card");
+  await selectTerritory(page, "andalucia");
+  await expect(cardHost(page)).toContainText("Andalucía");
+  // Revision 4 (item 7): contested ground's banner says who attacks and who defends.
+  await expect(cardHost(page).locator(".standing-banner")).toBeVisible();
+  await waitForCameraStill(page);
+  await capture(page, "04b-place-card-contested");
 
-  for (let step = 0; step < 2; step += 1) await page.getByRole("button", { name: "Zoom in" }).click();
-  await capture(page, "06-operational-zoom");
-  for (let step = 0; step < 3; step += 1) await page.getByRole("button", { name: "Zoom in" }).click();
-  await expect(page.locator(".terrain-layer")).toHaveAttribute("data-detail", "shown", { timeout: 15000 });
-  await capture(page, "07-detail-zoom");
-  await page.getByRole("button", { name: /reset map view/i }).click();
-  const hide = page.getByRole("button", { name: /Hide (orders|briefing)/ });
-  if (await hide.isVisible()) await hide.click();
-  await capture(page, "08-pane-collapsed");
-  await page.getByRole("button", { name: "Orders", exact: true }).click();
-  await capture(page, "08b-pane-open");
-
-  await page.getByRole("button", { name: "End Turn" }).filter({ visible: true }).click();
-  await waitForMap(page);
-  await capture(page, "09-resolution");
-  await page.locator(".map-legend summary").click();
-  await capture(page, "10-resolution-legend");
-  const report = page.getByRole("button", { name: "Turn report", exact: true });
-  if (await report.isVisible()) {
-    await report.click();
-    await capture(page, "10b-resolution-report");
+  // Menu, its own dialog over the screen (Revision 3), and each page it opens; each page's back
+  // link returns to the list.
+  const menu = await openMenu(page);
+  await capture(page, "05a-menu");
+  for (const [row, name] of [["Rules", "05b-rules"], ["Legend", "05c-legend"], ["Map layers", "05d-map-layers"], ["Briefing", "05e-briefing"]] as const) {
+    await menu.getByRole("button", { exact: true, name: row }).click();
+    await expect(menu.getByRole("heading", { exact: true, name: row })).toBeVisible();
+    await capture(page, name);
+    await menu.getByRole("button", { exact: true, name: "Menu" }).click();
+    await expect(menu.getByRole("heading", { exact: true, name: "Menu" })).toBeVisible();
   }
-});
 
-test("@capture briefing", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
+  // Settings at both sizes (U-4), and the planning screen at Large.
+  await menu.getByRole("button", { exact: true, name: "Settings" }).click();
+  await expect(menu.getByRole("heading", { exact: true, name: "Settings" })).toBeVisible();
+  await capture(page, "06a-settings");
+  await menu.getByRole("radio", { name: "Large" }).check();
+  await expect(page.locator("html")).toHaveAttribute("data-size", "large");
+  await capture(page, "06b-settings-large");
+  await menu.getByRole("button", { exact: true, name: "Close" }).click();
+  await expect(menuDialog(page)).toBeHidden();
+  await bar(page, "map").click();
+  await expect(cardHost(page)).toHaveCount(0);
+  await waitForCameraStill(page);
+  await capture(page, "06c-planning-large");
+  await openMenu(page);
+  await menu.getByRole("button", { exact: true, name: "Settings" }).click();
+  await menu.getByRole("radio", { name: "Standard" }).check();
+  await expect(page.locator("html")).toHaveAttribute("data-size", "standard");
+  await menu.getByRole("button", { exact: true, name: "Close" }).click();
+
+  // The Report before any turn is over: every side's score.
+  await bar(page, "report").click();
+  await expect(card(page, "Report")).toBeVisible();
+  await capture(page, "07-report-turn-1");
+
+  // The results screen opens on the Report; a battle's row folds open onto its card.
+  await endTurn(page);
   await waitForMap(page);
-  // Turn 1 opens on the Briefing by itself.
-  const briefing = page.getByRole("complementary", { name: "Briefing" });
-  await expect(briefing).toBeVisible();
-  await capture(page, "16a-briefing-turn-1");
-  await briefing.getByRole("heading", { name: "Map controls" }).scrollIntoViewIfNeeded();
-  await capture(page, "16b-briefing-scrolled");
-  const toggle = page.getByRole("button", { exact: true, name: "Briefing" });
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("complementary", { name: "Orders" })).toBeAttached();
+  // The main button appears under the pointer that ended the turn; keep hover out of the capture.
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(200); // Let the toggle's colour transition settle.
-  await capture(page, "16c-briefing-closed");
+  await capture(page, "08a-results");
+  const battle = card(page, "Turn report").locator("details.battle-card").first();
+  await battle.locator("> summary").click();
+  await expect(battle.locator(".battle-card-body")).toBeVisible();
+  await capture(page, "08b-battle-card");
+  await bar(page, "orders").click();
+  await expect(card(page, "Orders")).toBeVisible();
+  await capture(page, "08c-results-orders");
+  await bar(page, "map").click();
+  await expect(cardHost(page)).toHaveCount(0);
+  await capture(page, "08d-results-map");
+
+  // Turn 2: last turn's Report from the bottom bar.
+  await page.getByRole("button", { exact: true, name: "Start planning" }).click();
+  await waitForMap(page);
+  await bar(page, "report").click();
+  await expect(card(page, "Report")).toBeVisible();
+  await capture(page, "09-report-turn-2");
+  await bar(page, "map").click();
+  await page.locator(".top-bar").getByRole("button", { name: /^Funds/ }).click();
+  await expect(page.getByRole("region", { name: "Funds detail" })).toBeVisible();
+  await capture(page, "10-resource-detail");
 });
 
-test("@capture handoff and game over", async ({ page }) => {
+test("@capture handoff", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
+  await page.getByRole("button", { exact: true, name: "Create game" }).click();
   await page.getByLabel("Scenario").selectOption("tiny-front");
   await expect(page.getByRole("heading", { name: "Blue Union" })).toBeVisible();
   await page.locator("#actor-blue").selectOption("local-human");
-  await page.getByRole("button", { name: "Start Campaign" }).click();
+  await startButton(page).click();
   await expect(page.getByRole("heading", { name: "Pass to Red League" })).toBeVisible();
   await capture(page, "11-handoff");
   await page.getByRole("button", { name: /Continue to Red League/ }).click();
   await waitForMap(page);
   await capture(page, "12-fixture-planning");
-  await page.locator('.map-region[data-territory-id="westfold"]').focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Give Selected Units Order" }).click();
-  await page.getByRole("button", { exact: true, name: "Move" }).click();
-  await page.locator('.map-region[data-territory-id="lowlands"]').focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "End Turn" }).filter({ visible: true }).click();
+  await selectTerritory(page, "westfold");
+  await chooseMove(page);
+  await cardHost(page).locator(".pick-list").getByRole("button", { name: /^Lowlands/ }).click();
+  await expect(cardHost(page).getByRole("status")).toContainText("Lowlands");
+  await sendOrders(page);
   await expect(page.getByRole("heading", { name: "Pass to Blue Union" })).toBeVisible();
   await expect(page.getByText("Red League has submitted its orders")).toBeVisible();
-  await capture(page, "13-handoff-next-player");
+  await capture(page, "13a-handoff-next-player");
   await page.getByRole("button", { name: /Continue to Blue Union/ }).click();
   await waitForMap(page);
-  await page.getByRole("button", { name: "End Turn" }).filter({ visible: true }).click();
+  await sendOrders(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Red League wins" })).toBeAttached();
   await waitForMap(page);
-  await capture(page, "14-game-over");
+  await page.mouse.move(0, 0);
+  await capture(page, "13b-game-over");
 });
 
-test.describe("@capture relief close-ups at device pixel ratio 2", () => {
-  test.use({ deviceScaleFactor: 2 });
-
-  test("@capture relief close-ups", async ({ browserName, isMobile, page }) => {
-    // The quality bar is zoom 4 on a 1440 x 800 desktop at device pixel ratio 2. Four full-zoom
-    // walks are heavy in software WebGL, so they run once, in desktop Chromium.
-    test.skip(browserName !== "chromium" || isMobile, "Captured once, in desktop Chromium.");
-    test.setTimeout(120_000);
-    await page.goto("./");
-    await page.getByRole("button", { name: "Create Game" }).click();
-    await page.getByRole("button", { name: "Start Campaign" }).click();
-    await waitForMap(page);
-    const hide = page.getByRole("button", { name: /Hide (orders|briefing)/ });
-    if (await hide.isVisible()) await hide.click();
-    // City labels are Spanish (W2); file names stay ASCII.
-    for (const [city, slug] of [["Valencia", "valencia"], ["Barcelona", "barcelona"], ["Sevilla", "sevilla"], ["La Coru\u00f1a", "la-coruna"]] as const) {
-      await zoomFullyOn(page, city);
-      await page.waitForTimeout(150);
-      await capture(page, `15-relief-zoom4-${slug}`);
-    }
-  });
-});
-
-/** Saves the page around the first matching element fully on screen, with a margin for badges. */
-async function captureAround(page: Page, selector: string, name: string): Promise<void> {
-  const viewport = page.viewportSize();
-  const margin = 14;
-  for (const element of await page.locator(selector).all()) {
-    const box = await element.boundingBox();
-    if (viewport === null || box === null || box.x < margin || box.y < margin
-      || box.x + box.width + margin > viewport.width || box.y + box.height + margin > viewport.height) continue;
-    await mkdir(directory, { recursive: true });
-    await page.screenshot({
-      clip: { height: box.height + 2 * margin, width: box.width + 2 * margin, x: box.x - margin, y: box.y - margin },
-      path: `${directory}/${test.info().project.name}-${name}.png`
-    });
-    return;
-  }
-}
-
-/** Counter states that exist in this game; captured only when present on screen. */
-const counterStates = [
-  ["full", '.unit-counter[data-reduced="false"][data-demoralized="false"]'],
-  ["reduced", '.unit-counter[data-reduced="true"][data-demoralized="false"]'],
-  ["demoralized", '.unit-counter[data-demoralized="true"]'],
-  ["dug-in", ".unit-counter:has(.unit-counter-works)"]
-] as const;
-
-test("@capture combat presentation", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
+test("@capture order flows", async ({ page }) => {
+  await startGame(page);
   await waitForMap(page);
-  const hide = page.getByRole("button", { name: /Hide (orders|briefing)/ });
-  if (await hide.isVisible()) await hide.click();
-  for (const [state, selector] of counterStates) await captureAround(page, selector, `17-counter-overview-${state}`);
-  await zoomFullyOn(page, "Madrid");
-  await capture(page, "17a-counters-detail");
-  for (const [state, selector] of counterStates) await captureAround(page, selector, `17-counter-detail-${state}`);
-
-  // C15: odds on every highlighted destination, on the map and in the Orders pane.
-  await page.getByRole("button", { name: /reset map view/i }).click();
-  await page.locator('.map-region[data-territory-id="madrid"]').focus();
-  await page.keyboard.press("Enter");
-  const orders = page.getByRole("button", { name: "Orders", exact: true });
-  if (await orders.isVisible()) await orders.click();
-  await page.getByRole("button", { name: "Give Selected Units Order" }).click();
-  await page.getByRole("button", { exact: true, name: "Move" }).click();
-  await expect(page.locator(".odds-chip").first()).toBeVisible();
-  await capture(page, "18-destination-odds");
-
-  // C14: battle cards, when the turn produced any.
-  await page.getByRole("button", { name: /^Cancel( move)?$/ }).filter({ visible: true }).first().click();
-  await page.getByRole("button", { name: "End Turn" }).filter({ visible: true }).click();
-  await waitForMap(page);
-  const report = page.getByRole("button", { name: "Turn report", exact: true });
-  if (await report.isVisible()) await report.click();
-  const battles = page.locator(".battle-report");
-  if (await battles.count() === 0) return;
-  await battles.scrollIntoViewIfNeeded();
-  await page.locator(".battle-report h3").evaluate((element) => { element.scrollIntoView({ block: "start" }); });
-  await capture(page, "19a-battle-cards");
-  // D8: a d20 card shows the die, the modifiers and the score, then its column as bands.
-  const graded = page.locator('.battle-card[data-dice="d20"]').first();
-  if (await graded.count() > 0) {
-    if (await graded.getAttribute("open") === null) await graded.locator("summary").first().click();
-    await graded.locator(".battle-bands").first().evaluate((element) => { element.scrollIntoView({ block: "center" }); });
-    await capture(page, "19f-d20-battle-card");
-  }
-  const threeSided = page.locator('.battle-card[data-sides="3"]').first();
-  if (await threeSided.count() > 0) {
-    if (await threeSided.getAttribute("open") === null) await threeSided.locator("summary").first().click();
-    await threeSided.locator(".battle-rule summary").click();
-    await threeSided.evaluate((element) => { element.scrollIntoView({ block: "start" }); });
-    await capture(page, "19b-battle-three-sided");
-    await threeSided.locator(".battle-rule").evaluate((element) => { element.scrollIntoView({ block: "end" }); });
-    await capture(page, "19c-battle-rule");
-  }
-  await page.locator(".battle-list > li").last().evaluate((element) => { element.scrollIntoView({ block: "end" }); });
-  await capture(page, "19d-battle-cards-collapsed");
-  await page.locator(".map-legend summary").click();
-  await capture(page, "19e-battle-legend");
-  await page.locator(".map-legend summary").click();
-  // B5, D8 (ux-battle-icon): hovering a battle medallion names its result.
-  const icon = page.locator(".battle-icon-button").first();
-  if (await icon.count() > 0) {
-    await icon.hover();
-    await capture(page, "19g-battle-icon-tooltip");
-  }
-});
-
-test("@capture reduced counter in the fixture", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByLabel("Scenario").selectOption("tiny-front");
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await waitForMap(page);
-  const hide = page.getByRole("button", { name: /Hide (orders|briefing)/ });
-  if (await hide.isVisible()) await hide.click();
-  await captureAround(page, '.unit-counter[data-unit-id="red-rangers"]', "17b-fixture-reduced-counter");
-  await page.locator('.map-region[data-territory-id="highlands"]').focus();
-  await page.keyboard.press("Enter");
-  const orders = page.getByRole("button", { name: "Orders", exact: true });
-  if (await orders.isVisible()) await orders.click();
-  await capture(page, "17c-fixture-army-list");
-});
-
-test("@capture recruit and replenish", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await waitForMap(page);
-  const briefingToggle = page.getByRole("button", { exact: true, name: "Briefing" });
-  if (await page.getByRole("complementary", { name: "Briefing" }).isVisible()) await briefingToggle.click();
-
-  await page.locator('.map-region[data-territory-id="catalunya"]').focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("tab", { name: "Recruit" }).click();
-  await page.getByRole("button", { name: "One more Infantry regiment" }).click();
-  await page.getByRole("button", { name: "One more Militia column" }).click();
-  await capture(page, "25a-recruit-tab");
-  const locked = page.locator('.recruit-row[data-locked="true"]').first();
-  await locked.scrollIntoViewIfNeeded();
-  await locked.locator(".recruit-head").hover();
-  await capture(page, "25b-recruit-locked-details");
-  await page.getByRole("tab", { name: "Units" }).click();
-  await page.locator(".training-list").scrollIntoViewIfNeeded();
-  await capture(page, "25c-units-in-training");
-
-  await page.locator('.map-region[data-territory-id="cantabria"]').focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("tab", { name: "Recruit" }).click();
-  await capture(page, "25d-recruit-tab-provincial");
-});
-
-test("@capture replenish (X7, ux-orders-replenish)", async ({ page }) => {
-  // Turn 2: a Republican unit that lost men on turn 1, in ground the Republic holds whole.
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await waitForMap(page);
-  await page.getByRole("button", { name: "End Turn" }).filter({ visible: true }).click();
-  await waitForMap(page);
-  await page.getByRole("button", { name: "Start Next Turn" }).filter({ visible: true }).click();
-  await waitForMap(page);
-  const toggle = page.getByRole("button", { exact: true, name: "Briefing" });
-  if (await toggle.isVisible() && await toggle.getAttribute("aria-pressed") === "true") await toggle.click();
-  const orders = page.getByRole("button", { name: "Orders", exact: true });
-  const territories = await page.locator(".map-region[data-territory-id]").evaluateAll((elements) => elements.map((element) => element.getAttribute("data-territory-id") ?? ""));
-  for (const territoryId of territories) {
-    await page.locator(`.map-region[data-territory-id="${territoryId}"]`).focus();
-    await page.keyboard.press("Enter");
-    if (await orders.isVisible()) await orders.click();
-    const rows = page.locator(".formation-button");
-    const texts = await rows.locator(".army-line-strength").allTextContents();
-    const index = texts.findIndex((text) => {
-      const men = /^(\d+)\/(\d+) men$/u.exec(text.trim());
-      return men !== null && Number(men[1]) < Number(men[2]);
-    });
-    if (index === -1) continue;
-    const clear = page.getByRole("button", { name: "Clear" });
-    if (await clear.isVisible()) await clear.click();
-    await rows.nth(index).click();
-    await page.getByRole("button", { name: "Give Selected Units Order" }).click();
-    const replenish = page.locator(".order-choice-button", { hasText: "Replenish" });
-    if (await replenish.count() > 0 && await replenish.first().isEnabled()) {
-      await replenish.first().scrollIntoViewIfNeeded();
-      await capture(page, "26-replenish");
-      return;
-    }
-    await page.getByRole("button", { name: "Give Selected Units Order" }).click();
-  }
-  test.skip(true, "no uncontested Republican unit lost men on turn 1");
+  const host = cardHost(page);
+  // The place card's Units (Revision 4): No order yet's units ticked, the order rows under them.
+  await selectTerritory(page, "madrid");
+  await tickAll(page);
+  await waitForCameraStill(page);
+  await capture(page, "17a-place-card-orders");
+  // Move or attack: the targets as numbered rows with their odds, and pins; a tap gives the order.
+  await chooseMove(page);
+  await expect(page.locator(".pin-layer .target-pin").first()).toBeVisible();
+  await waitForCameraStill(page);
+  await capture(page, "17b-move-targets");
+  await host.getByRole("list", { name: "Move from Madrid" }).getByRole("button", { name: /^Castilla y Le\u00f3n/ }).click();
+  await expect(host.getByRole("button", { exact: true, name: "Undo" })).toBeVisible();
+  await capture(page, "17c-order-given");
+  // A unit's details: one table of its figures, then what it does to the die (Revision 4, R4-5).
+  const units = unitsSection(host);
+  await units.getByRole("button", { name: /^Details of / }).first().click();
+  await expect(units.locator(".unit-table").first()).toBeVisible();
+  await capture(page, "17d-unit-details");
+  await units.getByRole("button", { name: /^Details of / }).first().click();
+  // Change order (Revision 4, item 4): the Madrid guards leave the attack for No order yet, ticked for another order.
+  await unitGroup(host, "Attack Castilla y Le\u00f3n").getByRole("button", { name: /^Change the order of Madrid Assault/ }).click();
+  await expect(host.getByRole("status")).toContainText("ready for another");
+  await expect(noOrderYet(host).getByRole("checkbox", { name: /^Madrid Assault/ })).toBeChecked();
+  await capture(page, "17n-change-order");
+  // Units grouped by order: the guards' new order, to Castilla-La Mancha, makes a second group.
+  await chooseMove(page, { tick: false });
+  await host.getByRole("list", { name: "Move from Madrid" }).getByRole("button", { name: /^Castilla-La Mancha/ }).click();
+  await expect(unitGroup(host, "Move to Castilla-La Mancha")).toBeVisible();
+  await scrollCardTo(unitGroup(host, "Attack Castilla y Le\u00f3n"));
+  await capture(page, "17m-units-groups");
+  // Invade, at the end of an enemy place's card: the forces that can reach, one added.
+  await selectTerritory(page, "aragon");
+  const force = fold(host, "force");
+  await force.locator("> summary").click();
+  await force.getByRole("button", { name: /^Add / }).click();
+  await expect(host.getByRole("button", { exact: true, name: "Give the order" })).toBeEnabled();
+  await host.getByRole("button", { exact: true, name: "Give the order" }).scrollIntoViewIfNeeded();
+  await capture(page, "17e-invade");
+  // Invade's fold (Revision 4, item 8): the odds, a closed and indented section per sending place, On the die closed.
+  await force.locator("> summary").click();
+  await expect(fold(host, "die")).not.toHaveAttribute("open");
+  await scrollCardTo(fold(host, "invade"));
+  await capture(page, "17o-invade-folds");
+  await host.getByRole("button", { exact: true, name: "Close" }).click();
+  // An enemy place's forces as tables, the units as small cards (Revision 3, item 8); closed at
+  // first, its heading with their totals (Revision 4, item 8).
+  await selectTerritory(page, "castilla-y-leon");
+  await expect(fold(host, "enemy")).not.toHaveAttribute("open");
+  await openFold(page, "enemy");
+  await capture(page, "17l-invade-enemy-forces");
+  await host.getByRole("button", { exact: true, name: "Close" }).click();
+  // The buying sections, each leading with its queue.
+  await selectTerritory(page, "catalunya");
+  await openFold(page, "recruit");
+  await host.getByRole("button", { exact: true, name: "One more Infantry regiment" }).click();
+  await expect(host.getByRole("status", { name: "1 ordered" })).toBeVisible();
+  await capture(page, "17f-recruit");
+  await selectTerritory(page, "castilla-la-mancha");
+  const build = await openFold(page, "build");
+  const district = fold(build, "district");
+  await district.locator("> summary").click();
+  await district.getByRole("button", { name: /^Add / }).first().click();
+  await expect(build.getByRole("list", { exact: true, name: "Being built" })).toBeVisible();
+  await capture(page, "17g-build");
+  // Aircraft are units: a bomber ticked offers its missions as rows under No order yet; then a raid's districts.
+  await selectTerritory(page, "madrid");
+  await noOrderYet(host).getByRole("checkbox", { name: /^Breguet XIX Light Bombers/ }).check();
+  await expect(host.getByRole("button", { name: /^Raid/ })).toBeVisible();
+  await capture(page, "17h-missions");
+  await host.getByRole("button", { name: /^Raid/ }).click();
+  await host.getByRole("list", { exact: true, name: "Raid" }).getByRole("button", { name: /^Castilla y Le\u00f3n/ }).click();
+  await expect(host.getByRole("heading", { name: "Which district?" })).toBeVisible();
+  await capture(page, "17i-raid-district");
+  // End turn opens the Orders list.
+  await page.getByRole("button", { exact: true, name: "End turn" }).click();
+  const orders = page.getByRole("complementary", { exact: true, name: "Orders" });
+  await expect(orders).toBeVisible();
+  await capture(page, "17j-orders-list");
+  // The side's Production card, linked from Orders (Revision 3, item 12).
+  await orders.getByRole("button", { exact: true, name: "Production" }).click();
+  await expect(page.getByRole("complementary", { exact: true, name: "Production" })).toBeVisible();
+  await capture(page, "17k-production");
 });
 
 test("@capture weather and turn timer", async ({ page }) => {
   // The clock is Playwright's, so the countdown is the same on every run.
   await page.clock.install();
   await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
+  await page.getByRole("button", { exact: true, name: "Create game" }).click();
   await page.getByRole("radio", { name: "5 min" }).check();
-  await capture(page, "20a-setup-timer");
-  await page.getByRole("button", { name: "Start Campaign" }).click();
+  await capture(page, "14a-setup-timer");
+  await startButton(page).click();
   await waitForMap(page);
-  const hide = page.getByRole("button", { name: /Hide (orders|briefing)/ });
-  const toggle = page.getByRole("button", { exact: true, name: "Briefing" });
-  if (await toggle.isVisible() && await toggle.getAttribute("aria-pressed") === "true") await toggle.click();
-  await page.locator('.map-region[data-territory-id="catalunya"]').focus();
-  await page.keyboard.press("Enter");
+  await selectTerritory(page, "catalunya");
   await expect(page.getByRole("timer")).toBeVisible();
-  await capture(page, "20b-planning-timer-weather");
-  await page.locator('.map-region[data-territory-id="madrid"]').focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Give Selected Units Order" }).click();
-  await page.getByRole("button", { exact: true, name: "Move" }).click();
-  await capture(page, "20c-destination-weather");
+  await expect(cardHost(page)).toContainText("Cataluña");
+  await capture(page, "14b-planning-timer-weather");
   await page.getByRole("button", { name: "Pause the turn timer" }).click();
   await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
-  await capture(page, "20d-paused");
+  await capture(page, "14c-paused");
   await page.getByRole("button", { name: "Resume" }).click();
   await page.clock.fastForward("09:52");
   await expect(page.getByRole("timer")).toHaveAttribute("aria-label", /0:0\d/);
-  await capture(page, "20e-ten-seconds");
+  await capture(page, "14d-ten-seconds");
   await page.clock.fastForward("00:15");
+  await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeAttached();
   await waitForMap(page);
-  const report = page.getByRole("button", { name: "Turn report", exact: true });
-  if (await report.isVisible()) await report.click();
   await page.getByRole("heading", { name: "Conditions" }).scrollIntoViewIfNeeded();
-  await capture(page, "20f-time-ran-out");
-  if (await hide.isVisible()) await hide.click();
+  await capture(page, "14e-time-ran-out");
 });
 
-test("@capture economy: resource chips, Build tab and the focused build list", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await waitForMap(page);
-  const briefingToggle = page.getByRole("button", { exact: true, name: "Briefing" });
-  if (await page.getByRole("complementary", { name: "Briefing" }).isVisible()) await briefingToggle.click();
-  await page.locator('.map-region[data-territory-id="catalunya"]').focus();
-  await page.keyboard.press("Enter");
-  const orders = page.getByRole("button", { name: "Orders", exact: true });
-  if (await orders.isVisible()) await orders.click();
-  await page.getByRole("tab", { name: "Build" }).click();
-  await capture(page, "21a-build-tab");
-  await page.getByRole("button", { name: "Build in Barcelona" }).click();
-  await capture(page, "21b-build-focus");
-  await page.getByRole("button", { name: /^Queue / }).first().click();
-  await page.locator(".site-queue").first().evaluate((element) => { element.scrollIntoView({ block: "center" }); });
-  await capture(page, "21c-build-queued");
-  await page.locator(".resource-chip").first().click();
-  await capture(page, "21d-resource-detail");
+test.describe("@capture relief close-ups at device pixel ratio 2", () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test("@capture relief close-ups", async ({ browserName, isMobile, page }) => {
+    // The quality bar is the deepest zoom on a 1440 x 800 desktop at device pixel ratio 2. Four
+    // full-zoom walks are heavy in software WebGL, so they run once, in desktop Chromium.
+    test.skip(browserName !== "chromium" || isMobile, "Captured once, in desktop Chromium.");
+    await startGame(page);
+    await waitForMap(page);
+    // City labels are Spanish (W2); file names stay ASCII.
+    for (const [city, slug] of [["Valencia", "valencia"], ["Barcelona", "barcelona"], ["Sevilla", "sevilla"], ["La Coruña", "la-coruna"]] as const) {
+      await zoomFullyOn(page, city);
+      await expect(page.locator(".terrain-layer")).toHaveAttribute("data-refined", "true", { timeout: 15000 });
+      await capture(page, `15-relief-${slug}`);
+    }
+  });
 });
 
-test("@capture sub-territories and contested ground", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
+test("@capture markers at the deepest zoom", async ({ page }) => {
+  await startGame(page);
   await waitForMap(page);
-  await page.locator('.map-region[data-territory-id="andalucia"]').focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator(".sub-territory-wash")).toBeAttached();
-  await capture(page, "22a-contested-overview");
-  await page.getByRole("button", { name: "Give Selected Units Order" }).click();
-  await capture(page, "22b-contested-orders");
-  await page.getByRole("button", { exact: true, name: "Withdraw" }).click();
-  await capture(page, "22c-withdraw-destination");
-  await page.getByRole("button", { name: /Cancel withdrawal|Cancel/ }).first().click();
-  for (let step = 0; step < 3; step += 1) await page.getByRole("button", { name: "Zoom in" }).click();
-  await capture(page, "22d-contested-zoom");
-});
-
-test("@capture air missions and generals", async ({ page }) => {
-  // U2 (ux-air-a): an aircraft counter at its airfield, its range ring and missions; U5: a general's pill and Sack.
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await waitForMap(page);
-  const orders = page.getByRole("button", { name: "Orders", exact: true });
-  await page.locator('.map-region[data-territory-id="madrid"]').focus();
-  await page.keyboard.press("Enter");
-  if (await orders.isVisible()) await orders.click();
-  await page.locator(".general-pill").first().evaluate((element) => { element.scrollIntoView({ block: "center" }); });
-  await capture(page, "24a-general-pill");
-  await page.locator('.air-counter[data-unit-id="rep-breguet-bombers"]').click();
-  if (await orders.isVisible()) await orders.click();
-  await page.getByRole("button", { exact: true, name: "Raid" }).click();
-  await page.getByRole("list", { name: "Targets" }).getByRole("button").first().click();
-  const site = page.getByRole("list", { name: "Targets" }).getByRole("button").first();
-  if (await site.isVisible()) await site.click();
-  await page.waitForTimeout(300); // the mission buttons fade between states
-  await capture(page, "24b-air-raid");
-  await page.locator('.air-counter[data-unit-id="rep-ni52-fighters"]').click();
-  if (await orders.isVisible()) await orders.click();
-  await page.getByRole("button", { exact: true, name: "Intercept" }).click();
-  await page.waitForTimeout(300); // the mission buttons fade between states
-  await capture(page, "24c-air-intercept");
-  await page.getByRole("button", { name: "End Turn" }).filter({ visible: true }).click();
-  await waitForMap(page);
-  const report = page.getByRole("button", { name: "Turn report", exact: true });
-  if (await report.isVisible()) await report.click();
-  const air = page.locator(".outcome-group summary", { hasText: "Air missions" });
-  if (await air.count() > 0) await air.first().evaluate((element) => { element.scrollIntoView({ block: "start" }); });
-  await capture(page, "24d-air-report");
-});
-
-test("@capture movement, rail and ports (X5, X6)", async ({ page }) => {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await waitForMap(page);
-  const toggle = page.getByRole("button", { exact: true, name: "Briefing" });
-  if (await toggle.isVisible() && await toggle.getAttribute("aria-pressed") === "true") await toggle.click();
-  await page.locator('.map-region[data-territory-id="madrid"]').focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Give Selected Units Order" }).click();
-  await page.getByRole("button", { exact: true, name: "Move" }).click();
-  await expect(page.locator(".army-leaving").first()).toBeAttached();
-  await capture(page, "23a-move-destinations");
-  const railRow = page.locator(".destination-row").filter({ hasText: /By rail|Rail, then/ }).first();
-  if (await railRow.isVisible()) {
-    await railRow.scrollIntoViewIfNeeded();
-    await railRow.hover();
-    await capture(page, "23b-move-route-card");
-  }
-  await page.getByRole("button", { name: /^Cancel( move)?$/ }).filter({ visible: true }).first().click();
-  for (let step = 0; step < 2; step += 1) await page.getByRole("button", { name: "Zoom in" }).click();
-  await capture(page, "23c-rail-operational");
+  await zoomFullyOn(page, "Madrid");
+  await capture(page, "16-markers-deepest");
 });

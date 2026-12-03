@@ -1,106 +1,3 @@
-// X5, X6: move chips, the breakdown card, the "Army leaving" summary, and the rail map layer.
-
-.army-leaving {
-  margin: 0 0 0.6rem;
-  padding: 0.5rem 0.65rem;
-  border: 1px solid rgb(36 29 24 / 22%);
-  border-radius: 6px;
-  background: rgb(255 255 255 / 55%);
-
-  p {
-    margin: 0;
-  }
-}
-
-.army-leaving-heading {
-  font-family: var(--serif);
-  font-size: 0.92rem;
-  font-weight: 700;
-}
-
-.army-leaving-line {
-  display: flex;
-  gap: 0.35rem;
-  align-items: baseline;
-  margin-top: 0.2rem !important;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-}
-
-.move-icon {
-  flex: none;
-  vertical-align: -1px;
-}
-
-.route-chips {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-  gap: 0.25rem;
-}
-
-.route-chip {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  padding: 0.05rem 0.45rem;
-  border: 1px solid rgb(36 29 24 / 28%);
-  border-radius: 999px;
-  color: var(--ink);
-  background: var(--paper);
-  font-size: 0.74rem;
-  font-weight: 600;
-}
-
-.route-chip[data-warn="true"] {
-  border-color: var(--bounce);
-  color: #6b4100;
-  background: var(--gold-wash);
-}
-
-.route-card {
-  margin-top: 0.3rem;
-  padding: 0.55rem 0.7rem;
-  border: 1.5px solid var(--ink);
-  border-radius: 6px;
-  background: #fff;
-
-  h5 {
-    margin: 0 0 0.3rem;
-    font-family: var(--serif);
-    font-size: 0.95rem;
-  }
-}
-
-.route-card-rows {
-  display: grid;
-  gap: 0.15rem;
-  margin: 0;
-  font-size: 0.8rem;
-
-  > div {
-    display: flex;
-    gap: 0.5rem;
-    justify-content: space-between;
-  }
-
-  dt {
-    color: var(--ink-soft);
-  }
-
-  dd {
-    margin: 0;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.route-card-total {
-  margin-top: 0.2rem;
-  padding-top: 0.2rem;
-  border-top: 1px solid var(--rule);
-}
-
 // B4: the rail is a group inside the vector layer, under the names and cities; it never takes a click.
 .rail-layer {
   pointer-events: none;
@@ -110,7 +7,7 @@
 // relief, and fine ties within the line's own width.
 .rail-line {
   fill: none;
-  stroke: #241d18;
+  stroke: var(--ink);
   stroke-linecap: round;
   stroke-opacity: 0.62;
 }
@@ -129,14 +26,14 @@
 
 .rail-ties {
   fill: none;
-  stroke: #241d18;
+  stroke: var(--ink);
   stroke-dasharray: 0.9 4;
   stroke-opacity: 0.6;
 }
 
 .rail-station {
   fill: var(--paper);
-  stroke: #3b2f26;
+  stroke: hsla(26, 22%, 19%, 1);
   stroke-width: 1.2;
 }
 
@@ -163,9 +60,9 @@
   display: grid;
   gap: 0.2rem;
   overflow: hidden;
-  border: 1px solid rgb(36 29 24 / 30%);
+  border: 1px solid hsla(25, 20%, 12%, 0.3);
   border-radius: 6px;
-  background: rgb(255 255 255 / 60%);
+  background: hsla(0, 0%, 100%, 0.6);
 
   .destination-button {
     border: 0;
@@ -174,7 +71,7 @@
   }
 
   .destination-button:hover:not(:disabled) {
-    background: rgb(255 255 255 / 70%);
+    background: hsla(0, 0%, 100%, 0.7);
   }
 
   .route-card {
@@ -186,16 +83,4 @@
   display: grid;
   gap: 0.2rem;
   padding: 0 0.6rem 0.35rem;
-}
-
-.route-card-forecast {
-  margin-top: 0.3rem;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-}
-
-.route-details-toggle {
-  justify-self: start;
-  min-height: 1.75rem;
-  font-size: 0.78rem;
 }

@@ -1,4 +1,5 @@
 import type { PendingBattle } from "../d20/battle";
+import { withoutRoles } from "../d20/roles";
 import type { Armies } from "../board";
 import type { BattleDice, RollStreams } from "../dice";
 import type { FrontResolution } from "../d20/front";
@@ -96,6 +97,7 @@ export function startDraft(input: TurnInput): TurnDraft {
     generals, raidCuts, raised, reveals, subTerritories, training, treasuries,
     ...(start.carry === undefined ? {} : { carry: start.carry }),
     ...(start.builtLinks === undefined ? {} : { builtLinks: start.builtLinks }),
+    ...(start.standingRoles === undefined ? {} : { standingRoles: start.standingRoles }),
     ...(start.weather === undefined ? {} : { weather: start.weather })
   };
   return {
@@ -119,8 +121,9 @@ export function startDraft(input: TurnInput): TurnDraft {
 
 /** The state the draft has reached. After the last phase it is the turn's final state. */
 export function draftState(draft: TurnDraft): GameState {
+  // Item 23: the roles are the systems' own, so roles cleared this turn do not come back from the start.
   return {
-    ...draft.input.start,
+    ...withoutRoles(draft.input.start),
     ...draft.systems,
     ...draft.control,
     fortification: draft.fortification,

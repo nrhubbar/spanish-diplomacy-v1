@@ -1,16 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
-import { selectTerritory } from "./turn";
+import { bar, cardHost, noOrderYet, openFold, selectTerritory, startGame, tickAll, unitsSection } from "./turn";
 
 async function startCampaign(page: Page): Promise<void> {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".air-layer .unit-counter").first()).toBeAttached();
+  await startGame(page);
+  await expect(page.locator(".map-marker").first()).toBeAttached();
 }
 
 test("the Manpower ledger takes upkeep off by unit type, and stays on the screen", async ({ page }) => {
   await startCampaign(page);
-  const chip = page.getByRole("button", { name: /^Manpower/ });
+  const chip = page.locator(".top-bar").getByRole("button", { name: /^Manpower/ });
   await expect(chip).toContainText("+3.3k");
   await chip.click();
   const ledger = page.locator(".resource-detail");
@@ -22,73 +20,85 @@ test("the Manpower ledger takes upkeep off by unit type, and stays on the screen
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
 });
 
-test("Disband is an order for several units, with one confirm, and each can be taken back", async ({ page }) => {
+test("Disband is an order for several units, with one forecast, and each place's can be taken back", async ({ page }) => {
   await startCampaign(page);
   await selectTerritory(page, "madrid");
-  // The general can't disband, so he leaves the selection first.
-  for (const card of await page.locator(".formation-button[aria-pressed=true]").filter({ hasText: "General" }).all()) await card.click();
-  await expect(page.locator(".formation-button[aria-pressed=true]").filter({ hasText: "General" })).toHaveCount(0);
-  const before = await page.getByRole("button", { name: /^Manpower/ }).innerText();
-  const button = page.getByRole("button", { name: /^Order for \d+ selected units?$/ });
-  await button.click();
-  const menu = page.getByRole("group", { name: /^Order for/ });
-  await expect(menu.getByRole("button").first()).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(button).toBeFocused();
-  await page.keyboard.press("Enter");
-  await menu.getByRole("button", { name: "Disband" }).click();
-  const confirm = page.getByRole("group", { name: /^Disband / });
-  await expect(confirm).toContainText(/Saves [\d.]+ Funds and [\d.]+k Manpower a turn together\./);
-  await confirm.getByRole("button", { name: "Disband" }).click();
-  await expect(page.getByRole("button", { name: "Select units first" })).toBeFocused();
-  const going = page.getByText("Goes home at the end of the turn.");
-  const count = await going.count();
-  expect(count).toBeGreaterThan(1);
-  await expect(page.getByRole("button", { name: /^Manpower/ })).not.toHaveText(before);
-  await page.getByRole("group", { name: "Disband Madrid Sierra Columns" }).getByRole("button", { name: "Keep" }).click();
-  await expect(going).toHaveCount(count - 1);
+  const card = cardHost(page);
+  // The general can't disband, so he is unticked after Tick all.
+  await tickAll(page);
+  await unitsSection(card).getByRole("checkbox", { name: /^General / }).uncheck();
+  await expect(noOrderYet(card).getByRole("heading")).toContainText("7 · 4 ticked");
+  const before = await page.locator(".top-bar").getByRole("button", { name: /^Manpower/ }).innerText();
+  // Disband is a row of Orders, like every other order (Revision 2: no More\u2026).
+  await expect(card.getByRole("button", { exact: true, name: "More\u2026" })).toHaveCount(0);
+  await card.getByRole("list", { exact: true, name: "Orders" }).getByRole("button", { exact: true, name: "Disband" }).click();
+  await expect(card.getByRole("heading", { name: "Disband 4 units" })).toBeVisible();
+  await expect(card).toContainText("No refund.");
+  await expect(card).toContainText(/Upkeep saved: [\d.]+ Funds, [\d.]+k Manpower a turn\./);
+  await card.getByRole("button", { exact: true, name: "Give the order" }).click();
+  await expect(card.getByRole("status")).toBeVisible();
+  await expect(page.locator(".top-bar").getByRole("button", { name: /^Manpower/ })).not.toHaveText(before);
+  await selectTerritory(page, "cantabria");
+  await tickAll(page);
+  await card.getByRole("list", { exact: true, name: "Orders" }).getByRole("button", { exact: true, name: "Disband" }).click();
+  await card.getByRole("button", { exact: true, name: "Give the order" }).click();
+  await bar(page, "orders").click();
+  const disband = card.getByRole("list", { exact: true, name: "Disband" });
+  const lines = disband.getByRole("button", { name: /^Remove / });
+  await expect(lines).toHaveCount(2);
+  await disband.getByRole("button", { name: /^Remove .*Cantabria/ }).click();
+  await expect(lines).toHaveCount(1);
+  await expect(disband).toContainText("Madrid");
 });
 
-test("the order menu is a bottom sheet with large rows on a phone", async ({ page }) => {
+test("on a phone the place card's actions are large rows along the bottom", async ({ page }) => {
   await page.setViewportSize({ height: 844, width: 390 });
   await startCampaign(page);
   await selectTerritory(page, "madrid");
-  const button = page.getByRole("button", { name: /^Order for \d+ selected units?$/ });
-  await button.click();
-  const row = page.getByRole("group", { name: /^Order for/ }).getByRole("button", { name: "Entrench" });
+  const card = cardHost(page);
+  await tickAll(page);
+  const row = card.getByRole("button", { exact: true, name: "Dig in" });
   await expect(row).toBeVisible();
-  expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(48);
-  const sheet = await page.locator(".order-menu").boundingBox();
-  const pane = await page.locator(".map-pane").boundingBox();
-  // It lies along the bottom of the pane, edge to edge.
-  expect(Math.abs((sheet?.y ?? 0) + (sheet?.height ?? 0) - (pane?.y ?? 0) - (pane?.height ?? 0))).toBeLessThanOrEqual(2);
-  expect(Math.abs((sheet?.width ?? 0) - (pane?.width ?? 0))).toBeLessThanOrEqual(4);
+  // U-2: every target 56 px on touch; 40 px with a fine pointer, as this project's (Revision 3, item 16).
+  const fine = await page.evaluate(() => matchMedia("(pointer: fine)").matches);
+  expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(fine ? 40 : 56);
+  const box = await card.boundingBox();
+  const bottom = await page.locator(".bottom-bar").boundingBox();
+  // It lies along the bottom, above the bottom bar, edge to edge.
+  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - (bottom?.y ?? 0))).toBeLessThanOrEqual(2);
+  expect(Math.abs((box?.width ?? 0) - 390)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await row.click();
-  await expect(page.locator(".order-menu")).toHaveCount(0);
+  await expect(card.getByRole("status")).toHaveText("5 units dig in.");
 });
 
-test("a general's counter says what he does to the dice on hover, and so does his card", async ({ page }) => {
+test("a general's card says what he does to the dice", async ({ page }) => {
   await startCampaign(page);
   await selectTerritory(page, "madrid");
-  const counter = page.locator(".counter-layer .unit-counter").filter({ has: page.locator(".unit-counter-tip") }).first();
-  await counter.hover();
-  await expect(counter.locator(".unit-counter-tip")).toBeVisible();
-  await expect(counter.locator(".unit-counter-tip")).toContainText(/ on the battle roll of his army/);
-  await expect(page.locator(".general-effect").first()).toContainText(/battle roll of his army/);
+  // Revision 2: generals are units, each row of Units with its Details.
+  const units = unitsSection(cardHost(page));
+  await units.getByRole("button", { name: /^Details of General Miaja/ }).click();
+  await expect(units.locator(".unit-effects")).toContainText(/battle roll of the units he leads/);
 });
 
-test("a Factory is queued in a city for Funds and Manpower, and pays 2.3 Funds a turn", async ({ page }) => {
+test("a Factory is ordered in a city for Funds and Manpower, and pays 2.3 Funds a turn", async ({ page }) => {
   await startCampaign(page);
   await selectTerritory(page, "castilla-la-mancha");
-  await page.getByRole("tab", { name: "Buildings" }).click();
-  await page.getByRole("button", { name: /^Albacete/ }).click();
-  const factory = page.getByRole("article", { name: "Albacete" }).getByRole("listitem").filter({ hasText: /^Factory/ }).filter({ has: page.getByRole("button", { name: /Queue/ }) });
+  const build = await openFold(page, "build");
+  // Revision 3 (item 15): a fold per district, all closed.
+  const district = build.locator('details[data-section="district"]').filter({ has: page.locator("summary", { hasText: "Albacete" }) });
+  await expect(district).not.toHaveAttribute("open");
+  await district.locator("> summary").click();
+  const albacete = district.getByRole("list", { exact: true, name: "Projects in Albacete" });
+  const factory = albacete.getByRole("listitem").filter({ hasText: /Factory/ });
   await expect(factory).toContainText("4 Funds");
   await expect(factory).toContainText("4k Manpower");
   await expect(factory).toContainText("+2.3 Funds");
   await expect(page.getByText(/pays for itself/i)).toHaveCount(0);
-  await factory.getByRole("button", { name: /Queue/ }).click();
-  await expect(page.getByRole("button", { name: /^Funds/ })).toContainText("36");
-  await expect(page.getByRole("button", { name: /^Manpower/ })).toContainText("6k");
+  await factory.getByRole("button", { name: /^Add Factory/ }).click();
+  // The build leads the section's queue (Revision 3, item 12), and its district counts it.
+  await expect(build.getByRole("list", { exact: true, name: "Being built" })).toContainText("Factory");
+  await expect(district.locator(".fold-count")).toHaveText("1 build");
+  await expect(page.locator(".top-bar").getByRole("button", { name: /^Funds/ })).toContainText("36");
+  await expect(page.locator(".top-bar").getByRole("button", { name: /^Manpower/ })).toContainText("6k");
 });

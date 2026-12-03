@@ -1,3 +1,4 @@
+import { onGroundBoard } from "../air/pieces";
 import type { OrderHookContext, OrderValidationContext, RetreatContext } from "../hooks";
 import { isNeighbor } from "../lookup";
 import type { GameState, Scenario, TerritoryId, UnitId, ValidationResult, WithdrawOrder } from "../types";
@@ -41,10 +42,15 @@ export function partitionValidateWithdraw({ order, scenario, state }: OrderValid
   return isPartitioned(scenario) ? validateWithdrawOrder(scenario, state, order) : { ok: false, refusal: { code: "order-unavailable" } };
 }
 
-/** The partition module's `orderVerdict` hook: moves out of contested ground are refused (C1). */
+/**
+ * The partition module's `orderVerdict` hook: moves out of contested ground are refused (C1). An
+ * aircraft's rebase is not: it never stands on the ground board (D17), so the fight there does not hold it.
+ */
 export function partitionOrderVerdict({ order, scenario, state }: OrderHookContext): ValidationResult | undefined {
   if (!isPartitioned(scenario)) return undefined;
-  if (order.kind === "move" && isContested(scenario, state, order.from)) return { ok: false, refusal: { code: "move-in-contested-ground" } };
+  if (order.kind === "move" && isContested(scenario, state, order.from) && onGroundBoard(scenario, state.raised, order.unitId)) {
+    return { ok: false, refusal: { code: "move-in-contested-ground" } };
+  }
   return undefined;
 }
 

@@ -263,6 +263,51 @@ describe("standing battles and three-way defence (M27, C2, C3)", () => {
     expect(tired).toEqual([battle.attackerFactionId === faction("red") ? "r1" : "b1"]);
   });
 
+  it("starts with the attacker the scenario names for a contested territory (item 23)", () => {
+    const { scenario, state } = field(every("level"), [{ faction: "red", id: "r1", territory: "isle" }, { faction: "blue", id: "b1", territory: "isle" }]);
+    expect(state.standingRoles).toEqual({ isle: { attacker: "red", defender: "blue" } });
+    const result = play(scenario, state, [], loadedD20([10]));
+    expect(onlyBattle(result)).toMatchObject({ attackerFactionId: "red", defender: { armies: [{ unitId: "b1" }] } });
+    expect(result.finalState.standingRoles).toEqual({ isle: { attacker: "red", defender: "blue" } });
+  });
+
+  it("makes the side whose assault left the place contested its attacker, then attacks with it each turn", () => {
+    const { scenario, state } = field(every("gives"), [{ faction: "blue", id: "b1", territory: "lowlands" }, { faction: "red", id: "r1", territory: "westfold" }, { faction: "red", id: "r2", territory: "westfold" }]);
+    const first = play(scenario, state, [move("blue", "b1", "lowlands", "westfold")], loadedD20([10]));
+    expect(onlyBattle(first).site.kind).toBe("assault");
+    expect(first.finalState.standingRoles?.[territory("westfold")]).toEqual({ attacker: "blue", defender: "red" });
+    // Red has the greater attack there, but blue began the battle, so blue attacks.
+    const second = play(scenario, first.finalState, [], loadedD20([10]));
+    expect(onlyBattle(second)).toMatchObject({ attackerFactionId: "blue", site: { kind: "standing" } });
+  });
+
+  it("keeps the roles when the defender reinforces, and fights no battle while the attacker cannot attack", () => {
+    const { scenario, state } = field(every("level"), [
+      { demoralized: true, faction: "red", id: "r1", territory: "isle" },
+      { faction: "blue", id: "b1", territory: "isle" },
+      { faction: "blue", id: "b2", territory: "harbor" }
+    ]);
+    const result = play(scenario, state, [move("blue", "b2", "harbor", "isle")], loadedD20([10]));
+    expect(result.finalState.units[unit("b2")]?.territoryId).toBe("isle");
+    expect(d20Battles(result)).toEqual([]);
+    expect(result.finalState.standingRoles).toEqual({ isle: { attacker: "red", defender: "blue" } });
+  });
+
+  it("clears the roles once only one side has units there", () => {
+    const { scenario, state } = field(every("level"), [{ faction: "blue", id: "b1", territory: "isle" }]);
+    const result = play(scenario, state, [], loadedD20([10]));
+    expect(d20Battles(result)).toEqual([]);
+    expect(result.finalState.standingRoles).toBeUndefined();
+  });
+
+  it("clears the roles when the standing battle drives the defender out", () => {
+    const { scenario, state } = field(every("driven"), [{ faction: "red", id: "r1", territory: "isle" }, { faction: "red", id: "r2", territory: "isle" }, { faction: "blue", id: "b1", territory: "isle" }]);
+    const result = play(scenario, state, [], loadedD20([10]));
+    expect(onlyBattle(result)).toMatchObject({ attackerFactionId: "red", site: { kind: "standing" } });
+    expect(result.finalState.units[unit("b1")]?.territoryId).not.toBe("isle");
+    expect(result.finalState.standingRoles).toBeUndefined();
+  });
+
   it("makes the capital holder, else the last controller, the defender among three or more factions", () => {
     const { scenario, state } = field(d20Scenario(), [{ faction: "red", id: "r1", territory: "harbor" }]);
     expect(standingHolder(scenario, state, territory("harbor"), [faction("red"), faction("blue"), faction("green")])).toBe("blue");

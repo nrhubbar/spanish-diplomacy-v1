@@ -64,11 +64,15 @@ export interface GroundedOutcome {
   readonly refusal: Refusal;
 }
 
-/** AG-9: an aircraft whose base was lost flew to the nearest airbase of its faction in range. */
+/**
+ * AG-9: an aircraft whose base was lost flew to the nearest airbase of its faction in range; or,
+ * `ordered` (Revision 2), one rebased by its faction's Move order at step 1.
+ */
 export interface AircraftRebasedOutcome {
   readonly factionId: FactionId;
   readonly from: TerritoryId;
   readonly kind: "aircraft-rebased";
+  readonly ordered?: true;
   readonly to: TerritoryId;
   readonly unitId: UnitId;
 }

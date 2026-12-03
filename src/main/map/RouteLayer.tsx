@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { glyphs } from "../presentation/glyphs";
 import type { BattleOutcome, FactionId, GameState, Scenario, TerritoryId, TurnOutcome } from "../engine/types";
 import { battleKind } from "../presentation/battle";
 import { isBattle } from "../presentation/grades";
@@ -138,7 +139,7 @@ function Route({ factionColor: colorOf, points, route, unit }: RouteProps): JSX.
         data-faction-head={short ? "" : undefined}
         points={head}
         strokeWidth={2.4 * unit}
-        style={short ? { fill: factionColor, stroke: "#241d18" } : undefined}
+        style={short ? { fill: factionColor, stroke: "hsla(25, 20%, 12%, 1)" } : undefined}
       />
       {route.battle === undefined ? (
         <RouteMedallion center={middle} factionColor={factionColor} kind={route.kind} unit={unit} />
@@ -155,8 +156,8 @@ function Route({ factionColor: colorOf, points, route, unit }: RouteProps): JSX.
       )}
       {route.count > 1 ? (
         <g className="map-route-badge" transform={`translate(${String(badge.x)} ${String(badge.y)}) scale(${String(unit)})`}>
-          <rect className="map-route-count" height={15} rx={7.5} stroke={factionColor} strokeWidth={2} width={22} x={-11} y={-7.5} />
-          <text className="map-route-count-text" fontSize={10.5} textAnchor="middle" y={3.8}>{`x${String(route.count)}`}</text>
+          <rect className="map-route-count" height={20} rx={10} stroke={factionColor} strokeWidth={2} width={30} x={-15} y={-10} />
+          <text className="map-route-count-text" fontSize={14} textAnchor="middle" y={5}>{`${glyphs.times}${String(route.count)}`}</text>
         </g>
       ) : null}
     </g>
@@ -172,17 +173,17 @@ function RouteMedallion({ center, factionColor, kind, unit }: { readonly center:
   if (kind === "planned" || kind === "moved") {
     return (
       <g className="map-route-faction" data-faction-mark="" transform={transform}>
-        <circle fill={factionColor} r={4.6} stroke="#241d18" strokeWidth={1.3} />
+        <circle fill={factionColor} r={4.6} stroke="hsla(25, 20%, 12%, 1)" strokeWidth={1.3} />
       </g>
     );
   }
   return (
     <g className={`map-outcome map-outcome-${kind}`} data-faction-mark="" transform={transform}>
-      <circle className="map-outcome-ring" fill={factionColor} r={11.5} stroke="#241d18" strokeWidth={1.2} />
-      <circle className="map-outcome-body" r={8.2} stroke="#fffaf0" strokeWidth={1.4} />
+      <circle className="map-outcome-ring" fill={factionColor} r={11.5} stroke="hsla(25, 20%, 12%, 1)" strokeWidth={1.2} />
+      <circle className="map-outcome-body" r={8.2} stroke="hsla(40, 100%, 97%, 1)" strokeWidth={1.4} />
       {kind === "bounced"
-        ? <path d="M -1.4 -3.9 L -4.6 0 L -1.4 3.9 M 1.4 -3.9 L 4.6 0 L 1.4 3.9" fill="none" stroke="#fffaf0" strokeLinecap="round" strokeWidth={1.8} />
-        : <path d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5" fill="none" stroke="#fffaf0" strokeLinecap="round" strokeWidth={2} />}
+        ? <path d="M -1.4 -3.9 L -4.6 0 L -1.4 3.9 M 1.4 -3.9 L 4.6 0 L 1.4 3.9" fill="none" stroke="hsla(40, 100%, 97%, 1)" strokeLinecap="round" strokeWidth={1.8} />
+        : <path d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5" fill="none" stroke="hsla(40, 100%, 97%, 1)" strokeLinecap="round" strokeWidth={2} />}
     </g>
   );
 }

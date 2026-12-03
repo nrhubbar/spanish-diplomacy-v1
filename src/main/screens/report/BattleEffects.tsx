@@ -2,6 +2,8 @@ import type { JSX } from "react";
 import type { BattleOutcome, Scenario } from "../../engine/types";
 import { formatMen } from "../../presentation/battleText";
 import { territoryName, unitName } from "../../presentation/text";
+import "../../i18n/en/battle";
+import { useT } from "../../i18n/useT";
 
 type EffectKind = "loss" | "destroyed" | "demoralized" | "retreat" | "surrendered";
 
@@ -16,6 +18,7 @@ function effect(kind: EffectKind, text: string): Effect {
 
 /** What the result did to each army: men lost, destroyed, demoralized, retreated, surrendered. */
 export function BattleEffects({ battle, scenario }: { readonly battle: BattleOutcome; readonly scenario: Scenario }): JSX.Element {
+  const t = useT();
   const effects: readonly Effect[] = [
     ...battle.losses.map((loss) => loss.destroyed
       ? effect("destroyed", `${unitName(scenario, loss.unitId)} was destroyed, losing ${formatMen(loss.men)} men.`)
@@ -25,7 +28,7 @@ export function BattleEffects({ battle, scenario }: { readonly battle: BattleOut
     ...battle.surrenderedUnitIds.map((id) => effect("surrendered", `${unitName(scenario, id)} had nowhere to fall back and surrendered.`))
   ];
   return effects.length === 0 ? (
-    <p className="battle-effects-none">No army lost men or morale.</p>
+    <p className="battle-effects-none">{t("battle.noEffects")}</p>
   ) : (
     <ul className="battle-effects">
       {effects.map((effect, index) => <li data-effect={effect.kind} key={`${effect.kind}-${String(index)}`}>{effect.text}</li>)}

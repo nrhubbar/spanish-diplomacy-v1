@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { containsPoint, distanceToEdges, pathData, type Point, poleOfInaccessibility, polygonRings, ringArea, simplifyRing } from "../../scripts/map/geometry.ts";
-import { hexColor, insideTerritory, placeTerritory } from "../../scripts/map/package.ts";
+import { hslaColor, insideTerritory, placeTerritory } from "../../scripts/map/package.ts";
 import { lambertConformalConic, webMercatorPixel } from "../../scripts/map/projection.ts";
 import { blur, colorRamp, createGrid, distanceField, hillshade, sampleBicubic, smoothstep } from "../../scripts/map/raster.ts";
 
@@ -117,7 +117,12 @@ describe("map package placement", () => {
   });
 
   it("formats colors", () => {
-    expect(hexColor([72, 96, 114.4])).toBe("#486072");
+    expect(hslaColor([72, 96, 114.4])).toBe("hsla(206, 23%, 36%, 1)");
+    expect(hslaColor([27, 48, 90])).toBe("hsla(220, 54%, 23%, 1)");
+    expect(hslaColor([111, 143, 166])).toBe("hsla(205, 24%, 54%, 1)");
+    expect(hslaColor([200, 40, 60])).toBe("hsla(353, 67%, 47%, 1)");
+    expect(hslaColor([40, 200, 60])).toBe("hsla(128, 67%, 47%, 1)");
+    expect(hslaColor([128, 128, 128])).toBe("hsla(0, 0%, 50%, 1)");
   });
 });
 

@@ -1,43 +1,51 @@
 import type { HeldBackCause, MoveLeg, MovementTurnOutcome, Scenario, TerritoryId } from "../../engine/types";
+import { t } from "../../i18n";
+import "../../i18n/en/report";
 import { glyphs } from "../glyphs";
 import { subTerritoryName } from "../movement";
-import { factionLabel, listNames, plural, type ReportLines, territoryLabel, unitsLabel } from "./lines";
+import { factionLabel, listNames, type ReportLines, territoryLabel, unitsLabel } from "./lines";
 
-/** M1-M5: the movement outcomes as report sentences. All are public: armies show on the board. */
+/** M1-M5: the movement outcomes as report sentences. All are public: units show on the board. */
 
-/** M3-M5: "Madrid \u2192 Valencia (rail) \u2192 Arag\u00f3n". */
+/** M3-M5: "Madrid → Valencia (rail) → Aragón". */
 function routeText(scenario: Scenario, from: TerritoryId, legs: readonly MoveLeg[]): string {
-  return [territoryLabel(scenario, from), ...legs.map((leg) => (leg.kind === "land" ? territoryLabel(scenario, leg.to) : `${territoryLabel(scenario, leg.to)} (${leg.kind})`))].join(` ${glyphs.arrow} `);
+  return [
+    territoryLabel(scenario, from),
+    ...legs.map((leg) => (leg.kind === "land" ? territoryLabel(scenario, leg.to) : t("report.leg", { mode: leg.kind, place: territoryLabel(scenario, leg.to) })))
+  ].join(` ${glyphs.arrow} `);
 }
 
+/** Why a move stayed where it was, in a sentence. */
 function heldBackText(scenario: Scenario, cause: HeldBackCause, to: TerritoryId): string {
+  const destination = territoryLabel(scenario, to);
   switch (cause.reason) {
     case "allowance":
-      return `the route to ${territoryLabel(scenario, to)} is longer than it can move this turn`;
+      return t("report.tooFar", { to: destination });
     case "rail-full": {
       const { boarding, left, places } = cause.rail;
       const station = subTerritoryName(scenario, boarding);
-      return left === 0
-        ? `the trains at ${station} had no places left this turn`
-        : `the trains at ${station} had only ${String(left)} ${plural(left, "place", "places")} left this turn, and ${String(places)} units were to board`;
+      return left === 0 ? t("report.trainsFull", { station }) : t("report.trainsShort", { left, places, station });
     }
     case "port-landings":
-      return `the port at ${territoryLabel(scenario, to)} had no room left this turn`;
+      return t("report.portFull", { to: destination });
     case "amphibious-lane":
-      return `the sea lane to ${territoryLabel(scenario, to)} already carried a landing this turn`;
+      return t("report.laneUsed", { to: destination });
     case "cannot-fight":
-      return `with no unit that can fight, it cannot enter ${territoryLabel(scenario, to)} on its own`;
+      return t("report.cannotFight", { to: destination });
   }
 }
 
 export const movementLines: ReportLines<MovementTurnOutcome> = {
   "move-held-back": (outcome, { scenario }) =>
-    `${factionLabel(scenario, outcome.factionId)}: ${unitsLabel(scenario, outcome.unitIds)} stayed in ${territoryLabel(scenario, outcome.from)}; ${heldBackText(scenario, outcome, outcome.to)}.`,
-  "move-intercepted": (outcome, { scenario }) => {
-    const enemies = listNames(outcome.byFactionIds.map((id) => factionLabel(scenario, id)));
-    const they = plural(outcome.unitIds.length, "it", "they");
-    return `${factionLabel(scenario, outcome.factionId)}: ${unitsLabel(scenario, outcome.unitIds)} stopped in ${territoryLabel(scenario, outcome.stoppedAt)} on the way to ${territoryLabel(scenario, outcome.to)}, as ${enemies} entered it; ${they} will defend it.`;
-  },
+    t("report.stayed", { from: territoryLabel(scenario, outcome.from), reason: heldBackText(scenario, outcome, outcome.to), units: unitsLabel(scenario, outcome.unitIds) }),
+  "move-intercepted": (outcome, { scenario }) =>
+    t("report.intercepted", {
+      at: territoryLabel(scenario, outcome.stoppedAt),
+      count: outcome.unitIds.length,
+      sides: listNames(outcome.byFactionIds.map((id) => factionLabel(scenario, id))),
+      to: territoryLabel(scenario, outcome.to),
+      units: unitsLabel(scenario, outcome.unitIds)
+    }),
   "move-transit": (outcome, { scenario }) =>
-    `${factionLabel(scenario, outcome.factionId)}: ${unitsLabel(scenario, outcome.unitIds)} travelled ${routeText(scenario, outcome.from, outcome.legs)}.`
+    t("report.travelled", { route: routeText(scenario, outcome.from, outcome.legs), units: unitsLabel(scenario, outcome.unitIds) })
 };

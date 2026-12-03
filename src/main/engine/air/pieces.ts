@@ -40,6 +40,11 @@ export function isGroundUnit(scenario: Scenario, raised: GameState["raised"], id
   return unitKindIn(scenario, raised, id) === "ground";
 }
 
+/** Revision 2: the range a unit moves in by air (its type's air range); undefined for a unit that moves on the ground. */
+export function flightRange(scenario: Scenario, raised: GameState["raised"], id: UnitId): number | undefined {
+  return unitTypeIn(scenario, raised, id)?.air?.range;
+}
+
 /** U5: the roster general a general unit stands for. */
 export function generalOf(scenario: Scenario, raised: GameState["raised"], id: UnitId): GeneralDefinition | undefined {
   const generalId = unitDefinitionIn(scenario, raised, id)?.generalId;

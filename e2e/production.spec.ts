@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { endTurnAnyway } from "./turn";
+import { cardHost, endTurn } from "./turn";
 
 // Smoke test against a production build, served the way `npm run personal-prod` serves it.
 // Run with: npm run build, serve build/dist, then PROD_URL=http://127.0.0.1:8090/ npx playwright test e2e/production.spec.ts
@@ -11,19 +11,32 @@ test("the production build plays without test fixtures or console errors", async
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(productionUrl ?? "");
-  await page.getByRole("button", { name: "Create Game" }).click();
+  await page.getByRole("button", { exact: true, name: "Create game" }).click();
   await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
   // Exactly the shipped scenarios, so no test fixture is among them, with Spain chosen.
   const scenarios = page.getByLabel("Scenario");
   await expect(scenarios.locator("option")).toHaveText(["Spain, July 1936", "Europe, September 1805"]);
   await expect(scenarios).toHaveValue("spanish-civil-war-1936");
-  await page.getByRole("button", { name: "Start Campaign" }).click();
+  await page.getByRole("button", { name: /^Start (as .+|the campaign)$/ }).click();
   await expect(page.locator(".map-vector")).toBeVisible();
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
-  // Every army, general and aircraft shows its own counter from 125% zoom (Z1): 41 on the ground and five in the air.
-  await page.getByRole("button", { name: "Zoom in" }).click();
-  await expect(page.locator(".unit-counter")).toHaveCount(46);
-  await endTurnAnyway(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeVisible();
+  // A first visit is told the music is on, in a notice over the corner of the bottom bar.
+  const notices = page.getByRole("complementary", { name: "Notifications" });
+  await expect(notices).toContainText("Music is on");
+  await notices.getByRole("button", { exact: true, name: "Dismiss" }).click();
+  await expect(notices.getByText("Music is on")).toHaveCount(0);
+  // One marker for each territory with forces, a row per side (U-11): sixteen on turn 1, with
+  // Madrid's five units and two aircraft as one row.
+  await expect(page.locator(".map-marker")).toHaveCount(16);
+  const madrid = page.locator('.map-marker[data-territory-id="madrid"]');
+  await expect(madrid).toHaveText("×5 12-23 ✈︎2");
+  // No zoom buttons (U-13): the plus key zooms about the middle, where Madrid stays in sight.
+  const surface = page.locator(".map-surface");
+  await surface.focus();
+  await page.keyboard.press("+");
+  await expect(surface).toHaveAttribute("data-zoom", "1.25");
+  await expect(madrid).toBeVisible();
+  await endTurn(page);
+  await expect(cardHost(page).getByRole("heading", { name: "Turn report" })).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -6,6 +6,8 @@ import type {
   CityId,
   ConnectionDefinition,
   FactionDefinition,
+  FlagDefinition,
+  FlagLayer,
   FactionId,
   GeneralId,
   Neighbor,
@@ -33,6 +35,7 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
     briefing: { firstTurnHint: faction.briefing.firstTurnHint, objective: faction.briefing.objective },
     color: faction.color,
     defaultActor: faction.defaultActor,
+    ...(faction.flag === undefined ? {} : { flag: flagOf(faction.flag) }),
     id: faction.id as FactionId,
     motivation: faction.motivation,
     name: faction.name,
@@ -47,6 +50,7 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
       ? { factionId: territory.initialControl.factionId as FactionId, kind: "controlled" }
       : { factionIds: territory.initialControl.factionIds as FactionId[], kind: "contested" },
     name: territory.name,
+    ...(territory.initialControl.kind === "contested" ? { startAttackerFactionId: territory.initialControl.attackerFactionId as FactionId } : {}),
     ...(territory.isolated === undefined ? {} : { isolatedReason: territory.isolated.reason }),
     ...(territory.capitalSubTerritoryId === undefined ? {} : { capitalSubTerritoryId: territory.capitalSubTerritoryId as SubTerritoryId }),
     ...(territory.weatherZone === undefined ? {} : { weatherZoneId: territory.weatherZone as WeatherZoneId })
@@ -119,6 +123,7 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
     snapshotLabel: document.snapshotLabel,
     sources: document.sources.map((source) => ({ id: source.id as SourceId, title: source.title, ...(source.url === undefined ? {} : { url: source.url }) })),
     territories,
+    ...(document.theme === undefined ? {} : { theme: document.theme }),
     unitTypes,
     units,
     victory: document.victory
@@ -132,4 +137,10 @@ function aiRules(ai: ScenarioDocument["ai"]): AiRules {
     return [id, builds === undefined ? weights : { ...weights, builds }];
   }));
   return { profiles, ...(Object.keys(ai.seats ?? {}).length === 0 ? {} : { seats: ai.seats as Readonly<Record<FactionId, string>> }) };
+}
+
+/** Item 4: the parsed flag without its note, optional fields the data left out dropped. */
+function flagOf(flag: NonNullable<ScenarioDocument["factions"][number]["flag"]>): FlagDefinition {
+  const layers = flag.layers.map((layer) => Object.fromEntries(Object.entries(layer).filter(([, value]) => value !== undefined)) as FlagLayer);
+  return flag.ratio === undefined ? { layers } : { layers, ratio: flag.ratio };
 }

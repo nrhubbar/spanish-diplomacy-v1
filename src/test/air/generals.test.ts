@@ -5,7 +5,7 @@ import { nextOnRoster } from "../../main/engine/generals/roster";
 import { type AttackEstimate, estimateAttack } from "../../main/engine/combat";
 import { unitName } from "../../main/presentation/text";
 import { initialGameState, resolveTurn } from "../../main/engine/resolution";
-import type { CombatModifier, GameState, GeneralId, Scenario, SackOrder, TurnOutcome, UnitId, UnitState } from "../../main/engine/types";
+import type { CombatModifier, GameState, GeneralDefinition, GeneralId, Scenario, SackOrder, TurnOutcome, UnitId, UnitState } from "../../main/engine/types";
 import { faction, move, spainWithAir, territory, tiny, unit } from "../support";
 
 const seed = 3;
@@ -75,18 +75,32 @@ describe("sacking and replacements (U5, D7)", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
 
-  it("sacks for free and calls the next general on the roster, who arrives the next turn in the seat", () => {
+  it("sacks for free and calls the next general on the roster, who starts the next turn in the seat", () => {
+    expect(scenario.generalRules?.replacementTurns).toBe(1);
     const first = resolveTurn(scenario, state, [{ factionId: faction("republic"), orders: [sack("republic", "rep-general-miaja")] }], seed);
     expect(first.outcomes).toContainEqual({ generalId: "jose-miaja", kind: "general-sacked", order: sack("republic", "rep-general-miaja") });
     expect(first.outcomes).toContainEqual({ arrivesOnTurn: 2, factionId: "republic", generalId: "vicente-rojo", kind: "replacement-due" });
+    expect(first.outcomes).toContainEqual({ factionId: "republic", generalId: "vicente-rojo", kind: "replacement-arrived", territoryId: "madrid", unitId: "general-vicente-rojo" });
     expect(first.finalState.units[unit("rep-general-miaja")]).toBeUndefined();
-    expect(first.finalState.generals[faction("republic")]).toEqual({ nextIndex: 2, pending: [{ arrivesOnTurn: 2, factionId: "republic", generalId: "vicente-rojo" }] });
-
-    const second = resolveTurn(scenario, { ...first.finalState, turnNumber: 2 }, [], seed);
-    expect(second.outcomes).toContainEqual({ factionId: "republic", generalId: "vicente-rojo", kind: "replacement-arrived", territoryId: "madrid", unitId: "general-vicente-rojo" });
-    expect(second.finalState.units[unit("general-vicente-rojo")]?.territoryId).toBe("madrid");
-    expect(second.finalState.generals[faction("republic")]?.pending).toEqual([]);
+    expect(first.finalState.units[unit("general-vicente-rojo")]?.territoryId).toBe("madrid");
+    expect(first.finalState.generals[faction("republic")]).toEqual({ nextIndex: 2, pending: [] });
     expect(unitName(scenario, unit("general-vicente-rojo"))).toBe("Vicente Rojo");
+  });
+
+  it("waits the scenario's replacement turns: with 2, he starts the turn after next", () => {
+    const slower: Scenario = { ...scenario, generalRules: { replacementTurns: 2 } };
+    const first = resolveTurn(slower, state, [{ factionId: faction("republic"), orders: [sack("republic", "rep-general-miaja")] }], seed);
+    expect(first.outcomes).toContainEqual({ arrivesOnTurn: 3, factionId: "republic", generalId: "vicente-rojo", kind: "replacement-due" });
+    expect(first.finalState.units[unit("general-vicente-rojo")]).toBeUndefined();
+    expect(first.finalState.generals[faction("republic")]).toEqual({ nextIndex: 2, pending: [{ arrivesOnTurn: 3, factionId: "republic", generalId: "vicente-rojo" }] });
+    const second = resolveTurn(slower, { ...first.finalState, turnNumber: 2 }, [], seed);
+    expect(second.outcomes).toContainEqual({ factionId: "republic", generalId: "vicente-rojo", kind: "replacement-arrived", territoryId: "madrid", unitId: "general-vicente-rojo" });
+    expect(second.finalState.generals[faction("republic")]?.pending).toEqual([]);
+    // Without the rule's number, the next turn.
+    const plain: Scenario = { ...scenario };
+    delete (plain as { generalRules?: unknown }).generalRules;
+    const third = resolveTurn(plain, state, [{ factionId: faction("republic"), orders: [sack("republic", "rep-general-miaja")] }], seed);
+    expect(third.finalState.units[unit("general-vicente-rojo")]?.territoryId).toBe("madrid");
   });
 
   it("skips generals in play or on their way, and stops when the roster runs out", () => {
@@ -136,12 +150,89 @@ describe("rallies and deaths (C5, U5, D7)", () => {
       [{ factionId: faction("republic"), orders: [move("republic", "rep-vitoria-8", "andalucia", "ceuta")] }], seed);
     expect(result.outcomes).toContainEqual({ factionId: "south", generalId: "juan-yague", kind: "general-died", territoryId: "ceuta", unitId: "south-general-yague" });
     expect(result.outcomes).toContainEqual({ arrivesOnTurn: 2, factionId: "south", generalId: "jose-varela", kind: "replacement-due" });
+    // He is back for the next turn: the next on the roster, at the side's capital, or the nearest one it holds (Andalucía is lost).
+    const arrived = result.outcomes.find((outcome) => outcome.kind === "replacement-arrived");
+    expect(arrived).toMatchObject({ factionId: "south", generalId: "jose-varela", unitId: "general-jose-varela" });
+    expect(arrived?.kind === "replacement-arrived" ? arrived.territoryId : undefined).not.toBe("andalucia");
+    expect(result.finalState.units[unit("general-jose-varela")]?.factionId).toBe("south");
 
     const lucky: Scenario = { ...scenario, air: { ...scenario.air!, generalDeathRoll: 0 } };
     const survived = resolveTurn(lucky, without(exposed, "south-granada-6", "south-lepanto-5", "south-cadiz-33", "south-africa-vanguard"),
       [{ factionId: faction("republic"), orders: [move("republic", "rep-vitoria-8", "andalucia", "ceuta")] }], seed);
     expect(kinds(survived.outcomes)).not.toContain("general-died");
     expect(survived.finalState.units[unit("south-general-yague")]?.territoryId).not.toBe("ceuta");
+  });
+
+});
+
+describe("generals come back (Revision 2)", () => {
+  const scenario = spainWithAir();
+  const state = initialGameState(scenario);
+  const deadly: Scenario = { ...scenario, air: { ...scenario.air!, generalDeathRoll: 20 } };
+  const extra: GeneralDefinition = { factionId: faction("south"), id: "south-extra" as GeneralId, name: "Extra", sources: [], traitId: scenario.generals[0]!.traitId };
+  const landing = [{ factionId: faction("republic"), orders: [move("republic", "rep-vitoria-8", "andalucia", "ceuta")] }];
+
+  /** The scenario with one more general at the end of his side's roster. */
+  function withRosterGeneral(world: Scenario, general: GeneralDefinition): Scenario {
+    const byFaction = new Map(world.index.generalsByFaction);
+    byFaction.set(general.factionId, [...(byFaction.get(general.factionId) ?? []), general]);
+    return { ...world, generals: [...world.generals, general], index: { ...world.index, generals: new Map([...world.index.generals, [general.id, general]]), generalsByFaction: byFaction } };
+  }
+
+  /** A replacement general's unit standing in a territory. */
+  function withGeneral(board: GameState, generalId: string, territoryId: string): GameState {
+    const definition = generalUnitDefinition(scenario, unit(`general-${generalId}`));
+    if (definition === undefined) throw new Error(`no general ${generalId}`);
+    const piece: UnitState = { factionId: definition.factionId, fatigue: 0, id: definition.id, morale: { demoralized: false, quietTurns: 0 }, strength: definition.fullStrength, territoryId: territory(territoryId) };
+    return { ...board, raised: { ...board.raised, [definition.id]: definition }, units: { ...board.units, [definition.id]: piece } };
+  }
+
+  /** Yague alone in Ceuta, Andalucía the Republic's, and the Republic landing there. */
+  function exposedCeuta(): GameState {
+    const alone = withUnitAt(without(state, "south-legion", "south-regulares-west"), "rep-vitoria-8", { territoryId: territory("andalucia") });
+    return without(holdWhole(scenario, alone, territory("andalucia"), faction("republic")), "south-granada-6", "south-lepanto-5", "south-cadiz-33", "south-africa-vanguard");
+  }
+
+  const arrivals = (outcomes: readonly TurnOutcome[]) => outcomes.flatMap((outcome) => (outcome.kind === "replacement-arrived" ? [outcome] : []));
+
+  it("waits, due, while the side holds no capital district, and does not appear", () => {
+    const southless: GameState = {
+      ...state,
+      subTerritories: Object.fromEntries(Object.entries(state.subTerritories).map(([id, site]) => [id, site.holder === "south" ? { ...site, holder: faction("republic") } : site])),
+      units: Object.fromEntries(Object.entries(state.units).filter(([id, value]) => value.factionId !== "south" || id === "south-general-yague"))
+    };
+    const first = resolveTurn(scenario, southless, [{ factionId: faction("south"), orders: [sack("south", "south-general-yague")] }], seed);
+    expect(first.outcomes).toContainEqual({ arrivesOnTurn: 2, factionId: "south", generalId: "jose-varela", kind: "replacement-due" });
+    expect(arrivals(first.outcomes)).toEqual([]);
+    expect(first.finalState.generals[faction("south")]?.pending).toEqual([{ arrivesOnTurn: 2, factionId: "south", generalId: "jose-varela" }]);
+    const second = resolveTurn(scenario, { ...first.finalState, turnNumber: 2 }, [], seed);
+    expect(arrivals(second.outcomes)).toEqual([]);
+    expect(second.finalState.generals[faction("south")]?.pending).toHaveLength(1);
+  });
+
+  it("calls one replacement for each of two generals who die in one turn, while the roster lasts", () => {
+    const pair = withGeneral(exposedCeuta(), "jose-varela", "ceuta");
+    const plain = resolveTurn(deadly, pair, landing, seed);
+    expect(plain.outcomes.filter((outcome) => outcome.kind === "general-died").map((outcome) => outcome.unitId)).toEqual(["general-jose-varela", "south-general-yague"]);
+    // The roster's last man takes the first place; there is no one for the second.
+    expect(arrivals(plain.outcomes).map((outcome) => outcome.generalId)).toEqual(["gonzalo-queipo"]);
+    const longer = resolveTurn(withRosterGeneral(deadly, extra), pair, landing, seed);
+    const came = arrivals(longer.outcomes);
+    expect(came.map((outcome) => outcome.generalId)).toEqual(["gonzalo-queipo", "south-extra"]);
+    expect(new Set(came.map((outcome) => outcome.territoryId)).size).toBe(1);
+    expect(came[0]?.territoryId).not.toBe("andalucia");
+    for (const outcome of came) expect(longer.finalState.units[outcome.unitId]?.factionId).toBe("south");
+  });
+
+  it("replaces a general sacked and another who dies in the same turn, each by the next on the roster", () => {
+    const pair = withGeneral(exposedCeuta(), "jose-varela", "melilla");
+    const orders = [...landing, { factionId: faction("south"), orders: [sack("south", "general-jose-varela")] }];
+    const result = resolveTurn(withRosterGeneral(deadly, extra), pair, orders, seed);
+    expect(result.outcomes).toContainEqual(expect.objectContaining({ generalId: "jose-varela", kind: "general-sacked" }));
+    expect(result.outcomes).toContainEqual(expect.objectContaining({ generalId: "juan-yague", kind: "general-died" }));
+    expect(result.outcomes.filter((outcome) => outcome.kind === "replacement-due").map((outcome) => outcome.generalId)).toEqual(["gonzalo-queipo", "south-extra"]);
+    expect(arrivals(result.outcomes).map((outcome) => outcome.generalId)).toEqual(["gonzalo-queipo", "south-extra"]);
+    expect(result.finalState.generals[faction("south")]).toEqual({ nextIndex: 4, pending: [] });
   });
 });
 

@@ -150,9 +150,10 @@ describe("a shortage", () => {
     expect(outcomesFor(scenario, state, [event], north)).toEqual([]);
     expect(outcomesFor(scenario, state, [event], republic)).toEqual([event]);
     const text = (entry: typeof event): string => describeSystemOutcome(entry, { scenario, state, viewer: republic });
-    expect(text(event)).toMatch(/could not be paid, and \d+ men left their units\.$/u);
-    expect(text({ ...event, left: [] })).toContain("no more men could leave");
-    expect(text({ ...event, short: {} })).toMatch(/in upkeep\.$/u);
+    expect(text(event)).toMatch(/went unpaid\. \d{1,3}(,\d{3})* men left their units\.$/u);
+    expect(text({ ...event, left: [] })).toContain("No more men could leave.");
+    expect(text({ ...event, short: {} })).toMatch(/^Upkeep cost .+\.$/u);
+    expect(text({ ...event, short: {} })).not.toContain("unpaid");
   });
 
   it("sends men home for Funds alone, while the Manpower is paid", () => {
@@ -211,7 +212,7 @@ describe("Disband", () => {
     expect(check(disband(unit!))).toBeUndefined();
     expect(check(disband(aircraft))).toBeUndefined();
     expect(check(disband(general))).toBe("General units cannot disband.");
-    expect(check({ ...disband(unit!), factionId: north })).toBe("Selected unit belongs to another player.");
+    expect(check({ ...disband(unit!), factionId: north })).toBe("Selected unit belongs to another side.");
     expect(check({ factionId: republic, kind: "disband", unitId: "nobody" as never })).toBe("Unknown unit.");
     expect(validateOrder({ ...scenario, rules: { ...scenario.rules, recruitment: "none" } }, initial, disband(unit!)).ok).toBe(false);
   });

@@ -57,13 +57,13 @@ describe("sanitizeSvg", () => {
 describe("outcome medallions", () => {
   it("draws every outcome key in the ring and body grammar", () => {
     for (const key of outcomeKeys) {
-      const root = parse(outcomeMedallion(key, { ring: "#b1493f" }));
+      const root = parse(outcomeMedallion(key, { ring: "hsla(5, 48%, 47%, 1)" }));
       expect(root.getAttribute("data-outcome")).toBe(key);
       expect(root.getAttribute("class")).toBe("outcome-medallion");
       expect(root.getAttribute("viewBox")).toBe("-12.5 -12.5 25 25");
       expect([root.getAttribute("x"), root.getAttribute("y"), root.getAttribute("width"), root.getAttribute("height")]).toEqual(["-12.5", "-12.5", "25", "25"]);
       expect(root.getAttribute("aria-hidden")).toBe("true");
-      expect(root.querySelector(".outcome-ring")?.getAttribute("fill")).toBe("#b1493f");
+      expect(root.querySelector(".outcome-ring")?.getAttribute("fill")).toBe("hsla(5, 48%, 47%, 1)");
       expect(root.querySelector(".outcome-ring")?.getAttribute("r")).toBe("11.5");
       expect(root.querySelector(".outcome-body")?.getAttribute("r")).toBe("8.2");
       expect(root.querySelector(".outcome-glyph")?.children.length).toBeGreaterThan(0);
@@ -72,12 +72,12 @@ describe("outcome medallions", () => {
   });
 
   it("gives every key its own body color and glyph", () => {
-    const glyphs = outcomeKeys.map((key) => parse(outcomeMedallion(key, { ring: "#000000" })).querySelector(".outcome-glyph")?.innerHTML);
+    const glyphs = outcomeKeys.map((key) => parse(outcomeMedallion(key, { ring: "hsla(0, 0%, 0%, 1)" })).querySelector(".outcome-glyph")?.innerHTML);
     expect(new Set(glyphs).size).toBe(outcomeKeys.length);
     const body = (key: (typeof outcomeKeys)[number]): string | null | undefined =>
-      parse(outcomeMedallion(key, { ring: "#000000" })).querySelector(".outcome-body")?.getAttribute("fill");
-    expect(body("attacker-eliminated")).toBe("#9e2b2b");
-    expect(body("defender-eliminated")).toBe("#9e2b2b");
+      parse(outcomeMedallion(key, { ring: "hsla(0, 0%, 0%, 1)" })).querySelector(".outcome-body")?.getAttribute("fill");
+    expect(body("attacker-eliminated")).toBe("hsla(0, 57%, 39%, 1)");
+    expect(body("defender-eliminated")).toBe("hsla(0, 57%, 39%, 1)");
     expect(body("attacker-attrition")).toBe(body("defender-exchange"));
     expect(body("attacker-demoralized")).toBe(body("both-demoralized"));
     expect(new Set([body("attacker-eliminated"), body("attacker-attrition"), body("attacker-demoralized"), body("defender-demoralized")]).size).toBe(4);
@@ -85,16 +85,16 @@ describe("outcome medallions", () => {
 
   it("shows one to three pips when dug in, and ignores the level elsewhere", () => {
     for (const level of [1, 2, 3] as const) {
-      const root = parse(outcomeMedallion("dug-in", { level, ring: "#665089" }));
+      const root = parse(outcomeMedallion("dug-in", { level, ring: "hsla(263, 26%, 43%, 1)" }));
       expect(root.querySelectorAll(".outcome-glyph g circle")).toHaveLength(level);
     }
-    expect(parse(outcomeMedallion("dug-in", { ring: "#665089" })).querySelectorAll(".outcome-glyph g circle")).toHaveLength(1);
-    expect(outcomeMedallion("recovered", { level: 3, ring: "#665089" })).toBe(outcomeMedallion("recovered", { ring: "#665089" }));
+    expect(parse(outcomeMedallion("dug-in", { ring: "hsla(263, 26%, 43%, 1)" })).querySelectorAll(".outcome-glyph g circle")).toHaveLength(1);
+    expect(outcomeMedallion("recovered", { level: 3, ring: "hsla(263, 26%, 43%, 1)" })).toBe(outcomeMedallion("recovered", { ring: "hsla(263, 26%, 43%, 1)" }));
   });
 
-  it("rejects ring colors that are not #rrggbb", () => {
-    for (const ring of ["red", "#abc", "#b1493f;", 'x" onload="y']) {
-      expect(() => outcomeMedallion("recovered", { ring })).toThrow("not a #rrggbb color");
+  it("rejects ring colors that are not hsla()", () => {
+    for (const ring of ["red", "#abc", "#b1493f", "hsla(5, 48%, 47%, 1);", 'x" onload="y']) {
+      expect(() => outcomeMedallion("recovered", { ring })).toThrow("not an hsla() color");
     }
   });
 });

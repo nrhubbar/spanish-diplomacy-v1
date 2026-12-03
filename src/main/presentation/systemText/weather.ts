@@ -1,5 +1,7 @@
 import type { WeatherTurnOutcome } from "../../engine/types";
 import { weatherOutcome, weatherRules } from "../../engine/weather";
+import { t } from "../../i18n";
+import "../../i18n/en/report";
 import { describeFrostbite, describeTimeRanOut } from "../weatherText";
 import type { ReportLines } from "./lines";
 
@@ -14,8 +16,10 @@ export const weatherLines: ReportLines<WeatherTurnOutcome> = {
     const zones = (weatherRules(scenario)?.zones ?? []).flatMap((zone) => {
       const id = outcome.weather.outcomes[zone.id];
       const weather = id === undefined ? undefined : weatherOutcome(scenario, id);
-      return weather === undefined ? [] : [`${zone.name} ${weather.name}`];
+      return weather === undefined ? [] : [t("report.weatherZone", { weather: weather.name, zone: zone.name })];
     });
-    return zones.length === 0 ? `Turn ${String(outcome.turnNumber)}'s weather was rolled.` : `Weather on turn ${String(outcome.turnNumber)}: ${zones.join(", ")}.`;
+    return zones.length === 0
+      ? t("report.weatherRolled", { turn: outcome.turnNumber })
+      : t("report.weather", { turn: outcome.turnNumber, zones: zones.join(", ") });
   }
 };
