@@ -1,8 +1,8 @@
 import { isSystemOutcome } from "../../presentation/systemText";
-import type { GameState, Scenario, SubTerritoryId, SystemOutcome, TerritoryId, TurnOutcome, TurnResolutionResult, UnitId } from "../../engine/types";
+import type { FactionId, GameState, Scenario, SubTerritoryId, SystemOutcome, TerritoryId, TurnOutcome, TurnResolutionResult, UnitId } from "../../engine/types";
 import type { BattleGroup } from "../../presentation/battle";
-import { glyphs } from "../../presentation/glyphs";
-import { controllerName, describeOutcomeGroup, groupOutcomes, type ReportView, territoryName } from "../../presentation/text";
+import { describeOutcomeGroup, groupOutcomes, type ReportView } from "../../presentation/reportText";
+import { outcomesByFaction } from "./factions";
 import { outcomeGroups } from "./groups";
 
 /**
@@ -68,6 +68,30 @@ export function systemOutcomePlaces(scenario: Scenario, state: GameState, outcom
   }
 }
 
+/** One side's lines about a place, to show under that side's heading (report lines name no side). */
+export interface SideEvents {
+  readonly factionId: FactionId | undefined;
+  readonly lines: readonly string[];
+}
+
+/**
+ * U-23: what happened at a place other than its battles, side by side (the viewer's first): the
+ * report's lines drop their side's name, so they are only ever shown under that side.
+ */
+export function eventsBySideAt(scenario: Scenario, result: Pick<TurnResolutionResult, "finalState" | "outcomes">, territoryId: TerritoryId, viewer: FactionId | undefined): readonly SideEvents[] {
+  const view: ReportView = { state: result.finalState, ...(viewer === undefined ? {} : { viewer }) };
+  // Most serious first, then in the turn's order.
+  const here = result.outcomes
+    .map((outcome, index) => ({ index, outcome }))
+    .filter(({ outcome }) => happenedAt(scenario, result.finalState, outcome, territoryId))
+    .sort((a, b) => severity(a.outcome) - severity(b.outcome) || a.index - b.index)
+    .map(({ outcome }) => outcome);
+  return outcomesByFaction(scenario, result.finalState, here, viewer).map((entry) => ({
+    factionId: entry.factionId,
+    lines: groupOutcomes(entry.outcomes).map((group) => describeOutcomeGroup(scenario, group, result.outcomes, view))
+  }));
+}
+
 /** Whether an outcome other than a battle happened at a territory: a move in, out, or back to it, a recovery there, or a Milestone 3 event there. */
 function happenedAt(scenario: Scenario, state: GameState, outcome: TurnOutcome, territoryId: TerritoryId): boolean {
   if (isSystemOutcome(outcome)) return systemOutcomePlaces(scenario, state, outcome).includes(territoryId);
@@ -89,25 +113,6 @@ function happenedAt(scenario: Scenario, state: GameState, outcome: TurnOutcome, 
 function severity(outcome: TurnOutcome): number {
   const index = outcomeGroups.findIndex((group) => group.kinds.includes(outcome.kind));
   return index === -1 ? outcomeGroups.length * 100 : index * 100 + (outcomeGroups[index]?.kinds.indexOf(outcome.kind) ?? 0);
-}
-
-/**
- * The note for a place with no battle: a change of hands, then one line per outcome there, most
- * serious first (surrender, interception, withdrawal, fatigue, training, builds), in the
- * report's own words, as the report's viewer may read them. Empty when nothing happened.
- * `view` gives the Milestone 3 lines the viewer's board and keeps other factions' numbers private.
- */
-export function eventsAt(scenario: Scenario, result: TurnResolutionResult, territoryId: TerritoryId, view: ReportView = { state: result.finalState }): readonly string[] {
-  const change = result.controlChanges.find((entry) => entry.territoryId === territoryId);
-  const changed = change === undefined
-    ? []
-    : [`${territoryName(scenario, territoryId)} changed hands: ${controllerName(scenario, change.before)} ${glyphs.arrow} ${controllerName(scenario, change.after)}.`];
-  const outcomes = result.outcomes
-    .filter((outcome) => happenedAt(scenario, result.finalState, outcome, territoryId))
-    .map((outcome, index) => ({ index, outcome }))
-    .sort((a, b) => severity(a.outcome) - severity(b.outcome) || a.index - b.index)
-    .map(({ outcome }) => outcome);
-  return [...changed, ...groupOutcomes(outcomes).map((group) => describeOutcomeGroup(scenario, group, result.outcomes, view))];
 }
 
 /** Scrolls a report element into the pane's view, smoothly unless the player asked for reduced motion. */

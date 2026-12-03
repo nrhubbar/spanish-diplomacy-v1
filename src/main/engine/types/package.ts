@@ -28,6 +28,7 @@ import type {
   ConnectionDefinition,
   FactionDefinition,
   Neighbor,
+  ScenarioTheme,
   SourceDefinition,
   TerritoryDefinition,
   UnitDefinition,
@@ -40,6 +41,7 @@ import type {
   CalendarRules,
   D20Rules,
   GeneralDefinition,
+  GeneralRules,
   GeneralTrait,
   WeatherRules
 } from "./systems";
@@ -82,6 +84,8 @@ export interface Scenario {
   readonly d20: D20Rules;
   readonly development: readonly DevelopmentDefinition[];
   readonly factions: readonly FactionDefinition[];
+  /** D7: how generals come back; absent, the next turn. */
+  readonly generalRules?: GeneralRules;
   readonly generalTraits: readonly GeneralTrait[];
   readonly generals: readonly GeneralDefinition[];
   readonly id: ScenarioId;
@@ -106,6 +110,8 @@ export interface Scenario {
   readonly subTerritories: readonly SubTerritoryDefinition[];
   readonly subTerritoryBorders: readonly (readonly [SubTerritoryId, SubTerritoryId])[];
   readonly territories: readonly TerritoryDefinition[];
+  /** The scenario's own colours for the game screens; absent keeps the game's. Display only. */
+  readonly theme?: ScenarioTheme;
   readonly unitTypes: readonly UnitTypeDefinition[];
   readonly units: readonly UnitDefinition[];
   readonly victory: VictoryRules;

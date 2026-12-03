@@ -54,6 +54,25 @@ export const unitSymbols = [
 ] as const;
 export type UnitSymbol = (typeof unitSymbols)[number];
 
+/** The picture the Build list shows for a building or development track (Revision 2). The app draws it. */
+export const buildingIcons = [
+  "airfield",
+  "barracks",
+  "depot",
+  "factory",
+  "farms",
+  "fortifications",
+  "fortress",
+  "foundry",
+  "hospital",
+  "mines",
+  "paved-airfield",
+  "rail-yard",
+  "remount",
+  "trade"
+] as const;
+export type BuildingIcon = (typeof buildingIcons)[number];
+
 /** U2: the missions an aircraft may fly. */
 export const airMissionKinds = ["raid", "patrol", "support", "recon"] as const;
 export type AirMissionKind = (typeof airMissionKinds)[number];

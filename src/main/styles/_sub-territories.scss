@@ -12,7 +12,7 @@
   // Hit-testable for the zoomed-in focus click, but the vector layer above takes every event.
   .sub-territory-fill {
     fill-opacity: var(--contested-opacity);
-    stroke: rgb(36 29 24 / 38%);
+    stroke: hsla(25, 20%, 12%, 0.38);
     stroke-width: 0.8px;
     vector-effect: non-scaling-stroke;
   }
@@ -22,13 +22,14 @@
   }
 
   pattern line {
-    stroke: rgb(36 29 24 / 22%);
+    stroke: hsla(25, 20%, 12%, 0.22);
     stroke-width: 1.4px;
   }
 
-  .sub-territory-hit {
-    fill: transparent;
-    stroke: none;
+  // An uncontested district's outline only (note 4): never filled, never a target (U-10).
+  .sub-territory-border {
+    fill: none;
+    pointer-events: none;
   }
 }
 
@@ -38,10 +39,10 @@
   .sub-territory-name {
     fill: var(--ink-soft);
     font-family: var(--serif);
-    font-size: 11px;
+    font-size: var(--text-small, 14px);
     font-style: italic;
     paint-order: stroke;
-    stroke: rgb(251 246 234 / 78%);
+    stroke: hsla(42, 68%, 95%, 0.78);
     stroke-linejoin: round;
     stroke-width: 3px;
     text-anchor: middle;
@@ -49,7 +50,7 @@
 
   .sub-territory-star {
     fill: var(--paper);
-    font-size: 13px;
+    font-size: var(--text-small, 14px);
     paint-order: stroke;
     stroke: var(--ink);
     stroke-linejoin: round;
@@ -100,7 +101,7 @@
   // M12: what contested ground stops ("Builds paused", "No recruiting").
   &[data-tone="paused"] {
     border-style: dashed;
-    border-color: rgb(36 29 24 / 45%);
+    border-color: hsla(25, 20%, 12%, 0.45);
     color: var(--ink-soft);
   }
 }
@@ -116,7 +117,7 @@
   stroke-width: 1.4;
 
   &[data-icon="mountain"] {
-    fill: rgb(36 29 24 / 15%);
+    fill: hsla(25, 20%, 12%, 0.15);
   }
 }
 
@@ -163,7 +164,7 @@
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      border-color: #7a5a06;
+      border-color: hsla(43, 91%, 25%, 1);
       background: var(--gold-wash);
     }
   }
@@ -172,6 +173,6 @@
 .holder-swatch {
   width: 0.7rem;
   height: 0.7rem;
-  border: 1px solid rgb(36 29 24 / 55%);
+  border: 1px solid hsla(25, 20%, 12%, 0.55);
   border-radius: 2px;
 }

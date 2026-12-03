@@ -23,7 +23,7 @@ describe("where a building may go (D28.4, L18)", () => {
   const state = rich();
 
   it("Barracks only in a capital sub-territory, the only place it unlocks anything", () => {
-    expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), building("barracks")))).toBe("Capital sub-territory only.");
+    expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), building("barracks")))).toBe("Capital district only.");
     // Alicante is not a capital, but has a city, so a Factory may be built there.
     expect(siteRefusal(scenario, state, republic, sub("alicante"), develop("factory"))).toBeUndefined();
     // Valencia's capital has both already; Murcia's capital may take a Depot.
@@ -41,7 +41,7 @@ describe("where a building may go (D28.4, L18)", () => {
     expect(siteRefusal(scenario, state, republic, sub("girona"), building("hospital"))).toBeUndefined();
     expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), develop("factory")))).toBe("Needs a city.");
     expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), building("no-such-thing")))).toBe("Not available in this scenario.");
-    expect(said(scenario, siteRefusal(scenario, state, republic, sub("nowhere"), building("hospital")))).toBe("Unknown sub-territory.");
+    expect(said(scenario, siteRefusal(scenario, state, republic, sub("nowhere"), building("hospital")))).toBe("Unknown district.");
     expect(said(scenario, siteRefusal(scenario, state, faction("north"), sub("girona"), building("hospital")))).toMatch(/is not yours/u);
   });
 

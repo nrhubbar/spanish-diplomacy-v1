@@ -76,9 +76,9 @@ describe("a requirement that names a development track (D3, R3)", () => {
     if (artillery === undefined) return;
     const lock = typeLock(scenario, withSites(heldWhole("asturias", faction("republic"), {}), (_, site) => ({ ...site, buildings: [] })), faction("republic"), asturias, artillery);
     expect(lock.missing).toEqual([{ buildingId: "barracks", kind: "building" }, factory]);
-    expect(said(scenario, lock.refusals[0])).toBe("Needs a Barracks in Oviedo and a Factory in Asturias.");
+    expect(said(scenario, lock.refusals[0])).toBe("Needs Barracks in Oviedo and Factory in Asturias.");
     const only = typeLock(scenario, withSites(heldWhole("asturias", faction("republic"), { asturias: 1 }), (_, site) => ({ ...site, buildings: [] })), faction("republic"), asturias, artillery);
-    expect(said(scenario, only.refusals[0])).toBe("Needs a Barracks in Oviedo.");
+    expect(said(scenario, only.refusals[0])).toBe("Needs Barracks in Oviedo.");
   });
 
   it("gives one more Recruit order for every level in the territory", () => {

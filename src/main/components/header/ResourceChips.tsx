@@ -1,42 +1,48 @@
-import { type JSX, memo, useId, useMemo, useState } from "react";
-import type { ResourceId } from "../../engine/types";
+import { type JSX, memo, use, useId, useMemo, useState } from "react";
+import type { ResourceId, TerritoryId } from "../../engine/types";
 import { useSession } from "../../hooks";
+import { emptyPlan, planOrders } from "../../state/planning";
 import { isInGame } from "../../state/session";
 import { amountHeld, resourceAmount, resourceAmountInFull, signedResourceAmount } from "../../presentation/economy";
 import { glyphs } from "../../presentation/glyphs";
 import { ledgersFor } from "../../presentation/ledger";
 import { Ledger } from "./Ledger";
 import { EconomyIcon, resourceIcon } from "../economy/EconomyIcon";
+import { OpenProductionContext } from "./productionLink";
+import { ShellIcon } from "./ShellIcon";
 import type { HeaderSlotProps } from "./slots";
+import "../../i18n/en/app";
+import "../../i18n/en/buy";
+import { useT } from "../../i18n/useT";
 
 /**
  * X1, U11: one chip per resource: the balance after this turn's Build and Recruit orders, then
  * next turn's change. Tapping a chip opens its balance view (`Ledger`): one row per territory,
  * the expense rows, and a total that is the chip's second figure, then other factions'
- * balances, which stay hidden unless recon reveals them ($6). Renders nothing without an
- * economy or a viewer.
+ * balances, which stay hidden unless recon reveals them ($6). The detail has a Close button, and
+ * each territory row opens that place (`onOpenPlace`). Renders nothing without an economy or a
+ * viewer.
  */
-function Chips({ scenario, state, viewer }: HeaderSlotProps): JSX.Element | null {
+interface ResourceChipsProps extends HeaderSlotProps {
+  /** Opens a place from a territory row of the detail; the detail closes. */
+  readonly onOpenPlace?: ((territoryId: TerritoryId) => void) | undefined;
+}
+
+function Chips({ onOpenPlace, scenario, state, viewer }: ResourceChipsProps): JSX.Element | null {
+  const t = useT();
   // Read through the visible session ($6, m3), whose game state stays the same object while the
   // player selects (`visibleSession`), so next turn's income is not recomputed on each click.
   const session = useSession();
   const record = isInGame(session) ? session.game.state : undefined;
-  const disbands = session.phase === "planning" ? session.draft.disbands : undefined;
-  const builds = session.phase === "planning" ? session.draft.builds : undefined;
-  const recruits = session.phase === "planning" ? session.draft.recruits : undefined;
-  const replenishments = session.phase === "planning" ? session.draft.replenishments : undefined;
+  const plan = session.phase === "planning" ? session.draft.plan : emptyPlan;
   const source = record?.turnNumber === state.turnNumber ? record : state;
   const [open, setOpen] = useState<ResourceId | undefined>(undefined);
+  const openProduction = use(OpenProductionContext);
   const id = useId();
   const ledgers = useMemo(() => {
     if (viewer === undefined || scenario.rules.economy === "none" || state.treasuries[viewer] === undefined) return undefined;
-    return ledgersFor(scenario, { ...source, treasuries: state.treasuries }, viewer, {
-      builds: builds ?? [],
-      recruits: recruits ?? [],
-      disbands: disbands ?? [],
-      replenishments: replenishments ?? []
-    });
-  }, [builds, disbands, recruits, replenishments, scenario, source, state, viewer]);
+    return ledgersFor(scenario, { ...source, treasuries: state.treasuries }, viewer, planOrders(plan));
+  }, [plan, scenario, source, state, viewer]);
   if (ledgers === undefined) return null;
   const others = scenario.factions.filter((faction) => faction.id !== viewer);
 
@@ -48,6 +54,8 @@ function Chips({ scenario, state, viewer }: HeaderSlotProps): JSX.Element | null
         const expanded = open === resource.id;
         // EB-12: every amount reads through the resource's display scale ("Manpower 18k +9k").
         const shown = (value: number): string => resourceAmount(scenario, resource.id, value);
+        // The amount in full ("1,200 men") after a short one ("1.2k"), when the scenario writes it short.
+        const inFull = (value: number): string => (resource.display === undefined ? "" : ` (${resourceAmountInFull(scenario, resource.id, value)})`);
         const next = signedResourceAmount(scenario, resource.id, ledger.total);
         return (
           <div className={`resource-chip-wrap header-meter${index === 0 ? " resource-chip-first" : ""}`} key={resource.id}>
@@ -62,25 +70,40 @@ function Chips({ scenario, state, viewer }: HeaderSlotProps): JSX.Element | null
               <span className="resource-name">{resource.name}</span>{" "}
               <span className="resource-balance">{shown(ledger.now)}</span>{" "}
               <span className="resource-income" data-negative={ledger.total < 0}>{next}</span>
-              <span className="visually-hidden"> next turn</span>
+              <span className="visually-hidden">{t("app.ledger.nextTurnSpoken")}</span>
             </button>
             {expanded ? (
-              <div className="resource-detail" id={`${id}-${resource.id}`} role="region" aria-label={`${resource.name} detail`}>
-                <p>
-                  <strong>{`${resource.name}: ${shown(ledger.now)} now ${glyphs.dot} ${next} next turn`}</strong>
-                </p>
-                <Ledger ledger={ledger} scenario={scenario} />
+              <div className="resource-detail" id={`${id}-${resource.id}`} role="region" aria-label={t("app.chip.detail", { resource: resource.name })}>
+                <div className="resource-detail-head">
+                  <p>
+                    <strong>{t("app.chip.now", { dot: glyphs.dot, next, now: shown(ledger.now), resource: resource.name })}</strong>
+                  </p>
+                  <button aria-label={t("app.chip.close")} className="resource-detail-close" onClick={() => { setOpen(undefined); }} type="button">
+                    <ShellIcon name="close" />
+                  </button>
+                </div>
+                <Ledger
+                  ledger={ledger}
+                  onOpenPlace={onOpenPlace === undefined ? undefined : (territoryId) => {
+                    setOpen(undefined);
+                    onOpenPlace(territoryId);
+                  }}
+                  scenario={scenario}
+                />
                 {ledger.spent > 0
-                  ? <p>{`This turn's Build and Recruit orders spend ${shown(ledger.spent)} of the ${shown(ledger.held)}${resource.display === undefined ? "" : ` (${resourceAmountInFull(scenario, resource.id, ledger.held)})`} you hold.`}</p>
-                  : <p>{`You hold ${shown(ledger.held)}${resource.display === undefined ? "" : ` (${resourceAmountInFull(scenario, resource.id, ledger.held)})`}.`}</p>}
-                <ul aria-label="Other factions" className="resource-others">
+                  ? <p>{t("app.chip.spend", { held: shown(ledger.held), inFull: inFull(ledger.held), spent: shown(ledger.spent) })}</p>
+                  : <p>{t("app.chip.hold", { held: shown(ledger.held), inFull: inFull(ledger.held) })}</p>}
+                {openProduction === undefined ? null : (
+                  <button className="row-button resource-production" onClick={() => { setOpen(undefined); openProduction(); }} type="button">{t("buy.productionTitle")}</button>
+                )}
+                <ul aria-label={t("app.chip.others")} className="resource-others">
                   {others.map((faction) => {
                     const theirs = state.treasuries[faction.id];
                     return (
                       <li key={faction.id}>
                         <span>{faction.name}</span>
                         <span className={theirs === undefined ? "resource-hidden" : "resource-revealed"}>
-                          {theirs === undefined ? "hidden" : `${amountHeld(scenario, theirs, resource.id)} (recon)`}
+                          {theirs === undefined ? t("app.chip.hidden") : t("app.chip.recon", { amount: amountHeld(scenario, theirs, resource.id) })}
                         </span>
                       </li>
                     );
@@ -102,6 +125,7 @@ function Chips({ scenario, state, viewer }: HeaderSlotProps): JSX.Element | null
  */
 export const ResourceChips = memo(Chips, (before, after) =>
   before.scenario === after.scenario
+  && before.onOpenPlace === after.onOpenPlace
   && before.viewer === after.viewer
   && before.state.turnNumber === after.state.turnNumber
   && before.state.raidCuts === after.state.raidCuts

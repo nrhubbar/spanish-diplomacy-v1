@@ -11,8 +11,8 @@
   border-radius: 12px;
   background: var(--map-background);
   box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 12%),
-    0 0.75rem 2rem rgb(36 29 24 / 22%);
+    inset 0 0 0 1px hsla(0, 0%, 100%, 0.12),
+    0 0.75rem 2rem hsla(25, 20%, 12%, 0.22);
 }
 
 .map-surface {
@@ -73,7 +73,7 @@
 // Regions carry the faction wash; their borders are a separate layer (.map-borders) so rivers
 // can sit between the two.
 .map-region {
-  fill: #d8c59d;
+  fill: hsla(41, 43%, 73%, 1);
   fill-opacity: var(--wash-opacity);
   stroke: none;
   vector-effect: non-scaling-stroke;
@@ -83,7 +83,7 @@
 
 .map-shape,
 .map-borders * {
-  stroke: rgb(36 29 24 / 60%);
+  stroke: hsla(25, 20%, 12%, 0.6);
   stroke-width: 1.1px;
   vector-effect: non-scaling-stroke;
 }
@@ -93,7 +93,7 @@
   pointer-events: none;
 }
 
-// Rivers: the relief's shore water (#76929c) with a paler centre line, widths in screen pixels.
+// Rivers: the relief's shore water (hsla(196, 16%, 54%, 1)) with a paler centre line, widths in screen pixels.
 .map-rivers {
   pointer-events: none;
 
@@ -104,11 +104,11 @@
   }
 
   .map-river-water {
-    stroke: #76929c;
+    stroke: hsla(196, 16%, 54%, 1);
   }
 
   .map-river-centre {
-    stroke: #b4c8cc;
+    stroke: hsla(190, 19%, 75%, 1);
     stroke-opacity: 0.85;
   }
 
@@ -122,11 +122,11 @@
   pointer-events: none;
 
   text {
-    fill: #1f4a63;
+    fill: hsla(202, 52%, 25%, 1);
     font-family: var(--serif);
     font-style: italic;
     paint-order: stroke;
-    stroke: rgb(232 240 241 / 72%);
+    stroke: hsla(187, 24%, 93%, 0.72);
     stroke-linejoin: round;
   }
 
@@ -135,7 +135,7 @@
   }
 
   .map-river-label {
-    fill: #2c5a70;
+    fill: hsla(199, 44%, 31%, 1);
   }
 
   defs path {
@@ -170,7 +170,7 @@
 }
 
 .map-highlight-casing {
-  stroke: rgb(36 29 24 / 62%);
+  stroke: hsla(25, 20%, 12%, 0.62);
   stroke-width: 5.5px;
 }
 
@@ -188,7 +188,7 @@
 }
 
 .map-highlight-glint-halo {
-  stroke: #ffe49a;
+  stroke: hsla(44, 100%, 80%, 1);
   stroke-width: 4.5px;
   stroke-dasharray: 34 126;
   stroke-opacity: 0.7;
@@ -219,18 +219,18 @@
 .map-highlight-origin .map-highlight-line {
   stroke: var(--gold);
   stroke-width: 4px;
-  filter: drop-shadow(0 0 4px rgb(217 165 32 / 95%));
+  filter: drop-shadow(0 0 4px hsla(43, 74%, 49%, 0.95));
 }
 
 .map-highlight-changed {
-  stroke: #fffaf0;
+  stroke: hsla(40, 100%, 97%, 1);
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 2px rgb(36 29 24 / 70%));
+  filter: drop-shadow(0 0 2px hsla(25, 20%, 12%, 0.7));
 }
 
 .map-sea-lanes path {
   fill: none;
-  stroke: #eef6f7;
+  stroke: hsla(187, 36%, 95%, 1);
   stroke-linecap: round;
   opacity: 0.85;
 }
@@ -246,18 +246,18 @@
 }
 
 .map-context-labels text {
-  fill: rgb(46 44 40 / 55%);
+  fill: hsla(40, 7%, 17%, 0.55);
   font-family: var(--serif);
   font-weight: 700;
 }
 
 .map-territory-labels text {
-  fill: #2b221c;
+  fill: hsla(24, 21%, 14%, 1);
   font-family: var(--serif);
   font-variant: small-caps;
   font-weight: 700;
   paint-order: stroke;
-  stroke: rgb(251 246 234 / 88%);
+  stroke: hsla(42, 68%, 95%, 0.88);
   stroke-linejoin: round;
 }
 
@@ -266,7 +266,7 @@
   font-family: var(--sans);
   font-weight: 650;
   paint-order: stroke;
-  stroke: rgb(251 246 234 / 92%);
+  stroke: hsla(42, 68%, 95%, 0.92);
   stroke-linejoin: round;
 }
 
@@ -316,7 +316,7 @@
 .map-route-faction circle,
 .map-outcome-ring {
   paint-order: stroke;
-  filter: drop-shadow(0 0 1.5px rgb(251 246 234 / 95%));
+  filter: drop-shadow(0 0 1.5px hsla(42, 68%, 95%, 0.95));
 }
 
 .map-route-count {
@@ -378,11 +378,11 @@
   width: max-content;
   max-width: 15rem;
   padding: 0.45rem 0.65rem;
-  border: 1px solid rgb(36 29 24 / 35%);
+  border: 1px solid hsla(25, 20%, 12%, 0.35);
   border-radius: 6px;
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 4px 14px rgb(20 14 10 / 25%);
+  box-shadow: 0 4px 14px hsla(24, 33%, 6%, 0.25);
   font-size: 0.8rem;
   pointer-events: auto;
 }
@@ -404,4 +404,78 @@
 .battle-icon:hover,
 .battle-icon:focus-within {
   z-index: 5;
+}
+
+// iOS shows its own callout on a long-press; the map has no long-press (U-8).
+.map-surface {
+  -webkit-touch-callout: none;
+}
+
+// Revision 3 (item 21): a tapped stack opens beside its place into one column of small unit
+// cards, joined to it by a leader line. The viewer's own cards are buttons that tick, and drag.
+.unit-stack-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.unit-stack-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+
+  line {
+    stroke: var(--ink);
+    stroke-width: 1.5px;
+  }
+
+  circle {
+    fill: var(--ink);
+  }
+}
+
+.unit-stack {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  background: hsla(43, 64%, 95%, 0.96);
+  box-shadow: 0 2px 6px hsla(26, 20%, 14%, 0.35);
+  pointer-events: auto;
+}
+
+.unit-stack-unit {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+button.unit-stack-unit {
+  cursor: grab;
+  touch-action: none;
+
+  &:hover .unit-card {
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.map-marker[data-draggable="true"] {
+  cursor: grab;
 }

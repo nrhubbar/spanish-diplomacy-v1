@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { outcomeKeys } from "../main/presentation/outcomes";
+import { messageArguments, type MessageKey, t } from "../main/i18n";
+import { flavorSeed } from "../main/presentation/battleText";
+import { outcomeKeys, resultKeys } from "../main/presentation/outcomes";
 import {
-  fillLine,
-  linePlaceholders,
+  leftEmptyLine,
+  leftEmptyLines,
+  lineFits,
   outcomeLine,
   outcomePlaceholders,
   outcomeText,
@@ -10,103 +13,128 @@ import {
   type OutcomeValues
 } from "../main/presentation/outcomeText";
 
-const battle: OutcomeValues = { attacker: "Northern Command", defender: "Government", territory: "Aragón" };
+const battle: OutcomeValues = { territory: "Aragón" };
 
 /** Words a restrained dispatch about a real war's victims does not use, and names code must not hard-code. */
 const banned = /massacre|slaughter|butcher|cut to pieces|execut|blood|corpse|atrocit|annihilat|extermina|wiped out|mown down|republican|nationalist|franco|\breds?\b|balance|popular resistance/i;
+/** Things one era has and another does not: the same dispatch serves Spain 1936 and Europe 1805. */
+const eraWords = /aircraft|\bair\b|plane|lorr|truck|motor|rail|train|tank|machine.?gun|radio|telegraph|wire|shell|grenade|mortar/i;
+/** Words that say the attackers hold the place: only `taken` lines may use them. */
+const claims = /\b(took|taken|occupied|now hold|held every road|changed hands|overrun|fallen)\b/i;
 
 function supplied(names: readonly OutcomePlaceholder[]): OutcomeValues {
-  return Object.fromEntries(names.map((name) => [name, `<${name}>`]));
+  return Object.fromEntries(names.map((name) => [name, name === "losses" ? 1480 : `<${name}>`]));
 }
 
-describe("outcome text table", () => {
-  it("gives every outcome key a title and two or three lines", () => {
+const english = (key: MessageKey): string => t(key);
+
+describe("dispatch lines", () => {
+  it("give every outcome a title and at least four lines from its required values alone", () => {
     for (const key of outcomeKeys) {
       const entry = outcomeText[key];
+      expect(entry.title).toBe(t(entry.titleKey));
       expect(entry.title.length).toBeGreaterThan(0);
-      expect(entry.lines.length).toBeGreaterThanOrEqual(2);
-      expect(entry.lines.length).toBeLessThanOrEqual(3);
-      expect(new Set(entry.lines).size).toBe(entry.lines.length);
+      const all = [...entry.lines, ...entry.taken];
+      expect(new Set(all).size).toBe(all.length);
+      expect(entry.lines.filter((line) => lineFits(line, supplied(entry.required))).length, key).toBeGreaterThanOrEqual(4);
     }
+    expect(leftEmptyLines.filter((line) => lineFits(line, battle)).length).toBeGreaterThanOrEqual(4);
   });
 
-  it("uses only placeholders the presenter supplies for that key", () => {
+  it("use only placeholders the presenter supplies for that key", () => {
     for (const key of outcomeKeys) {
-      const { lines, optional, required } = outcomeText[key];
+      const { lines, optional, required, taken } = outcomeText[key];
       const allowed = new Set<string>([...required, ...optional]);
       for (const name of allowed) expect(outcomePlaceholders).toContain(name);
-      for (const line of lines) {
-        for (const name of linePlaceholders(line)) expect(allowed, `${key}: ${line}`).toContain(name);
+      for (const line of [...lines, ...taken]) {
+        for (const name of messageArguments(line)) expect(allowed, `${key}: ${line}`).toContain(name);
       }
-      for (const name of optional) expect(lines.some((line) => linePlaceholders(line).includes(name)), `${key} {${name}}`).toBe(true);
+      for (const name of optional) expect([...lines, ...taken].some((line) => messageArguments(line).includes(name)), `${key} {${name}}`).toBe(true);
     }
   });
 
-  it("can always write a line from the required values alone", () => {
+  it("keep the restrained dispatch tone, era-neutral, with no side named", () => {
     for (const key of outcomeKeys) {
-      const { lines, required } = outcomeText[key];
-      expect(lines.filter((line) => linePlaceholders(line).every((name) => required.some((r) => r === name))).length, key).toBeGreaterThanOrEqual(1);
-      expect(outcomeLine(key, supplied(required), 0)).not.toContain("{");
-    }
-  });
-
-  it("keeps the restrained dispatch tone in plain ASCII sentences", () => {
-    for (const key of outcomeKeys) {
-      for (const line of [outcomeText[key].title, ...outcomeText[key].lines]) {
+      const { lines, taken, title } = outcomeText[key];
+      expect(title).toMatch(/^[\x20-\x7e]+$/);
+      for (const line of [...lines, ...taken, ...leftEmptyLines].map(english)) {
         expect(line).toMatch(/^[\x20-\x7e]+$/);
         expect(line, line).not.toMatch(banned);
-        expect(line, line).not.toMatch(/!|\s{2}/);
-      }
-      for (const line of outcomeText[key].lines) {
+        expect(line, line).not.toMatch(eraWords);
+        expect(line, line).not.toMatch(/!|\s{2}|;/);
         expect(line, line).toMatch(/[.]$/);
-        // Faction names never open a sentence: they need "the" or "forces of the" before them.
-        expect(line, line).not.toMatch(/(^|[.;] )\{(attacker|defender)\}/);
+        expect(messageArguments(line as MessageKey).filter((name) => name === "attacker" || name === "defender")).toEqual([]);
       }
     }
+  });
+
+  it("say the attackers hold the place only in the lines kept for when they do", () => {
+    for (const key of resultKeys) {
+      for (const line of outcomeText[key].lines.map(english)) expect(line, line).not.toMatch(claims);
+      for (const line of outcomeText[key].taken.map(english)) expect(line, line).toMatch(claims);
+    }
+    for (const line of leftEmptyLines.map(english)) expect(line, line).not.toMatch(claims);
   });
 });
 
 describe("outcomeLine", () => {
-  it("fills placeholders, keeping accented names as given", () => {
-    expect(outcomeLine("defender-eliminated", battle, 0)).toBe("Aragón has fallen. None of its defenders got away.");
-    expect(outcomeLine("attacker-attrition", { ...battle, losses: "1,480" }, 1)).toBe(
+  it("fills placeholders, keeping accented names as given and counting men", () => {
+    expect(outcomeLine("defender-eliminated", battle, 0)).toBe("None of the defenders of Aragón got away.");
+    expect(outcomeLine("attacker-attrition", { ...battle, losses: 1480 }, 1)).toBe(
       "Repeated assaults on Aragón broke against prepared positions, at a cost of 1,480 men."
     );
+    expect(outcomeLine("attacker-attrition", { ...battle, losses: 1 }, 0)).toBe("The attack on Aragón gained no ground and cost 1 man.");
   });
 
   it("picks deterministically from the seed, wrapping negative and large seeds", () => {
-    const lines = [0, 1, 2].map((seed) => outcomeLine("demoralized", { army: "Column", territory: "León" }, seed));
-    expect(new Set(lines).size).toBe(3);
-    expect(outcomeLine("demoralized", { army: "Column", territory: "León" }, 3)).toBe(lines[0]);
-    expect(outcomeLine("demoralized", { army: "Column", territory: "León" }, -1)).toBe(lines[2]);
-    expect(outcomeLine("demoralized", { army: "Column", territory: "León" }, Number.MAX_SAFE_INTEGER)).toBe(lines[Number.MAX_SAFE_INTEGER % 3]);
+    const values = { territory: "León", unit: "Column" };
+    const lines = [0, 1, 2, 3].map((seed) => outcomeLine("demoralized", values, seed));
+    expect(new Set(lines).size).toBe(4);
+    expect(outcomeLine("demoralized", values, 4)).toBe(lines[0]);
+    expect(outcomeLine("demoralized", values, -1)).toBe(lines[3]);
+    expect(outcomeLine("demoralized", values, Number.MAX_SAFE_INTEGER)).toBe(lines[Number.MAX_SAFE_INTEGER % 4]);
+  });
+
+  it("spreads one game's battles across every line, the same each time it is read", () => {
+    const seeds = Array.from({ length: 40 }, (_, turn) => Array.from({ length: 6 }, (_, index) => flavorSeed(0x5eed, turn + 1, index))).flat();
+    for (const key of outcomeKeys) {
+      const values = supplied(outcomeText[key].required);
+      const read = seeds.map((seed) => outcomeLine(key, values, seed));
+      expect(seeds.map((seed) => outcomeLine(key, values, seed))).toEqual(read);
+      const counts = [...read.reduce((tally, line) => tally.set(line, (tally.get(line) ?? 0) + 1), new Map<string, number>()).values()];
+      const fitting = outcomeText[key].lines.filter((line) => lineFits(line, values)).length;
+      expect(counts.length, key).toBe(fitting);
+      // 240 battles over four or five lines: none is starved or hogs the report.
+      for (const count of counts) expect(count, key).toBeGreaterThan(seeds.length / fitting / 2);
+    }
   });
 
   it("chooses lines with optional placeholders only when their values are supplied", () => {
-    const without = [0, 1, 2, 3].map((seed) => outcomeLine("defender-eliminated", battle, seed));
+    const without = [0, 1, 2, 3, 4, 5].map((seed) => outcomeLine("dug-in", battle, seed));
     expect(without.every((line) => !line.includes("Cádiz"))).toBe(true);
-    const withCity = [0, 1, 2].map((seed) => outcomeLine("defender-eliminated", { ...battle, city: "Cádiz" }, seed));
-    expect(withCity).toContain("By nightfall, forces of the Northern Command held every road into Cádiz.");
+    const withCity = [0, 1, 2, 3, 4].map((seed) => outcomeLine("dug-in", { ...battle, city: "Cádiz" }, seed));
+    expect(withCity).toContain("Barricades and earthworks now cover the approaches to Cádiz.");
+  });
+
+  it("chooses the lines that say the place was taken only when it was", () => {
+    const seeds = [0, 1, 2, 3, 4, 5, 6];
+    expect(seeds.map((seed) => outcomeLine("defender-eliminated", battle, seed)).some((line) => claims.test(line))).toBe(false);
+    const taken = seeds.map((seed) => outcomeLine("defender-eliminated", { ...battle, city: "Zaragoza" }, seed, true));
+    expect(taken).toContain("Aragón has fallen. None of its defenders got away.");
+    expect(taken).toContain("By nightfall the attackers held every road into Zaragoza.");
+  });
+
+  it("has lines of its own for a place left empty", () => {
+    expect(new Set([0, 1, 2, 3].map((seed) => leftEmptyLine(battle, seed))).size).toBe(4);
+    expect(leftEmptyLine(battle, 0)).toBe("Aragón was left empty. The attackers who broke in were too evenly matched to hold it.");
+    expect(() => leftEmptyLine({}, 0)).toThrow('Outcome "left-empty" has no line for the values given.');
   });
 
   it("rejects missing required values and seeds that are not integers", () => {
     expect(() => outcomeLine("attacker-attrition", battle, 0)).toThrow('Outcome "attacker-attrition" needs {losses}.');
-    expect(() => outcomeLine("recovered", {}, 0)).toThrow("needs {army}, {territory}");
+    expect(() => outcomeLine("recovered", {}, 0)).toThrow("needs {unit}, {territory}");
     for (const seed of [0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(() => outcomeLine("recovered", { army: "Column", territory: "León" }, seed)).toThrow("is not an integer");
+      expect(() => outcomeLine("recovered", { territory: "León", unit: "Column" }, seed)).toThrow("is not an integer");
     }
-  });
-});
-
-describe("fillLine", () => {
-  it("substitutes once, so values that look like placeholders stay literal", () => {
-    expect(fillLine("The {army} holds {territory}.", { army: "{territory}", territory: "Madrid" })).toBe("The {territory} holds Madrid.");
-  });
-
-  it("refuses unknown or unsupplied placeholders", () => {
-    expect(() => fillLine("The {general} arrived.", { army: "x" })).toThrow('No value for {general} in "The {general} arrived."');
-    expect(() => fillLine("The {army} arrived.", {})).toThrow("No value for {army}");
-    expect(linePlaceholders("{a} and {territory}")).toEqual(["a", "territory"]);
-    expect(linePlaceholders("No names here.")).toEqual([]);
   });
 });

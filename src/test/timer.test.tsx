@@ -2,13 +2,10 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ReadinessChips } from "../main/components/header/ReadinessChips";
 import { clockText, TimerChip } from "../main/components/header/TimerChip";
 import { TimerChoice } from "../main/components/timer/TimerChoice";
-import { TerritoryWeather } from "../main/components/weather/TerritoryWeather";
-import { WeatherChip } from "../main/components/weather/WeatherChip";
 import { initialGameState, resolveTurn } from "../main/engine/resolution";
-import type { GameState, TurnResolutionResult, WeatherId, WeatherZoneId } from "../main/engine/types";
+import type { TurnResolutionResult, WeatherId, WeatherZoneId } from "../main/engine/types";
 import { RegistryContext } from "../main/hooks";
 import { TurnConditions } from "../main/screens/report/TurnConditions";
 import { beginPlanning, endTurn } from "../main/state/gameSlice";
@@ -16,7 +13,7 @@ import { timeRanOut } from "../main/state/timeout";
 import { chooseTimer, clockKey, pauseClock, planningBudgetMs, remainingMs, resumeClock, startClock, timerSlice } from "../main/state/timerSlice";
 import { emptyDraft } from "../main/state/session";
 import { createAppStore } from "../main/state/store";
-import { faction, move, spain, spainId, territory, testRegistry, testStore, unit, withUnits, testGame } from "./support";
+import { faction, move, spain, spainId, testRegistry, testStore, unit, withUnits, testGame } from "./support";
 
 afterEach(cleanup);
 
@@ -105,30 +102,9 @@ describe("the setup choice and readiness (T5, T6)", () => {
     await userEvent.click(screen.getByRole("radio", { name: "10 min" }));
     expect(store.getState().timer.minutes).toBe(10);
   });
-
-  it("shows each faction as planning or ready", () => {
-    render(<ReadinessChips status={[{ abbreviation: "REP", factionId: faction("republic"), name: "Republican Government", ready: false }, { abbreviation: "NIC", factionId: faction("north"), name: "Northern Insurgent Command", ready: true }]} />);
-    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Republican GovernmentREPplanning", "Northern Insurgent CommandNICready"]);
-  });
 });
 
-describe("weather in the UI (T3)", () => {
-  const snowy = (): GameState => ({ ...initialGameState(spain()), turnNumber: 12, weather: { outcomes: { meseta: "snow" } as Record<WeatherZoneId, WeatherId>, roll: 16 } });
-
-  it("shows the turn's weather and next turn's likeliest outcomes in the pane", () => {
-    render(<TerritoryWeather scenario={spain()} state={snowy()} territoryId={territory("madrid")} />);
-    const pane = screen.getByLabelText("Weather in the Meseta zone");
-    expect(pane).toHaveTextContent("Snow");
-    expect(pane).toHaveTextContent(/Next:.*Clear 30%.*Mud 20%/);
-  });
-
-  it("renders a chip only where there is weather", () => {
-    const { container } = render(<WeatherChip iconOnly scenario={spain()} state={initialGameState(spain())} territoryId={territory("madrid")} />);
-    expect(container).toBeEmptyDOMElement();
-    render(<WeatherChip iconOnly scenario={spain()} state={snowy()} territoryId={territory("madrid")} />);
-    expect(screen.getByTitle("Snow")).toHaveTextContent("Snow");
-  });
-
+describe("weather in the report (T3)", () => {
   it("reports the turn's conditions: time, weather and frostbite", () => {
     const state = { ...withUnits(spain(), [["r_republic_militia-column_1", "republic", "madrid"], ["r_republic_militia-column_2", "republic", "madrid"]]), weather: { outcomes: { meseta: "severe-cold" } as Record<WeatherZoneId, WeatherId>, roll: 20 } };
     const result: TurnResolutionResult = resolveTurn(spain(), state, [{ factionId: faction("republic"), orders: [move("republic", "r_republic_militia-column_1", "madrid", "castilla-la-mancha")], timedOut: true }], 1);

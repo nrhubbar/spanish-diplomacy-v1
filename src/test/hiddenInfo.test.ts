@@ -9,6 +9,7 @@ import { unitName } from "../main/presentation/text";
 import { emptyDraft, type Draft } from "../main/state/session";
 import { submittedDraftOrders } from "../main/state/planning";
 import { endedWith, faction, recordOf, spain, spainId, spainWithAir, territory, timedOutWith, unit, testGame } from "./support";
+import { draftOf } from "./drafts";
 
 const scenario = spainWithAir();
 const start = initialGameState(scenario);
@@ -102,8 +103,7 @@ describe("holds read only public orders (M2)", () => {
 describe("time running out submits the whole draft (T5, T6)", () => {
   const worn: GameState = { ...start, units: { ...start.units, [unit("rep-otumba-9")]: { ...start.units[unit("rep-otumba-9")]!, strength: 200 } } };
   const assignments = Object.fromEntries(scenario.factions.map((entry) => [entry.id, entry.id === republic ? "local-human" as const : "computer" as const]));
-  const draft: Draft = {
-    ...emptyDraft,
+  const draft: Draft = draftOf({
     airOrders: [recon, { factionId: republic, kind: "sack", unitId: unit("rep-general-miaja") }],
     builds: [build],
     orders: [
@@ -112,7 +112,7 @@ describe("time running out submits the whole draft (T5, T6)", () => {
     ],
     recruits: [recruit],
     replenishments: [replenish]
-  };
+  });
   const planning = { draft, factionId: republic, game: { assignments, history: [], ready: [], scenarioId: spainId, gameId: testGame, state: beforePlanning(scenario, worn, 1) }, phase: "planning" as const };
   const record = recordOf(planning, scenario, 5);
   const reportOf = (game: typeof record) => {
@@ -136,7 +136,7 @@ describe("time running out submits the whole draft (T5, T6)", () => {
 
   it("counts the same holds whether the hidden orders went in or not", () => {
     const timedOut = (planned: Draft) => reportOf(timedOutWith(scenario, record, republic, submittedDraftOrders(planned)));
-    const hiddenOnly = timedOut({ ...emptyDraft, airOrders: [recon], recruits: [recruit], replenishments: [replenish] });
+    const hiddenOnly = timedOut(draftOf({ airOrders: [recon], recruits: [recruit], replenishments: [replenish] }));
     const nothing = timedOut(emptyDraft);
     const count = ({ outcomes }: typeof nothing) => outcomes.find((outcome) => outcome.kind === "time-ran-out");
     expect(count(hiddenOnly)).toBeDefined();

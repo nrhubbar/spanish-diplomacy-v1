@@ -1,6 +1,6 @@
 import type { PlannedAir, PlannedAirResult } from "../engine/air/groundSupport";
 import type { CombatModifier, GeneralId, Scenario } from "../engine/types";
-import { aircraftCount } from "./battleAir";
+import { aircraftCount } from "./counts";
 import { glyphs } from "./glyphs";
 import { modifierName, percent, signed } from "./odds";
 

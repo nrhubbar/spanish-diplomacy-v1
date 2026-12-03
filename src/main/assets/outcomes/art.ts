@@ -22,13 +22,13 @@ export interface EmblemOptions {
 }
 
 export interface MedallionOptions {
-  /** The ring's fill: the color of the faction the outcome happened to, as `#rrggbb`. */
+  /** The ring's fill: the color of the faction the outcome happened to, as `hsla(h, s%, l%, a)`. */
   readonly ring: string;
   /** Pips shown on a "dug-in" medallion; ignored for every other key. Defaults to 1. */
   readonly level?: DugInLevel;
 }
 
-const ringColor = /^#[0-9a-fA-F]{6}$/;
+const ringColor = /^hsla\(\d{1,3}(?:\.\d+)?, \d{1,3}(?:\.\d+)?%, \d{1,3}(?:\.\d+)?%, [01](?:\.\d+)?\)$/u;
 
 const templates = new Map<string, Element>();
 
@@ -63,7 +63,7 @@ function instantiate(base: Element, level: DugInLevel): Element {
 
 /** A map medallion: the faction ring around a body colored by severity, with a white glyph. */
 export function outcomeMedallion(key: OutcomeKey, { level = 1, ring }: MedallionOptions): string {
-  if (!ringColor.test(ring)) throw new Error(`Medallion ring "${ring}" is not a #rrggbb color.`);
+  if (!ringColor.test(ring)) throw new Error(`Medallion ring "${ring}" is not an hsla() color.`);
   const root = instantiate(template("medallion", key, medallionSources[key]), level);
   const ringElement = root.querySelector(".outcome-ring");
   if (ringElement === null) throw new Error(`Medallion "${key}" has no ring.`);

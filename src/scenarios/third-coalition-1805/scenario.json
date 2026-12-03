@@ -14,6 +14,29 @@
     "air": "missions"
   },
   "map": "./map.json",
+  "theme": {
+    "ui": {
+      "canvas": "hsla(214, 26%, 84%, 1)",
+      "paper": "hsla(210, 45%, 96%, 1)",
+      "paperDeep": "hsla(213, 32%, 89%, 1)",
+      "ink": "hsla(226, 24%, 13%, 1)",
+      "inkSoft": "hsla(224, 12%, 32%, 1)",
+      "rule": "hsla(214, 20%, 72%, 1)",
+      "accent": "hsla(150, 45%, 22%, 1)",
+      "accentDark": "hsla(150, 47%, 15%, 1)",
+      "focus": "hsla(212, 60%, 34%, 1)",
+      "gold": "hsla(43, 74%, 49%, 1)",
+      "goldBright": "hsla(45, 87%, 62%, 1)",
+      "goldGlint": "hsla(46, 100%, 92%, 1)",
+      "goldWash": "hsla(46, 86%, 88%, 1)",
+      "route": "hsla(222, 48%, 22%, 1)",
+      "routeHalo": "hsla(210, 45%, 96%, 0.88)",
+      "bounce": "hsla(36, 75%, 47%, 1)",
+      "disband": "hsla(0, 57%, 39%, 1)",
+      "success": "hsla(145, 45%, 34%, 1)",
+      "wood": "hsla(22, 51%, 19%, 1)"
+    }
+  },
   "victory": {
     "territoryShare": 0.4,
     "cityShare": 0.5,
@@ -1647,9 +1670,24 @@
       "id": "france",
       "name": "French Empire",
       "abbreviation": "FRA",
-      "color": "#2557b5",
+      "color": "hsla(219, 66%, 43%, 1)",
       "motivation": "Break the coalition before it can unite, and make Paris the capital of Europe.",
       "defaultActor": "local-human",
+      "flag": {
+        "layers": [
+          {
+            "@type": "vstripes",
+            "@data": {
+              "colours": [
+                "hsla(222, 75%, 32%, 1)",
+                "hsla(0, 0%, 100%, 1)",
+                "hsla(354, 75%, 42%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "The tricolour, blue at the hoist."
+      },
       "objectiveTerritoryIds": [
         "austria",
         "bavaria",
@@ -1672,9 +1710,52 @@
       "id": "united-kingdom",
       "name": "United Kingdom",
       "abbreviation": "UK",
-      "color": "#d6303a",
+      "color": "hsla(356, 67%, 51%, 1)",
       "motivation": "Keep the Continent divided and the seas open to British trade.",
       "defaultActor": "computer",
+      "flag": {
+        "ratio": [
+          2,
+          1
+        ],
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(226, 70%, 24%, 1)"
+            }
+          },
+          {
+            "@type": "saltire",
+            "@data": {
+              "colour": "hsla(0, 0%, 100%, 1)",
+              "width": 0.2
+            }
+          },
+          {
+            "@type": "saltire",
+            "@data": {
+              "colour": "hsla(354, 75%, 42%, 1)",
+              "width": 0.07
+            }
+          },
+          {
+            "@type": "cross",
+            "@data": {
+              "colour": "hsla(0, 0%, 100%, 1)",
+              "width": 0.34
+            }
+          },
+          {
+            "@type": "cross",
+            "@data": {
+              "colour": "hsla(354, 75%, 42%, 1)",
+              "width": 0.2
+            }
+          }
+        ],
+        "note": "The Union flag of 1801, the red saltire drawn centred rather than counterchanged."
+      },
       "objectiveTerritoryIds": [
         "hanover",
         "holland",
@@ -1697,9 +1778,23 @@
       "id": "prussia",
       "name": "Kingdom of Prussia",
       "abbreviation": "PRU",
-      "color": "#34455f",
+      "color": "hsla(216, 29%, 29%, 1)",
       "motivation": "Enlarge the kingdom of Frederick the Great while the other powers exhaust themselves.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(0, 0%, 8%, 1)",
+                "hsla(0, 0%, 100%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: Prussia's black and white, for its black eagle on white, which is too fine to draw this small."
+      },
       "objectiveTerritoryIds": [
         "hanover",
         "saxony",
@@ -1722,9 +1817,24 @@
       "id": "russia",
       "name": "Russian Empire",
       "abbreviation": "RUS",
-      "color": "#2f7d4f",
+      "color": "hsla(145, 45%, 34%, 1)",
       "motivation": "Carry the Tsar's authority to the Danube, the Baltic and the Straits.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(0, 0%, 100%, 1)",
+                "hsla(222, 75%, 32%, 1)",
+                "hsla(354, 75%, 42%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: the white-blue-red flag of Russian merchant ships since Peter the Great; the black-yellow-white imperial flag dates from 1858."
+      },
       "objectiveTerritoryIds": [
         "moldavia",
         "wallachia",
@@ -1747,9 +1857,23 @@
       "id": "austria",
       "name": "Austrian Empire",
       "abbreviation": "AUS",
-      "color": "#dba617",
+      "color": "hsla(44, 81%, 47%, 1)",
       "motivation": "Recover Italy and Germany from the French.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(0, 0%, 8%, 1)",
+                "hsla(45, 85%, 50%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: the Habsburg black and gold of the Austrian Empire proclaimed in 1804."
+      },
       "objectiveTerritoryIds": [
         "bavaria",
         "lombardy",
@@ -1772,11 +1896,31 @@
       "id": "ottoman-empire",
       "name": "Ottoman Empire",
       "abbreviation": "OTT",
-      "color": "#8f1d22",
+      "color": "hsla(357, 66%, 34%, 1)",
       "motivation": "Hold the Sultan's provinces together and recover the Black Sea coast.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(356, 78%, 38%, 1)"
+            }
+          },
+          {
+            "@type": "crescent",
+            "@data": {
+              "colour": "hsla(0, 0%, 100%, 1)",
+              "cx": 0.42,
+              "cy": 0.5,
+              "r": 0.25,
+              "star": true
+            }
+          }
+        ],
+        "note": "Red with a white crescent and star, the naval flag of 1793."
+      },
       "objectiveTerritoryIds": [
-        "serbia",
         "moldavia",
         "crimea",
         "egypt",
@@ -1791,15 +1935,35 @@
         "manpower": 18
       },
       "seatTerritoryId": "thrace",
-      "note": "Design note: starting treasury, objectives and color are for play."
+      "note": "Design note: starting treasury, objectives and color are for play. Revision 4: Serbia is not among the computer player's objectives. In 1805-06 the Porte treated with the rising (I\u010dko's Peace, 1806) while its eyes were on Russia and Egypt; with Serbia an objective, the computer sent the whole Balkan army at once and the rising lost almost every game. It still defends and reinforces Belgrade, and may come back for it."
     },
     {
       "id": "spain",
       "name": "Kingdom of Spain",
       "abbreviation": "SPA",
-      "color": "#d9812e",
+      "color": "hsla(29, 69%, 52%, 1)",
       "motivation": "Keep the Bourbon crown whole between France and the sea.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(354, 75%, 42%, 1)",
+                "hsla(47, 95%, 52%, 1)",
+                "hsla(354, 75%, 42%, 1)"
+              ],
+              "weights": [
+                1,
+                2,
+                1
+              ]
+            }
+          }
+        ],
+        "note": "The red-yellow-red naval ensign of 1785, without the arms."
+      },
       "objectiveTerritoryIds": [
         "castile",
         "spanish-galicia",
@@ -1825,9 +1989,29 @@
       "id": "portugal",
       "name": "Kingdom of Portugal",
       "abbreviation": "POR",
-      "color": "#2a8f83",
+      "color": "hsla(173, 55%, 36%, 1)",
       "motivation": "Stay independent of both Madrid and Paris.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(0, 0%, 100%, 1)"
+            }
+          },
+          {
+            "@type": "disc",
+            "@data": {
+              "colour": "hsla(222, 75%, 32%, 1)",
+              "cx": 0.5,
+              "cy": 0.5,
+              "r": 0.26
+            }
+          }
+        ],
+        "note": "Design note: the royal flag, white with the arms, drawn as a blue disc for the shield."
+      },
       "objectiveTerritoryIds": [
         "northern-portugal",
         "lisbon"
@@ -1847,9 +2031,24 @@
       "id": "batavian-republic",
       "name": "Batavian Republic",
       "abbreviation": "BAT",
-      "color": "#ee7a2b",
+      "color": "hsla(24, 85%, 55%, 1)",
       "motivation": "Keep Holland's trade and canals out of the war.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(354, 75%, 42%, 1)",
+                "hsla(0, 0%, 100%, 1)",
+                "hsla(222, 75%, 32%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "The red, white and blue of the Batavian Republic."
+      },
       "objectiveTerritoryIds": [
         "holland"
       ],
@@ -1868,9 +2067,32 @@
       "id": "denmark-norway",
       "name": "Denmark and Norway",
       "abbreviation": "DEN",
-      "color": "#b8506c",
+      "color": "hsla(344, 42%, 52%, 1)",
       "motivation": "Keep the Sound and the twin kingdoms neutral.",
       "defaultActor": "computer",
+      "flag": {
+        "ratio": [
+          37,
+          28
+        ],
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(352, 80%, 44%, 1)"
+            }
+          },
+          {
+            "@type": "cross",
+            "@data": {
+              "colour": "hsla(0, 0%, 100%, 1)",
+              "width": 0.14,
+              "x": 0.41
+            }
+          }
+        ],
+        "note": "The Dannebrog."
+      },
       "objectiveTerritoryIds": [
         "jutland",
         "zealand",
@@ -1892,9 +2114,32 @@
       "id": "sweden",
       "name": "Kingdom of Sweden",
       "abbreviation": "SWE",
-      "color": "#4aa0d8",
+      "color": "hsla(204, 65%, 57%, 1)",
       "motivation": "Hold Finland and Pomerania against stronger neighbours.",
       "defaultActor": "computer",
+      "flag": {
+        "ratio": [
+          16,
+          10
+        ],
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(208, 85%, 33%, 1)"
+            }
+          },
+          {
+            "@type": "cross",
+            "@data": {
+              "colour": "hsla(48, 100%, 50%, 1)",
+              "width": 0.2,
+              "x": 0.375
+            }
+          }
+        ],
+        "note": "Blue with a yellow Nordic cross."
+      },
       "objectiveTerritoryIds": [
         "svealand",
         "gotaland",
@@ -1917,9 +2162,25 @@
       "id": "bavaria",
       "name": "Electorate of Bavaria",
       "abbreviation": "BAV",
-      "color": "#8fb4e6",
+      "color": "hsla(214, 64%, 73%, 1)",
       "motivation": "Survive between Vienna and Paris, and come out a kingdom.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "lozenges",
+            "@data": {
+              "colours": [
+                "hsla(0, 0%, 100%, 1)",
+                "hsla(205, 80%, 55%, 1)"
+              ],
+              "columns": 5,
+              "rows": 4
+            }
+          }
+        ],
+        "note": "Design note: the white and blue lozenges, fewer and larger."
+      },
       "objectiveTerritoryIds": [
         "bavaria",
         "franconia"
@@ -1939,9 +2200,26 @@
       "id": "swabian-electorates",
       "name": "W\u00fcrttemberg and Baden",
       "abbreviation": "SWB",
-      "color": "#6f4a86",
+      "color": "hsla(277, 29%, 41%, 1)",
       "motivation": "Keep the Swabian courts standing while armies cross their land.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(45, 85%, 50%, 1)",
+                "hsla(0, 0%, 8%, 1)",
+                "hsla(45, 85%, 50%, 1)",
+                "hsla(0, 0%, 8%, 1)",
+                "hsla(45, 85%, 50%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: W\u00fcrttemberg's black antlers on gold, as bars."
+      },
       "objectiveTerritoryIds": [
         "swabia"
       ],
@@ -1960,9 +2238,23 @@
       "id": "hesse",
       "name": "Hessian States",
       "abbreviation": "HES",
-      "color": "#8b6b57",
+      "color": "hsla(23, 23%, 44%, 1)",
       "motivation": "Keep the Hessian purse and regiments out of other men's wars.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(354, 75%, 42%, 1)",
+                "hsla(0, 0%, 100%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: the Hessian lion's red and white, as two stripes."
+      },
       "objectiveTerritoryIds": [
         "hesse"
       ],
@@ -1981,9 +2273,23 @@
       "id": "saxony",
       "name": "Electorate of Saxony",
       "abbreviation": "SAX",
-      "color": "#79b184",
+      "color": "hsla(132, 26%, 58%, 1)",
       "motivation": "Stay out of the war that Prussia and Austria may fight over Saxony.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(0, 0%, 100%, 1)",
+                "hsla(140, 70%, 30%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "Saxony's white and green."
+      },
       "objectiveTerritoryIds": [
         "saxony"
       ],
@@ -2002,9 +2308,32 @@
       "id": "switzerland",
       "name": "Swiss Confederation",
       "abbreviation": "SWI",
-      "color": "#b24769",
+      "color": "hsla(341, 43%, 49%, 1)",
       "motivation": "Keep every army out of the cantons.",
       "defaultActor": "computer",
+      "flag": {
+        "ratio": [
+          1,
+          1
+        ],
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(356, 85%, 45%, 1)"
+            }
+          },
+          {
+            "@type": "cross",
+            "@data": {
+              "colour": "hsla(0, 0%, 100%, 1)",
+              "width": 0.2,
+              "length": 0.64
+            }
+          }
+        ],
+        "note": "Red with a white couped cross."
+      },
       "objectiveTerritoryIds": [
         "switzerland"
       ],
@@ -2023,9 +2352,23 @@
       "id": "papal-states",
       "name": "Papal States",
       "abbreviation": "PAP",
-      "color": "#e3d7a0",
+      "color": "hsla(49, 54%, 76%, 1)",
       "motivation": "Keep Rome and the Holy See independent.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "vstripes",
+            "@data": {
+              "colours": [
+                "hsla(48, 95%, 55%, 1)",
+                "hsla(0, 0%, 100%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "The papal yellow and white."
+      },
       "objectiveTerritoryIds": [
         "papal-states"
       ],
@@ -2044,9 +2387,29 @@
       "id": "naples",
       "name": "Kingdom of Naples",
       "abbreviation": "NAP",
-      "color": "#b49fd0",
+      "color": "hsla(266, 34%, 72%, 1)",
       "motivation": "Keep both shores of the Strait of Messina for the Bourbons.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(0, 0%, 100%, 1)"
+            }
+          },
+          {
+            "@type": "disc",
+            "@data": {
+              "colour": "hsla(45, 85%, 50%, 1)",
+              "cx": 0.5,
+              "cy": 0.5,
+              "r": 0.26
+            }
+          }
+        ],
+        "note": "Design note: the Bourbon white flag, its arms drawn as a gold disc."
+      },
       "objectiveTerritoryIds": [
         "naples",
         "sicily"
@@ -2066,9 +2429,27 @@
       "id": "sardinia",
       "name": "Kingdom of Sardinia",
       "abbreviation": "SAR",
-      "color": "#7895ad",
+      "color": "hsla(207, 24%, 57%, 1)",
       "motivation": "Keep the island, and hope for Piedmont.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(356, 78%, 42%, 1)"
+            }
+          },
+          {
+            "@type": "cross",
+            "@data": {
+              "colour": "hsla(0, 0%, 100%, 1)",
+              "width": 0.2
+            }
+          }
+        ],
+        "note": "Design note: the red flag with the white cross of Savoy, without the four Moors."
+      },
       "objectiveTerritoryIds": [
         "sardinia"
       ],
@@ -2087,9 +2468,24 @@
       "id": "barbary-regencies",
       "name": "Barbary Regencies",
       "abbreviation": "BAR",
-      "color": "#8a8640",
+      "color": "hsla(57, 37%, 40%, 1)",
       "motivation": "Keep Algiers, Tunis and Tripoli free to tax the sea.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(354, 75%, 42%, 1)",
+                "hsla(48, 95%, 52%, 1)",
+                "hsla(130, 55%, 32%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: the red, yellow and green stripes flown by Algiers."
+      },
       "objectiveTerritoryIds": [
         "tripolitania",
         "tunis",
@@ -2110,9 +2506,20 @@
       "id": "morocco",
       "name": "Sultanate of Morocco",
       "abbreviation": "MOR",
-      "color": "#96603d",
+      "color": "hsla(24, 42%, 41%, 1)",
       "motivation": "Keep the Sultan's coast closed to foreign armies.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "field",
+            "@data": {
+              "colour": "hsla(356, 72%, 38%, 1)"
+            }
+          }
+        ],
+        "note": "Plain red."
+      },
       "objectiveTerritoryIds": [
         "morocco"
       ],
@@ -2131,9 +2538,24 @@
       "id": "serbia",
       "name": "Serbian Rising",
       "abbreviation": "SER",
-      "color": "#935fa3",
+      "color": "hsla(286, 27%, 51%, 1)",
       "motivation": "Drive the garrisons out and win Serbia its own rule.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(354, 75%, 42%, 1)",
+                "hsla(220, 60%, 40%, 1)",
+                "hsla(0, 0%, 100%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: red, blue and white, after the flags of the Rising."
+      },
       "objectiveTerritoryIds": [
         "serbia"
       ],
@@ -2142,11 +2564,11 @@
         "firstTurnHint": "The garrison of Belgrade is short of bread, and an army is gathering at Nish. Which do we face first?"
       },
       "startingStock": {
-        "funds": 8,
-        "manpower": 6
+        "funds": 24,
+        "manpower": 30
       },
       "seatTerritoryId": "serbia",
-      "note": "Design note: starting treasury, objectives and color are for play."
+      "note": "Design note: starting treasury, objectives and color are for play. Revision 4: the rising had beaten Hafiz Pasha at Ivankovac in August 1805 and counted some 25,000 to 30,000 under arms by 1806, so it starts with five formations (about 21,000 men, attack 12) against a Belgrade garrison and a beaten Nish army worth 4 in defence: 3:1, the column with no Attacker destroyed or repulsed results, so it takes Belgrade early in most games while a bad die can still leave it struggling. The treasury and men let it raise militia to replace losses once it holds Serbia."
     }
   ],
   "territories": [
@@ -2914,7 +3336,8 @@
           "factionIds": [
             "ottoman-empire",
             "serbia"
-          ]
+          ],
+          "attackerFactionId": "serbia"
         }
       },
       "capitalSubTerritoryId": "belgrade",
@@ -11052,7 +11475,7 @@
       "factionId": "ottoman-empire",
       "type": "janissaries",
       "formationKind": "other",
-      "strength": 4600,
+      "strength": 3000,
       "fullStrength": 6000,
       "territoryId": "serbia",
       "sources": [
@@ -11060,7 +11483,7 @@
           "sourceId": "enwiki-nizam-i-djedid-army"
         }
       ],
-      "historicalNote": "Design note: the source describes the army this formation stands for; the formation, its strength and its station on 1 September 1805 are estimates for play."
+      "historicalNote": "Design note: the Porte's garrison of Belgrade after the dahije, the janissary chiefs, were killed in 1804: few, short of bread and besieged. Its strength on 1 September 1805 is an estimate for play."
     },
     {
       "id": "ott-nish-levies",
@@ -11068,15 +11491,15 @@
       "factionId": "ottoman-empire",
       "type": "militia",
       "formationKind": "other",
-      "strength": 4000,
-      "fullStrength": 4000,
+      "strength": 2500,
+      "fullStrength": 5000,
       "territoryId": "serbia",
       "sources": [
         {
           "sourceId": "enwiki-nizam-i-djedid-army"
         }
       ],
-      "historicalNote": "Design note: the source describes the army this formation stands for; the formation, its strength and its station on 1 September 1805 are estimates for play."
+      "historicalNote": "Design note: Hafiz Pasha's army from Nish, beaten by the rising at Ivankovac on 18 August 1805, two weeks before the scenario opens; what is left of it is an estimate for play."
     },
     {
       "id": "ott-bosnian-levies",
@@ -12720,6 +13143,57 @@
         }
       ],
       "historicalNote": "Design note: the source describes the army this formation stands for; the formation, its strength and its station on 1 September 1805 are estimates for play."
+    },
+    {
+      "id": "ser-sumadija-insurgents",
+      "name": "\u0160umadija Insurgents",
+      "factionId": "serbia",
+      "type": "militia",
+      "formationKind": "other",
+      "strength": 5000,
+      "fullStrength": 5000,
+      "territoryId": "serbia",
+      "sources": [
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "historicalNote": "Design note: the knezes' levies of the \u0160umadija villages; the rising counted some 25,000 to 30,000 under arms by 1806. Formation and strength are estimates for play."
+    },
+    {
+      "id": "ser-stojkovic-s-insurgents",
+      "name": "Stojkovi\u0107's Insurgents",
+      "factionId": "serbia",
+      "type": "militia",
+      "formationKind": "other",
+      "strength": 4000,
+      "fullStrength": 4000,
+      "territoryId": "serbia",
+      "sources": [
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "historicalNote": "Design note: Milenko Stojkovi\u0107's men of the Po\u017earevac district, who beat Hafiz Pasha at Ivankovac in August 1805. Formation and strength are estimates for play."
+    },
+    {
+      "id": "ser-glavas-s-hajduks",
+      "name": "Glava\u0161's Hajduks",
+      "factionId": "serbia",
+      "type": "light-infantry",
+      "formationKind": "other",
+      "strength": 3000,
+      "fullStrength": 3000,
+      "territoryId": "serbia",
+      "sources": [
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        },
+        {
+          "sourceId": "enwiki-stanoje-glavas"
+        }
+      ],
+      "historicalNote": "Design note: the hajduk bands, veteran irregulars of the forests, who fought as skirmishers. Formation and strength are estimates for play."
     },
     {
       "id": "ser-insurgent-headquarters",
@@ -29172,6 +29646,7 @@
     {
       "id": "farmland",
       "name": "Farmland",
+      "icon": "farms",
       "resource": "manpower",
       "yieldPerLevel": 0.25,
       "maxLevel": 3,
@@ -29186,6 +29661,7 @@
     {
       "id": "trade",
       "name": "Trade",
+      "icon": "trade",
       "resource": "funds",
       "yieldPerLevel": 0.5,
       "maxLevel": 3,
@@ -29200,6 +29676,7 @@
     {
       "id": "manufactories",
       "name": "Manufactories",
+      "icon": "factory",
       "resource": "funds",
       "yieldPerLevel": 1,
       "maxLevel": 3,
@@ -29226,6 +29703,7 @@
     {
       "id": "barracks",
       "name": "Barracks",
+      "icon": "barracks",
       "cost": {
         "funds": 10
       },
@@ -29236,6 +29714,7 @@
     {
       "id": "arsenal",
       "name": "Gun foundry",
+      "icon": "foundry",
       "cost": {
         "funds": 16
       },
@@ -29246,6 +29725,7 @@
     {
       "id": "remount-depot",
       "name": "Remount depot",
+      "icon": "remount",
       "cost": {
         "funds": 12
       },
@@ -29256,6 +29736,7 @@
     {
       "id": "depot",
       "name": "Supply depot",
+      "icon": "depot",
       "cost": {
         "funds": 10
       },
@@ -29274,6 +29755,7 @@
     {
       "id": "fortress",
       "name": "Fortress",
+      "icon": "fortress",
       "cost": {
         "funds": 14,
         "manpower": 3
@@ -29292,6 +29774,7 @@
     {
       "id": "hospital",
       "name": "Military hospital",
+      "icon": "hospital",
       "cost": {
         "funds": 8
       },
@@ -29337,6 +29820,11 @@
   },
   "movement": {
     "landingsPerPortLevel": 2,
+    "modeNames": {
+      "march": "March",
+      "motor": "Ride",
+      "sea": "Sail"
+    },
     "note": "Design note: two armies a turn for each port level."
   },
   "d20": {
@@ -31342,7 +31830,8 @@
         ]
       }
     ],
-    "note": "Design note: traits are judgements for play."
+    "replacementTurns": 1,
+    "note": "Design note: traits are judgements for play. A general who dies or is sacked is replaced by the next on the roster in the side's capital the next turn (owner, Revision 2)."
   },
   "sources": [
     {

@@ -33,6 +33,7 @@ export function viewFor(scenario: Scenario, state: GameState, viewer: FactionId 
     raidCuts: state.raidCuts,
     raised: state.raised,
     reveals,
+    standingRoles: state.standingRoles,
     subTerritories,
     training: state.training.filter((item) => item.factionId === viewer || revealed.has(item.territoryId)),
     treasuries: Object.fromEntries(Object.entries(state.treasuries).filter(([factionId]) => visibleFactions.has(factionId as FactionId))),

@@ -1,4 +1,5 @@
 import type { BattleDice } from "./dice";
+import { initialStandingRoles } from "./d20/roles";
 import { initialSystems } from "./initialSystems";
 import { startDraft, type TurnInput } from "./phases/draft";
 import { runTurnSteps } from "./phases/pipeline";
@@ -65,5 +66,14 @@ export function initialGameState(scenario: Scenario): GameState {
       ...(unit.cityId === undefined ? {} : { cityId: unit.cityId })
     };
   }
-  return { ...initialSystems(scenario), cityControl, control, fortification: {}, turnNumber: 1, units };
+  const standingRoles = initialStandingRoles(scenario);
+  return {
+    ...initialSystems(scenario),
+    cityControl,
+    control,
+    fortification: {},
+    ...(Object.keys(standingRoles).length === 0 ? {} : { standingRoles }),
+    turnNumber: 1,
+    units
+  };
 }

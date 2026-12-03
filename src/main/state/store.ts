@@ -5,23 +5,25 @@ import { createAudioMiddleware } from "./audioMiddleware";
 import { audioSlice } from "./audioSlice";
 import { briefingSlice } from "./briefingSlice";
 import { createClientMiddleware } from "./clientMiddleware";
+import { displaySlice } from "./displaySlice";
 import { commandRefused, createGameReducer, viewReceived } from "./gameSlice";
 import { mapAssetsSlice } from "./mapAssetsSlice";
 import { mapLayersSlice } from "./mapLayersSlice";
 import { notificationMiddleware } from "./notificationMiddleware";
 import { notificationReducer } from "./notificationSlice";
-import { paneSlice } from "./paneSlice";
+import { standingSlice } from "./standingSlice";
 import { timerSlice } from "./timerSlice";
 
 export function createRootReducer(registry: ScenarioRegistry) {
   return combineReducers({
     audio: audioSlice.reducer,
     briefing: briefingSlice.reducer,
+    display: displaySlice.reducer,
     game: createGameReducer({ registry }),
     mapAssets: mapAssetsSlice.reducer,
     mapLayers: mapLayersSlice.reducer,
     notifications: notificationReducer,
-    pane: paneSlice.reducer,
+    standing: standingSlice.reducer,
     timer: timerSlice.reducer
   });
 }

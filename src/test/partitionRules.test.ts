@@ -31,7 +31,9 @@ function partialBattle(scenario: Scenario, state: GameState, submissions: Parame
 describe("a partial grade that takes the defender's last ground (B1, P5, Q-PART-6)", () => {
   it("makes the defender retreat from a standing battle (step 7)", () => {
     const scenario = spainWithAir();
-    const state = initialGameState(scenario);
+    const opening = initialGameState(scenario);
+    // Item 23: the North as the attacker in Asturias (the scenario has the Republic attack there).
+    const state: GameState = { ...opening, standingRoles: { ...opening.standingRoles, [territory("asturias")]: { attacker: faction("north"), defender: faction("republic") } } };
     const { battle, result } = partialBattle(scenario, state, [], "asturias");
     expect(battle.site.kind).toBe("standing");
     // The Republic's only sub-territory in Asturias fell, so its militia had to go (M21 with P6).
@@ -233,7 +235,9 @@ describe("partition helpers at their edges", () => {
 describe("an enemy general alone in contested ground (B2, D27.1, M27)", () => {
   it("does not stop the ground changing: the standing battle fights him", () => {
     const scenario = spainWithAir();
-    const state = withUnits(scenario, [["rep-castilla-3", "republic", "extremadura"], ["north-general-mola", "north", "extremadura"]]);
+    const placed = withUnits(scenario, [["rep-castilla-3", "republic", "extremadura"], ["north-general-mola", "north", "extremadura"]]);
+    // Item 23: the Republic attacks there; a general alone could not attack as the stored attacker.
+    const state: GameState = { ...placed, standingRoles: { [territory("extremadura")]: { attacker: faction("republic"), defender: faction("north") } } };
     const result = resolveTurn(scenario, state, [], 1, () => () => 0.9);
     expect(result.outcomes.some((outcome) => outcome.kind === "battle" && "territoryId" in outcome.site && outcome.site.territoryId === "extremadura")).toBe(true);
     expect(result.subTerritoryChanges.some((change) => change.subTerritoryId === "caceres" && change.after === "republic")).toBe(true);

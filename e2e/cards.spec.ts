@@ -1,77 +1,69 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForCameraStill } from "./mapCamera";
-import { endTurnAnyway, selectTerritory } from "./turn";
+import { cardHost, endTurn, openFold, selectTerritory, startGame } from "./turn";
 
-// D7: aircraft on the armies' cards, the Recruit fold-outs, and the battle report's ledger.
+// D7 and U-11: aircraft on their side's marker, the Recruit fold-outs, and the battle report's ledger.
 
 async function startCampaign(page: Page): Promise<void> {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await expect(page.locator(".air-layer .unit-counter").first()).toBeAttached();
-  if (await page.getByRole("complementary", { name: "Briefing" }).isVisible()) await page.getByRole("button", { exact: true, name: "Briefing" }).click();
+  await startGame(page);
+  await expect(page.locator(".map-marker").first()).toBeAttached();
 }
 
-/** Every aircraft card that covers an army's card or prints its role outside its own edges. */
-async function badAircraft(page: Page): Promise<readonly string[]> {
+/** Every marker that covers another, or whose row runs past its own edges. */
+async function badMarkers(page: Page): Promise<readonly string[]> {
   return page.evaluate(() => {
-    // Laid-out positions, so a card lifted under the pointer is not measured while it moves.
-    const box = (card: HTMLElement) => ({ bottom: card.offsetTop + card.offsetHeight, left: card.offsetLeft, right: card.offsetLeft + card.offsetWidth, top: card.offsetTop });
-    const cards = (layer: string) => [...document.querySelectorAll<HTMLElement>(`${layer} .unit-counter`)];
-    const armies = cards(".counter-layer:not(.air-layer)").map(box);
-    return cards(".air-layer").flatMap((card) => {
-      const own = box(card);
-      const role = card.querySelector<HTMLElement>(".unit-counter-designation");
-      const name = card.querySelector(".visually-hidden")?.textContent ?? "";
-      return [
-        ...(armies.some((army) => own.left < army.right && army.left < own.right && own.top < army.bottom && army.top < own.bottom) ? [`${name} covers an army`] : []),
-        ...(role !== null && (role.scrollWidth > role.clientWidth || role.getBoundingClientRect().right > card.getBoundingClientRect().right) ? [`${name}: ${role.textContent} is cut off`] : [])
-      ];
-    });
+    const markers = [...document.querySelectorAll<HTMLElement>(".map-marker")].map((element) => ({ box: element.getBoundingClientRect(), element, id: element.dataset["territoryId"] ?? "" }));
+    const overlaps = markers.flatMap((one, index) => markers.slice(index + 1)
+      .filter((other) => one.box.left < other.box.right - 1 && other.box.left < one.box.right - 1 && one.box.top < other.box.bottom - 1 && other.box.top < one.box.bottom - 1)
+      .map((other) => `${one.id} covers ${other.id}`));
+    const cut = markers.flatMap(({ box, element, id }) => [...element.querySelectorAll<HTMLElement>(".map-marker-row")]
+      .filter((row) => row.scrollWidth > row.clientWidth + 1 || row.getBoundingClientRect().right > box.right + 1)
+      .map((row) => `${id}: ${row.textContent} is cut off`));
+    return [...overlaps, ...cut];
   });
 }
 
-test("draws aircraft on the armies' cards, clear of every army, at all three zooms", async ({ page }) => {
+test("draws aircraft on their side's marker, every marker clear of the others, at all three zooms", async ({ page }) => {
   await startCampaign(page);
-  await expect(page.locator(".air-layer").getByRole("button", { name: /2 aircraft in Madrid/ })).toBeAttached();
+  const surface = page.locator(".map-surface");
+  const madrid = page.locator('.map-marker[data-territory-id="madrid"]');
+  await expect(madrid).toHaveAttribute("aria-label", /Republican Government: 5 units, attack 12, defence 23, 2 aircraft/);
   const levels = new Set<string>();
-  for (let step = 0; step < 8; step += 1) {
+  for (let step = 0; step < 16; step += 1) {
     await waitForCameraStill(page);
-    const level = await page.locator(".air-layer").getAttribute("data-level") ?? "";
+    const level = await surface.getAttribute("data-semantic-level") ?? "";
     levels.add(level);
-    expect(await badAircraft(page)).toEqual([]);
-    const role = page.locator('.air-counter[data-unit-id="rep-breguet-bombers"] .unit-counter-designation');
-    if (await role.count() > 0) {
-      if (level === "overview") await expect(role).toBeHidden();
-      else await expect(role).toHaveText("BOMB");
-    }
-    const zoomIn = page.getByRole("button", { name: "Zoom in" });
-    if (await zoomIn.isDisabled()) break;
-    await zoomIn.click();
+    expect(await badMarkers(page)).toEqual([]);
+    await expect(madrid).toContainText("\u2708\ufe0e2");
+    if (level === "detail") break;
+    // The wheel zooms about the pointer: over Madrid's marker, it stays on the screen.
+    const box = await madrid.boundingBox();
+    if (box === null) throw new Error("Madrid's marker is not drawn");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const before = await surface.getAttribute("data-zoom") ?? "";
+    await page.mouse.wheel(0, -150);
+    await expect(surface).not.toHaveAttribute("data-zoom", before);
   }
   expect([...levels].sort()).toEqual(["detail", "operational", "overview"]);
 });
 
 for (const { text, width } of [{ text: "100%", width: 416 }, { text: "100%", width: 320 }, { text: "200%", width: 320 }]) {
-  test(`keeps Recruit inside a ${String(width)} px pane at ${text} text, fold-outs open`, async ({ page }) => {
+  test(`keeps the Recruit list inside a ${String(width)} px screen at ${text} text, every row's facts in sight`, async ({ page }) => {
     await page.setViewportSize({ height: 800, width });
     await startCampaign(page);
     await page.addStyleTag({ content: `html { font-size: ${text} !important; }` });
     // The frame itself stays on the screen, whatever the text size.
-    expect(await page.evaluate(() => [...document.querySelectorAll(".game-screen, .game-header, .campaign-map")].filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1).map((element) => element.className))).toEqual([]);
+    expect(await page.evaluate(() => [...document.querySelectorAll(".game-screen, .top-bar, .bottom-bar, .campaign-map")].filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1).map((element) => element.className))).toEqual([]);
     await selectTerritory(page, "madrid");
-    await page.getByRole("tab", { name: "Recruit" }).evaluate((tab: HTMLElement) => { tab.click(); });
-    const fold = page.locator(".recruit-effects").first();
-    await expect(fold).not.toHaveAttribute("open");
-    await fold.locator("summary").click();
-    await expect(fold.getByRole("listitem").first()).toBeVisible();
-    await page.locator(".recruit-effects").evaluateAll((folds) => { for (const each of folds) each.setAttribute("open", ""); });
-    // Nothing in the tab runs past its own box, nor any row past the list.
+    await openFold(page, "recruit");
+    const list = cardHost(page).getByRole("list", { exact: true, name: "Units to raise" });
+    await expect(list.locator(".buy-detail").first()).toBeVisible();
+    // Nothing in the card runs past its own box, nor any row past the list.
     const wide = await page.evaluate(() => {
-      const list = document.querySelector(".recruit-list")?.getBoundingClientRect().right ?? 0;
-      return [".pane-tab-list", ".recruit-tab", ".recruit-list", ".recruit-row", ".recruit-effects"]
+      const right = document.querySelector(".card-host .buy-list")?.getBoundingClientRect().right ?? 0;
+      return [".card-host", ".card-body", ".buy-list", ".buy-type", ".buy-text", ".stepper"]
         .flatMap((selector) => [...document.querySelectorAll(selector)].map((element) => ({ element, selector })))
-        .filter(({ element }) => element.scrollWidth > element.clientWidth + 1 || element.getBoundingClientRect().right > list + 1)
+        .filter(({ element }) => element.scrollWidth > element.clientWidth + 1 || (element.closest(".buy-list") !== null && element.getBoundingClientRect().right > right + 1))
         .map(({ element, selector }) => `${selector}: ${String(element.scrollWidth)} in ${String(element.clientWidth)}`);
     });
     expect(wide).toEqual([]);
@@ -80,11 +72,20 @@ for (const { text, width } of [{ text: "100%", width: 416 }, { text: "100%", wid
 
 test("prints a battle's roll as a ledger that adds up, with who fought folded away", async ({ page }) => {
   await startCampaign(page);
-  await endTurnAnyway(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeVisible();
-  const card = page.locator("details.battle-card").filter({ has: page.locator(".roll-ledger") }).first();
-  await expect(card).toBeAttached();
-  await card.evaluate((element: HTMLDetailsElement) => { element.open = true; });
+  await endTurn(page);
+  const report = cardHost(page);
+  // Revision 3 (item 18): each battle is a row that folds open onto its card, worst first; the
+  // first whose roll has a ledger is the one checked.
+  const battles = report.locator("details.battle-card");
+  await expect(battles.first()).toBeAttached();
+  let card = battles.first();
+  for (let index = 0; index < await battles.count(); index += 1) {
+    card = battles.nth(index);
+    await card.locator("> summary").click();
+    await expect(card).toHaveAttribute("open", "");
+    await expect(card.locator(".battle-card-body")).toBeVisible();
+    if (await card.locator(".roll-ledger").count() > 0) break;
+  }
   await expect(card.locator(".roll-ledger")).toContainText("Total");
   await expect(card).toContainText("Outcome");
   const fought = card.locator(".who-fought");

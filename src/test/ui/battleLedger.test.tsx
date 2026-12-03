@@ -50,7 +50,7 @@ describe("the battle ledger (D7)", () => {
       [{ factionId: faction("republic"), generalId: "nobody" as GeneralId, kind: "general", role: "defence", roll: -1 }, "The general commands"],
       [{ generalId: miaja, kind: "trait", role: "attack", roll: 1, traitId: "unlisted" as TraitId }, `${scenario.index.generals.get(miaja)!.name} is unlisted`],
       [{ generalId: miaja, kind: "trait", role: "attack", roll: 1, traitId: scenario.generalTraits[0]!.id }, `${scenario.index.generals.get(miaja)!.name} is ${scenario.generalTraits[0]!.name.toLowerCase()}`],
-      [{ kind: "barricades", roll: -1 }, "Barricades (city held)"],
+      [{ kind: "barricades", roll: -1 }, "City held"],
       [{ factionId: faction("north"), kind: "fatigue", role: "attack", roll: -2 }, "Attackers fatigued"],
       [{ factionId: faction("republic"), kind: "fatigue", role: "defence", roll: 2 }, "Defenders fatigued"],
       [{ factionId: faction("north"), kind: "air-support", role: "attack", roll: 3, unitIds: ["north-leon-recon" as UnitId] }, "Ground Support, 1 aircraft"],
@@ -63,12 +63,12 @@ describe("the battle ledger (D7)", () => {
   it("adds the rows to the total and the die to the outcome, and leaves out effects of zero", () => {
     const modifiers: readonly CombatModifier[] = [{ kind: "barricades", roll: -1 }, { kind: "amphibious", roll: 0 }, { kind: "odds-overflow", roll: 3 }];
     const ledger = battleLedger(scenario, battle({ modifiers, score: 14 }));
-    expect(ledger).toEqual({ clamp: undefined, outcome: 14, rows: [{ label: "Barricades (city held)", value: -1 }, { label: "Odds beyond 6:1", value: 3 }], total: 2 });
+    expect(ledger).toEqual({ clamp: undefined, outcome: 14, rows: [{ label: "City held", value: -1 }, { label: "Odds beyond 6:1", value: 3 }], total: 2 });
   });
 
   it("says what the outcome was before it was kept on the table, at both ends", () => {
-    expect(battleLedger(scenario, battle({ die: 1, modifiers: [{ kind: "barricades", roll: -3 }], score: 0 })).clamp).toBe(`${minus}2, kept within 0 to 20`);
-    expect(battleLedger(scenario, battle({ die: 19, modifiers: [{ kind: "odds-overflow", roll: 4 }], score: 20 })).clamp).toBe("23, kept within 0 to 20");
+    expect(battleLedger(scenario, battle({ die: 1, modifiers: [{ kind: "barricades", roll: -3 }], score: 0 })).clamp).toBe(`${minus}2, counted as 0`);
+    expect(battleLedger(scenario, battle({ die: 19, modifiers: [{ kind: "odds-overflow", roll: 4 }], score: 20 })).clamp).toBe("23, counted as 20");
   });
 
   it("prints plus, minus and zero with their tones, and says so when nothing changed the roll", () => {

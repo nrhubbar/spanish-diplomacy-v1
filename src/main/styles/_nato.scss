@@ -1,0 +1,26 @@
+// A unit type's NATO marker (components/NatoMarker.tsx): the frame filled in the side's colour,
+// the sign drawn in the text's colour. Sized by its container; 3:2 like the counter art.
+.nato-marker {
+  aspect-ratio: 3 / 2;
+  display: inline-block;
+  flex: none;
+  height: auto;
+  width: 2.25rem;
+}
+
+.nato-frame {
+  fill: color-mix(in srgb, var(--marker-fill, hsla(41, 24%, 80%, 1)) 40%, var(--paper));
+  stroke: currentColor;
+  stroke-width: 18;
+}
+
+.nato-sign {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 18;
+}
+
+.nato-solid {
+  fill: currentColor;
+  stroke: none;
+}

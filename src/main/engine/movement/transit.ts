@@ -1,3 +1,4 @@
+import { onGroundBoard } from "../air/pieces";
 import { placeAt, replaceArmies, requireArmy } from "../board";
 import { classifyMoves } from "../orders";
 import type { Phase } from "../phases/draft";
@@ -124,8 +125,10 @@ export function judgeArmies(
  */
 export function judgePlannedMoves(scenario: Scenario, state: GameState, orders: readonly MoveOrder[], describe?: (orders: Army["orders"]) => RouteCheck): readonly JudgedArmy[] {
   if (scenario.rules.movement !== "allowance") return [];
-  const advancing = new Set(classifyMoves(scenario, state, state.units, orders).advances.map((order) => order.unitId));
-  return judgeArmies(scenario, state, orders, advancing, describe);
+  // D17: aircraft are set aside before the armies are judged (a rebase flies on its own).
+  const ground = orders.filter((order) => onGroundBoard(scenario, state.raised, order.unitId));
+  const advancing = new Set(classifyMoves(scenario, state, state.units, ground).advances.map((order) => order.unitId));
+  return judgeArmies(scenario, state, ground, advancing, describe);
 }
 
 /**
@@ -134,8 +137,9 @@ export function judgePlannedMoves(scenario: Scenario, state: GameState, orders: 
  * army's allowance, and its boarding capital's trains, landing port or sea lane must have room. The
  * trains take an army whole, a place for each of its units, or not at all (D5). Armies
  * are served in the order their first unit was ordered. D27.1: an army with no unit that can
- * fight (generals, trucks, anti-air) may not advance; it may only reinforce its own side. An army
- * that cannot go stays where it is, with its standing order; nothing is disbanded. The rest are
+ * fight (generals, trucks, anti-air) may not advance; it may only reinforce its own side. Aircraft
+ * are left to the air module's part of this step. An army that cannot go stays where it is, with
+ * its standing order; nothing is disbanded. The rest are
  * sorted again into reinforcements and advances (M11).
  */
 export const checkArmies: Phase = (draft) => {
@@ -143,8 +147,10 @@ export const checkArmies: Phase = (draft) => {
   const held: MoveHeldBackOutcome[] = [];
   const routes = new Map<UnitId, MoveRoute>();
   const heldUnits = new Set<UnitId>();
-  const advancing = new Set(classifyMoves(scenario, start, draft.armies, draft.orders.valid).advances.map((order) => order.unitId));
-  for (const { army, cause, check } of judgeArmies(scenario, start, draft.orders.valid, advancing)) {
+  // D17: aircraft are set aside at this step (a rebase flies on its own, `setAside`): no army checks.
+  const ground = draft.orders.valid.filter((order) => onGroundBoard(scenario, start.raised, order.unitId));
+  const advancing = new Set(classifyMoves(scenario, start, draft.armies, ground).advances.map((order) => order.unitId));
+  for (const { army, cause, check } of judgeArmies(scenario, start, ground, advancing)) {
     const [first] = army.orders;
     const unitIds = army.orders.map((order) => order.unitId);
     if (cause === undefined && check.ok) {

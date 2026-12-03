@@ -17,7 +17,7 @@ import { edgeIndex } from "./map/edgeIndex.ts";
 import { lineParts, type LineFeature } from "./map/lines.ts";
 import type { Rect } from "./map/iberia-1936.ts";
 import { containsPoint, distanceToEdges, type GeoJsonPolygonal, pathData, type Point, polygonRings, ringArea, simplifyRing } from "./map/geometry.ts";
-import { asciiJson, hexColor, insideTerritory, placeTerritory, roundPoint } from "./map/package.ts";
+import { asciiJson, hslaColor, insideTerritory, placeTerritory, roundPoint } from "./map/package.ts";
 import { lambertConformalConic, webMercatorPixel } from "./map/projection.ts";
 import { blur, colorRamp, type Color, createGrid, distanceField, type Grid, hillshade, sampleBicubic, smoothstep } from "./map/raster.ts";
 import { buildSubTerritories } from "./map/subTerritories.ts";
@@ -283,7 +283,7 @@ const document = {
   id: previous["id"],
   viewBox: config.viewBox,
   focus: config.focus,
-  background: hexColor(config.art.background),
+  background: hslaColor(config.art.background),
   geometry: { svg: outputs.geometry, stripSelectors: [] },
   terrain: {
     layers: [

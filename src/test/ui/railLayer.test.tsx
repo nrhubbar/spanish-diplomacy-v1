@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { moveRoutes, type MoveRoute } from "../../main/engine/movement/routes";
 import { initialGameState } from "../../main/engine/resolution";
 import type { GameState, MoveOrder, SubTerritoryId, UnitId } from "../../main/engine/types";
-import { destinationTags, RailLayer, routePoints } from "../../main/map/layers/RailLayer";
+import { RailLayer, routePoints } from "../../main/map/layers/RailLayer";
 import type { MapLayerProps } from "../../main/map/layers/slots";
 import { type MapView, staticMapView } from "../../main/map/view";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
@@ -140,7 +140,7 @@ describe("the rail layer (X6)", () => {
   });
 });
 
-describe("route points and destination tags (X5)", () => {
+describe("route points (X5)", () => {
   const { map, scenario } = spainPackage();
   const game = initialGameState(scenario);
   const capital = (id: string) => map.subTerritories?.entries.get(sub(id))?.capital;
@@ -178,20 +178,5 @@ describe("route points and destination tags (X5)", () => {
     const points = routePoints(scenario, bare, base({ legs: [{ kind: "land", to: territory("murcia") }], to: territory("murcia") }));
     expect(points).toEqual([map.territories.get(territory("valencia"))?.label, map.territories.get(territory("murcia"))?.label]);
     expect(routePoints(scenario, bare, base({ from: territory("atlantis"), legs: [] }))).toEqual([]);
-  });
-
-  it("tags each offered destination that is not a plain step", () => {
-    expect(destinationTags(scenario, game, staticMapView)).toBeUndefined();
-    const single = { ...scenario, rules: { ...scenario.rules, movement: "single-step" as const } };
-    const view: MapView = { ...staticMapView, selectedUnitIds: new Set(madridUnits) };
-    expect(destinationTags(single, game, view)).toBeUndefined();
-    const tags = destinationTags(scenario, game, view);
-    const ride = railRoute(game);
-    expect(tags?.get(ride.to)).toBe("By rail");
-    expect(tags?.has(territory("castilla-la-mancha"))).toBe(false);
-    expect(tags?.get(territory("aragon"))).toMatch(/^Rail\b/u);
-    expect(tags?.get(territory("aragon"))).not.toMatch(/attack/u);
-    const withBattle = destinationTags(scenario, game, { ...view, destinationEstimates: new Map([[territory("aragon"), { kind: "battle" } as never]]) });
-    expect(withBattle?.get(territory("aragon"))).toMatch(/attack/u);
   });
 });

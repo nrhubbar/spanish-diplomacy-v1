@@ -1,45 +1,45 @@
 import { expect, type Page, test } from "@playwright/test";
-import { endTurnAnyway, selectTerritory } from "./turn";
+import { bar, cardHost, endTurn, openFold, selectTerritory, startGame } from "./turn";
 
-// The Recruit pane: adding or taking back a unit moves nothing else in it.
+// The Recruit list: adding or taking back a unit moves nothing else in it.
 
-async function startCampaign(page: Page): Promise<void> {
-  await page.goto("./");
-  await page.getByRole("button", { name: "Create Game" }).click();
-  await page.getByRole("button", { name: "Start Campaign" }).click();
-  await closeBriefing(page);
-}
-
-async function closeBriefing(page: Page): Promise<void> {
-  await expect(page.locator(".map-vector")).toBeVisible();
-  if (await page.getByRole("complementary", { name: "Briefing" }).isVisible()) await page.getByRole("button", { exact: true, name: "Briefing" }).click();
-}
-
+/** Opens a place's Recruit section (Revision 2: a fold of the place card's scroll). */
 async function openRecruit(page: Page, territoryId: string): Promise<void> {
   await selectTerritory(page, territoryId);
-  await page.getByRole("tab", { name: "Recruit" }).evaluate((tab: HTMLElement) => { tab.click(); });
-  await expect(page.locator(".recruit-list").first()).toBeVisible();
+  await openFold(page, "recruit");
+  await expect(cardHost(page).getByRole("list", { exact: true, name: "Units to raise" })).toBeVisible();
 }
 
-/** Raises the phone's sheet to its tall stop; the desktop's side pane has none. */
-async function raiseSheet(page: Page): Promise<void> {
-  const grip = page.getByRole("separator", { name: "Pane height" });
-  if (!await grip.isVisible()) return;
-  await grip.focus();
-  await page.keyboard.press("ArrowUp");
-  await expect(page.locator(".map-pane")).toHaveAttribute("data-stop", "tall");
-}
+/**
+ * Where every row of the list, its text and its stepper are on the screen; or, with `row`, only
+ * the card's header and that row's title and stepper: what is under and above the pressing hand.
+ */
+const boxes = (page: Page, row?: string): Promise<readonly string[]> => page.evaluate((only) => {
+  const scope = only === undefined ? '.card-host [aria-label="Units to raise"]' : `.card-host .buy-type:has([aria-label="One more ${only}"])`;
+  return [...document.querySelectorAll(`.card-host .card-header, ${scope} .buy-type, ${scope} .buy-title, ${scope} .stepper, ${scope} .step-button`)]
+    .filter((element) => only === undefined || !element.matches(".buy-type") || element.matches(scope))
+    .map((element) => {
+      const { height, width, x, y } = element.getBoundingClientRect();
+      return [element.className, ...[x, y, width, height].map((value) => value.toFixed(1))].join(" ");
+    });
+}, row);
 
-/** Where every tab, stepper, row, ledger line and section of the pane is on the screen. */
-const boxes = (page: Page): Promise<readonly string[]> => page.evaluate(() =>
-  [...document.querySelectorAll(".pane-tab, .recruit-tab, .recruit-tab h4, .recruit-stepper, .recruit-row, .recruit-orders, .order-line, .order-line > .text-button, .recruit-queue, .recruit-basket")].map((element) => {
-    const { height, width, x, y } = element.getBoundingClientRect();
-    return [element.className || element.tagName, ...[x, y, width, height].map((value) => value.toFixed(1))].join(" ");
-  }));
+/**
+ * The same boxes, each within a pixel: when an order adds a queue row above the list, the card
+ * scrolls by the row's height, which the scroll takes in whole pixels.
+ */
+function expectHeld(actual: readonly string[], expected: readonly string[]): void {
+  const parts = (box: string): readonly string[] => box.split(" ");
+  expect(actual.map((box) => parts(box).filter((part) => Number.isNaN(Number(part))).join(" "))).toEqual(expected.map((box) => parts(box).filter((part) => Number.isNaN(Number(part))).join(" ")));
+  const numbers = (box: string): readonly number[] => parts(box).map(Number).filter((value) => !Number.isNaN(value));
+  const off = actual.flatMap((box, index) => numbers(box).map((value, at) => Math.abs(value - (numbers(expected[index] ?? "")[at] ?? Number.NaN))))
+    .filter((difference) => !(difference <= 1));
+  expect(off, `${actual.join("\n")}\nwas\n${expected.join("\n")}`).toEqual([]);
+}
 
 /** Presses a button at one point of the screen, as a hand that doesn't move does. */
 async function pressAt(page: Page, name: string): Promise<() => Promise<void>> {
-  const button = page.getByRole("button", { name });
+  const button = cardHost(page).getByRole("button", { exact: true, name });
   await button.evaluate((element) => { element.scrollIntoView({ block: "center" }); });
   const box = await button.boundingBox();
   if (box === null) throw new Error(`${name} has no box.`);
@@ -48,129 +48,147 @@ async function pressAt(page: Page, name: string): Promise<() => Promise<void>> {
   return () => page.mouse.click(at.x, at.y);
 }
 
-const slotsText = (page: Page): Promise<string> => page.locator(".recruit-orders").innerText();
-
-/** Adds infantry until the last order is used, then takes it all back, checking every box after each press. */
-async function fillAndEmpty(page: Page, territoryId: string, tall: boolean): Promise<void> {
-  await openRecruit(page, territoryId);
-  if (tall) await raiseSheet(page);
-  const slots = Number(/(\d+) Recruit orders/u.exec(await slotsText(page))?.[1]);
-  expect(slots).toBeGreaterThanOrEqual(3);
-  const count = page.getByRole("group", { name: "Infantry regiment to recruit" }).locator("output");
-  const add = await pressAt(page, "One more Infantry regiment");
+/**
+ * Adds infantry until no more may be recruited here, then takes it all back, checking every box
+ * after each press. At the last order every row says why there are no more (a greyed control says
+ * its reason in its own row), so the rows below grow then; the hand's row and all above it hold.
+ */
+async function fillAndEmpty(page: Page): Promise<void> {
+  const unit = "Infantry regiment";
+  const more = cardHost(page).getByRole("button", { exact: true, name: `One more ${unit}` });
+  const count = more.locator("xpath=..").getByRole("status");
+  const add = await pressAt(page, `One more ${unit}`);
   const before = await boxes(page);
-  for (let ordered = 1; ordered <= slots; ordered += 1) {
+  const hand = await boxes(page, unit);
+  let ordered = Number(await count.innerText());
+  while (await more.getAttribute("aria-disabled") !== "true") {
     await add();
+    ordered += 1;
     await expect(count).toHaveText(String(ordered));
-    expect(await boxes(page)).toEqual(before);
+    expectHeld(await boxes(page, unit), hand);
+    if (await more.getAttribute("aria-disabled") !== "true") expectHeld(await boxes(page), before);
   }
-  await expect(page.locator(".recruit-orders")).toContainText(`${String(slots)} of ${String(slots)} Recruit orders`);
-  await expect(page.getByRole("button", { name: "One more Infantry regiment" })).toHaveAttribute("aria-disabled", "true");
-  const remove = await pressAt(page, "One fewer Infantry regiment");
-  const full = await boxes(page);
-  for (let ordered = slots - 1; ordered >= 0; ordered -= 1) {
+  expect(ordered).toBeGreaterThanOrEqual(3);
+  // The last order says why there are no more, in the row's own words.
+  // `has` takes a locator relative to the row, not one rooted at the card host.
+  await expect(cardHost(page).locator(".buy-type").filter({ has: page.getByRole("button", { exact: true, name: `One more ${unit}` }) })).toContainText(/At most \d+ new units a turn/);
+  const remove = await pressAt(page, `One fewer ${unit}`);
+  const full = await boxes(page, unit);
+  await remove();
+  await expect(count).toHaveText(String(ordered - 1));
+  expectHeld(await boxes(page, unit), full);
+  // Below the limit again, the reasons are gone and nothing moves while the rest is taken back.
+  const open = await boxes(page);
+  for (ordered -= 2; ordered >= 0; ordered -= 1) {
     await remove();
     await expect(count).toHaveText(String(ordered));
-    expect(await boxes(page)).toEqual(full);
+    expectHeld(await boxes(page), open);
   }
 }
 
-for (const { height, name, tall, width } of [
-  { height: 800, name: "a desktop", tall: false, width: 1440 },
-  { height: 839, name: "a phone", tall: false, width: 412 },
-  { height: 839, name: "a phone with the sheet tall", tall: true, width: 412 },
-  { height: 720, name: "a narrow phone", tall: false, width: 320 }
+for (const { height, name, width } of [
+  { height: 800, name: "a desktop", width: 1440 },
+  { height: 839, name: "a phone", width: 412 },
+  { height: 720, name: "a narrow phone", width: 320 }
 ]) {
   test.describe(`on ${name}`, () => {
     test.use({ viewport: { height, width } });
 
     test("adding and taking back units moves nothing, to the last order", async ({ page }) => {
-      await startCampaign(page);
-      await fillAndEmpty(page, "catalunya", tall);
+      await startGame(page);
+      await openRecruit(page, "catalunya");
+      await fillAndEmpty(page);
     });
 
     test("adding and taking back units moves nothing with units in training", async ({ page }) => {
-      await startCampaign(page);
+      await startGame(page);
       await openRecruit(page, "catalunya");
       await (await pressAt(page, "One more Infantry regiment"))();
-      await endTurnAnyway(page);
-      await page.getByRole("button", { name: "Start Next Turn" }).filter({ visible: true }).click();
-      await closeBriefing(page);
+      await endTurn(page);
+      // The regiment ordered on turn 1 is in training, and the report says so.
+      await expect(page.getByRole("complementary", { exact: true, name: "Turn report" }).getByText(/ began training at /).first()).toBeAttached();
+      await page.getByRole("button", { exact: true, name: "Start planning" }).click();
       await openRecruit(page, "catalunya");
-      await expect(page.locator(".recruit-queue")).toContainText("Infantry regiment");
-      await fillAndEmpty(page, "catalunya", tall);
+      await fillAndEmpty(page);
     });
   });
 }
 
-test("the first order moves nothing with the pane at its top, and the totals stay in sight below the ledger", async ({ page }) => {
-  await startCampaign(page);
+test("the first order moves nothing with the card at its top, and the top bar's Funds fall at once", async ({ page }) => {
+  await startGame(page);
   await openRecruit(page, "catalunya");
-  const top = (): Promise<void> => page.locator(".map-pane-body").evaluate((body) => { body.scrollTop = 0; });
-  await top();
+  // Revision 4: Units comes first, so the card is scrolled to put Recruit at its top.
+  const body = cardHost(page).locator(".card-body");
+  await body.evaluate((element) => {
+    const recruit = element.querySelector('details[data-section="recruit"]');
+    element.scrollTop = recruit === null ? 0 : recruit.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
+  });
+  await expect(cardHost(page).getByRole("button", { exact: true, name: "One more Infantry regiment" })).toBeInViewport({ ratio: 1 });
   const before = await boxes(page);
-  await page.getByRole("button", { name: "One more Infantry regiment" }).evaluate((button: HTMLElement) => { button.click(); });
-  await expect(page.locator(".order-line").first()).toContainText("Infantry regiment");
-  expect(await page.locator(".map-pane-body").evaluate((body) => body.scrollTop)).toBe(0);
-  expect(await boxes(page)).toEqual(before);
-  await page.locator(".map-pane-body").evaluate((body) => { body.scrollTop = body.scrollHeight; });
-  await expect(page.locator(".recruit-orders")).not.toBeInViewport();
-  await expect(page.locator(".recruit-basket")).toBeInViewport({ ratio: 1 });
-  await expect(page.locator(".recruit-basket")).toContainText("Left");
+  const funds = page.locator(".top-bar").getByRole("button", { name: /^Funds/ });
+  const was = await funds.innerText();
+  await cardHost(page).getByRole("button", { exact: true, name: "One more Infantry regiment" }).click();
+  await expect(cardHost(page).getByRole("button", { exact: true, name: "One fewer Infantry regiment" })).toBeEnabled();
+  // Revision 3 (item 12): the order joins the queue above the list; the card scrolls by as much,
+  // so nothing in the list moves on the screen.
+  expectHeld(await boxes(page), before);
+  // The totals are the top bar's: always in sight.
+  await expect(funds).not.toHaveText(was);
+  await expect(funds).toBeInViewport({ ratio: 1 });
 });
 
-test("a line of the ledger cancels its own unit, and the keyboard keeps its place at the last order", async ({ page }) => {
-  await startCampaign(page);
+test("the Orders list takes back its own recruit, and the keyboard keeps its place at the last order", async ({ page }) => {
+  await startGame(page);
   await openRecruit(page, "catalunya");
-  const slots = page.getByRole("list", { name: "Recruit orders at Barcelona" }).getByRole("button");
-  await page.getByRole("button", { name: "One more Infantry regiment" }).click();
-  await page.getByRole("button", { name: "One more Militia column" }).click();
-  const more = page.getByRole("button", { name: "One more Infantry regiment" });
+  const card = cardHost(page);
+  await card.getByRole("button", { exact: true, name: "One more Militia column" }).click();
+  const more = card.getByRole("button", { exact: true, name: "One more Infantry regiment" });
   await more.focus();
-  for (let pressed = 0; pressed < await slots.count(); pressed += 1) await page.keyboard.press("Enter");
+  for (let pressed = 0; pressed < 8 && await more.getAttribute("aria-disabled") !== "true"; pressed += 1) await page.keyboard.press("Enter");
+  await expect(more).toHaveAttribute("aria-disabled", "true");
   await expect(more).toBeFocused();
-  await expect(more).toHaveAttribute("title", "No Recruit orders left here this turn.");
-  await expect(slots.nth(1)).toHaveAccessibleName("Cancel Militia column, order 2 of 4");
-  await slots.nth(1).press("Enter");
-  await expect(slots.nth(1)).toHaveAccessibleName("Cancel Infantry regiment, order 2 of 4");
-  await slots.nth(2).press("Enter");
-  await expect(slots.nth(2)).toHaveAccessibleName("Nothing to cancel, order 3 of 4");
-  await expect(slots.nth(2)).toBeFocused();
+  // Each recruit is a line of the Orders list with its own Remove.
+  await bar(page, "orders").click();
+  const recruits = card.getByRole("list", { exact: true, name: "Recruits" });
+  await expect(recruits).toContainText("Militia column");
+  await recruits.getByRole("button", { name: /^Remove .*Militia column/ }).first().click();
+  await expect(recruits).not.toContainText("Militia column");
+  await expect(recruits).toContainText("Infantry regiment");
 });
 
 for (const { height, text, width } of [{ height: 800, text: "100%", width: 1440 }, { height: 800, text: "100%", width: 320 }, { height: 800, text: "200%", width: 320 }]) {
-  test(`the totals never cover what has the focus, nor the last row, at ${String(width)} px and ${text} text`, async ({ page }) => {
+  test(`nothing covers what has the focus in the Recruit list, at ${String(width)} px and ${text} text`, async ({ page }) => {
     await page.setViewportSize({ height, width });
-    await startCampaign(page);
+    await startGame(page);
     await page.addStyleTag({ content: `html { font-size: ${text} !important; }` });
     await openRecruit(page, "catalunya");
-    await raiseSheet(page);
+    // The focused control is on top where it is drawn: no bar, header or footer covers it.
     const covered = (): Promise<string> => page.evaluate(() => {
-      const on = document.activeElement?.getBoundingClientRect();
-      const basket = document.querySelector(".recruit-basket")?.getBoundingClientRect();
-      if (on === undefined || basket === undefined || document.activeElement?.closest(".recruit-tab") === null) return "";
-      // A row taller than the view shows its head; a control is clear of the totals as a whole.
-      const bottom = Math.min(on.bottom, on.top + 24);
-      return on.top < basket.bottom && bottom > basket.top + 1 ? document.activeElement?.outerHTML.slice(0, 80) ?? "" : "";
+      const on = document.activeElement;
+      if (on === null || on.closest(".card-body") === null) return "";
+      const box = on.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height / 2, 12));
+      return top !== null && (top === on || on.contains(top)) ? "" : on.outerHTML.slice(0, 80);
     });
-    await page.locator(".recruit-tab button").first().focus();
+    const list = cardHost(page).getByRole("list", { exact: true, name: "Units to raise" });
+    await list.getByRole("button").first().focus();
     let seen = 0;
-    for (; seen < 120 && await page.evaluate(() => document.activeElement?.closest(".recruit-tab") !== null); seen += 1) {
+    for (; seen < 120 && await page.evaluate(() => document.activeElement?.closest(".card-body") !== null); seen += 1) {
       expect(await covered()).toBe("");
       await page.keyboard.press("Tab");
     }
     expect(seen).toBeGreaterThan(10);
-    // Back up the pane as well, where the totals in sight at its top could cover what comes into view.
-    await page.locator(".map-pane-body").evaluate((body) => { body.scrollTop = body.scrollHeight; });
-    await page.locator(".recruit-tab").locator("button, summary, [tabindex='0']").last().focus();
-    for (seen = 0; seen < 120 && await page.evaluate(() => document.activeElement?.closest(".recruit-tab") !== null); seen += 1) {
+    await list.getByRole("button").last().focus();
+    for (seen = 0; seen < 120 && await page.evaluate(() => document.activeElement?.closest(".card-body") !== null); seen += 1) {
       expect(await covered()).toBe("");
       await page.keyboard.press("Shift+Tab");
     }
     expect(seen).toBeGreaterThan(10);
-    await page.locator(".map-pane-body").evaluate((body) => { body.scrollTop = body.scrollHeight; });
-    const gap = await page.evaluate(() => (document.querySelector(".recruit-queue")?.getBoundingClientRect().top ?? 0) - (document.querySelector(".recruit-basket")?.getBoundingClientRect().bottom ?? 0));
-    expect(gap).toBeGreaterThanOrEqual(0);
-    expect(await page.evaluate(() => (document.querySelector(".recruit-queue")?.getBoundingClientRect().bottom ?? 0) <= (document.querySelector(".map-pane-body")?.getBoundingClientRect().bottom ?? 0) + 1)).toBe(true);
+    // The last row can be brought wholly into the card's view.
+    const body = cardHost(page).locator(".card-body");
+    await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    const last = await cardHost(page).locator(".buy-type").last().boundingBox();
+    const view = await body.boundingBox();
+    expect((last?.y ?? 0) + (last?.height ?? 0)).toBeLessThanOrEqual((view?.y ?? 0) + (view?.height ?? 0) + 1);
   });
 }

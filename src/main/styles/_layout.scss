@@ -1,0 +1,912 @@
+// M4 rev 1 (U-1 to U-7): the one-row top bar, the map, the card host over the map and the bottom
+// bar. Sizes come from the size tokens (`--tap`, `--tap-main`, `--tap-gap`, `--text-*`), with the
+// Standard values as fallbacks. The card host docks right from 900 px wide or in landscape, the
+// same query as `dockedQuery` in `screens/shell/layout.ts`.
+
+.game-screen {
+  position: relative;
+  display: grid;
+  // The bars never widen the page: what does not fit wraps.
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  max-width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--canvas);
+  font-size: var(--text-body, 16px);
+}
+
+// The top bar: one row of chips, wrapping to a second row when they do not fit (a phone at the
+// Large size), never scrolling sideways. On a phone the chips grow to fill their row; from 900 px
+// wide they keep their own size and sit left, with Menu at the far right (Revision 2).
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--tap-gap, 4px);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper-deep);
+  position: relative;
+  z-index: 6;
+}
+
+.top-side,
+.top-chip,
+.top-bar .resource-chip {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  flex: 1 0 auto;
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  padding: 2px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+// The turn chip, Sides and Menu are buttons that open their card.
+.top-turn,
+.top-button {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    border-color: var(--accent-dark);
+    box-shadow: inset 0 -3px 0 var(--accent);
+  }
+}
+
+.top-button {
+  grid-auto-flow: column;
+  column-gap: 8px;
+  flex-grow: 0;
+
+  .shell-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.top-button-word {
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+}
+
+.top-menu {
+  margin-left: auto;
+}
+
+
+.top-side {
+  border-left: 6px solid var(--faction-color, var(--ink));
+
+  .top-side-name {
+    font-size: var(--text-body, 16px);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .top-side-turn {
+    font-size: var(--text-small, 14px);
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+}
+
+.top-chip-name,
+.top-bar .resource-name {
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.top-chip-value,
+.top-bar .resource-balance {
+  font-size: var(--text-body, 16px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.top-bar .timer-chip {
+  flex: 1 0 auto;
+  min-height: var(--tap, 56px);
+  font-size: var(--text-body, 16px);
+
+  .timer-pause {
+    min-width: var(--tap, 56px);
+    min-height: var(--tap, 56px);
+  }
+}
+
+.top-bar .resource-chip-wrap {
+  display: flex;
+  flex: 1 0 auto;
+
+  > .resource-chip {
+    flex: 1 0 auto;
+  }
+}
+
+.top-bar .resource-chip {
+  grid-template-columns: auto auto;
+  column-gap: 6px;
+  font: inherit;
+  cursor: pointer;
+
+  .economy-icon {
+    display: none;
+  }
+
+  .resource-name {
+    grid-column: 1 / -1;
+  }
+
+  .resource-income {
+    font-size: var(--text-small, 14px);
+    font-weight: 700;
+  }
+}
+
+.top-bar .resource-detail {
+  position: fixed;
+  top: calc(var(--tap, 56px) + 16px);
+  left: 8px;
+  right: 8px;
+  max-width: 420px;
+  max-height: 60dvh;
+  overflow-y: auto;
+  font-size: var(--text-body, 16px);
+}
+
+// The resources and World: their own row on a phone, part of the one row from 900 px wide.
+.top-stats {
+  display: flex;
+  flex: 1 0 auto;
+  flex-wrap: wrap;
+  gap: var(--tap-gap, 4px);
+}
+
+.top-side-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+// Revision 3 (item 5): on a phone, row 1 is the turn chip (and the timer) with Menu; row 2 is
+// Funds, Manpower and World.
+@media (max-width: 899.98px) {
+  .top-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .top-turn {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .top-bar .timer-chip {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .top-menu {
+    grid-column: 3;
+    grid-row: 1;
+    margin-left: 0;
+  }
+
+  .top-stats {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+// Compact pass: on the narrowest phones (320 px) Funds, Manpower and World share their row, so
+// World never takes a row of its own; the chips give up side padding, never their tap height.
+@media (max-width: 359.98px) {
+  .top-bar {
+    padding-inline: 4px;
+  }
+
+  .top-bar .top-stats .resource-chip,
+  .top-bar .top-world {
+    padding-inline: 6px;
+  }
+
+  .top-bar .resource-chip {
+    column-gap: 4px;
+  }
+}
+
+// Revision 2: from 900 px wide the chips keep their own size and sit left; Menu stays right.
+@media (min-width: 900px) {
+  .top-bar {
+    justify-content: flex-start;
+  }
+
+  .top-stats {
+    flex: 0 0 auto;
+  }
+
+  .top-side,
+  .top-chip,
+  .top-bar .resource-chip,
+  .top-bar .resource-chip-wrap,
+  .top-bar .resource-chip-wrap > .resource-chip,
+  .top-bar .timer-chip {
+    flex: 0 0 auto;
+  }
+
+  .top-side,
+  .top-chip,
+  .top-bar .resource-chip,
+  .top-bar .timer-chip,
+  .top-bar .timer-chip .timer-pause {
+    min-height: 44px;
+  }
+
+  .top-side,
+  .top-chip,
+  .top-bar .resource-chip {
+    padding: 2px 8px;
+  }
+}
+
+// The stage: the map fills it; the card host floats over it.
+.game-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.game-stage > .campaign-map {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.game-stage > .map-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+// U-7: the card host. Portrait: the bottom, up to half the height (85% for a long list).
+.card-host {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 50%;
+  border-top: 1px solid var(--rule);
+  border-radius: 14px 14px 0 0;
+  background: var(--paper);
+  box-shadow: 0 -6px 24px hsla(25, 20%, 12%, 0.22);
+  font-size: var(--text-body, 16px);
+
+  &[data-tall="true"] {
+    max-height: 85%;
+  }
+}
+
+@media (min-width: 900px), (orientation: landscape) {
+  .card-host {
+    top: 0;
+    left: auto;
+    // Never more than leaves 320px of map (Revision 3, item 22; `paneLimits` reads the same).
+    width: max(160px, min(var(--pane-width, 400px), 100% - 320px));
+    max-width: none;
+    max-height: none;
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+    border-radius: 0;
+    box-shadow: -6px 0 24px hsla(25, 20%, 12%, 0.18);
+
+    &[data-tall="true"] {
+      max-height: none;
+    }
+  }
+}
+
+// Revision 3 (item 22): the docked pane's resize grip on its left edge.
+.pane-grip {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: -8px;
+  width: 16px;
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    width: 6px;
+    height: 48px;
+    border-radius: 3px;
+    background: var(--rule);
+    content: "";
+    transform: translateY(-50%);
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    background: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+}
+
+// A finger gets a 44px hit area, reaching out over the map rather than over the pane's content
+// (it covers only 8px of the pane's edge, inside the card's padding); the bar stays on the edge.
+@media (pointer: coarse) {
+  .pane-grip {
+    left: -36px;
+    width: 44px;
+  }
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--tap-gap, 4px);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.card-title {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--serif);
+  font-size: var(--text-title, 22px);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-close,
+.card-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-deep);
+  color: var(--ink);
+  font: 700 var(--text-small, 14px) var(--sans);
+
+  .shell-icon {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.card-back {
+  max-width: 45%;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.card-focus {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tap-gap, 4px);
+  min-height: var(--tap, 56px);
+  font-weight: 700;
+
+  button {
+    min-width: var(--tap, 56px);
+    min-height: var(--tap, 56px);
+    font-size: var(--text-body, 16px);
+  }
+}
+
+.card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px 10px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.card-footer {
+  padding: 8px;
+  border-top: 1px solid var(--rule);
+}
+
+// Revision 3 (item 9, decision A): Menu's own layer, a modal dialog. Full screen on a phone; a
+// centred panel about 480 px wide on a wider screen.
+.menu-dialog {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: var(--text-body, 16px);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: hsla(26, 20%, 12%, 0.45);
+  }
+}
+
+@media (min-width: 600px) and (min-height: 500px) {
+  .menu-dialog {
+    width: min(480px, calc(100% - 32px));
+    height: auto;
+    max-height: min(720px, calc(100% - 32px));
+    margin: auto;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px hsla(26, 20%, 12%, 0.3);
+  }
+}
+
+// Menu (what More was), its Settings card and the top bar's cards: one button per row, full
+// width, the icon then the word (`.action-row`, _rows.scss).
+.action-row {
+  > .shell-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  &[data-tone="danger"] {
+    color: var(--disband);
+  }
+}
+
+.more-confirm p {
+  margin: 0;
+}
+
+// Sources and credits, after the sound settings.
+.settings-section + .action-row,
+.pane-hint + .action-row {
+  margin-top: 12px;
+}
+
+// U-6: the bottom bar. Words under every icon; the main button is the widest.
+.bottom-bar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  gap: var(--tap-gap, 4px);
+  padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--rule);
+  background: var(--paper-deep);
+}
+
+.bar-button {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: var(--tap, 56px);
+  min-height: var(--tap-main, 64px);
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: 700 var(--text-small, 14px) var(--sans);
+
+  .shell-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--paper);
+    box-shadow: inset 0 -3px 0 var(--accent);
+    color: var(--accent-dark);
+  }
+}
+
+.bar-items {
+  display: contents;
+}
+
+.bar-label {
+  white-space: nowrap;
+}
+
+.bar-count {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: hsla(35, 100%, 97%, 1);
+  font-size: var(--text-small, 14px);
+  line-height: 24px;
+  text-align: center;
+}
+
+.bar-main {
+  display: flex;
+  flex: 1.7 1 0;
+
+  > button {
+    flex: 1;
+    min-height: var(--tap-main, 64px);
+    border-radius: 12px;
+    font-size: var(--text-body, 16px);
+    line-height: 1.15;
+  }
+}
+
+// Revision 3 (item 24, decision A): docked, no bottom bar. Map, Orders and Report float as a
+// small group at the map's bottom left; the main button floats at its bottom right, left of the
+// pane when a card is open.
+@media (min-width: 900px), (orientation: landscape) {
+  .bottom-bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    background: none;
+    pointer-events: none;
+  }
+
+  .game-stage[data-card="true"] ~ .bottom-bar {
+    right: max(160px, min(var(--pane-width, 400px), 100% - 320px));
+  }
+
+  .bar-items,
+  .bar-main {
+    pointer-events: auto;
+  }
+
+  .bar-items {
+    display: flex;
+    gap: var(--tap-gap, 4px);
+    padding: 4px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--paper-deep);
+    box-shadow: 0 2px 10px hsla(26, 20%, 12%, 0.22);
+  }
+
+  .bar-button {
+    flex: 0 0 auto;
+    min-width: 64px;
+    min-height: var(--tap-main, 48px);
+    padding: 4px 8px;
+  }
+
+  .bar-main {
+    flex: 0 0 auto;
+
+    > button {
+      padding: 0 24px;
+      box-shadow: 0 2px 10px hsla(26, 20%, 12%, 0.22);
+    }
+  }
+}
+
+.main-button {
+  border: 1px solid var(--accent-dark);
+  background: var(--accent);
+  color: hsla(35, 100%, 97%, 1);
+  font: 800 var(--text-body, 16px) var(--sans);
+}
+
+// U-11, U-12: markers, a row per side, inside their territory or beside it with a leader line.
+.marker-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.marker-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+
+  line {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+
+  circle {
+    fill: var(--ink);
+  }
+}
+
+.map-marker {
+  position: absolute;
+  display: grid;
+  grid-auto-rows: var(--marker-row, 28px);
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  background: hsla(42, 68%, 95%, 0.95);
+  box-shadow: 0 1px 3px hsla(25, 20%, 12%, 0.35);
+  color: var(--ink);
+  font: 800 var(--text-small, 14px) / 1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &[data-selected="true"] {
+    outline: 3px solid var(--gold-bright);
+    outline-offset: 1px;
+    z-index: 1;
+  }
+}
+
+.map-marker-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 6px solid var(--faction-color);
+
+  & + & {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+// Revision 4 (item 7): a small arrow on the line between the attacker's row and the defender's.
+.map-marker-arrow {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 0.9em;
+  height: 0.9em;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.7em;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+// Battle marks belong to their territory: no target of their own.
+.battle-icon-layer .battle-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+// Text on the map is never smaller than the small size (U-3).
+.map-territory-labels text,
+.map-cities text {
+  font-weight: 700;
+}
+
+// U-12: a fold chip counts the markers with no room here; a tap zooms in about it.
+.marker-fold {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 2px solid var(--paper);
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 800 var(--text-small, 14px) / 1 var(--sans);
+  // Mostly beyond the marker's top right corner, so its figures stay readable.
+  transform: translate(-25%, -70%);
+  cursor: zoom-in;
+  pointer-events: auto;
+  z-index: 2;
+
+  // A 56 px target (U-2) around the 32 px chip.
+  &::before {
+    position: absolute;
+    inset: -12px;
+    content: "";
+  }
+}
+
+// U-23: the Report card.
+.report-headline p {
+  margin: 0 0 4px;
+  font-size: var(--text-body, 16px);
+  font-weight: 700;
+}
+
+.report-won {
+  color: var(--success);
+}
+
+.report-lost {
+  color: var(--disband);
+}
+
+.score-list {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+  max-height: calc(4 * 76px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 2px;
+    padding: 6px 10px;
+    border-left: 6px solid var(--faction-color, var(--ink));
+    border-radius: 6px;
+    background: var(--paper-deep);
+  }
+
+  li[data-own="true"] {
+    font-weight: 800;
+  }
+
+  meter {
+    width: 100%;
+    height: 8px;
+  }
+}
+
+.score-side {
+  font-weight: 700;
+}
+
+.score-line {
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+}
+
+.report-battle-list {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.focus-side h4 {
+  margin: 8px 0 2px;
+  font-size: var(--text-small, 14px);
+}
+
+// More's cards: same-sized rows of choices, and the six rules.
+.choice-rows {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 6px;
+    font-weight: 800;
+  }
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap, 56px);
+  padding: 0 16px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  font: 700 var(--text-body, 16px) var(--sans);
+
+  input {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+  }
+}
+
+.rules-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: var(--text-body, 16px);
+}
+
+.map-legend-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-body, 16px);
+}
+
+// The start, setup, settings and hand-off screens at the new sizes (U-2, U-3).
+.card-screen {
+  font-size: var(--text-body, 16px);
+
+  button,
+  select,
+  input[type="text"] {
+    min-height: var(--tap, 56px);
+    font-size: var(--text-body, 16px);
+  }
+
+  .screen-actions > button:not(.secondary-button) {
+    min-height: var(--tap-main, 64px);
+  }
+
+  .screen-kicker,
+  .pane-hint,
+  label {
+    font-size: var(--text-small, 14px);
+  }
+}
+
+// The setup's timer choices are labels around radios: each a full-size target.
+.card-screen .timer-option {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  font-size: var(--text-body, 16px);
+}
+
+.card-screen .timer-options {
+  gap: var(--tap-gap, 4px);
+}

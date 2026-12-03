@@ -1,5 +1,5 @@
-import { dateLabel, turnDate } from "../engine/calendar";
 import type { Scenario } from "../engine/types";
+import { calendarLabel } from "./calendar";
 import { glyphs } from "./glyphs";
 
 /**
@@ -10,6 +10,6 @@ import { glyphs } from "./glyphs";
  */
 export function turnLabel(scenario: Scenario, turnNumber: number): string {
   const turn = `Turn ${String(turnNumber)}`;
-  if (scenario.calendar !== undefined) return `${turn} ${glyphs.dot} ${dateLabel(turnDate(scenario.calendar, turnNumber))}`;
-  return turnNumber === 1 ? `${turn} ${glyphs.dot} ${scenario.snapshotLabel}` : turn;
+  const when = calendarLabel(scenario, turnNumber);
+  return when === "" ? turn : `${turn} ${glyphs.dot} ${when}`;
 }

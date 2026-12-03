@@ -93,6 +93,7 @@ function checkResources(document: ScenarioDocument, issues: Issues): void {
 /** L17: air types carry their range and missions and nothing else does; references resolve. */
 function checkUnitTypes(document: ScenarioDocument, issues: Issues): void {
   const catalogue = idSet([...document.buildings, ...document.development]);
+  const buildings = idSet(document.buildings);
   const factions = idSet(document.factions);
   const weather = idSet(document.weather?.outcomes ?? []);
   document.unitTypes.forEach((type, index) => {
@@ -101,6 +102,7 @@ function checkUnitTypes(document: ScenarioDocument, issues: Issues): void {
       issues.add(`${path}: "${type.id}" ${type.kind === "air" ? "needs" : "cannot have"} an air block (L17)`);
     }
     type.recruit?.requires.forEach((id) => { issues.ref(`${path}.recruit.requires`, id, catalogue, "building or development track"); });
+    type.moveRequires?.buildings.forEach((id) => { issues.ref(`${path}.moveRequires.buildings`, id, buildings, "building"); });
     type.recruit?.factionIds?.forEach((id) => { issues.ref(`${path}.recruit.factionIds`, id, factions, "faction"); });
     type.effects.forEach((effect, effectIndex) => {
       if (effect.kind !== "roll-bonus-per-points") return;

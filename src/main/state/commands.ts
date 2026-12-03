@@ -31,8 +31,7 @@ export function commandsFor(before: Commanding, after: Commanding, action: Unkno
   if (startGame.match(action)) {
     const setup = after.game.session;
     if (session.phase !== "setup" || setup.phase !== "setup" || setup.feedback !== undefined) return [];
-    const { seed } = action.payload as { readonly seed?: string };
-    return [{ assignments: setup.assignments, kind: "create", scenarioId: setup.scenarioId, timerMinutes: after.timer.minutes, ...(seed === undefined ? {} : { seed }) }];
+    return [{ assignments: setup.assignments, kind: "create", scenarioId: setup.scenarioId, timerMinutes: after.timer.minutes }];
   }
   if (viewReceived.match(action)) return action.payload.report === undefined ? advance(after.game) : [];
   if (startNextTurn.match(action)) return session.phase === "resolution" ? advance(after.game) : [];

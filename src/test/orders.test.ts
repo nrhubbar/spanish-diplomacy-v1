@@ -3,7 +3,7 @@ import { initialGameState, resolveTurn } from "../main/engine/resolution";
 import { isMoveOrder, isUnitOrder, type Order, type SystemOutcome, type TurnOutcome, type UnitTypeId } from "../main/engine/types";
 import { validateSubmission } from "../main/engine/validation";
 import { describeSystemOutcome, isSystemOutcome } from "../main/presentation/systemText";
-import { describeOutcome } from "../main/presentation/text";
+import { describeOutcome } from "../main/presentation/reportText";
 import { faction, move, territory, tiny, unit } from "./support";
 
 const recruit: Order = { factionId: faction("red"), kind: "recruit", territoryId: territory("westfold"), unitTypeId: "foot" as UnitTypeId };
@@ -28,7 +28,7 @@ describe("the flat order union (E8)", () => {
       { kind: "rejected-order", order: replenish, refusal: { code: "order-unavailable" } }
     ]);
     expect(Object.keys(result.finalState.units)).toEqual(Object.keys(state.units));
-    expect(describeOutcome(scenario, rejected[0]!)).toBe(`Red League: an order was not carried out: This order is not available in this scenario.`);
+    expect(describeOutcome(scenario, rejected[0]!)).toBe("An order was not carried out. This order is not available in this scenario.");
     expect(result.submittedOrders).toEqual([recruit, replenish]);
   });
 
@@ -60,7 +60,7 @@ describe("outcomes of the Milestone 3 systems", () => {
       expect(isSystemOutcome({ kind } as unknown as TurnOutcome)).toBe(true);
     }
     const income = { cut: {}, cutSubTerritoryIds: [], factionId: faction("red"), kind: "income", paid: {} } as SystemOutcome;
-    expect(describeSystemOutcome(income, { scenario: tiny() })).toBe("Red League's income from territories held whole: nothing.");
+    expect(describeSystemOutcome(income, { scenario: tiny() })).toBe("Income from territories held whole: nothing.");
   });
 
   it("heads a battle with its grade (D8)", () => {

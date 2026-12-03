@@ -12,6 +12,9 @@ import { glyphs } from "../presentation/glyphs";
 import { SiteIcon } from "../components/SiteIcons";
 import { defaultLayers, type LayerId } from "./layers/layerChoice";
 import { roadKinds } from "./layers/roads";
+import "../i18n/en/shell";
+import { useT } from "../i18n/useT";
+import type { MessageKey } from "../i18n";
 
 /** V9, U13: legend entries come from what the map is actually showing, layers included. */
 export function legendEntries(scenario: Scenario, game: GameState, view: MapView, layers: readonly LayerId[] = defaultLayers): readonly string[] {
@@ -25,7 +28,7 @@ export function legendEntries(scenario: Scenario, game: GameState, view: MapView
   return [
     ...(controls.some((control) => control.kind === "contested") ? ["contested"] : []),
     ...(scenario.connections.some((connection) => connection.kind === "sea") ? ["sea"] : []),
-    ...(view.destinationIds.length > 0 ? [view.destinationEstimates === undefined ? "destination" : "destination-odds"] : []),
+    ...(view.destinationIds.length > 0 ? ["destination"] : []),
     ...(lines && view.plannedOrders.length > 0 ? ["planned"] : []),
     ...(lines && (routeKinds.has("successful-move") || routeKinds.has("reinforcement-arrived")) ? ["moved"] : []),
     ...(lines && routeKinds.has("bounced-move") ? ["bounced"] : []),
@@ -44,27 +47,33 @@ export function legendEntries(scenario: Scenario, game: GameState, view: MapView
   ];
 }
 
-const labels: Readonly<Record<string, string>> = {
-  bounced: "Bounced move",
-  contested: "Contested",
-  "destination-odds": "Possible destination: approximate odds and chance to take it",
-  destination: "Possible destination",
-  disbanded: "Units lost or surrendered",
-  moved: "Completed move",
-  planned: "Planned move",
-  sea: "Sea crossing",
-  demoralized: "Demoralized: half values, cannot attack",
-  "dug-in": "Dug in: one pip per level of works",
-  rail: "Stations and the rail network; lit where the selected units can ride",
-  "main-road": "Main road",
-  track: "Track (minor road)",
-  pass: "Mountain pass: hover for its name",
-  aircraft: "Aircraft at their airfield (BOMB, FTR, RCN)",
-  general: "General with his units"
+const labels: Readonly<Partial<Record<string, MessageKey>>> = {
+  bounced: "shell.legend.bounced",
+  contested: "shell.legend.contested",
+  destination: "shell.legend.destination",
+  disbanded: "shell.legend.disbanded",
+  moved: "shell.legend.moved",
+  planned: "shell.legend.planned",
+  sea: "shell.legend.sea",
+  demoralized: "shell.legend.demoralized",
+  "dug-in": "shell.legend.dugIn",
+  rail: "shell.legend.rail",
+  "main-road": "shell.legend.mainRoad",
+  track: "shell.legend.track",
+  pass: "shell.legend.pass",
+  aircraft: "shell.legend.aircraft",
+  general: "shell.legend.general"
 };
 
 /** Battle results and statuses draw H's medallion, with a neutral ring: they are not one faction's. */
-const legendRing = "#5b4d40";
+const legendRing = "hsla(29, 17%, 30%, 1)";
+
+/** A legend row's words: its own, or a battle result's title. */
+function labelOf(entry: string, key: OutcomeKey | undefined, translate: (key: MessageKey, params?: Readonly<Record<string, string>>) => string): string {
+  const own = labels[entry];
+  if (own !== undefined) return translate(own);
+  return key === undefined ? entry : translate("shell.legend.battle", { result: outcomeText[key].title });
+}
 
 function outcomeEntry(entry: string): OutcomeKey | undefined {
   return outcomeKeys.find((key) => key === entry);
@@ -84,19 +93,20 @@ function Swatch({ entry }: { readonly entry: string }): JSX.Element {
 
 interface MapLegendProps {
   readonly game: GameState;
+  /** In a card under More: the list alone, never folded. */
+  readonly inCard?: boolean;
   /** U13: the layers shown, so the legend names only what is drawn. */
   readonly layers?: readonly LayerId[];
   readonly scenario: Scenario;
   readonly view: MapView;
 }
 
-export function MapLegend({ game, layers = defaultLayers, scenario, view }: MapLegendProps): JSX.Element {
+export function MapLegend({ game, inCard = false, layers = defaultLayers, scenario, view }: MapLegendProps): JSX.Element {
+  const t = useT();
   const present = new Set(Object.values(game.control).flatMap((control) => (control.kind === "controlled" ? [control.factionId] : control.factionIds)));
   const hasArmies = Object.keys(game.units).length > 0;
-  return (
-    <details className="map-legend" data-map-control="">
-      <summary>Legend</summary>
-      <ul>
+  const list = (
+      <ul className="map-legend-list">
         {scenario.factions.filter((faction) => present.has(faction.id)).map((faction) => (
           <li key={faction.id}>
             <span aria-hidden="true" className="legend-swatch" style={{ background: faction.color }} />
@@ -105,8 +115,8 @@ export function MapLegend({ game, layers = defaultLayers, scenario, view }: MapL
         ))}
         {hasArmies ? (
           <li>
-            <span aria-hidden="true" className="legend-counter">4-6</span>
-            Unit: attack-defence, men as a bar
+            <span aria-hidden="true" className="legend-counter">{`${glyphs.times}5 12-23`}</span>
+            {t("shell.map.legendUnits")}
           </li>
         ) : null}
         {legendEntries(scenario, game, view, layers).map((entry) => {
@@ -114,11 +124,16 @@ export function MapLegend({ game, layers = defaultLayers, scenario, view }: MapL
           return (
             <li key={entry}>
               <Swatch entry={entry} />
-              {labels[entry] ?? (key === undefined ? entry : `Battle: ${outcomeText[key].title}`)}
+              {labelOf(entry, key, t)}
             </li>
           );
         })}
       </ul>
+  );
+  return inCard ? list : (
+    <details className="map-legend" data-map-control="">
+      <summary>{t("shell.more.legend")}</summary>
+      {list}
     </details>
   );
 }

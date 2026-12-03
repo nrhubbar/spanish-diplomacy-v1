@@ -23,13 +23,13 @@ export interface WaterType {
  * about 0.68 em for capitals and 0.45 em otherwise; Georgia up to 0.75 and 0.52), rounded up.
  */
 export const waterLabelType: Readonly<Record<WaterTier, WaterType>> = {
-  overview: { fontSize: 13, glyphEm: 0.78, halo: 3, letterSpacing: 0.5, lift: 0, uppercase: true, widest: 7 },
-  operational: { fontSize: 12, glyphEm: 0.56, halo: 3, letterSpacing: 1.4, lift: 0, uppercase: false, widest: 1.4 },
-  detail: { fontSize: 10.5, glyphEm: 0.56, halo: 2.6, letterSpacing: 0.8, lift: 0, uppercase: false, widest: 0.8 }
+  overview: { fontSize: 14, glyphEm: 0.78, halo: 3, letterSpacing: 0.5, lift: 0, uppercase: true, widest: 7 },
+  operational: { fontSize: 14, glyphEm: 0.56, halo: 3, letterSpacing: 1.4, lift: 0, uppercase: false, widest: 1.4 },
+  detail: { fontSize: 14, glyphEm: 0.56, halo: 2.6, letterSpacing: 0.8, lift: 0, uppercase: false, widest: 0.8 }
 };
 
 /** River names run just above their river, from the operational zoom (R5). */
-export const riverLabelType: WaterType = { fontSize: 10.5, glyphEm: 0.56, halo: 2.6, letterSpacing: 0.9, lift: 4, uppercase: false, widest: 0.9 };
+export const riverLabelType: WaterType = { fontSize: 14, glyphEm: 0.56, halo: 2.6, letterSpacing: 0.9, lift: 4, uppercase: false, widest: 0.9 };
 
 const tierOrder: Readonly<Record<WaterTier, number>> = { overview: 0, operational: 1, detail: 2 };
 

@@ -176,7 +176,9 @@ describe("M24 faction modifiers: popular resistance (C17)", () => {
   });
 
   it("does not help the Republic attack", () => {
-    const { scenario, state } = battlefield(spainM2(), [regiment("r1", "republic", "castilla-la-mancha"), regiment("r2", "republic", "castilla-la-mancha"), regiment("n1", "north", "madrid")]);
+    const { scenario, state } = battlefield(spainM2(), [regiment("r1", "republic", "castilla-la-mancha"), regiment("r2", "republic", "castilla-la-mancha"), regiment("n1", "north", "madrid")], {
+      state: { standingRoles: { [territory("madrid")]: { attacker: faction("republic"), defender: faction("north") } } }
+    });
     const battle = battlesOf(play(scenario, state, [move("republic", "r1", "castilla-la-mancha", "madrid"), move("republic", "r2", "castilla-la-mancha", "madrid")], loadedDice([11])))[0];
     expect(battle?.modifiers).toEqual([]);
   });
@@ -255,7 +257,7 @@ describe("M26 resolution order and dice", () => {
 });
 
 describe("M27 standing battles in shared territories (D29)", () => {
-  it("makes the faction with the greatest attack attack the other where they stand, without works", () => {
+  it("makes the attacker the scenario names attack the other side where they stand, without works", () => {
     const scenario = spainM2();
     const start = initialGameState(scenario);
     const state: GameState = { ...start, fortification: { [territory("andalucia")]: { factionId: faction("republic"), level: 2 } } };
@@ -270,7 +272,7 @@ describe("M27 standing battles in shared territories (D29)", () => {
       grade: "driven-out",
       // Murcia holds a Republican regiment; Castilla-La Mancha does not.
       retreats: [{ from: "andalucia", to: "murcia", unitId: "rep-vitoria-8" }],
-      site: { kind: "standing", occupation: { factionId: "south", kind: "taken" }, territoryId: "andalucia", tieBreaks: [] }
+      site: { kind: "standing", occupation: { factionId: "south", kind: "taken" }, territoryId: "andalucia" }
     });
     expect(result.finalState.control[territory("andalucia")]).toEqual({ factionId: "south", kind: "controlled" });
     expect(result.finalState.cityControl[city("malaga")]).toBe("south");
@@ -306,25 +308,42 @@ describe("M27 standing battles in shared territories (D29)", () => {
     expect(battlesOf(play(scenario, state, []))).toEqual([]);
   });
 
-  it("breaks a tie for greatest attack with a seeded roll, recorded in the battle", () => {
-    const { scenario, state } = battlefield(tiny(), [a("r1", "red", "isle"), a("b1", "blue", "isle")]);
-    const first = battlesOf(play(scenario, state, [], loadedDice([8], [0])))[0];
-    expect(first).toMatchObject({ attackerFactionId: "blue", site: { kind: "standing", tieBreaks: [{ factionIds: ["blue", "red"], role: "attack", roll: 1 }] } });
-    const second = battlesOf(play(scenario, state, [], loadedDice([8], [0.99])))[0];
-    expect(second).toMatchObject({ attackerFactionId: "red", site: { tieBreaks: [{ factionIds: ["blue", "red"], role: "attack", roll: 2 }] } });
+  it("keeps the attacker the scenario names, whatever the dice and the attack values (item 23)", () => {
+    const { scenario, state } = battlefield(tiny(), [a("r1", "red", "isle", { strength: 10 }), a("b1", "blue", "isle"), a("b2", "blue", "isle")]);
+    expect(state.standingRoles).toEqual({ [territory("isle")]: { attacker: "red", defender: "blue" } });
+    for (const draw of [0, 0.99]) {
+      expect(battlesOf(play(scenario, state, [], loadedDice([8], [draw])))[0]).toMatchObject({ attackerFactionId: "red", site: { kind: "standing" } });
+    }
   });
 
-  it("breaks a tie for the defender the same way when three factions share a territory nobody holds", () => {
+  it("has each further attacker fight the same defender in its own battle, in id order", () => {
     const { scenario, state } = battlefield(spainM2(), [regiment("r1", "republic", "la-rioja"), regiment("r2", "republic", "la-rioja"), regiment("n1", "north", "la-rioja"), regiment("s1", "south", "la-rioja")], {
-      state: { control: { ...initialGameState(spainM2()).control, [territory("la-rioja")]: { factionIds: [faction("north"), faction("republic"), faction("south")], kind: "contested" } }, subTerritories: {} }
+      state: {
+        control: { ...initialGameState(spainM2()).control, [territory("la-rioja")]: { factionIds: [faction("north"), faction("republic"), faction("south")], kind: "contested" } },
+        standingRoles: { [territory("la-rioja")]: { attacker: faction("south"), defender: faction("north"), extraAttackers: [faction("republic")] } },
+        subTerritories: {}
+      }
     });
-    const battle = battlesOf(play(scenario, state, [], loadedDice([8])))[0];
-    expect(battle).toMatchObject({ attackerFactionId: "republic", defender: { armies: [{ unitId: "n1" }] }, site: { tieBreaks: [{ factionIds: ["north", "south"], role: "defence", roll: 1 }] } });
+    const result = play(scenario, state, [], loadedDice([8, 8]));
+    expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defender.armies.map((army) => army.unitId)])).toEqual([["republic", ["n1"]], ["south", ["n1"]]]);
+    expect(result.finalState.standingRoles?.[territory("la-rioja")]).toEqual({ attacker: "south", defender: "north", extraAttackers: ["republic"] });
+  });
+
+  it("fights no further attacker's battle once the first has put the defender out", () => {
+    const { scenario, state } = battlefield(spainM2(), [regiment("r1", "republic", "la-rioja"), regiment("r2", "republic", "la-rioja"), regiment("r3", "republic", "la-rioja"), regiment("n1", "north", "la-rioja", { strength: 100 }), regiment("s1", "south", "la-rioja")], {
+      state: {
+        control: { ...initialGameState(spainM2()).control, [territory("la-rioja")]: { factionIds: [faction("north"), faction("republic"), faction("south")], kind: "contested" } },
+        standingRoles: { [territory("la-rioja")]: { attacker: faction("south"), defender: faction("north"), extraAttackers: [faction("republic")] } },
+        subTerritories: {}
+      }
+    });
+    const battles = battlesOf(play(scenario, state, [], loadedDice([20, 20])));
+    expect(battles.map((battle) => [battle.attackerFactionId, battle.site.kind === "standing" ? battle.site.occupation.kind : ""])).toEqual([["republic", "taken"]]);
   });
 
   it("counts as a battle fought there, so the holder does not dig in", () => {
     const { scenario, state } = battlefield(tiny(), [a("b1", "blue", "harbor"), a("r1", "red", "harbor", { strength: 50 })], {
-      state: { fortification: { [territory("harbor")]: { factionId: faction("blue"), level: 1 } } }
+      state: { fortification: { [territory("harbor")]: { factionId: faction("blue"), level: 1 } }, standingRoles: { [territory("harbor")]: { attacker: faction("blue"), defender: faction("red") } } }
     });
     const result = play(scenario, state, [], loadedDice([2]));
     // Blue attacks, so its batteries (a defence bonus) do not apply, and nobody's works count.

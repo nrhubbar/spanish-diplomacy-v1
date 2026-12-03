@@ -11,6 +11,7 @@ A browser strategy game inspired by Diplomacy: every player plans orders in secr
 - Select a territory (or one of your armies) on the map. Every army there without an order is selected; click an army in the list or on the map to leave it out.
 - Choose **Give Selected Armies Order**, then **Move**, then click one of the territories with a shimmering gold border. **Cancel** backs out with the same armies still selected. Armies without orders hold.
 - **End Turn**. When the last local player ends the turn, it resolves at once and the turn report shows what happened. **Start Next Turn** carries on.
+- Every game is random: the dice are drawn fresh each time. Seeds exist only for tests and are not offered to players.
 - Win by controlling 51 percent of the territories or 75 percent of the cities.
 - Map controls: drag or use W A S D to pan, scroll, pinch, or use + and - to zoom, and 0 to reset. Tab to a territory and press Enter to select it.
 

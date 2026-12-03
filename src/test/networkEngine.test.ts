@@ -347,8 +347,8 @@ describe("link works (R7)", () => {
   it("prices them from the scenario and checks the link, both ends and the work", () => {
     expect(projectCost(scenario, work("new-rail", "cuenca", "valencia"))).toEqual({ cost: { funds: 24 }, turns: 8 });
     expect(siteRefusal(scenario, start, republic, sub("cuenca"), work("new-rail", "cuenca", "valencia"))).toBeUndefined();
-    expect(said(scenario, siteRefusal(scenario, start, republic, sub("madrid"), work("new-rail", "cuenca", "valencia")))).toBe("Queue link works at one end of the link.");
-    expect(said(scenario, siteRefusal(scenario, start, republic, sub("madrid"), work("new-rail", "madrid", "barcelona")))).toBe("Those sub-territories don't border each other.");
+    expect(said(scenario, siteRefusal(scenario, start, republic, sub("madrid"), work("new-rail", "cuenca", "valencia")))).toBe("Order link works from one end of the link.");
+    expect(said(scenario, siteRefusal(scenario, start, republic, sub("madrid"), work("new-rail", "madrid", "barcelona")))).toBe("Those districts don't border each other.");
     expect(said(scenario, siteRefusal(scenario, start, republic, sub("guadarrama"), work("road-upgrade", "guadarrama", "segovia")))).toBe("Segovia is not yours.");
     expect(said(scenario, siteRefusal(scenario, start, republic, sub("ciudad-real"), work("road-upgrade", "ciudad-real", "cordoba")))).toMatch(/is not yours/u);
     expect(said(scenario, siteRefusal(scenario, start, republic, sub("madrid"), work("new-rail", "madrid", "cuenca")))).toBe("There is a railway here already.");
@@ -365,7 +365,7 @@ describe("link works (R7)", () => {
     const queued: GameState = { ...start, subTerritories: { ...start.subTerritories, [sub("cuenca")]: { ...cuenca, queue: [{ factionId: republic, paid: {}, progress: 0, project: work("new-rail", "valencia", "cuenca") }] } } };
     expect(said(scenario, siteRefusal(scenario, queued, republic, sub("valencia"), work("road-upgrade", "cuenca", "valencia")))).toBe("Trucks can use this road already.");
     // One work at a time on a link, at either end.
-    expect(said(scenario, siteRefusal(scenario, queued, republic, sub("valencia"), work("new-rail", "cuenca", "valencia")))).toBe("Another work on this link is in the queue.");
+    expect(said(scenario, siteRefusal(scenario, queued, republic, sub("valencia"), work("new-rail", "cuenca", "valencia")))).toBe("Another work on this link is being built.");
   });
 
   it("changes the link when done, and raises the stations at its ends", () => {

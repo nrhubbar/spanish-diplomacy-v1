@@ -123,7 +123,7 @@ export function intersects(a: ScreenRect, b: ScreenRect): boolean {
 }
 
 /** Neutral geography labels ("Portugal"), in screen pixels. */
-export const contextLabelType = { fontSize: 13, letterSpacing: 2.5 } as const;
+export const contextLabelType = { fontSize: 14, letterSpacing: 2.5 } as const;
 
 /** Context labels are uppercase serif; this over-estimates their width so a fit is never optimistic. */
 const contextGlyphEm = 0.78;

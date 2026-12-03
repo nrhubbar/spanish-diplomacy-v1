@@ -1,7 +1,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WorksBadge } from "../../main/map/WorksBadge";
-import { armyFigures, dugInLabel, figuresDugInLabel, figuresWorks } from "../../main/presentation/army";
+import { armyFigures, figuresWorks } from "../../main/presentation/army";
 import { initialGameState } from "../../main/engine/resolution";
 import type { GameState, TerritoryId } from "../../main/engine/types";
 import { spainWithAir, unit } from "../support";
@@ -14,7 +14,7 @@ import { spainWithAir, unit } from "../support";
 afterEach(cleanup);
 
 describe("note 12: the d20 works badge", () => {
-  it("stores pips, so two quiet turns show two filled pips of three and 'Dug in level 2 (+4)'", () => {
+  it("stores pips, so two quiet turns show two filled pips of three and a roll of 4", () => {
     const scenario = spainWithAir();
     const start = initialGameState(scenario);
     const madrid = "madrid" as TerritoryId;
@@ -23,7 +23,6 @@ describe("note 12: the d20 works badge", () => {
     const figures = armyFigures(scenario, state, state.units[unit("rep-wad-ras-1")]!);
     expect(figures.dugIn).toBe(2);
     expect(figures.dugInRoll).toBe(4);
-    expect(dugInLabel(figures.dugIn!, figures.dugInRoll!)).toBe("Dug in level 2 (+4)");
     const { container } = render(<WorksBadge level={figures.dugIn!} max={scenario.combat.diggingIn.max} />);
     const circles = [...container.querySelectorAll("circle")];
     expect(circles).toHaveLength(3);
@@ -32,13 +31,11 @@ describe("note 12: the d20 works badge", () => {
 });
 
 describe("works in words (R8)", () => {
-  it("labels the figures' works, reading a pip as 1 when the roll is unknown, and nothing without works", () => {
+  it("reads the figures' works, a pip as 1 when the roll is unknown, and nothing without works", () => {
     const scenario = spainWithAir();
     const state = initialGameState(scenario);
     const figures = armyFigures(scenario, state, state.units[unit("rep-wad-ras-1")]!);
     expect(figuresWorks(figures)).toBeUndefined();
-    expect(figuresDugInLabel(figures)).toBe("");
     expect(figuresWorks({ ...figures, dugIn: 2 })).toEqual({ dugIn: 2, dugInRoll: 2 });
-    expect(figuresDugInLabel({ ...figures, dugIn: 3, dugInRoll: 6 })).toBe("Dug in level 3 (+6)");
   });
 });

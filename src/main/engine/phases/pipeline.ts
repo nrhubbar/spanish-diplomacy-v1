@@ -1,5 +1,5 @@
 import { updateMorale } from "../d20/morale";
-import { fightBattles, fightMeetings, fightStandingBattles } from "../d20/phases";
+import { fightBattles, fightMeetings, fightStandingBattles, settleRolesAfterControl } from "../d20/phases";
 import { turnSteps } from "../modules";
 import type { Scenario } from "../types";
 import { weatherStep } from "./00-weather";
@@ -20,7 +20,7 @@ const core: Partial<Record<(typeof turnSteps)[number], Phase>> = {
   battles: fightBattles,
   income: incomeStep,
   meetings: fightMeetings,
-  morale: updateMorale,
+  morale: (draft) => updateMorale(settleRolesAfterControl(draft)),
   reveal: revealOrders,
   standing: fightStandingBattles,
   training: trainingStep,

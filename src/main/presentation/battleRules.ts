@@ -1,4 +1,6 @@
 import type { FactionId, GameState, Scenario } from "../engine/types";
+import { t } from "../i18n";
+import "../i18n/en/battle";
 import { attackLeft, type BattleGroup, claimants, sideFactions } from "./battle";
 import { placeName, roadName, sentenceCase } from "./battleText";
 import { factionName, listNames } from "./text";
@@ -16,52 +18,49 @@ export function ruleNote(scenario: Scenario, finalState: GameState, group: Battl
   const battles = group.battles.map((entry) => entry.battle);
   const first = battles[0];
   if (first === undefined) return undefined;
-  const the = theFaction(scenario);
+  const name = (id: FactionId): string => factionName(scenario, id);
+  const names = (ids: readonly FactionId[]): string => listNames(ids.map(name));
   const site = first.site;
   switch (group.kind) {
     case "meeting": {
       if (site.kind !== "meeting") return undefined;
-      const defender = listNames(sideFactions(first.defender).map(the));
+      const attacker = name(first.attackerFactionId);
       return {
         steps: [
-          `Armies of ${the(first.attackerFactionId)} and ${defender} set out along ${roadName(scenario, site.between)} in opposite directions and met on the way.`,
-          `The side with the greater attack, ${the(first.attackerFactionId)}, attacked with ${String(first.attacker.value)} against a defence of ${String(first.defender.value)}. On the road neither side has works or faction modifiers.`,
-          site.winner === undefined
-            ? "Neither side won, so both returned to where they started."
-            : `${sentenceCase(the(site.winner))} won and continued its move as if the road were clear. The other side returned to where it started.`
+          t("battle.meetingSetOut", { attacker, defender: names(sideFactions(first.defender)), road: roadName(scenario, site.between) }),
+          t("battle.meetingFight", { attack: first.attacker.value, attacker, defence: first.defender.value }),
+          site.winner === undefined ? t("battle.meetingNone") : t("battle.meetingWon", { side: name(site.winner) })
         ],
-        title: "How a meeting on the road is decided"
+        title: t("battle.meetingTitle")
       };
     }
-    case "standing": {
-      const place = placeName(scenario, first);
+    case "standing":
       return {
         steps: [
-          `Armies of ${listNames([first.attackerFactionId, ...sideFactions(first.defender)].map(the))} were all still in ${place} after the other battles.`,
-          `The faction with the greatest attack there, ${the(first.attackerFactionId)}, attacked with ${String(first.attacker.value)} against the next strongest, whose defence was ${String(first.defender.value)}.`,
-          "Neither side gets a dug-in bonus in a standing battle. Results apply as in any other battle, and a defender that must retreat leaves the territory."
+          t("battle.standingSides", { place: placeName(scenario, first), sides: names([first.attackerFactionId, ...sideFactions(first.defender)]) }),
+          t("battle.standingFight", { attack: first.attacker.value, attacker: name(first.attackerFactionId), defence: first.defender.value }),
+          t("battle.standingRule")
         ],
-        title: "Why armies sharing a territory fought"
+        title: t("battle.standingTitle")
       };
-    }
     case "entry":
       return {
         steps: [
-          `No army held ${placeName(scenario, first)} when ${listNames([...sideFactions(first.defender), ...battles.map((battle) => battle.attackerFactionId)].map(the))} entered it together.`,
-          `The entrant with the greatest attack, ${listNames(sideFactions(first.defender).map(the))}, stood as defender, using its attack of ${String(first.defender.value)} as its defence, with no works. Every other entrant fought it.`,
+          t("battle.entrySides", { place: placeName(scenario, first), sides: names([...sideFactions(first.defender), ...battles.map((battle) => battle.attackerFactionId)]) }),
+          t("battle.entryDefender", { defence: first.defender.value, defender: names(sideFactions(first.defender)) }),
           occupationStep(scenario, finalState, group)
         ],
-        title: "How several armies entering one territory are decided"
+        title: t("battle.entryTitle")
       };
     case "assault":
       if (battles.length < 2) return undefined;
       return {
         steps: [
-          `${sentenceCase(listNames(battles.map((battle) => the(battle.attackerFactionId))))} attacked ${placeName(scenario, first)} at once. Each fought the defenders separately, all from the same starting values, so the order did not matter.`,
-          "The defenders took every result they received: their losses added up, and any result that removed them removed them.",
+          t("battle.assaultSides", { attackers: sentenceCase(names(battles.map((battle) => battle.attackerFactionId))), place: placeName(scenario, first) }),
+          t("battle.assaultResults"),
           occupationStep(scenario, finalState, group)
         ],
-        title: "How a battle with several attackers is decided"
+        title: t("battle.assaultTitle")
       };
   }
 }
@@ -71,18 +70,13 @@ function occupationStep(scenario: Scenario, finalState: GameState, group: Battle
   const winners = claimants(group);
   const first = group.battles[0]?.battle;
   const place = first === undefined ? "" : placeName(scenario, first);
-  const the = theFaction(scenario);
   const [only] = winners;
-  if (only === undefined) return `No attack succeeded, so the defenders held ${place}.`;
-  if (winners.length === 1) return `Only ${the(only.attackerFactionId)} succeeded, so it claimed ${place} alone.`;
-  const left = winners.map((battle) => `${the(battle.attackerFactionId)} ${String(attackLeft(scenario, finalState, battle))}`);
+  if (only === undefined) return t("battle.claimNone", { place });
+  if (winners.length === 1) return t("battle.claimOne", { place, side: factionName(scenario, only.attackerFactionId) });
+  const left = listNames(winners.map((battle) => t("battle.claimLeft", { attack: attackLeft(scenario, finalState, battle), side: factionName(scenario, battle.attackerFactionId) })));
   const site = first?.site;
   const decided = site !== undefined && site.kind !== "meeting" && site.occupation.kind === "taken"
-    ? `${sentenceCase(the(site.occupation.factionId))} moved in; the others returned home without further loss.`
-    : `That was a tie, so every claimant returned home and ${place} was left empty.`;
-  return `Several attackers succeeded. The one with the greatest attack left after its own losses moves in: ${listNames(left)}. ${decided}`;
-}
-
-function theFaction(scenario: Scenario): (id: FactionId) => string {
-  return (id) => `the ${factionName(scenario, id)}`;
+    ? t("battle.claimMovedIn", { side: factionName(scenario, site.occupation.factionId) })
+    : t("battle.claimTie", { place });
+  return `${t("battle.claimSeveral", { left })} ${decided}`;
 }

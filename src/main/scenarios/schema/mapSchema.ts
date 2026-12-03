@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { colorSchema } from "./coreSchema.ts";
 
 /**
  * Map package schema (spec version 2). Presentation data only: the engine never reads it.
@@ -13,7 +14,8 @@ const assetPath = z
   .string()
   .regex(/^[\w./-]+\.(svg|png|jpg|webp)$/, "Asset paths are repository-relative .svg, .png, .jpg, or .webp files.")
   .meta({ description: "Repository-relative path to a local asset. Runtime map services are not allowed." });
-const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+/** Revision 3 (item 19): colours are hsla(), as in the scenario. */
+const color = colorSchema;
 // Numbers are separated by a space, or run together before a minus sign, as the pipeline writes them.
 const number = String.raw`-?(?:\d+(?:\.\d+)?|\.\d+)`;
 const gap = String.raw`(?: |(?=-))`;

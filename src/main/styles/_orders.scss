@@ -22,9 +22,9 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.4rem 0.55rem;
-  border: 1px solid rgb(36 29 24 / 14%);
+  border: 1px solid hsla(25, 20%, 12%, 0.14);
   border-radius: 6px;
-  background: rgb(255 255 255 / 55%);
+  background: hsla(0, 0%, 100%, 0.55);
   font-size: 0.86rem;
 }
 
@@ -83,7 +83,7 @@
   padding: 0.5rem 0.6rem;
   border-left: 4px solid var(--faction-color);
   border-radius: 4px;
-  background: rgb(255 255 255 / 50%);
+  background: hsla(0, 0%, 100%, 0.5);
   font-size: 0.86rem;
 }
 
@@ -117,7 +117,7 @@
   padding: 0.5rem 0.6rem;
   border-left: 4px solid var(--faction-color);
   border-radius: 4px;
-  background: rgb(255 255 255 / 50%);
+  background: hsla(0, 0%, 100%, 0.5);
 
   .meter-label strong {
     color: var(--ink);
@@ -156,7 +156,7 @@
   padding: 0.7rem 0.8rem;
   border-left: 4px solid var(--gold);
   border-radius: 4px;
-  background: #fbefc8;
+  background: var(--gold-wash);
   font-family: var(--serif);
   font-size: 1.05rem;
 }

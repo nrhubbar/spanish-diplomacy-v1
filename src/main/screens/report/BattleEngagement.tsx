@@ -8,6 +8,8 @@ import { factionName } from "../../presentation/text";
 import { BattleEffects } from "./BattleEffects";
 import { BattleRoll } from "./BattleRoll";
 import { BattleSides } from "./BattleSides";
+import "../../i18n/en/battle";
+import { useT } from "../../i18n/useT";
 
 interface BattleEngagementProps {
   readonly battle: BattleOutcome;
@@ -18,6 +20,7 @@ interface BattleEngagementProps {
 
 /** One attack and its die: the sides, the roll, and what the result did. */
 export function BattleEngagement({ battle, labelled, scenario }: BattleEngagementProps): JSX.Element {
+  const t = useT();
   const ring = requireFaction(scenario, affectedFaction(battle)).color;
   const result = resultKeyOf(scenario, battle);
   return (
@@ -25,7 +28,7 @@ export function BattleEngagement({ battle, labelled, scenario }: BattleEngagemen
       {labelled ? (
         <p className="battle-engagement-heading">
           <span aria-hidden="true" className="battle-medallion" dangerouslySetInnerHTML={{ __html: medallionMarkup(result, ring) }} />
-          {`${factionName(scenario, battle.attackerFactionId)} attack: ${battleTitle(scenario, battle)}`}
+          {t("battle.engagement", { result: battleTitle(scenario, battle), side: factionName(scenario, battle.attackerFactionId) })}
         </p>
       ) : null}
       <BattleSides battle={battle} scenario={scenario} />

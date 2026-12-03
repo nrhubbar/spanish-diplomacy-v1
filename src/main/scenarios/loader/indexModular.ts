@@ -37,7 +37,7 @@ import type { ScenarioDocument } from "../schema/scenarioSchema";
 import { citations, factionModifier } from "./convert";
 
 type SystemFields =
-  | "air" | "buildings" | "calendar" | "d20" | "development" | "generalTraits" | "generals" | "improvements" | "links" | "linkModifiers"
+  | "air" | "buildings" | "calendar" | "d20" | "development" | "generalRules" | "generalTraits" | "generals" | "improvements" | "links" | "linkModifiers"
   | "linkProjects" | "movement" | "recruitment" | "resources" | "subTerritories" | "subTerritoryBorders" | "upkeep" | "weather";
 type SystemIndex = "buildings" | "development" | "generals" | "generalsByFaction" | "links" | "subTerritories" | "subTerritoriesByTerritory" | "subTerritoryNeighbors";
 
@@ -82,8 +82,9 @@ export function indexSystems(document: ScenarioDocument): ModularParts {
     territoryId: sub.territoryId as TerritoryId
   }));
   const borders = document.subTerritoryBorders.map(([a, b]) => [a as SubTerritoryId, b as SubTerritoryId] as const);
-  const development = document.development.map((track): DevelopmentDefinition => ({
+  const development = document.development.map(({ icon, ...track }): DevelopmentDefinition => ({
     ...track,
+    ...(icon === undefined ? {} : { icon }),
     id: track.id as DevelopmentId,
     resource: track.resource as ResourceId,
     upgrade: { cost: resources(track.upgrade.cost), turns: track.upgrade.turns }
@@ -93,6 +94,7 @@ export function indexSystems(document: ScenarioDocument): ModularParts {
     cityOnly: building.cityOnly,
     cost: resources(building.cost),
     effects: building.effects.map((effect) => (effect.kind === "replenish-discount" ? { ...effect, resource: effect.resource as ResourceId } : effect)),
+    ...(building.icon === undefined ? {} : { icon: building.icon }),
     id: building.id as BuildingId,
     name: building.name,
     turns: building.turns,
@@ -131,6 +133,7 @@ export function indexSystems(document: ScenarioDocument): ModularParts {
     scenario: {
       buildings,
       development,
+      ...(document.generals === undefined ? {} : { generalRules: { replacementTurns: document.generals.replacementTurns } }),
       generalTraits: (document.generals?.traits ?? []).map((trait) => ({ ...trait, id: trait.id as TraitId })),
       generals,
       links,
@@ -220,6 +223,7 @@ export function indexUnitTypes(document: ScenarioDocument): UnitTypeDefinition[]
     id: type.id as UnitTypeId,
     foot: type.foot,
     kind: type.kind,
+    ...(type.moveRequires === undefined ? {} : { moveRequires: { buildingIds: type.moveRequires.buildings.map((id) => id as BuildingId) } }),
     name: type.name,
     orders: type.orders,
     symbol: type.symbol,

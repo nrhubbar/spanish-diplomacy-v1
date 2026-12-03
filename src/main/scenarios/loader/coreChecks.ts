@@ -31,6 +31,9 @@ export function checkCore(document: ScenarioDocument, issues: Issues): void {
       if (new Set(control.factionIds).size !== control.factionIds.length) {
         issues.add(`territories[${index}].initialControl: contested factions must be distinct (L5)`);
       }
+      if (!control.factionIds.includes(control.attackerFactionId)) {
+        issues.add(`territories[${index}].initialControl.attackerFactionId: "${control.attackerFactionId}" is not one of the contested factions (L5)`);
+      }
     }
   });
   document.cities.forEach((city, index) => {

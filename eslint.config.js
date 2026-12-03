@@ -5,37 +5,47 @@ import tseslint from "typescript-eslint";
 
 /**
  * The layers of `src/main`, lowest first. A layer imports only itself and layers below it, so the
- * rules and the game service run anywhere and the screens stay replaceable.
+ * rules and the game service run anywhere and the screens stay replaceable. `i18n` (the words) is
+ * lowest so presentation can call `t` and components `useT`.
  */
-const layers = ["engine", "ai", "scenarios", "game", "presentation", "assets", "state", "components", "map", "screens"];
-/** Layers a lower bound alone does not settle. */
+const layers = ["i18n", "engine", "ai", "scenarios", "game", "presentation", "assets", "state", "components", "map", "screens"];
+/**
+ * Layers a lower bound alone does not settle. The engine, the game service and Redux state explain
+ * in codes, never in sentences, so they never reach the words (`i18n`).
+ */
 const extraBans = {
-  ai: ["scenarios", "game"],
-  game: ["presentation"],
+  engine: ["i18n"],
+  ai: ["scenarios", "game", "i18n"],
+  game: ["presentation", "i18n"],
   presentation: ["scenarios", "game", "ai"],
-  scenarios: ["ai"],
-  state: ["ai", "assets"],
+  scenarios: ["ai", "i18n"],
+  state: ["ai", "assets", "i18n"],
   components: ["ai"],
   map: ["ai"],
   screens: ["ai"]
 };
-const pure = ["engine", "ai", "scenarios", "game", "presentation"];
+const pure = ["i18n", "engine", "ai", "scenarios", "game", "presentation"];
 const platform = [
   { group: ["react", "react-*", "react/*"], message: "This layer must not depend on React." },
   { group: ["@reduxjs/*", "react-redux"], message: "This layer must not depend on Redux." },
   { group: ["three", "three/*"], message: "This layer must not depend on rendering." }
 ];
-const layerFence = (layer) => {
+/** The text layer's one React piece: components call it, and presentation never imports it. */
+const useT = "src/main/i18n/useT.ts";
+// A layer is imported by a path inside it ("../engine/types"); the words also by the bare "../i18n".
+const layerFence = (layer, { files = [`src/main/${layer}/**/*.{ts,tsx}`], ignores = [], react = false } = {}) => {
   const above = [...layers.slice(layers.indexOf(layer) + 1), ...(extraBans[layer] ?? []), ...(layer === "state" || layers.indexOf(layer) < layers.indexOf("state") ? ["audio", "notifications"] : [])];
   return {
-    files: [`src/main/${layer}/**/*.{ts,tsx}`],
+    files,
+    ignores,
     rules: {
       "no-restricted-imports": ["error", {
         patterns: [
-          ...(above.length === 0 ? [] : [{ regex: `^(\\.\\./)+(${above.join("|")})/`, message: `"${layer}" must not import a layer above it.` }]),
+          ...(above.length === 0 ? [] : [{ regex: `^(\\.\\./)+((${above.join("|")})/${above.includes("i18n") ? "|i18n$" : ""})`, message: `"${layer}" must not import a layer above it.` }]),
           ...(["game", "presentation", "state"].includes(layer) ? [{ regex: "^(\\.\\./)+(hooks|app|main)$", message: "Only components read the app's hooks." }] : []),
+          ...(layer === "presentation" ? [{ regex: "^(\\.\\./)+i18n/useT$", message: "Presentation returns strings through t(); only components call useT()." }] : []),
           { regex: "^(\\.\\./)+test/", message: "The app must not import its tests." },
-          ...(pure.includes(layer) ? platform : []),
+          ...(pure.includes(layer) ? platform.filter((ban) => !react || ban !== platform[0]) : []),
           ...(layer === "engine" || layer === "ai" || layer === "game" ? [{ group: ["**/*.json"], message: "Scenario data reaches the engine only through the loader." }] : [])
         ]
       }]
@@ -76,6 +86,31 @@ const renderOnly = {
   }
 };
 
+/**
+ * Words a player reads come from the catalogs (`src/main/i18n`): no English in JSX text, in a
+ * literal or template written as a child (`{"..."}`), or in one given to a prop that a tooltip or
+ * screen reader shows. A call's arguments (`t("...")`), an object's values and comparisons are not text. An error
+ * since the Milestone 4 sweep. State is left to `noSentences`, which owns
+ * this rule there.
+ */
+const letters = "/[A-Za-z]/u";
+const textProps = "/^(aria-label|title|placeholder|alt)$/u";
+const notText = ":not(CallExpression > Literal, CallExpression > ConditionalExpression > Literal, CallExpression > TemplateLiteral > TemplateElement, Property > Literal, Property > TemplateLiteral > TemplateElement, BinaryExpression > Literal)";
+const catalogMessage = "Player-facing words belong in a catalog (src/main/i18n/en): call t() or useT().";
+const visibleEnglish = {
+  files: ["src/main/**/*.tsx"],
+  ignores: ["src/main/state/**"],
+  rules: {
+    "no-restricted-syntax": ["error",
+      { message: catalogMessage, selector: `JSXText[value=${letters}]` },
+      { message: catalogMessage, selector: `JSXExpressionContainer Literal[value=${letters}]:not(JSXAttribute *)${notText}` },
+      { message: catalogMessage, selector: `JSXExpressionContainer TemplateElement[value.raw=${letters}]:not(JSXAttribute *)${notText}` },
+      { message: catalogMessage, selector: `JSXAttribute[name.name=${textProps}] Literal[value=${letters}]${notText}` },
+      { message: catalogMessage, selector: `JSXAttribute[name.name=${textProps}] TemplateElement[value.raw=${letters}]${notText}` }
+    ]
+  }
+};
+
 export default tseslint.config(
   { ignores: ["build/**", "dist/**", "node_modules/**", "coverage/**", "test-results/**"] },
   js.configs.recommended,
@@ -92,9 +127,11 @@ export default tseslint.config(
       "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }]
     }
   },
-  ...layers.map(layerFence),
+  ...layers.map((layer) => layerFence(layer, layer === "i18n" ? { ignores: [useT] } : {})),
+  layerFence("i18n", { files: [useT], react: true }),
   renderOnly,
   noSentences,
+  visibleEnglish,
   {
     files: ["src/test/**/*.{ts,tsx}", "e2e/**/*.ts"],
     rules: {

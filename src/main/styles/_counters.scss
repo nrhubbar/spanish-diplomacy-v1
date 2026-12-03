@@ -1,240 +1,101 @@
 // ---------------------------------------------------------------------------------------------
-// Combat presentation (workstream F): unit counters.
-// HTML in screen space so text stays crisp at every zoom. A counter prints the values that fight
-// now in large type, the full values small and struck through when they differ, a strength bar,
-// and (at the detail zoom) the men. Every text size stays at or above 11 px (V5).
+// Revision 3 (item 21): the small unit card, as the rev-1 counter printed a unit: the side's
+// colour stripe on the left, the NATO marker and short name, attack-defence (the full values
+// struck through when it fights with less), a strength bar along the bottom. Used in an opened
+// stack's column on the map and in the card's Units list. Sizes match `unitCardMetrics`
+// (map/stacks.ts). Every text size stays at or above 11 px (V5).
+// Item 1: the drag ghost, the outlined place under it, and the status line a drop leaves.
 // ---------------------------------------------------------------------------------------------
 
-.counter-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.unit-counter {
-  position: absolute;
+.unit-card {
+  position: relative;
   display: grid;
-  align-content: start;
-  justify-items: center;
-  min-height: 0;
-  margin: 0;
-  padding: 2px 3px 8px 5px;
-  overflow: visible;
+  flex: none;
+  align-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 96px;
+  height: 42px;
+  padding: 3px 5px 7px 9px;
   border: 1.5px solid var(--ink);
-  border-radius: 3px;
+  border-radius: 4px;
   color: var(--ink);
-  background: color-mix(in srgb, var(--faction-color) 24%, #fbf6ea);
-  box-shadow:
-    inset 3px 0 0 var(--faction-color),
-    0 1px 3px rgb(0 0 0 / 40%);
+  background: color-mix(in srgb, var(--faction-color) 22%, hsla(43, 64%, 95%, 1));
+  box-shadow: inset 5px 0 0 var(--faction-color), 0 1px 3px hsla(0, 0%, 0%, 0.35);
   font-family: var(--sans);
   line-height: 1;
-  pointer-events: auto;
-}
-
-.unit-counter:hover:not(:disabled) {
-  z-index: 2;
-  background: color-mix(in srgb, var(--faction-color) 36%, #fbf6ea);
-  transform: translateY(-1px);
-}
-
-// N10: what a general does to the dice, on hover and on focus.
-.unit-counter-tip {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  display: none;
-  width: max-content;
-  max-width: 15rem;
-  padding: 0.35rem 0.55rem;
-  border: 1px solid var(--ink);
-  border-radius: 5px;
-  background: var(--paper);
-  color: var(--ink);
-  font: 600 0.8rem/1.35 var(--sans);
   text-align: left;
-  white-space: normal;
-  pointer-events: none;
-  transform: translateX(-50%);
-}
+  user-select: none;
+  -webkit-touch-callout: none;
 
-.unit-counter:hover .unit-counter-tip,
-.unit-counter:focus-visible .unit-counter-tip {
-  display: block;
-}
+  &[data-ticked="true"] {
+    border-color: hsla(43, 91%, 25%, 1);
+    box-shadow: inset 5px 0 0 var(--faction-color), 0 0 0 2px var(--gold-bright), 0 0 10px 3px hsla(43, 100%, 59%, 0.75);
+  }
 
-.unit-counter:focus-visible {
-  z-index: 3;
-  outline: 3px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.unit-counter[data-selected="true"] {
-  z-index: 2;
-  border-color: #7a5a06;
-  box-shadow:
-    0 0 0 2px var(--gold),
-    0 0 10px 2px rgb(217 165 32 / 75%);
-}
-
-.unit-counter[data-ordered="true"] {
-  border-style: dashed;
-}
-
-// A demoralized army's counter is washed out, so a shaken stack reads at a glance.
-.unit-counter[data-demoralized="true"] {
-  background: color-mix(in srgb, var(--faction-color) 12%, #e9e2d3);
-}
-
-.unit-counter-head {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.unit-counter-symbol {
-  display: flex;
-  flex: none;
-  width: 15px;
-  height: 10px;
-
-  svg {
-    width: 100%;
-    height: 100%;
+  // A demoralized unit's card is washed out, so a shaken stack reads at a glance.
+  &[data-demoralized="true"] {
+    background: color-mix(in srgb, var(--faction-color) 10%, hsla(40, 31%, 87%, 1));
   }
 }
 
-.unit-counter-designation {
-  display: none;
+.unit-card-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+
+  .nato-marker {
+    flex: none;
+    width: 21px;
+    height: 14px;
+  }
+}
+
+.unit-card-name {
   overflow: hidden;
   font-size: 11px;
   font-weight: 750;
-  letter-spacing: -0.01em;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-.unit-counter-values {
+.unit-card-values {
   display: flex;
   align-items: baseline;
-  justify-content: center;
-  gap: 3px;
+  gap: 4px;
   white-space: nowrap;
 }
 
-.unit-counter-current {
-  font-size: 12px;
+.unit-card-current {
+  font-size: 13px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
 }
 
-.unit-counter-full {
-  display: none;
+.unit-card-full {
   color: var(--ink-soft);
   font-size: 11px;
   font-weight: 600;
-  text-decoration-thickness: 1.5px;
 }
 
-.unit-counter-men {
-  display: none;
-  color: var(--ink-soft);
-  font-size: 11px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-// The strength bar: current men over full strength, ink on a pale track.
-.unit-counter-bar {
+// The strength bar: men now over full strength, ink on a pale track.
+.unit-card-bar {
   position: absolute;
   right: 4px;
   bottom: 3px;
-  left: 6px;
+  left: 9px;
   height: 3px;
   border-radius: 2px;
-  background:
-    linear-gradient(to right, var(--ink) calc(var(--strength-share) * 100%), rgb(36 29 24 / 20%) 0);
+  background: linear-gradient(to right, var(--ink) calc(var(--strength-share) * 100%), hsla(26, 20%, 14%, 0.2) 0);
 }
 
-// Overview: the values alone, large, over the strength bar; the head appears from operational.
-.counter-layer[data-level="overview"] .unit-counter {
-  align-content: center;
-  padding: 1px 2px 6px 5px;
-
-  .unit-counter-head {
-    display: none;
-  }
-
-  .unit-counter-current {
-    font-size: 13px;
-  }
-}
-
-.counter-layer[data-level="operational"] .unit-counter-designation,
-.counter-layer[data-level="detail"] .unit-counter-designation {
-  display: block;
-}
-
-.counter-layer[data-level="operational"] .unit-counter,
-.counter-layer[data-level="detail"] .unit-counter {
-  row-gap: 2px;
-}
-
-.counter-layer[data-level="operational"] .unit-counter-current {
-  font-size: 13px;
-}
-
-.counter-layer[data-level="operational"] .unit-counter-full,
-.counter-layer[data-level="detail"] .unit-counter-full {
-  display: inline;
-}
-
-.counter-layer[data-level="detail"] .unit-counter {
-  padding-top: 3px;
-  padding-bottom: 10px;
-
-  .unit-counter-symbol {
-    width: 18px;
-    height: 12px;
-  }
-}
-
-.counter-layer[data-level="detail"] .unit-counter-current {
-  font-size: 15px;
-}
-
-.counter-layer[data-level="detail"] .unit-counter-men {
-  display: block;
-}
-
-// Status badges: the planned-order check top right, H's medallions on the left corners.
-.unit-counter-badge {
+.unit-card-demoralized {
   position: absolute;
   top: -7px;
   right: -7px;
-  display: grid;
-  width: 15px;
-  height: 15px;
-  place-items: center;
-  border: 1.5px solid var(--paper);
-  border-radius: 50%;
-  color: var(--paper);
-  background: var(--success);
-  font-size: 9px;
-  font-weight: 800;
-}
-
-.unit-counter-demoralized {
-  position: absolute;
-  top: -8px;
-  left: -8px;
-  display: block;
-  width: 17px;
-  height: 17px;
-  filter: drop-shadow(0 0 1px rgb(251 246 234 / 95%));
+  width: 16px;
+  height: 16px;
 
   svg {
     display: block;
@@ -243,63 +104,85 @@
   }
 }
 
-// Compact overview: several armies of one faction drawn as a small stack of counters, with
-// their combined values and an "xN" tab.
-.unit-counter.unit-counter-group {
-  align-content: center;
-  padding-right: 5px;
-  padding-left: 6px;
-}
-
-.counter-layer[data-level="operational"] .unit-counter-group .unit-counter-current {
-  font-size: 15px;
-}
-
-// Combined totals of five or more characters stay inside the fixed counter width (and at
-// least 11 px, the counter text floor).
-.counter-layer .unit-counter-group[data-long="true"] .unit-counter-current {
-  font-size: 11px;
-  letter-spacing: 0;
-}
-
-.counter-layer[data-level="operational"] .unit-counter-group[data-long="true"] .unit-counter-current {
-  font-size: 13px;
-}
-
-.unit-counter-group {
-  box-shadow:
-    inset 3px 0 0 var(--faction-color),
-    2px 2px 0 -0.5px color-mix(in srgb, var(--faction-color) 24%, #fbf6ea),
-    2px 2px 0 1px var(--ink),
-    0 1px 3px rgb(0 0 0 / 40%);
-}
-
-// Above the top edge, clear of the values.
-.unit-counter-count {
-  position: absolute;
-  top: -12px;
-  right: -8px;
-  min-width: 19px;
-  padding: 1px 3px;
-  border: 1.5px solid var(--paper);
+// Item 1: what is dragged, under the pointer, and what dropping it on the place below would do.
+.drag-ghost {
+  position: fixed;
+  z-index: 50;
+  display: grid;
+  gap: 2px;
+  max-width: 18rem;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ink);
   border-radius: 8px;
-  color: var(--paper);
-  background: var(--ink);
-  font-size: 11px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 3px 10px hsla(0, 0%, 0%, 0.35);
+  font: 700 var(--text-small, 14px) / 1.3 var(--sans);
+  pointer-events: none;
+  transform: translate(14px, 14px);
+
+  &[data-verdict="refused"] .drag-ghost-label {
+    color: var(--disband);
+  }
+}
+
+.drag-ghost-label {
+  color: var(--accent-dark);
+}
+
+body:has(.drag-ghost) {
+  cursor: grabbing;
+}
+
+.map-region[data-drop="order"] {
+  stroke: var(--gold-bright);
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-region[data-drop="refused"] {
+  stroke: var(--disband);
+  stroke-dasharray: 6 4;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+.drag-status {
+  position: fixed;
+  bottom: 88px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 3px 10px hsla(0, 0%, 0%, 0.3);
+  font-weight: 700;
+  transform: translateX(-50%);
+
+  &[data-shown="false"] {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}
+
+.drag-undo {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--accent-dark);
+  border-radius: 8px;
+  color: var(--accent-dark);
+  background: var(--paper);
   font-weight: 800;
-  line-height: 1;
-  text-align: center;
-}
+  cursor: pointer;
 
-// Bottom right, so the strength bar keeps its start and the values stay clear.
-.unit-counter-works {
-  position: absolute;
-  right: -7px;
-  bottom: -8px;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 35%));
-}
-
-.counter-layer[data-level="detail"] .unit-counter-demoralized {
-  width: 20px;
-  height: 20px;
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
 }

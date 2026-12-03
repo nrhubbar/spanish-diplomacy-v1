@@ -3,6 +3,7 @@ import type { Phase, TurnDraft } from "../phases/draft";
 import type { BattleInput } from "./battle";
 import { resolveFront } from "./front";
 import { resolveMeetings } from "./meeting";
+import { roleBattles, settleStandingRoles, type StandingRoles, withoutRoles } from "./roles";
 import { resolveStanding } from "./standing";
 
 /** The turn's weather as the battles read it: this turn's roll if step 0 made one, else the start's (CT-44). */
@@ -29,12 +30,25 @@ export const fightBattles: Phase = (draft) => {
   return { ...draft, armies: front.armies, front };
 };
 
-/** Step 7 (M27, C2, C3), with its retreats (M21). */
+/** Item 23: the draft with its standing roles settled against where the units now stand. */
+function withRoles(draft: TurnDraft): TurnDraft {
+  const { scenario, start } = draft.input;
+  const roles = settleStandingRoles(scenario, start, draft.armies, draft.systems.standingRoles, roleBattles(draft.front.battles));
+  const systems = withoutRoles(draft.systems);
+  return { ...draft, systems: Object.keys(roles).length === 0 ? systems : { ...systems, standingRoles: roles } };
+}
+
+/** Step 7 (M27, C2, item 23), with its retreats (M21): the roles are set first, from this turn's assaults. */
 export const fightStandingBattles: Phase = (draft) => {
-  const { dice, scenario, start } = draft.input;
-  const firstIndex = draft.meetings.battles.length + draft.front.battles.length;
-  const foughtIn = new Set(draft.front.battles.map((pending) => pending.site.territoryId));
-  const standing = resolveStanding(scenario, battleInput(draft), draft.armies, dice, firstIndex, foughtIn);
+  const ready = withRoles(draft);
+  const { dice, scenario, start } = ready.input;
+  const firstIndex = ready.meetings.battles.length + ready.front.battles.length;
+  const foughtIn = new Set(ready.front.battles.map((pending) => pending.site.territoryId));
+  const roles: StandingRoles = ready.systems.standingRoles ?? {};
+  const standing = resolveStanding(scenario, battleInput(ready), ready.armies, dice, firstIndex, foughtIn, roles);
   const departures = settleDepartures(scenario, start, standing.armies, standing.leaving);
-  return { ...draft, armies: departures.armies, settled: [...draft.settled, ...departures.settled], standing: standing.battles };
+  return { ...ready, armies: departures.armies, settled: [...ready.settled, ...departures.settled], standing: standing.battles };
 };
+
+/** Item 23, after step 8's partition sweep: roles clear where only one side still has units. */
+export const settleRolesAfterControl: Phase = withRoles;

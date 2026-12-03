@@ -32,9 +32,10 @@ export function nextOnRoster(
 }
 
 /**
- * D7: after a death or a sacking, the next general on the roster is called; he appears at the
- * end of the next turn in the faction's seat territory. Returns the updated generals state and
- * the outcome, or nothing when the roster is exhausted.
+ * D7 (Revision 2): after a death or a sacking, the next general on the roster is called; he starts
+ * the scenario's `replacementTurns` later (1: the next turn) in the faction's capital, its seat
+ * territory, placed there at the end of the turn before (`commandChanges`). Returns the updated
+ * generals state and the outcome, or nothing when the roster is exhausted.
  */
 export function callReplacement(
   scenario: Scenario,
@@ -46,7 +47,7 @@ export function callReplacement(
   const next = nextOnRoster(scenario, generals, factionId, unavailable);
   if (next === undefined) return { generals };
   const current = generals[factionId] ?? { nextIndex: 0, pending: [] };
-  const arrivesOnTurn = turnNumber + 1;
+  const arrivesOnTurn = turnNumber + (scenario.generalRules?.replacementTurns ?? 1);
   return {
     generals: {
       ...generals,

@@ -1,9 +1,11 @@
 // Notifications.
 
+// Above the bottom bar (its main button, padding, border and the phone's safe area), so a notice
+// never covers End turn. Screens without the bar lose only that much space under the shelf.
 .notification-shelf {
   position: fixed;
   right: 1rem;
-  bottom: 1rem;
+  bottom: calc(var(--tap-main, 64px) + 9px + env(safe-area-inset-bottom, 0px) + 1rem);
   z-index: 20;
   display: grid;
   width: min(calc(100vw - 2rem), 24rem);
@@ -16,7 +18,7 @@
   border-left-width: 0.45rem;
   border-radius: 8px;
   background: var(--paper);
-  box-shadow: 0 0.75rem 2rem rgb(36 29 24 / 18%);
+  box-shadow: 0 0.75rem 2rem hsla(25, 20%, 12%, 0.18);
 
   p {
     margin-top: 0.35rem;

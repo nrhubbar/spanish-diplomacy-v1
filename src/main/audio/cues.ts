@@ -1,10 +1,12 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import { modeOf, validateRoute } from "../engine/movement/routes";
 import type { MoveMode } from "../engine/network/reach";
-import type { MoveOrder, Scenario, ScenarioId } from "../engine/types";
+import type { MoveOrder, Order, Scenario, ScenarioId } from "../engine/types";
+import { scenarioFeatures } from "../presentation/features";
 import { isBattle } from "../presentation/grades";
-import { chooseOrderKind, clickMapTerritory, disbandUnit, endTurn, orderFromMuster, planAirMission, queueBuildOrder, changeRecruitQuantity, toggleSackOrder } from "../state/gameSlice";
-import { type Draft, localPlayerCount, type Session } from "../state/session";
+import { changeRecruitQuantity, chooseProposalTarget, clickMapTerritory, digInUnits, endTurn, giveProposal, proposeAction, queueBuildOrder, replenishUnits, toggleProposalForce } from "../state/gameSlice";
+import { planOrders, stageOf } from "../state/planning";
+import { localPlayerCount, type Session } from "../state/session";
 import { timeRanOut } from "../state/timeout";
 import { clockWarned } from "../state/timerSlice";
 import type { TimerState } from "../state/timerSlice";
@@ -23,11 +25,8 @@ const warningSeconds = 10;
 
 /** Actions that give an order, so a refusal of one is worth a sound. */
 const orderActions: ReadonlySet<string> = new Set(
-  [changeRecruitQuantity, chooseOrderKind, clickMapTerritory, disbandUnit, orderFromMuster, planAirMission, queueBuildOrder, toggleSackOrder].map((action) => action.type)
+  [changeRecruitQuantity, chooseProposalTarget, clickMapTerritory, digInUnits, giveProposal, proposeAction, queueBuildOrder, replenishUnits, toggleProposalForce].map((action) => action.type)
 );
-
-/** Every list in a draft that an order of some kind is kept in. */
-const orderLists = ["airOrders", "builds", "disbands", "orderedToStay", "orders", "recruits", "replenishments"] as const satisfies readonly (keyof Draft)[];
 
 /** When one action gives orders of several kinds, the rarest is heard. */
 const modePrecedence: readonly MoveMode[] = ["rail", "motor", "march", "sea"];
@@ -38,6 +37,11 @@ const modeCues: Readonly<Record<MoveMode, CueId>> = { march: "march", motor: "tr
 export function moveModeOf(scenario: Scenario, session: Planning, order: MoveOrder): MoveMode {
   const check = validateRoute(scenario, session.game.state, order);
   return check.ok ? modeOf(check.route.shape) : "march";
+}
+
+/** U-35: the mode a move is heard as: with no trucks in the scenario, a mounted army's ride sounds like a march. */
+export function heardMode(scenario: Scenario, mode: MoveMode): MoveMode {
+  return mode === "motor" && !scenarioFeatures(scenario).trucks ? "march" : mode;
 }
 
 /** The one sound for a set of modes given in one action; undefined for none. */
@@ -60,33 +64,34 @@ function added<T>(before: readonly T[] = [], after: readonly T[] = []): readonly
 }
 
 /** What the player's own plan gained, as a sound; undefined when it gained nothing. */
-function gained(scenario: Scenario, before: Planning, after: Planning): CueId | undefined {
-  const was = before.draft;
-  const is = after.draft;
-  const orders = added(was.orders, is.orders);
+function gained(scenario: Scenario, was: readonly Order[], is: readonly Order[], after: Planning): CueId | undefined {
+  const orders = added(was, is);
   const moves = orders.filter((order) => order.kind === "move");
-  const flights = added(was.airOrders, is.airOrders);
-  const move = moveCue(moves.map((order) => moveModeOf(scenario, after, order)), flights.some((order) => order.kind === "air-mission"));
+  const move = moveCue(moves.map((order) => heardMode(scenario, moveModeOf(scenario, after, order))), orders.some((order) => order.kind === "air-mission"));
   if (move !== undefined) return move;
-  if (added(was.builds, is.builds).length > 0) return "build";
-  const recruits = added(was.recruits, is.recruits);
+  if (orders.some((order) => order.kind === "build")) return "build";
+  const recruits = orders.filter((order) => order.kind === "recruit");
   if (recruits.length > 0) {
-    const first = recruits.some((order) => !(was.recruits ?? []).some((other) => other.territoryId === order.territoryId && other.unitTypeId === order.unitTypeId));
+    const first = recruits.some((order) => !was.some((other) => other.kind === "recruit" && other.territoryId === order.territoryId && other.unitTypeId === order.unitTypeId));
     return first ? "recruit" : "order";
   }
-  return orderLists.some((list) => added<unknown>(was[list], is[list]).length > 0) ? "order" : undefined;
+  return orders.length > 0 ? "order" : undefined;
 }
 
 function planningCue(scenario: Scenario, before: Planning, after: Planning, action: UnknownAction): CueId | undefined {
   const secret = localPlayerCount(after.game.assignments) > 1;
-  const gain = gained(scenario, before, after);
+  const was = planOrders(before.draft.plan);
+  const is = planOrders(after.draft.plan);
+  const gain = gained(scenario, was, is, after);
   // Hot seat: another player can hear, so every order sounds the same, refused or not.
   if (gain !== undefined) return secret ? "order" : gain;
-  if (orderLists.some((list) => added<unknown>(after.draft[list], before.draft[list]).length > 0)) return secret ? "order" : "cancel";
-  // Nothing was touched, and the game said why not. An order given again is a new list, and silent.
-  const untouched = orderLists.every((list) => before.draft[list] === after.draft[list]);
   const told = after.draft.feedback !== undefined && after.draft !== before.draft;
-  const giving = action.type !== clickMapTerritory.type || before.draft.stage !== undefined;
+  // Told to keep their default (Dig in and the like), units lose any order and nothing is recorded: still an order. Said once, heard once.
+  if (told && after.draft.feedback !== before.draft.feedback && after.draft.feedback.code === "stay-planned") return "order";
+  if (added(is, was).length > 0) return secret ? "order" : "cancel";
+  // Nothing was touched, and the game said why not. An order given again is a new plan, and silent.
+  const untouched = before.draft.plan === after.draft.plan;
+  const giving = action.type !== clickMapTerritory.type || stageOf(before.draft) !== undefined;
   if (!untouched || !told || !giving || !orderActions.has(action.type)) return undefined;
   return secret ? "order" : "refused";
 }

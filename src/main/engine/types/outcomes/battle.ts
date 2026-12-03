@@ -68,17 +68,6 @@ export type Occupation =
   | { readonly factionId: FactionId; readonly kind: "taken" }
   | { readonly kind: "left-empty" };
 
-/**
- * M27: a seeded roll that settled a tie for the attacker or the defender of a standing battle.
- * `factionIds` are the tied factions in id order; the roll, from 1 to their number, picks
- * `factionIds[roll - 1]`.
- */
-export interface StandingTieBreak {
-  readonly factionIds: readonly FactionId[];
-  readonly role: CombatRole;
-  readonly roll: number;
-}
-
 /** Where a battle was fought. */
 export type BattleSite =
   /** A defended territory (section 1.6 step 1). */
@@ -87,14 +76,8 @@ export type BattleSite =
   | { readonly kind: "entry"; readonly occupation: Occupation; readonly territoryId: TerritoryId }
   /** A head-on swap on the road between two territories (C9). `winner` continues its move. */
   | { readonly between: readonly [TerritoryId, TerritoryId]; readonly kind: "meeting"; readonly winner?: FactionId }
-  /** M27: factions still sharing a territory after every other battle fight where they stand. */
-  | {
-      readonly kind: "standing";
-      readonly occupation: Occupation;
-      /** Ties broken by a seeded roll; empty when no tie decided who fights. */
-      readonly tieBreaks: readonly StandingTieBreak[];
-      readonly territoryId: TerritoryId;
-    };
+  /** M27: the fixed attacker of a contested territory fights its defender where they stand (item 23). */
+  | { readonly kind: "standing"; readonly occupation: Occupation; readonly territoryId: TerritoryId };
 
 export interface ArmyLoss {
   readonly destroyed: boolean;

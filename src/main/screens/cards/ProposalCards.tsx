@@ -1,0 +1,188 @@
+import { type JSX, useState } from "react";
+import type { ForceOffer, TargetOffer } from "../../engine/actions";
+import type { Scenario, UnitId } from "../../engine/types";
+import { Fold } from "../../components/Fold";
+import { useAppDispatch } from "../../hooks";
+import { useT } from "../../i18n/useT";
+import "../../i18n/en/card";
+import { type ForecastView, routeHow, routeName, type TargetRow } from "../../presentation/forecast";
+import { forcesText, unitRows } from "../../presentation/placeCard";
+import { refusalText } from "../../presentation/refusals";
+import { territoryName } from "../../presentation/text";
+import { chooseProposalTarget, giveProposal, toggleProposalForce, toggleUnitChoice } from "../../state/gameSlice";
+import { offerFor, type PlanningSession, proposalForces, proposalTargets, unitOrderOf } from "../../state/planning";
+import { OrderIcon } from "../../components/icons/orderIcons";
+import { ActionRow, type RowButton } from "./ActionRows";
+import { FeedbackLine } from "./FeedbackLine";
+import { PickList, type PickRow } from "./PickList";
+import { UnitDetails } from "./UnitDetails";
+import { UnitList } from "./UnitList";
+
+interface CardProps {
+  readonly scenario: Scenario;
+  readonly session: PlanningSession;
+}
+
+/** A target row's icon, by what going there is. */
+const relationIcons: Readonly<Record<TargetOffer["relation"], string>> = {
+  attack: "attack",
+  "join-battle": "attack",
+  mission: "patrol",
+  rebase: "rebase",
+  reinforce: "move",
+  withdraw: "withdraw"
+};
+
+/**
+ * Pattern 2: a target list. Each row has the number of its pin on the map, its icon and its odds.
+ * Revision 3 (item 13): a tap gives the order at once; a target with more than one route has a
+ * Change route button under its row, whose routes give the order by that route.
+ */
+export function TargetList({ label, rows, scenario, session }: CardProps & { readonly label: string; readonly rows: readonly TargetRow[] }): JSX.Element {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  const [routing, setRouting] = useState<string | undefined>(undefined);
+  const offers = proposalTargets(scenario, session);
+  return (
+    <>
+      <FeedbackLine scenario={scenario} session={session} />
+      {rows.length === 0 ? <p className="card-note">{t("card.noTargets")}</p> : (
+        <PickList
+          label={label}
+          rows={rows.map((row): PickRow => {
+            const id = `${row.target.kind}:${row.target.kind === "territory" ? row.target.territoryId : row.target.subTerritoryId}`;
+            const routes = row.reason === undefined ? offerFor(offers, row.target)?.routes ?? [] : [];
+            const open = routing === id;
+            return {
+              detail: [row.what, ...(row.how === undefined ? [] : [row.how])].filter((part) => part !== "").join(" · "),
+              ...(routes.length > 1 ? {
+                extra: (
+                  <>
+                    <button aria-expanded={open} className="row-button route-toggle" onClick={() => { setRouting(open ? undefined : id); }} type="button">
+                      <OrderIcon kind="route" />
+                      <span>{t("card.routeOf", { place: row.name })}</span>
+                    </button>
+                    {open ? (
+                      <PickList
+                        label={t("card.routeOf", { place: row.name })}
+                        rows={routes.map((route, index): PickRow => ({
+                          icon: "route",
+                          id: String(index),
+                          onPick: () => { dispatch(chooseProposalTarget(row.target, index)); setRouting(undefined); },
+                          title: routeName(scenario, route)
+                        }))}
+                      />
+                    ) : null}
+                  </>
+                )
+              } : {}),
+              icon: relationIcons[row.relation],
+              id,
+              number: row.number,
+              ...(row.odds === undefined ? {} : { odds: row.odds }),
+              onPick: () => dispatch(chooseProposalTarget(row.target)),
+              ...(row.reason === undefined ? {} : { reason: row.reason }),
+              title: row.name
+            };
+          })}
+        />
+      )}
+    </>
+  );
+}
+
+/** U-19: the forecast's odds, large, then a line for each fact. */
+export function ForecastLines({ view }: { readonly view: ForecastView }): JSX.Element {
+  return (
+    <>
+      {view.odds === undefined ? null : <p className="forecast-odds" data-tone={view.odds.tone}>{view.odds.text}</p>}
+      <ul className="forecast-lines plain-list">
+        {view.lines.map((line) => <li key={line}>{line}</li>)}
+      </ul>
+    </>
+  );
+}
+
+/** U-15, U-19: the forecast of an order with no target to tap (Disband, Sack): what it does and costs. */
+export function Forecast({ scenario, session, view }: CardProps & { readonly view: ForecastView }): JSX.Element {
+  return (
+    <div className="forecast">
+      <FeedbackLine scenario={scenario} session={session} />
+      <ForecastLines view={view} />
+    </div>
+  );
+}
+
+/**
+ * Revision 3 (item 6): Give the order, a normal-size button at the end of the card's scroll, not
+ * a sticky footer; greyed with its reason until something is ticked.
+ */
+export function GiveButton({ ready = true }: { readonly ready?: boolean }): JSX.Element {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  const give: RowButton = { icon: "give", id: "give", label: t("card.giveOrder"), onPress: () => dispatch(giveProposal()) };
+  return <div className="forecast-actions"><ActionRow row={ready ? give : { ...give, reason: t("card.nothingAdded") }} /></div>;
+}
+
+/**
+ * U-5, U6, Revision 2: the forces of Invade and Reinforce, a section for each territory that can
+ * send them, numbered as its pin, "From Cantabria", with how many are ticked. Inside: what they
+ * are and how they go, Add or Remove for all of them, and each unit with its tick. Revision 4
+ * (item 8): every section starts closed, set in under its parent like Build's districts.
+ */
+export function ForceFolds({ forces, picked, scenario, session }: CardProps & { readonly forces: readonly ForceOffer[]; readonly picked: ReadonlySet<UnitId> }): JSX.Element {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  const { draft, game: { state } } = session;
+  const orderOf = (unitId: UnitId) => unitOrderOf(draft.plan, unitId);
+  if (forces.length === 0) return <p className="card-note">{t("card.noForces")}</p>;
+  return (
+    <div className="force-folds buy-districts">
+      {forces.map((force, index) => {
+        const units = force.unitIds.flatMap((id) => state.units[id] ?? []);
+        const added = units.filter((unit) => picked.has(unit.id));
+        const place = territoryName(scenario, force.from);
+        const how = routeHow(scenario, force.routes[0]);
+        const reason = force.availability.ok ? undefined : refusalText(scenario, force.availability.refusal);
+        const sent = added.length > 0;
+        return (
+          <Fold
+            count={t("card.invadeTicked", { count: added.length, total: units.length })}
+            icon={<span aria-hidden="true" className="pick-number">{index + 1}</span>}
+            key={force.from}
+            section="force"
+            title={t("card.forceFrom", { place })}
+          >
+            <p className="card-note">{[forcesText(scenario, state, sent ? added : units), ...(how === undefined ? [] : [how])].join(" · ")}</p>
+            <ActionRow row={{
+              icon: sent ? "remove" : "add",
+              id: force.from,
+              label: sent ? t("card.removeNamed", { name: place }) : t("card.addNamed", { name: place }),
+              onPress: () => dispatch(toggleProposalForce(force.from)),
+              pressed: sent,
+              ...(reason === undefined ? {} : { reason })
+            }} />
+            <UnitList
+              details={(unitId) => <UnitDetails scenario={scenario} session={session} unitId={unitId} />}
+              label={t("card.forceFrom", { place })}
+              {...(reason === undefined ? { onTick: (unitId: UnitId) => dispatch(toggleUnitChoice(unitId)) } : {})}
+              rows={unitRows(scenario, state, units, orderOf)}
+              ticked={picked}
+            />
+          </Fold>
+        );
+      })}
+    </div>
+  );
+}
+
+/** U-5 (the invasion screen): Reinforce, target first. The combined forecast, the forces that can reach the place, then Give the order. */
+export function ForcesList({ picked, scenario, session, view }: CardProps & { readonly picked: readonly UnitId[]; readonly view: ForecastView }): JSX.Element {
+  return (
+    <div className="forces">
+      <Forecast scenario={scenario} session={session} view={view} />
+      <ForceFolds forces={proposalForces(scenario, session)} picked={new Set(picked)} scenario={scenario} session={session} />
+      <GiveButton ready={picked.length > 0} />
+    </div>
+  );
+}

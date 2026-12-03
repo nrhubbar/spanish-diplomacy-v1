@@ -3,13 +3,15 @@ import type { BattleArmy, BattleSide, BattleOutcome, Scenario } from "../engine/
 import { sideFactions } from "./battle";
 import { formatMen } from "./battleText";
 import { signed } from "./odds";
+import { t } from "../i18n";
+import "../i18n/en/air";
 import { type RollLedgerData, rollLedger } from "./rollLedger";
 import { factionName, listNames, unitName } from "./text";
 
 /** D7: what the battle report prints about one d20 battle's roll, and who fought in it. */
 
 export interface BattleLedger extends RollLedgerData {
-  /** "−2, kept within 0 to 20" when the outcome had to be kept on the table. */
+  /** "−2, counted as 0" when the outcome had to be kept on the table. */
   readonly clamp: string | undefined;
   readonly outcome: number;
 }
@@ -18,7 +20,7 @@ export interface BattleLedger extends RollLedgerData {
 export function battleLedger(scenario: Scenario, battle: BattleOutcome): BattleLedger {
   const { rows, total } = rollLedger(scenario, battle.modifiers);
   const raw = battle.die + total;
-  return { clamp: raw === battle.score ? undefined : `${raw < 0 ? signed(raw) : String(raw)}, kept within 0 to 20`, outcome: battle.score, rows, total };
+  return { clamp: raw === battle.score ? undefined : t("air.clamp", { raw: raw < 0 ? signed(raw) : String(raw), score: String(battle.score) }), outcome: battle.score, rows, total };
 }
 
 export interface FighterLine {

@@ -3,22 +3,26 @@ import { requireFaction } from "../../engine/lookup";
 import type { BattleOutcome, BattleSide, Scenario, TerritoryId } from "../../engine/types";
 import { sideFactions } from "../../presentation/battle";
 import { glyphs } from "../../presentation/glyphs";
+import { RoleBadge } from "../../components/RoleBadge";
+import type { StandingRoleKind } from "../../presentation/standingRoles";
 import { cssVariables } from "../../components/style";
 import { factionName, listNames, territoryName, unitName } from "../../presentation/text";
+import "../../i18n/en/battle";
+import { useT } from "../../i18n/useT";
 
 /** Both sides of one battle: factions, each army with its value, and the side totals. */
 export function BattleSides({ battle, scenario }: { readonly battle: BattleOutcome; readonly scenario: Scenario }): JSX.Element {
   const site = battle.site.kind === "meeting" ? undefined : battle.site.territoryId;
   return (
     <div className="battle-sides">
-      <SideBlock role="Attacker" scenario={scenario} side={battle.attacker} site={site} value="attack" />
-      <SideBlock role="Defender" scenario={scenario} side={battle.defender} site={site} value="defence" />
+      <SideBlock role="attacker" scenario={scenario} side={battle.attacker} site={site} value="attack" />
+      <SideBlock role="defender" scenario={scenario} side={battle.defender} site={site} value="defence" />
     </div>
   );
 }
 
 interface SideBlockProps {
-  readonly role: string;
+  readonly role: StandingRoleKind;
   readonly scenario: Scenario;
   readonly side: BattleSide;
   /** The battle territory; armies that fought from elsewhere name their origin. */
@@ -27,15 +31,16 @@ interface SideBlockProps {
 }
 
 function SideBlock({ role, scenario, side, site, value }: SideBlockProps): JSX.Element {
+  const t = useT();
   const factions = sideFactions(side);
-  const color = factions[0] === undefined ? "#5b4d40" : requireFaction(scenario, factions[0]).color;
+  const color = factions[0] === undefined ? "hsla(29, 17%, 30%, 1)" : requireFaction(scenario, factions[0]).color;
   return (
     <div className="battle-side" style={cssVariables({ "--faction-color": color })}>
       <p className="battle-side-head">
-        <span className="battle-side-role">{role}</span>
+        <span className="battle-side-role"><RoleBadge role={role} /></span>
         <span className="battle-side-faction">{listNames(factions.map((id) => factionName(scenario, id)))}</span>
         <span className="battle-side-value">
-          <span className="visually-hidden">{`total ${value} `}</span>
+          <span className="visually-hidden">{t("battle.total", { value })}</span>
           {String(side.value)}
         </span>
       </p>
@@ -44,7 +49,7 @@ function SideBlock({ role, scenario, side, site, value }: SideBlockProps): JSX.E
           <li key={army.unitId}>
             <span>
               {unitName(scenario, army.unitId)}
-              {army.from === site ? null : <span className="battle-army-from">{` ${glyphs.dot} from ${territoryName(scenario, army.from)}`}</span>}
+              {army.from === site ? null : <span className="battle-army-from">{t("battle.from", { dot: glyphs.dot, place: territoryName(scenario, army.from) })}</span>}
             </span>
             <span className="battle-army-value">
               <span className="visually-hidden">{`${value} `}</span>

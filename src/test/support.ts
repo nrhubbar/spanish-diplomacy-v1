@@ -31,8 +31,6 @@ import { applyCommand, createGame } from "../main/game/service";
 import type { GameCommand, GameId, GameRecord, PlayerId, PlayerView, Seat } from "../main/game/types";
 import { type Feedback, feedbackText } from "../main/presentation/feedback";
 import { refusalText } from "../main/presentation/refusals";
-import { clickMapTerritory } from "../main/state/gameSlice";
-import { pushView } from "../main/state/paneSlice";
 import { type InGameSession, isInGame } from "../main/state/session";
 import { sessionFromView } from "../main/state/sessionView";
 import { createAppStore } from "../main/state/store";
@@ -151,11 +149,6 @@ export function testStore(preloadedState?: Parameters<typeof createAppStore>[0][
   return createAppStore({ client, registry, ...(preloadedState === undefined ? {} : { preloadedState }) });
 }
 
-/** A map click on a territory as the planning screen makes it (U3): select it, and open Territory Info. */
-export function clickTerritoryIn(store: ReturnType<typeof testStore>, id: string): void {
-  store.dispatch(clickMapTerritory(territory(id)));
-  store.dispatch(pushView({ id: territory(id), kind: "territory" }));
-}
 
 /** One army for `battlefield`. Synthetic ids get a definition of the given type and strength. */
 export interface ArmySpec {
@@ -264,9 +257,21 @@ export function withoutUpkeep(scenario: Scenario): Scenario {
 export const testGame = "test-game" as GameId;
 export const testPlayer = "this-device" as PlayerId;
 
+let nextSeed = "1";
+
+/** The seed the next test game is made with (then "1" again): players never choose one, tests do. */
+export function seedNextGame(seed: string): void {
+  nextSeed = seed;
+}
+
 /** An in-process host on the numeric dice, so a test's numeric seed plays the same game every time. */
 export function testHost(registry: ScenarioRegistry = testRegistry()): LocalHost {
-  return createLocalHost({ randomSeed: () => "1", rollScheme: "numeric-1", scenario: (id) => registry.require(id) });
+  const randomSeed = (): string => {
+    const seed = nextSeed;
+    nextSeed = "1";
+    return seed;
+  };
+  return createLocalHost({ randomSeed, rollScheme: "numeric-1", scenario: (id) => registry.require(id) });
 }
 
 /**

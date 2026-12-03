@@ -1,16 +1,16 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../main/app";
-import { raisedUnitId } from "../main/engine/recruitment/rules";
 import { initialGameState } from "../main/engine/resolution";
-import type { GameState, UnitTypeId } from "../main/engine/types";
+import type { GameState } from "../main/engine/types";
 import { RegistryContext } from "../main/hooks";
 import { paths } from "../main/state/routing";
 import { emptyDraft } from "../main/state/session";
-import { faction, spain, spainId, clickTerritoryIn, territory, testRegistry, testStore, testGame } from "./support";
+import { faction, spain, spainId, testRegistry, testStore, testGame } from "./support";
+import { shapeOf } from "./drafts";
 
 afterEach(cleanup);
 
@@ -32,79 +32,84 @@ function renderPlanning(state: GameState) {
   return { store, user };
 }
 
-describe("the Recruit tab and the Replenish order (X4, X7)", () => {
+/** A territory on the planning map, as a tap finds it. */
+const region = (id: string): Element => {
+  const element = document.querySelector(`.map-region[data-territory-id="${id}"]`);
+  if (element === null) throw new Error(`No region ${id}`);
+  return element;
+};
+const card = (): HTMLElement => document.querySelector<HTMLElement>(".card-host")!;
+/** The reason a Recruit row gives for its greyed + button. */
+const reasonOf = (button: string): string | undefined => within(card()).getByRole("button", { name: button }).closest("li")?.querySelector(".buy-reason")?.textContent;
+
+/** Opens a place's card with a tap: its Recruit section is part of it. */
+async function openRecruit(user: ReturnType<typeof userEvent.setup>, territoryId: string): Promise<void> {
+  await screen.findByRole("application", { name: /map/u });
+  await user.click(region(territoryId));
+  expect(card().querySelector('details[data-section="recruit"]')).not.toBeNull();
+}
+
+describe("the Recruit list and the Replenish order (X4, X7)", () => {
   const start = initialGameState(spain());
   const worn = Object.values(start.units).find((unit) => unit.factionId === republic && unit.territoryId === "catalunya")!;
-  const trainingId = raisedUnitId(republic, "infantry-regiment" as UnitTypeId, 1);
   const state: GameState = {
     ...start,
     // Turn 2: the Briefing opens by itself only on turn 1.
     turnNumber: 2,
-    training: [{ factionId: republic, paid: {}, paused: false, territoryId: territory("catalunya"), turnsLeft: 2, typeId: "infantry-regiment" as UnitTypeId, unitId: trainingId }],
     units: { ...start.units, [worn.id]: { ...worn, strength: Math.round(worn.strength / 2) } }
   };
 
-  it("offers Replenish first with its men, cost and cancel rule, and plans it", async () => {
+  it("replenishes the place's worn unit in one tap, and says so", async () => {
     const { store, user } = renderPlanning(state);
-    act(() => { clickTerritoryIn(store, "catalunya"); });
-    // Select only the worn unit.
-    await user.click(await screen.findByRole("button", { name: "Clear" }));
-    const pane = screen.getByRole("tabpanel");
-    const row = within(pane).getAllByRole("button").find((button) => button.classList.contains("formation-button") && button.textContent.includes("men") && button.textContent.includes(String(Math.round(worn.strength / 2))));
-    await user.click(row!);
-    const menu = screen.getByRole("group", { name: "Orders for the selected units" });
-    const choices = within(menu).getAllByRole("button").map((button) => button.textContent);
-    expect(choices[0]).toBe("Replenish");
-    expect(menu.textContent).toMatch(/\+\d+ men, arriving at the end of the turn/u);
-    expect(menu.textContent).toMatch(/cancelled and refunded if the unit fights/u);
-    await user.click(within(menu).getByRole("button", { name: "Replenish" }));
-    expect(screen.getByRole("status")).toHaveTextContent("1 unit will replenish.");
-    expect(screen.getByText(/Replenishing \(\+\d+ men\)/u)).toBeTruthy();
-    // U9: the unit in training is in the Recruit tab's queue, with its bar.
-    await user.click(screen.getByRole("tab", { name: /^Recruit/u }));
-    expect(within(screen.getByRole("list", { name: "Barcelona training" })).getByRole("progressbar", { name: "Infantry regiment progress" })).toBeTruthy();
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(region("catalunya"));
+    await user.click(within(card()).getByRole("button", { name: /^Tick all \d+$/u }));
+    await user.click(within(card()).getByRole("button", { name: "Replenish" }));
+    expect(card().querySelector(".card-feedback")).toHaveTextContent("1 unit replenishes.");
+    const session = store.getState().game.session;
+    expect(session.phase === "planning" ? shapeOf(session).replenishments.map((order) => order.unitId) : []).toEqual([worn.id]);
   });
 
-  it("lists every recruitable type with locks said inline, and fills the basket", async () => {
+  it("lists the types the side can raise, leaving out the others', and fills the basket", async () => {
     const { store, user } = renderPlanning(state);
-    act(() => { clickTerritoryIn(store, "catalunya"); });
-    await user.click(await screen.findByRole("tab", { name: /^Recruit/u }));
-    expect(screen.getByText("Recruit at Barcelona")).toBeTruthy();
-    expect(screen.getAllByText(/Not raised by the Republican Government/u).length).toBeGreaterThan(0);
-    await user.click(screen.getByRole("button", { name: "One more Militia column" }));
-    expect(screen.getByText(/All recruiting and replenishing this turn: 4 Funds, 3k Manpower/u)).toBeTruthy();
+    await openRecruit(user, "catalunya");
+    expect(screen.getByRole("complementary", { name: "Catalu\u00f1a" })).toBeVisible();
+    const foreign = spain().unitTypes.find((type) => type.recruit?.factionIds !== undefined && !type.recruit.factionIds.includes(republic));
+    expect(foreign).toBeDefined();
+    expect(within(card()).queryByRole("button", { name: `One more ${foreign!.name}` })).toBeNull();
+    await user.click(within(card()).getByRole("button", { name: "One more Militia column" }));
     const session = store.getState().game.session;
-    expect(session.phase === "planning" ? session.draft.recruits?.length : 0).toBe(1);
+    expect(session.phase === "planning" ? shapeOf(session).recruits.length : 0).toBe(1);
   });
 
   it("says why a site is closed: contested ground", async () => {
-    const poor: GameState = { ...state, treasuries: { ...state.treasuries, [republic]: { funds: 9, manpower: 30 } as never } };
-    const { store, user } = renderPlanning(poor);
-    // Pais Vasco is contested from turn 1 (Alava is the North's): the site note locks every row.
-    act(() => { clickTerritoryIn(store, "pais-vasco"); });
-    await user.click(await screen.findByRole("tab", { name: /^Recruit/u }));
-    expect(screen.getByRole("note").textContent).toMatch(/contested/u);
-    expect(screen.queryByRole("button", { name: "One more Militia column" })).toBeNull();
+    const { user } = renderPlanning(state);
+    await screen.findByRole("application", { name: /map/u });
+    await user.click(region("pais-vasco"));
+    // Pais Vasco is contested from turn 1 (Alava is the North's): the card says so once (U-16),
+    // and offers no Recruit to grey out with the same reason again.
+    expect(within(card()).getByText("Contested. No income, no building, no recruiting.")).toBeVisible();
+    expect(card().querySelector('details[data-section="recruit"]')).toBeNull();
   });
 
   it("says why a type is closed: full slots and a short balance", async () => {
     const poor: GameState = { ...state, treasuries: { ...state.treasuries, [republic]: { funds: 9, manpower: 30 } as never } };
     const again = renderPlanning(poor);
-    act(() => { clickTerritoryIn(again.store, "madrid"); });
-    await again.user.click(await screen.findByRole("tab", { name: /^Recruit/u }));
-    expect(screen.getByText("0 of 3 Recruit orders here this turn")).toBeTruthy();
+    await openRecruit(again.user, "madrid");
     // 9 Funds: one infantry regiment (6) leaves too little for a second.
-    await again.user.click(screen.getByRole("button", { name: "One more Infantry regiment" }));
-    expect(screen.getByRole("button", { name: "One more Infantry regiment" }).getAttribute("title")).toBe("Not enough Funds.");
+    await again.user.click(within(card()).getByRole("button", { name: "One more Infantry regiment" }));
+    expect(within(card()).getByRole("button", { name: "One more Infantry regiment" })).toHaveAttribute("aria-disabled", "true");
+    expect(reasonOf("One more Infantry regiment")).toMatch(/^Needs [\d.]+ more Funds\.$/u);
     cleanup();
-    // 12 Funds: three militia columns (4 each) take it all.
+    // 12 Funds: three militia columns (4 each) take it all, and the place takes three orders a turn.
     const exact: GameState = { ...state, treasuries: { ...state.treasuries, [republic]: { funds: 12, manpower: 30 } as never } };
     const full = renderPlanning(exact);
-    act(() => { clickTerritoryIn(full.store, "madrid"); });
-    await full.user.click(await screen.findByRole("tab", { name: /^Recruit/u }));
-    for (let index = 0; index < 3; index += 1) await full.user.click(screen.getByRole("button", { name: "One more Militia column" }));
-    expect(screen.getByText("3 of 3 Recruit orders here this turn")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "One more Militia column" }).getAttribute("title")).toBe("No Recruit orders left here this turn.");
-    expect(screen.getByText(/Left: 21k Manpower/u)).toBeTruthy();
+    await openRecruit(full.user, "madrid");
+    for (let index = 0; index < 3; index += 1) await full.user.click(within(card()).getByRole("button", { name: "One more Militia column" }));
+    expect(within(card()).getByRole("status", { name: "3 ordered" })).toBeInTheDocument();
+    expect(within(card()).getByRole("button", { name: "One more Militia column" })).toHaveAttribute("aria-disabled", "true");
+    expect(reasonOf("One more Militia column")).toBe("At most 3 new units a turn can be recruited there.");
+    const session = full.store.getState().game.session;
+    expect(session.phase === "planning" ? shapeOf(session).recruits.length : 0).toBe(3);
   });
 });

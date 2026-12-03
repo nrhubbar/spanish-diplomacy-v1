@@ -14,6 +14,29 @@
     "air": "missions"
   },
   "map": "./map.json",
+  "theme": {
+    "ui": {
+      "canvas": "hsla(43, 33%, 85%, 1)",
+      "paper": "hsla(42, 68%, 95%, 1)",
+      "paperDeep": "hsla(42, 46%, 88%, 1)",
+      "ink": "hsla(25, 20%, 12%, 1)",
+      "inkSoft": "hsla(29, 17%, 30%, 1)",
+      "rule": "hsla(40, 28%, 71%, 1)",
+      "accent": "hsla(4, 50%, 33%, 1)",
+      "accentDark": "hsla(4, 53%, 24%, 1)",
+      "focus": "hsla(207, 49%, 35%, 1)",
+      "gold": "hsla(43, 74%, 49%, 1)",
+      "goldBright": "hsla(45, 87%, 62%, 1)",
+      "goldGlint": "hsla(46, 100%, 92%, 1)",
+      "goldWash": "hsla(46, 86%, 88%, 1)",
+      "route": "hsla(213, 44%, 22%, 1)",
+      "routeHalo": "hsla(42, 68%, 95%, 0.88)",
+      "bounce": "hsla(36, 75%, 47%, 1)",
+      "disband": "hsla(0, 57%, 39%, 1)",
+      "success": "hsla(145, 45%, 34%, 1)",
+      "wood": "hsla(22, 51%, 19%, 1)"
+    }
+  },
   "victory": {
     "territoryShare": 0.51,
     "cityShare": 0.75,
@@ -756,9 +779,15 @@
       "kind": "air",
       "symbol": "fixed-wing",
       "orders": [
+        "move",
         "air-mission",
         "disband"
       ],
+      "moveRequires": {
+        "buildings": [
+          "airfield"
+        ]
+      },
       "upkeep": {
         "funds": 0.25,
         "manpower": 0.05
@@ -790,9 +819,15 @@
       "kind": "air",
       "symbol": "fixed-wing",
       "orders": [
+        "move",
         "air-mission",
         "disband"
       ],
+      "moveRequires": {
+        "buildings": [
+          "airfield"
+        ]
+      },
       "upkeep": {
         "funds": 0.25,
         "manpower": 0.05
@@ -839,9 +874,15 @@
       "kind": "air",
       "symbol": "fixed-wing",
       "orders": [
+        "move",
         "air-mission",
         "disband"
       ],
+      "moveRequires": {
+        "buildings": [
+          "airfield"
+        ]
+      },
       "upkeep": {
         "funds": 0.25,
         "manpower": 0.05
@@ -912,9 +953,24 @@
       "id": "republic",
       "name": "Republican Government",
       "abbreviation": "REP",
-      "color": "#b1493f",
+      "color": "hsla(5, 48%, 47%, 1)",
       "motivation": "Defend Madrid, Barcelona, Valencia, and the loyal northern cities.",
       "defaultActor": "local-human",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(354, 75%, 42%, 1)",
+                "hsla(47, 95%, 52%, 1)",
+                "hsla(285, 42%, 36%, 1)"
+              ]
+            }
+          }
+        ],
+        "note": "The Second Republic's red, yellow and purple tricolour."
+      },
       "objectiveTerritoryIds": [
         "madrid",
         "catalunya",
@@ -936,9 +992,40 @@
       "id": "north",
       "name": "Northern Insurgent Command",
       "abbreviation": "NIC",
-      "color": "#b39232",
+      "color": "hsla(45, 56%, 45%, 1)",
       "motivation": "Drive toward Madrid and connect the northern insurgent zone.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(354, 75%, 42%, 1)",
+                "hsla(47, 95%, 52%, 1)",
+                "hsla(354, 75%, 42%, 1)"
+              ],
+              "weights": [
+                1,
+                2,
+                1
+              ]
+            }
+          },
+          {
+            "@type": "burgundy-cross",
+            "@data": {
+              "colour": "hsla(354, 75%, 42%, 1)",
+              "width": 0.07,
+              "x": 0.36,
+              "y": 0.3,
+              "w": 0.28,
+              "h": 0.4
+            }
+          }
+        ],
+        "note": "Design note: the red-yellow-red flag with a red Cross of Burgundy on the yellow, the Carlist emblem, to tell the North from the South."
+      },
       "objectiveTerritoryIds": [
         "madrid",
         "asturias",
@@ -960,9 +1047,29 @@
       "id": "south",
       "name": "Southern Insurgent Command",
       "abbreviation": "SIC",
-      "color": "#665089",
+      "color": "hsla(263, 26%, 43%, 1)",
       "motivation": "Expand from Sevilla and the African bridgeheads toward Madrid.",
       "defaultActor": "computer",
+      "flag": {
+        "layers": [
+          {
+            "@type": "hstripes",
+            "@data": {
+              "colours": [
+                "hsla(354, 75%, 42%, 1)",
+                "hsla(47, 95%, 52%, 1)",
+                "hsla(354, 75%, 42%, 1)"
+              ],
+              "weights": [
+                1,
+                2,
+                1
+              ]
+            }
+          }
+        ],
+        "note": "The plain red-yellow-red bicolour."
+      },
       "objectiveTerritoryIds": [
         "extremadura",
         "madrid",
@@ -1005,7 +1112,8 @@
           "factionIds": [
             "republic",
             "north"
-          ]
+          ],
+          "attackerFactionId": "republic"
         }
       },
       "capitalSubTerritoryId": "oviedo",
@@ -1034,7 +1142,8 @@
           "factionIds": [
             "republic",
             "north"
-          ]
+          ],
+          "attackerFactionId": "north"
         }
       },
       "capitalSubTerritoryId": "bizkaia",
@@ -1076,7 +1185,8 @@
           "factionIds": [
             "north",
             "republic"
-          ]
+          ],
+          "attackerFactionId": "republic"
         }
       },
       "capitalSubTerritoryId": "zaragoza",
@@ -1131,7 +1241,8 @@
           "factionIds": [
             "republic",
             "north"
-          ]
+          ],
+          "attackerFactionId": "north"
         }
       },
       "capitalSubTerritoryId": "badajoz",
@@ -1173,7 +1284,8 @@
           "factionIds": [
             "republic",
             "south"
-          ]
+          ],
+          "attackerFactionId": "republic"
         }
       },
       "capitalSubTerritoryId": "mallorca",
@@ -1189,7 +1301,8 @@
           "factionIds": [
             "republic",
             "south"
-          ]
+          ],
+          "attackerFactionId": "south"
         }
       },
       "capitalSubTerritoryId": "sevilla",
@@ -7805,6 +7918,7 @@
     {
       "id": "farms",
       "name": "Farms",
+      "icon": "farms",
       "resource": "manpower",
       "yieldPerLevel": 0.6,
       "maxLevel": 3,
@@ -7819,6 +7933,7 @@
     {
       "id": "mines",
       "name": "Mines",
+      "icon": "mines",
       "resource": "funds",
       "yieldPerLevel": 1.5,
       "maxLevel": 3,
@@ -7833,6 +7948,7 @@
     {
       "id": "factory",
       "name": "Factory",
+      "icon": "factory",
       "resource": "funds",
       "yieldPerLevel": 2.25,
       "maxLevel": 3,
@@ -7859,6 +7975,7 @@
     {
       "id": "barracks",
       "name": "Barracks",
+      "icon": "barracks",
       "cost": {
         "funds": 5
       },
@@ -7869,6 +7986,7 @@
     {
       "id": "depot",
       "name": "Depot",
+      "icon": "depot",
       "cost": {
         "funds": 6
       },
@@ -7887,6 +8005,7 @@
     {
       "id": "fortifications",
       "name": "Fortifications",
+      "icon": "fortifications",
       "cost": {
         "funds": 3,
         "manpower": 2
@@ -7905,6 +8024,7 @@
     {
       "id": "hospital",
       "name": "Hospital",
+      "icon": "hospital",
       "cost": {
         "funds": 5
       },
@@ -7922,6 +8042,7 @@
     {
       "id": "airfield",
       "name": "Airfield",
+      "icon": "airfield",
       "cost": {
         "funds": 6
       },
@@ -7936,6 +8057,7 @@
     {
       "id": "paved-airfield",
       "name": "Paved airfield",
+      "icon": "paved-airfield",
       "cost": {
         "funds": 4
       },
@@ -7951,6 +8073,7 @@
     {
       "id": "rail-yard",
       "name": "Rail yard",
+      "icon": "rail-yard",
       "cost": {
         "funds": 6
       },
@@ -7997,6 +8120,12 @@
   },
   "movement": {
     "landingsPerPortLevel": 1,
+    "modeNames": {
+      "march": "March",
+      "motor": "Motor",
+      "rail": "Rail",
+      "sea": "Sea"
+    },
     "note": "Declog D7. Rail range is the links' (linkModifiers rail rangeByLevel, R5)."
   },
   "d20": {
@@ -8984,7 +9113,8 @@
         ]
       }
     ],
-    "note": "Rosters of real 1936-1939 commanders in the order they could take command (U5, Q-MR-28). Each trait is a design note, a nudge to keep or sack him, not a historical verdict."
+    "replacementTurns": 1,
+    "note": "Rosters of real 1936-1939 commanders in the order they could take command (U5, Q-MR-28). Each trait is a design note, a nudge to keep or sack him, not a historical verdict. A general who dies or is sacked is replaced by the next on the roster in the side's capital the next turn (owner, Revision 2)."
   },
   "sources": [
     {

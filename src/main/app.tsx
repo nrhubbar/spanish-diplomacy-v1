@@ -11,6 +11,8 @@ import { returnHome } from "./state/gameSlice";
 import { addErrorNotification } from "./state/notificationSlice";
 import { isPathAllowed, paths, routeForSession } from "./state/routing";
 import { isInGame } from "./state/session";
+import "./i18n/en/app";
+import { useT } from "./i18n/useT";
 
 const CreditsScreen = lazy(async () => ({ default: (await import("./screens/CreditsScreen")).CreditsScreen }));
 const loadMapScreens = () => import("./screens/mapScreens");
@@ -26,9 +28,10 @@ function usePrefetchMapScreens(): void {
 }
 
 function MapLoading(): JSX.Element {
+  const t = useT();
   return (
     <main aria-busy="true" className="screen card-screen">
-      <p className="screen-copy" role="status">Loading the map...</p>
+      <p className="screen-copy" role="status">{t("app.loadingMap")}</p>
     </main>
   );
 }

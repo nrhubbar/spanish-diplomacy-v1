@@ -1,0 +1,29 @@
+[
+{"id":"R4-1","idea":"orders","text":"How does a new order start?","context":"Both keep the units grouped under their orders.","options":[
+{"label":"C1. Tick, then pick","rationale":"Tick units in \"No order yet\", then pick the order from the rows under them. Fewest taps.","recommended":true},
+{"label":"C2. Pick, then tick","rationale":"New order, pick its kind, then tick who goes. Clearer about what you are doing; one more tap."}]},
+{"id":"R4-2","idea":"orders","text":"What should the section be called?","context":"It holds the place's units, grouped by their orders. No \"and\" in headings.","options":[
+{"label":"Units","rationale":"Plain and short; the groups show the orders.","recommended":true},
+{"label":"Your forces","rationale":"Matches \"Enemy forces\" on an enemy place."},
+{"label":"Command","rationale":"Military flavour; less obvious to a new player."},
+{"label":"Orders","rationale":"Says what you do here; hides that it is also the unit list."}]},
+{"id":"R4-3","idea":"orders","text":"How does a unit move from one order to another?","options":[
+{"label":"A swap button on each unit, and dragging","rationale":"The swap button ticks it for a new order (works by keyboard and screen reader); dragging a unit onto another group is the shortcut.","recommended":true},
+{"label":"Swap button only","rationale":"One way, no dragging inside the card."},
+{"label":"Remove the order first","rationale":"Remove the whole group, then re-order. Simplest, more taps."}]},
+{"id":"R4-4","idea":"invade","text":"Is the Invade layout right?","options":[
+{"label":"Yes, as drawn","rationale":"Enemy forces closed; Invade with odds on top, sending places closed and indented, die modifiers, Give the order at the end.","recommended":true},
+{"label":"Odds at the foot, beside Give the order","rationale":"The number you act on sits by the button."},
+{"label":"Open the place with the most units","rationale":"As drawn, but the biggest sending place starts open with its units ticked."}]},
+{"id":"R4-5","idea":"invade","text":"Unit details as two tables?","options":[
+{"label":"Yes, as drawn","rationale":"\"Now\" (values, upkeep) and \"On the die\" (attacking, defending).","recommended":true},
+{"label":"One table","rationale":"Everything in one table with section rows."}]},
+{"id":"R4-6","idea":"invade","text":"What does a row in the unit list show?","options":[
+{"label":"NATO marker, name, attack-defence","rationale":"Plus the tick and the swap button; strength and the rest are in details.","recommended":true},
+{"label":"NATO marker and name only","rationale":"The leanest row; attack-defence only in details."},
+{"label":"NATO marker, name, attack-defence, a thin strength bar","rationale":"Shows weakened units at a glance."}]},
+{"id":"R4-7","idea":"serbia","text":"What should a typical 1805 game do in Serbia?","context":"Tuned by hand, no sims; you check it in your playtest.","options":[
+{"label":"Close to history","rationale":"The Serbs hold out, usually take Belgrade within the first year or so, and the Ottomans need a real effort to retake it.","recommended":true},
+{"label":"About 50/50","rationale":"Even odds that Serbia ends Serbian or Ottoman, whatever the history."},
+{"label":"Serbs usually win","rationale":"The rising succeeds early unless the Ottoman player sends help."}]}
+]

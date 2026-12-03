@@ -1,10 +1,23 @@
-import type { FactionId, AirMission, AirMissionOrder, GameState, SackOrder, Scenario, TerritoryId, ValidationResult } from "../types";
+import { hookedGrounded } from "../hooks";
+import type { FactionId, AirMission, AirMissionOrder, GameState, Refusal, SackOrder, Scenario, TerritoryId, UnitState, ValidationResult } from "../types";
 import { isContested } from "../partition/holders";
 import { generalOf, heldWholeByAnother, isAirbaseFor, territoriesWithin, unitTypeIn } from "./pieces";
 
 /** U2-U4: the territory a mission flies to. */
 export function missionTerritory(scenario: Scenario, mission: AirMission): TerritoryId | undefined {
   return mission.kind === "raid" ? scenario.index.subTerritories.get(mission.subTerritoryId)?.territoryId : mission.territoryId;
+}
+
+/**
+ * U2: why one of the faction's aircraft can't fly at all this turn (a mission or a rebase), or
+ * undefined when it can: the air module is off, it stands at no airbase of its side, or the
+ * start-of-turn weather there grounds it (T3).
+ */
+export function flightProblem(scenario: Scenario, view: GameState, aircraft: UnitState): Refusal | undefined {
+  if (scenario.air === undefined || scenario.rules.air === "none") return { code: "order-unavailable" };
+  if (!isAirbaseFor(scenario, view, aircraft.territoryId, aircraft.factionId)) return { code: "no-airfield" };
+  if (hookedGrounded({ scenario, state: view, territoryId: aircraft.territoryId, unitId: aircraft.id })) return { code: "grounded-by-weather" };
+  return undefined;
 }
 
 /**

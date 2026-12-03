@@ -125,12 +125,13 @@ const orderCases: Record<Order["kind"], () => readonly Order[]> = {
     return planSackings(context(cautious, republic));
   },
   withdraw: () => {
-    // Hopeless odds on ground that is neither the North's seat nor an objective.
-    const state = withUnits(scenario, [
+    // Hopeless odds on ground that is neither the North's seat nor an objective, the North defending.
+    const placed = withUnits(scenario, [
       ["north-argel-27", "north", "extremadura"],
       ["rep-vitoria-8", "republic", "extremadura"], ["rep-sevilla-34", "republic", "extremadura"], ["rep-castilla-3", "republic", "extremadura"],
       ["rep-otumba-9", "republic", "extremadura"], ["rep-guadalajara-10", "republic", "extremadura"], ["rep-wad-ras-1", "republic", "extremadura"]
     ]);
+    const state: GameState = { ...placed, standingRoles: { [territory("extremadura")]: { attacker: faction("republic"), defender: faction("north") } } };
     return planWithdrawals(context(state, faction("north")));
   }
 };

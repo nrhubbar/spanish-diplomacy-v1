@@ -11,8 +11,6 @@ export interface CreateGame {
   readonly assignments: Readonly<Record<FactionId, ActorKind>>;
   readonly kind: "create";
   readonly scenarioId: ScenarioId;
-  /** The player's own seed; without one the host draws a secret one. */
-  readonly seed?: string;
   readonly timerMinutes: number;
 }
 
@@ -26,13 +24,4 @@ export type GameEvent =
 export interface GameClient {
   readonly send: (command: ClientCommand) => void;
   readonly subscribe: (listener: (event: GameEvent) => void) => () => void;
-}
-
-/** The longest seed a player may give a game. */
-export const maxSeedLength = 64;
-
-/** A player's seed as the game keeps it, or undefined when they gave none. */
-export function givenSeed(text: string | undefined): string | undefined {
-  const trimmed = text?.trim().slice(0, maxSeedLength) ?? "";
-  return trimmed === "" ? undefined : trimmed;
 }

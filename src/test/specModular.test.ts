@@ -158,7 +158,13 @@ describe("m3-modular loader rules", () => {
     ["L20 table for an unknown season", (s: Json) => { block(list(block(s, "weather")["zones"])[0]!, "tables")["monsoon"] = [{ outcome: "clear", upTo: 20 }]; }, "unknown season \"monsoon\""],
     ["L20 bands short of 20", (s: Json) => { block(list(block(s, "weather")["zones"])[0]!, "tables")["summer"] = [{ outcome: "clear", upTo: 19 }]; }, "must rise and end at 20 (L20)"],
     ["L20 unknown outcome", (s: Json) => { block(list(block(s, "weather")["zones"])[0]!, "tables")["summer"] = [{ outcome: "fog", upTo: 20 }]; }, "unknown weather outcome \"fog\""],
-    ["L21 short roster", (s: Json) => { block(s, "generals")["roster"] = list(block(s, "generals")["roster"]).slice(1); }, "\"red\" has 2 generals; each faction needs 3 to 5 (L21)"],
+    ["L21 short roster", (s: Json) => { block(s, "generals")["roster"] = list(block(s, "generals")["roster"]).slice(1); }, "\"red\" has 2 generals; each faction needs 3 to 12 (L21)"],
+    ["L21 long roster", (s: Json) => {
+      const roster = list(block(s, "generals")["roster"]);
+      const red = roster.find((general) => general["factionId"] === "red")!;
+      block(s, "generals")["roster"] = [...roster, ...Array.from({ length: 10 }, (_, index) => ({ ...red, id: `red-extra-${String(index)}` }))];
+    }, "\"red\" has 13 generals; each faction needs 3 to 12 (L21)"],
+    ["moveRequires names an unknown building", (s: Json) => { list(s["unitTypes"])[0]!["moveRequires"] = { buildings: ["hangar"] }; }, "unknown building \"hangar\""],
     ["L21 unknown trait", (s: Json) => { list(block(s, "generals")["roster"])[0]!["trait"] = "lucky"; }, "unknown trait \"lucky\""],
     ["L21 general without a source", (s: Json) => { list(block(s, "generals")["roster"])[0]!["sources"] = [{ sourceId: "rumour" }]; }, "unknown source \"rumour\""],
     ["L21 faction without a seat", (s: Json) => { delete list(s["factions"])[0]!["seatTerritoryId"]; }, "needs a seatTerritoryId (L21)"],

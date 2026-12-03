@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { givenSeed, type GameEvent, maxSeedLength } from "../../main/game/client";
+import type { GameEvent } from "../../main/game/client";
 import { parseCommand, submissionLimits } from "../../main/game/commandSchema";
 import { createLocalHost, secureSeed } from "../../main/game/localHost";
 import type { GameCommand, GameId } from "../../main/game/types";
@@ -53,8 +53,8 @@ function host() {
   const client = createLocalHost({ randomSeed: () => { seeds += 1; return `secret-${String(seeds)}`; }, scenario: (id) => shippedRegistry().require(id) });
   const stop = client.subscribe((event) => events.push(event));
   const views = () => events.flatMap((event) => (event.kind === "view" ? [event.view] : []));
-  const create = (assignments: Record<string, string>, seed?: string) => {
-    client.send({ assignments: { north: "computer", republic: "computer", south: "computer", ...assignments } as never, kind: "create", scenarioId: spainId, timerMinutes: 0, ...(seed === undefined ? {} : { seed }) });
+  const create = (assignments: Record<string, string>) => {
+    client.send({ assignments: { north: "computer", republic: "computer", south: "computer", ...assignments } as never, kind: "create", scenarioId: spainId, timerMinutes: 0 });
     return views().at(-1)!;
   };
   const game = (gameId: GameId, command: GameCommand) => { client.send({ command, gameId, kind: "game" }); };
@@ -62,14 +62,12 @@ function host() {
 }
 
 describe("the in-process host", () => {
-  it("draws a secret seed, or takes the player's own and says it was chosen", () => {
+  it("draws a fresh secret seed for every game: players never choose one", () => {
     const { client, create } = host();
     expect(create({ republic: "local-human" }).seedChosen).toBe(false);
-    expect(client.record()?.seed).toMatch(/^secret-/);
-    expect(create({ republic: "local-human" }, "  my seed ").seedChosen).toBe(true);
-    expect(client.record()?.seed).toBe("my seed");
-    expect(givenSeed("   ")).toBeUndefined();
-    expect(givenSeed("x".repeat(100))).toHaveLength(maxSeedLength);
+    expect(client.record()?.seed).toBe("secret-1");
+    create({ republic: "local-human" });
+    expect(client.record()?.seed).toBe("secret-2");
   });
 
   it("sends plain copies: nothing a player holds is the host's own record", () => {

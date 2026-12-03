@@ -4,7 +4,7 @@ import { moveModes } from "../../main/engine/network/reach";
 import type { FactionId, GameState, Order, Scenario, TurnOutcome, ValidationResult } from "../../main/engine/types";
 import { validateOrder } from "../../main/engine/validation";
 import { linkWorks } from "../../main/engine/types/state";
-import { describeOutcome } from "../../main/presentation/text";
+import { describeOutcome } from "../../main/presentation/reportText";
 import { playTurns } from "./playTurns";
 import { shippedRegistry, spainId } from "../support";
 
@@ -20,9 +20,9 @@ const hash = (value: unknown): string => createHash("sha256").update(typeof valu
 
 /** The board without names, which are wording: key order is fixed so the hash is stable. */
 function board(state: GameState): unknown {
-  const { carry, cityControl, control, fortification, generals, raidCuts, subTerritories, training, treasuries, turnNumber, units, weather, builtLinks, casualties, reveals } = state;
+  const { carry, cityControl, control, fortification, generals, raidCuts, subTerritories, training, treasuries, turnNumber, units, weather, builtLinks, casualties, reveals, standingRoles } = state;
   const sorted = (record: object | undefined): unknown => Object.entries(record ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
-  return [turnNumber, sorted(units), sorted(control), sorted(cityControl), sorted(fortification), sorted(generals), sorted(subTerritories), sorted(treasuries), sorted(carry), sorted(builtLinks), sorted(casualties), raidCuts, training, reveals, weather, Object.keys(state.raised).sort()];
+  return [turnNumber, sorted(units), sorted(control), sorted(cityControl), sorted(fortification), sorted(generals), sorted(subTerritories), sorted(treasuries), sorted(carry), sorted(builtLinks), sorted(casualties), raidCuts, training, reveals, weather, Object.keys(state.raised).sort(), sorted(standingRoles)];
 }
 
 /** Many orders of every kind, most of them refused, for one faction against one board. */
