@@ -118,6 +118,11 @@ test("keeps the Briefing in Menu, and stays accessible (B1, B4)", async ({ page 
   const briefing = await openMenuPage(page, "Briefing");
   await expect(briefing.getByRole("heading", { name: "Objective" })).toBeVisible();
   await expect(briefing.getByRole("heading", { name: "Intelligence report" })).toBeVisible();
+  // Goals: the Briefing lists the side's goal, each condition with its tick, beside the territories meter.
+  const goal = briefing.locator(".goal-list li");
+  await expect(goal).toHaveCount(2);
+  await expect(goal.nth(0)).toContainText("hold 10 territories");
+  await expect(goal.nth(1)).toContainText("Madrid");
   await expect(briefing.getByRole("meter", { name: /^Territories: \d+ held, 10 of 18 needed$/ })).toBeAttached();
   await expectAccessible(page);
   // The back link returns to Menu's list; Close shuts Menu and leaves the map alone.

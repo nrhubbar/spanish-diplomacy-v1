@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { waitForCameraStill, zoomFullyOn } from "./mapCamera";
+import { holdOutGoals, noGoalsHold, playOneTurnAsTwo } from "./goalsFixture";
 import { bar, cardHost, chooseMove, endTurn, fold, menuDialog, noOrderYet, openFold, openMenu, selectTerritory, sendOrders, startButton, startGame, tickAll, unitGroup, unitsSection } from "./turn";
 
 // Visual review pass: walks every screen and state and saves full-page captures under
@@ -301,4 +302,84 @@ test("@capture markers at the deepest zoom", async ({ page }) => {
   await waitForMap(page);
   await zoomFullyOn(page, "Madrid");
   await capture(page, "16-markers-deepest");
+});
+
+// Milestone 5: goals, the Manifest tree, Diplomacy, chat, the results of several winners or none, and the tutorial.
+
+async function openWorldTab(page: Page, tab: string): Promise<Locator> {
+  await page.locator(".top-bar").getByRole("button", { name: /World/ }).click();
+  const host = cardHost(page);
+  await host.getByRole("tab", { exact: true, name: tab }).click();
+  return host;
+}
+
+test("@capture goals: the turn chip's panel and Sides", async ({ page }) => {
+  await startGame(page);
+  await waitForMap(page);
+  await page.locator(".top-bar .top-turn").click();
+  await expect(cardHost(page).getByRole("region", { name: "Your goal" })).toBeVisible();
+  await capture(page, "18a-goal-panel");
+  await page.getByRole("button", { exact: true, name: "Close" }).click();
+  const host = await openWorldTab(page, "Standing");
+  await expect(host.locator(".score-goal").first()).toBeVisible();
+  await capture(page, "18b-sides-goals");
+});
+
+test("@capture the Manifest tree, Europe", async ({ page }) => {
+  await startGame(page, "Europe, September 1805");
+  await waitForMap(page);
+  const host = await openWorldTab(page, "Manifest");
+  await expect(host.getByRole("group", { name: /^Manifest tree/ })).toBeVisible();
+  await capture(page, "19-manifest-tree");
+});
+
+test("@capture the Diplomacy tab: the sides, a side, the treaty builder", async ({ page }) => {
+  await startGame(page);
+  await waitForMap(page);
+  const host = await openWorldTab(page, "Diplomacy");
+  await expect(host.getByRole("heading", { exact: true, name: "Other sides" })).toBeVisible();
+  await capture(page, "20a-diplomacy-sides");
+  await host.getByRole("button", { name: /^Northern Insurgent Command\./ }).click();
+  await expect(host.getByRole("heading", { name: "Northern Insurgent Command" })).toBeVisible();
+  await capture(page, "20b-diplomacy-side");
+  await host.getByRole("button", { name: "Propose a treaty" }).click();
+  await host.getByRole("button", { exact: true, name: "Add to what you offer" }).click();
+  await host.getByRole("button", { exact: true, name: "Trade" }).click();
+  await expect(host.getByRole("heading", { name: "In plain words" })).toBeVisible();
+  await capture(page, "20c-treaty-builder");
+});
+
+test("@capture Talk: a computer's answer", async ({ page }) => {
+  await startGame(page);
+  await waitForMap(page);
+  const host = await openWorldTab(page, "Diplomacy");
+  await expect(host.getByRole("region", { name: "Talk" })).toBeVisible();
+  await capture(page, "21a-talk");
+  await host.getByRole("button", { name: /^Southern Insurgent Command\./ }).click();
+  await host.getByRole("button", { name: "Talk with Southern Insurgent Command" }).click();
+  await host.getByRole("button", { exact: true, name: "Ask" }).click();
+  await capture(page, "21b-talk-ask");
+  await host.getByRole("button", { name: "Ask Southern Insurgent Command: Will you sign a pact with me?" }).click();
+  await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(1);
+  await capture(page, "21c-talk-answer");
+});
+
+test("@capture results: several winners, then nobody", async ({ page }) => {
+  await holdOutGoals(page);
+  await playOneTurnAsTwo(page);
+  await expect(page.getByRole("heading", { level: 1, name: /share victory$/ })).toBeAttached();
+  await capture(page, "22a-results-shared");
+  await page.unroute(/tiny-front\/scenario\.json/u);
+  await noGoalsHold(page);
+  await playOneTurnAsTwo(page);
+  await expect(page.getByRole("heading", { level: 1, name: "Nobody wins" })).toBeAttached();
+  await capture(page, "22b-results-nobody");
+});
+
+test("@capture the guided first turn's first step", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { exact: true, name: "Show me how" }).click();
+  await waitForMap(page);
+  await expect(page.locator(".guide-line .guide-title")).toHaveText("Tap Madrid.");
+  await capture(page, "23-tutorial-step-1");
 });

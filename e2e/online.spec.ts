@@ -1,3 +1,4 @@
+import { mkdirSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { type OnlineHarness, startOnline } from "./onlineHarness";
 
@@ -10,6 +11,12 @@ test.describe.configure({ mode: "serial" });
 // waits for the other player's move are given a long cap, and end the moment the state shows.
 test.setTimeout(240_000);
 const other = { timeout: 60_000 };
+
+/** A review capture of the lobby and online screens, into build/shots/online/ (not committed). */
+async function shot(page: Page, name: string): Promise<void> {
+  mkdirSync("build/shots/online", { recursive: true });
+  await page.screenshot({ path: `build/shots/online/${name}.png` });
+}
 
 let harness: OnlineHarness;
 test.beforeAll(async () => { harness = await startOnline(); });
@@ -45,12 +52,14 @@ test("two players play two turns of Spain 1936 online", async ({ browser }) => {
 
   // Alice makes the game.
   await expect(alice.getByText("You have no games yet.")).toBeVisible();
+  await shot(alice, "01-your-games-empty");
   await alice.getByRole("button", { exact: true, name: "New game" }).click();
   await expect(alice.getByRole("heading", { level: 1, name: "New game" })).toBeVisible();
   await alice.getByRole("button", { exact: true, name: "Create game" }).click();
   await expect(alice.getByRole("heading", { level: 2, name: "Sides" })).toBeVisible();
   const code = (await alice.locator(".invite-code").getAttribute("data-code")) ?? "";
   expect(code).toMatch(/^[A-Z0-9]{8}$/u);
+  await shot(alice, "02-lobby-host");
 
   // Bob joins with the code and takes a side.
   await bob.getByRole("button", { exact: true, name: "Join with a code" }).click();
@@ -60,9 +69,11 @@ test("two players play two turns of Spain 1936 online", async ({ browser }) => {
   await bob.getByRole("button", { name: /^Take / }).first().click();
   await expect(bob.getByRole("heading", { level: 2, name: "Sides" })).toBeVisible();
   await expect(bob.getByText("Waiting for the host to start the game.")).toBeVisible();
+  await shot(bob, "03-lobby-guest");
 
   // Alice sees Bob's side taken, and starts.
   await expect(alice.locator('.seat-row[data-holder="PERSON"]')).toHaveCount(1);
+  await shot(alice, "04-lobby-seat-taken");
   await alice.getByRole("button", { exact: true, name: "Start game" }).click();
   await expect(alice.locator(".game-screen")).toBeVisible();
   await expect(bob.locator(".game-screen")).toBeVisible(other);
@@ -88,4 +99,5 @@ test("two players play two turns of Spain 1936 online", async ({ browser }) => {
     }
   }
   for (const page of [alice, bob]) await expect(page.locator(".top-bar")).toContainText("3 ·");
+  await shot(alice, "05-online-turn-3");
 });
