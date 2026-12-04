@@ -43,7 +43,703 @@
     "tieBreak": [
       "territories",
       "cities"
-    ]
+    ],
+    "endTurn": 40,
+    "goals": {
+      "france": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 18
+            }
+          },
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 4,
+              "of": [
+                "venetia",
+                "naples",
+                "tuscany",
+                "holland",
+                "brandenburg",
+                "austria",
+                "bavaria"
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "side-gone",
+                  "@data": {
+                    "faction": "austria"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "austria",
+                    "clause": "non-aggression"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "side-gone",
+                  "@data": {
+                    "faction": "russia"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "russia",
+                    "clause": "non-aggression"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": true
+      },
+      "united-kingdom": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 6,
+              "of": [
+                "southern-england",
+                "northern-england",
+                "scotland",
+                "ireland",
+                "gibraltar",
+                "malta"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "france",
+              "clause": "non-aggression"
+            }
+          },
+          {
+            "@type": "side-holds-at-most",
+            "@data": {
+              "faction": "france",
+              "count": 2,
+              "of": [
+                "belgium",
+                "holland",
+                "rhineland",
+                "hanover",
+                "piedmont",
+                "lombardy"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "russia",
+              "clause": "trade-agreement"
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "austria",
+              "clause": "trade-agreement"
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "naples",
+                    "clause": "trade-agreement"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "sardinia",
+                    "clause": "trade-agreement"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": true
+      },
+      "prussia": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 11
+            }
+          },
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 3,
+              "of": [
+                "hanover",
+                "saxony",
+                "hesse",
+                "swedish-pomerania"
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "france",
+                    "clause": "non-aggression"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "russia",
+                    "clause": "non-aggression"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": true
+      },
+      "russia": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 17
+            }
+          },
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 2,
+              "of": [
+                "moldavia",
+                "wallachia",
+                "thrace"
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "side-gone",
+                  "@data": {
+                    "faction": "united-kingdom"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "united-kingdom",
+                    "clause": "subsidy"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": true
+      },
+      "austria": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 11
+            }
+          },
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 2,
+              "of": [
+                "lombardy",
+                "bavaria",
+                "franconia",
+                "swabia"
+              ]
+            }
+          },
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "venetia"
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "side-gone",
+                  "@data": {
+                    "faction": "russia"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "russia",
+                    "clause": "non-aggression"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": true
+      },
+      "ottoman-empire": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 13
+            }
+          },
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 3,
+              "of": [
+                "moldavia",
+                "wallachia",
+                "egypt",
+                "ionian-islands"
+              ]
+            }
+          }
+        ],
+        "ends": false
+      },
+      "spain": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 9
+            }
+          },
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "gibraltar",
+                "northern-portugal",
+                "lisbon"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "france",
+              "clause": "non-aggression"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "portugal": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 2,
+              "of": [
+                "northern-portugal",
+                "lisbon"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "united-kingdom",
+              "clause": "trade-agreement"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "batavian-republic": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "holland"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "france",
+              "clause": "trade-agreement"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "denmark-norway": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 4,
+              "of": [
+                "jutland",
+                "zealand",
+                "southern-norway",
+                "northern-norway"
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "united-kingdom",
+                    "clause": "non-aggression"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "france",
+                    "clause": "non-aggression"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": false
+      },
+      "sweden": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 2,
+              "of": [
+                "finland",
+                "swedish-pomerania"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "united-kingdom",
+              "clause": "subsidy"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "bavaria": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 3,
+              "of": [
+                "bavaria",
+                "franconia",
+                "tyrol",
+                "swabia"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "france",
+              "clause": "non-aggression"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "swabian-electorates": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "swabia"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "france",
+              "clause": "non-aggression"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "hesse": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "hesse"
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "france",
+                    "clause": "non-aggression"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "prussia",
+                    "clause": "non-aggression"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": false
+      },
+      "saxony": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "saxony"
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "prussia",
+                    "clause": "non-aggression"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "france",
+                    "clause": "non-aggression"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": false
+      },
+      "switzerland": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "switzerland"
+              ]
+            }
+          },
+          {
+            "@type": "side-alive",
+            "@data": {}
+          }
+        ],
+        "ends": false
+      },
+      "papal-states": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "papal-states"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "france",
+              "clause": "non-aggression"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "naples": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 2,
+              "of": [
+                "naples",
+                "sicily"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "united-kingdom",
+              "clause": "subsidy"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "sardinia": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 2,
+              "of": [
+                "sardinia",
+                "piedmont"
+              ]
+            }
+          }
+        ],
+        "ends": false
+      },
+      "barbary-regencies": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 3,
+              "of": [
+                "tripolitania",
+                "tunis",
+                "algiers"
+              ]
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "united-kingdom",
+                    "clause": "trade-agreement"
+                  }
+                },
+                {
+                  "@type": "treaty-in-force",
+                  "@data": {
+                    "with": "france",
+                    "clause": "trade-agreement"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "ends": false
+      },
+      "morocco": {
+        "requires": [
+          {
+            "@type": "holds-count",
+            "@data": {
+              "count": 1,
+              "of": [
+                "morocco"
+              ]
+            }
+          },
+          {
+            "@type": "treaty-in-force",
+            "@data": {
+              "with": "united-kingdom",
+              "clause": "trade-agreement"
+            }
+          }
+        ],
+        "ends": false
+      },
+      "serbia": {
+        "requires": [
+          {
+            "@type": "side-alive",
+            "@data": {}
+          }
+        ],
+        "ends": false
+      }
+    }
   },
   "combat": {
     "diggingIn": {
@@ -35969,6 +36665,13 @@
             "@type": "turn-at-least",
             "@data": {
               "turn": 2
+            }
+          },
+          {
+            "@type": "trust-at-least",
+            "@data": {
+              "with": "united-kingdom",
+              "value": 60
             }
           }
         ],
