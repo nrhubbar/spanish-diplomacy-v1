@@ -111,7 +111,7 @@ gh secret set DEV_GATE_PRIVATE_KEY      --repo $REPO --env dev < /tmp/dev-gate/d
 [ -n "$ALARM" ] && gh secret set ALARM_EMAIL --repo $REPO --env dev --body "$ALARM"`,
 check:`gh api repos/$REPO/environments/dev --jq '{rules: .deployment_branch_policy}'
 gh api repos/$REPO/environments/dev/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
-gh api repos/$REPO/environments/production --jq '{rules: .deployment_branch_policy, reviewers: [.protection_rules[] | select(.type == "required_reviewer")]}'
+gh api repos/$REPO/environments/production --jq '{rules: .deployment_branch_policy, reviewers: [.protection_rules[] | select(.type == "required_reviewers")]}'
 gh api repos/$REPO/environments/production/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
 gh secret list --repo $REPO --env dev`,
 clean:`rm -rf /tmp/dev-gate; unset GOOGLE_SECRET; echo "done: tell Claude steps 1 to 5 are finished"`,

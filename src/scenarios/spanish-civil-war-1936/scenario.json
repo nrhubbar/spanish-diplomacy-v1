@@ -12036,7 +12036,7 @@
     },
     "choice": {
       "lieFrom": 0.5,
-      "lies": false,
+      "lies": true,
       "bluffShare": 0.25,
       "refuseShare": 0.6
     },

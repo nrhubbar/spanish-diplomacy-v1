@@ -289,17 +289,9 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
     expect(accuracy(lies("join/no-gain").map((entry, at) => ({ ...entry, bin: at % 2 === 0 ? "5-9" : "2-4" })), truths("join/no-gain"), "bin")).toBeGreaterThan(limit);
   });
 
-  // The gate a design of lies must pass before the data turns them on (`choice.lies`). It is written to FAIL today: join lies are told of sides whose public gain is
-  // not above zero and quote numbers that are not the public gain; attack bluffs still read of the asker's band, the force and the interest in the side. `it.fails` runs
-  // it every time and breaks the build the day it passes, so that whoever fixes the generator makes it an ordinary test and switches the data on knowingly.
-  const rich = ["asker", "band", "bin", "exact", "force", "gain", "interest", "place", "reach", "subject"] as const;
-  const pairsOf = (key: string, first: keyof Sample, second: keyof Sample): number => accuracy((data.lies.get(key) ?? []).map((entry) => ({ ...entry, [first]: `${entry[first]}|${entry[second]}` })), (data.truths.get(key) ?? []).map((entry) => ({ ...entry, [first]: `${entry[first]}|${entry[second]}` })), first);
-  it.fails.each(claims)("GATE for lies to be switched on: no single feature, nor pair of features, of the public data tells a lie of %s from a truth better than 55%", (key) => {
-    for (const feature of rich) expect(accuracy(data.lies.get(key) ?? [], data.truths.get(key) ?? [], feature), `${key} by ${feature}`).toBeLessThanOrEqual(limit);
-    for (const [at, first] of rich.entries()) for (const second of rich.slice(at + 1)) expect(pairsOf(key, first, second), `${key} by ${first} and ${second}`).toBeLessThanOrEqual(limit);
-  });
-
-  it("the gate has teeth: the reviewer's tells are read by it at once, and the shipped data lets no lie through to be read", () => {
+  // The owner accepted that lies can be detected (decision 32), so there is no gate on pairs of features: the single-feature test above is a guard against the crudest tells, and
+  // the tests below prove what matters, that a lie reads only the channel view and leaks no secret.
+  it("the measure has teeth: the reviewer's tells are read by it at once", () => {
     const [joins, truths] = [data.lies.get("join/yes") ?? [], data.truths.get("join/yes") ?? []];
     expect(accuracy(joins, truths, "gain")).toBeGreaterThan(limit);
     expect(accuracy(data.lies.get("join/no-gain") ?? [], data.truths.get("join/no-gain") ?? [], "exact")).toBeGreaterThan(limit);
