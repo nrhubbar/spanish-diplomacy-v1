@@ -35,7 +35,7 @@ function withdrawTargets(scenario: Scenario, view: GameState, factionId: Faction
   });
 }
 
-/** R11: the faction's aircraft planned on Ground Support over the territory, this one left out. */
+/** R11: the faction's aircraft planned on Air Support over the territory, this one left out. */
 function supportOver(planned: readonly Order[], factionId: FactionId, territoryId: TerritoryId, except: UnitId): number {
   return planned.filter((order) => order.kind === "air-mission" && order.factionId === factionId && order.unitId !== except
     && order.mission.kind === "support" && order.mission.territoryId === territoryId).length;
@@ -44,7 +44,7 @@ function supportOver(planned: readonly Order[], factionId: FactionId, territoryI
 /**
  * U2-U4: every target of the mission in the aircraft's range that the mission's own check takes,
  * nearest first, then in scenario order; a raid targets districts. They are refused while the
- * aircraft can't fly, and Ground Support over a territory the plan already sends the scenario's
+ * aircraft can't fly, and Air Support over a territory the plan already sends the scenario's
  * most counted aircraft to (R11: more would not count).
  */
 function missionTargets(scenario: Scenario, view: GameState, factionId: FactionId, unitId: UnitId, kind: AirMission["kind"], planned: readonly Order[]): readonly TargetOffer[] {

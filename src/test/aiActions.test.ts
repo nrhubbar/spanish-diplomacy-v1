@@ -22,7 +22,7 @@ import { faction, move, spainWithAir, territory, unit, withUnits } from "./suppo
 import { pinned } from "./pinned";
 
 // R12: the computer player's new choices, case by case: March for a foot unit where trucks
-// can't follow, trucks only where Motor pays, Ground Support weighed by the air battle, Patrol
+// can't follow, trucks only where Motor pays, Air Support weighed by the air battle, Patrol
 // over threatened ground, and link works only where they open a route.
 
 const scenario = pinned(spainWithAir());
@@ -203,11 +203,11 @@ describe("March, Motor and the foot rule (R5)", () => {
   });
 });
 
-describe("Ground Support and Patrol (R10, R11)", () => {
+describe("Air Support and Patrol (R10, R11)", () => {
   const attack = [move("republic", "rep-wad-ras-1", "madrid", "castilla-y-leon"), move("republic", "rep-covadonga-4", "madrid", "castilla-y-leon")];
   const supporting = (orders: readonly Order[]) => orders.flatMap((order) => (order.kind === "air-mission" && order.mission.kind === "support" ? [order.unitId] : []));
 
-  it("flies fighters and bombers together on Ground Support, up to the scenario's cap", () => {
+  it("flies fighters and bombers together on Air Support, up to the scenario's cap", () => {
     expect(supporting(planAirMissions(context(start, republic, attack))).sort()).toEqual([unit("rep-breguet-bombers"), unit("rep-ni52-fighters")]);
     const air = scenario.air;
     if (air === undefined) throw new Error("Spain has air rules");
@@ -223,7 +223,7 @@ describe("Ground Support and Patrol (R10, R11)", () => {
   });
 
   const guarded = raise(start, "north", "anti-air-battery", "castilla-y-leon");
-  /** The scenario with the Republic's `air.supportChance`, and the cap on Ground Support. */
+  /** The scenario with the Republic's `air.supportChance`, and the cap on Air Support. */
   const daring = (supportChance: number, supportMax = scenario.air?.supportMax): Scenario => {
     const { ai, air } = scenario;
     if (air === undefined) throw new Error("Spain has air rules");

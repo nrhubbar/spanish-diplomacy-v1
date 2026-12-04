@@ -35,13 +35,6 @@
     color: hsla(35, 100%, 97%, 1);
   }
 
-  &[aria-disabled="true"] {
-    border-color: var(--rule);
-    background: var(--paper-deep);
-    color: var(--ink-soft);
-    cursor: not-allowed;
-  }
-
   .action-reason {
     grid-column: 2;
   }

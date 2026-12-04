@@ -5,11 +5,11 @@ import type { CombatModifier, Resources } from "../types";
 import { airOverHookedBattle, supportModifiersOf } from "./groundSupport";
 
 /**
- * R10, R11: Ground Support over the battle's territory, after the air battle when one is fought
+ * R10, R11: Air Support over the battle's territory, after the air battle when one is fought
  * (`groundSupport.ts`): only the side that wins it gets any. The report reads the same air from
  * the battle (`FoughtBattle.air`).
  * The flights are known only while the turn resolves (the air scratch); planning estimates add
- * planned Ground Support themselves (`combat/estimate.ts`).
+ * planned Air Support themselves (`combat/estimate.ts`).
  */
 function supportModifiers(context: CombatHookContext): readonly CombatModifier[] {
   const scratch = context.scratch?.air;

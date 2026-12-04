@@ -139,7 +139,7 @@ describe("opening a card (U-10)", () => {
   it("asks the engine what the open card offers", () => {
     expect(offersHere(scenario, planning())).toEqual([]);
     expect(offersHere(scenario, at(planning(), madrid)).map((offer) => offer.kind)).toContain("move");
-    expect(offersHere(scenario, openSubject(planning(), { kind: "unit", unitId: fighters })).map((offer) => offer.kind)).toEqual(["move", "patrol", "support", "disband"]);
+    expect(offersHere(scenario, openSubject(planning(), { kind: "unit", unitId: fighters })).map((offer) => offer.kind)).toEqual(["move", "support", "patrol", "disband"]);
   });
 });
 
@@ -425,7 +425,7 @@ describe("several aircraft on one mission (Revision 3, item 27)", () => {
     expect(giveOrder(none, full).draft.feedback).toEqual({ code: "refused", refusals: [{ code: "support-full", max: 0 }] });
   });
 
-  it("flies no more than count on Ground Support, and says so", () => {
+  it("flies no more than count on Air Support, and says so", () => {
     const one = { ...scenario, air: { ...scenario.air!, supportMax: 1 } };
     const flight = propose(one, both, "support");
     const target = proposalTargets(one, flight).find((offer) => offer.availability.ok)!.target;

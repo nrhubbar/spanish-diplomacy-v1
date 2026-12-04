@@ -31,12 +31,25 @@ function withUnit(state: GameState, id: string, change: Partial<UnitState>): Gam
   return { ...state, units: { ...state.units, [unit(id)]: { ...current, ...change } } };
 }
 
+describe("an aircraft's missions", () => {
+  it("are offered in the order its type lists them: the first is its default (playtest note 4)", () => {
+    const retype = (missions: readonly ("patrol" | "support")[]): typeof scenario => {
+      const change = <T extends { readonly id: string; readonly air?: { readonly range: number; readonly missions: readonly ("raid" | "patrol" | "support" | "recon")[] } }>(type: T): T => (type.id === "fighter-squadron" && type.air !== undefined ? { ...type, air: { ...type.air, missions } } : type);
+      return { ...scenario, index: { ...scenario.index, unitTypes: new Map([...scenario.index.unitTypes].map(([id, type]) => [id, change(type)])) }, unitTypes: scenario.unitTypes.map(change) };
+    };
+    const kindsOf = (shown: typeof scenario): readonly string[] => actionsFor(shown, start, republic, { kind: "unit", unitId: unit("rep-ni52-fighters") }, []).map((offer) => offer.kind).filter((kind) => kind === "patrol" || kind === "support");
+    expect(kindsOf(scenario)).toEqual(["support", "patrol"]);
+    expect(kindsOf(retype(["patrol", "support"]))).toEqual(["patrol", "support"]);
+    expect(kindsOf(retype(["support", "patrol"]))).toEqual(["support", "patrol"]);
+  });
+});
+
 describe("a place the faction holds", () => {
   it("offers its units' actions, the aircraft's missions, a general's Sack, Reinforce, Recruit and Build", () => {
     const offers = actionsFor(scenario, start, republic, { kind: "place", territoryId: madrid }, []);
     expect(offers.map((offer) => [offer.kind, codeOf(offer)])).toEqual([
       ["move", "ok"], ["dig-in", "ok"], ["replenish", "full-strength"], ["disband", "ok"], ["sack", "ok"],
-      ["patrol", "ok"], ["support", "ok"], ["raid", "ok"], ["reinforce", "ok"], ["recruit", "ok"], ["build", "ok"]
+      ["support", "ok"], ["patrol", "ok"], ["raid", "ok"], ["reinforce", "ok"], ["recruit", "ok"], ["build", "ok"]
     ]);
     const byKind = new Map(offers.map((offer) => [offer.kind, offer]));
     // Aircraft fly on their own; the general goes with the army but never disbands.

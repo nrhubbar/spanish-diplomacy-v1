@@ -70,7 +70,7 @@ test("Invade lists every force that can reach, with the forecast on top and Give
   await expect(card.getByRole("list", { exact: true, name: "Moves" })).toContainText("Cantabria to Castilla y León");
 });
 
-test("taking back an attack takes its Ground Support off the map too", async ({ isMobile, page }) => {
+test("taking back an attack takes its Air Support off the map too", async ({ isMobile, page }) => {
   test.skip(isMobile, "The same orders, given on a wide screen.");
   await startGame(page);
   await selectTerritory(page, "madrid");
@@ -79,8 +79,8 @@ test("taking back an attack takes its Ground Support off the map too", async ({ 
   const card = cardHost(page);
   // The bomber is a unit of Madrid's, still in No order yet; its missions are rows under it, given on a tap.
   await noOrderYet(card).getByRole("checkbox", { name: /^Breguet XIX Light Bombers/ }).check();
-  await card.getByRole("button", { name: /^Ground Support/ }).click();
-  await card.getByRole("list", { name: "Ground Support" }).getByRole("button", { name: /^Castilla y León/ }).click();
+  await card.getByRole("button", { name: /^Air Support/ }).click();
+  await card.getByRole("list", { name: "Air Support" }).getByRole("button", { name: /^Castilla y León/ }).click();
   await expect(card.getByRole("status")).toContainText("Castilla y León");
   await expect(page.locator(".map-routes .map-route")).toHaveCount(1);
   await expect(page.locator(".air-mission-line")).toHaveCount(1);
@@ -88,7 +88,7 @@ test("taking back an attack takes its Ground Support off the map too", async ({ 
   await card.getByRole("button", { exact: true, name: "Remove Madrid to Castilla y León" }).click();
   await expect(page.locator(".map-routes .map-route")).toHaveCount(0);
   await expect(page.locator(".air-mission-line")).toHaveCount(0);
-  await expect(card).toContainText("Ground Support over Castilla y León is cancelled too. None of your units go there now.");
+  await expect(card).toContainText("Air Support over Castilla y León is cancelled too. None of your units go there now.");
 });
 
 test("on a phone the card takes the bottom half, and up to 85% for Units or Invade", async ({ isMobile, page }) => {

@@ -4,6 +4,7 @@ import {
   actionsFor,
   type ForceOffer,
   forcesFor,
+  groundOf,
   moveOrdersAlong,
   type RouteChoice,
   type TargetOffer,
@@ -20,6 +21,7 @@ import { omit } from "./cursor";
 import { planDisband } from "./disband";
 import { feedback, type PlanningSession, withCursor, withPlan } from "./draft";
 import { movesRefusal } from "./orders";
+import { removeEntries } from "./builds";
 import { type Cursor, movesOf, type Plan, planOrders, type Proposal, proposalMission, removeKeys, type Subject, unitKey, withOrders } from "./plan";
 
 /**
@@ -53,6 +55,29 @@ export function placeUnitIds(session: PlanningSession): readonly UnitId[] {
   const { chosenUnitIds, subject } = session.draft.cursor;
   if (subject?.kind !== "place" || chosenUnitIds === undefined) return [];
   return unitsIn(session, subject.territoryId).map((unit) => unit.id).filter((id) => chosenUnitIds.includes(id));
+}
+
+/**
+ * Note 2 of the playtest: the units already ordered into an enemy or contested place, which its
+ * Invade section shows ticked. They are the ground units whose Move or Withdraw in the plan goes
+ * to the place (what the combined forecast counts, `operationOn`); a unit ordered elsewhere is not
+ * one. Nothing on a place the faction holds: that is Reinforce.
+ */
+export function pretickedIds(scenario: Scenario, session: PlanningSession, territoryId: TerritoryId): readonly UnitId[] {
+  const { factionId, game: { state } } = session;
+  if (groundOf(state, factionId, territoryId) === "friendly") return [];
+  const ids = movesOf(session.draft.plan).flatMap((order) => {
+    const unit = state.units[order.unitId];
+    return order.to === territoryId && unit?.factionId === factionId && !isAircraft(scenario, state, order.unitId) ? [order.unitId] : [];
+  });
+  return [...new Set(ids)];
+}
+
+/** The units an open place's Invade section shows ticked: those already ordered there (`pretickedIds`), and those ticked since for the next Give the order. */
+export function invadeTicked(scenario: Scenario, session: PlanningSession, territoryId: TerritoryId): ReadonlySet<UnitId> {
+  const { proposal } = session.draft.cursor;
+  const adding = proposal?.action === "invade" && proposal.subject.kind === "place" && proposal.subject.territoryId === territoryId ? proposal.unitIds : [];
+  return new Set([...pretickedIds(scenario, session, territoryId), ...adding]);
 }
 
 /** Revision 3 (item 11): the units Tick all ticks: every unit of the side on the ground there with no order yet (aircraft fly from their own rows). */
@@ -257,7 +282,7 @@ function flightTargets(scenario: Scenario, session: PlanningSession, unitId: Uni
   return remembered(session, `fly|${scenario.id}|${unitId}|${mission}`, () => targetsFor(scenario, session.game.state, session.factionId, { kind: "fly", mission, unitId }, planOrders(session.draft.plan)));
 }
 
-/** The most aircraft that count on Ground Support over a place, less those the plan already sends there (other than these). */
+/** The most aircraft that count on Air Support over a place, less those the plan already sends there (other than these). */
 function supportRoom(scenario: Scenario, session: PlanningSession, mission: AirMission, unitIds: readonly UnitId[]): number {
   const max = scenario.air?.supportMax;
   if (mission.kind !== "support" || max === undefined) return Number.POSITIVE_INFINITY;
@@ -268,7 +293,7 @@ function supportRoom(scenario: Scenario, session: PlanningSession, mission: AirM
 
 /**
  * Revision 3 (item 27): the aircraft of a mission that fly it: every one ticked that can fly it to
- * the target, one order each, at most as many as count on Ground Support (`supportMax`).
+ * the target, one order each, at most as many as count on Air Support (`supportMax`).
  */
 function flying(scenario: Scenario, session: PlanningSession, proposal: Proposal, mission: AirMission): readonly UnitId[] {
   const kind = proposalMission(proposal);
@@ -278,7 +303,7 @@ function flying(scenario: Scenario, session: PlanningSession, proposal: Proposal
   return able.slice(0, supportRoom(scenario, session, mission, able));
 }
 
-/** How many aircraft able to fly the open mission are left out by the Ground Support cap. */
+/** How many aircraft able to fly the open mission are left out by the Air Support cap. */
 function cappedOut(scenario: Scenario, session: PlanningSession, sent: number): number {
   const { proposal } = session.draft.cursor;
   const kind = proposalMission(proposal);
@@ -334,7 +359,10 @@ export function toggleUnit(scenario: Scenario, session: PlanningSession, unitId:
     return withCursor(session, { ...kept, chosenUnitIds: flip(placeUnitIds(session)) });
   }
   const send = placeForces(scenario, session, subject.territoryId).some((force) => force.unitIds.includes(unitId)) ? sendingProposal(scenario, session) : undefined;
-  return send === undefined ? session : sending(scenario, session, { ...send, unitIds: flip(send.unitIds) });
+  if (send === undefined) return session;
+  // A unit already ordered into the place is unticked by taking its order out of that move; the move's other units stay.
+  if (send.action === "invade" && pretickedIds(scenario, session, subject.territoryId).includes(unitId)) return removeEntries(scenario, session, [unitKey(unitId)]);
+  return sending(scenario, session, { ...send, unitIds: flip(send.unitIds) });
 }
 
 /** Revision 3 (item 11): Tick all (`on`) ticks every unit on the ground there (`tickableUnitIds`); off, none of them. Any open proposal closes. */
@@ -356,7 +384,7 @@ function fitted(scenario: Scenario, session: PlanningSession, proposal: Proposal
 
 /**
  * Starts an action from the open card. Refused actions say why. Move, Withdraw and each mission
- * (Patrol, Ground Support, Raid, Recon) wait for their target; Invade and Reinforce for their
+ * (Patrol, Air Support, Raid, Recon) wait for their target; Invade and Reinforce for their
  * forces; Disband and Sack show their forecast; Recruit and Build open their lists. Dig in and
  * Replenish are one tap (`digIn`, `replenishHere`).
  */
@@ -413,8 +441,13 @@ export function toggleForce(scenario: Scenario, session: PlanningSession, from: 
   if (force === undefined) return session;
   if (!force.availability.ok) return feedback(session, refusedFeedback(force.availability.refusal));
   const here = proposal.unitIds.filter((id) => session.game.state.units[id]?.territoryId === from);
-  const unitIds = here.length > 0 ? proposal.unitIds.filter((id) => !here.includes(id)) : [...proposal.unitIds, ...force.unitIds];
-  return sending(scenario, session, { ...proposal, unitIds });
+  // Units of this force already ordered into the place count as sent: Remove takes their orders out of the move as well.
+  const ordered = proposal.action === "invade" ? pretickedIds(scenario, session, proposal.subject.territoryId).filter((id) => force.unitIds.includes(id)) : [];
+  if (here.length > 0 || ordered.length > 0) {
+    const cleared = ordered.length === 0 ? session : removeEntries(scenario, session, ordered.map(unitKey));
+    return sending(scenario, cleared, { ...proposal, unitIds: proposal.unitIds.filter((id) => !here.includes(id)) });
+  }
+  return sending(scenario, session, { ...proposal, unitIds: [...proposal.unitIds, ...force.unitIds] });
 }
 
 /**
@@ -505,7 +538,7 @@ export function giveOrder(scenario: Scenario, session: PlanningSession): Plannin
 
 /**
  * Why a complete proposal gives no order: for a mission whose target no ticked aircraft can fly
- * to, the engine's reason for the first of them, or the Ground Support cap when it is reached.
+ * to, the engine's reason for the first of them, or the Air Support cap when it is reached.
  */
 function emptyRefusal(scenario: Scenario, session: PlanningSession, proposal: Proposal): Feedback | undefined {
   const kind = proposalMission(proposal);

@@ -14,13 +14,13 @@ import type { FactionId, GameState, Order, Refusal, ReplenishOrder, ResourceId, 
 import { forcesFor } from "./forces";
 import { available, balanceAfter, canMove, refused, unitsIn, unitsOf, withoutUnits } from "./plan";
 import { possibleHere } from "./production";
-import { type ActionOffer, type ActionSubject, type Availability, missionActions } from "./types";
+import type { ActionOffer, ActionSubject, Availability } from "./types";
 
 /**
  * U-15 to U-20, U-29: what a faction can do with a place or one of its units this turn, each
  * action available or refused with its one reason. A place's actions apply to all of the
  * faction's units there, or to those chosen; an order replaces the one a unit has (M1). Aircraft
- * act on their own: each mission is an action (Patrol, Ground Support, Raid, Recon), and Move
+ * act on their own: each mission is an action (Patrol, Air Support, Raid, Recon), and Move
  * rebases them where their type's data allows it; when ground units are chosen too, Move and
  * Disband are the ground units'. Targets are asked for separately (`targetsFor`, `forcesFor`), as
  * reach is costly. An action is listed when the scenario has it and the subject has what it needs.
@@ -158,9 +158,11 @@ function replenishOffer(scenario: Scenario, view: GameState, factionId: FactionI
 function aircraftActions(scenario: Scenario, view: GameState, aircraft: readonly UnitState[], alone: boolean): readonly ActionOffer[] {
   const problem = (unit: UnitState): Refusal | undefined => flightProblem(scenario, view, unit);
   const movers = aircraft.filter((unit) => canMove(scenario, view, unit.id));
-  const missions = missionActions.flatMap((mission): ActionOffer[] => {
+  // In the order the aircraft's types list them: each type's first mission is its default.
+  const listed = [...new Set(aircraft.flatMap((unit) => unitTypeIn(scenario, view.raised, unit.id)?.air?.missions ?? []))];
+  const missions = listed.flatMap((mission): ActionOffer[] => {
     const flyers = aircraft.filter((unit) => unitTypeIn(scenario, view.raised, unit.id)?.air?.missions.includes(mission) === true);
-    return flyers.length === 0 ? [] : [eligible(mission, flyers, problem)];
+    return [eligible(mission, flyers, problem)];
   });
   return [
     ...(alone && movers.length > 0 ? [eligible("move", movers, problem)] : []),
@@ -170,7 +172,7 @@ function aircraftActions(scenario: Scenario, view: GameState, aircraft: readonly
 }
 
 /** M11, U-5: whether the faction holds the territory, shares it, or not. */
-function groundOf(view: GameState, factionId: FactionId, territoryId: TerritoryId): "friendly" | "contested" | "enemy" {
+export function groundOf(view: GameState, factionId: FactionId, territoryId: TerritoryId): "friendly" | "contested" | "enemy" {
   const control = view.control[territoryId];
   if (control?.kind === "controlled" && control.factionId === factionId) return "friendly";
   return control?.kind === "contested" && control.factionIds.includes(factionId) ? "contested" : "enemy";

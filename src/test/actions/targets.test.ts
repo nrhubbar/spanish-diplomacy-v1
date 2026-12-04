@@ -172,7 +172,7 @@ describe("mission targets", () => {
     expect(fly(start, "rep-catalan-recon", "support")).toEqual([]);
   });
 
-  it("refuse Ground Support over a battle that has the most aircraft that count", () => {
+  it("refuse Air Support over a battle that has the most aircraft that count", () => {
     const over = territory("castilla-y-leon");
     const planned: readonly Order[] = ["rep-breguet-bombers", "rep-catalan-recon"].map((id): Order => ({ factionId: republic, kind: "air-mission", mission: { kind: "support", territoryId: over }, unitId: unit(id) }));
     expect(target(fly(start, "rep-ni52-fighters", "support", planned), over)?.availability).toEqual({ ok: false, refusal: { code: "support-full", max: 2 } });
