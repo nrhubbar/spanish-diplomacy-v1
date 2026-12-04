@@ -7,6 +7,7 @@
 The Milestone 4 tenets stand (phones first, players of 55 and over, three patterns, accessibility, words in catalogs, rules as data, the computer player can use every order). Milestone 5 adds one, and it outranks feature completeness:
 
 - **Show less; let players intuit.** A new player reads the first screen in five seconds: where am I, what is mine, what do I do next. Detail appears when asked for (zoom, tap, open). Guidance points; it does not lecture.
+- **No made-up performance requirements.** No SLO, time, latency, speed or size target is added without the owner's approval, and no test measures wall-clock time (owner, 2026-12-04).
 
 Standing constraints: the place card shows about 4.5 rows on a phone (3.75 at Large text); tap targets 56/64 px touch, 44/48 px mouse; the first-load bundle stays within `project/budgets.json`; **no simulator run without the owner's say-so each time**; AWS spend stays under **$50 a month**.
 

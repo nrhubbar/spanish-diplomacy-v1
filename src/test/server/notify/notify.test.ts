@@ -117,9 +117,8 @@ describe("sending the turn's notification", () => {
     for (const d of devices) await w.push.add(ana, { endpoint: d.endpoint, ...d.keys }, 0, 5);
     const hang = (_url: string, signal: AbortSignal): Promise<number> => new Promise((_resolve, reject) => { signal.addEventListener("abort", () => { reject(new Error("aborted")); }); });
     const service = fakeService((url, signal) => (url.endsWith("/a") ? hang(url, signal) : 201));
-    const started = Date.now();
+    // A hung device would hold this await for ever; its own timeout lets the turn go on.
     const summary = await sendTurnNotifications({ ...w.base, fetch: service.fetch, sendTimeoutMs: 40, totalTimeoutMs: 1000 }, turn(w.game.record.gameId));
-    expect(Date.now() - started).toBeLessThan(500);
     expect(summary).toEqual({ failed: 1, removed: 0, sent: 2 });
   });
 
@@ -128,9 +127,8 @@ describe("sending the turn's notification", () => {
     const d = fakeBrowser();
     await w.push.add(ana, { endpoint: d.endpoint, ...d.keys }, 0, 5);
     const forever = fakeService(() => new Promise<number>(() => undefined));
-    const started = Date.now();
+    // The per-call timeout (a minute) is past the test's own limit: only the total limit can end this await.
     const summary = await sendTurnNotifications({ ...w.base, fetch: forever.fetch, sendTimeoutMs: 60_000, totalTimeoutMs: 50 }, turn(w.game.record.gameId));
-    expect(Date.now() - started).toBeLessThan(1000);
     expect(summary).toEqual({ failed: 0, removed: 0, sent: 0 });
   });
 
@@ -337,18 +335,27 @@ describe("what the review asked for", () => {
     const notifier = pushNotifier({
       clock: () => 1_800_000_000_000, log: () => undefined, push, secrets: { read: () => Promise.resolve(keys.privateKey) }, sender: stalled.fetch, settings: { socketPush: false, stage: "t", webPush: { budgetMs: 300, secretId: "s", subject: "mailto:ops@example.com" } }, store
     });
-    const started = Date.now();
-    for (const gameId of ids) await notifier!.afterCommit({ ended: false, gameId, nextTurn: 2, reason: "deadline", resolvedTurn: 1, version: 2 });
-    expect(Date.now() - started).toBeLessThan(200);
-    await notifier!.settle();
-    const took = Date.now() - started;
-    expect(took).toBeGreaterThanOrEqual(290);
-    expect(took).toBeLessThan(700);
-    expect(stalled.calls.length).toBe(50);
-    // Nothing is left for the next invocation to wait for.
-    const next = Date.now();
-    await notifier!.settle();
-    expect(Date.now() - next).toBeLessThan(100);
+    // Fake time, so nothing here reads the real clock (CLAUDE.md). If afterCommit waited for the pushes, this loop would never end.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      for (const gameId of ids) await notifier!.afterCommit({ ended: false, gameId, nextTurn: 2, reason: "deadline", resolvedTurn: 1, version: 2 });
+      // The real work (encryption, the store) reaches the stalled service before the clock moves.
+      while (stalled.calls.length < 50) await new Promise((resolve) => { setImmediate(resolve); });
+      let settled = false;
+      const settling = notifier!.settle().then(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(299);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await settling;
+      expect(stalled.calls.length).toBe(50);
+      // Nothing is left for the next invocation to wait for.
+      let again = false;
+      void notifier!.settle().then(() => { again = true; });
+      await new Promise((resolve) => { setImmediate(resolve); });
+      expect(again).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("the turn Lambda settles notifications before it returns, even when a game failed", async () => {
