@@ -65,7 +65,8 @@ describe.skipIf(target.capabilities.maxActors < 3)("chat", () => {
     expect(host.chatReports).toHaveLength(1);
     expect(JSON.stringify(host.chatReports)).not.toContain("Hello table.");
     expect(expectShape(await bea.getGame({ gameId: table.gameId }), gameReply).game.chatReports).toBeUndefined();
-    const clear = { by: "republic", channel: "table", gameId: table.gameId, id: "1" };
+    const clear = { gameId: table.gameId, handle: host.chatReports?.[0]?.handle ?? "" };
+    expectRefusal(await ana.call("ChatClearReport", { gameId: table.gameId, handle: "0".repeat(32) }), "bad-chat", 409);
     expectRefusal(await bea.call("ChatClearReport", clear), "not-host", 403);
     expect(expectShape(await ana.call("ChatClearReport", clear), clearReply).reports).toEqual([]);
     expectRefusal(await bea.call("ChatSay", { ...sign("republic", table.gameId), channel: "table", text: "I am the republic." }), "not-your-seat", 403);

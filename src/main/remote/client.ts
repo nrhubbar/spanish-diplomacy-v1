@@ -1,4 +1,4 @@
-import type { ActorKind, ChatReport, DraftBody, FactionId, Order } from "../engine/types";
+import type { ActorKind, DraftBody, FactionId, Order } from "../engine/types";
 import type { AskerAdvice } from "../game/advice";
 import type { ClientCommand, GameClient, GameEvent, GameReference, OnlineApi, OnlineGame, OnlineRefusal, OnlineResult } from "../game/client";
 import type { GameId, GameRefusal, PlayerCommand, PlayerView, TurnSeen } from "../game/types";
@@ -8,7 +8,7 @@ import { startLive, type Live, type LiveOptions } from "./live";
 import { browserPage, type Page } from "./page";
 import type { SocketFactory } from "./socket";
 import { createTransport, type Outcome, type TransportOptions } from "./transport";
-import { gameSchema, toOnlineGame, type ChatSeen } from "./wire";
+import { gameSchema, toOnlineGame, type ChatSeen, type HostReport } from "./wire";
 
 /**
  * The `GameClient` over the API and the socket: the same port the local host fills, so the game's
@@ -53,7 +53,7 @@ export interface ChatSent {
 /** One seat's talk as the server holds it now, and for the host the reports waiting. */
 export interface ChatRead {
   readonly chat: ChatSeen;
-  readonly reports: readonly ChatReport[];
+  readonly reports: readonly HostReport[];
 }
 
 export interface RemoteClient extends GameClient {
@@ -61,7 +61,7 @@ export interface RemoteClient extends GameClient {
   readonly chat: {
     /** Reads the talk again from the server (for the one seat the player holds, or the seat the open game was opened as). Absent chat: `chat.channels` is empty. */
     /** The host takes a report off its list once read; only the host (`not-host` for anyone else). The answer is the reports still waiting. */
-    readonly clearReport: (by: FactionId, channel: string, id: string) => Promise<TalkResult<readonly ChatReport[]>>;
+    readonly clearReport: (handle: string) => Promise<TalkResult<readonly HostReport[]>>;
     readonly read: (factionId?: FactionId) => Promise<TalkResult<ChatRead>>;
     /** Sends one talk command, safe to send again (a say or ask carries one request id for all its tries). On success the game's view is read again, so the board shows the talk. */
     readonly send: (command: ChatCommand) => Promise<TalkResult<ChatSent>>;
@@ -626,10 +626,10 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
   };
 
   const chat: RemoteClient["chat"] = {
-    clearReport: (by, channel, id) => enqueue(async (): Promise<TalkResult<readonly ChatReport[]>> => {
+    clearReport: (handle) => enqueue(async (): Promise<TalkResult<readonly HostReport[]>> => {
       const current = held;
       if (current === undefined) return { ok: false, refusal: { code: "unknown-game" } };
-      const outcome = await transport.call("ChatClearReport", { by, channel, gameId: current.game.gameId, id });
+      const outcome = await transport.call("ChatClearReport", { gameId: current.game.gameId, handle });
       if (!outcome.ok) return { ok: false, refusal: outcome.badChat === undefined ? outcome.refusal : { code: "bad-chat", refusal: outcome.badChat } };
       await look(true);
       return { ok: true, value: outcome.value.reports };

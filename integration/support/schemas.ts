@@ -32,6 +32,9 @@ export const diplomacySchema = z.strictObject({
 export type Diplomacy = z.infer<typeof diplomacySchema>;
 
 const talkReportSchema = z.strictObject({ by: z.string(), channel: z.string(), id: z.union([z.string(), z.number()]), reason: z.string(), turn: z.number().int() });
+/** A report as the host reads it: a handle and the turn, and the rest only for a channel the host's own seat can read. */
+const hostReportSchema = z.strictObject({ by: z.string().optional(), channel: z.string().optional(), handle: z.string().regex(/^[0-9a-f]{32}$/u), id: z.string().optional(), reason: z.string().optional(), turn: z.number().int() });
+
 /** One seat's own talk: its channels with their messages, its mutes and its reports. Strict at the top: no log of stated intentions, no counts. */
 export const chatSchema = z.strictObject({
   channels: z.array(z.strictObject({ id: z.string(), kind: z.enum(["group", "pair", "table"]), members: z.array(z.string()), messages: z.array(z.strictObject({ author: z.string(), body: z.unknown(), id: z.string(), kind: z.string(), turn: z.number().int() })), next: z.number().int() })),
@@ -44,7 +47,7 @@ export const gameSchema = z.strictObject({
   /** GetGame only, for a caller holding one seat. */
   chat: chatSchema.optional(),
   /** GetGame only, for the host, while a report waits. */
-  chatReports: z.array(talkReportSchema).optional(),
+  chatReports: z.array(hostReportSchema).optional(),
   deadline: z.number().int().positive().optional(),
   /** GetGame only, for a caller holding one seat. */
   diplomacy: diplomacySchema.optional(),
@@ -120,7 +123,7 @@ export const treatyReply = z.strictObject({ diplomacy: diplomacySchema.optional(
 
 /** What a talk action answers: the seat's own talk, the group an opening made or named, and the version. */
 export const chatReply = z.strictObject({ channel: z.string().optional(), chat: chatSchema, version: z.number().int().min(1) });
-export const clearReply = z.strictObject({ reports: z.array(talkReportSchema), version: z.number().int().min(1) });
+export const clearReply = z.strictObject({ reports: z.array(hostReportSchema), version: z.number().int().min(1) });
 export const adviceReply = z.strictObject({
   advice: z.array(z.strictObject({ faction: z.string(), reasons: z.array(z.looseObject({ amount: z.number(), code: z.string() })), suggestions: z.array(z.looseObject({ code: z.string() })), verdict: z.enum(["sign", "close", "refuse"]) })),
   version: z.number().int().min(1)

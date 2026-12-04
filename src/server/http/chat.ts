@@ -1,4 +1,5 @@
 import type { ChatState, FactionId } from "../../main/engine/types";
+import { seatsOf } from "../../main/game/projection";
 import { parseCommand } from "../../main/game/commandSchema";
 import { applyCommand } from "../../main/game/service";
 import type { ChatCommandActs, GameRecord, GameRefusal, PlayerId } from "../../main/game/types";
@@ -7,7 +8,7 @@ import { afterDeadline, malformed, mutate, notPlaying, ok, refuse, unusedEntropy
 import { parseBody } from "./schemas";
 import { holders } from "./treaties";
 import type { Caller, Deps, Reply } from "./types";
-import { chatShape, hostReports } from "./view";
+import { chatShape, hostReports, reportHandle } from "./view";
 
 /**
  * The talk actions: a message, a question, a new group, a mute, a report and (the host alone) the clearing of a report, through the same
@@ -47,12 +48,12 @@ const sameChat = (a: ChatState | undefined, b: ChatState | undefined): boolean =
 /**
  * Who is told: exactly the players whose own view of the talk changed (the view they would be sent, compared before and after: the
  * members of a channel for a message, an answer or a group; the muter; the reporter; whoever the table is) and the host when the
- * reports it reads changed. A seat that is not a member of a channel sees no change, so it is told nothing and learns nothing by timing.
+ * reports it can read changed (in full for what its own seat may read, else an opaque handle and the turn). A seat that is not a member of a channel sees no change, so it is told nothing and learns nothing by timing.
  */
-function pushOf(before: GameRecord, after: GameRecord, host: PlayerId): { readonly kind: ChangeKind; readonly to: readonly PlayerId[] } {
+function pushOf(before: GameRecord, after: GameRecord, host: PlayerId, hostSeats: readonly FactionId[]): { readonly kind: ChangeKind; readonly to: readonly PlayerId[] } {
   const seen = (record: GameRecord, id: FactionId): string => JSON.stringify(chatShape(record, id));
   const changed = (Object.keys(after.seats) as FactionId[]).filter((id) => seen(before, id) !== seen(after, id));
-  const reports = JSON.stringify(hostReports(before)) !== JSON.stringify(hostReports(after));
+  const reports = JSON.stringify(hostReports(before, hostSeats)) !== JSON.stringify(hostReports(after, hostSeats));
   return { kind: "chat", to: [...new Set([...holders(after, changed), ...(reports ? [host] : [])])] };
 }
 
@@ -66,7 +67,9 @@ export async function chatAction(action: Exclude<ChatAction, "ChatClearReport">,
   const body = parseBody(action, input);
   if (body === undefined) return malformed();
   const factionId = body.factionId as FactionId;
-  const request = action === "ChatSay" || action === "ChatAsk" ? (body as { readonly requestId?: string }).requestId : undefined;
+  const given = action === "ChatSay" || action === "ChatAsk" ? (body as { readonly requestId?: string }).requestId : undefined;
+  // Kept per kind of command, so an ask is never taken for a say that used the same id.
+  const request = given === undefined ? undefined : `${action}:${given}`;
   const seat = { factionId: body.factionId, turnNumber: body.turnNumber };
   const command = ((): unknown => {
     switch (action) {
@@ -81,23 +84,22 @@ export async function chatAction(action: Exclude<ChatAction, "ChatClearReport">,
   const answer = (channel?: string) => (record: GameRecord): Reply => ok({ ...(channel === undefined ? {} : { channel }), chat: chatShape(record, factionId), version: record.version });
   return mutate(deps, caller, body, async (found): Promise<Decision> => {
     const { record } = found;
+    const acts = actsOf(record);
+    // A repeat of a say or an ask that landed (the same request id, the same seat, the same turn) is that message, not another, even if the deadline has since passed.
+    if (found.seats.includes(factionId) && request !== undefined && record.state.turnNumber === body.turnNumber && (acts.requests?.[factionId] ?? []).includes(request)) return answer()(record);
     const stopped = notPlaying(record);
     if (stopped !== undefined) return stopped;
     const late = await afterDeadline(deps, record);
     if (late !== undefined) return late;
     const parsed = parseCommand(command);
     if (!parsed.ok) return malformed();
-    const acts = actsOf(record);
-    // A repeat of a say or an ask that landed (the same request id, the same seat, the same turn) is that message, not another.
-    if (found.seats.includes(factionId) && request !== undefined && (acts.requests?.[factionId] ?? []).includes(request)) return answer()(record);
     const result = applyCommand(found.scenario, record, found.caller, parsed.command, deps.now(), unusedEntropy);
     if (!result.ok) {
       const why = result.refusal;
       // A report made again and a group opened again are done: the answer is how things stand (a group's id is its members' own, in the caller's view).
       if (why.code === "bad-chat" && why.refusal.code === "already-reported") return answer()(record);
       if (why.code === "bad-chat" && why.refusal.code === "group-exists") {
-        const existing = groupOf(record, factionId, (parsed.command as unknown as { members: string[] }).members);
-        return existing === undefined ? refusal(why) : answer(existing)(record);
+        return answer(groupOf(record, factionId, (parsed.command as unknown as { members: string[] }).members))(record);
       }
       return refusal(why);
     }
@@ -105,15 +107,18 @@ export async function chatAction(action: Exclude<ChatAction, "ChatClearReport">,
     if (sameChat(result.record.state.chat, record.state.chat)) return answer()(record);
     if ((acts.by[factionId] ?? 0) >= maxChatCommands) return refuse("chat-limit");
     const requests = request === undefined ? acts.requests : { ...acts.requests, [factionId]: [...(acts.requests?.[factionId] ?? []), request].slice(-keptRequests) };
-    const next: GameRecord = { ...result.record, chatActs: { by: { ...acts.by, [factionId]: (acts.by[factionId] ?? 0) + 1 }, ...(requests === undefined ? {} : { requests }), turn: record.state.turnNumber } };
+    // The first report makes the game's secret for the host's opaque handles (drawn from the injected random bytes, kept with the record, never in a view).
+    const key = action === "ChatReport" && record.chatKey === undefined ? Buffer.from((await deps.entropy()).slice(0, 32)).toString("hex") : record.chatKey;
+    const next: GameRecord = { ...result.record, ...(key === undefined ? {} : { chatKey: key }), chatActs: { by: { ...acts.by, [factionId]: (acts.by[factionId] ?? 0) + 1 }, ...(requests === undefined ? {} : { requests }), turn: record.state.turnNumber } };
     const opened = parsed.command.kind === "chat-open-group" ? groupOf(next, factionId, parsed.command.members) : undefined;
-    return { push: pushOf(record, next, found.meta.hostId), record: next, reply: answer(opened) };
+    return { push: pushOf(record, next, found.meta.hostId, seatsOf(found.scenario, next, found.meta.hostId)), record: next, reply: answer(opened) };
   });
 }
 
 /**
- * The host takes a report off its list once read (it may be sent again, and the message may be trimmed). Only the host: `not-host` for
- * anyone else, a seat holder included. The answer is the reports still waiting. Clearing one that is not there answers the same list.
+ * The host takes a report off its list once read, by the handle it was given. Only the host: `not-host` for anyone else, a seat holder
+ * included. A handle that matches no waiting report (forged, or already cleared) is refused as `message-unknown`. The answer is the
+ * reports still waiting, as the host reads them.
  */
 export async function chatClearReport(deps: Deps, caller: Caller, input: unknown): Promise<Reply> {
   const body = parseBody("ChatClearReport", input);
@@ -123,10 +128,13 @@ export async function chatClearReport(deps: Deps, caller: Caller, input: unknown
     const { record } = found;
     const stopped = notPlaying(record);
     if (stopped !== undefined) return stopped;
-    const reply = (saved: GameRecord): Reply => ok({ reports: hostReports(saved), version: saved.version });
-    const result = applyCommand(found.scenario, record, found.caller, { by: body.by as FactionId, channel: body.channel, id: body.id, kind: "chat-clear-report", turnNumber: body.turnNumber ?? record.state.turnNumber }, deps.now(), unusedEntropy);
-    if (!result.ok) return result.refusal.code === "bad-chat" && result.refusal.refusal.code === "message-unknown" ? reply(record) : refusal(result.refusal);
-    return { push: pushOf(record, result.record, found.meta.hostId), record: result.record, reply };
+    const hostSeats = seatsOf(found.scenario, record, found.meta.hostId);
+    const target = (record.state.chat?.reports ?? []).find((report) => reportHandle(record.chatKey, report) === body.handle);
+    if (target === undefined) return refuse("bad-chat", { code: "message-unknown" });
+    const result = applyCommand(found.scenario, record, found.caller, { by: target.by, channel: target.channel, id: target.id, kind: "chat-clear-report", turnNumber: record.state.turnNumber }, deps.now(), unusedEntropy);
+    if (!result.ok) return refusal(result.refusal);
+    const reply = (saved: GameRecord): Reply => ok({ reports: hostReports(saved, hostSeats), version: saved.version });
+    return { push: pushOf(record, result.record, found.meta.hostId, hostSeats), record: result.record, reply };
   });
 }
 

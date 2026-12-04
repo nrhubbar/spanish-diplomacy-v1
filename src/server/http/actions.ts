@@ -189,9 +189,11 @@ export async function getGame(deps: Deps, caller: Caller, input: unknown): Promi
   const found = await findGame(deps, caller, body, "none", false);
   if (isReply(found)) return found;
   if (body.knownVersion === found.record.version) return ok({ unchanged: true, version: found.record.version });
-  const seat = found.seats.length === 1 && found.record.phase === undefined ? found.seats[0] : undefined;
+  // A caller who holds several seats names the one it reads as; it must hold it.
+  if (body.factionId !== undefined && !found.seats.includes(body.factionId as FactionId)) return refuse("not-your-seat");
+  const seat = found.record.phase !== undefined ? undefined : body.factionId !== undefined ? (body.factionId as FactionId) : found.seats.length === 1 ? found.seats[0] : undefined;
   const mine = seat === undefined ? undefined : diplomacyShape(found.record, seat);
-  const reports = found.host && found.record.phase === undefined ? hostReports(found.record) : [];
+  const reports = found.host && found.record.phase === undefined ? hostReports(found.record, found.seats) : [];
   return ok({ game: { ...(await shape(deps, found, found.record)), ...(mine === undefined ? {} : { diplomacy: mine }), ...(seat === undefined ? {} : { chat: chatShape(found.record, seat) }), ...(reports.length === 0 ? {} : { chatReports: reports }) } });
 }
 

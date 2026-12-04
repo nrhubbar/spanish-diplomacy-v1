@@ -44,8 +44,9 @@ describe("the online client's talk calls", () => {
     expect(reported.ok && reported.value.chat.reports).toHaveLength(1);
     const read = await ana.client.chat.read();
     expect(read.ok && read.value.reports).toHaveLength(1);
-    expect((await bea.client.chat.clearReport(republic, id!, "1")).ok).toBe(false);
-    const cleared = await ana.client.chat.clearReport(republic, id!, "1");
+    const handle = read.ok ? (read.value.reports[0]?.handle ?? "") : "";
+    expect((await bea.client.chat.clearReport(handle)).ok).toBe(false);
+    const cleared = await ana.client.chat.clearReport(handle);
     expect(cleared).toEqual({ ok: true, value: [] });
     ana.client.dispose();
     bea.client.dispose();
@@ -69,7 +70,7 @@ describe("the online client's talk calls", () => {
     const h = harness({ scenario: shipped });
     const ana = player(h, "ana");
     expect((await ana.client.chat.read())).toEqual({ ok: false, refusal: { code: "unknown-game" } });
-    expect((await ana.client.chat.clearReport(republic, "table", "1"))).toEqual({ ok: false, refusal: { code: "unknown-game" } });
+    expect((await ana.client.chat.clearReport("0".repeat(32)))).toEqual({ ok: false, refusal: { code: "unknown-game" } });
     expect((await ana.client.chat.send({ channel: "table", factionId: republic, kind: "chat-say", text: "x", turnNumber: 1 }))).toEqual({ ok: false, refusal: { code: "unknown-game" } });
     expect((await ana.client.diplomacy.advise(republic, { clauses: [], lifetime: 2, parties: [republic, south] }))).toEqual({ ok: false, refusal: { code: "unknown-game" } });
     ana.client.dispose();
