@@ -1,48 +1,60 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { createServer } from "node:net";
+import { expect, test as base } from "@playwright/test";
 import { startButton } from "./turn";
 
 // The installable app (Milestone 5, card pwa). The service worker is registered in a production
-// build only, so this spec serves `build/dist` with `vite preview` on E2E_PORT + 1 and skips when
-// there is no build. Run `npm run build` first (the full gate order does), then:
-//   E2E_PORT=5901 npx playwright test e2e/pwa.spec.ts --project=chromium
+// build only, so this spec serves `build/dist` with `vite preview` and skips when there is no
+// build. Run `npm run build` first (the full gate order does), then:
+//   npx playwright test e2e/pwa.spec.ts --project=chromium
+//
+// The preview server listens on a free port the operating system picks. A port derived from
+// E2E_PORT was shared by every checkout and run that used the same E2E_PORT (the default most of
+// them do): one run's server then answered for another's, and the first run to finish killed it
+// under the other's browser, which showed as "browser context closed" in the offline start.
 
-const port = Number(process.env["E2E_PORT"] ?? "5173") + 1;
-const site = `http://127.0.0.1:${String(port)}/`;
-let server: ChildProcess | undefined;
+/** The address of this worker's own preview server; `baseURL` follows it. */
+const test = base.extend<object, { site: string }>({
+  baseURL: async ({ site }, provide) => { await provide(site); },
+  // Playwright reads the fixtures a function wants from its first parameter, which must be a destructuring pattern, even an empty one.
+  // eslint-disable-next-line no-empty-pattern
+  site: [async ({}, provide) => {
+    const port = await new Promise<number>((done, fail) => {
+      const probe = createServer();
+      probe.on("error", fail);
+      probe.listen(0, "127.0.0.1", () => {
+        const address = probe.address();
+        probe.close(() => { done(typeof address === "object" && address !== null ? address.port : 0); });
+      });
+    });
+    const site = `http://127.0.0.1:${String(port)}/`;
+    // Node runs vite directly, in a process group of its own (`npx` would be a wrapper whose death leaves the child serving for ever).
+    const child = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { detached: true, stdio: "ignore" });
+    const state = { exited: false };
+    child.once("exit", () => { state.exited = true; });
+    try {
+      // No time limit of its own: a busy machine starts it slowly, and the test's timeout ends a hang. It fails at once if vite exits.
+      for (let up = false; !up;) {
+        if (state.exited) throw new Error("vite preview exited before it served the build");
+        up = await fetch(site).then((response) => response.ok, () => false);
+        if (!up) await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      await provide(site);
+    } finally {
+      // The whole group, so nothing the server started outlives the run.
+      if (child.pid !== undefined) {
+        try { process.kill(-child.pid, "SIGKILL"); } catch { /* already gone */ }
+      }
+    }
+  }, { scope: "worker" }]
+});
 
 test.describe.configure({ mode: "serial" });
 test.skip(!existsSync("build/dist/sw.js"), "needs a production build (npm run build)");
-test.use({ baseURL: site, storageState: { cookies: [], origins: [] } });
+test.use({ storageState: { cookies: [], origins: [] } });
 
-test.beforeAll(async () => {
-  // A server already answering on this port belongs to another run, and its owner would kill it under this spec's feet.
-  const taken = await fetch(site).then(() => true, () => false);
-  if (taken) throw new Error(`Something already serves ${site}: pick another E2E_PORT (this spec uses E2E_PORT + 1).`);
-  // Node runs vite directly, in a process group of its own (`npx` would be a wrapper whose death leaves the child serving for ever).
-  const child = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { detached: true, stdio: "ignore" });
-  server = child;
-  const state = { exited: false };
-  child.once("exit", () => { state.exited = true; });
-  // No time limit of its own: a busy machine starts it slowly, and the test's timeout ends a hang. It fails at once if vite exits.
-  while (!state.exited) {
-    try {
-      if ((await fetch(site)).ok) return;
-    } catch { /* not up yet */ }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error("vite preview exited before it served the build");
-});
-
-test.afterAll(() => {
-  // The whole group, so nothing the server started outlives the run.
-  if (server?.pid !== undefined) {
-    try { process.kill(-server.pid, "SIGKILL"); } catch { /* already gone */ }
-  }
-});
-
-test("the manifest is linked and valid", async ({ page, request }) => {
+test("the manifest is linked and valid", async ({ page, request, site }) => {
   await page.goto("./");
   const href = await page.locator("link[rel=manifest]").getAttribute("href");
   expect(href).toBe("/manifest.webmanifest");
@@ -83,7 +95,7 @@ test("the service worker registers and a local game starts offline", async ({ co
   await expect(page.locator(".map-vector")).toBeVisible();
 });
 
-test("a game that cannot be fetched says so calmly, with Try again, and Reload once it has failed twice", async ({ browser }) => {
+test("a game that cannot be fetched says so calmly, with Try again, and Reload once it has failed twice", async ({ browser, site }) => {
   // No worker and the game's chunk refused: a first visit that went offline before anything was cached.
   const context = await browser.newContext({ baseURL: site, serviceWorkers: "block" });
   await context.route(/\/assets\/install-[^/]+\.js$/u, (route) => route.abort());
