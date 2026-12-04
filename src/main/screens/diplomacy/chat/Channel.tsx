@@ -12,7 +12,7 @@ import { trustIn } from "../model";
 import { Composer } from "./Composer";
 import { Message, MutedLine } from "./Message";
 import { bandOf, channelFor, latestIn, otherIn, othersIn, statementChannel, voicesOf } from "./model";
-import { takeJump } from "./jump";
+import { missed, shown, wantedIn } from "./jump";
 import { markSeen } from "./seen";
 import { clearTurned } from "./talk";
 
@@ -46,13 +46,14 @@ export function ChannelView({ id }: { readonly id: string }): JSX.Element {
   const log = useRef<HTMLDivElement>(null);
   // A host sent here from a report: the message is brought into view and shown for a moment.
   useEffect(() => {
-    const wanted = takeJump(id);
+    const wanted = wantedIn(id, gameId, viewer);
     if (wanted === undefined) return;
     const line = [...(log.current?.querySelectorAll<HTMLElement>("[data-id]") ?? [])].find((item) => item.getAttribute("data-id") === wanted);
-    if (line === undefined) return;
+    if (line === undefined) { missed(); return; }
+    shown();
     line.scrollIntoView({ block: "center" });
     line.setAttribute("data-flash", "");
-  }, [id]);
+  }, [gameId, id, latest, viewer]);
   const mutes = state.chat?.mutes ?? [];
   const reports = state.chat?.reports ?? [];
   const broken = useMemo(() => history.flatMap((seen) => seen.outcomes).filter((outcome): outcome is Broken => outcome.kind === "statement-broken" && statementChannel(scenario, state, outcome) === id), [history, id, scenario, state]);

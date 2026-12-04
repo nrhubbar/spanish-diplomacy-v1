@@ -302,12 +302,18 @@
   align-items: center;
   display: flex;
   gap: 0.5rem;
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 0.25rem 0;
 }
 
 .chat-msg[data-flash] {
   animation: chat-flash 2s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background: hsla(45, 90%, 60%, 0.3);
+  }
 }
 
 @keyframes chat-flash {
