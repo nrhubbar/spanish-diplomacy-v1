@@ -2,7 +2,7 @@
 // the table, another person's message (mute, report, show muted), groups and their limits, unread marks.
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messageText, chatRefusalText } from "../../../main/presentation/chat";
 import DiplomacyScreen from "../../../main/screens/diplomacy/DiplomacyScreen";
 import { OnlineContext, type OnlineAccess } from "../../../main/screens/online/OnlineContext";
@@ -50,11 +50,14 @@ describe("the entries", () => {
     expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
   });
 
-  it("says only that talk is not there in an online game", () => {
-    const online = { game: { gameId: "g" } } as unknown as OnlineAccess;
+  it("sends an online game's talk to the server as this seat, in this turn", async () => {
+    const send = vi.fn(() => Promise.resolve({ ok: true, value: {} }));
+    const online = { game: { gameId: "g" }, remote: { client: { chat: { read: vi.fn(), send } } } } as unknown as OnlineAccess;
     inStore(planningStore(), <OnlineContext value={online}><DiplomacyScreen scenario={spainFull} state={started()} viewer={republic} /></OnlineContext>);
-    expect(screen.getByText("Talk isn't available in online games yet.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Table" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Table/u }));
+    await userEvent.type(await screen.findByLabelText("Write a message"), "Hello all");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => { expect(send).toHaveBeenCalledWith(expect.objectContaining({ factionId: republic, kind: "chat-say", text: "Hello all", turnNumber: started().turnNumber })); });
   });
 });
 

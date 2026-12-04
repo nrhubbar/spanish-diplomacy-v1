@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import type { ChatRefusal } from "../../../engine/types";
+import { hostRefusalText } from "../../../presentation/hostRefusals";
 import { useAppDispatch } from "../../../hooks";
 import { commandRefused, type ChatSend, sendChatCommand } from "../../../state/gameActions";
 import { notificationMiddleware } from "../../../state/notificationMiddleware";
@@ -14,7 +15,9 @@ import { useChatPort } from "./port";
  */
 export type Turned =
   | { readonly channel: string | undefined; readonly code: ChatRefusal["code"]; readonly kind: "chat"; readonly seq: number; readonly turn: number | undefined }
-  | { readonly kind: "ended"; readonly seq: number };
+  | { readonly kind: "ended"; readonly seq: number }
+  /** A refusal only an online game gives (the network, a full conversation), said in its own words. */
+  | { readonly kind: "other"; readonly seq: number; readonly text: string };
 
 let last: Turned | undefined;
 /** The conversation the last command was sent to, so a refusal can be said there. */
@@ -58,7 +61,10 @@ export function useTalk(): (command: ChatSend) => void {
     void port.send(command).then((reply) => {
       if (reply.ok) return;
       sequence += 1;
-      set({ channel, code: reply.code, kind: "chat", seq: sequence, turn: undefined });
+      const { refusal } = reply;
+      if (refusal.code === "bad-chat" && refusal.refusal !== undefined) set({ channel, code: refusal.refusal.code as ChatRefusal["code"], kind: "chat", seq: sequence, turn: undefined });
+      else if (refusal.code === "turn-ended" || refusal.code === "wrong-turn") set({ kind: "ended", seq: sequence });
+      else set({ kind: "other", seq: sequence, text: hostRefusalText({ ...refusal, online: true }) ?? hostRefusalText({ code: "turn-ended" }) ?? "" });
     });
   }, [dispatch, port]);
 }

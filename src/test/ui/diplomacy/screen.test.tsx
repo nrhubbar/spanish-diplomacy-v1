@@ -59,12 +59,11 @@ describe("the list of sides", () => {
     expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
   });
 
-  it("says online games have no treaties yet, and shows nothing else", () => {
+  it("shows an online game the same sides", () => {
     const online = { game: { gameId: "g" } } as unknown as OnlineAccess;
     const store = planningStore();
     inStore(store, <OnlineContext value={online}><DiplomacyScreen scenario={spainFull} state={started()} viewer={republic} /></OnlineContext>);
-    expect(screen.getByText("Treaties aren't available in online games yet.")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Other sides" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
   });
 });
 

@@ -4,7 +4,10 @@ import { useSession } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
 import "../../i18n/en/chatScreen";
-import { useOnlineGame } from "../online/OnlineContext";
+import "../../i18n/en/shell";
+import { useOnline, useOnlineGame } from "../online/OnlineContext";
+import { onlinePort } from "./chat/onlinePort";
+import { ChatPortProvider } from "./chat/port";
 import type { WorldSlotProps } from "../shell/WorldTabs";
 import { Builder } from "./Builder";
 import { DiplomacyProvider, type DiplomacyContext } from "./context";
@@ -33,8 +36,11 @@ export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotPr
   const session = useSession();
   const online = useOnlineGame();
   const place = useDiplomacyPlace();
+  const { remote } = useOnline();
+  const { turnNumber } = state;
+  const port = useMemo(() => (online === undefined || remote === undefined || viewer === undefined ? undefined : onlinePort(remote.client, viewer, () => turnNumber)), [online, remote, turnNumber, viewer]);
   useEffect(() => { listenForTreatyRefusals(); }, []);
-  const turn = state.turnNumber;
+  const turn = turnNumber;
   useEffect(() => {
     if (lastTurn !== undefined && lastTurn !== turn) openList();
     lastTurn = turn;
@@ -64,14 +70,15 @@ export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotPr
       viewer
     };
   }, [planning, scenario, sent, session, state, viewer]);
-  if (online !== undefined) return <><p className="pane-hint world-slot-note">{t("diplomacyScreen.online")}</p>{scenario.voices === undefined ? null : <p className="pane-hint world-slot-note">{t("chatScreen.online")}</p>}</>;
   if (context === undefined) return <p className="pane-hint world-slot-note">{t("diplomacyScreen.noSide")}</p>;
   return (
+    <ChatPortProvider value={port}>
     <DiplomacyProvider value={context}>
       {place.view === "list" && place.note === "sent" ? <p className="dip-note dip-sent" role="status">{t("diplomacyScreen.sent")}</p> : null}
       {stale ? <SideList /> : place.view === "side" ? <SideCard id={place.id} /> : place.view === "build" ? <Builder /> : place.view === "draft" ? <DraftCard id={place.id} /> : place.view === "list" ? <SideList /> : (
         <Suspense fallback={<p className="pane-hint world-slot-note" role="status">{t("shell.world.loading")}</p>}><ChatPlace place={place} /></Suspense>
       )}
     </DiplomacyProvider>
+    </ChatPortProvider>
   );
 }

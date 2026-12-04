@@ -7,7 +7,6 @@ import { addMessages } from "../index";
  * Plain, short, no "and" in a label.
  */
 export const chatScreen = addMessages({
-  "chatScreen.online": "Talk isn't available in online games yet.",
   "chatScreen.region": "Talk",
   "chatScreen.table": "Table",
   "chatScreen.groups": "Groups",

@@ -7,7 +7,6 @@ import { addMessages } from "../index";
  */
 export const diplomacyScreen = addMessages({
   "diplomacyScreen.noSide": "Choose a side to see its treaties.",
-  "diplomacyScreen.online": "Treaties aren't available in online games yet.",
   "diplomacyScreen.chosen": "Chosen",
   "diplomacyScreen.sidesHeading": "Other sides",
   "diplomacyScreen.groupHead": "{stance} ({count})",

@@ -28,7 +28,7 @@ describe("a hosted game", () => {
   });
 
   it("says the host's refusal in the conversation", async () => {
-    renderWith({ code: "too-many-messages", ok: false });
+    renderWith({ ok: false, refusal: { code: "bad-chat", refusal: { code: "too-many-messages" } } });
     await userEvent.type(screen.getByLabelText("Write a message"), "Hello all");
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();

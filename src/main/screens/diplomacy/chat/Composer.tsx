@@ -92,7 +92,7 @@ export function Composer({ askable, channel }: ComposerProps): JSX.Element {
   const toName = (id: FactionId): string => sideName(scenario, id);
   const noAsk = askable.length === 0 ? t(pair ? "chatScreen.personNote" : "chatScreen.noOneToAsk") : undefined;
   const here = turned?.kind === "chat" && (turned.channel === undefined || turned.channel === channel.id);
-  const refusal = off || turned === undefined ? undefined : turned.kind === "ended" ? hostRefusalText({ code: "turn-ended" }) : here ? chatRefusalText({ code: turned.code }) : undefined;
+  const refusal = off || turned === undefined ? undefined : turned.kind === "other" ? turned.text : turned.kind === "ended" ? hostRefusalText({ code: "turn-ended" }) : here ? chatRefusalText({ code: turned.code }) : undefined;
   return (
     <div className="chat-composer">
       {noted ? null : <p className="chat-first" role="note">{t("chatScreen.firstNote")}</p>}
