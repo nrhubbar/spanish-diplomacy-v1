@@ -391,7 +391,7 @@ describe.skipIf(!enough)("contract", () => {
       for (const nextToken of ["garbage", Buffer.from("0").toString("base64url"), Buffer.from("-4").toString("base64url"), Buffer.from("x").toString("base64url")]) {
         expectRefusal(await ana.listTurns({ gameId: own.gameId, nextToken }), "malformed", 400);
       }
-    }, 120_000);
+    });
   });
 
   describe("a game that has ended", () => {
@@ -429,7 +429,7 @@ describe.skipIf(!enough)("contract", () => {
       }
       expectRefusal(await ana.deleteGame({ gameId: own.gameId }), "not-lobby");
       expect(expectShape(await ana.listTurns({ factionId: "republic", gameId: own.gameId }), turnsReply).turns.length).toBeGreaterThan(0);
-    }, 120_000);
+    });
   });
 
   describe("RequestSeat and ApproveSeat", () => {
@@ -609,7 +609,7 @@ describe.skipIf(!enough)("contract", () => {
       expectRefusal(over, "draft-limit", 429);
       expect(over.body).toEqual({ code: "draft-limit" });
       expectShape(await bea.markDraft({ ...sign(1, "north", game.gameId), draftId: "republic-1", mark: "signed", revision: 1 }), treatyReply);
-    }, 120_000);
+    });
   });
 
   describe("coverage of the table", () => {

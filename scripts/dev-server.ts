@@ -168,6 +168,11 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
         }
       });
     });
+    // Node closes an idle connection after 5 s by default. A client that reuses it at that very moment
+    // (likely when a busy machine delays the server's event loop) gets "read ECONNRESET". Keep idle
+    // connections longer than any pause between a client's calls, as a load balancer does.
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
     // The socket: the real protocol, through app.socket.*. Every connection is also registered with the in-process hub, which is how the app's pushes reach it.
     // 1024 characters is the protocol's message limit; 128 KB is generous, and a bigger frame closes the connection.
     sockets = new WebSocketServer({ maxPayload: 128 * 1024, noServer: true });
