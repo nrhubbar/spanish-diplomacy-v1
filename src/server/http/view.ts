@@ -90,13 +90,16 @@ export interface HostReport {
   readonly turn: number;
 }
 
-export const reportHandle = (key: string | undefined, report: Pick<ChatReport, "by" | "channel" | "id">): string =>
-  createHmac("sha256", key ?? "").update(`${report.channel}\n${report.id}\n${report.by}`).digest("hex").slice(0, 32);
+export const reportHandle = (key: string, report: Pick<ChatReport, "by" | "channel" | "id">): string =>
+  createHmac("sha256", key).update(`${report.channel}\n${report.id}\n${report.by}`).digest("hex").slice(0, 32);
 
 export function hostReports(record: Pick<GameRecord, "chatKey" | "state">, hostSeats: readonly FactionId[]): readonly HostReport[] {
+  // Never hash without the game's secret: a record with reports but no key (which no code here makes) shows the host none, and clears none.
+  if (record.chatKey === undefined) return [];
+  const key = record.chatKey;
   const readable = new Set([...hostSeats.flatMap((seat) => chatView(record.state.chat, seat)?.channels ?? []), ...(chatView(record.state.chat, undefined)?.channels ?? [])].map((channel) => channel.id));
   return reportsForHost(record.state.chat).map((report): HostReport => {
-    const handle = reportHandle(record.chatKey, report);
+    const handle = reportHandle(key, report);
     return readable.has(report.channel) ? { by: report.by, channel: report.channel, handle, id: report.id, reason: report.reason, turn: report.turn } : { handle, turn: report.turn };
   });
 }
