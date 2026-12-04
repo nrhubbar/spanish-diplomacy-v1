@@ -8,7 +8,8 @@ import type { GameCommand, GameId, GameRecord, PlayerId, Seat } from "../../main
 import { seededEntropy } from "../../sim/entropy";
 import { faction, spainWithAir } from "../support";
 
-const scenario = spainWithAir();
+// A last turn, so an all-computer game ends within the test whoever reaches Spain's goal (decision 31).
+const scenario = ((base) => ({ ...base, victory: { ...base.victory, endTurn: 12 } }))(spainWithAir());
 const [republic, north, south] = [faction("republic"), faction("north"), faction("south")];
 const ana = "ana" as PlayerId;
 const ben = "ben" as PlayerId;

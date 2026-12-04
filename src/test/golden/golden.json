@@ -96,6 +96,8 @@
   "León is not yours.",
   "Lleida is not yours.",
   "Lugo is not yours.",
+  "Madrid is contested. No new units can be recruited there.",
+  "Madrid is contested. Units replenish only in uncontested ground.",
   "Madrid is not yours.",
   "Mallorca is not yours.",
   "Max level is 1.",
@@ -181,6 +183,8 @@
   "This unit is at full strength and in good order.",
   "Toledo is not yours.",
   "Trucks can use this road already.",
+  "Valencia is contested. No new units can be recruited there.",
+  "Valencia is contested. Units replenish only in uncontested ground.",
   "Valencia is not yours.",
   "Valladolid is not yours.",
   "Withdraw is only for contested ground. Use Move.",
@@ -289,18 +293,28 @@
     "refusals": "9a8baace246ad6eb"
    },
    {
-    "board": "4f28f4dab487db9b",
-    "lines": "5c502210bf500603",
+    "board": "129ead33db7fec72",
+    "lines": "589a58b53365fdd0",
     "refusals": ""
    },
    {
-    "board": "1a7ba5a025e1c26d",
-    "lines": "3f5b4a9c3e43b7f1",
+    "board": "03784d08176f4580",
+    "lines": "33f426495c60aa0e",
     "refusals": ""
    },
    {
-    "board": "cd6224f6433e67d8",
-    "lines": "86632a0e2c2be766",
+    "board": "0f8de944d87a1c63",
+    "lines": "d29e3b495a702cfd",
+    "refusals": ""
+   },
+   {
+    "board": "b7c4401faca61b84",
+    "lines": "e0e1054d4dd1b845",
+    "refusals": "7ca1dcd9b0eb5e1c"
+   },
+   {
+    "board": "8eadec84b01075ad",
+    "lines": "f3e6149d7e486b4b",
     "refusals": ""
    }
   ],

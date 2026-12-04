@@ -2,7 +2,10 @@ import { unitKindIn } from "../air/pieces";
 import { haveFought } from "../fought";
 import { holdsBuildingIn } from "../movement/requirements";
 import { neighborsOf } from "../lookup";
-import type { BuildingId, FactionId, GameState, ManifestCondition, ManifestLeaf, Scenario, TerritoryId, UnitTypeId } from "../types";
+import { clauseFactions, diplomacyOf } from "../diplomacy/state";
+import { trustOf } from "../diplomacy/trust";
+import { holderOf, holdsWhole, subTerritoriesOf } from "../partition/holders";
+import type { BuildingId, Clause, ClauseType, FactionId, GameState, ManifestCondition, ManifestLeaf, PactRecord, PactType, Scenario, TerritoryId, Treaty, UnitTypeId } from "../types";
 import { entryOf, itemOf } from "./items";
 
 /**
@@ -79,6 +82,54 @@ function enemyNextToSeat(scenario: Scenario, state: Pick<GameState, "control" | 
   return Object.values(state.units).some((unit) => near.has(unit.territoryId) && isHostile(scenario, state, factionId, unit.factionId) && unitKindIn(scenario, state.raised, unit.id) === "ground");
 }
 
+/** The territories a count names: the list, or every territory that counts for victory. */
+export function countScope(scenario: Scenario, of: readonly TerritoryId[] | undefined): readonly TerritoryId[] {
+  return of ?? scenario.territories.filter((territory) => territory.countsForVictory).map((territory) => territory.id);
+}
+
+/** How many of the territories the faction holds whole (every part of a divided one). */
+export function wholeCount(scenario: Scenario, state: Pick<GameState, "control" | "subTerritories">, factionId: FactionId, of: readonly TerritoryId[] | undefined): number {
+  return countScope(scenario, of).filter((territoryId) => holdsWhole(scenario, state, territoryId, factionId)).length;
+}
+
+/** Whether the faction holds any ground in the territory: a part of it, or a share of it while contested. */
+export function hasGroundIn(scenario: Scenario, state: Pick<GameState, "control" | "subTerritories">, factionId: FactionId, territoryId: TerritoryId): boolean {
+  const subs = subTerritoriesOf(scenario, territoryId);
+  if (subs.length > 0) return subs.some((sub) => holderOf(scenario, state.subTerritories, sub.id) === factionId);
+  const control = state.control[territoryId];
+  return control?.kind === "controlled" ? control.factionId === factionId : control?.kind === "contested" && control.factionIds.includes(factionId);
+}
+
+/** Whether the faction holds any ground anywhere. */
+function alive(scenario: Scenario, state: Pick<GameState, "control" | "subTerritories">, factionId: FactionId): boolean {
+  return scenario.territories.some((territory) => hasGroundIn(scenario, state, factionId, territory.id));
+}
+
+/**
+ * Whether a treaty between the two sides has a clause of the type naming both of them. A treaty is
+ * in force from the results that reveal it (so one signed this turn counts at its end) until the
+ * income step of its last turn, where the treaty and the pacts it formed end together (both are
+ * dropped there when their end turn is reached), so the clause holds at the end of the turn before
+ * and not at the end of the last. A clause that forms a pact (non-aggression, joint attack) counts
+ * only while both sides are still members of the pact it formed, of its own type, or joined: a side
+ * that left it, by notice or by war, no longer keeps it. A breach that brings no war leaves the
+ * pact, and so the clause, standing, as the pact rules do. Judged on the whole state, so a secret
+ * clause counts for its parties.
+ */
+function treatyInForce(state: Pick<GameState, "diplomacy" | "turnNumber">, factionId: FactionId, other: FactionId, clause: ClauseType): boolean {
+  const diplomacy = diplomacyOf(state);
+  const both = (members: readonly FactionId[]): boolean => members.includes(factionId) && members.includes(other);
+  const pactHolds = (treaty: Treaty, entry: Clause): boolean => {
+    if (entry.type !== "non-aggression" && entry.type !== "joint-attack") return true;
+    // The pact this clause formed (of its own type, from this treaty), or the one it joined.
+    const joined = entry.type === "non-aggression" ? entry.pactId : undefined;
+    const type: PactType = entry.type === "joint-attack" ? "aggression" : entry.pact ?? "non-aggression";
+    const formed = (pact: PactRecord): boolean => (joined === undefined ? pact.treatyId === treaty.id && pact.type === type : pact.id === joined);
+    return (diplomacy.pacts ?? []).some((pact) => formed(pact) && pact.endTurn >= state.turnNumber && both(pact.members));
+  };
+  return diplomacy.treaties.some((treaty) => treaty.endTurn >= state.turnNumber && treaty.clauses.some((entry) => entry.type === clause && both(clauseFactions(entry)) && pactHolds(treaty, entry)));
+}
+
 /** Whether the item is closed to the faction: one of the items that exclude it is finished. */
 export function closedBy(scenario: Scenario, state: Pick<GameState, "manifest">, factionId: FactionId, itemId: string): readonly string[] {
   const item = itemOf(scenario, itemId as never);
@@ -109,6 +160,20 @@ export function leafMet(scenario: Scenario, state: GameState, factionId: Faction
       return state.turnNumber <= leaf.turn;
     case "enemy-next-to-seat":
       return enemyNextToSeat(scenario, state, factionId);
+    case "holds-count":
+      return wholeCount(scenario, state, factionId, leaf.of) >= leaf.count;
+    case "side-holds-at-most":
+      return wholeCount(scenario, state, leaf.faction, leaf.of) <= leaf.count;
+    case "side-alive":
+      return alive(scenario, state, leaf.faction ?? factionId);
+    case "side-gone":
+      return !alive(scenario, state, leaf.faction);
+    case "treaty-in-force":
+      return treatyInForce(state, factionId, leaf.with, leaf.clause);
+    case "trust-at-least": {
+      const rules = scenario.diplomacy?.trust;
+      return rules !== undefined && trustOf(rules, diplomacyOf(state), leaf.with, factionId) >= leaf.value;
+    }
   }
 }
 

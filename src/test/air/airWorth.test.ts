@@ -8,11 +8,12 @@ import { seededRandom } from "../../main/engine/random";
 import { raisedDefinition, raisedUnitId } from "../../main/engine/recruitment/rules";
 import type { GameState, RecruitOrder, Resources, Scenario, SubTerritoryId, UnitTypeDefinition, UnitTypeId } from "../../main/engine/types";
 import { heldWhole, oneShortOwners, type Placement } from "../aiBoards";
-import { faction, spainWithAir, territory, unit, withUnits } from "../support";
+import { faction, spainWithAir, territory, unit, withoutGoals, withUnits } from "../support";
 
 // B-12: aircraft, anti-air and recon are recruited by what they are worth, not by a quota.
 
-const scenario = spainWithAir();
+// The share rule: these boards hand a side all but Madrid, which under Spain's goal would make Madrid alone decide the game.
+const scenario = withoutGoals(spainWithAir());
 const [republic, north] = [faction("republic"), faction("north")];
 const typeOf = (id: string, on: Scenario = scenario): UnitTypeDefinition => on.unitTypes.find((type) => type.id === id)!;
 const [bomber, fighter, recon, antiAir] = ["bomber-squadron", "fighter-squadron", "recon-flight", "anti-air-battery"].map((id) => typeOf(id)) as [UnitTypeDefinition, UnitTypeDefinition, UnitTypeDefinition, UnitTypeDefinition];

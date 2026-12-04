@@ -18,6 +18,7 @@ import { createLocalHost } from "../../../main/game/localHost";
 import { createGame } from "../../../main/game/service";
 import { seededEntropy } from "../../../sim/entropy";
 import { board, body, europeScenario, f, funds, spainScenario, territoryId, transfer, viewOf, withPact, withRules } from "./support";
+import { withoutGoals } from "../../support";
 
 const spain = spainScenario();
 const [republic, north, south] = [f("republic"), f("north"), f("south")];
@@ -113,6 +114,8 @@ describe("an ultimatum is answered by what it risks, not by what it asks", () =>
   });
 
   it("will not let the receiver reach the victory threshold, or cross its seat", () => {
+    // The share rule's threshold (Spain's own goal is tested in goals/goalsAi.test.ts).
+    const spain = withoutGoals(spainScenario());
     const state = board(spain);
     const need = Math.ceil([...spain.index.territories.values()].filter((entry) => entry.countsForVictory).length * spain.victory.territoryShare);
     const mine = [...spain.index.territories.keys()].filter((id) => state.control[id]?.kind === "controlled" && (state.control[id] as { factionId: FactionId }).factionId === republic);

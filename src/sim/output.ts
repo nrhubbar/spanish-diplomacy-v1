@@ -38,6 +38,7 @@ export function formatSummary(summary: Summary, dir: string): string {
     const median = metrics.length.decided?.median;
     out.push(
       `${cell.id}: ${metrics.games} games, decided ${share(metrics.decidedRate)}, freezes ${share(metrics.freezeRate)}`
+        + (metrics.draws === undefined ? "" : `, draws ${String(metrics.draws)} (the last turn, no goal held)`)
         + `, stalled ${share(metrics.stalledRate)}${median === undefined ? "" : `, median length ${median}`}`,
       `  wins of decided: ${summary.factions.map((id) => `${id} ${share(metrics.wins[id]?.shareOfDecided ?? null)}`).join(", ")}`,
       `  battles per turn ${metrics.battles.perTurn}, abandonments ${metrics.sanity.abandonments}, early wins ${metrics.sanity.earlyWins}`

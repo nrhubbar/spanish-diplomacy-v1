@@ -104,9 +104,11 @@ describe("engine and computer edge cases", () => {
     expect(() => mapTerritory(testRegistry().require(tinyId).map, territory("nowhere"))).toThrow("no map entry");
   });
 
-  it("falls back to the met condition when the tie-break list omits it", () => {
+  it("wins by the share rule's cities alone", () => {
+    const scenario = tiny();
+    const start = initialGameState(scenario);
     const entry = { cityThreshold: 2, citiesControlled: 2, factionId: faction("red"), territoriesControlled: 0, territoryThreshold: 3 };
-    expect(evaluateVictory([entry], ["territories"])).toEqual({ condition: "cities", factionIds: ["red"] });
+    expect(evaluateVictory(scenario, start, [entry])).toEqual({ ended: "goal", factionIds: ["red"] });
   });
 
   it("holds a lone unit with nowhere useful to go and handles factions with no objectives left", () => {
@@ -252,11 +254,11 @@ describe("component edge cases", () => {
   it("names a shared victory", async () => {
     const scenario = tiny();
     const state = initialGameState(scenario);
-    const result = { ...resolveTurn(scenario, state, [], 1), turnNumber: 1, victory: { condition: "shared" as const, factionIds: [faction("red"), faction("blue")] } };
+    const result = { ...resolveTurn(scenario, state, [], 1), turnNumber: 1, victory: { ended: "goal" as const, factionIds: [faction("red"), faction("blue")] } };
     const store = testStore({ game: { session: { game: { assignments: {}, history: [], ready: [], scenarioId: tinyId, gameId: testGame, state }, phase: "game-over", result } } });
     render(<Provider store={store}><RegistryContext value={testRegistry()}><MemoryRouter><ResultsScreen /></MemoryRouter></RegistryContext></Provider>);
     expect(screen.getByRole("heading", { level: 1, name: "Red League and Blue Union share victory" })).toBeVisible();
-    expect(await screen.findByText(/equal claims/)).toBeVisible();
+    expect(await screen.findByText("Red League and Blue Union reached their goals.")).toBeVisible();
     expect(document.querySelector('details.fold[data-section="score"] summary')).toHaveTextContent("Score");
     expect(screen.getByText(/3 units held/)).toBeVisible();
   });
