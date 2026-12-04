@@ -4,6 +4,10 @@ import { territoryName } from "../presentation/text";
 import type { MapRect, ScenarioPackage } from "../scenarios/loader";
 import type { MapAssets } from "../scenarios/registry";
 import { GuideRing } from "./GuideRing";
+import { requireFaction } from "../engine/lookup";
+import { AttackBoxLayer } from "./AttackBoxLayer";
+import { attackBoxRows, attackBoxSpots, describeAttackBox, describeAttackLine, lineForecasts, placeForecasts, plannedOf } from "./attackForecast";
+import { groupRoutes } from "./routes";
 import { DestinationPinLayer } from "./DestinationPinLayer";
 import { AirLayer } from "./layers/AirLayer";
 import { BattleIconLayer, battleIconObstacles, battleIconRects } from "./BattleIconLayer";
@@ -73,6 +77,22 @@ export function MapLayers({ assets, bounds, camera, describeMarker, describeStac
     [game, map, scale, scenario, showBattles, view.outcomes, view.plannedOrders]
   );
   const layerProps: MapLayerProps = { game, level, scenarioPackage, toScreen, unitSymbols: assets.unitSymbols, view };
+  // Notes 1 and 6: the planned attacks' forecast, worked out once per board and plan, never per pan or zoom frame.
+  const orderLines = layers.includes("order-lines");
+  const bands = scenario.theme?.forecastBands;
+  const { plannedAirMissions, plannedOrders } = view;
+  const planned = useMemo(() => plannedOf(plannedAirMissions === undefined ? { plannedOrders } : { plannedAirMissions, plannedOrders }), [plannedAirMissions, plannedOrders]);
+  const routeGroups = useMemo(() => (orderLines ? groupRoutes(plannedOrders, view.outcomes, scenario, game) : []), [game, orderLines, plannedOrders, scenario, view.outcomes]);
+  const attackLines = useMemo(
+    () => (routeGroups.length === 0 ? new Map() : lineForecasts(scenario, game, routeGroups, placeForecasts(scenario, game, planned), bands)),
+    [bands, game, planned, routeGroups, scenario]
+  );
+  const routeForecast = useMemo(() => ({ ...(bands === undefined ? {} : { bands }), describe: (line: Parameters<typeof describeAttackLine>[1]) => describeAttackLine(scenario, line), lines: attackLines }), [attackLines, bands, scenario]);
+  const boxRows = attackBoxRows(level, camera.zoom, maxZoomFor(viewport, bounds));
+  const boxSpots = useMemo(
+    () => (boxRows === "none" || attackLines.size === 0 ? [] : attackBoxSpots(routeGroups, attackLines, { anchor: (id) => territoryAnchor(map, id), subPoint: (id) => map.subTerritories?.entries.get(id)?.capital }, 1 / scale)),
+    [attackLines, boxRows, map, routeGroups, scale]
+  );
 
   const markers = useMemo(() => markersFirst(territoryMarkers(scenario, game), viewer), [game, scenario, viewer]);
   const steppedScale = scaleStep ** Math.round(Math.log(scale) / Math.log(scaleStep));
@@ -152,7 +172,8 @@ export function MapLayers({ assets, bounds, camera, describeMarker, describeStac
         hiddenOrnaments={hiddenOrnaments}
         level={level}
         map={map}
-        orderLines={layers.includes("order-lines")}
+        forecast={routeForecast}
+        orderLines={orderLines}
         scenario={scenario}
         underlay={(
           <>
@@ -177,6 +198,16 @@ export function MapLayers({ assets, bounds, camera, describeMarker, describeStac
       {layers.includes("sub-territories") ? <SubTerritoryLayer {...layerProps} borders={borders} hiddenOrnaments={hiddenOrnaments} labelPx={markerMetrics.text} maxScale={pixelsPerUnit({ ...camera, zoom: maxZoomFor(viewport, bounds) }, viewport, bounds)} /> : null}
       {layers.includes("order-lines") ? <AirLayer {...layerProps} /> : null}
       <BattleIconLayer marks={battleMarks} scenario={scenario} toScreen={toScreen} />
+      <AttackBoxLayer
+        {...(bands === undefined ? {} : { bandColour: (line) => (line.band === undefined ? undefined : bands.colours[line.band]) })}
+        describe={(line) => describeAttackBox(scenario, line)}
+        faction={(id) => requireFaction(scenario, id)}
+        metrics={markerMetrics}
+        rows={boxRows}
+        spots={boxSpots}
+        toScreen={toScreen}
+        viewport={viewport}
+      />
       <MarkerLayer
         describe={describeMarker}
         {...(dragsFrom === undefined ? {} : { drag: { hint: dragHint.marker, unitIds: dragsFrom } })}

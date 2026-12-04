@@ -10100,6 +10100,59 @@
     "theme": {
       "type": "object",
       "properties": {
+        "forecastBands": {
+          "type": "object",
+          "properties": {
+            "evenFrom": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "The least chance to take that reads as even, as a share (0.3 is 30%). Below it, unlikely."
+            },
+            "likelyFrom": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "The least chance to take that reads as likely, as a share (0.7 is 70%). Must be above evenFrom."
+            },
+            "colours": {
+              "type": "object",
+              "properties": {
+                "impossible": {
+                  "type": "string",
+                  "pattern": "^hsla\\((\\d{1,3}(?:\\.\\d+)?), (\\d{1,3}(?:\\.\\d+)?)%, (\\d{1,3}(?:\\.\\d+)?)%, ((?:0|1)(?:\\.\\d+)?)\\)$"
+                },
+                "unlikely": {
+                  "type": "string",
+                  "pattern": "^hsla\\((\\d{1,3}(?:\\.\\d+)?), (\\d{1,3}(?:\\.\\d+)?)%, (\\d{1,3}(?:\\.\\d+)?)%, ((?:0|1)(?:\\.\\d+)?)\\)$"
+                },
+                "even": {
+                  "type": "string",
+                  "pattern": "^hsla\\((\\d{1,3}(?:\\.\\d+)?), (\\d{1,3}(?:\\.\\d+)?)%, (\\d{1,3}(?:\\.\\d+)?)%, ((?:0|1)(?:\\.\\d+)?)\\)$"
+                },
+                "likely": {
+                  "type": "string",
+                  "pattern": "^hsla\\((\\d{1,3}(?:\\.\\d+)?), (\\d{1,3}(?:\\.\\d+)?)%, (\\d{1,3}(?:\\.\\d+)?)%, ((?:0|1)(?:\\.\\d+)?)\\)$"
+                }
+              },
+              "required": [
+                "impossible",
+                "unlikely",
+                "even",
+                "likely"
+              ],
+              "additionalProperties": false,
+              "description": "Each band's line colour. Lines are drawn over a halo of routeHalo, so each needs 3:1 against paper."
+            }
+          },
+          "required": [
+            "evenFrom",
+            "likelyFrom",
+            "colours"
+          ],
+          "additionalProperties": false,
+          "description": "Planned attack lines coloured by the invasion's chance to take the place. Absent: attack lines keep the route colour."
+        },
         "ui": {
           "type": "object",
           "properties": {

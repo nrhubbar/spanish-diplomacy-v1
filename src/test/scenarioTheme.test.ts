@@ -126,6 +126,17 @@ describe("the theme block", () => {
     }
   });
 
+  it("keeps every attack line band 3:1 against the paper its halo is, and the canvas", () => {
+    for (const id of [spainId, europeId]) {
+      const theme = requireTheme(id);
+      const colours = theme.forecastBands?.colours;
+      expect(colours, id).toBeDefined();
+      for (const [band, colour] of Object.entries(colours ?? {})) {
+        for (const ground of [theme.ui.paper, theme.ui.canvas]) expect(contrast(colour, ground), `${id} ${band}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it("names a variable for each colour", () => {
     expect([...themeColourNames].sort()).toEqual(Object.keys(themeVariableNames).sort());
     expect(themeVariables(requireTheme(europeId))).toMatchObject({

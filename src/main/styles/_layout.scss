@@ -765,6 +765,48 @@
   }
 }
 
+// Notes 1 and 6: a box partway along each planned attack line, drawn as the unit box's compact
+// row (flag, side's edge, figure); at the deepest zoom a second row gives the chance, edged in its
+// band's colour. Centred on its point, and never a target: a tap goes through to the map.
+.attack-box-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.attack-box {
+  position: absolute;
+  display: grid;
+  grid-auto-rows: var(--marker-row, 22px);
+  row-gap: 2px;
+  color: var(--ink);
+  font: 800 var(--text-small, 14px) / 1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+
+  .flag {
+    width: calc(var(--flag-height, 14px) * 1.5);
+    height: var(--flag-height, 14px);
+    border-width: 1px;
+    vertical-align: 0;
+  }
+}
+
+.attack-box-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 5px 0 3px;
+  border: 1.5px solid var(--ink);
+  border-left: 6px solid var(--faction-color, var(--route));
+  border-radius: 6px;
+  background: hsla(42, 68%, 95%, 0.95);
+  box-shadow: 0 1px 3px hsla(25, 20%, 12%, 0.35);
+}
+
 // Revision 4 (item 7): a small arrow on the line between the attacker's row and the defender's.
 .map-marker-arrow {
   position: absolute;

@@ -15,6 +15,8 @@ import { roadKinds } from "./layers/roads";
 import "../i18n/en/shell";
 import { useT } from "../i18n/useT";
 import type { MessageKey } from "../i18n";
+import type { ForecastBand, ForecastBands } from "../engine/types";
+import { bandDashes, bandLegend, forecastBands, placeForecasts, plannedOf } from "./attackForecast";
 
 /** V9, U13: legend entries come from what the map is actually showing, layers included. */
 export function legendEntries(scenario: Scenario, game: GameState, view: MapView, layers: readonly LayerId[] = defaultLayers): readonly string[] {
@@ -25,11 +27,14 @@ export function legendEntries(scenario: Scenario, game: GameState, view: MapView
   const kinds = kindsOnBoard(scenario, game);
   const lines = layers.includes("order-lines");
   const roads = layers.includes("roads") ? roadKinds(scenario) : undefined;
+  // Notes 1 and 6: the four bands, while a planned attack's line is drawn in one.
+  const banded = lines && scenario.theme?.forecastBands !== undefined && placeForecasts(scenario, game, plannedOf(view)).size > 0;
   return [
     ...(controls.some((control) => control.kind === "contested") ? ["contested"] : []),
     ...(scenario.connections.some((connection) => connection.kind === "sea") ? ["sea"] : []),
     ...(view.destinationIds.length > 0 ? ["destination"] : []),
     ...(lines && view.plannedOrders.length > 0 ? ["planned"] : []),
+    ...(banded ? forecastBands.map((band) => `forecast-${band}`) : []),
     ...(lines && (routeKinds.has("successful-move") || routeKinds.has("reinforcement-arrived")) ? ["moved"] : []),
     ...(lines && routeKinds.has("bounced-move") ? ["bounced"] : []),
     ...(lines && routeKinds.has("disbanded-move") ? ["disbanded"] : []),
@@ -79,6 +84,22 @@ function outcomeEntry(entry: string): OutcomeKey | undefined {
   return outcomeKeys.find((key) => key === entry);
 }
 
+/** The band a legend entry names, if it is one. */
+function bandOf(entry: string): ForecastBand | undefined {
+  return forecastBands.find((band) => entry === `forecast-${band}`);
+}
+
+/** A band's line as the map draws it: its colour and its dash. */
+function BandSwatch({ band, bands }: { readonly band: ForecastBand; readonly bands: ForecastBands }): JSX.Element {
+  return (
+    <span aria-hidden="true" className="legend-icon legend-band" data-forecast-band={band}>
+      <svg viewBox="0 0 28 8">
+        <line stroke={bands.colours[band]} strokeDasharray={bandDashes[band].join(" ")} strokeLinecap={band === "impossible" ? "round" : "butt"} strokeWidth={3} x1={1} x2={27} y1={4} y2={4} />
+      </svg>
+    </span>
+  );
+}
+
 function Swatch({ entry }: { readonly entry: string }): JSX.Element {
   const key = outcomeEntry(entry);
   if (key === "dug-in") return <span className="legend-icon"><WorksBadge level={2} max={3} /></span>;
@@ -121,10 +142,12 @@ export function MapLegend({ game, inCard = false, layers = defaultLayers, scenar
         ) : null}
         {legendEntries(scenario, game, view, layers).map((entry) => {
           const key = outcomeEntry(entry);
+          const band = bandOf(entry);
+          const bands = scenario.theme?.forecastBands;
           return (
             <li key={entry}>
-              <Swatch entry={entry} />
-              {labelOf(entry, key, t)}
+              {band === undefined || bands === undefined ? <Swatch entry={entry} /> : <BandSwatch band={band} bands={bands} />}
+              {band === undefined || bands === undefined ? labelOf(entry, key, t) : bandLegend(band, bands)}
             </li>
           );
         })}

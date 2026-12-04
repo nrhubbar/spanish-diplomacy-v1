@@ -305,6 +305,16 @@
   paint-order: stroke;
 }
 
+// Notes 1 and 6: a planned attack's line is coloured by its band (inline `--route-color`) and
+// broken in its band's dash, which square ends keep apart; "impossible" is a row of round dots.
+.map-attack-routes .map-route-line {
+  stroke-linecap: butt;
+}
+
+.map-attack-routes [data-forecast-band="impossible"] .map-route-line {
+  stroke-linecap: round;
+}
+
 .map-outcome-bounced .map-outcome-body {
   fill: var(--bounce);
 }
