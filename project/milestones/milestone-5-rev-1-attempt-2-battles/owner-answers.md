@@ -1,0 +1,14 @@
+# Battles with several sides: the owner's answers (2026-12-04)
+
+10 of 11 answered (E2 left blank).
+
+- **B1** Only sides formally at war split the defence. Note: "In the spanish scenario all factions should start at war. and in Napoleon, we should be starting with the right set of treaties and coalitions to be historically accurate."
+- **B2** The existing Passage clause is the military access treaty. Note: "Exising passage clause, but it should be called "Military Access" instead of passage."
+- **B3** After a combined win with military access, the side that brought the most attack holds the place; the others' armies stay as guests.
+- **B4** Losses are shared in proportion. Note: "The combined armies should be treated as a single attacker, so 10% damage applies to every's faction's units in the attack."
+- **B5** Attackers at war split the defence. If two or more win their share, the winner with the most attack left holds the place, the other winners stay, and the place is contested between them (a standing battle).
+- **C1** A crisis must be settled by the end of the next turn (scenario data).
+- **C2** Only Military Access ends a crisis. Note: "Military Access is the only way our engine can handle peacefully allowing multiple factions' units in the same terr."
+- **C3** (no option chosen) Note: "If in turn 1 resolution 2 factions are contesting a territory; in turn 2 planning they either have to sign a treaty or one of them withdraw their troops. It is a contested territory, and there will be battle results in turn 2 resolution unless a treaty was signed or a withdrawal."
+- **C4** Withdrawing means all of one side's armies leave the place by a move order before the deadline.
+- **E1** All four: a story card per battle (each side, whether it fought alone, combined or split, its share of the defence, its roll and losses, where its army ended up); a map line for every army that went home or was pushed back; an info button explaining the rule with that battle's numbers; a crisis banner on the turn results saying what to do and by when.

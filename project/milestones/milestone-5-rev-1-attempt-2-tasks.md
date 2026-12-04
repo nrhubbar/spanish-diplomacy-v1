@@ -66,3 +66,35 @@ Owner steps 6 and 7 of the dev setup (the owner signs in to AWS in this session)
 7. 3 way/N way battle outcomes are really confusing, and I don't think they're fair.
 
 Notes 2, 4 (default and icon; the name waits for the owner) and 5 are built as written by card `playtest-quick`. Notes 1, 3, 6 and 7 wait for the owner's answers on the question page in `milestone-5-rev-1-attempt-2-playtest/`; their cards are written once the answers are in.
+
+8. (owner, 2026-12-04, verbatim) the recruit and build page, units and buildings should have an i icon that shows bonues and stats in a tabular format. basically, help the players understand the stats and effects better.
+
+Note 8 goes to card `rail-reasons`, which owns the unit info pane and the shared tooltip.
+
+## Battles with several sides (note 7): the rule as answered
+
+Source: `milestone-5-rev-1-attempt-2-battles/owner-answers.md`. This replaces the 18 November 2026 rule (Milestone 2 Revision 6, section 1.6) for assaults, entries and standing battles alike.
+
+1. **Grouping.** In one battle, the attacking sides are grouped. Two attackers are in the same group unless they are formally at war (`diplomacy.wars`). A group of several sides is a **combined operation**: one attacker whose attack is the sum. A combined result applies to every unit in it alike (10% losses means 10% of each side's units). Each side's army keeps its own morale and retreat.
+2. **Split defence.** With two or more groups, the defender's defence is split across the groups in proportion to their attack (rounding in the defender's favour, as the odds do), and each group fights its share in an ordinary two-sided roll. The defender takes every result.
+3. **Who holds.** Of the groups that win, the one with the most attack left holds the place. Other winning groups stay, and the place is contested between them and the holder: a standing battle next turn, under this same rule. A tie is decided as standing roles already decide one.
+4. **Inside a winning combined operation**, the side that brought the most attack holds the place.
+   - Other sides with **Military Access** from the holder (the Passage clause, renamed) stay as guests: no battle, no contest.
+   - Other sides without it make the place contested and start a **crisis**.
+5. **Crisis.** In the next turn's planning, the two sides either sign Military Access (the holder grants it to the other) or one side moves all its armies out. Otherwise, in that turn's resolution, they are at war: trust falls as for a declaration, and they fight there as a standing battle. The deadline in turns is scenario data, defaulting to the next turn.
+6. **Military Access** is the Passage clause renamed in every player-facing word. It now also lets the grantee's armies stand in the grantor's ground as guests, as well as march through. Internal ids stay `passage`.
+7. **Starting diplomacy.**
+   - Spain: every pair of sides starts formally at war.
+   - Europe 1805: starts with the historical treaties, coalitions and wars of autumn 1805, with sources.
+   - Starting wars, treaties and pacts become scenario data.
+8. **Readable results.**
+   - A story card per battle: each side, alone, combined or split, its share of the defence, its roll and losses, and where its army ended up.
+   - A map line for every army sent home or pushed back.
+   - An info button explaining the rule with the battle's numbers.
+   - A crisis banner on the turn results saying what to do and by when.
+9. **Computer players** use all of it: they forecast split and combined battles, join or avoid combined operations, settle or fight crises, and grant or ask for Military Access. Battle goldens are regenerated. No sims unless the owner asks.
+
+Cards:
+- `battle-sides` (Opus): items 1 to 6 and 9, in the engine and AI. It freezes the battle outcome shape early for the UI card.
+- `start-diplomacy`: item 7.
+- `battle-story`: item 8. It starts once `battle-sides` freezes the outcome shape.
