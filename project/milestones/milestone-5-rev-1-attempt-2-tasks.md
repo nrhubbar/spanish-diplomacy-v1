@@ -54,3 +54,15 @@ victory: {
 ## Coordinator (this session)
 
 Owner steps 6 and 7 of the dev setup (the owner signs in to AWS in this session); reviews (`diff-reviewer`, Sonnet) per card; merges; stage 5.3 and 5.4 reports and tags; the full checks; the visual baselines (skill `ship-milestone`); the squash into the one Milestone 5 commit; the push to `main` once CI is green and the owner's setup is done.
+
+## Milestone 4 playtest notes added on 2026-12-04 (owner, verbatim)
+
+1. When giving units orders; at the right zoom level we should create a new att sum - def sum box for units that are moving to the new territory, it'll appear along the order line partway between territories. We should also show the odds if those units are moving to a new territory (these odds should be the entire battle logs, e.g. show the invasion outcome %)
+2. If I move units to an enemy destination, in the invasion view they should show as pre-ticked as having orders apart of that invasion
+3. It's not always obvious that units are being limited by train capacity or some other reason, so they can't join the group move. How can we make capacity more obvious
+4. Ground Support should be the default action for Fighters and Bombers in Spanish scenario. The icon should be plane dropping bomb. A player thought "Ground Support" meant "grounding the support" e.g. landing or crashing the support planes.
+5. Disabled button background should be more different. Disabled buttons don't show as contrasted from normal buttons as they should
+6. I'd like to color code the order lines during the planning phase based on the outcome.
+7. 3 way/N way battle outcomes are really confusing, and I don't think they're fair.
+
+Notes 2, 4 (default and icon; the name waits for the owner) and 5 are built as written by card `playtest-quick`. Notes 1, 3, 6 and 7 wait for the owner's answers on the question page in `milestone-5-rev-1-attempt-2-playtest/`; their cards are written once the answers are in.
