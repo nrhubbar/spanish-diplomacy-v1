@@ -8,7 +8,7 @@ import { swayOf } from "../../../main/engine/chat/tone";
 import { ana, attackOn, ben, chatOf, cy, entropy, europeScenario, f, newGame, refusal, send, spainScenario, viewOf, withLiesOn, withOrders, withTrust } from "./support";
 
 const spain = spainScenario();
-/** The fixture world of the lie machinery: the same scenario with `choice.lies` on (it is off in the shipped data). */
+/** The fixture world of the lie machinery: the same scenario with `choice.lies` on (it is on in the shipped data too). */
 const liar = { ...spain, voices: withLiesOn(spain.voices as VoicesRules) };
 const [republic, north, south] = [f("republic"), f("north"), f("south")];
 const pair = "pair:republic:north";
@@ -207,7 +207,7 @@ describe("private tone is in no answer", () => {
 
 describe("a computer that stated an intention", () => {
   const entropyOf = entropy;
-  it("with the shipped data tells the truth, and a change of heart is the only way a statement breaks: the report line is the same", () => {
+  it("that said it would not attack, truly, and then changes its mind is reported with the line it said, the same line as for a lie", () => {
     let found: ReturnType<typeof fresh> | undefined;
     for (let seed = 1; seed <= 300 && found === undefined; seed += 1) {
       const asked = send(spain, fresh(seed), ana, ask("attack"));

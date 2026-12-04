@@ -56,7 +56,7 @@ export const voicesSchema = z
       .meta({ description: "How a computer player stands toward the person asking, from its trust in them." }),
     choice: z.strictObject({
       lieFrom: shareSchema.meta({ description: "A persona whose deception is below this never states a falsehood about its intention." }),
-      lies: z.boolean().meta({ description: "Whether a computer may state a falsehood at all. False in the shipped scenarios: a firm answer is true." }),
+      lies: z.boolean().meta({ description: "Whether a computer may state a falsehood at all. True in the shipped scenarios: a firm answer may be false, within lieFrom and the shares of the choice." }),
       bluffShare: shareSchema.meta({ description: "How often, against a hiding lie, a persona states a falsehood where it has nothing to hide." }),
       refuseShare: shareSchema.meta({ description: "Of the answers a hostile asker is not given, the share that are a plain refusal." })
     }),
