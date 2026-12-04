@@ -36,6 +36,8 @@ describe("goals in words", () => {
     expect(goal(leaf("enemy-next-to-seat"))).toBe("have an enemy next to its seat");
     expect(goal(leaf("holds-airfield"))).toBe("hold an airfield");
     expect(goal(leaf("holds-city", { cityId: "port-town" }))).toMatch(/^hold /);
+    // Never an id on screen.
+    expect(goal(leaf("holds-city", { cityId: "atlantis" }))).toBe("hold a city");
   });
 
   it("words the Manifest leaves as things to do as well", () => {

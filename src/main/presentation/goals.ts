@@ -30,7 +30,7 @@ function leafWords(scenario: Scenario, leaf: ManifestLeaf): string {
     case "holds-territory":
       return t("goals.holdsTerritory", { territory: territoryName(scenario, leaf.territoryId) });
     case "holds-city":
-      return t("goals.holdsCity", { city: scenario.index.cities.get(leaf.cityId)?.name ?? leaf.cityId });
+      return t("goals.holdsCity", { city: scenario.index.cities.get(leaf.cityId)?.name ?? t("goals.aCity") });
     case "holds-airfield":
       return leaf.territoryId === undefined ? t("goals.holdsAirfield") : t("goals.holdsAirfieldIn", { territory: territoryName(scenario, leaf.territoryId) });
     case "has-building":

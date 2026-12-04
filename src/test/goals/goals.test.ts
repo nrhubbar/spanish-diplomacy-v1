@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { conditionMet, leafMet } from "../../main/engine/manifest/conditions";
 import { initialGameState, resolveTurn } from "../../main/engine/resolution";
-import type { FactionId, GameState, Goal, ManifestCondition, ManifestLeaf, Scenario, Treaty } from "../../main/engine/types";
+import { declareWar } from "../../main/engine/diplomacy/pacts";
+import type { FactionId, GameState, Goal, ManifestCondition, ManifestLeaf, PactRecord, Scenario, Treaty } from "../../main/engine/types";
 import { evaluateVictory, goalEnds, goalHolds } from "../../main/engine/victory";
 import { PackageValidationError } from "../../main/scenarios/loader";
+import { playGame } from "../../sim/game";
 import spainDocument from "../../scenarios/spanish-civil-war-1936/scenario.json";
 import { load, manifestDocument } from "../manifest/fixture";
 import type { Json } from "../modularFixture";
@@ -68,15 +70,45 @@ describe("the goal leaves", () => {
 
   it("finds a treaty in force with a clause naming both sides, from the turn it is signed to its last", () => {
     const treaty = (clauses: Treaty["clauses"], endTurn = 4, signedTurn = 2): Treaty => ({ author: red, clauses, endTurn, id: "red-1", parties: [red, blue], signedTurn });
-    const at = (treaties: readonly Treaty[], turnNumber: number): GameState => ({ ...start, diplomacy: { drafts: [], next: {}, treaties }, turnNumber });
+    const formed = (members: readonly FactionId[], extra: Partial<PactRecord> = {}): PactRecord => ({ endTurn: 4, id: "p1", members, signedTurn: 2, treatyId: "red-1", type: "non-aggression", ...extra });
+    const at = (treaties: readonly Treaty[], turnNumber: number, pacts: readonly PactRecord[] = [formed([red, blue])]): GameState => ({ ...start, diplomacy: { drafts: [], next: {}, pacts, treaties }, turnNumber });
     const pact = leaf("treaty-in-force", { clause: "non-aggression", with: "blue" });
     const both: Treaty["clauses"] = [{ members: [red, blue], type: "non-aggression" }];
     expect(leafMet(scenario, at([treaty(both)], 2), red, pact)).toBe(true);
     expect(leafMet(scenario, at([treaty(both)], 4), blue, leaf("treaty-in-force", { clause: "non-aggression", with: "red" }))).toBe(true);
     expect(leafMet(scenario, at([treaty(both)], 5), red, pact)).toBe(false);
     expect(leafMet(scenario, at([treaty([{ a: red, b: blue, type: "trade-agreement" }])], 2), red, pact)).toBe(false);
+    expect(leafMet(scenario, at([treaty([{ a: red, b: blue, type: "trade-agreement" }])], 2, []), red, leaf("treaty-in-force", { clause: "trade-agreement", with: "blue" }))).toBe(true);
     expect(leafMet(scenario, at([treaty([{ members: [red, faction("green")], type: "non-aggression" }])], 2), red, pact)).toBe(false);
     expect(leafMet(scenario, start, red, pact)).toBe(false);
+  });
+
+  it("drops a pact clause once a side has left its pact, by notice or by war, and keeps a secret one for its parties", () => {
+    const treaty: Treaty = { author: red, clauses: [{ members: [red, blue, faction("green")], secret: true, type: "non-aggression" }], endTurn: 6, id: "red-2", parties: [red, blue, faction("green")], signedTurn: 1 };
+    const at = (pacts: readonly PactRecord[], turnNumber = 3): GameState => ({ ...start, diplomacy: { drafts: [], next: {}, pacts, treaties: [treaty] }, turnNumber });
+    const record: PactRecord = { endTurn: 6, id: "p2", members: [red, blue, faction("green")], secret: true, signedTurn: 1, treatyId: "red-2", type: "non-aggression" };
+    const pact = leaf("treaty-in-force", { clause: "non-aggression", with: "blue" });
+    // Secret, judged on the whole state: it holds for its parties.
+    expect(leafMet(scenario, at([record]), red, pact)).toBe(true);
+    // Blue left by notice: Red and Green keep their pact, Red and Blue no longer do.
+    expect(leafMet(scenario, at([{ ...record, members: [red, faction("green")] }]), red, pact)).toBe(false);
+    expect(leafMet(scenario, at([{ ...record, members: [red, faction("green")] }]), red, leaf("treaty-in-force", { clause: "non-aggression", with: "green" }))).toBe(true);
+    // Broken by war: the pact closed and the treaty between them ended.
+    const war = declareWar(at([{ ...record, members: [red, blue] }]), blue, red, 3).board;
+    expect(leafMet(scenario, war, red, pact)).toBe(false);
+    // A pact that ran out.
+    expect(leafMet(scenario, at([{ ...record, endTurn: 2 }]), red, pact)).toBe(false);
+    // Joining an existing pact: judged by that pact.
+    const joining: Treaty = { author: blue, clauses: [{ members: [red, blue], pactId: "p0", type: "non-aggression" }], endTurn: 6, id: "blue-1", parties: [red, blue], signedTurn: 1 };
+    const joined = (members: readonly FactionId[]): GameState => ({ ...start, diplomacy: { drafts: [], next: {}, pacts: [{ ...record, id: "p0", members, treatyId: "old-1" }], treaties: [joining] }, turnNumber: 3 });
+    expect(leafMet(scenario, joined([red, blue]), red, pact)).toBe(true);
+    expect(leafMet(scenario, joined([red]), red, pact)).toBe(false);
+    // An aggression pact formed by a joint attack.
+    const attack: Treaty = { author: red, clauses: [{ attackers: [red, blue], territoryId: "isle" as never, turn: 4, type: "joint-attack" }], endTurn: 6, id: "red-3", parties: [red, blue], signedTurn: 1 };
+    const aggression: PactRecord = { endTurn: 6, id: "p3", members: [red, blue], signedTurn: 1, treatyId: "red-3", type: "aggression" };
+    const joint = leaf("treaty-in-force", { clause: "joint-attack", with: "blue" });
+    expect(leafMet(scenario, { ...start, diplomacy: { drafts: [], next: {}, pacts: [aggression], treaties: [attack] }, turnNumber: 3 }, red, joint)).toBe(true);
+    expect(leafMet(scenario, { ...start, diplomacy: { drafts: [], next: {}, pacts: [], treaties: [attack] }, turnNumber: 3 }, red, joint)).toBe(false);
   });
 
   it("reads the trust the other side has in this one, never the reverse", () => {
@@ -131,6 +163,12 @@ describe("goals and the end of the game", () => {
     const scenario = withGoals({ blue: two(5), red: two(5) }, 1);
     const result = resolveTurn(scenario, initialGameState(scenario), [], 1);
     expect(result.victory).toEqual({ ended: "end-turn", factionIds: [] });
+  });
+
+  it("records a draw at the last turn in the balance harness, apart from a freeze at its own limit", () => {
+    const scenario = withGoals({ blue: two(5), red: two(5) }, 2);
+    expect(playGame({ scenario, turnLimit: 10, variant: "baseline" }, 1)).toMatchObject({ end: "draw", turns: 2, victory: "end-turn", winners: [] });
+    expect(playGame({ scenario: withGoals({ blue: two(5), red: two(5) }), turnLimit: 2, variant: "baseline" }, 1)).toMatchObject({ end: "freeze", winners: [] });
   });
 
   it("gives every side of Spain 1936 the same goal: ten territories, Madrid among them", () => {
