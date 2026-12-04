@@ -12,6 +12,7 @@ import type {
 } from "../ids";
 import type { UnitEffect } from "./effects";
 import type { RecruitRequirement, Resources } from "./economy";
+import type { ManifestCondition } from "./manifest";
 import type { AirMissionKind, UnitKind, UnitOrderKind, UnitSymbol } from "./rules";
 
 export type ActorKind = "local-human" | "computer" | "online-human";
@@ -190,9 +191,25 @@ export interface UnitDefinition {
   readonly type: UnitTypeId;
 }
 
+/**
+ * A side's goal (decision 31): every condition of `requires` holds at the end of a turn. A goal that
+ * `ends` the game ends it at the end of the first turn it holds; one that does not (survive, hold
+ * out) never ends it, but its side wins with the others when the game ends while it holds.
+ */
+export interface Goal {
+  readonly ends: boolean;
+  readonly requires: readonly ManifestCondition[];
+}
+
 export interface VictoryRules {
+  /** The goal of a side with no goal of its own: this share of the territories, or of the cities, that count. */
   readonly cityShare: number;
+  /** The game ends after this turn at the latest; whoever's goal holds then wins, and nobody may. */
+  readonly endTurn?: number;
+  /** Each side's own goal, by faction id. A side without one has the share rule as its goal (it ends the game). */
+  readonly goals?: Readonly<Partial<Record<FactionId, Goal>>>;
   readonly territoryShare: number;
+  /** The order the winners are listed in: the most cities first, then the most territories. */
   readonly tieBreak: readonly VictoryCondition[];
 }
 

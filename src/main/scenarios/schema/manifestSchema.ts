@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { basisShape, markerEntry, positiveWholeSchema, resourcesSchema, shareSchema, slugSchema, textSchema, typedEntry, wholeSchema } from "./coreSchema.ts";
+import { clauseTypeNames } from "./diplomacySchema.ts";
 
 /**
  * Manifesting: the `manifest` block. Imports only zod (and sibling schema files), like the rest of
@@ -37,12 +38,32 @@ const leafOptions = [
   typedEntry("has-building", { buildingId: slugSchema, territoryId: slugSchema.optional().meta({ description: "Only in this territory. Absent: anywhere." }) }),
   typedEntry("turn-at-least", { turn: positiveWholeSchema }),
   typedEntry("turn-at-most", { turn: positiveWholeSchema }),
-  markerEntry("enemy-next-to-seat")
+  markerEntry("enemy-next-to-seat"),
+  typedEntry("holds-count", {
+    count: positiveWholeSchema,
+    of: z.array(slugSchema).min(1).optional().meta({ description: "Territory ids. Absent: every territory that counts for victory." })
+  }).meta({ description: "The side holds at least `count` whole territories of `of` (every part of a divided one)." }),
+  typedEntry("side-holds-at-most", {
+    faction: slugSchema.meta({ description: "Another side." }),
+    count: wholeSchema,
+    of: z.array(slugSchema).min(1).optional().meta({ description: "Territory ids. Absent: every territory that counts for victory." })
+  }).meta({ description: "The named side holds at most `count` whole territories of `of`: its borders shrunk." }),
+  typedEntry("side-alive", { faction: slugSchema.optional().meta({ description: "Another side. Absent: the side itself." }) })
+    .meta({ description: "The side holds any ground: a territory, or a part of one." }),
+  typedEntry("side-gone", { faction: slugSchema.meta({ description: "Another side." }) }).meta({ description: "The named side holds no ground at all." }),
+  typedEntry("treaty-in-force", {
+    with: slugSchema.meta({ description: "Another side." }),
+    clause: z.enum(clauseTypeNames).meta({ description: "A clause type the scenario's diplomacy allows." })
+  }).meta({ description: "A treaty in force between the side and `with` has a clause of this type naming both of them. Needs a diplomacy block." }),
+  typedEntry("trust-at-least", {
+    with: slugSchema.meta({ description: "Another side." }),
+    value: wholeSchema.max(100)
+  }).meta({ description: "The trust `with` has in the side, on the public ledger, is at least `value` (0 to 100). Needs a diplomacy block." })
 ] as const;
 
 const leafConditionSchema = z.discriminatedUnion("@type", leafOptions);
 
-/** A condition: one of the leaves, or `any-of` a list of them. */
+/** A condition: one of the leaves, or `any-of` a list of them. Manifest requirements and goals share them. */
 export const manifestConditionSchema = z.discriminatedUnion("@type", [
   ...leafOptions,
   typedEntry("any-of", { of: z.array(leafConditionSchema).min(2).meta({ description: "True when at least one holds. Leaves only; they do not nest." }) })

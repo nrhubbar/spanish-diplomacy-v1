@@ -27,7 +27,7 @@ function session(outcomes: readonly TurnOutcome[], phase: "game-over" | "resolut
     progress: victoryProgress(scenario, state),
     submittedOrders: [],
     turnNumber: state.turnNumber,
-    ...(phase === "game-over" ? { victory: { condition: "territories" as const, factionIds: [faction("south")] } } : {})
+    ...(phase === "game-over" ? { victory: { ended: "goal" as const, factionIds: [faction("south")] } } : {})
   };
   return {
     game: {

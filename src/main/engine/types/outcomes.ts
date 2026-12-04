@@ -1,6 +1,6 @@
 import type { CityId, FactionId, TerritoryId } from "../ids";
 import type { Order } from "./orders";
-import type { TerritoryControl, VictoryCondition } from "./scenario";
+import type { TerritoryControl } from "./scenario";
 import type { GameState } from "./state";
 import type { AirTurnOutcome } from "./outcomes/air";
 import type { BattleOutcome } from "./outcomes/battle";
@@ -87,8 +87,11 @@ export interface VictoryProgress {
   readonly territoryThreshold: number;
 }
 
+/** How a game ended (decision 31). Present on a turn's result only when the game is over. */
 export interface VictoryResult {
-  readonly condition: VictoryCondition | "shared";
+  /** `goal`: a goal that ends the game held. `end-turn`: the scenario's last turn was played. */
+  readonly ended: "goal" | "end-turn";
+  /** Every side whose goal held, in the tie-break order. Several may win; none is a draw. */
   readonly factionIds: readonly FactionId[];
 }
 

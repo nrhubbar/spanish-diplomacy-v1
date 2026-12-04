@@ -36,18 +36,7 @@ export function checkManifest(document: Document, issues: Issues): void {
   issues.unique("manifest.items", items);
   if (manifest.slots.base > manifest.slots.max) issues.add("manifest.slots: base cannot exceed max (M1)");
   issues.cited("manifest", manifest, idSet(document.sources));
-  const known = {
-    branches: idSet(manifest.branches),
-    buildings: idSet(document.buildings),
-    cities: idSet(document.cities),
-    factions: idSet(document.factions),
-    grades: idSet(document.d20.grades),
-    items: idSet(items),
-    resources: idSet(document.resources),
-    sources: idSet(document.sources),
-    territories: idSet(document.territories),
-    unitTypes: idSet(document.unitTypes)
-  };
+  const known = conditionKnown(document);
   issues.unique("manifest.plans", manifest.plans);
   manifest.plans.forEach((plan, index) => {
     const path = `manifest.plans[${String(index)}]`;
@@ -72,6 +61,8 @@ export function checkManifest(document: Document, issues: Issues): void {
 
 interface Known {
   readonly branches: ReadonlySet<string>;
+  /** The clause types the scenario's diplomacy allows; undefined without a diplomacy block. */
+  readonly clauses: ReadonlySet<string> | undefined;
   readonly buildings: ReadonlySet<string>;
   readonly cities: ReadonlySet<string>;
   readonly factions: ReadonlySet<string>;
@@ -112,8 +103,29 @@ function checkItem(document: Document, item: Item, path: string, issues: Issues,
   }
 }
 
-function checkCondition(cond: Cond, path: string, issues: Issues, known: Known): void {
+/** Every id a condition may name, from the whole document (an absent manifest names no items). */
+export function conditionKnown(document: Document): Known {
+  return {
+    branches: idSet(document.manifest?.branches ?? []),
+    buildings: idSet(document.buildings),
+    cities: idSet(document.cities),
+    clauses: document.diplomacy === undefined ? undefined : new Set(document.diplomacy.clauses),
+    factions: idSet(document.factions),
+    grades: idSet(document.d20.grades),
+    items: idSet(document.manifest?.items ?? []),
+    resources: idSet(document.resources),
+    sources: idSet(document.sources),
+    territories: idSet(document.territories),
+    unitTypes: idSet(document.unitTypes)
+  };
+}
+
+/** One leaf (never an any-of): every id it names resolves, and a diplomacy leaf has a diplomacy that allows it. */
+export function checkCondition(cond: Cond, path: string, issues: Issues, known: Known): void {
   const text = (key: string): string => String(cond[key]);
+  const places = (): void => {
+    for (const id of (cond["of"] as readonly string[] | undefined) ?? []) issues.ref(path, id, known.territories, "territory");
+  };
   switch (cond.kind) {
     case "item-done":
     case "item-excluded":
@@ -137,6 +149,25 @@ function checkCondition(cond: Cond, path: string, issues: Issues, known: Known):
       break;
     case "enemy-next-to-seat":
       // Judged per faction the item applies to, in `checkSeats`.
+      break;
+    case "holds-count":
+      places();
+      break;
+    case "side-holds-at-most":
+      places();
+      issues.ref(path, text("faction"), known.factions, "faction");
+      break;
+    case "side-alive":
+      if (cond["faction"] !== undefined) issues.ref(path, text("faction"), known.factions, "faction");
+      break;
+    case "side-gone":
+      issues.ref(path, text("faction"), known.factions, "faction");
+      break;
+    case "treaty-in-force":
+    case "trust-at-least":
+      issues.ref(path, text("with"), known.factions, "faction");
+      if (known.clauses === undefined) issues.add(`${path}: "${cond.kind}" needs a diplomacy block (G2)`);
+      else if (cond.kind === "treaty-in-force" && !known.clauses.has(text("clause"))) issues.add(`${path}: clause "${text("clause")}" is not one the scenario's diplomacy allows (G2)`);
       break;
     default:
       break;

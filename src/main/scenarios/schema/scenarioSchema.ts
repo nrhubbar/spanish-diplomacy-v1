@@ -13,7 +13,7 @@ import {
   textSchema,
   themeSchema,
   unitSchema,
-  victorySchema
+  victoryShareShape
 } from "./coreSchema.ts";
 import {
   buildingSchema,
@@ -31,7 +31,7 @@ import {
   subTerritorySchema
 } from "./modularSchema.ts";
 import { diplomacySchema } from "./diplomacySchema.ts";
-import { manifestSchema } from "./manifestSchema.ts";
+import { manifestConditionSchema, manifestSchema } from "./manifestSchema.ts";
 import { voicesSchema } from "./voicesSchema.ts";
 import { aiSchema, airSchema, calendarSchema, d20Schema, generalsSchema, weatherSchema } from "./systemsSchema.ts";
 
@@ -41,6 +41,24 @@ import { aiSchema, airSchema, calendarSchema, d20Schema, generalsSchema, weather
  * run them directly under Node.
  */
 
+/** Decision 31: each side's goal, in the condition language of Manifest requirements. */
+const goalSchema = z
+  .strictObject({
+    requires: z.array(manifestConditionSchema).min(1).meta({ description: "Every condition must hold at the end of a turn for the goal to hold." }),
+    ends: z.boolean().meta({ description: "true: the game ends at the end of the first turn the goal holds. false (survive, hold out): it never ends the game, but its side wins with the others if it holds when the game ends." })
+  })
+  .meta({ description: "A side's goal." });
+
+const victorySchema = z
+  .strictObject({
+    ...victoryShareShape,
+    endTurn: positiveWholeSchema.optional().meta({ description: "The game ends after this turn at the latest. Every side whose goal holds then wins; nobody may (a draw)." }),
+    goals: z
+      .record(slugSchema, goalSchema)
+      .optional()
+      .meta({ description: "Goals by faction id. A side with none has the share rule as its goal, and it ends the game. When the game ends, every side whose goal holds wins." })
+  })
+  .meta({ description: "How the game is won and when it ends." });
 
 export const scenarioSchema = z
   .strictObject({

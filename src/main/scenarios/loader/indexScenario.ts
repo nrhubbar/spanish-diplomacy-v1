@@ -11,6 +11,7 @@ import type {
   FactionId,
   GeneralId,
   ManifestRules,
+  VictoryRules,
   VoicesRules,
   Neighbor,
   Scenario,
@@ -130,7 +131,16 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
     unitTypes,
     ...(document.voices === undefined ? {} : { voices: document.voices as unknown as VoicesRules }),
     units,
-    victory: document.victory
+    victory: victoryRules(document.victory)
+  };
+}
+
+/** The victory block as the engine reads it: optional parts left out when the data has none. */
+function victoryRules({ endTurn, goals, ...shares }: ScenarioDocument["victory"]): VictoryRules {
+  return {
+    ...shares,
+    ...(endTurn === undefined ? {} : { endTurn }),
+    ...(goals === undefined ? {} : { goals: goals as unknown as NonNullable<VictoryRules["goals"]> })
   };
 }
 
