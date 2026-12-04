@@ -1,5 +1,6 @@
 import type { BranchId, BuildingId, CityId, FactionId, GradeId, ItemId, ResourceId, TerritoryId, UnitTypeId } from "../ids";
 import type { Resources } from "./economy";
+import type { ClauseType } from "./diplomacy";
 import type { CombatRole, SourceCitation } from "./scenario";
 
 /**
@@ -25,7 +26,19 @@ export type ManifestLeaf =
   | { readonly kind: "turn-at-least"; readonly turn: number }
   | { readonly kind: "turn-at-most"; readonly turn: number }
   /** An enemy army stands in a territory bordering the faction's seat. */
-  | { readonly kind: "enemy-next-to-seat" };
+  | { readonly kind: "enemy-next-to-seat" }
+  /** The faction holds at least `count` whole territories of `of` (absent: every territory that counts for victory). */
+  | { readonly count: number; readonly kind: "holds-count"; readonly of?: readonly TerritoryId[] }
+  /** The named side holds at most `count` whole territories of `of` (absent: every territory that counts for victory). */
+  | { readonly count: number; readonly faction: FactionId; readonly kind: "side-holds-at-most"; readonly of?: readonly TerritoryId[] }
+  /** The side (absent: the faction itself) holds any ground: a territory or a part of one. */
+  | { readonly faction?: FactionId; readonly kind: "side-alive" }
+  /** The side holds no ground at all. */
+  | { readonly faction: FactionId; readonly kind: "side-gone" }
+  /** A treaty in force between the faction and `with` has a clause of this type that binds both of them. */
+  | { readonly clause: ClauseType; readonly kind: "treaty-in-force"; readonly with: FactionId }
+  /** The trust `with` has in the faction (the ledger's `with>faction`) is at least `value`. */
+  | { readonly kind: "trust-at-least"; readonly value: number; readonly with: FactionId };
 
 export type ManifestCondition = ManifestLeaf | { readonly kind: "any-of"; readonly of: readonly ManifestLeaf[] };
 

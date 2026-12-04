@@ -182,20 +182,28 @@ describe("victory (M10)", () => {
     expect(victoryThresholds(tiny())).toEqual({ cities: 2, territories: 3 });
   });
 
-  it("applies the tie-break order and records shared victories", () => {
-    const order = ["cities", "territories"] as const;
-    expect(evaluateVictory([entry("a", 10, 5)], order)).toEqual({ condition: "territories", factionIds: ["a"] });
-    expect(evaluateVictory([entry("a", 3, 19)], order)).toEqual({ condition: "cities", factionIds: ["a"] });
-    expect(evaluateVictory([entry("a", 10, 19), entry("b", 11, 19)], order)).toEqual({ condition: "cities", factionIds: ["b"] });
-    expect(evaluateVictory([entry("a", 10, 19), entry("b", 10, 19)], order)).toEqual({ condition: "shared", factionIds: ["a", "b"] });
-    expect(evaluateVictory([entry("a", 3, 2)], order)).toBeUndefined();
+  it("lets every side meeting the share rule win, listed by the tie-break order, with no single winner picked", () => {
+    const scenario = tiny();
+    const start = initialGameState(scenario);
+    const held = (red: readonly string[], blue: readonly string[]): GameState => ({
+      ...start,
+      control: Object.fromEntries([...red.map((id) => [id, { factionId: faction("red"), kind: "controlled" }]), ...blue.map((id) => [id, { factionId: faction("blue"), kind: "controlled" }])]) as GameState["control"]
+    });
+    expect(evaluateVictory(scenario, held(["westfold", "highlands", "isle"], ["harbor", "lowlands"]))).toEqual({ ended: "goal", factionIds: ["red"] });
+    // Both qualify (cityShare 1 with both towns for blue; three territories for red): both win, the most territories first.
+    const both: GameState = { ...held(["westfold", "highlands", "isle"], ["harbor", "lowlands"]), cityControl: { ...start.cityControl, ["west-town" as never]: faction("blue") } };
+    expect(evaluateVictory(scenario, both)).toEqual({ ended: "goal", factionIds: ["red", "blue"] });
+    const tieBreakCities = { ...scenario, victory: { ...scenario.victory, tieBreak: ["cities"] as const } };
+    expect(evaluateVictory(tieBreakCities, both)).toEqual({ ended: "goal", factionIds: ["blue", "red"] });
+    expect(evaluateVictory(scenario, start)).toBeUndefined();
+    expect(evaluateVictory(scenario, start, [entry("a", 3, 2)])).toBeUndefined();
   });
 
   it("awards victory inside resolution", () => {
     const scenario = tiny();
     const state = withUnits(scenario, [["r", "red", "highlands"]]);
     const result = resolveTurn(scenario, state, [{ factionId: faction("red"), orders: [move("red", "r", "highlands", "harbor")] }], 1);
-    expect(result.victory).toEqual({ condition: "territories", factionIds: ["red"] });
+    expect(result.victory).toEqual({ ended: "goal", factionIds: ["red"] });
     expect(victoryProgress(scenario, result.finalState)[0]).toMatchObject({ territoriesControlled: 3 });
   });
 });

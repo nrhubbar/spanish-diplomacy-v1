@@ -47,7 +47,7 @@ export interface GameLine {
   /** Turns played: the winning turn, or the turn limit. */
   readonly turns: number;
   readonly variant: string;
-  /** The victory condition, when decided. */
+  /** How the game ended, when it did: `goal` (a goal that ends the game held) or `end-turn` (the scenario's last turn). */
   readonly victory?: string;
   /** Winning factions, in the engine's order; empty for a freeze. */
   readonly winners: readonly string[];
@@ -190,7 +190,7 @@ export function playGame(setup: GameSetup, seed: number): GameLine {
     }
     if (result.victory !== undefined) {
       winners = [...result.victory.factionIds];
-      victory = result.victory.condition;
+      victory = result.victory.ended;
     }
   });
 
