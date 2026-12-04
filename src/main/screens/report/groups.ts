@@ -1,4 +1,5 @@
-import type { FactionId, ItemId, TurnOutcome } from "../../engine/types";
+import { pairId } from "../../engine/chat/state";
+import type { FactionId, ItemId, Scenario, TurnOutcome } from "../../engine/types";
 import type { EconomyIconName } from "../../components/economy/EconomyIcon";
 import type { OutcomeKey } from "../../presentation/outcomes";
 import { outcomeText } from "../../presentation/outcomeText";
@@ -155,4 +156,14 @@ function treatySides(outcome: TurnOutcome): readonly FactionId[] {
 /** The side a treaty line opens when tapped: the first it names that is not the reader's own. Undefined for a line about no one else. */
 export function outcomeSide(outcome: TurnOutcome, viewer: FactionId | undefined): FactionId | undefined {
   return treatySides(outcome).find((id) => id !== viewer);
+}
+
+/**
+ * Where a statement that did not hold opens when tapped: the table, the pair of the speaker and the
+ * one it told, or the list of groups (the report holds no group's id). Undefined for any other line.
+ */
+export function outcomeTalk(scenario: Scenario, outcome: TurnOutcome): string | undefined {
+  if (outcome.kind !== "statement-broken") return undefined;
+  if (outcome.channel === "table") return "table";
+  return outcome.channel === "pair" ? pairId(scenario.factions.map((faction) => faction.id), outcome.speaker, outcome.to) : "groups";
 }

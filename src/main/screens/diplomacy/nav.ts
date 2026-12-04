@@ -10,7 +10,11 @@ export type Place =
   | { readonly note?: "sent"; readonly view: "list" }
   | { readonly id: FactionId; readonly view: "side" }
   | { readonly view: "build" }
-  | { readonly id: string; readonly view: "draft" };
+  | { readonly id: string; readonly view: "draft" }
+  /** Talk (`chat/`): a channel by its id (`table`, `pair:a:b` or a group's), the list of groups, and the new-group picker. */
+  | { readonly id: string; readonly view: "channel" }
+  | { readonly view: "groups" }
+  | { readonly view: "new-group" };
 
 const list: Place = { view: "list" };
 let current: Place = list;
@@ -33,6 +37,11 @@ export function useDiplomacyPlace(): Place {
 export const openSide = (id: FactionId): void => { set({ id, view: "side" }); };
 export const openBuilder = (): void => { set({ view: "build" }); };
 export const openDraft = (id: string): void => { set({ id, view: "draft" }); };
+export const openChannel = (id: string): void => { set({ id, view: "channel" }); };
+export const openGroups = (): void => { set({ view: "groups" }); };
+export const openNewGroup = (): void => { set({ view: "new-group" }); };
+/** Opens a conversation from a report line: the table, a pair by its id, or the list of groups. */
+export const openTalk = (target: string): void => { if (target === "groups") openGroups(); else openChannel(target); };
 export const openList = (note?: "sent"): void => { set(note === undefined ? list : { note, view: "list" }); };
 
 /** Back to the list, and nothing remembered (a new game, and tests). */

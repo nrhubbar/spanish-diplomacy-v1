@@ -1,0 +1,322 @@
+// Talk on the Diplomacy tab (chat-ui): the Table and Groups entries, a conversation as a calm log
+// (turn headings, one card for each message), the composer, the fixed questions, mute and report.
+// A "new" mark is a dot with a word; a chosen side has a tick and a word. Touch targets keep 56/64 px,
+// a fine pointer 44/52 (`--tap`).
+
+.chat-entries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tap-gap, 4px);
+}
+
+.chat-entry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap, 56px);
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--paper);
+  font: 700 var(--text-body, 16px) var(--sans);
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.chat-new {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--accent-dark);
+  font: 700 var(--text-small, 14px) var(--sans);
+}
+
+.chat-dot {
+  display: inline-block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent-dark);
+}
+
+// One conversation.
+.chat {
+  position: relative;
+}
+
+.chat-head {
+  gap: 4px;
+}
+
+.chat-outlook {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.chat-trust {
+  margin: 0;
+  font-weight: 700;
+}
+
+.chat-log {
+  display: grid;
+  gap: 10px;
+}
+
+.chat-turn {
+  display: grid;
+  gap: 6px;
+}
+
+.chat-turn-head {
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-soft);
+}
+
+.chat-messages {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-msg {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+
+  &[data-own="true"] {
+    margin-left: 16px;
+    border-left: 5px solid var(--accent-dark);
+    background: var(--paper-deep);
+  }
+
+  &[data-own="false"] {
+    margin-right: 16px;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.chat-from {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+}
+
+.chat-from-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-text {
+  font-size: var(--text-body, 16px);
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.chat-more {
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  margin: -8px -6px -8px auto;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-dark);
+  font: 700 var(--text-small, 14px) var(--sans);
+  text-decoration: underline;
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.chat-menu {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+  padding-top: 4px;
+}
+
+.chat-reported,
+.chat-first,
+.chat-closed {
+  padding: 8px 10px;
+  border-left: 5px solid var(--success);
+  border-radius: 6px;
+  background: var(--paper-deep);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.chat-first,
+.chat-closed {
+  border-left-color: var(--ink);
+}
+
+.chat-broken {
+  padding: 4px 10px;
+  border-top: 1px dashed var(--rule);
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  font-style: italic;
+  line-height: 1.35;
+}
+
+.chat-muted-list {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-muted {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border: 1px dashed var(--rule);
+  border-radius: 10px;
+  color: var(--ink-soft);
+}
+
+// The composer follows the messages: newest and the way to answer are together at the foot.
+.chat-composer {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0 4px;
+  border-top: 1px solid var(--rule);
+}
+
+.chat-questions {
+  display: grid;
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.chat-question {
+  width: 100%;
+  justify-items: start;
+  text-align: left;
+}
+
+.chat-write {
+  display: grid;
+  gap: 4px;
+}
+
+.chat-write-label {
+  font: 700 var(--text-small, 14px) var(--sans);
+}
+
+.chat-write-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--tap-gap, 4px);
+
+  input {
+    min-width: 0;
+    min-height: var(--tap, 56px);
+    padding: 0 10px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    color: var(--ink);
+    background: var(--paper);
+    font: 400 max(16px, var(--text-body, 16px)) var(--sans);
+
+    &:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+    }
+  }
+}
+
+.chat-count {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  text-align: right;
+}
+
+// The sides to pick from: a row each, ticked and worded when chosen.
+.chat-pick {
+  display: grid;
+  gap: 8px;
+}
+
+.chat-pick-row {
+  grid-template-areas: "side chosen";
+
+  .chat-chosen {
+    grid-area: chosen;
+    font-size: var(--text-small, 14px);
+    font-weight: 700;
+  }
+
+  &[aria-pressed="true"] {
+    border-width: 2px;
+    border-color: var(--ink);
+    background: var(--gold-wash);
+  }
+}
+
+.chat-group-row {
+  grid-template-areas: "text new";
+
+  .chat-new {
+    grid-area: new;
+  }
+}
+
+.chat-reported-row {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+}
+
+.chat-msg[data-flash] {
+  animation: chat-flash 2s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background: hsla(45, 90%, 60%, 0.3);
+  }
+}
+
+@keyframes chat-flash {
+  from { background: hsla(45, 90%, 60%, 0.5); }
+  to { background: hsla(45, 90%, 60%, 0); }
+}

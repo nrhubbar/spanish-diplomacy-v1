@@ -1,7 +1,7 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import type { ClientCommand } from "../game/client";
 import type { PlayerCommand } from "../game/types";
-import { beginPlanning, endTurn, exitGame, openSetup, reopenOrders, returnHome, sendTreatyCommand, startGame, startNextTurn, viewReceived } from "./gameActions";
+import { beginPlanning, endTurn, exitGame, openSetup, reopenOrders, returnHome, sendChatCommand, sendTreatyCommand, startGame, startNextTurn, viewReceived } from "./gameActions";
 import type { GameState } from "./gameSlice";
 import { submittedDraftOrders } from "./planning";
 import type { InGameSession, Session } from "./session";
@@ -43,6 +43,7 @@ export function commandsFor(before: Commanding, after: Commanding, action: Unkno
   if (session.phase !== "planning") return [];
   const seat = { factionId: session.factionId, turnNumber: session.game.state.turnNumber };
   if (sendTreatyCommand.match(action)) return [inGame(session, { ...action.payload, ...seat })];
+  if (sendChatCommand.match(action)) return [inGame(session, { ...action.payload, ...seat })];
   if (endTurn.match(action)) return [inGame(session, { ...seat, kind: "end-turn", orders: submittedDraftOrders(session.draft), revision })];
   if (reopenOrders.match(action)) return [inGame(session, { ...seat, kind: "reopen", ...(before.game.view?.saved === undefined ? {} : { revision: before.game.view.saved.revision }) })];
   if (timeRanOut.match(action)) return [{ gameId: session.game.gameId, kind: "expire", turnNumber: seat.turnNumber }];

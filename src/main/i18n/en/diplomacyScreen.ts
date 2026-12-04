@@ -7,7 +7,6 @@ import { addMessages } from "../index";
  */
 export const diplomacyScreen = addMessages({
   "diplomacyScreen.noSide": "Choose a side to see its treaties.",
-  "diplomacyScreen.online": "Treaties aren't available in online games yet.",
   "diplomacyScreen.chosen": "Chosen",
   "diplomacyScreen.sidesHeading": "Other sides",
   "diplomacyScreen.groupHead": "{stance} ({count})",
@@ -137,6 +136,7 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.cannotSend": "{reason}",
 
   "diplomacyScreen.opinionsHeading": "What would they say?",
+  "diplomacyScreen.adviceUnavailable": "That answer is not available right now. Try again.",
   "diplomacyScreen.adviceNotSeat": "Only the side whose turn is open can ask.",
   "diplomacyScreen.opinionsPeople": "Other players decide for themselves.",
   "diplomacyScreen.opinionsNone": "No computer side is in this treaty.",

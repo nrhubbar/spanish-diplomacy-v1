@@ -59,12 +59,11 @@ describe("Europe 1805", () => {
 });
 
 describe("an online game", () => {
-  it("shows the quiet note on the Diplomacy tab, offers nothing, and throws nothing", () => {
+  it("shows the sides on the Diplomacy tab and throws nothing", () => {
     const online = { game: { gameId: "g", status: "PLAYING" } } as unknown as OnlineAccess;
     const state = started();
     inStore(planningStore(state), <OnlineContext value={online}><Live /></OnlineContext>);
-    expect(screen.getByText("Treaties aren't available in online games yet.")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
   });
 
   it("takes an online host's refusal of a treaty command quietly, whatever the screen shows", () => {

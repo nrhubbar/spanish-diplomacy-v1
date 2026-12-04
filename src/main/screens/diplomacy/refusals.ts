@@ -30,6 +30,8 @@ export function listenForTreatyRefusals(): void {
     actionCreator: commandRefused,
     effect: ({ payload }) => {
       const { refusal } = payload;
+      // Talk is refused in its own words (`chat/talk.ts`), never as a treaty the host would not take.
+      if (refusal.code === "bad-chat") return;
       set(refusal.code === "bad-treaty" && "refusal" in refusal ? { kind: "treaty", refusal: (refusal as { readonly refusal: DiplomacyRefusal }).refusal } : { code: refusal.code, kind: "other" });
     }
   });

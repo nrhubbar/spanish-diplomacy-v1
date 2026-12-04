@@ -50,8 +50,9 @@ export const breachWhat = (state: GameState, breach: Breach): string => t("diplo
 export const placeName = (scenario: Scenario, id: Parameters<typeof requireTerritory>[1]): string => requireTerritory(scenario, id).name;
 
 /** Why the host would not answer "what would they say?", in place. */
-export function adviceRefusalWords(scenario: Scenario, refusal: DiplomacyRefusal | { readonly code: "not-your-seat" | "turn-ended" }): string {
+export function adviceRefusalWords(scenario: Scenario, refusal: DiplomacyRefusal | { readonly code: "not-your-seat" | "turn-ended" | "unavailable" }): string {
   if (refusal.code === "not-your-seat") return t("diplomacyScreen.adviceNotSeat");
+  if (refusal.code === "unavailable") return t("diplomacyScreen.adviceUnavailable");
   if (refusal.code === "turn-ended") return t("diplomacyScreen.ended");
   return diplomacyRefusalText(scenario, refusal as DiplomacyRefusal);
 }
