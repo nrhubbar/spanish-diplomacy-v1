@@ -4,6 +4,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messageText, chatRefusalText } from "../../../main/presentation/chat";
+import { seenIn } from "../../../main/screens/diplomacy/chat/seen";
 import DiplomacyScreen from "../../../main/screens/diplomacy/DiplomacyScreen";
 import { OnlineContext, type OnlineAccess } from "../../../main/screens/online/OnlineContext";
 import type { ChatChannel, ChatMessage } from "../../../main/engine/types";
@@ -48,6 +49,16 @@ describe("the entries", () => {
     inStore(planningStore(), <LiveWith scenario={withoutVoices} />);
     expect(screen.queryByRole("region", { name: "Talk" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
+  });
+
+  it("keeps what was read under the online game's own id, so two online games never share it", async () => {
+    const online = { game: { gameId: "g1" }, remote: { client: { chat: { send: vi.fn() } } } } as unknown as OnlineAccess;
+    inStore(planningStore(), <OnlineContext value={online}><DiplomacyScreen scenario={spainFull} state={tableOfNorth()} viewer={republic} /></OnlineContext>);
+    await userEvent.click(screen.getByRole("button", { name: /Table/u }));
+    await screen.findByLabelText("Write a message");
+    expect(seenIn(`g1|${republic}`, "table")).toBeGreaterThan(0);
+    expect(seenIn(`g2|${republic}`, "table")).toBe(0);
+    expect(seenIn(`|${republic}`, "table")).toBe(0);
   });
 
   it("sends an online game's talk to the server as this seat, in this turn", async () => {
