@@ -91,6 +91,17 @@ export function withoutManifest(scenario: Scenario): Scenario {
   return copy;
 }
 
+/**
+ * A scenario whose sides play for the share rule (a share of the territories or cities), its own
+ * goals taken out: for tests of the share rule on a shipped board (decision 31 kept it as the goal
+ * of a side with none).
+ */
+export function withoutGoals(scenario: Scenario): Scenario {
+  const victory: { -readonly [K in keyof Scenario["victory"]]: Scenario["victory"][K] } = { ...scenario.victory };
+  delete victory.goals;
+  return { ...scenario, victory };
+}
+
 let unpartitioned: Scenario | undefined;
 
 /** A faction modifier on the Spanish board for the M24 tests, whatever the shipped data holds. */

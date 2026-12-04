@@ -132,6 +132,8 @@ describe("loading rules without a map", () => {
     expect(rules.scenario.territories).toEqual(shippedRegistry().require(spainId).scenario.territories);
     expect(loadRules({ scenarioDocument: { ...spain, name: "Other" }, scenarioPath: "s" }).version).not.toBe(rules.version);
     expect(() => loadRules({ scenarioDocument: {}, scenarioPath: "s" })).toThrow(PackageValidationError);
-    expect(() => loadRules({ scenarioDocument: { ...spain, victory: { ...spain.victory, territoryShare: 0.01 } }, scenarioPath: "s" })).toThrow(PackageValidationError);
+    // L9: a goal that ends the game may not hold at the start.
+    const held = { ends: true, requires: [{ "@type": "holds-count", "@data": { count: 1 } }] };
+    expect(() => loadRules({ scenarioDocument: { ...spain, victory: { ...spain.victory, goals: { ...spain.victory.goals, republic: held } } }, scenarioPath: "s" })).toThrow(PackageValidationError);
   });
 });

@@ -24,6 +24,7 @@ export const summary = addMessages({
   "summary.men": "{men, plural, =0 {You lost no men in battle.} one {You lost # man in battle.} other {You lost # men in battle.}}",
   "summary.score": "Score",
   "summary.scoreYou": "{side} (you)",
+  "summary.scoreGoalLine": "{held} of {of} parts of the goal met, {territories} territories, {cities} cities",
   "summary.scoreLine": "{territories} of {neededTerritories} territories, {cities} of {neededCities} cities",
   "summary.battles": "Battles, worst first",
   "summary.noBattles": "No battles this turn.",
