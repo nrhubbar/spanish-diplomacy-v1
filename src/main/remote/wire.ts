@@ -51,9 +51,12 @@ export const gameSchema = z.object({
 /** The API's game, as the app's `OnlineGame` (ids are branded here, once). */
 export function toOnlineGame(game: z.infer<typeof gameSchema>): OnlineGame {
   // The talk is read through `chat.read`, not kept on the lobby's game.
-  const { chat: _chat, chatReports: _reports, deadline, inviteCode, reason, ...rest } = game;
+  const { deadline, inviteCode, reason, ...kept } = game;
+  const rest: Partial<typeof kept> = { ...kept };
+  delete rest.chat;
+  delete rest.chatReports;
   return {
-    ...rest,
+    ...(rest as Omit<typeof kept, "chat" | "chatReports">),
     gameId: game.gameId as GameId,
     scenarioId: game.scenarioId as ScenarioId,
     seats: game.seats.map(({ reopenable, requested, ...seen }) => ({ ...seen, factionId: seen.factionId as FactionId, ...(reopenable === undefined ? {} : { reopenable }), ...(requested === undefined ? {} : { requested }) })),
