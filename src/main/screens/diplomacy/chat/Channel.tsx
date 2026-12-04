@@ -12,6 +12,7 @@ import { trustIn } from "../model";
 import { Composer } from "./Composer";
 import { Message, MutedLine } from "./Message";
 import { bandOf, channelFor, latestIn, otherIn, othersIn, statementChannel, voicesOf } from "./model";
+import { takeJump } from "./jump";
 import { markSeen } from "./seen";
 import { clearTurned } from "./talk";
 
@@ -42,6 +43,16 @@ export function ChannelView({ id }: { readonly id: string }): JSX.Element {
   // What is shown here is read: the dot goes, and comes back only for what is said after.
   useEffect(() => { markSeen(`${gameId}|${viewer}`, id, latest); }, [gameId, id, latest, viewer]);
   useEffect(() => { clearTurned(); }, [id]);
+  const log = useRef<HTMLDivElement>(null);
+  // A host sent here from a report: the message is brought into view and shown for a moment.
+  useEffect(() => {
+    const wanted = takeJump(id);
+    if (wanted === undefined) return;
+    const line = [...(log.current?.querySelectorAll<HTMLElement>("[data-id]") ?? [])].find((item) => item.getAttribute("data-id") === wanted);
+    if (line === undefined) return;
+    line.scrollIntoView({ block: "center" });
+    line.setAttribute("data-flash", "");
+  }, [id]);
   const mutes = state.chat?.mutes ?? [];
   const reports = state.chat?.reports ?? [];
   const broken = useMemo(() => history.flatMap((seen) => seen.outcomes).filter((outcome): outcome is Broken => outcome.kind === "statement-broken" && statementChannel(scenario, state, outcome) === id), [history, id, scenario, state]);
@@ -85,7 +96,7 @@ export function ChannelView({ id }: { readonly id: string }): JSX.Element {
         {trust === undefined ? null : <p className="chat-trust" data-band={trust}>{t(`chatScreen.trust.${trust}`)}</p>}
         <p className="dip-note">{t(notes[channel.kind])}</p>
       </header>
-      <div aria-label={t("chatScreen.log")} aria-live="polite" aria-relevant="additions" className="chat-log" role="log">
+      <div ref={log} aria-label={t("chatScreen.log")} aria-live="polite" aria-relevant="additions" className="chat-log" role="log">
         {moments.length === 0 ? <p className="dip-note">{t(askable.length > 0 ? "chatScreen.emptyAsk" : "chatScreen.empty")}</p> : null}
         {moments.map((moment) => (
           <section aria-label={t("chatScreen.turn", { turn: moment.turn })} className="chat-turn" key={moment.turn}>

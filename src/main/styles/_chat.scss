@@ -305,3 +305,12 @@
   justify-content: space-between;
   padding: 0.25rem 0;
 }
+
+.chat-msg[data-flash] {
+  animation: chat-flash 2s ease-out;
+}
+
+@keyframes chat-flash {
+  from { background: hsla(45, 90%, 60%, 0.5); }
+  to { background: hsla(45, 90%, 60%, 0); }
+}

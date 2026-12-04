@@ -14,6 +14,7 @@ export const chatScreen = addMessages({
   "chatScreen.reported.table": "the table",
   "chatScreen.reported.other": "a conversation",
   "chatScreen.reported.clear": "Clear",
+  "chatScreen.reported.show": "Show message",
   "chatScreen.reported.clearLabel": "Clear the report from turn {turn}",
   "chatScreen.reported.gone": "That report was already gone.",
   "chatScreen.notSent": "That did not go. Try again.",

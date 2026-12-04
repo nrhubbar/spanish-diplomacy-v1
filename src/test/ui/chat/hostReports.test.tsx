@@ -9,7 +9,10 @@ import { ChatPortProvider, type ChatPort, type ChatReply } from "../../../main/s
 import { DiplomacyProvider } from "../../../main/screens/diplomacy/context";
 import type { HostReport } from "../../../main/remote/wire";
 import type { RemoteClient } from "../../../main/remote/client";
-import { north, planningStore, republic, resetAll, south, spainFull, started } from "./harness";
+import { type JSX } from "react";
+import { useDiplomacyPlace } from "../../../main/screens/diplomacy/nav";
+import ChatPlace from "../../../main/screens/diplomacy/chat/ChatPlace";
+import { channelOf, north, planningStore, republic, resetAll, say, south, spainFull, started, talking } from "./harness";
 
 beforeEach(resetAll);
 afterEach(() => { cleanup(); resetAll(); });
@@ -73,6 +76,28 @@ describe("the host's reported messages", () => {
     show(hostPort(() => Promise.resolve([hidden]), () => Promise.reject(new Error("down"))));
     await userEvent.click(await screen.findByRole("button", { name: "Clear the report from turn 3" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("That did not go. Try again.");
+  });
+});
+
+function Where(): JSX.Element {
+  const place = useDiplomacyPlace();
+  return place.view === "channel" ? <ChatPlace place={place} /> : <HostReports />;
+}
+
+describe("showing the message", () => {
+  it("is offered on a full report only, and opens the conversation at the message", async () => {
+    const scroll = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scroll;
+    const state = talking([channelOf("table", "table", [], [say(north, 3, "Early."), say(north, 4, "Late one.")])]);
+    const context = { act: true, assignments: { [north]: "computer", [republic]: "local-human", [south]: "computer" } as const, committed: new Set<never>(), gameId: "g", history: [], plan: [], scenario: spainFull, state, viewer: republic };
+    const port = hostPort(() => Promise.resolve([full, hidden]), () => Promise.resolve({ ok: true }));
+    render(<Provider store={planningStore(state)}><ChatPortProvider value={port}><DiplomacyProvider value={context}><Where /></DiplomacyProvider></ChatPortProvider></Provider>);
+    const buttons = await screen.findAllByRole("button", { name: "Show message" });
+    expect(buttons).toHaveLength(1);
+    await userEvent.click(buttons[0] as HTMLElement);
+    await waitFor(() => { expect(scroll).toHaveBeenCalled(); });
+    expect(document.querySelector("[data-id='4']")).toHaveAttribute("data-flash");
+    expect(document.querySelector("[data-id='3']")).not.toHaveAttribute("data-flash");
   });
 });
 
