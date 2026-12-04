@@ -4,7 +4,7 @@ import "../../i18n/en/diplomacy";
 import "../../i18n/en/chat";
 import { clausesText, failureText, itemName, markText } from "../diplomacy";
 import { amountText } from "../economy";
-import { factionLabel, type ReportLines } from "./lines";
+import { factionLabel, type ReportLines, territoryLabel } from "./lines";
 
 /**
  * Treaty outcomes as report sentences. What reaches a line is already the viewer's: a party reads
@@ -88,6 +88,10 @@ export const diplomacyLines: ReportLines<DiplomacyTurnOutcome> = {
       ? t("diplomacy.ultimatumSigned", { author: factionLabel(scenario, outcome.author) })
       : t("diplomacy.ultimatumRefused", { author: factionLabel(scenario, outcome.author), refused: names(scenario, outcome.refusedBy) }),
   "ultimatum-orders": (outcome) => t("diplomacy.ultimatumOrders", { dropped: outcome.ordersDropped, run: outcome.ordersRun }),
+  "crisis-started": ({ crisis }, { scenario }) =>
+    t("diplomacy.crisisStarted", { deadline: crisis.deadlineTurn, holder: factionLabel(scenario, crisis.holder), other: factionLabel(scenario, crisis.other), place: territoryLabel(scenario, crisis.territoryId) }),
+  "crisis-ended": ({ crisis, how }, { scenario }) =>
+    t(how === "access" ? "diplomacy.crisisAccess" : how === "withdrawn" ? "diplomacy.crisisWithdrawn" : "diplomacy.crisisWar", { holder: factionLabel(scenario, crisis.holder), other: factionLabel(scenario, crisis.other), place: territoryLabel(scenario, crisis.territoryId) }),
   "war-declared": (outcome, { scenario }) => t("diplomacy.warDeclared", { a: factionLabel(scenario, outcome.between[0]), b: factionLabel(scenario, outcome.between[1]) }),
   "war-ended": (outcome, { scenario }) => t("diplomacy.warEnded", { a: factionLabel(scenario, outcome.between[0]), b: factionLabel(scenario, outcome.between[1]) })
 };

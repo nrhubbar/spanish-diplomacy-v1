@@ -7,7 +7,7 @@ export function diplomacyOf(state: Pick<GameState, "diplomacy">): DiplomacyState
 }
 
 /** The optional lists and records of a diplomacy state, which are left out while they hold nothing. */
-const optional = ["intents", "pacts", "salt", "trust", "wars"] as const;
+const optional = ["crises", "intents", "pacts", "salt", "trust", "wars"] as const;
 
 /** The state with its diplomacy replaced; an empty one is not kept, so a game that never uses it stays as it was. */
 export function withDiplomacy<State extends Pick<GameState, "diplomacy">>(state: State, diplomacy: DiplomacyState): State {

@@ -47,6 +47,10 @@ export const battle = addMessages({
   "battle.claimMovedIn": "{side} moved in. The others returned home without further loss.",
   "battle.claimTie": "That was a tie, so every claimant returned home and {place} was left empty.",
 
+  "battle.storyHeld": "{sides} fought for {place}. {holder} holds it.",
+  "battle.storyContested": "{sides} fought for {place}. {holder} holds it, and the place is contested.",
+  "battle.storyEmpty": "{sides} fought for {place}. Nobody holds it now.",
+
   "battle.airTitle": "Air battle",
   "battle.dieRoll": "Die roll {die}",
   "battle.outcome": "Outcome: ",

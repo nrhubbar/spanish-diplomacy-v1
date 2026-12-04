@@ -11937,6 +11937,7 @@
       "leave-pact",
       "open-books"
     ],
+    "crisisTurns": 1,
     "giftCap": {
       "turnsOfIncome": 1
     },

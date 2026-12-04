@@ -1,4 +1,5 @@
 import type { FactionId, ResourceId, SubTerritoryId, TerritoryId } from "../ids";
+import type { Crisis } from "./outcomes/battle";
 import type { Order } from "./orders";
 
 /**
@@ -292,6 +293,8 @@ export interface Intent {
 
 /** Everything diplomacy keeps on the game state. Absent without a `diplomacy` block, and until a draft is made. */
 export interface DiplomacyState {
+  /** Crises not yet settled, in the order they began. Public. */
+  readonly crises?: readonly Crisis[];
   readonly drafts: readonly TreatyDraft[];
   /** What seats have queued; each is private to its giver until the income step carries it out. */
   readonly intents?: readonly Intent[];
@@ -316,6 +319,11 @@ export interface DiplomacyRules {
   readonly clauses: readonly ClauseType[];
   /** A one-sided transfer may not exceed this many turns of the giver's income. */
   readonly giftCap: { readonly turnsOfIncome: number };
+  /**
+   * Turns two sides have to settle a crisis (Military Access granted, or one side gone from the
+   * place) before they are at war there: 1 means by the end of the next turn.
+   */
+  readonly crisisTurns: number;
   readonly limits: {
     readonly maxAmount: number;
     /** Orders an ultimatum may carry. */

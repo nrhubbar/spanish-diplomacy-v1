@@ -2,6 +2,7 @@ import type { FactionId, ResourceId } from "../../ids";
 import type { Breach, Clause, Mark, PactType } from "../diplomacy";
 import type { DiplomacyRefusal } from "../refusals";
 import type { StatementBrokenOutcome } from "../chat";
+import type { Crisis } from "./battle";
 
 /** Treaty outcomes (phase B1). Codes and ids only; `presentation` words them. */
 
@@ -180,7 +181,26 @@ export interface WarEndedOutcome {
   readonly kind: "war-ended";
 }
 
+/** A crisis began: a battle with several sides left a side in the place without the holder's Military Access. Public. */
+export interface CrisisStartedOutcome {
+  readonly crisis: Crisis;
+  readonly kind: "crisis-started";
+}
+
+/**
+ * A crisis ended. `access`: the holder granted the other Military Access, so it stays as a guest.
+ * `withdrawn`: one side has no army left there (it moved them all out, or lost them). `war`: the
+ * deadline came unsettled, so the two sides are at war and fight there this turn. Public.
+ */
+export interface CrisisEndedOutcome {
+  readonly crisis: Crisis;
+  readonly how: "access" | "withdrawn" | "war";
+  readonly kind: "crisis-ended";
+}
+
 export type DiplomacyTurnOutcome =
+  | CrisisStartedOutcome
+  | CrisisEndedOutcome
   | PactFormedOutcome
   | PactLeftOutcome
   | PactEndedOutcome

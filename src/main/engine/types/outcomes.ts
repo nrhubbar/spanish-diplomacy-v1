@@ -3,7 +3,7 @@ import type { Order } from "./orders";
 import type { TerritoryControl } from "./scenario";
 import type { GameState } from "./state";
 import type { AirTurnOutcome } from "./outcomes/air";
-import type { BattleOutcome } from "./outcomes/battle";
+import type { BattleOutcome, BattleStoryOutcome } from "./outcomes/battle";
 import type { DiplomacyTurnOutcome } from "./outcomes/diplomacy";
 import type { ContestedTurnOutcome, SubTerritoryChange } from "./outcomes/contested";
 import type { EconomyTurnOutcome } from "./outcomes/economy";
@@ -54,6 +54,7 @@ export type MilestoneTwoOutcome =
 
 /** Outcomes of the Milestone 3 systems: one union per area file. */
 export type SystemOutcome =
+  | BattleStoryOutcome
   | WeatherTurnOutcome
   | RecruitmentTurnOutcome
   | EconomyTurnOutcome
