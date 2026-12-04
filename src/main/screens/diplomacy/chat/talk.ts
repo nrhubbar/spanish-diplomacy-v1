@@ -4,6 +4,7 @@ import { useAppDispatch } from "../../../hooks";
 import { commandRefused, type ChatSend, sendChatCommand } from "../../../state/gameActions";
 import { notificationMiddleware } from "../../../state/notificationMiddleware";
 import { clearTreatyRefusal } from "../refusals";
+import { useChatPort } from "./port";
 
 /**
  * Sending talk, and what the host last turned down of it. Nothing is shown as sent until the host
@@ -45,13 +46,21 @@ function listen(): void {
 /** Sends a talk command to the host. */
 export function useTalk(): (command: ChatSend) => void {
   const dispatch = useAppDispatch();
+  const port = useChatPort();
   return useCallback((command) => {
     listen();
     lastChannel = "channel" in command ? command.channel : undefined;
     clearTreatyRefusal();
     if (last !== undefined) set(undefined);
-    dispatch(sendChatCommand(command));
-  }, [dispatch]);
+    if (port === undefined) { dispatch(sendChatCommand(command)); return; }
+    // A hosted game answers later: a refusal is said the same way as a local one.
+    const channel = lastChannel;
+    void port.send(command).then((reply) => {
+      if (reply.ok) return;
+      sequence += 1;
+      set({ channel, code: reply.code, kind: "chat", seq: sequence, turn: undefined });
+    });
+  }, [dispatch, port]);
 }
 
 export function useTurned(): Turned | undefined {
