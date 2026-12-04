@@ -1,0 +1,9 @@
+{
+  // The server's code (src/server) without browser types: it runs on Node, so Node's types come in
+  // and the DOM's do not. `npm run typecheck` fails if a server file reaches for `window`, `document`
+  // or anything else only a browser has. The layers it may import (engine, ai, game, the scenario
+  // loader) are pulled in by what it imports, and the core config checks them the same way.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2024"], "types": ["node"] },
+  "include": ["src/server/**/*.ts"]
+}

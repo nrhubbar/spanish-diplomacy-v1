@@ -1,0 +1,604 @@
+{
+  "factionId": "bavaria",
+  "branches": [
+    {
+      "id": "bavaria-reform",
+      "name": "Montgelas's Reforms"
+    },
+    {
+      "id": "bavaria-army",
+      "name": "Army"
+    },
+    {
+      "id": "bavaria-alliance",
+      "name": "The Alliance"
+    },
+    {
+      "id": "bavaria-lands",
+      "name": "New Lands"
+    },
+    {
+      "id": "bavaria-treasury",
+      "name": "Treasury"
+    }
+  ],
+  "items": [
+    {
+      "id": "bavaria-ministries",
+      "branch": "bavaria-reform",
+      "name": "Ministries",
+      "description": "Replenishing costs 20% less Funds, as the new ministries keep honest books.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.2
+          }
+        }
+      ],
+      "note": "Design note: Montgelas's ministries date from 1799-1806; the 20 percent is a play estimate. Priced 5 by the table."
+    },
+    {
+      "id": "bavaria-tax-reform",
+      "branch": "bavaria-reform",
+      "name": "Tax Reform",
+      "description": "One more Recruit order a turn in Bavaria, as the new land tax pays for regiments.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "bavaria-ministries"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "bavaria"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Montgelas unified Bavarian taxes; recruit slots are a play device. Priced 5 by the table."
+    },
+    {
+      "id": "bavaria-secularise",
+      "branch": "bavaria-reform",
+      "name": "Seize Abbeys",
+      "description": "A supply depot at Munich, built from seized abbey property.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "excludedBy": [
+        "bavaria-church-peace"
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "bavaria"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Bavarian secularisation of the monasteries began in 1802-03 and went on under Montgelas. Priced 10 by the table."
+    },
+    {
+      "id": "bavaria-church-peace",
+      "branch": "bavaria-reform",
+      "name": "Church Peace",
+      "description": "Beaten units recover their morale, as the clergy stand behind the army.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 3,
+      "excludedBy": [
+        "bavaria-secularise"
+      ],
+      "effects": [
+        {
+          "@type": "rally"
+        }
+      ],
+      "note": "Design note: The Church party at court resisted Montgelas; chaplains and local goodwill are the play basis. Priced 5 by the table."
+    },
+    {
+      "id": "bavaria-conscription",
+      "branch": "bavaria-army",
+      "name": "Conscription",
+      "description": "Two militia units are raised from the new conscript lists.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 2,
+      "excludedBy": [
+        "bavaria-foreign-recruits"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "bavaria"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Bavaria began conscription in 1804-05, early among the German states. Priced 16 by the table."
+    },
+    {
+      "id": "bavaria-foreign-recruits",
+      "branch": "bavaria-army",
+      "name": "Foreign Recruits",
+      "description": "One light infantry brigade of hired Swiss and Italian soldiers, ready at once.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 11
+      },
+      "turns": 1,
+      "excludedBy": [
+        "bavaria-conscription"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "bavaria"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Bavaria hired foreign officers and men for its line in this period. Priced 11 by the table."
+    },
+    {
+      "id": "bavaria-deroy-reforms",
+      "branch": "bavaria-army",
+      "name": "Deroy's Reforms",
+      "description": "+1 on the die when you attack, after Deroy retrains the divisions.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Deroy and Wrede reorganised the Bavarian army in 1805. Priced 2 by the table."
+    },
+    {
+      "id": "bavaria-wrede-division",
+      "branch": "bavaria-army",
+      "name": "Wrede's Division",
+      "description": "A line infantry division is raised in Bavaria.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "bavaria"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "bavaria"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: A full division was within the electorate's means only with French help. Priced 16 by the table."
+    },
+    {
+      "id": "bavaria-chevaulegers",
+      "branch": "bavaria-army",
+      "name": "Chevaulegers",
+      "description": "A light cavalry brigade of Bavarian chevaulegers; raise as many as you like.",
+      "kind": "repeatable",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 9,
+        "manpower": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "remount-depot",
+            "territoryId": "bavaria"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "bavaria",
+              "franconia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The chevaulegers were Bavaria's best arm; this is the price of a new brigade. Priced 11 by the table."
+    },
+    {
+      "id": "bavaria-ingolstadt-works",
+      "branch": "bavaria-army",
+      "name": "Ingolstadt Works",
+      "description": "A fortress at Munich, standing in for the works of Ingolstadt.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "bavaria"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Ingolstadt was the chief Bavarian fortress; the game puts the fortress in the capital district. Priced 17 by the table."
+    },
+    {
+      "id": "bavaria-border-levy",
+      "branch": "bavaria-army",
+      "name": "Levy the Border",
+      "description": "+3 defence in Bavaria and Franconia while the enemy is at the border.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 3
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "bavaria",
+              "franconia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Mack's Austrians crossed the Inn on 8 September 1805; peasants manned the crossings. Priced 3 by the table."
+    },
+    {
+      "id": "bavaria-french-treaty",
+      "branch": "bavaria-alliance",
+      "name": "Alliance with France",
+      "description": "Line infantry divisions cost 3 Funds less, from French stores of muskets and cloth.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "excludedBy": [
+        "bavaria-austrian-terms"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "note": "Design note: Bavaria signed with France at Bogenhausen on 24 August 1805. Priced 7 by the table."
+    },
+    {
+      "id": "bavaria-austrian-terms",
+      "branch": "bavaria-alliance",
+      "name": "Austrian Terms",
+      "description": "A light cavalry brigade of Austrian hussars joins you in Bavaria.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 11
+      },
+      "turns": 2,
+      "excludedBy": [
+        "bavaria-french-treaty"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "bavaria"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Austria pressed the elector to join it in August 1805; he refused. A road not taken, offered as a choice. Priced 11 by the table."
+    },
+    {
+      "id": "bavaria-joint-staff",
+      "branch": "bavaria-alliance",
+      "name": "Joint Staff",
+      "description": "Defending, you lose 5% of men, not 10%, when you give ground.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "bavaria-french-treaty"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-gives-ground",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "note": "Design note: Bavarian troops served under Napoleon's marshals in 1805. Priced 5 by the table."
+    },
+    {
+      "id": "bavaria-inn-defences",
+      "branch": "bavaria-alliance",
+      "name": "Inn Defences",
+      "description": "+2 defence in Bavaria and Franconia, behind Austrian guarantees.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "bavaria-austrian-terms"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "bavaria",
+              "franconia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: A line on the Inn was the obvious Austrian-backed defence. Priced 2 by the table."
+    },
+    {
+      "id": "bavaria-tyrol-administration",
+      "branch": "bavaria-lands",
+      "name": "Tyrol Barracks",
+      "description": "A barracks at Innsbruck, once the Tyrol is yours.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "tyrol"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "barracks",
+            "at": [
+              "tyrol"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Austria gave up the Tyrol to Bavaria by the Treaty of Pressburg, December 1805; here you must hold it first. Priced 10 by the table."
+    },
+    {
+      "id": "bavaria-wurzburg-court",
+      "branch": "bavaria-lands",
+      "name": "Würzburg Hospital",
+      "description": "A military hospital at Würzburg.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "franconia"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "hospital",
+            "at": [
+              "franconia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Bavaria received Würzburg in the settlement of 1805-06. Priced 8 by the table."
+    },
+    {
+      "id": "bavaria-roads",
+      "branch": "bavaria-treasury",
+      "name": "Royal Roads",
+      "description": "Supply depots cost 3 Funds less to build.",
+      "kind": "unique",
+      "factions": [
+        "bavaria"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "depot",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "note": "Design note: Montgelas built roads and posts; the figure is a play estimate. Priced 3 by the table."
+    }
+  ],
+  "plan": {
+    "id": "bavaria-plan",
+    "items": [
+      "bavaria-ministries",
+      "bavaria-tax-reform",
+      "bavaria-french-treaty",
+      "bavaria-joint-staff",
+      "bavaria-deroy-reforms",
+      "bavaria-conscription",
+      "rivalry-knights-lands",
+      "rivalry-free-cities",
+      "bavaria-wurzburg-court",
+      "bavaria-roads",
+      "bavaria-wrede-division",
+      "bavaria-ingolstadt-works",
+      "bavaria-chevaulegers",
+      "bavaria-secularise"
+    ]
+  },
+  "sources": []
+}

@@ -447,7 +447,7 @@ test("reports missing terrain textures and keeps the game playable", async ({ pa
 test("guards direct routes and keeps settings accessible", async ({ page }) => {
   for (const path of ["./#/orders", "./#/handoff", "./#/resolution", "./#/game-over"]) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
   }
   await expectAccessible(page);
   await page.getByRole("button", { name: "Settings" }).click();

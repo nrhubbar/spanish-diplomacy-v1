@@ -1,0 +1,599 @@
+{
+  "factionId": "united-kingdom",
+  "branches": [
+    {
+      "id": "united-kingdom-fleet",
+      "name": "Fleet and Expeditions"
+    },
+    {
+      "id": "united-kingdom-light",
+      "name": "Light Troops"
+    },
+    {
+      "id": "united-kingdom-ordnance",
+      "name": "Guns and Works"
+    },
+    {
+      "id": "united-kingdom-treasury",
+      "name": "Treasury"
+    },
+    {
+      "id": "united-kingdom-home",
+      "name": "Home Defence"
+    }
+  ],
+  "items": [
+    {
+      "id": "uk-channel-fleet",
+      "branch": "united-kingdom-fleet",
+      "name": "Channel Fleet",
+      "description": "The fleet screens the home coasts: +2 defence in southern England, northern England and Scotland.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "southern-england",
+              "northern-england",
+              "scotland"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "glover-britain-at-bay-1973"
+        }
+      ],
+      "note": "design note: The Channel Fleet's blockade of Brest and the Downs squadron stood between Boulogne and England. Price 3 (suggested 3)."
+    },
+    {
+      "id": "uk-mediterranean-squadron",
+      "branch": "united-kingdom-fleet",
+      "name": "Mediterranean Squadron",
+      "description": "Nelson's old squadron covers the rock and the island: +2 defence at Gibraltar and Malta.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "gibraltar",
+              "malta"
+            ]
+          }
+        }
+      ],
+      "note": "design note: British squadrons kept both fortresses supplied and out of reach. Price 2 (suggested 2)."
+    },
+    {
+      "id": "uk-landing-force",
+      "branch": "united-kingdom-fleet",
+      "name": "Landing Force",
+      "description": "Troops practised in landing from boats: +1 on the die when you attack.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-channel-fleet"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "design note: Landings from the sea, as at Egypt in 1801, were the British way of war. Price 2 (suggested 2)."
+    },
+    {
+      "id": "uk-craig-corps",
+      "branch": "united-kingdom-fleet",
+      "name": "Craig's Corps",
+      "description": "General Craig's force is made up with 1 Line infantry division at Malta.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "malta"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "malta"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-james-henry-craig"
+        }
+      ],
+      "note": "design note: Craig sailed from Malta for Naples with the British troops in the autumn of 1805. Price 16 (suggested 16)."
+    },
+    {
+      "id": "uk-shorncliffe-training",
+      "branch": "united-kingdom-light",
+      "name": "Shorncliffe Training",
+      "description": "Sir John Moore's light drill: when your attack is repulsed you lose 10% of your men, not 20%.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attacker-repulsed",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-john-moore-british-army-officer"
+        }
+      ],
+      "note": "design note: Moore trained the light brigade at Shorncliffe camp from 1803 to skirmish and to fall back in order. Price 10 (suggested 10)."
+    },
+    {
+      "id": "uk-ninety-fifth-rifles",
+      "branch": "united-kingdom-light",
+      "name": "95th Rifles",
+      "description": "The Rifle Corps adds 1 Light infantry brigade in southern England.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-shorncliffe-training"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "southern-england"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "glover-britain-at-bay-1973"
+        }
+      ],
+      "note": "design note: The Experimental Corps of Riflemen was formed in 1800 and numbered the 95th Foot in 1803. Price 11 (suggested 11)."
+    },
+    {
+      "id": "uk-german-legion",
+      "branch": "united-kingdom-light",
+      "name": "King's German Legion",
+      "description": "Hanoverian exiles in British pay: 1 Light infantry and 1 Light cavalry brigade in southern England.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 17,
+        "manpower": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "southern-england"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The King's German Legion was formed in 1803 from soldiers of the dissolved Hanoverian army. Price 22 (suggested 22)."
+    },
+    {
+      "id": "uk-shrapnel-shell",
+      "branch": "united-kingdom-ordnance",
+      "name": "Shrapnel Shell",
+      "description": "The exploding case shot breaks attacks: +1 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "design note: Henry Shrapnel's shell was adopted by the Royal Artillery in 1803. Price 2 (suggested 2).",
+      "excludedBy": [
+        "uk-rocket-trials"
+      ]
+    },
+    {
+      "id": "uk-rocket-trials",
+      "branch": "united-kingdom-ordnance",
+      "name": "Rocket Trials",
+      "description": "William Congreve's rockets are tried with the guns: Foot artillery costs 1 less Funds.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 8
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 1
+          }
+        }
+      ],
+      "note": "design note: Congreve's war rockets were only being tried in 1805; the navy first fired them at Boulogne in 1806, so this is a late trial with a small gain. Price 2 (suggested 2).",
+      "excludedBy": [
+        "uk-shrapnel-shell"
+      ]
+    },
+    {
+      "id": "uk-ordnance-board",
+      "branch": "united-kingdom-ordnance",
+      "name": "Board of Ordnance",
+      "description": "The Board's contracts make a Gun foundry cost a quarter less Funds to build.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "arsenal",
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "note": "design note: The Board of Ordnance bought the army's guns and shot from the Woolwich works and private founders. Price 5 (suggested 5)."
+    },
+    {
+      "id": "uk-birmingham-gunmakers",
+      "branch": "united-kingdom-ordnance",
+      "name": "Birmingham Gunmakers",
+      "description": "The gun trade of the Midlands adds 1 Recruit order a turn in northern England.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "northern-england"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Birmingham was the centre of the musket trade. Price 5 (suggested 5)."
+    },
+    {
+      "id": "uk-income-tax",
+      "branch": "united-kingdom-treasury",
+      "name": "Income Tax",
+      "description": "Pitt's tax on incomes brings in 10 Funds now.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 10
+            }
+          }
+        }
+      ],
+      "note": "design note: Pitt introduced income tax in 1799; Addington's act of 1803 renewed it. The quick, small half of a choice. Price 10 (suggested 10).",
+      "excludedBy": [
+        "uk-consols-loans"
+      ]
+    },
+    {
+      "id": "uk-consols-loans",
+      "branch": "united-kingdom-treasury",
+      "name": "Consols Loans",
+      "description": "Government loans keep the regiments full: replacing losses costs 35% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 9
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.35
+          }
+        }
+      ],
+      "note": "design note: Britain paid for the long wars by borrowing on the Consols: the slower, larger half. Price 9 (suggested 9).",
+      "excludedBy": [
+        "uk-income-tax"
+      ]
+    },
+    {
+      "id": "uk-volunteer-force",
+      "branch": "united-kingdom-home",
+      "name": "Volunteer Force",
+      "description": "Hundreds of thousands of volunteers drill at home: 2 Militia and landwehr units in southern England.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "southern-england"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "glover-britain-at-bay-1973"
+        }
+      ],
+      "note": "design note: More than 300,000 men were enrolled in the Volunteers of 1803 and 1804 against the French invasion. Price 16 (suggested 16).",
+      "excludedBy": [
+        "uk-recruiting-bounty"
+      ]
+    },
+    {
+      "id": "uk-recruiting-bounty",
+      "branch": "united-kingdom-home",
+      "name": "Recruiting Bounty",
+      "description": "A cash bounty fills the line: Line infantry divisions cost 2 less Funds.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "note": "design note: The regular army was recruited for bounties, the other way to raise men from the Volunteers. Price 5 (suggested 5).",
+      "excludedBy": [
+        "uk-volunteer-force"
+      ]
+    },
+    {
+      "id": "uk-recruiting-drive",
+      "branch": "united-kingdom-home",
+      "name": "Recruiting Parties",
+      "description": "Parties tour the counties: 1 Militia and landwehr unit in England, as often as you wish.",
+      "kind": "repeatable",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "southern-england",
+              "northern-england",
+              "scotland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Recruiting parties toured the country year after year. Price 8 (suggested 8)."
+    },
+    {
+      "id": "uk-martello-towers",
+      "branch": "united-kingdom-home",
+      "name": "Martello Towers",
+      "description": "With the enemy at the coast, a Fortress is raised in London.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 17
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "southern-england"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "glover-britain-at-bay-1973"
+        }
+      ],
+      "note": "design note: A chain of Martello towers was planned from 1804 to cover the south coast. Price 17 (suggested 17)."
+    }
+  ],
+  "plan": {
+    "id": "united-kingdom-naval-supremacy",
+    "items": [
+      "uk-channel-fleet",
+      "uk-landing-force",
+      "uk-shorncliffe-training",
+      "uk-ninety-fifth-rifles",
+      "uk-craig-corps",
+      "uk-german-legion",
+      "uk-income-tax",
+      "uk-shrapnel-shell",
+      "uk-volunteer-force",
+      "uk-ordnance-board",
+      "uk-birmingham-gunmakers",
+      "uk-mediterranean-squadron",
+      "common-semaphore-telegraph",
+      "common-vaccination",
+      "common-skirmisher-training",
+      "uk-recruiting-drive"
+    ]
+  }
+}

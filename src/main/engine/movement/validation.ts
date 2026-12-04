@@ -1,4 +1,4 @@
-import { flightRange, territoriesWithin, unitTypeIn } from "../air/pieces";
+import { flightRange, onGroundBoard, territoriesWithin, unitTypeIn } from "../air/pieces";
 import { flightProblem } from "../air/validation";
 import type { OrderValidationContext } from "../hooks";
 import { isNeighbor } from "../lookup";
@@ -53,11 +53,11 @@ function flightOr(legs: (context: MoveContext) => ValidationResult): (context: M
   };
 }
 
-/** M23 (C6): a demoralized army cannot attack, so it may not enter where another faction stands. */
-function demoralizedRule({ order, state }: MoveContext): ValidationResult {
+/** M23 (C6): a demoralized army cannot attack, so it may not enter where another faction has ground units (aircraft hold no ground, D17). */
+function demoralizedRule({ order, scenario, state }: MoveContext): ValidationResult {
   const unit = state.units[order.unitId];
   const blocked = unit?.morale.demoralized === true
-    && Object.values(state.units).some((other) => other.territoryId === order.to && other.factionId !== unit.factionId);
+    && Object.values(state.units).some((other) => other.territoryId === order.to && other.factionId !== unit.factionId && onGroundBoard(scenario, state.raised, other.id));
   return blocked ? { ok: false, refusal: { code: "demoralized-attack" } } : { ok: true };
 }
 

@@ -218,6 +218,86 @@ const aiOverridesSchema = z.strictObject({
   builds: buildsSchema.partial().optional()
 });
 
+
+const unit = z.number().min(0).max(1);
+const points = z.number().min(0).max(1000);
+
+/** M5 Diplomacy: one faction's motives. Ids are checked by the loader against the scenario's own. */
+const aiMotivesSchema = z.strictObject({
+  outlook: textSchema.meta({ description: "A plain one-line outlook for screens, with no ids: 'wary of France, hungry for Silesia'." }),
+  wants: z.array(z.strictObject({ territory: slugSchema, value: points })).default([]).meta({ description: "Ground it covets and what each is worth to it in Funds. Its objectives not listed count at scorer.objectiveWant." }),
+  fears: z.array(z.strictObject({ faction: slugSchema, weight: unit })).default([]).meta({ description: "How much it fears each side, 0 to 1." }),
+  patron: slugSchema.optional().meta({ description: "A side it leans on." }),
+  opposeLeader: unit.meta({ description: "How hard it marks down treaties that help the leader, 0 to 1." }),
+  treasuryNeed: unit.meta({ description: "How short of money it is, 0 to 1." }),
+  temperament: z.strictObject({
+    promises: z.number().min(0.25).max(2).meta({ description: "How much it values a promise made to it against a gain it can count (1 is even)." }),
+    margin: points.meta({ description: "Funds of profit it asks before it signs." }),
+    breakThreshold: points.meta({ description: "What a break must gain beyond the trust it costs." }),
+    deception: unit.meta({ description: "How readily it hedges or lies about its plans (read by the chat engine)." }),
+    candour: unit.meta({ description: "How truthfully it explains what it has already done (read by the chat engine)." })
+  })
+});
+
+/** M5 Diplomacy: the computer players' treaty data. */
+export const aiDiplomacySchema = z.strictObject({
+  scorer: z.strictObject({
+    closeCall: points.meta({ description: "A score this close to zero is decided by a seeded roll." }),
+    needBoost: z.number().min(0).max(5).meta({ description: "Money it gives costs this much more at full treasury need." }),
+    promiseWeight: unit.meta({ description: "The price table's promise weight: the share of the threat a promise covers each turn at full trust." }),
+    patronBonus: points.meta({ description: "Added to a treaty that has the faction's patron as a party." }),
+    objectiveWant: points.meta({ description: "What an objective territory is worth to it when its motives do not list it." }),
+    passageUse: points.meta({ description: "What a passage given to it is worth each turn." }),
+    unitThreat: points.meta({ description: "Funds a turn one unit next to ground threatens." }),
+    temptation: unit.meta({ description: "Share of a neighbour's income a turn it gives up by promising not to attack." }),
+    pactValue: points.meta({ description: "What a pact is worth a turn for each other member." }),
+    visionValue: points.meta({ description: "A coalition's shared sight, a turn." }),
+    warPenalty: points.meta({ description: "A treaty with a side at war with it is marked down by this." }),
+    jointCost: points.meta({ description: "What carrying out a promised attack costs it." }),
+    actionCost: points.meta({ description: "Cost of an attack it is paid to make, for each thousand men of the defence it must beat." }),
+    riskPerBreak: unit.meta({ description: "Each break by a promiser in the public ledger takes this share of its promises' worth." }),
+    riskCap: unit.meta({ description: "The most share of a promise's worth that breaks take away." }),
+    veto: points.meta({ description: "Marked off a treaty it will not sign whatever it pays: a promise from a side it distrusts, a gift above the cap." }),
+    horizon: positiveWholeSchema.max(30).meta({ description: "Turns that count when valuing what a treaty pays or costs each turn." })
+  }),
+  leader: z.strictObject({
+    margin: unit.meta({ description: "The lead over second place, as a share of the victory threshold, at which the leader brake begins." }),
+    full: unit.meta({ description: "The lead at which the brake is at full strength." }),
+    gain: unit.meta({ description: "Share of the leader's gain from a treaty that is marked down, at full strength." }),
+    coldness: points.meta({ description: "Points off any treaty that has the leader as a party, at full strength." }),
+    aimed: points.meta({ description: "Points added to an attack on the leader's ground in a joint attack, at full strength." })
+  }),
+  breaks: z.strictObject({
+    trustPrice: points.meta({ description: "Funds one point of trust is worth for each turn of the horizon." }),
+    horizon: positiveWholeSchema.max(30).meta({ description: "Turns of lost trust counted against a break." }),
+    earlyTurns: wholeSchema.max(30).meta({ description: "Before this turn a break costs extra." }),
+    earlyBonus: points.meta({ description: "Extra a break must gain before the early turn." }),
+    noticeBelow: z.number().min(-1000).max(1000).meta({ description: "An agreement it scores this low or lower is ended with notice, the clean way out." }),
+    oddsFloor: unit.meta({ description: "The least chance of winning a break counts on." })
+  }),
+  drafting: z.strictObject({
+    perTurn: positiveWholeSchema.max(4).meta({ description: "New drafts one computer side makes in a turn, at most." }),
+    cooldown: positiveWholeSchema.max(20).meta({ description: "Turns a refused proposal to the same side is not made again." }),
+    lifetime: positiveWholeSchema.max(99).meta({ description: "Turns a treaty it drafts stays in force." }),
+    partners: positiveWholeSchema.max(30).meta({ description: "How many of the most promising sides it weighs a treaty with each turn: friends and neighbours first." }),
+    minScore: points.meta({ description: "The least score every computer party must give a draft for it to be sent." }),
+    subsidy: points.meta({ description: "Funds a turn it offers as a subsidy to draw a friend close." })
+  }),
+  ultimatum: z.strictObject({
+    warBase: points.meta({ description: "Funds a war costs it before anything is at stake." }),
+    repeatTurns: positiveWholeSchema.max(30).meta({ description: "Turns of the public ledger counted for repeated demands." }),
+    repeatPenalty: points.meta({ description: "Funds added to the price of yielding for each ultimatum from the same side it already yielded to." }),
+    every: positiveWholeSchema.max(30).meta({ description: "Turns between ultimatums it sends." }),
+    firstTurn: positiveWholeSchema.max(30).meta({ description: "The first turn it may send one." }),
+    minRatio: z.number().min(0).max(20).meta({ description: "The least ratio of its force near the target to the target's, to send an ultimatum." }),
+    credibilityCap: unit.meta({ description: "The most a threat is ever believed, however strong the force." }),
+    forceScale: z.number().min(0.1).max(20).meta({ description: "Force ratio on the named ground at which a threat is believed half as much as the cap." }),
+    refuseAfter: positiveWholeSchema.max(30).meta({ description: "After this many yes answers to the same side in the window, it refuses that side's demands outright." })
+  }),
+  factions: z.record(slugSchema, aiMotivesSchema).meta({ description: "One entry per faction, keyed by faction id." }),
+  ...basisShape
+}).meta({ description: "M5 Diplomacy: how the computer players weigh, draft, keep and break treaties." });
+
 export const aiSchema = z
   .strictObject({
     profiles: z.record(slugSchema, aiProfileSchema).meta({ description: "E7: one profile per faction, keyed by faction id (L23)." }),
@@ -229,6 +309,7 @@ export const aiSchema = z
       }))
       .optional()
       .meta({ description: "Strategies a computer player may be given to play, for the simulation harness (L30)." }),
+    diplomacy: aiDiplomacySchema.optional().meta({ description: "M5 Diplomacy: the computer players' treaty motives and numbers. Absent: they make no treaties of their own." }),
     seats: z.record(slugSchema, slugSchema).optional().meta({ description: "The persona each faction plays, by faction id; a faction not named plays its own profile (L30)." }),
     ...basisShape
   })

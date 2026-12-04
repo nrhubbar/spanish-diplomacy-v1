@@ -40,6 +40,7 @@ export const card = addMessages({
   "card.note.passes": "Passes into the place: {passes}. Only one counts, and only when every attacking unit crosses one.",
   "card.note.general": "The best general on a side adds to its roll.",
   "card.note.trait": "His trait counts while he leads.",
+  "card.note.item": "A Manifest item your side finished changes the roll.",
   "card.note.arms": "Artillery or tanks add to their side's roll, by how many there are.",
   "card.note.fatigue": "A side whose tired units carry half its strength fights worse.",
   "card.note.amphibious": "Landing from the sea makes an attack harder.",
@@ -202,7 +203,6 @@ export const card = addMessages({
   "card.standingSame": "The same each turn until one side leaves.",
   "card.enemyCount": "{count, plural, one {# unit} other {# units}} · {values} · up to {most}",
 
-  "card.unitsCount": "{units, plural, one {# unit} other {# units}} · {orders, plural, one {# order} other {# orders}}",
   "card.groupNone": "No order yet",
   "card.noneDigIn": "they dig in",
   "card.noneRest": "they rest",

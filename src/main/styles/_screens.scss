@@ -225,3 +225,19 @@
   color: var(--paper);
   font-weight: 650;
 }
+
+// The note while the game loads (`GameLoadNote`): in the card's flow after the buttons, one line
+// of room kept free, so the words appearing move nothing; a failure adds its buttons below.
+.game-load-note {
+  margin-top: 1rem;
+
+  > p {
+    min-height: 1.5em;
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .screen-actions {
+    margin-top: 0.75rem;
+  }
+}

@@ -23,7 +23,8 @@ import { unitDesignation } from "../main/presentation/text";
 import { loadPackage } from "../main/scenarios/loader";
 import { builtInSources } from "../main/scenarios/builtInSources";
 import { createScenarioRegistry } from "../main/scenarios/registry";
-import { applyCommand, createGame } from "../main/game/service";
+import { applyCommand, createGame, drawEntropy } from "../main/game/service";
+import { seededEntropy } from "../sim/entropy";
 import type { GameRecord, GameView, Seat } from "../main/game/types";
 import { addNotification } from "../main/state/notificationSlice";
 import { backOut, chooseAllUnits, chooseTarget, emptyPlan, type PlanningSession, propose } from "../main/state/planning";
@@ -126,10 +127,10 @@ describe("engine and computer edge cases", () => {
 
   it("refuses invalid submissions and resolves with missing submissions", () => {
     const scenario = tiny();
-    const game = (red: Seat): GameRecord => createGame(scenario, { gameId: testGame, rollScheme: "numeric-1", scenarioVersion: "test", seats: { [faction("red")]: red, [faction("blue")]: { kind: "computer" } }, seed: "3", seedChosen: true, timerMinutes: 0 }, 0);
+    const game = (red: Seat): GameRecord => createGame(scenario, { gameId: testGame, scenarioVersion: "test", seats: { [faction("red")]: red, [faction("blue")]: { kind: "computer" } }, timerMinutes: 0 }, 0, seededEntropy(3)());
     const played = game({ kind: "human", playerId: testPlayer });
     for (const kind of ["save-orders", "end-turn"] as const) {
-      expect(applyCommand(scenario, played, testPlayer, { factionId: faction("red"), kind, orders: [move("red", "red-guard", "westfold", "harbor")], revision: 1, turnNumber: 1 }, 0))
+      expect(applyCommand(scenario, played, testPlayer, { factionId: faction("red"), kind, orders: [move("red", "red-guard", "westfold", "harbor")], revision: 1, turnNumber: 1 }, 0, drawEntropy(seededEntropy(3))))
         .toMatchObject({ ok: false, refusal: { code: "bad-orders" } });
     }
     const watched = game({ kind: "computer" });
@@ -241,7 +242,10 @@ describe("component edge cases", () => {
     render(<CampaignMap assets={assets} game={game} layers={defaultLayers} scenarioPackage={pkg} view={{ ...staticMapView, outcomes: [...result.outcomes, ...result.outcomes] }} words={mapWords(pkg.scenario)} />);
     await screen.findByRole("application", { name: /map/ });
     expect(document.querySelector('[data-route-kind="bounced"]')).not.toBeNull();
-    expect(document.querySelector(".map-route-count")).not.toBeNull();
+    // The count of units is spoken, never printed ("×6 20-24" was misread).
+    expect(document.querySelector(".map-route-count")).toBeNull();
+    expect(document.querySelector(".map-vector")?.textContent).not.toMatch(/×\s?\d/);
+    expect(document.querySelector('[data-route-kind="bounced"]')?.getAttribute("aria-label")).toBe("2 units moving");
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
 

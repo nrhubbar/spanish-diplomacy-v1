@@ -33,6 +33,7 @@ export function partitionOrders(
     if ("unitId" in order) orderCount.set(order.unitId, (orderCount.get(order.unitId) ?? 0) + 1);
   }
 
+  const manifestSlots = new Set<string>();
   const invalid: InvalidOrderOutcome[] = [];
   const rejected: RejectedOrderOutcome[] = [];
   const valid: MoveOrder[] = [];
@@ -44,6 +45,12 @@ export function partitionOrders(
     if ("unitId" in order && (orderCount.get(order.unitId) ?? 0) > 1) {
       fail(order, { code: "one-order-per-unit" });
       continue;
+    }
+    if (order.kind === "manifest") {
+      // One order per slot a turn; the later one is not carried out.
+      const key = `${order.factionId}|${String(order.slot)}`;
+      if (manifestSlots.has(key)) { fail(order, { code: "manifest-slot-used" }); continue; }
+      manifestSlots.add(key);
     }
     const validation = validateOrder(scenario, state, order);
     if (!validation.ok) fail(order, validation.refusal);

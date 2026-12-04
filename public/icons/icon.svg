@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="hsla(42, 68%, 95%, 1)"/>
+  <g transform="translate(256 256)" fill="hsla(25, 20%, 12%, 1)" stroke="hsla(25, 20%, 12%, 1)">
+    <circle r="190" fill="none" stroke-width="10"/>
+    <circle r="168" fill="none" stroke-width="3"/>
+    <path d="M0-176L34-34L176 0L34 34L0 176L-34 34L-176 0L-34-34Z" stroke="none"/>
+    <path d="M0-120L20-20L120 0L20 20L0 120L-20 20L-120 0L-20-20Z" transform="rotate(45)" stroke="none" fill="hsla(29, 17%, 30%, 1)"/>
+    <circle r="14" fill="hsla(42, 68%, 95%, 1)" stroke="none"/>
+  </g>
+</svg>

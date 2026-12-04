@@ -1,3 +1,4 @@
+import { itemAirRoll } from "../manifest/effects";
 import { dieFaces, pick } from "../dice";
 import { type CombatHookContext, hookedGrounded } from "../hooks";
 import type {
@@ -39,10 +40,14 @@ export function flightRolls(type: Pick<UnitTypeDefinition, "effects"> | undefine
 }
 
 /** An aircraft's numbers in the air battle and on Ground Support, from its type's effects. */
-export function airBattleAircraft(scenario: Scenario, raised: GameState["raised"], order: AirMissionOrder): AirBattleAircraft | undefined {
+export function airBattleAircraft(scenario: Scenario, raised: GameState["raised"], order: AirMissionOrder, state?: Pick<GameState, "manifest">): AirBattleAircraft | undefined {
   const { mission } = order;
   if (mission.kind !== "support" && mission.kind !== "patrol") return undefined;
-  return { ...flightRolls(unitTypeIn(scenario, raised, order.unitId), mission.kind), factionId: order.factionId, mission: mission.kind, unitId: order.unitId };
+  const type = unitTypeIn(scenario, raised, order.unitId);
+  const rolls = flightRolls(type, mission.kind);
+  // Manifesting: a finished item adds to the air roll of the faction's fighters.
+  const bonus = state === undefined ? 0 : itemAirRoll(scenario, state, order.factionId, type);
+  return { ...rolls, airRoll: rolls.airRoll + bonus, factionId: order.factionId, mission: mission.kind, unitId: order.unitId };
 }
 
 /** U3, R11: a type's AA: its best `raid-defence`, as a plus; 0 for a type with none. */
@@ -69,11 +74,11 @@ export interface AirBattleSetting {
  * the battle's territory, the defenders' AA, and the scenario's cap on Ground Support. Recon and
  * raids take no part. The defender side is named for the first defending faction.
  */
-export function airBattleInput(scenario: Scenario, state: Pick<GameState, "raised">, setting: AirBattleSetting, flights: readonly AirMissionOrder[]): AirBattleInput {
+export function airBattleInput(scenario: Scenario, state: Pick<GameState, "manifest" | "raised">, setting: AirBattleSetting, flights: readonly AirMissionOrder[]): AirBattleInput {
   const over = (factionIds: readonly FactionId[]): readonly AirBattleAircraft[] =>
     flights
       .filter((order) => factionIds.includes(order.factionId) && (order.mission.kind === "support" || order.mission.kind === "patrol") && order.mission.territoryId === setting.territoryId)
-      .flatMap((order) => airBattleAircraft(scenario, state.raised, order) ?? []);
+      .flatMap((order) => airBattleAircraft(scenario, state.raised, order, state) ?? []);
   const supportMax = scenario.air?.supportMax;
   return {
     attacker: { aircraft: over([setting.attackerFactionId]), antiAir: 0, factionId: setting.attackerFactionId },

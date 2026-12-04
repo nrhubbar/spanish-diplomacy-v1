@@ -62,10 +62,23 @@ export async function startGame(page: Page, scenario?: string): Promise<void> {
   await expect(page.locator(".map-vector")).toBeVisible();
 }
 
-/** Selects a territory, or picks it as the destination while one is being chosen. */
-export async function selectTerritory(page: Page, territoryId: string): Promise<void> {
+/**
+ * Selects a territory, or picks it as the destination while one is being chosen. A place card
+ * with units of the side has its Units section closed (Milestone 5, units-fold); the specs work
+ * inside it, so by default it is opened here. `units: false` leaves it as the card opens it.
+ */
+export async function selectTerritory(page: Page, territoryId: string, { units = true }: { readonly units?: boolean } = {}): Promise<void> {
   await page.locator(`.map-region[data-territory-id="${territoryId}"]`).focus();
   await page.keyboard.press("Enter");
+  if (!units) return;
+  // The place's own card has Units only when the side has units there; a destination pick or an enemy place has none.
+  const details = cardHost(page).locator(`details.fold[data-section="units"][data-place="${territoryId}"]`);
+  if (await details.waitFor({ state: "attached", timeout: 1000 }).then(() => true, () => false)) await openUnits(page);
+}
+
+/** Opens the place card's Units section, if it is not open (it starts closed). */
+export async function openUnits(page: Page): Promise<void> {
+  await openFold(page, "units");
 }
 
 /** A fold of the card's scroll by its `data-section` (orders, recruit, build, enemy, invade, force...). */
@@ -81,9 +94,9 @@ export async function openFold(page: Page, section: string, scope: Locator = car
   return details;
 }
 
-/** The place card's Units section (Revision 4): always open, under a slim heading, when the place has the side's units. */
+/** The place card's Units section: a fold, closed when the card opens, when the place has the side's units. */
 export function unitsSection(scope: Locator): Locator {
-  return scope.locator('section[data-section="units"]').first();
+  return scope.locator('details.fold[data-section="units"]').first();
 }
 
 /**

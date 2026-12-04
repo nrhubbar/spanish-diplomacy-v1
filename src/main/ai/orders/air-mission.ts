@@ -16,8 +16,9 @@ function yieldOf(state: GameState, subTerritoryId: SubTerritoryId): number {
   return Object.values(sub.development).reduce((sum, level) => sum + level, 0) + sub.buildings.length;
 }
 
-function hostileIn(state: GameState, territoryId: TerritoryId, factionId: FactionId): number {
-  return Object.values(state.units).filter((unit) => unit.territoryId === territoryId && unit.factionId !== factionId).length;
+/** Other factions' ground units in a territory: aircraft are no garrison and make no front (D17). */
+export function hostileIn(scenario: Scenario, state: GameState, territoryId: TerritoryId, factionId: FactionId): number {
+  return Object.values(state.units).filter((unit) => unit.territoryId === territoryId && unit.factionId !== factionId && onGroundBoard(scenario, state.raised, unit.id)).length;
 }
 
 function ownControlled(state: GameState, territoryId: TerritoryId, factionId: FactionId): boolean {
@@ -51,10 +52,10 @@ function defendersIn(scenario: Scenario, state: GameState, territoryId: Territor
 }
 
 /** Own territories with own units and enemies next door: where a defensive battle is likely. */
-function threatened(context: PlanningContext, territoryId: TerritoryId): boolean {
+export function threatened(context: PlanningContext, territoryId: TerritoryId): boolean {
   const { factionId, scenario, state } = context;
-  const ownHere = Object.values(state.units).some((unit) => unit.territoryId === territoryId && unit.factionId === factionId);
-  return ownHere && neighborsOf(scenario, territoryId).some((neighbor) => hostileIn(state, neighbor.territoryId, factionId) > 0);
+  const ownHere = Object.values(state.units).some((unit) => unit.territoryId === territoryId && unit.factionId === factionId && onGroundBoard(scenario, state.raised, unit.id));
+  return ownHere && neighborsOf(scenario, territoryId).some((neighbor) => hostileIn(scenario, state, neighbor.territoryId, factionId) > 0);
 }
 
 function best<Item>(items: readonly Item[], score: (item: Item) => number, key: (item: Item) => string): Item | undefined {
@@ -157,7 +158,7 @@ function chooseMission(
   const { factionId, scenario, state } = context;
   if (missions.includes("support")) {
     const target = attack
-      ?? (missions.includes("raid") || missions.includes("patrol") ? undefined : best(reach.filter((id) => threatened(context, id) && !supported.has(id)), (id) => hostileIn(state, id, factionId), (id) => id));
+      ?? (missions.includes("raid") || missions.includes("patrol") ? undefined : best(reach.filter((id) => threatened(context, id) && !supported.has(id)), (id) => hostileIn(scenario, state, id, factionId), (id) => id));
     if (target !== undefined) return { kind: "support", territoryId: target };
   }
   if (missions.includes("raid")) {
@@ -172,14 +173,14 @@ function chooseMission(
   if (missions.includes("patrol")) {
     const value = (id: TerritoryId): number => subTerritoriesOf(scenario, id).reduce((sum, sub) => sum + yieldOf(state, sub.id), 0);
     const raided = (id: TerritoryId): boolean => enemyBombers.some((bomber) => territoriesWithin(scenario, bomber.territoryId, unitTypeIn(scenario, state.raised, bomber.id)?.air?.range ?? 0).has(id));
-    const nextDoor = (id: TerritoryId): number => neighborsOf(scenario, id).reduce((sum, neighbor) => sum + hostileIn(state, neighbor.territoryId, factionId), 0);
+    const nextDoor = (id: TerritoryId): number => neighborsOf(scenario, id).reduce((sum, neighbor) => sum + hostileIn(scenario, state, neighbor.territoryId, factionId), 0);
     const threat = (id: TerritoryId): number => (raided(id) ? 1 + value(id) : 0) + (threatened(context, id) ? nextDoor(id) : 0);
     const covered = reach.filter((id) => ownControlled(state, id, factionId) && threat(id) > 0);
     return { kind: "patrol", territoryId: best(covered, threat, (id) => id) ?? unit.territoryId };
   }
   if (missions.includes("recon")) {
     const revealed = new Set(state.reveals.filter((reveal) => reveal.viewerFactionId === factionId && reveal.untilTurn > state.turnNumber).map((reveal) => reveal.territoryId));
-    const target = best(reach.filter((id) => !ownControlled(state, id, factionId) && !revealed.has(id) && hostileIn(state, id, factionId) > 0), (id) => hostileIn(state, id, factionId), (id) => id);
+    const target = best(reach.filter((id) => !ownControlled(state, id, factionId) && !revealed.has(id) && hostileIn(scenario, state, id, factionId) > 0), (id) => hostileIn(scenario, state, id, factionId), (id) => id);
     if (target !== undefined) return { kind: "recon", territoryId: target };
   }
   return undefined;

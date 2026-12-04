@@ -1,7 +1,8 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import type { ClientCommand } from "../game/client";
-import type { GameCommand } from "../game/types";
-import { beginPlanning, endTurn, exitGame, type GameState, openSetup, returnHome, startGame, startNextTurn, viewReceived } from "./gameSlice";
+import type { PlayerCommand } from "../game/types";
+import { beginPlanning, endTurn, exitGame, openSetup, reopenOrders, returnHome, sendTreatyCommand, startGame, startNextTurn, viewReceived } from "./gameActions";
+import type { GameState } from "./gameSlice";
 import { submittedDraftOrders } from "./planning";
 import type { InGameSession, Session } from "./session";
 import { timeRanOut } from "./timeout";
@@ -12,7 +13,7 @@ export interface Commanding {
   readonly timer: TimerState;
 }
 
-function inGame(session: InGameSession, command: GameCommand): ClientCommand {
+function inGame(session: InGameSession, command: PlayerCommand): ClientCommand {
   return { command, gameId: session.game.gameId, kind: "game" };
 }
 
@@ -20,7 +21,7 @@ function advance(game: GameState): readonly ClientCommand[] {
   const { view } = game;
   // Nobody here plans: the player only watches, and asks for each turn.
   if (view === undefined || view.status === "ended" || Object.values(view.assignments).some((kind) => kind !== "computer")) return [];
-  return [{ command: { kind: "advance", turnNumber: view.state.turnNumber }, gameId: view.gameId, kind: "game" }];
+  return [{ gameId: view.gameId, kind: "advance", turnNumber: view.state.turnNumber }];
 }
 
 const draftJson = (session: Session): string => (session.phase === "planning" ? JSON.stringify(submittedDraftOrders(session.draft)) : "");
@@ -41,8 +42,10 @@ export function commandsFor(before: Commanding, after: Commanding, action: Unkno
   }
   if (session.phase !== "planning") return [];
   const seat = { factionId: session.factionId, turnNumber: session.game.state.turnNumber };
+  if (sendTreatyCommand.match(action)) return [inGame(session, { ...action.payload, ...seat })];
   if (endTurn.match(action)) return [inGame(session, { ...seat, kind: "end-turn", orders: submittedDraftOrders(session.draft), revision })];
-  if (timeRanOut.match(action)) return [inGame(session, { kind: "expire", turnNumber: seat.turnNumber })];
+  if (reopenOrders.match(action)) return [inGame(session, { ...seat, kind: "reopen", ...(before.game.view?.saved === undefined ? {} : { revision: before.game.view.saved.revision }) })];
+  if (timeRanOut.match(action)) return [{ gameId: session.game.gameId, kind: "expire", turnNumber: seat.turnNumber }];
   if (startClock.match(action)) return [inGame(session, { ...seat, kind: "open" })];
   if (pauseClock.match(action)) return [inGame(session, { ...seat, kind: "pause" })];
   if (resumeClock.match(action)) return [inGame(session, { ...seat, kind: "resume" })];

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../main/game/client";
 import { parseCommand, submissionLimits } from "../../main/game/commandSchema";
-import { createLocalHost, secureSeed } from "../../main/game/localHost";
-import type { GameCommand, GameId } from "../../main/game/types";
+import { createLocalHost } from "../../main/game/localHost";
+import type { PlayerCommand, GameId } from "../../main/game/types";
 import { loadRules, PackageValidationError } from "../../main/scenarios/loader";
 import spain from "../../scenarios/spanish-civil-war-1936/scenario.json";
 import { faction, shippedRegistry, spainId } from "../support";
@@ -49,27 +49,18 @@ describe("parsing what players send", () => {
 
 function host() {
   const events: GameEvent[] = [];
-  let seeds = 0;
-  const client = createLocalHost({ randomSeed: () => { seeds += 1; return `secret-${String(seeds)}`; }, scenario: (id) => shippedRegistry().require(id) });
+  const client = createLocalHost({ scenario: (id) => shippedRegistry().require(id) });
   const stop = client.subscribe((event) => events.push(event));
   const views = () => events.flatMap((event) => (event.kind === "view" ? [event.view] : []));
   const create = (assignments: Record<string, string>) => {
     client.send({ assignments: { north: "computer", republic: "computer", south: "computer", ...assignments } as never, kind: "create", scenarioId: spainId, timerMinutes: 0 });
     return views().at(-1)!;
   };
-  const game = (gameId: GameId, command: GameCommand) => { client.send({ command, gameId, kind: "game" }); };
+  const game = (gameId: GameId, command: PlayerCommand) => { client.send({ command, gameId, kind: "game" }); };
   return { client, create, events, game, stop, views };
 }
 
 describe("the in-process host", () => {
-  it("draws a fresh secret seed for every game: players never choose one", () => {
-    const { client, create } = host();
-    expect(create({ republic: "local-human" }).seedChosen).toBe(false);
-    expect(client.record()?.seed).toBe("secret-1");
-    create({ republic: "local-human" });
-    expect(client.record()?.seed).toBe("secret-2");
-  });
-
   it("sends plain copies: nothing a player holds is the host's own record", () => {
     const { client, create } = host();
     const view = create({ republic: "local-human" });
@@ -94,10 +85,20 @@ describe("the in-process host", () => {
     expect(views().at(-1)).toMatchObject({ report: { turnNumber: 1 }, state: { treasuries: {}, turnNumber: 2 } });
   });
 
+  it("never takes End Turn back on a device: a closed seat stays closed to the next person", () => {
+    const { create, events, game } = host();
+    const { gameId, seats } = create({ north: "local-human", republic: "local-human" });
+    game(gameId, { factionId: seats[0]!, kind: "open", turnNumber: 1 });
+    game(gameId, { factionId: seats[0]!, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 });
+    game(gameId, { factionId: seats[0]!, kind: "reopen", turnNumber: 1 });
+    expect(events.at(-1)).toMatchObject({ kind: "refused", refusal: { code: "turn-ended" } });
+  });
+
   it("refuses unknown games, malformed commands and bad orders, and forgets a game that is left", () => {
     const { client, create, events, game, stop } = host();
+    const ask = (gameId: GameId, kind: "advance" | "expire") => { client.send({ gameId, kind, turnNumber: 1 }); };
     const { gameId } = create({ republic: "local-human" });
-    game("other" as GameId, { kind: "expire", turnNumber: 1 });
+    ask("other" as GameId, "expire");
     game(gameId, { kind: "nonsense" } as never);
     game(gameId, { factionId: republic, kind: "end-turn", orders: [{ factionId: republic, kind: "disband", unitId: "ghost" as never }], revision: 1, turnNumber: 1 });
     expect(events.flatMap((event) => (event.kind === "refused" ? [event.refusal.code] : []))).toEqual(["unknown-game", "malformed", "bad-orders"]);
@@ -107,24 +108,20 @@ describe("the in-process host", () => {
     expect(client.record()).toBeUndefined();
     const heard = events.length;
     stop();
-    game(gameId, { kind: "expire", turnNumber: 1 });
+    ask(gameId, "expire");
     expect(events).toHaveLength(heard);
   });
 
   it("always answers when asked for the time, and sends a player who is behind where the game is", () => {
-    const { create, events, game, views } = host();
+    const { client, create, events, game, views } = host();
     const { gameId } = create({ republic: "local-human" });
     const before = views().length;
-    game(gameId, { kind: "expire", turnNumber: 1 });
+    client.send({ gameId, kind: "expire", turnNumber: 1 });
     expect(views()).toHaveLength(before + 1);
     game(gameId, { factionId: republic, kind: "save-orders", orders: [], revision: 1, turnNumber: 9 });
-    expect(events.at(-2)).toEqual({ kind: "refused", refusal: { code: "wrong-turn" }, turnNumber: 9 });
+    expect(events.at(-1)).toEqual({ kind: "refused", refusal: { code: "wrong-turn" }, turnNumber: 9 });
+    expect(events.at(-2)?.kind).toBe("view");
     expect(views()).toHaveLength(before + 2);
-  });
-
-  it("makes 128-bit seeds", () => {
-    expect(secureSeed(globalThis.crypto)).toMatch(/^[0-9a-f]{32}$/);
-    expect(secureSeed(globalThis.crypto)).not.toBe(secureSeed(globalThis.crypto));
   });
 });
 

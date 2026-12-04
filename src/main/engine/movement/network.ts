@@ -1,3 +1,5 @@
+import { passageOpen } from "../diplomacy/passage";
+import { onGroundBoard } from "../air/pieces";
 import { neighborsOf } from "../lookup";
 import { linksOf, railOn, railRank, territoryOfSub } from "../network/links";
 import { holdsWhole as partitionHoldsWhole, subTerritoriesOf as partitionSubTerritories } from "../partition/holders";
@@ -46,14 +48,15 @@ export function holdsWhole(scenario: Scenario, state: GameState, factionId: Fact
   return partitionHoldsWhole(scenario, state, territoryId, factionId);
 }
 
-/** Another faction has an army in the territory. */
-export function enemyArmyIn(state: GameState, factionId: FactionId, territoryId: TerritoryId): boolean {
-  return Object.values(state.units).some((unit) => unit.territoryId === territoryId && unit.factionId !== factionId);
+/** Another faction has an army in the territory: ground units and generals; aircraft never hold or contest ground (D17). */
+export function enemyArmyIn(scenario: Scenario, state: GameState, factionId: FactionId, territoryId: TerritoryId): boolean {
+  return Object.values(state.units).some((unit) => unit.territoryId === territoryId && unit.factionId !== factionId && onGroundBoard(scenario, state.raised, unit.id));
 }
 
 /** M2, M3: friendly ground a move may pass through, or a rail ride end in: held whole, with no other faction's army. */
 export function isFriendlyGround(scenario: Scenario, state: GameState, factionId: FactionId, territoryId: TerritoryId): boolean {
-  return holdsWhole(scenario, state, factionId, territoryId) && !enemyArmyIn(state, factionId, territoryId);
+  // A treaty's passage opens the grantor's ground to the grantee's marches (`engine/diplomacy/passage.ts`).
+  return (holdsWhole(scenario, state, factionId, territoryId) && !enemyArmyIn(scenario, state, factionId, territoryId)) || passageOpen(scenario, state, factionId, territoryId);
 }
 
 /** The connection between two territories of the given kind, if any. */

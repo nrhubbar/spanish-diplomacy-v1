@@ -24,6 +24,10 @@ export const rollStreamTags = {
   battle: battleStreamTag,
   /** "gend": a general's death roll (U5); the index is the death's order in the turn. */
   "general-death": 0x67656e64,
+  /** "mani": a Manifest roll: a contested tie (the item's index) or an aid roll. */
+  manifest: 0x6d616e69,
+  /** "dipl": the diplomacy salt, drawn once for a game's pact ids and breach references. */
+  diplomacy: 0x6469706c,
   /** "raid": an air raid's roll (U3); the index is the raid's order in the turn. */
   raid: 0x72616964,
   /** "weat": the turn's weather roll (T2); index 0 is the turn, 1 the forecast. */

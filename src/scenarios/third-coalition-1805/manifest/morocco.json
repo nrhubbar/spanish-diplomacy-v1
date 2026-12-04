@@ -1,0 +1,753 @@
+{
+  "factionId": "morocco",
+  "branches": [
+    {
+      "id": "morocco-sultan",
+      "name": "The Sultan"
+    },
+    {
+      "id": "morocco-trade",
+      "name": "Trade"
+    },
+    {
+      "id": "morocco-riders",
+      "name": "Guich and Horse"
+    },
+    {
+      "id": "morocco-provinces",
+      "name": "The Provinces"
+    },
+    {
+      "id": "morocco-works",
+      "name": "Works"
+    }
+  ],
+  "items": [
+    {
+      "id": "morocco-closed-ports",
+      "branch": "morocco-trade",
+      "name": "Closed Ports",
+      "description": "Foreign ships kept out: +1 defence in Morocco; replenishing costs 25% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 8
+      },
+      "turns": 1,
+      "excludedBy": [
+        "morocco-licensed-sales"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "morocco"
+            ]
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-slimane-of-morocco"
+        },
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: Mulay Sulayman kept foreign trade to a few ports; the dates are uncertain, so this is a design choice set against licensed sales. Price: suggested 8, chosen 8."
+    },
+    {
+      "id": "morocco-licensed-sales",
+      "branch": "morocco-trade",
+      "name": "Licensed Sales",
+      "description": "Cattle and grain sold to Gibraltar under licence: 6 Funds now and +1 Recruit order a turn.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 11
+      },
+      "turns": 2,
+      "excludedBy": [
+        "morocco-closed-ports"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 6
+            }
+          }
+        },
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "morocco"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: Moroccan supplies kept reaching Gibraltar under licence. Price: suggested 11, chosen 11."
+    },
+    {
+      "id": "morocco-imported-muskets",
+      "branch": "morocco-trade",
+      "name": "Imported Muskets",
+      "description": "Line infantry divisions cost 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "morocco-licensed-sales"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: muskets came with the licensed trade. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "morocco-saharan-caravans",
+      "branch": "morocco-trade",
+      "name": "Saharan Caravans",
+      "description": "Replenishing costs 50% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 14
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the caravan trade with the Sahara. Price: suggested 14, chosen 14."
+    },
+    {
+      "id": "morocco-sultans-command",
+      "branch": "morocco-sultan",
+      "name": "Sultan in the Field",
+      "description": "+2 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-slimane-of-morocco"
+        }
+      ],
+      "note": "design note: Mulay Sulayman led or sent his armies from Fez. Price: suggested 4, chosen 4."
+    },
+    {
+      "id": "morocco-council-of-scholars",
+      "branch": "morocco-sultan",
+      "name": "Council of Scholars",
+      "description": "When you attack and the result is Attack checked, you lose 5% of your men.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attack-checked",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-slimane-of-morocco"
+        }
+      ],
+      "note": "design note: the learned men of Fez backed the sultan. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "morocco-fez-gunners",
+      "branch": "morocco-works",
+      "name": "Fez Gunners",
+      "description": "Foot artillery costs 4 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 9
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "morocco-fez-foundry"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: gunners served the sultan; they need the foundry. Price: suggested 9, chosen 9."
+    },
+    {
+      "id": "morocco-fez-foundry",
+      "branch": "morocco-works",
+      "name": "Fez Foundry",
+      "description": "An arsenal at Fez.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 16
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "morocco"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-slimane-of-morocco"
+        }
+      ],
+      "note": "design note: the sultan had guns cast at Fez. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "morocco-fez-citadel",
+      "branch": "morocco-works",
+      "name": "Fez Citadel",
+      "description": "A fortress at Fez.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 17
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "morocco"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: the sultan's capital. Price: suggested 17, chosen 17."
+    },
+    {
+      "id": "morocco-guich-cavalry",
+      "branch": "morocco-riders",
+      "name": "Guich Cavalry",
+      "description": "Light cavalry brigades cost 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-cavalry",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: the guich tribes gave horsemen to the sultan. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "morocco-sultans-horse",
+      "branch": "morocco-riders",
+      "name": "Sultan's Horse",
+      "description": "Light cavalry brigades cost 1 Manpower less.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "morocco-guich-cavalry"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-cavalry",
+            "resource": "manpower",
+            "amount": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-slimane-of-morocco"
+        }
+      ],
+      "note": "design note: a standing guard drawn from the guich horse. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "morocco-guich-riders",
+      "branch": "morocco-riders",
+      "name": "Guich Riders",
+      "description": "One Light cavalry brigade joins you at Fez.",
+      "kind": "repeatable",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 9,
+        "manpower": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "morocco"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 11, chosen 11."
+    },
+    {
+      "id": "morocco-pact-with-chiefs",
+      "branch": "morocco-provinces",
+      "name": "Pact with the Chiefs",
+      "description": "Two Militia and landwehr units join you in Morocco.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 2,
+      "excludedBy": [
+        "morocco-royal-expeditions"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "morocco"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-slimane-of-morocco"
+        }
+      ],
+      "note": "design note: agreements with the provincial chiefs; the slow, large choice. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "morocco-royal-expeditions",
+      "branch": "morocco-provinces",
+      "name": "Royal Expeditions",
+      "description": "The sultan's army tours the provinces: +1 on the die when you attack, and 4 Funds now.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "excludedBy": [
+        "morocco-pact-with-chiefs"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 4
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-slimane-of-morocco"
+        }
+      ],
+      "note": "design note: the sultan's armies toured the provinces to collect the dues; the quick, small choice. Price: suggested 6, chosen 6."
+    },
+    {
+      "id": "morocco-atlas-passes",
+      "branch": "morocco-provinces",
+      "name": "Atlas Passes",
+      "description": "+2 defence in Morocco; Militia and landwehr cost 1 Fund less.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "morocco"
+            ]
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "funds",
+            "amount": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: the Atlas mountains. Price: suggested 3, chosen 3."
+    },
+    {
+      "id": "morocco-kasbah-garrisons",
+      "branch": "morocco-provinces",
+      "name": "Kasbah Garrisons",
+      "description": "One Militia and landwehr unit joins you in Morocco, and +1 Recruit order a turn.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5,
+        "manpower": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "morocco"
+            ]
+          }
+        },
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "morocco"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: the provincial fortresses held small garrisons. Price: suggested 13, chosen 13."
+    },
+    {
+      "id": "morocco-call-to-arms",
+      "branch": "morocco-sultan",
+      "name": "Call to Arms",
+      "description": "The people are called to arms: +3 defence in Morocco and 5 Manpower now.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "morocco"
+            ]
+          }
+        },
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "manpower": 5
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-slimane-of-morocco"
+        }
+      ],
+      "note": "design note: in danger the sultan called on the provinces. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "morocco-marrakesh-recruiting",
+      "branch": "morocco-provinces",
+      "name": "Marrakesh Recruiting",
+      "description": "+1 Recruit order a turn in Morocco.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "morocco"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: the southern capital. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "morocco-fez-hospital",
+      "branch": "morocco-works",
+      "name": "Fez Hospital",
+      "description": "A military hospital at Fez.",
+      "kind": "unique",
+      "factions": [
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "hospital",
+            "at": [
+              "morocco"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-sultanate-of-morocco"
+        }
+      ],
+      "note": "design note: a hospital for the army. Price: suggested 8, chosen 8."
+    }
+  ],
+  "plan": {
+    "id": "morocco-plan",
+    "items": [
+      "morocco-licensed-sales",
+      "morocco-imported-muskets",
+      "morocco-fez-foundry",
+      "morocco-fez-gunners",
+      "morocco-sultans-command",
+      "morocco-guich-cavalry",
+      "morocco-sultans-horse",
+      "morocco-royal-expeditions",
+      "morocco-atlas-passes",
+      "morocco-fez-citadel",
+      "morocco-saharan-caravans",
+      "morocco-marrakesh-recruiting",
+      "morocco-kasbah-garrisons",
+      "morocco-council-of-scholars",
+      "rivalry-tribute-treaties"
+    ]
+  },
+  "sources": []
+}

@@ -77,7 +77,7 @@ test("P5: repeated games leave no canvases or WebGL contexts behind", async ({ p
     const menu = await openMenu(page);
     await menu.getByRole("button", { exact: true, name: "Exit game" }).click();
     await menu.getByRole("button", { exact: true, name: "Leave" }).click();
-    await expect(page.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
   }
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect.poll(async () => (await contexts()).live).toBe(0);

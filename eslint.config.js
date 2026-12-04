@@ -45,12 +45,63 @@ const layerFence = (layer, { files = [`src/main/${layer}/**/*.{ts,tsx}`], ignore
           ...(["game", "presentation", "state"].includes(layer) ? [{ regex: "^(\\.\\./)+(hooks|app|main)$", message: "Only components read the app's hooks." }] : []),
           ...(layer === "presentation" ? [{ regex: "^(\\.\\./)+i18n/useT$", message: "Presentation returns strings through t(); only components call useT()." }] : []),
           { regex: "^(\\.\\./)+test/", message: "The app must not import its tests." },
+          { regex: "^(\\.\\./)+server(/|$)", message: "The app must not import the server: its AWS packages would enter the web bundle." },
+          { group: ["@aws-sdk/*", "@smithy/*"], message: "The app must not depend on the AWS SDK." },
           ...(pure.includes(layer) ? platform.filter((ban) => !react || ban !== platform[0]) : []),
           ...(layer === "engine" || layer === "ai" || layer === "game" ? [{ group: ["**/*.json"], message: "Scenario data reaches the engine only through the loader." }] : [])
         ]
       }]
     }
   };
+};
+
+/**
+ * The server (`src/server`) runs on Node, beside the app and never in it. It may import the
+ * engine, the computer player, the game service and the scenario loader, and nothing that draws:
+ * no React or Redux, no `state`, `screens`, `components`, `map`, `presentation`, `assets`, the
+ * words (`i18n`), the app's hooks, the client side of the game (`remote`, `pwa`) or any test.
+ */
+const serverPatterns = [
+  { regex: "^(\\.\\./)+main/(state|screens|components|map|presentation|assets|i18n|hooks|app|main|audio|notifications|pwa|remote)(/|$)", message: "The server must not import the app's UI layers." },
+  { regex: "^(\\.\\./)+main/game/(localHost|client)$", message: "The server runs the game service, not the device's host." },
+  { regex: "^(\\.\\./)+test/", message: "The server must not import tests." },
+  ...platform,
+  { group: ["react-dom", "react-dom/*", "react-router", "react-router/*"], message: "The server must not depend on React." }
+];
+/**
+ * The server's shape (src/server/README.md): the application (`app`) and the features it is made of
+ * (`http`, `socket`, `notify`, `turn`, `store`, `entropy`) reach every downstream service through a
+ * port (`app/ports.ts`). Only the cloud platform knows the AWS SDK; only the local platform knows
+ * the local stand-ins (and the dev sign-in); a Lambda entry sees the application and the cloud platform.
+ */
+const awsOnlyInCloud = { group: ["@aws-sdk/*", "@smithy/*"], message: "The AWS SDK is imported only under src/server/platform/cloud. Reach it through a port (src/server/app/ports.ts)." };
+const noCloud = { regex: "(^|/)platform/cloud(/|$)|^\\.\\./cloud(/|$)", message: "Only a Lambda entry (src/server/lambda) and tests import the cloud platform. The application takes ports, never an AWS adapter." };
+const noLocal = { regex: "(^|/)platform/local(/|$)|^\\.\\./local(/|$)", message: "The local platform (and the dev sign-in in it) is imported only by the local server and tests, never by the application or a Lambda." };
+const fence = (files, patterns) => ({ files, rules: { "no-restricted-imports": ["error", { patterns: [...serverPatterns, ...patterns] }] } });
+const serverFences = [
+  fence(["src/server/**/*.ts"], [awsOnlyInCloud]),
+  fence(["src/server/platform/cloud/**/*.ts"], [noLocal]),
+  fence(["src/server/platform/local/**/*.ts"], [awsOnlyInCloud, noCloud]),
+  fence(["src/server/{app,http,notify,socket,store,turn,entropy}/**/*.ts"], [awsOnlyInCloud, noCloud, noLocal]),
+  fence(["src/server/lambda/**/*.ts"], [awsOnlyInCloud, noLocal])
+];
+
+/**
+ * The application and its features reach the world only through ports: no environment, no wall
+ * clock, no console, no global fetch. (The platforms and the Lambda entries are where those live.)
+ */
+const portsOnly = {
+  files: ["src/server/{app,http,notify,socket,store,turn,entropy}/**/*.ts"],
+  rules: {
+    "no-restricted-globals": ["error", { name: "fetch", message: "Reach the network through a port (PushSender, SocketPoster)." }],
+    "no-restricted-syntax": ["error",
+      { selector: "MemberExpression[object.name='process'][property.name='env']", message: "Settings come from the platform (app/ports.ts Settings), never the environment." },
+      { selector: "MemberExpression[object.name='Date'][property.name='now']", message: "Time comes from the Clock port." },
+      { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: "Time comes from the Clock port." },
+      { selector: "MemberExpression[object.name='console']", message: "Log through the Log port." },
+      { selector: "CallExpression[callee.name=/^(randomBytes|randomUUID|randomInt)$/], MemberExpression[object.name='Math'][property.name='random']", message: "Randomness comes from the Entropy port." }
+    ]
+  }
 };
 
 /**
@@ -129,6 +180,8 @@ export default tseslint.config(
   },
   ...layers.map((layer) => layerFence(layer, layer === "i18n" ? { ignores: [useT] } : {})),
   layerFence("i18n", { files: [useT], react: true }),
+  ...serverFences,
+  portsOnly,
   renderOnly,
   noSentences,
   visibleEnglish,

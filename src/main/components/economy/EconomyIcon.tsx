@@ -67,6 +67,7 @@ const effectIcons: Readonly<Record<BuildingDefinition["effects"][number]["kind"]
   airbase: "plane",
   "all-weather-airbase": "runway",
   "defence-roll": "fort",
+  "manifest-slots": "flag",
   "rail-capacity": "junction",
   "replenish-cap": "cross",
   "replenish-discount": "crate"

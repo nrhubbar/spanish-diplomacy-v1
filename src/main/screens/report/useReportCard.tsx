@@ -1,6 +1,6 @@
 import { type JSX, type ReactNode, useId, useMemo, useState } from "react";
 import { requireFaction } from "../../engine/lookup";
-import type { ControlChange, FactionId, GameState, Scenario, TerritoryId, TurnOutcome } from "../../engine/types";
+import type { ControlChange, FactionId, GameState, ItemId, Scenario, TerritoryId, TurnOutcome } from "../../engine/types";
 import { formatList } from "../../i18n";
 import "../../i18n/en/summary";
 import { useT } from "../../i18n/useT";
@@ -25,6 +25,10 @@ export interface ReportCardOptions {
   readonly focusedTerritoryId?: TerritoryId | undefined;
   /** Above everything: the result of a finished game. */
   readonly lead?: ReactNode;
+  /** Opens a Manifest item from a line of the report (World, on Manifest, with the item open). */
+  readonly onOpenItem?: ((itemId: ItemId) => void) | undefined;
+  /** A treaty line opens the card of the other side in it. */
+  readonly onOpenSide?: ((factionId: FactionId) => void) | undefined;
   /** The turn's outcomes and the board they left; undefined before the first turn is over. */
   readonly result: ReportSource | undefined;
   readonly scenario: Scenario;
@@ -86,7 +90,7 @@ export function useReportCard(options: ReportCardOptions): ReportCard {
     setOpened({ keys: new Set([...shown.keys].filter((key) => !at.has(key))), outcomes });
   };
   return {
-    card: { body: <ReportBody battles={battles} onToggle={toggle} open={shown} options={options} />, title },
+    card: { body: <ReportBody battles={battles} onToggle={toggle} open={shown} options={options} />, full: true, tall: true, title },
     closeBattle,
     closeBattleAt,
     openBattleAt
@@ -145,7 +149,7 @@ function ReportBody({ battles, onToggle, open, options }: ReportBodyProps): JSX.
           </ol>
         )}
       </section>
-      <OutcomeSummary result={result} scenario={scenario} viewer={viewer} />
+      <OutcomeSummary onOpenItem={options.onOpenItem} onOpenSide={options.onOpenSide} result={result} scenario={scenario} viewer={viewer} />
       {extra}
     </>
   );

@@ -94,10 +94,12 @@
     letter-spacing: 0.04em;
   }
 
+  // The date may wrap onto a second line where the room is short (Large text, 320 px); it is never cut.
   .top-side-turn {
     font-size: var(--text-small, 14px);
     font-weight: 700;
     color: var(--ink-soft);
+    white-space: normal;
   }
 }
 
@@ -185,10 +187,11 @@
 @media (max-width: 899.98px) {
   .top-bar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(min-content, 1fr) auto auto;
   }
 
   .top-turn {
+    white-space: normal;
     grid-column: 1;
     grid-row: 1;
   }
@@ -303,6 +306,13 @@
   &[data-tall="true"] {
     max-height: 85%;
   }
+
+  // The turn report on a phone: the whole stage, under the top bar and over the map (the bottom
+  // bar's Map button and the card's Close both return to the map).
+  &[data-full="true"] {
+    height: 100%;
+    max-height: 100%;
+  }
 }
 
 @media (min-width: 900px), (orientation: landscape) {
@@ -318,7 +328,9 @@
     border-radius: 0;
     box-shadow: -6px 0 24px hsla(25, 20%, 12%, 0.18);
 
-    &[data-tall="true"] {
+    &[data-tall="true"],
+    &[data-full="true"] {
+      height: auto;
       max-height: none;
     }
   }
@@ -641,34 +653,18 @@
   font: 800 var(--text-body, 16px) var(--sans);
 }
 
-// U-11, U-12: markers, a row per side, inside their territory or beside it with a leader line.
+// U-11, Milestone 5: markers at four levels of detail, inside their territories.
 .marker-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.marker-leaders {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-
-  line {
-    stroke: var(--ink);
-    stroke-width: 1.5;
-  }
-
-  circle {
-    fill: var(--ink);
-  }
-}
-
 .map-marker {
   position: absolute;
   display: grid;
   grid-auto-rows: var(--marker-row, 28px);
+  row-gap: var(--marker-gap, 0);
   overflow: hidden;
   border: 1.5px solid var(--ink);
   border-radius: 6px;
@@ -686,6 +682,45 @@
     outline-offset: 1px;
     z-index: 1;
   }
+
+  // Level 2: a small box for each side, apart from the next.
+  &[data-level="2"] {
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  // Level 3: a pip for each side, side by side, no box.
+  &[data-level="3"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pip-gap, 2px);
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  // Level 4: nothing to see; the marker stays for screen readers, and is never a target.
+  &[data-level="4"] {
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  // The flag keeps its ratio at the level's size.
+  .flag {
+    width: calc(var(--flag-height, 14px) * 1.5);
+    height: var(--flag-height, 14px);
+    border-width: 1px;
+    vertical-align: 0;
+  }
 }
 
 .map-marker-row {
@@ -693,10 +728,40 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   border-left: 6px solid var(--faction-color);
 
   & + & {
     border-top: 1px solid var(--rule);
+  }
+
+  .map-marker[data-level="2"] & {
+    border: 1.5px solid var(--ink);
+    border-left: 6px solid var(--faction-color);
+    border-radius: 6px;
+    background: hsla(42, 68%, 95%, 0.95);
+    box-shadow: 0 1px 3px hsla(25, 20%, 12%, 0.35);
+
+    & + & {
+      border-top: 1.5px solid var(--ink);
+    }
+  }
+}
+
+// Level 3: a side's flag as a disc; its width is the side's strength.
+.map-pip {
+  flex: none;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--faction-color);
+  box-shadow: 0 1px 3px hsla(25, 20%, 12%, 0.5);
+
+  .flag {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
   }
 }
 
@@ -707,12 +772,12 @@
   left: 50%;
   display: grid;
   place-items: center;
-  width: 0.9em;
-  height: 0.9em;
+  width: 1em;
+  height: 1em;
   border-radius: 50%;
   background: var(--ink);
   color: var(--paper);
-  font-size: 0.7em;
+  font-size: var(--text-small, 14px);
   line-height: 1;
   transform: translate(-50%, -50%);
 }
@@ -731,33 +796,6 @@
 .map-territory-labels text,
 .map-cities text {
   font-weight: 700;
-}
-
-// U-12: a fold chip counts the markers with no room here; a tap zooms in about it.
-.marker-fold {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 6px;
-  border: 2px solid var(--paper);
-  border-radius: 16px;
-  background: var(--ink);
-  color: var(--paper);
-  font: 800 var(--text-small, 14px) / 1 var(--sans);
-  // Mostly beyond the marker's top right corner, so its figures stay readable.
-  transform: translate(-25%, -70%);
-  cursor: zoom-in;
-  pointer-events: auto;
-  z-index: 2;
-
-  // A 56 px target (U-2) around the 32 px chip.
-  &::before {
-    position: absolute;
-    inset: -12px;
-    content: "";
-  }
 }
 
 // U-23: the Report card.
@@ -909,4 +947,35 @@
 
 .card-screen .timer-options {
   gap: var(--tap-gap, 4px);
+}
+
+// The chip you see is the whole target: it fills its label, and no pale highlight shows on a tap.
+.card-screen .timer-option {
+  -webkit-tap-highlight-color: transparent;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--tap, 56px);
+    font-size: var(--text-body, 16px);
+  }
+}
+
+// A heading that takes the focus when its screen appears shows a ring only for the keyboard.
+h1:focus:not(:focus-visible),
+h2:focus:not(:focus-visible) {
+  outline: none;
+}
+
+// Level 3: a small arrow from an attacker's pip onto the defender's.
+.map-pip-arrow {
+  flex: none;
+  color: var(--ink);
+  font-size: var(--text-small, 14px);
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0 2px var(--paper), 0 0 3px var(--paper);
 }

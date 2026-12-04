@@ -47,7 +47,7 @@ export interface UndoShape {
 }
 
 /** A plan entry's key: a unit's order, or a recruit or build slot (the state layer's `PlanKey`). */
-export type PlanKeyShape = `unit:${string}` | `recruit:${string}:${number}` | `build:${string}:${number}`;
+export type PlanKeyShape = `unit:${string}` | `recruit:${string}:${number}` | `build:${string}:${number}` | `manifest:${number}`;
 
 /** A plan entry as Undo keeps it: its key and its order (the state layer's `PlanEntry`). */
 export interface PlanEntryShape {

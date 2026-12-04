@@ -101,6 +101,8 @@ export function buildingEffectText(scenario: Scenario, effect: BuildingEffect): 
       return t("common.effect.allWeather");
     case "defence-roll":
       return t("common.effect.defence", { roll: String(effect.roll) });
+    case "manifest-slots":
+      return t("common.effect.manifestSlots", { count: effect.slots });
   }
 }
 

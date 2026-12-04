@@ -1,6 +1,7 @@
-import { type JSX, useState } from "react";
+import { type JSX, useEffect, useMemo, useState } from "react";
 import type { TerritoryId } from "../engine/types";
 import { useAppDispatch, useRegistry, useSessionIn } from "../hooks";
+import { record } from "../telemetry";
 import type { MapView } from "../map/view";
 import { listNames, factionName } from "../presentation/text";
 import { openSetup, startNextTurn } from "../state/gameSlice";
@@ -19,6 +20,11 @@ import { SubTerritoryChanges } from "./report/SubTerritoryChanges";
 import { TurnConditions } from "./report/TurnConditions";
 import { Treasury } from "./report/Treasury";
 import { useReportCard } from "./report/useReportCard";
+import { openManifestItem } from "./manifest/selection";
+import { openSide } from "./diplomacy/nav";
+import { selectWorldTab } from "./shell/worldTab";
+import { TutorialLoader } from "../tutorial/Loader";
+import { battlesWorstFirst } from "../presentation/turnSummary";
 import { flavorKey } from "../presentation/battleText";
 import "../i18n/en/shell";
 import "../i18n/en/summary";
@@ -37,6 +43,7 @@ type Card = "none" | "report" | "orders" | TopBarCard;
 
 function Results({ session }: { readonly session: ResultSession }): JSX.Element {
   const dispatch = useAppDispatch();
+  useEffect(() => { record("report-opened", { turn: session.result.turnNumber }); }, [session.result.turnNumber]);
   const t = useT();
   const { scenario } = useRegistry().require(session.game.scenarioId);
   const { game, result } = session;
@@ -61,7 +68,7 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
     extra: (
       <>
         <SubTerritoryChanges result={result} scenario={scenario} />
-        <TurnConditions result={result} scenario={scenario} />
+        <TurnConditions result={result} scenario={scenario} viewer={viewer} />
         <Treasury result={result} scenario={scenario} viewer={viewer} />
       </>
     ),
@@ -75,6 +82,8 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
           )
         }
       : {}),
+    onOpenItem: (itemId) => { openManifestItem(itemId); setCard("world"); },
+    onOpenSide: (side) => { openSide(side); selectWorldTab("diplomacy"); setCard("world"); },
     result,
     scenario,
     scoreState: result.finalState,
@@ -127,7 +136,12 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
     ? <button className="main-button" onClick={() => dispatch(openSetup())} type="button">{t("shell.bar.newCampaign")}</button>
     : <button className="main-button" onClick={() => dispatch(startNextTurn())} type="button">{t("shell.bar.planTurn")}</button>;
 
+  // The guided turn's last step: a battle of this report (Milestone 5, tutorial).
+  const battles = useMemo(() => battlesWorstFirst(result.outcomes, viewer).length, [result.outcomes, viewer]);
+  const observation = useMemo(() => ({ battles, card: card === "report" ? "report" as const : "other" as const, choosing: false, plan: [], scene: "results" as const, ticked: 0 }), [battles, card]);
   return (
+    <>
+    {viewer === undefined ? null : <TutorialLoader factionId={viewer} game={game} observation={observation} scenario={scenario} />}
     <MapScreenFrame
       bottomBar={<BottomBar items={items} label={title} main={main} />}
       card={shownCard}
@@ -151,5 +165,6 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
       view={view}
       {...(viewer === undefined ? {} : { viewer })}
     />
+    </>
   );
 }

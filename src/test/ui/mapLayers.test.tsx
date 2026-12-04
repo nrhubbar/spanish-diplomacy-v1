@@ -58,7 +58,7 @@ describe("the map's hit areas (U-10)", () => {
     return { ...result, pkg };
   }
 
-  it("selects the territory of a region, a marker, a callout or a battle mark, and nothing on the sea", async () => {
+  it("selects the territory of a region, a marker of any level or a battle mark, and nothing on the sea", async () => {
     const onSelectTerritory = vi.fn();
     const onSelectNothing = vi.fn();
     await renderSpain({ ...staticMapView, onSelectNothing, onSelectTerritory, outcomes: [standingBattle] });
@@ -70,9 +70,10 @@ describe("the map's hit areas (U-10)", () => {
     expect(madrid).toHaveAccessibleName(/^Madrid\. Republican Government: \d+ units, attack \d+, defence \d+, 2 aircraft$/u);
     await userEvent.click(madrid);
     expect(onSelectTerritory).toHaveBeenLastCalledWith("madrid", "mouse");
-    const callout = markers.find((marker) => marker.dataset["callout"] === "true")!;
-    await userEvent.click(callout);
-    expect(onSelectTerritory).toHaveBeenLastCalledWith(callout.dataset["territoryId"], "mouse");
+    // A marker drawn at a smaller level (a box or a pip) is part of its territory too; one drawn as nothing is no target.
+    const small = markers.find((marker) => marker.dataset["level"] === "2" || marker.dataset["level"] === "3")!;
+    await userEvent.click(small);
+    expect(onSelectTerritory).toHaveBeenLastCalledWith(small.dataset["territoryId"], "mouse");
     await userEvent.click(document.querySelector<HTMLElement>(".battle-icon")!);
     expect(onSelectTerritory).toHaveBeenLastCalledWith("asturias", "mouse");
     // U-8: a right-click opens the place, as a tap does.
@@ -122,7 +123,7 @@ describe("the map's hit areas (U-10)", () => {
     }
   });
 
-  it("counts the markers with no room on a chip, which zooms in about itself when tapped (U-12)", async () => {
+  it("draws less where territories are small on screen, and keeps every marker named and in the page (map-levels)", async () => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(412);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
     const id = "third-coalition-1805" as ScenarioId;
@@ -131,15 +132,35 @@ describe("the map's hit areas (U-10)", () => {
     const onSelectTerritory = vi.fn();
     render(<CampaignMap assets={assets} game={initialGameState(pkg.scenario)} layers={defaultLayers} scenarioPackage={pkg} view={{ ...staticMapView, onSelectTerritory }} words={mapWords(pkg.scenario)} />);
     const map = await screen.findByRole("application", { name: /map/u });
-    const chips = [...document.querySelectorAll<HTMLElement>(".marker-fold")];
-    expect(chips.length).toBeGreaterThan(0);
-    const [chip] = chips;
-    const count = chip!.dataset["fold"]!.split(" ").length;
-    expect(chip).toHaveTextContent(`+${String(count)}`);
-    expect(chip).toHaveAccessibleName(`${String(count)} more ${count === 1 ? "place" : "places"} with forces nearby`);
-    fireEvent.click(chip!, { clientX: 200, clientY: 300 });
-    expect(Number(map.getAttribute("data-zoom"))).toBeCloseTo(2);
-    expect(onSelectTerritory).not.toHaveBeenCalled();
+    const levels = (): string[] => [...document.querySelectorAll<HTMLElement>(".map-marker")].map((marker) => marker.dataset["level"] ?? "");
+    const out = levels();
+    expect(out.length).toBeGreaterThan(20);
+    // Zoomed out on a phone most places draw a pip at most, and every one still has its spoken name.
+    const small = (levels_: readonly string[]): number => levels_.filter((level) => level === "3" || level === "4").length;
+    expect(small(out)).toBeGreaterThan(out.length / 2);
+    for (const marker of document.querySelectorAll<HTMLElement>(".map-marker")) expect(marker).toHaveAccessibleName(/units?, attack \d+, defence \d+|aircraft/u);
+    expect(document.querySelector(".marker-fold")).toBeNull();
+    for (let press = 0; press < 10; press += 1) fireEvent.keyDown(map, { key: "+" });
+    expect(small(levels())).toBeLessThan(small(out));
+  });
+
+  it("names cities only at the closest zoom, after the district names (map-levels)", async () => {
+    await renderSpain(staticMapView);
+    const map = document.querySelector<HTMLElement>(".map-surface")!;
+    const names = (): number => document.querySelectorAll(".map-cities text").length;
+    const semantic = (): string | undefined => map.dataset["semanticLevel"];
+    expect(names()).toBe(0);
+    // The marks of the cities (fixes-51: only on territories big enough for them, level 2 or richer) never
+    // fall in number as the map zooms in; only their names wait.
+    const marks = document.querySelectorAll(".map-cities circle").length;
+    expect(marks).toBeGreaterThan(0);
+    while (semantic() !== "operational") fireEvent.keyDown(map, { key: "+" });
+    // The operational zoom shows district names, not city names yet.
+    expect(names()).toBe(0);
+    expect(document.querySelectorAll(".map-cities circle").length).toBeGreaterThanOrEqual(marks);
+    while (semantic() !== "detail") fireEvent.keyDown(map, { key: "+" });
+    expect(names()).toBeGreaterThan(0);
+    expect(document.querySelectorAll(".map-cities circle").length).toBeGreaterThanOrEqual(marks);
   });
 
   it("mounts only the layers that are on (U-36)", async () => {

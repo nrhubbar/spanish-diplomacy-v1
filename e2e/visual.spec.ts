@@ -10,8 +10,11 @@ import { chooseMove, endTurn, selectTerritory, startGame } from "./turn";
 test.beforeEach(async ({ browserName, page }) => {
   test.skip(browserName !== "chromium", "Baselines are Chromium-only.");
   test.skip(process.platform !== "linux", "Baselines are Linux renders; CI checks them.");
+  // They match only CI's container (its fonts), not a developer's Linux: compared in CI, or locally
+  // with VISUAL=1 to look at the differences.
+  test.skip(process.env["CI"] === undefined && process.env["VISUAL"] === undefined, "Baselines are CI renders; set VISUAL=1 to compare here.");
   // A fixed seed makes computer orders, and therefore resolution screens, deterministic.
-  // A game's secret seed comes from the secure source, so it is pinned too.
+  // Each turn's dice come from the secure source (32 bytes a draw), so it is pinned too.
   await page.addInitScript(() => {
     Math.random = () => 0.4242;
     crypto.getRandomValues = (array) => { if (array instanceof Uint8Array) array.fill(0x42); return array; };

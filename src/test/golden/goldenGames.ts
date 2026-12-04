@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+// The Manifest's report lines are written by a module that loads with the first Manifest game; the golden games read them.
+import "../../main/presentation/manifestWords";
 import { initialGameState } from "../../main/engine/resolution";
 import { moveModes } from "../../main/engine/network/reach";
 import type { FactionId, GameState, Order, Scenario, TurnOutcome, ValidationResult } from "../../main/engine/types";
@@ -52,8 +54,8 @@ function candidateOrders(scenario: Scenario, state: GameState, factionId: Factio
 export interface GoldenTurn { readonly board: string; readonly lines: string; readonly refusals: string }
 export interface Golden { readonly distinctRefusals: readonly string[]; readonly games: Readonly<Record<string, readonly GoldenTurn[]>> }
 
-export function recordGolden(refusalOf: (scenario: Scenario, result: Exclude<ValidationResult, { readonly ok: true }>) => string): Golden {
-  const { scenario } = shippedRegistry().require(spainId);
+export function recordGolden(refusalOf: (scenario: Scenario, result: Exclude<ValidationResult, { readonly ok: true }>) => string, transform: (scenario: Scenario) => Scenario = (scenario) => scenario): Golden {
+  const scenario = transform(shippedRegistry().require(spainId).scenario);
   const distinct = new Set<string>();
   const games: Record<string, GoldenTurn[]> = {};
   const judge = (state: GameState): string => hash(scenario.factions.flatMap((faction) => candidateOrders(scenario, state, faction.id).map((order) => {
@@ -76,4 +78,32 @@ export function recordGolden(refusalOf: (scenario: Scenario, result: Exclude<Val
   }
   judge(initialGameState(scenario));
   return { distinctRefusals: [...distinct].sort(), games };
+}
+
+export interface TreatyTurn { readonly board: string; readonly broken: number; readonly lines: string; readonly pacts: number; readonly signed: number; readonly wars: number }
+
+/**
+ * Spain with diplomacy on, played by the computers alone on the same seeds: each turn's board, its
+ * report lines (the diplomacy lines included, so the treaty words must be loaded), and how many
+ * treaties were signed, pacts formed, promises broken and wars declared. Small by design.
+ */
+export function recordTreatyGolden(): Readonly<Record<string, readonly TreatyTurn[]>> {
+  const { scenario } = shippedRegistry().require(spainId);
+  const games: Record<string, TreatyTurn[]> = {};
+  for (const seed of goldenSeeds) {
+    const turns: TreatyTurn[] = [];
+    playTurns(scenario, seed, goldenTurns, (state: GameState, outcomes: readonly TurnOutcome[]) => {
+      const count = (kind: TurnOutcome["kind"]): number => outcomes.filter((outcome) => outcome.kind === kind).length;
+      turns.push({
+        board: hash(board(state)),
+        broken: count("promise-broken"),
+        lines: hash(outcomes.map((outcome) => describeOutcome(scenario, outcome, outcomes, { state }))),
+        pacts: count("pact-formed"),
+        signed: count("treaty-signed"),
+        wars: count("war-declared")
+      });
+    });
+    games[String(seed)] = turns;
+  }
+  return games;
 }

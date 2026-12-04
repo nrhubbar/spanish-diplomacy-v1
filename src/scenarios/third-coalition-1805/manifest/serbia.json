@@ -1,0 +1,872 @@
+{
+  "factionId": "serbia",
+  "branches": [
+    {
+      "id": "serbia-council",
+      "name": "Council and Command"
+    },
+    {
+      "id": "serbia-bands",
+      "name": "Hajduk Bands"
+    },
+    {
+      "id": "serbia-villages",
+      "name": "Villages and Camps"
+    },
+    {
+      "id": "serbia-arms",
+      "name": "Arms from Abroad"
+    },
+    {
+      "id": "serbia-porte",
+      "name": "Dealing with the Porte"
+    }
+  ],
+  "items": [
+    {
+      "id": "serbia-governing-council",
+      "branch": "serbia-council",
+      "name": "Governing Council",
+      "description": "+1 Recruit order a turn in Serbia.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3,
+        "manpower": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "note": "design note: the Governing Council met at Borak in August 1805. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "serbia-karadjordje-command",
+      "branch": "serbia-council",
+      "name": "Karađorđe's Command",
+      "description": "+1 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 1,
+        "manpower": 1
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-karadorde"
+        }
+      ],
+      "note": "design note: Karađorđe was chosen leader at Orašac in February 1804. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "serbia-hajduk-bands",
+      "branch": "serbia-bands",
+      "name": "Hajduk Bands",
+      "description": "Two Militia and landwehr units join you in Serbia.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 1,
+      "excludedBy": [
+        "serbia-drilled-companies"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        },
+        {
+          "sourceId": "enwiki-stanoje-glavas"
+        }
+      ],
+      "note": "design note: hajduk bands formed the core of the first fighting; the quick choice against drilled companies. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "serbia-drilled-companies",
+      "branch": "serbia-bands",
+      "name": "Drilled Companies",
+      "description": "One Light infantry brigade joins you; Light infantry brigades cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 12,
+        "manpower": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "any-of",
+          "@data": {
+            "of": [
+              {
+                "@type": "item-done",
+                "@data": {
+                  "itemId": "serbia-appeal-to-russia"
+                }
+              },
+              {
+                "@type": "item-done",
+                "@data": {
+                  "itemId": "serbia-appeal-to-austria"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "excludedBy": [
+        "serbia-hajduk-bands"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "serbia"
+            ]
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: needs foreign instructors and arms from Russia or Austria; the slow, better choice. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "serbia-band-leaders",
+      "branch": "serbia-bands",
+      "name": "Band Leaders",
+      "description": "+1 on the die when you attack.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 1,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "serbia-hajduk-bands"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-stanoje-glavas"
+        },
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "note": "design note: the chiefs of the bands led them in the field. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "serbia-village-muster",
+      "branch": "serbia-villages",
+      "name": "Village Muster",
+      "description": "One Militia and landwehr unit joins you in Serbia.",
+      "kind": "repeatable",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 8, chosen 8."
+    },
+    {
+      "id": "serbia-headmens-levy",
+      "branch": "serbia-villages",
+      "name": "Headmen's Levy",
+      "description": "Militia and landwehr cost 1 Manpower less.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 1,
+        "manpower": 1
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "manpower",
+            "amount": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-jakov-nenadovic"
+        }
+      ],
+      "note": "design note: the village headmen, the knezes, called out the men. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "serbia-palisaded-camps",
+      "branch": "serbia-villages",
+      "name": "Palisaded Camps",
+      "description": "Fortresses cost 5 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3,
+        "manpower": 3
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "fortress",
+            "resource": "funds",
+            "amount": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "note": "design note: the Serbs fought behind earth and timber camps. Price: suggested 6, chosen 6."
+    },
+    {
+      "id": "serbia-hill-ambush",
+      "branch": "serbia-villages",
+      "name": "Hill Ambush",
+      "description": "When you defend and the result is Defender pushed back, you lose 10% of your men.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5,
+        "manpower": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-pushed-back",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: fighting on home ground. Price: suggested 10, chosen 10."
+    },
+    {
+      "id": "serbia-appeal-to-russia",
+      "branch": "serbia-arms",
+      "name": "Appeal to Russia",
+      "description": "Russian arms and men: 2 Light infantry brigades join you, give or take one.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 12,
+        "manpower": 5
+      },
+      "turns": 2,
+      "excludedBy": [
+        "serbia-appeal-to-austria"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 2,
+            "at": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "aid": {
+        "table": [
+          {
+            "upTo": 5,
+            "change": -1
+          },
+          {
+            "upTo": 15,
+            "change": 0
+          },
+          {
+            "upTo": 20,
+            "change": 1
+          }
+        ]
+      },
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: the Serbs asked Russia for help. Price lowered 25% because the aid roll can send a unit short. Price: suggested 22, chosen 17. Hand adjustment: -25%."
+    },
+    {
+      "id": "serbia-russian-advisers",
+      "branch": "serbia-arms",
+      "name": "Russian Advisers",
+      "description": "+2 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2,
+        "manpower": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "serbia-appeal-to-russia"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: follows the appeal to Russia. Price: suggested 4, chosen 4."
+    },
+    {
+      "id": "serbia-appeal-to-austria",
+      "branch": "serbia-arms",
+      "name": "Arms from Austria",
+      "description": "Arms bought across the Sava: replenishing costs 25% less Funds; Militia cost 1 Fund less.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5,
+        "manpower": 4
+      },
+      "turns": 2,
+      "excludedBy": [
+        "serbia-appeal-to-russia"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "funds",
+            "amount": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: arms came from Habsburg lands across the Sava. Price: suggested 9, chosen 9."
+    },
+    {
+      "id": "serbia-sava-volunteers",
+      "branch": "serbia-arms",
+      "name": "Volunteers from Srem",
+      "description": "Serbs from across the Sava fill the camps: +2 Recruit orders a turn in Serbia.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5,
+        "manpower": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "serbia-appeal-to-austria"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 2,
+            "territoryIds": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: many Serbs of the Habsburg lands crossed to fight. Price: suggested 9, chosen 9."
+    },
+    {
+      "id": "serbia-rally-villages",
+      "branch": "serbia-villages",
+      "name": "Rally the Villages",
+      "description": "The villages send every man they can: one Militia and landwehr unit joins you in Serbia, and +2 defence there.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 3,
+        "manpower": 6
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "serbia"
+            ]
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "note": "design note: the country rose when Ottoman armies came; it opens only in real danger. Price: suggested 9, chosen 9."
+    },
+    {
+      "id": "serbia-petition-to-sultan",
+      "branch": "serbia-porte",
+      "name": "Petition the Sultan",
+      "description": "Ottoman governors hold back: +2 defence in Serbia and units recover their morale.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3,
+        "manpower": 3
+      },
+      "turns": 1,
+      "excludedBy": [
+        "serbia-open-demand"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "serbia"
+            ]
+          }
+        },
+        {
+          "@type": "rally"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: the Serbs first asked the sultan to restore order against the Dahije, the renegade janissary chiefs. Price: suggested 6, chosen 6."
+    },
+    {
+      "id": "serbia-open-demand",
+      "branch": "serbia-porte",
+      "name": "Open Demand",
+      "description": "+1 on the die when you attack, and one Militia and landwehr unit joins you in Serbia.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 4,
+        "manpower": 6
+      },
+      "turns": 2,
+      "excludedBy": [
+        "serbia-petition-to-sultan"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "note": "design note: the rising later claimed self-government; set against petitioning. Price: suggested 10, chosen 10."
+    },
+    {
+      "id": "serbia-monastery-refuge",
+      "branch": "serbia-villages",
+      "name": "Monastery Refuge",
+      "description": "Units recover their morale.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3,
+        "manpower": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "rally"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: Orthodox monasteries sheltered the rising's men. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "serbia-livestock-trade",
+      "branch": "serbia-arms",
+      "name": "Livestock Trade",
+      "description": "Militia and landwehr cost 1 Fund less.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 1,
+        "manpower": 1
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "funds",
+            "amount": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-karadorde"
+        }
+      ],
+      "note": "design note: the Serbian livestock trade with Austria. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "serbia-posavina-horse",
+      "branch": "serbia-arms",
+      "name": "Posavina Horse",
+      "description": "One Light cavalry brigade joins you in Serbia.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 9,
+        "manpower": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        }
+      ],
+      "note": "design note: riders from the lands along the Sava. Price: suggested 11, chosen 11."
+    },
+    {
+      "id": "serbia-captured-guns",
+      "branch": "serbia-arms",
+      "name": "Captured Guns",
+      "description": "One Foot artillery joins you in Serbia.",
+      "kind": "unique",
+      "factions": [
+        "serbia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 14,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "serbia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "petrovich-1976"
+        },
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "note": "design note: the Serbs took Ottoman guns. Price: suggested 15, chosen 15."
+    }
+  ],
+  "plan": {
+    "id": "serbia-plan",
+    "items": [
+      "serbia-governing-council",
+      "serbia-karadjordje-command",
+      "serbia-hajduk-bands",
+      "serbia-band-leaders",
+      "serbia-headmens-levy",
+      "serbia-village-muster",
+      "serbia-appeal-to-russia",
+      "serbia-russian-advisers",
+      "serbia-monastery-refuge",
+      "serbia-livestock-trade",
+      "serbia-palisaded-camps",
+      "serbia-hill-ambush",
+      "serbia-posavina-horse",
+      "serbia-captured-guns",
+      "serbia-petition-to-sultan"
+    ]
+  },
+  "sources": [
+    {
+      "id": "petrovich-1976",
+      "title": "Michael Boro Petrovich, A History of Modern Serbia, 1804-1918 (Harcourt Brace Jovanovich, 1976)"
+    }
+  ]
+}

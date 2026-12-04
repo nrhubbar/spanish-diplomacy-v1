@@ -1,5 +1,6 @@
-import { type JSX, type ReactNode, useId, useSyncExternalStore } from "react";
+import { type JSX, type ReactNode, useEffect, useId, useRef, useSyncExternalStore } from "react";
 import type { Scenario, TerritoryId, UnitId, UnitState } from "../../engine/types";
+import { NatoMarker } from "../../components/NatoMarker";
 import { OrderIcon } from "../../components/icons/orderIcons";
 import { useAppDispatch } from "../../hooks";
 import { useT } from "../../i18n/useT";
@@ -17,6 +18,9 @@ import { UnitList } from "./UnitList";
 interface UnitsProps {
   /** The order rows under No order yet, for the ticked units (Move or attack, Withdraw, Dig in…). */
   readonly orders: ReactNode;
+  /** Whether the section is open, and what to do when it opens or closes: kept by the card's owner, so it outlives a proposal's card. */
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
   /** Orders that touch the place from elsewhere, after the groups. */
   readonly others?: ReactNode;
   readonly scenario: Scenario;
@@ -101,16 +105,27 @@ function Group({ children, group, over, scenario, session, onRelease, standing, 
  * ticked ones; then a group per order ("Attack Aragón · 2 · ≈ 1:1 · 42%", "Replenish · 1"), each
  * with Remove. Each ordered unit has Change order, which takes its order back and ticks it in No
  * order yet; dragging a unit onto another group gives it that group's order. Every unit has its
- * details. Open from the start: the section is there only when the place has units of the side.
+ * details. Milestone 5 (units-fold): all of it sits in one collapsible section headed by the
+ * infantry marker and "Units", closed when a place's card opens. Its owner (`useOrderCard`) keeps
+ * whether it is open, so it stays as the player left it while the same place is open, and opens by itself when the map ticks a unit here or drags one
+ * (otherwise the player would tick or drop something they cannot see). The section is there only
+ * when the place has units of the side.
  */
-export function UnitsSection({ orders, others, scenario, session, standing, territoryId, units }: UnitsProps): JSX.Element {
+export function UnitsSection({ orders, others, onOpenChange, open, scenario, session, standing, territoryId, units }: UnitsProps): JSX.Element {
   const t = useT();
   const dispatch = useAppDispatch();
-  const titleId = useId();
   const groups = unitGroups(scenario, session.game.state, session.factionId, units, session.draft.plan.entries);
   const ticked = new Set(placeUnitIds(session));
   const drag = useSyncExternalStore(subscribeDrag, currentDrag);
   const over = drag === undefined || drag.over !== undefined ? undefined : groupAt(drag.x, drag.y);
+  // Opens by itself when a unit here is ticked, or a drag of one starts, from the map.
+  const dragHere = drag !== undefined && drag.unitIds.some((id) => units.some((unit) => unit.id === id));
+  const seen = useRef({ dragging: dragHere, ticked: ticked.size });
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { dragging: dragHere, ticked: ticked.size };
+    if (ticked.size > before.ticked || (dragHere && !before.dragging)) onOpenChange(true);
+  }, [dragHere, onOpenChange, ticked.size]);
   const onRelease = (unitIds: readonly UnitId[], x: number, y: number): void => {
     const group = groups.find((each) => each.id === groupAt(x, y));
     if (group === undefined || unitIds.every((id) => group.units.some((unit) => unit.id === id))) return;
@@ -119,21 +134,21 @@ export function UnitsSection({ orders, others, scenario, session, standing, terr
   const [none, ...given] = groups as [UnitGroup, ...UnitGroup[]];
   const shared = { onRelease, scenario, session, ticked };
   return (
-    // Compact pass: a slim heading, not a fold: the section is open whenever the place has the side's units.
-    <section aria-labelledby={titleId} className="units-section" data-section="units" key={territoryId}>
-      <h3 className="units-heading" id={titleId}>
-        <OrderIcon kind="units" />
-        <span className="units-title">{t("card.unitsTitle")}</span>
-        <span className="units-count">{t("card.unitsCount", { orders: given.length, units: units.length })}</span>
-      </h3>
-      <div aria-label={t("card.groupsLabel")} className="order-groups" role="group">
-        <Group {...shared} group={none} over={over === none.id} {...(standing === undefined || none.units.length === 0 ? {} : { standing })}>
-          {none.units.length > 0 && ticked.size === 0 ? <p className="card-note">{t("card.tickUnits")}</p> : null}
-          {orders}
-        </Group>
-        {given.map((group) => <Group {...shared} group={group} key={group.id} over={over === group.id} />)}
+    <details className="fold units-fold" data-place={territoryId} data-section="units" onToggle={(event) => { if (event.currentTarget.open !== open) onOpenChange(event.currentTarget.open); }} open={open}>
+      <summary className="fold-summary">
+        <NatoMarker symbol="infantry" />
+        <span className="fold-title">{t("card.unitsTitle")}</span>
+      </summary>
+      <div className="fold-body units-section">
+        <div aria-label={t("card.groupsLabel")} className="order-groups" role="group">
+          <Group {...shared} group={none} over={over === none.id} {...(standing === undefined || none.units.length === 0 ? {} : { standing })}>
+            {none.units.length > 0 && ticked.size === 0 ? <p className="card-note">{t("card.tickUnits")}</p> : null}
+            {orders}
+          </Group>
+          {given.map((group) => <Group {...shared} group={group} key={group.id} over={over === group.id} />)}
+        </div>
+        {others}
       </div>
-      {others}
-    </section>
+    </details>
   );
 }

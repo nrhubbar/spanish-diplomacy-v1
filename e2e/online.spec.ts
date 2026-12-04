@@ -1,0 +1,91 @@
+import { expect, type Page, test } from "@playwright/test";
+import { type OnlineHarness, startOnline } from "./onlineHarness";
+
+// Two people play Spain 1936 online through two turns, on the local API (`npm run dev:server`'s
+// code) and the app built for it (VITE_API_URL, VITE_AUTH_MODE=dev). Every wait is for something
+// visible, never for time. Run: E2E_PORT=6941 npx playwright test e2e/online.spec.ts --project=chromium
+
+test.describe.configure({ mode: "serial" });
+// The local API has no socket, so the other player is noticed by the client's 20-second poll: the
+// waits for the other player's move are given a long cap, and end the moment the state shows.
+test.setTimeout(240_000);
+const other = { timeout: 60_000 };
+
+let harness: OnlineHarness;
+test.beforeAll(async () => { harness = await startOnline(); });
+test.afterAll(async () => { await harness.stop(); });
+
+const silent = [{
+  name: "spanish-diplomacy.audio.v1",
+  value: JSON.stringify({ levels: { effects: { muted: true }, master: { muted: true }, music: { muted: true } }, noticeSeen: true })
+}];
+
+/** End turn, then Send orders; the online game stays on the planning screen, so the wait is for the chip's count. */
+async function send(page: Page, sent: number): Promise<void> {
+  await page.getByRole("button", { exact: true, name: "End turn" }).click();
+  await page.getByRole("complementary", { exact: true, name: "Orders" }).getByRole("button", { exact: true, name: "Send orders" }).click();
+  await expect(page.locator(".online-chip")).toContainText(`${String(sent)} of 2 sent`, other);
+}
+
+async function player(browser: import("@playwright/test").Browser, name: string): Promise<Page> {
+  const origin = new URL(harness.appUrl).origin;
+  const context = await browser.newContext({ baseURL: harness.appUrl, storageState: { cookies: [], origins: [{ localStorage: silent, origin }] } });
+  const page = await context.newPage();
+  await page.goto("./");
+  await page.getByRole("button", { exact: true, name: "Play online" }).click();
+  await page.getByLabel("Your name").fill(name);
+  await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your games" })).toBeVisible();
+  return page;
+}
+
+test("two players play two turns of Spain 1936 online", async ({ browser }) => {
+  const alice = await player(browser, "alice");
+  const bob = await player(browser, "bob");
+
+  // Alice makes the game.
+  await expect(alice.getByText("You have no games yet.")).toBeVisible();
+  await alice.getByRole("button", { exact: true, name: "New game" }).click();
+  await expect(alice.getByRole("heading", { level: 1, name: "New game" })).toBeVisible();
+  await alice.getByRole("button", { exact: true, name: "Create game" }).click();
+  await expect(alice.getByRole("heading", { level: 2, name: "Sides" })).toBeVisible();
+  const code = (await alice.locator(".invite-code").getAttribute("data-code")) ?? "";
+  expect(code).toMatch(/^[A-Z0-9]{8}$/u);
+
+  // Bob joins with the code and takes a side.
+  await bob.getByRole("button", { exact: true, name: "Join with a code" }).click();
+  await bob.getByLabel("Invite code").fill(code);
+  await bob.getByRole("button", { exact: true, name: "Find game" }).click();
+  await expect(bob.getByRole("heading", { level: 2, name: /^Spain, July 1936/u })).toBeVisible();
+  await bob.getByRole("button", { name: /^Take / }).first().click();
+  await expect(bob.getByRole("heading", { level: 2, name: "Sides" })).toBeVisible();
+  await expect(bob.getByText("Waiting for the host to start the game.")).toBeVisible();
+
+  // Alice sees Bob's side taken, and starts.
+  await expect(alice.locator('.seat-row[data-holder="PERSON"]')).toHaveCount(1);
+  await alice.getByRole("button", { exact: true, name: "Start game" }).click();
+  await expect(alice.locator(".game-screen")).toBeVisible();
+  await expect(bob.locator(".game-screen")).toBeVisible(other);
+
+  // Two turns, no orders.
+  for (const turn of [1, 2]) {
+    await expect(alice.locator(".top-bar")).toContainText(`${String(turn)} ·`);
+    await send(alice, 1);
+    if (turn === 1) {
+      // Orders can be taken back until the turn is played: Change orders, then send again.
+      await expect(alice.getByRole("button", { exact: true, name: "Orders sent" })).toBeVisible();
+      await alice.getByRole("button", { exact: true, name: "Orders sent" }).click();
+      await alice.getByRole("complementary", { exact: true, name: "Orders" }).getByRole("button", { exact: true, name: "Change orders" }).click();
+      await expect(alice.locator(".online-chip")).toContainText("0 of 2 sent", other);
+      await send(alice, 1);
+    }
+    await expect(bob.locator(".online-chip")).toContainText("1 of 2 sent", other);
+    await bob.getByRole("button", { exact: true, name: "End turn" }).click();
+    await bob.getByRole("complementary", { exact: true, name: "Orders" }).getByRole("button", { exact: true, name: "Send orders" }).click();
+    for (const page of [alice, bob]) {
+      await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeAttached(other);
+      await page.getByRole("button", { exact: true, name: "Start planning" }).click();
+    }
+  }
+  for (const page of [alice, bob]) await expect(page.locator(".top-bar")).toContainText("3 ·");
+});

@@ -1,10 +1,11 @@
 import { createHmac, createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { keyedRolls, numericRolls, rollSource } from "../main/engine/rolls";
+import { entropyRolls, numericRolls, rollSource } from "../main/engine/rolls";
 import { deriveSeed, seededRandom } from "../main/engine/random";
 import { rollStream } from "../main/engine/dice";
 import { hmacSha256, sha256 } from "../main/engine/sha256";
 
+const bytes = (fill: number): Uint8Array => new Uint8Array(32).fill(fill);
 const nodeHmac = (key: string, message: string): string => createHmac("sha256", key).update(message).digest("hex");
 const hexOf = (words: readonly number[]): string => words.map((word) => word.toString(16).padStart(8, "0")).join("");
 
@@ -31,19 +32,20 @@ describe("roll sources", () => {
     expect(rollSource(rolls)).toBe(rolls);
   });
 
-  it("draws a game's dice from its whole text seed, each stream apart from the others", () => {
-    const draw = (seed: string, count = 20): number[] => { const next = keyedRolls(seed).stream("battle", 1, 0); return Array.from({ length: count }, next); };
-    expect(draw("madrid")).toEqual(draw("madrid"));
-    expect(draw("madrid")).not.toEqual(draw("madrid "));
-    expect(new Set(draw("madrid", 64)).size).toBe(64);
-    for (const value of draw("madrid", 64)) { expect(value).toBeGreaterThanOrEqual(0); expect(value).toBeLessThan(1); }
-    const rolls = keyedRolls("madrid");
+  it("draws a turn's dice from all of its entropy, each stream apart from the others", () => {
+    const draw = (seed: Uint8Array, count = 20): number[] => { const next = entropyRolls(seed).stream("battle", 1, 0); return Array.from({ length: count }, next); };
+    expect(draw(bytes(1))).toEqual(draw(bytes(1)));
+    expect(draw(bytes(1))).not.toEqual(draw(bytes(2)));
+    expect(draw(Uint8Array.from({ length: 32 }, (_, index) => (index === 31 ? 1 : 0)))).not.toEqual(draw(bytes(0)));
+    expect(new Set(draw(bytes(1), 64)).size).toBe(64);
+    for (const value of draw(bytes(1), 64)) { expect(value).toBeGreaterThanOrEqual(0); expect(value).toBeLessThan(1); }
+    const rolls = entropyRolls(bytes(1));
     const firsts = [rolls.stream("battle", 1, 0), rolls.stream("battle", 1, 1), rolls.stream("battle", 2, 0), rolls.stream("raid", 1, 0), rolls.computer(1, 0), rolls.computer(1, 1)].map((next) => next());
     expect(new Set(firsts).size).toBe(firsts.length);
   });
 
   it("is even over a d20", () => {
-    const next = keyedRolls("even").stream("battle", 1, 0);
+    const next = entropyRolls(bytes(3)).stream("battle", 1, 0);
     const counts = Array.from({ length: 20 }, () => 0);
     for (let roll = 0; roll < 4000; roll += 1) { const face = Math.floor(next() * 20); counts[face] = (counts[face] ?? 0) + 1; }
     for (const count of counts) expect(Math.abs(count - 200)).toBeLessThan(70);

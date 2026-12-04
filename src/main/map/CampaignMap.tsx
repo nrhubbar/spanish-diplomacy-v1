@@ -22,8 +22,6 @@ import { highlightedTerritoryId, type MapView, type PointerInput } from "./view"
 export interface MapWords {
   /** How a unit card or a marker that can be dragged onto a place is used (Revision 3, item 1). */
   readonly drag: { readonly card: string; readonly marker: string };
-  /** A fold chip's words: how many markers it counts. */
-  readonly fold: (count: number) => string;
   /** How to move, zoom and choose, spoken with the map. */
   readonly instructions: string;
   readonly label: string;
@@ -59,9 +57,6 @@ interface CampaignMapProps {
 
 const uncovered: MapCover = { bottom: 0, right: 0 };
 
-/** How far one tap on a fold chip zooms in. */
-const foldZoom = 2;
-
 /**
  * The map: terrain, territories, markers and order lines, and nothing else (U-10 to U-14). A tap,
  * a click, Enter on a focused place or a right-click selects the territory under it; a marker,
@@ -81,11 +76,13 @@ export function CampaignMap({ assets, cover = uncovered, frameHome = false, game
   const fit = useMemo(() => cachedFit(map, geometry.shapes, metrics), [geometry.shapes, map, metrics]);
   const bounds = useMemo<CameraBounds>(() => ({ content: map.viewBox, deepestScale: fit.deepestScale, focus: map.focus }), [fit.deepestScale, map]);
   const { control, turnNumber } = game;
+  // The first prompt's place stays in the turn's opening frame.
+  const guided = view.guide?.territoryId as TerritoryId | undefined;
   const home = useMemo<HomeFrame | undefined>(() => {
     if (!frameHome || viewer === undefined) return undefined;
-    const rect = homeRect({ control }, viewer, geometry.shapes);
+    const rect = homeRect({ control }, viewer, geometry.shapes, guided === undefined ? [] : [guided], map.focus);
     return rect === undefined ? undefined : { key: `${String(turnNumber)}:${viewer}`, rect };
-  }, [control, frameHome, geometry.shapes, turnNumber, viewer]);
+  }, [control, frameHome, geometry.shapes, guided, map.focus, turnNumber, viewer]);
 
   // How the last press was made, so a screen can answer a finger differently (U7).
   const input = useRef<PointerInput>("mouse");
@@ -96,7 +93,7 @@ export function CampaignMap({ assets, cover = uncovered, frameHome = false, game
     else view.onSelectNothing?.();
   }, [scenarioPackage, view]);
 
-  const { camera, consumeDrag, containerRef, measured, onKeyDown, onPointerCancel, onPointerDown, onPointerMove, onPointerUp, reveal, viewport, zoomAt } =
+  const { camera, consumeDrag, containerRef, measured, onKeyDown, onPointerCancel, onPointerDown, onPointerMove, onPointerUp, reveal, viewport } =
     useMapCamera(bounds, selectFrom, home);
   const level = semanticLevel(camera.zoom);
   const highlighted = highlightedTerritoryId(view);
@@ -125,9 +122,8 @@ export function CampaignMap({ assets, cover = uncovered, frameHome = false, game
           if (consumeDrag()) return;
           const { target } = event;
           if (target instanceof Element) {
-            // U-12: a fold chip zooms in about itself, so the markers it counts find room.
-            if (target.closest("[data-fold]") !== null) {
-              zoomAt(foldZoom, event);
+            if (target.closest("[data-guide-close]") !== null) {
+              view.guide?.onClose();
               return;
             }
             // Revision 2: a unit of an opened stack ticks or unticks, as its row in the card does
@@ -165,7 +161,6 @@ export function CampaignMap({ assets, cover = uncovered, frameHome = false, game
             assets={assets}
             bounds={bounds}
             camera={camera}
-            describeFold={words.fold}
             describeMarker={words.marker}
             describeStack={words.stack}
             describeUnit={words.unit}

@@ -1,0 +1,601 @@
+{
+  "factionId": "hesse",
+  "branches": [
+    {
+      "id": "hesse-treasury",
+      "name": "The Elector's Hoard"
+    },
+    {
+      "id": "hesse-trade",
+      "name": "Soldier Trade"
+    },
+    {
+      "id": "hesse-army",
+      "name": "Army"
+    },
+    {
+      "id": "hesse-defence",
+      "name": "Defence"
+    },
+    {
+      "id": "hesse-stance",
+      "name": "Neutrality"
+    }
+  ],
+  "items": [
+    {
+      "id": "hesse-hoard",
+      "branch": "hesse-treasury",
+      "name": "The Elector's Hoard",
+      "description": "Replenishing costs 25% less Funds, drawn on the Elector's private fortune.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "excludedBy": [
+        "hesse-lend-to-princes"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-william-i-elector-of-hesse"
+        }
+      ],
+      "note": "Design note: William I of Hesse-Kassel was among the richest princes in Europe, from the soldier trade and loans. Priced 7 by the table."
+    },
+    {
+      "id": "hesse-lend-to-princes",
+      "branch": "hesse-treasury",
+      "name": "Lend to Princes",
+      "description": "Lend 10 Funds, get 14 back: a slow gain, but it ties up the money for three turns.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 3,
+      "excludedBy": [
+        "hesse-hoard"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 14
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-william-i-elector-of-hesse"
+        }
+      ],
+      "note": "Design note: William lent large sums to other courts at interest, through Frankfurt agents; priced at 14, set at 10 by the cost of tying up the money. Priced 14 by the table, set at 10: the table gives 14; a loan costs 10 and returns 14 after three turns."
+    },
+    {
+      "id": "hesse-bankers",
+      "branch": "hesse-treasury",
+      "name": "Frankfurt Bankers",
+      "description": "One more Recruit order a turn in Hesse, on credit from the Frankfurt houses.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "hesse-hoard"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: William used Frankfurt bankers to place and borrow money; recruit slots are a play device. Priced 5 by the table."
+    },
+    {
+      "id": "hesse-magazines",
+      "branch": "hesse-treasury",
+      "name": "Kassel Magazines",
+      "description": "A supply depot at Kassel.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Hesse-Kassel kept magazines for the soldiers it hired out and for its own army. Priced 10 by the table."
+    },
+    {
+      "id": "hesse-linen",
+      "branch": "hesse-treasury",
+      "name": "Hessian Linen",
+      "description": "Militia and landwehr cost 1 Fund less, clothed in Hessian linen.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "funds",
+            "amount": 1
+          }
+        }
+      ],
+      "note": "Design note: Linen was a main Hessian export. Priced 2 by the table."
+    },
+    {
+      "id": "hesse-soldier-trade",
+      "branch": "hesse-trade",
+      "name": "Soldier Trade",
+      "description": "Hire out a regiment: pay 12 Manpower now, take 16 Funds after three turns.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "manpower": 12
+      },
+      "turns": 3,
+      "excludedBy": [
+        "hesse-home-army"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 16
+            }
+          }
+        }
+      ],
+      "note": "Design note: Hesse-Kassel sold soldiers to Britain in the American war; the other states of Hesse did the same. Priced 16 by the table, set at 12: the table gives 16; the regiment's men are the price."
+    },
+    {
+      "id": "hesse-home-army",
+      "branch": "hesse-trade",
+      "name": "Home Army",
+      "description": "Two militia and landwehr units are raised at once to defend the land.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 1,
+      "excludedBy": [
+        "hesse-soldier-trade"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The alternative to the trade: soldiers for the state's own defence. Priced 16 by the table."
+    },
+    {
+      "id": "hesse-jaegers",
+      "branch": "hesse-trade",
+      "name": "Hessian Jaegers",
+      "description": "A light infantry brigade of Hessian jaegers; raise as many as you like.",
+      "kind": "repeatable",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 3
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Hessian jaegers were known from the American war. Priced 11 by the table."
+    },
+    {
+      "id": "hesse-kassel-guard",
+      "branch": "hesse-army",
+      "name": "Kassel Guard",
+      "description": "A line infantry division is raised at Kassel.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "hesse"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The Hessian Guard was the elector's pride. Priced 16 by the table."
+    },
+    {
+      "id": "hesse-darmstadt-chevaulegers",
+      "branch": "hesse-army",
+      "name": "Darmstadt Horse",
+      "description": "A light cavalry brigade from Hesse-Darmstadt.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 11
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "hesse"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Hesse-Darmstadt kept a small cavalry contingent. Priced 11 by the table."
+    },
+    {
+      "id": "hesse-skirmishers",
+      "branch": "hesse-army",
+      "name": "Jaeger Drill",
+      "description": "+1 on the die when you attack, from the skirmish drill of the jaegers.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Hessian jaegers taught skirmish tactics from the American war on. Priced 2 by the table."
+    },
+    {
+      "id": "hesse-staff",
+      "branch": "hesse-army",
+      "name": "Kassel Staff",
+      "description": "+1 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "hesse-kassel-guard"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: The Hessian officer corps was trained by Prussian methods. Priced 2 by the table."
+    },
+    {
+      "id": "hesse-veterans",
+      "branch": "hesse-army",
+      "name": "Veterans' Companies",
+      "description": "Beaten units recover their morale, steadied by old soldiers.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "rally"
+        }
+      ],
+      "note": "Design note: Hesse kept invalid companies in its fortresses. Priced 5 by the table."
+    },
+    {
+      "id": "hesse-walls",
+      "branch": "hesse-defence",
+      "name": "Kassel Walls",
+      "description": "A fortress at Kassel.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Kassel's fortifications had been left to decay. Priced 17 by the table."
+    },
+    {
+      "id": "hesse-border-guard",
+      "branch": "hesse-defence",
+      "name": "Border Guard",
+      "description": "+2 defence in Hesse, and beaten units recover their morale, while the enemy is near.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "hesse"
+            ]
+          }
+        },
+        {
+          "@type": "rally"
+        }
+      ],
+      "note": "Design note: Both French and Prussian columns crossed Hessian roads. Priced 6 by the table."
+    },
+    {
+      "id": "hesse-hospital",
+      "branch": "hesse-defence",
+      "name": "Kassel Hospital",
+      "description": "A military hospital at Kassel.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "hospital",
+            "at": [
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Kassel had a garrison hospital. Priced 8 by the table."
+    },
+    {
+      "id": "hesse-neutrality",
+      "branch": "hesse-stance",
+      "name": "Armed Neutrality",
+      "description": "+3 defence in Hesse; a stalemate costs defenders 5% of men, not 10%.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "excludedBy": [
+        "hesse-french-terms"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "hesse"
+            ]
+          }
+        },
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "stalemate",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "note": "Design note: Elector William kept Hesse-Kassel neutral in 1805, to Prussia's irritation. Priced 7 by the table."
+    },
+    {
+      "id": "hesse-french-terms",
+      "branch": "hesse-stance",
+      "name": "Napoleon's Terms",
+      "description": "Light cavalry brigades cost 2 Funds less, and +1 on the die when you attack.",
+      "kind": "unique",
+      "factions": [
+        "hesse"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "excludedBy": [
+        "hesse-neutrality"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-cavalry",
+            "resource": "funds",
+            "amount": 2
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Napoleon offered terms to Hesse-Kassel in 1805-06; the Elector refused to commit. Priced 7 by the table."
+    }
+  ],
+  "plan": {
+    "id": "hesse-plan",
+    "items": [
+      "hesse-hoard",
+      "hesse-bankers",
+      "hesse-magazines",
+      "hesse-linen",
+      "hesse-neutrality",
+      "hesse-kassel-guard",
+      "hesse-staff",
+      "hesse-skirmishers",
+      "rivalry-knights-lands",
+      "rivalry-prussian-protection",
+      "hesse-darmstadt-chevaulegers",
+      "hesse-veterans",
+      "hesse-walls",
+      "hesse-hospital",
+      "hesse-jaegers"
+    ]
+  },
+  "sources": []
+}

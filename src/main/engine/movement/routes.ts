@@ -1,3 +1,4 @@
+import { onGroundBoard } from "../air/pieces";
 import { hookedOrderVerdict } from "../hooks";
 import { isNeighbor, neighborsOf } from "../lookup";
 import { hasLinks } from "../network/links";
@@ -495,8 +496,8 @@ function exploreRoutes(
   const offer = (legs: readonly MoveLeg[]): void => {
     const to = legs[legs.length - 1]?.to;
     if (to === undefined || to === from || (options.target !== undefined && to !== options.target) || tried(to, legs)) return;
-    if (demoralized && enemyArmyIn(state, factionId, to)) return;
-    if (fighterless && !reinforces(state, factionId, to, ordered)) return;
+    if (demoralized && enemyArmyIn(scenario, state, factionId, to)) return;
+    if (fighterless && !reinforces(scenario, state, factionId, to, ordered)) return;
     // C1: a module may refuse the move outright (no move leaves contested ground, `orderVerdict`).
     const [probe] = unitIds;
     if (probe !== undefined && hookedOrderVerdict({ order: { factionId, from, kind: "move", legs, to, unitId: probe }, scenario, state })?.ok === false) return;
@@ -528,10 +529,10 @@ function exploreRoutes(
 }
 
 /** M11: a move into ground the faction controls, or where its units that are not moving stand, is a reinforcement. */
-function reinforces(state: GameState, factionId: FactionId, to: TerritoryId, moving: ReadonlySet<UnitId>): boolean {
+function reinforces(scenario: Scenario, state: GameState, factionId: FactionId, to: TerritoryId, moving: ReadonlySet<UnitId>): boolean {
   const control = state.control[to];
   return (control?.kind === "controlled" && control.factionId === factionId)
-    || Object.values(state.units).some((unit) => unit.territoryId === to && unit.factionId === factionId && !moving.has(unit.id));
+    || Object.values(state.units).some((unit) => unit.territoryId === to && unit.factionId === factionId && !moving.has(unit.id) && onGroundBoard(scenario, state.raised, unit.id));
 }
 
 /** M1, M2: land paths of 2 up to `allowance` steps through friendly ground, shortest first, in scenario order. */

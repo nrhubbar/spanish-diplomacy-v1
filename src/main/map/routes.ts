@@ -250,9 +250,8 @@ export function laneOffset(lane: number): number {
   return 2.5 + 5 * lane;
 }
 
-/** A route as drawn: the trimmed, offset polyline, its arrowhead, and where its medallion and count badge sit. */
+/** A route as drawn: the trimmed, offset polyline, its arrowhead, and where its medallion sits. */
 export interface RouteDrawing {
-  readonly badge: MapPoint;
   readonly head: string;
   readonly length: number;
   readonly middle: MapPoint;
@@ -264,7 +263,6 @@ export interface RouteDrawing {
 export function routeShape(route: Pick<RouteGroup, "from" | "lane" | "line" | "to">, points: RoutePoints, unit: number): RouteDrawing {
   const line = trimPolyline(offsetPolyline(routePoints(route, points), laneOffset(route.lane) * unit), 6 * unit, 10 * unit);
   return {
-    badge: pointAlong(line, 0.8),
     head: polylineHead(line, 9 * unit),
     length: polylineLength(line),
     middle: pointAlong(line, 0.5),

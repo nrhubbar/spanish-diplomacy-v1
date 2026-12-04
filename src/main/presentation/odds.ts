@@ -1,3 +1,4 @@
+import { itemOf } from "../engine/manifest/items";
 import type { CombatModifier, Scenario } from "../engine/types";
 import { signedTenths } from "./numbers";
 import { weatherModifierName } from "./weatherName";
@@ -65,5 +66,7 @@ export function modifierName(modifier: CombatModifier, scenario?: Scenario): str
       return t(modifier.role === "attack" ? "common.mod.bomber" : "common.mod.bomberDefender");
     case "building":
       return t("common.mod.fortifications");
+    case "item":
+      return scenario === undefined ? t("common.mod.item") : (itemOf(scenario, modifier.itemId)?.name ?? t("common.mod.item"));
   }
 }

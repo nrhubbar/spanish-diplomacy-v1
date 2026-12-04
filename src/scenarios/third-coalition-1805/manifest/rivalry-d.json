@@ -1,0 +1,84 @@
+{
+  "items": [
+    {
+      "id": "rivalry-british-squadron",
+      "branch": "rivalry",
+      "name": "British Squadron",
+      "description": "British ships cover the island coast: +2 defence in Sicily or Sardinia, and units recover their morale.",
+      "kind": "contested",
+      "factions": [
+        "naples",
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "sicily",
+              "sardinia"
+            ]
+          }
+        },
+        {
+          "@type": "rally"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-british-army-during-the-french-revolutionary-and-napoleonic-wars"
+        }
+      ],
+      "note": "design note: the British fleet could shelter one island court first; whichever side finishes first holds it. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "rivalry-tribute-treaties",
+      "branch": "rivalry",
+      "name": "Tribute Treaties",
+      "description": "European states pay tribute: 6 Funds now and replenishing costs 25% less Funds.",
+      "kind": "contested",
+      "factions": [
+        "barbary-regencies",
+        "morocco"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 13
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 6
+            }
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        },
+        {
+          "sourceId": "enwiki-barbary-coast"
+        }
+      ],
+      "note": "design note: both Morocco and the regencies took payments from European states for safe seas; the first to settle the treaties holds them. Price: suggested 13, chosen 13."
+    }
+  ],
+  "sources": []
+}

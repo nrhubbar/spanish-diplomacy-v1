@@ -3,6 +3,7 @@
 @use "styles/base";
 @use "styles/screens";
 @use "styles/map";
+@use "styles/guide";
 @use "styles/counters";
 @use "styles/controls";
 @use "styles/pane";
@@ -25,3 +26,8 @@
 @use "styles/nato";
 @use "styles/rows";
 @use "styles/buy";
+@use "styles/pwa";
+@use "styles/world-tabs";
+@use "styles/manifest";
+@use "styles/diplomacy";
+@use "styles/online";

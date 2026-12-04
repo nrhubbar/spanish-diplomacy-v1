@@ -1,0 +1,2155 @@
+{
+  "$schema": "../../../../scenarios/scenario.schema.json",
+  "specVersion": 2,
+  "id": "manifest-front",
+  "name": "Manifest Front (test fixture)",
+  "snapshotLabel": "Day 1",
+  "ruleset": "m3-modular",
+  "rules": {
+    "economy": "development",
+    "recruitment": "buildings",
+    "weather": "seasonal-zones",
+    "movement": "allowance",
+    "partition": "provinces",
+    "air": "missions"
+  },
+  "map": "./map.json",
+  "victory": {
+    "territoryShare": 0.6,
+    "cityShare": 1,
+    "tieBreak": [
+      "territories",
+      "cities"
+    ]
+  },
+  "d20": {
+    "grades": [
+      {
+        "id": "attacker-destroyed",
+        "name": "attacker-destroyed",
+        "attacker": {
+          "lossPercent": 100,
+          "demoralized": "none"
+        },
+        "defender": {
+          "lossPercent": 0,
+          "demoralized": "none"
+        },
+        "ground": 0
+      },
+      {
+        "id": "attack-checked",
+        "name": "attack-checked",
+        "attacker": {
+          "lossPercent": 10,
+          "demoralized": "none"
+        },
+        "defender": {
+          "lossPercent": 0,
+          "demoralized": "none"
+        },
+        "ground": 0
+      },
+      {
+        "id": "stalemate",
+        "name": "stalemate",
+        "attacker": {
+          "lossPercent": 10,
+          "demoralized": "none"
+        },
+        "defender": {
+          "lossPercent": 10,
+          "demoralized": "none"
+        },
+        "ground": 0
+      },
+      {
+        "id": "gives-ground",
+        "name": "gives-ground",
+        "attacker": {
+          "lossPercent": 10,
+          "demoralized": "none"
+        },
+        "defender": {
+          "lossPercent": 10,
+          "demoralized": "none"
+        },
+        "ground": 1
+      },
+      {
+        "id": "driven-out",
+        "name": "driven-out",
+        "attacker": {
+          "lossPercent": 10,
+          "demoralized": "none"
+        },
+        "defender": {
+          "lossPercent": 20,
+          "demoralized": "half"
+        },
+        "ground": "all"
+      }
+    ],
+    "table": [
+      [
+        "attacker-destroyed",
+        "attacker-destroyed",
+        "attacker-destroyed",
+        "attacker-destroyed",
+        "attacker-destroyed",
+        "attacker-destroyed",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground"
+      ],
+      [
+        "attacker-destroyed",
+        "attacker-destroyed",
+        "attacker-destroyed",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground"
+      ],
+      [
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "driven-out",
+        "driven-out",
+        "driven-out"
+      ],
+      [
+        "attack-checked",
+        "attack-checked",
+        "attack-checked",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out"
+      ],
+      [
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out"
+      ],
+      [
+        "stalemate",
+        "stalemate",
+        "stalemate",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out"
+      ],
+      [
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "gives-ground",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out",
+        "driven-out"
+      ]
+    ],
+    "modifiers": {
+      "worksPerTurn": 3,
+      "worksMax": 9,
+      "belowOneToOnePenalty": 3,
+      "barricades": 1,
+      "fatigued": -2,
+      "amphibious": -4
+    },
+    "fatigue": {
+      "fatiguedLevel": 2,
+      "demoralizedLevel": 3
+    },
+    "breakUpShare": 0.1,
+    "factionModifiers": [
+      {
+        "id": "harbor-batteries",
+        "name": "Harbor batteries",
+        "factionId": "blue",
+        "when": "holds-controlled-city",
+        "defence": 3
+      }
+    ]
+  },
+  "combat": {
+    "diggingIn": {
+      "perTurn": 1,
+      "max": 2
+    },
+    "demoralizationFactor": 0.5
+  },
+  "ai": {
+    "profiles": {
+      "red": {
+        "computer": {
+          "approachObjective": 1.5,
+          "bouncedLastTurn": -4,
+          "caution": 0.5,
+          "demoralizedShare": 0.25,
+          "enemyLoss": 0.5,
+          "ownLoss": 0.75
+        },
+        "offensive": {
+          "reach": 3,
+          "oddsTieBreak": 0.02,
+          "staging": 2,
+          "focus": 1,
+          "stallStep": 1,
+          "stallCap": 4
+        },
+        "stakes": {
+          "city": 2,
+          "objective": 5,
+          "territory": 4
+        },
+        "air": {
+          "supportChance": 0.35
+        },
+        "recruits": {
+          "delayDrag": 0.15,
+          "fightersPerSupport": 3,
+          "quickTakeChance": 0.35,
+          "upkeepHorizon": 6,
+          "upkeepTurns": 1
+        },
+        "victoryAlarm": {
+          "critical": 3,
+          "perStep": 1.5,
+          "riskFloor": 0.25,
+          "spendSteps": 2,
+          "steps": 3
+        },
+        "withdraw": {
+          "hopelessTakeChance": 0.5,
+          "lastStandTakeChance": 0.75
+        },
+        "builds": {
+          "spendShare": 0.6,
+          "reserveShare": 0.3,
+          "developmentProjects": 1,
+          "developmentShare": 0.5,
+          "maxOrdersPerTurn": 3,
+          "itemsPerEmptyQueue": 1
+        }
+      },
+      "blue": {
+        "computer": {
+          "approachObjective": 1.5,
+          "bouncedLastTurn": -4,
+          "caution": 0.5,
+          "demoralizedShare": 0.25,
+          "enemyLoss": 0.5,
+          "ownLoss": 0.75
+        },
+        "offensive": {
+          "reach": 3,
+          "oddsTieBreak": 0.02,
+          "staging": 2,
+          "focus": 1,
+          "stallStep": 1,
+          "stallCap": 4
+        },
+        "stakes": {
+          "city": 2,
+          "objective": 5,
+          "territory": 4
+        },
+        "air": {
+          "supportChance": 0.35
+        },
+        "recruits": {
+          "delayDrag": 0.15,
+          "fightersPerSupport": 3,
+          "quickTakeChance": 0.35,
+          "upkeepHorizon": 6,
+          "upkeepTurns": 1
+        },
+        "victoryAlarm": {
+          "critical": 3,
+          "perStep": 1.5,
+          "riskFloor": 0.25,
+          "spendSteps": 2,
+          "steps": 3
+        },
+        "withdraw": {
+          "hopelessTakeChance": 0.5,
+          "lastStandTakeChance": 0.75
+        },
+        "builds": {
+          "spendShare": 0.6,
+          "reserveShare": 0.3,
+          "developmentProjects": 1,
+          "developmentShare": 0.5,
+          "maxOrdersPerTurn": 3,
+          "itemsPerEmptyQueue": 1
+        }
+      }
+    },
+    "note": "Fixture values: the Revision 7 computer player's constants, one profile per faction, and no blunders."
+  },
+  "unitTypes": [
+    {
+      "id": "foot",
+      "name": "Foot",
+      "attack": 4,
+      "defence": 5,
+      "kind": "ground",
+      "symbol": "infantry",
+      "orders": [
+        "move",
+        "withdraw",
+        "replenish"
+      ],
+      "recruit": {
+        "cost": {
+          "funds": 4,
+          "manpower": 2
+        },
+        "establishment": 400,
+        "trainingTurns": 2,
+        "requires": [
+          "barracks"
+        ]
+      }
+    },
+    {
+      "id": "guns",
+      "name": "Guns",
+      "attack": 3,
+      "defence": 2,
+      "kind": "ground",
+      "symbol": "artillery",
+      "orders": [
+        "move"
+      ],
+      "effects": [
+        {
+          "@type": "roll-bonus-per-points",
+          "@data": {
+            "role": "attack",
+            "per": 3,
+            "bonus": 1,
+            "max": 3,
+            "exceptWeather": [
+              "mud"
+            ]
+          }
+        },
+        {
+          "@type": "cannot-attack-alone"
+        }
+      ]
+    },
+    {
+      "id": "wing",
+      "name": "Wing",
+      "attack": 0,
+      "defence": 1,
+      "kind": "air",
+      "symbol": "fixed-wing",
+      "orders": [
+        "air-mission"
+      ],
+      "air": {
+        "range": 2,
+        "missions": [
+          "raid",
+          "recon"
+        ]
+      }
+    },
+    {
+      "id": "staff",
+      "name": "Staff",
+      "attack": 0,
+      "defence": 0,
+      "kind": "general",
+      "symbol": "headquarters",
+      "orders": [
+        "move",
+        "sack"
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "rally"
+        }
+      ]
+    },
+    {
+      "id": "tank",
+      "name": "Tank",
+      "attack": 6,
+      "defence": 3,
+      "kind": "ground",
+      "symbol": "armour",
+      "orders": [
+        "move",
+        "withdraw",
+        "replenish"
+      ],
+      "recruit": {
+        "cost": {
+          "funds": 6,
+          "manpower": 1
+        },
+        "establishment": 300,
+        "trainingTurns": 2,
+        "requires": [
+          "barracks"
+        ]
+      }
+    }
+  ],
+  "factions": [
+    {
+      "id": "red",
+      "name": "Red League",
+      "abbreviation": "RED",
+      "color": "hsla(6, 59%, 44%, 1)",
+      "motivation": "Hold the west and take the harbor.",
+      "defaultActor": "local-human",
+      "objectiveTerritoryIds": [
+        "harbor",
+        "isle"
+      ],
+      "briefing": {
+        "objective": "Hold the west and take the harbor. Win by holding 3 of 5 territories or both towns.",
+        "firstTurnHint": "Scouts report Blue Union marines holding Port Town, and the Lowlands road is open. Do we march on the Lowlands now, or keep the Guard home until the Rangers can join it?"
+      },
+      "startingStock": {
+        "funds": 10,
+        "manpower": 5
+      },
+      "seatTerritoryId": "westfold"
+    },
+    {
+      "id": "blue",
+      "name": "Blue Union",
+      "abbreviation": "BLU",
+      "color": "hsla(213, 54%, 39%, 1)",
+      "motivation": "Push west from the harbor.",
+      "defaultActor": "computer",
+      "objectiveTerritoryIds": [
+        "westfold",
+        "highlands"
+      ],
+      "briefing": {
+        "objective": "Push west from the harbor. Win by holding 3 of 5 territories or both towns.",
+        "firstTurnHint": "Red League patrols have been seen on the Highlands road. Do we keep the marines in Port Town, or cross the Narrows and claim the Isle first?"
+      },
+      "startingStock": {
+        "funds": 10,
+        "manpower": 5
+      },
+      "seatTerritoryId": "harbor"
+    }
+  ],
+  "territories": [
+    {
+      "id": "westfold",
+      "name": "Westfold",
+      "countsForVictory": true,
+      "initialControl": {
+        "@type": "controlled",
+        "@data": {
+          "factionId": "red"
+        }
+      },
+      "capitalSubTerritoryId": "west-town-quarter",
+      "weatherZone": "plains"
+    },
+    {
+      "id": "highlands",
+      "name": "Highlands",
+      "countsForVictory": true,
+      "initialControl": {
+        "@type": "controlled",
+        "@data": {
+          "factionId": "red"
+        }
+      },
+      "capitalSubTerritoryId": "highlands",
+      "weatherZone": "plains"
+    },
+    {
+      "id": "harbor",
+      "name": "Harbor",
+      "countsForVictory": true,
+      "initialControl": {
+        "@type": "controlled",
+        "@data": {
+          "factionId": "blue"
+        }
+      },
+      "capitalSubTerritoryId": "port-quarter",
+      "weatherZone": "plains"
+    },
+    {
+      "id": "lowlands",
+      "name": "Lowlands",
+      "countsForVictory": true,
+      "initialControl": {
+        "@type": "controlled",
+        "@data": {
+          "factionId": "blue"
+        }
+      },
+      "capitalSubTerritoryId": "lowlands",
+      "weatherZone": "plains"
+    },
+    {
+      "id": "isle",
+      "name": "Isle",
+      "countsForVictory": true,
+      "initialControl": {
+        "@type": "contested",
+        "@data": {
+          "factionIds": [
+            "red",
+            "blue"
+          ],
+          "attackerFactionId": "red"
+        }
+      },
+      "capitalSubTerritoryId": "isle",
+      "weatherZone": "plains"
+    }
+  ],
+  "connections": [
+    {
+      "@type": "land",
+      "@data": {
+        "between": [
+          "westfold",
+          "highlands"
+        ],
+        "entry": [
+          "west-town-quarter",
+          "highlands"
+        ]
+      }
+    },
+    {
+      "@type": "land",
+      "@data": {
+        "between": [
+          "highlands",
+          "harbor"
+        ],
+        "entry": [
+          "highlands",
+          "port-quarter"
+        ]
+      }
+    },
+    {
+      "@type": "land",
+      "@data": {
+        "between": [
+          "harbor",
+          "lowlands"
+        ],
+        "entry": [
+          "port-quarter",
+          "lowlands"
+        ]
+      }
+    },
+    {
+      "@type": "land",
+      "@data": {
+        "between": [
+          "lowlands",
+          "westfold"
+        ],
+        "entry": [
+          "lowlands",
+          "west-town-quarter"
+        ]
+      }
+    },
+    {
+      "@type": "sea",
+      "@data": {
+        "between": [
+          "harbor",
+          "isle"
+        ],
+        "label": "Narrows",
+        "entry": [
+          "port-quarter",
+          "isle"
+        ]
+      }
+    }
+  ],
+  "cities": [
+    {
+      "id": "west-town",
+      "name": "West Town",
+      "territoryId": "westfold",
+      "countsForVictory": true,
+      "initialController": "red",
+      "subTerritoryId": "west-town-quarter"
+    },
+    {
+      "id": "port-town",
+      "name": "Port Town",
+      "territoryId": "harbor",
+      "countsForVictory": true,
+      "initialController": "blue",
+      "subTerritoryId": "port-quarter"
+    }
+  ],
+  "units": [
+    {
+      "id": "red-guard",
+      "name": "Red Guard",
+      "factionId": "red",
+      "type": "foot",
+      "formationKind": "regiment",
+      "strength": 500,
+      "fullStrength": 500,
+      "territoryId": "westfold",
+      "cityId": "west-town",
+      "sources": [
+        {
+          "sourceId": "fixture"
+        }
+      ]
+    },
+    {
+      "id": "red-rangers",
+      "name": "Red Rangers",
+      "factionId": "red",
+      "type": "foot",
+      "formationKind": "battalion",
+      "strength": 300,
+      "fullStrength": 400,
+      "territoryId": "highlands",
+      "sources": [
+        {
+          "sourceId": "fixture"
+        }
+      ]
+    },
+    {
+      "id": "blue-marines",
+      "name": "Blue Marines",
+      "factionId": "blue",
+      "type": "foot",
+      "formationKind": "battalion",
+      "strength": 400,
+      "fullStrength": 400,
+      "territoryId": "harbor",
+      "cityId": "port-town",
+      "sources": [
+        {
+          "sourceId": "fixture"
+        }
+      ]
+    },
+    {
+      "id": "red-staff",
+      "name": "Red Staff",
+      "factionId": "red",
+      "type": "staff",
+      "formationKind": "other",
+      "strength": 50,
+      "fullStrength": 50,
+      "territoryId": "westfold",
+      "generalId": "red-1",
+      "sources": [
+        {
+          "sourceId": "fixture"
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "fixture",
+      "title": "Invented test data"
+    }
+  ],
+  "subTerritories": [
+    {
+      "id": "west-town-quarter",
+      "name": "west-town-quarter",
+      "territoryId": "westfold",
+      "terrain": "open",
+      "startHolder": "red",
+      "port": 0,
+      "buildable": [
+        "barracks",
+        "airfield",
+        "paved-airfield",
+        "palace",
+        "farms",
+        "industry",
+        "rail",
+        "port",
+        "foreign-office"
+      ],
+      "note": "Invented for tests.",
+      "development": {
+        "farms": 1,
+        "industry": 1
+      },
+      "buildings": [
+        "barracks"
+      ]
+    },
+    {
+      "id": "west-hills",
+      "name": "west-hills",
+      "territoryId": "westfold",
+      "terrain": "mountain",
+      "startHolder": "red",
+      "port": 0,
+      "buildable": [
+        "barracks",
+        "airfield",
+        "paved-airfield",
+        "farms",
+        "rail",
+        "port"
+      ],
+      "note": "Invented for tests.",
+      "development": {
+        "farms": 2
+      }
+    },
+    {
+      "id": "highlands",
+      "name": "highlands",
+      "territoryId": "highlands",
+      "terrain": "mountain",
+      "startHolder": "red",
+      "port": 0,
+      "buildable": [
+        "barracks",
+        "airfield",
+        "paved-airfield",
+        "farms",
+        "rail",
+        "port"
+      ],
+      "note": "Invented for tests."
+    },
+    {
+      "id": "port-quarter",
+      "name": "port-quarter",
+      "territoryId": "harbor",
+      "terrain": "open",
+      "startHolder": "blue",
+      "port": 2,
+      "buildable": [
+        "barracks",
+        "airfield",
+        "paved-airfield",
+        "palace",
+        "farms",
+        "industry",
+        "rail",
+        "port"
+      ],
+      "note": "Invented for tests.",
+      "buildings": [
+        "barracks"
+      ],
+      "development": {
+        "industry": 2
+      }
+    },
+    {
+      "id": "lowlands",
+      "name": "lowlands",
+      "territoryId": "lowlands",
+      "terrain": "open",
+      "startHolder": "blue",
+      "port": 0,
+      "buildable": [
+        "barracks",
+        "airfield",
+        "paved-airfield",
+        "farms",
+        "rail",
+        "port"
+      ],
+      "note": "Invented for tests."
+    },
+    {
+      "id": "isle",
+      "name": "isle",
+      "territoryId": "isle",
+      "terrain": "open",
+      "startHolder": "blue",
+      "port": 1,
+      "buildable": [
+        "barracks",
+        "airfield",
+        "paved-airfield",
+        "farms",
+        "rail",
+        "port"
+      ],
+      "note": "Invented for tests.",
+      "sources": [
+        {
+          "sourceId": "fixture"
+        }
+      ]
+    },
+    {
+      "id": "isle-cove",
+      "name": "isle-cove",
+      "territoryId": "isle",
+      "terrain": "open",
+      "startHolder": "red",
+      "port": 0,
+      "buildable": [
+        "barracks",
+        "airfield",
+        "paved-airfield",
+        "farms",
+        "rail",
+        "port"
+      ],
+      "note": "Invented for tests."
+    }
+  ],
+  "subTerritoryBorders": [
+    [
+      "isle",
+      "isle-cove"
+    ],
+    [
+      "west-town-quarter",
+      "west-hills"
+    ],
+    [
+      "west-hills",
+      "highlands"
+    ],
+    [
+      "highlands",
+      "port-quarter"
+    ],
+    [
+      "port-quarter",
+      "lowlands"
+    ],
+    [
+      "lowlands",
+      "west-town-quarter"
+    ]
+  ],
+  "links": [
+    {
+      "a": "isle",
+      "b": "isle-cove",
+      "note": "Invented for tests.",
+      "modifiers": []
+    },
+    {
+      "a": "west-town-quarter",
+      "b": "west-hills",
+      "note": "Invented for tests.",
+      "modifiers": [
+        {
+          "@type": "road",
+          "@data": {
+            "level": "track"
+          }
+        },
+        {
+          "@type": "rail",
+          "@data": {
+            "level": "single"
+          }
+        }
+      ]
+    },
+    {
+      "a": "west-hills",
+      "b": "highlands",
+      "note": "Invented for tests.",
+      "modifiers": [
+        {
+          "@type": "road",
+          "@data": {
+            "level": "track"
+          }
+        },
+        {
+          "@type": "rail",
+          "@data": {
+            "level": "single"
+          }
+        }
+      ]
+    },
+    {
+      "a": "highlands",
+      "b": "port-quarter",
+      "note": "Invented for tests.",
+      "modifiers": [
+        {
+          "@type": "road",
+          "@data": {
+            "level": "track"
+          }
+        },
+        {
+          "@type": "rail",
+          "@data": {
+            "level": "single"
+          }
+        }
+      ]
+    },
+    {
+      "a": "port-quarter",
+      "b": "lowlands",
+      "note": "Invented for tests.",
+      "modifiers": [
+        {
+          "@type": "road",
+          "@data": {
+            "level": "track"
+          }
+        },
+        {
+          "@type": "rail",
+          "@data": {
+            "level": "single"
+          }
+        }
+      ]
+    },
+    {
+      "a": "lowlands",
+      "b": "west-town-quarter",
+      "note": "Invented for tests.",
+      "modifiers": [
+        {
+          "@type": "road",
+          "@data": {
+            "level": "track"
+          }
+        },
+        {
+          "@type": "rail",
+          "@data": {
+            "level": "main"
+          }
+        }
+      ]
+    }
+  ],
+  "linkModifiers": [
+    {
+      "@type": "road",
+      "@data": {
+        "label": "Road",
+        "motorLevel": "main",
+        "motorRange": 2
+      }
+    },
+    {
+      "@type": "rail",
+      "@data": {
+        "label": "Railway",
+        "rangeByLevel": {
+          "single": 2,
+          "main": 4
+        },
+        "unitsPerLevel": 2
+      }
+    },
+    {
+      "@type": "pass",
+      "@data": {
+        "label": "Mountain pass",
+        "noMotor": true,
+        "defenderRoll": -2,
+        "lostToFlanking": true
+      }
+    }
+  ],
+  "linkProjects": {
+    "new-rail": {
+      "cost": {
+        "funds": 8
+      },
+      "turns": 4
+    },
+    "rail-upgrade": {
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2
+    },
+    "road-upgrade": {
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1
+    }
+  },
+  "resources": [
+    {
+      "id": "funds",
+      "name": "Funds"
+    },
+    {
+      "id": "manpower",
+      "name": "Manpower"
+    }
+  ],
+  "development": [
+    {
+      "id": "farms",
+      "name": "Farms",
+      "resource": "manpower",
+      "yieldPerLevel": 1,
+      "maxLevel": 3,
+      "upgrade": {
+        "cost": {
+          "funds": 3
+        },
+        "turns": 2
+      }
+    },
+    {
+      "id": "industry",
+      "name": "Industry",
+      "resource": "funds",
+      "yieldPerLevel": 2,
+      "maxLevel": 3,
+      "cityOnly": true,
+      "upgrade": {
+        "cost": {
+          "funds": 6
+        },
+        "turns": 3
+      }
+    }
+  ],
+  "buildings": [
+    {
+      "id": "barracks",
+      "name": "Barracks",
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2
+    },
+    {
+      "id": "airfield",
+      "name": "Airfield",
+      "cost": {
+        "funds": 6
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "airbase"
+        }
+      ]
+    },
+    {
+      "id": "paved-airfield",
+      "name": "Paved airfield",
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "upgradeOf": "airfield",
+      "effects": [
+        {
+          "@type": "all-weather-airbase"
+        }
+      ]
+    },
+    {
+      "id": "palace",
+      "name": "Palace",
+      "cost": {
+        "funds": 9
+      },
+      "turns": 4,
+      "capitalOnly": true,
+      "cityOnly": true
+    },
+    {
+      "id": "foreign-office",
+      "name": "Foreign Office",
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "capitalOnly": true,
+      "effects": [
+        {
+          "@type": "manifest-slots",
+          "@data": {
+            "slots": 1
+          }
+        }
+      ],
+      "note": "Invented for tests."
+    }
+  ],
+  "improvements": {
+    "rail": {
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "maxLevel": 2
+    },
+    "port": {
+      "cost": {
+        "funds": 4
+      },
+      "turns": 3,
+      "maxLevel": 2
+    },
+    "railDamageOnContest": 1
+  },
+  "recruitment": {
+    "maxPerTerritory": 2,
+    "replenishCostShare": 0.5,
+    "replenishShare": 0.5
+  },
+  "movement": {
+    "landingsPerPortLevel": 1
+  },
+  "weather": {
+    "outcomes": [
+      {
+        "id": "clear",
+        "name": "Clear",
+        "attackRoll": 0
+      },
+      {
+        "id": "mud",
+        "name": "Mud",
+        "attackRoll": -3,
+        "effects": [
+          {
+            "@type": "movement-penalty",
+            "@data": {
+              "amount": 1
+            }
+          },
+          {
+            "@type": "grounds-aircraft"
+          }
+        ]
+      },
+      {
+        "id": "snow",
+        "name": "Snow",
+        "attackRoll": -3,
+        "effects": [
+          {
+            "@type": "blocks-digging-in"
+          },
+          {
+            "@type": "closes-sea",
+            "@data": {
+              "months": [
+                12,
+                1,
+                2
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "seasons": [
+      {
+        "id": "summer",
+        "name": "Summer",
+        "months": [
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      {
+        "id": "winter",
+        "name": "Winter",
+        "months": [
+          10,
+          11,
+          12,
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "zones": [
+      {
+        "id": "plains",
+        "name": "Plains",
+        "coastal": true,
+        "tables": {
+          "summer": [
+            {
+              "outcome": "clear",
+              "upTo": 20
+            }
+          ],
+          "winter": [
+            {
+              "outcome": "clear",
+              "upTo": 10
+            },
+            {
+              "outcome": "mud",
+              "upTo": 16
+            },
+            {
+              "outcome": "snow",
+              "upTo": 20
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "calendar": {
+    "start": {
+      "year": 1936,
+      "month": 7,
+      "half": "late"
+    },
+    "turnsPerYear": 24
+  },
+  "air": {
+    "battleTable": [
+      {
+        "aircraftLost": {
+          "attacker": 1,
+          "defender": 0
+        },
+        "name": "Lost",
+        "support": "defender",
+        "upTo": 9
+      },
+      {
+        "aircraftLost": {
+          "attacker": 0,
+          "defender": 0
+        },
+        "name": "Even",
+        "support": "none",
+        "upTo": 11
+      },
+      {
+        "aircraftLost": {
+          "attacker": 0,
+          "defender": 1
+        },
+        "name": "Won",
+        "support": "attacker",
+        "upTo": 20
+      }
+    ],
+    "raidTable": [
+      {
+        "outcome": "air-eliminated",
+        "upTo": 2
+      },
+      {
+        "outcome": "nothing-hit",
+        "upTo": 10
+      },
+      {
+        "outcome": "income-cut",
+        "upTo": 17
+      },
+      {
+        "outcome": "building-hit",
+        "upTo": 20
+      }
+    ],
+    "interceptRoll": -2,
+    "reconTurns": 1
+  },
+  "generals": {
+    "traits": [
+      {
+        "id": "bold",
+        "name": "Bold",
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "attack",
+              "roll": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "timid",
+        "name": "Timid",
+        "effects": [
+          {
+            "@type": "no-rally"
+          }
+        ]
+      }
+    ],
+    "roster": [
+      {
+        "id": "red-1",
+        "name": "red-1",
+        "factionId": "red",
+        "trait": "bold",
+        "sources": [
+          {
+            "sourceId": "fixture"
+          }
+        ]
+      },
+      {
+        "id": "red-2",
+        "name": "red-2",
+        "factionId": "red",
+        "trait": "timid",
+        "sources": [
+          {
+            "sourceId": "fixture"
+          }
+        ]
+      },
+      {
+        "id": "red-3",
+        "name": "red-3",
+        "factionId": "red",
+        "trait": "timid",
+        "sources": [
+          {
+            "sourceId": "fixture"
+          }
+        ]
+      },
+      {
+        "id": "blue-1",
+        "name": "blue-1",
+        "factionId": "blue",
+        "trait": "bold",
+        "sources": [
+          {
+            "sourceId": "fixture"
+          }
+        ]
+      },
+      {
+        "id": "blue-2",
+        "name": "blue-2",
+        "factionId": "blue",
+        "trait": "timid",
+        "sources": [
+          {
+            "sourceId": "fixture"
+          }
+        ]
+      },
+      {
+        "id": "blue-3",
+        "name": "blue-3",
+        "factionId": "blue",
+        "trait": "timid",
+        "sources": [
+          {
+            "sourceId": "fixture"
+          }
+        ]
+      }
+    ]
+  },
+  "manifest": {
+    "branches": [
+      {
+        "id": "army",
+        "name": "Army"
+      },
+      {
+        "id": "state",
+        "name": "State"
+      },
+      {
+        "id": "common",
+        "name": "Common technology"
+      },
+      {
+        "id": "aid",
+        "name": "Foreign aid"
+      }
+    ],
+    "items": [
+      {
+        "id": "drill",
+        "branch": "army",
+        "name": "Parade drill",
+        "description": "Recruits march in step and fight with a steadier line.",
+        "kind": "unique",
+        "factions": [
+          "red"
+        ],
+        "cost": {
+          "funds": 3
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "attack",
+              "roll": 1
+            }
+          }
+        ],
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "columns",
+        "branch": "army",
+        "name": "Volunteer columns",
+        "description": "Union volunteers form columns, and the westfold raises one more unit a turn.",
+        "kind": "unique",
+        "factions": [
+          "red"
+        ],
+        "cost": {
+          "manpower": 2
+        },
+        "turns": 2,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "foot",
+              "resource": "funds",
+              "amount": 1
+            }
+          },
+          {
+            "@type": "recruit-slots",
+            "@data": {
+              "extra": 1,
+              "territoryIds": [
+                "westfold"
+              ]
+            }
+          }
+        ],
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "drill"
+            }
+          }
+        ],
+        "excludedBy": [
+          "militias"
+        ]
+      },
+      {
+        "id": "militias",
+        "branch": "army",
+        "name": "Home militias",
+        "description": "Beaten units recover their morale at once.",
+        "kind": "unique",
+        "factions": [
+          "red"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "replenish-discount",
+            "@data": {
+              "resource": "funds",
+              "share": 0.5
+            }
+          },
+          {
+            "@type": "rally"
+          }
+        ],
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 1
+            }
+          }
+        ],
+        "excludedBy": [
+          "columns"
+        ]
+      },
+      {
+        "id": "staff-college",
+        "branch": "army",
+        "name": "Staff college",
+        "description": "Officers trained in the capital lead better in battle.",
+        "kind": "unique",
+        "factions": [
+          "red"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "command-bonus",
+            "@data": {
+              "roll": 1
+            }
+          }
+        ],
+        "requires": [
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "has-building",
+                  "@data": {
+                    "buildingId": "palace"
+                  }
+                },
+                {
+                  "@type": "holds-city",
+                  "@data": {
+                    "cityId": "west-town"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "home-defence",
+        "branch": "army",
+        "name": "Home defence",
+        "description": "The seat is defended when an enemy stands at the gate.",
+        "kind": "unique",
+        "factions": [
+          "red"
+        ],
+        "cost": {
+          "funds": 1
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "defence-roll",
+            "@data": {
+              "roll": 2,
+              "territoryIds": [
+                "westfold"
+              ]
+            }
+          },
+          {
+            "@type": "grant-building",
+            "@data": {
+              "buildingId": "barracks",
+              "at": [
+                "westfold"
+              ]
+            }
+          }
+        ],
+        "setback": true,
+        "requires": [
+          {
+            "@type": "enemy-next-to-seat"
+          }
+        ]
+      },
+      {
+        "id": "volunteers",
+        "branch": "aid",
+        "name": "Foreign volunteers",
+        "description": "Volunteers from abroad arrive to fight beside you.",
+        "kind": "unique",
+        "factions": [
+          "red"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "foot",
+              "count": 2,
+              "at": [
+                "westfold"
+              ]
+            }
+          }
+        ],
+        "requires": [
+          {
+            "@type": "holds-territory",
+            "@data": {
+              "territoryId": "westfold"
+            }
+          }
+        ],
+        "aid": {
+          "table": [
+            {
+              "upTo": 5,
+              "change": -1
+            },
+            {
+              "upTo": 15,
+              "change": 0
+            },
+            {
+              "upTo": 20,
+              "change": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "loan",
+        "branch": "state",
+        "name": "War loan",
+        "description": "A loan from abroad fills the treasury, again and again.",
+        "kind": "repeatable",
+        "factions": [
+          "red",
+          "blue"
+        ],
+        "cost": {
+          "manpower": 1
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "grant-stock",
+            "@data": {
+              "amount": {
+                "funds": 5
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "depot-works",
+        "branch": "state",
+        "name": "Depot works",
+        "description": "Warehouses are built to hold the harbour's stores.",
+        "kind": "unique",
+        "factions": [
+          "blue"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "grant-stock",
+            "@data": {
+              "amount": {
+                "funds": 1
+              }
+            }
+          }
+        ],
+        "bypass": [
+          {
+            "@type": "has-building",
+            "@data": {
+              "buildingId": "barracks",
+              "territoryId": "harbor"
+            }
+          }
+        ]
+      },
+      {
+        "id": "depot-stock",
+        "branch": "state",
+        "name": "Depot stock",
+        "description": "The depots release their stores to the treasury.",
+        "kind": "unique",
+        "factions": [
+          "blue"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "grant-stock",
+            "@data": {
+              "amount": {
+                "funds": 4
+              }
+            }
+          }
+        ],
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "depot-works"
+            }
+          }
+        ]
+      },
+      {
+        "id": "early-call-up",
+        "branch": "army",
+        "name": "Early call-up",
+        "description": "An early call-up steadies the defence in the first turns.",
+        "kind": "unique",
+        "factions": [
+          "blue"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "defence",
+              "roll": 1
+            }
+          }
+        ],
+        "requires": [
+          {
+            "@type": "turn-at-most",
+            "@data": {
+              "turn": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "state-control",
+        "branch": "state",
+        "name": "State control",
+        "description": "The state takes charge of manpower.",
+        "kind": "unique",
+        "factions": [
+          "blue"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "grant-stock",
+            "@data": {
+              "amount": {
+                "manpower": 1
+              }
+            }
+          }
+        ],
+        "excludedBy": [
+          "merchants"
+        ]
+      },
+      {
+        "id": "merchants",
+        "branch": "state",
+        "name": "Merchant fleet",
+        "description": "Merchants bring in funds, at the state's cost.",
+        "kind": "unique",
+        "factions": [
+          "blue"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "grant-stock",
+            "@data": {
+              "amount": {
+                "funds": 3
+              }
+            }
+          }
+        ],
+        "excludedBy": [
+          "state-control"
+        ]
+      },
+      {
+        "id": "smugglers",
+        "branch": "state",
+        "name": "Smugglers",
+        "description": "Smugglers keep supplies moving once the merchants are lost.",
+        "kind": "unique",
+        "factions": [
+          "blue"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "grant-stock",
+            "@data": {
+              "amount": {
+                "funds": 2
+              }
+            }
+          }
+        ],
+        "requires": [
+          {
+            "@type": "item-excluded",
+            "@data": {
+              "itemId": "merchants"
+            }
+          }
+        ]
+      },
+      {
+        "id": "radios",
+        "branch": "common",
+        "name": "Field radios",
+        "description": "Radios in every unit steady the defence.",
+        "kind": "common",
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "defence",
+              "roll": 1
+            }
+          }
+        ],
+        "tradeable": true
+      },
+      {
+        "id": "infiltration",
+        "branch": "common",
+        "name": "Infiltration tactics",
+        "description": "Small groups slip through, and failed attacks cost fewer men.",
+        "kind": "common",
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "battle-grade-modifier",
+            "@data": {
+              "side": "attacker",
+              "gradeId": "attack-checked",
+              "lossPercent": 5
+            }
+          }
+        ],
+        "tradeable": true
+      },
+      {
+        "id": "tank-doctrine",
+        "branch": "common",
+        "name": "Tank doctrine",
+        "description": "Armoured units may be recruited.",
+        "kind": "common",
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "unlocks-recruit",
+            "@data": {
+              "unitTypeId": "tank"
+            }
+          }
+        ],
+        "tradeable": true
+      },
+      {
+        "id": "anti-tank",
+        "branch": "common",
+        "name": "Anti-tank guns",
+        "description": "Guns that stop tanks cost the attacker dear.",
+        "kind": "common",
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "battle-grade-modifier",
+            "@data": {
+              "side": "defender",
+              "gradeId": "gives-ground",
+              "lossPercent": 5
+            }
+          }
+        ],
+        "requires": [
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "item-done",
+                  "@data": {
+                    "itemId": "infiltration"
+                  }
+                },
+                {
+                  "@type": "unlocked",
+                  "@data": {
+                    "unitTypeId": "tank"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "condor",
+        "branch": "aid",
+        "name": "Air legion",
+        "description": "A foreign air legion joins the side that is first to finish it.",
+        "kind": "contested",
+        "factions": [
+          "red",
+          "blue"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "note": "Invented for tests.",
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "tank",
+              "count": 1,
+              "at": [
+                "westfold",
+                "harbor"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "plans": [
+      {
+        "id": "red-army",
+        "factionId": "red",
+        "items": [
+          "drill",
+          "columns",
+          "staff-college",
+          "volunteers",
+          "loan"
+        ]
+      },
+      {
+        "id": "red-militia",
+        "factionId": "red",
+        "items": [
+          "drill",
+          "militias",
+          "infiltration",
+          "condor"
+        ]
+      },
+      {
+        "id": "blue-state",
+        "factionId": "blue",
+        "items": [
+          "depot-stock",
+          "merchants",
+          "smugglers",
+          "radios",
+          "infiltration"
+        ]
+      }
+    ],
+    "note": "Invented for tests."
+  }
+}

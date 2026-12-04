@@ -247,7 +247,7 @@ function withoutAnchor(unit: UnitState): UnitState {
 }
 
 /** P6: retreats that ended in surrender only because no path led out, reported as such. */
-function pathSurrenders(scenario: Scenario, start: GameState, armies: Armies, settled: readonly Settled[]): readonly ContestedTurnOutcome[] {
+export function pathSurrenders(scenario: Scenario, start: GameState, armies: Armies, settled: readonly Settled[]): readonly ContestedTurnOutcome[] {
   return settled.flatMap((entry): ContestedTurnOutcome[] => {
     if (entry.kind !== "surrendered") return [];
     const unit = start.units[entry.leaving.unitId];
@@ -256,7 +256,7 @@ function pathSurrenders(scenario: Scenario, start: GameState, armies: Armies, se
     const blocked = neighborsOf(scenario, from).some(({ territoryId: to }) => {
       const control = start.control[to];
       return control?.kind === "controlled" && control.factionId === unit.factionId
-        && !armiesIn(armies, to).some((other) => other.factionId !== unit.factionId)
+        && !armiesIn(armies, to).some((other) => other.factionId !== unit.factionId && onGroundBoard(scenario, start.raised, other.id))
         && !hasPath(scenario, start, unit.factionId, from, to, [unit.id]);
     });
     return blocked ? [{ factionId: unit.factionId, from, kind: "path-surrender", men: entry.men, unitId: unit.id }] : [];
@@ -275,7 +275,7 @@ function validWithdrawals(draft: TurnDraft): readonly WithdrawOrder[] {
  * stood). Each goes to its destination unless another faction's army now stands there; then it
  * falls back like a retreat (M21, with the path rule), or surrenders.
  */
-function withdraw(scenario: Scenario, start: GameState, armies: Armies, orders: readonly WithdrawOrder[]): { readonly armies: Armies; readonly events: readonly ContestedTurnOutcome[] } {
+export function withdraw(scenario: Scenario, start: GameState, armies: Armies, orders: readonly WithdrawOrder[]): { readonly armies: Armies; readonly events: readonly ContestedTurnOutcome[] } {
   const going = orders.filter((order) => armies[order.unitId]?.territoryId === order.from);
   const leavingIds = new Set<UnitId>(going.map((order) => order.unitId));
   const staying = Object.values(armies).filter((unit) => !leavingIds.has(unit.id));
@@ -284,7 +284,7 @@ function withdraw(scenario: Scenario, start: GameState, armies: Armies, orders: 
   const surrendered: UnitId[] = [];
   for (const order of going) {
     const unit = requireArmy(armies, order.unitId);
-    const blocked = staying.some((other) => other.territoryId === order.to && other.factionId !== unit.factionId);
+    const blocked = staying.some((other) => other.territoryId === order.to && other.factionId !== unit.factionId && onGroundBoard(scenario, start.raised, other.id));
     const to = blocked ? retreatDestination(scenario, start, staying, unit.factionId, order.from, unit.id) : order.to;
     if (to === undefined) {
       surrendered.push(unit.id);

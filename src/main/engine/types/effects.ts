@@ -55,7 +55,8 @@ export const buildingEffectKinds = [
   "rail-capacity",
   "airbase",
   "all-weather-airbase",
-  "defence-roll"
+  "defence-roll",
+  "manifest-slots"
 ] as const;
 
 /** What a building does beyond gating unit types ($4). */
@@ -71,7 +72,9 @@ export type BuildingEffect =
   /** U2: aircraft based here fly in every weather. */
   | { readonly kind: "all-weather-airbase" }
   /** The defender of the territory gains `roll` on the d20 while it holds this sub-territory. */
-  | { readonly kind: "defence-roll"; readonly roll: number };
+  | { readonly kind: "defence-roll"; readonly roll: number }
+  /** Manifesting: a faction holding this building has `slots` more Manifest slots. */
+  | { readonly kind: "manifest-slots"; readonly slots: number };
 
 export const developmentEffectKinds = ["recruit-slots"] as const;
 

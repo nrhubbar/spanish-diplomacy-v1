@@ -3,7 +3,7 @@ import type { Scenario } from "../engine/types";
 import { territoryName } from "../presentation/text";
 import type { MapPoint } from "../scenarios/loader";
 import type { ScreenRect } from "./placement";
-import type { BattleMarkPoint } from "./RouteLayer";
+import { type BattleMarkPoint, battleIconSize } from "./RouteLayer";
 import { t } from "../i18n";
 import "../i18n/en/shell";
 
@@ -13,15 +13,21 @@ interface BattleIconLayerProps {
   readonly toScreen: (point: MapPoint) => MapPoint;
 }
 
-/** The icon's size in screen pixels, as in `.battle-icon`. */
-const iconSize = 24;
-
 /** The battle icons on screen, for names and markers to keep clear of. */
 export function battleIconRects(marks: readonly BattleMarkPoint[], toScreen: (point: MapPoint) => MapPoint): readonly ScreenRect[] {
   return marks.map((mark) => {
     const at = toScreen(mark.at);
-    return { height: iconSize, width: iconSize, x: at.x - iconSize / 2, y: at.y - iconSize / 2 };
+    return { height: battleIconSize, width: battleIconSize, x: at.x - battleIconSize / 2, y: at.y - battleIconSize / 2 };
   });
+}
+
+/**
+ * The same icons in the pixels the placement works in (map units times `scale`, no camera), grown
+ * by `pad` on every side. `chooseDetail` and the stack columns take them as fixed obstacles.
+ */
+export function battleIconObstacles(marks: readonly BattleMarkPoint[], scale: number, pad = 0): readonly ScreenRect[] {
+  const side = battleIconSize + 2 * pad;
+  return marks.map((mark) => ({ height: side, width: side, x: mark.at.x * scale - side / 2, y: mark.at.y * scale - side / 2 }));
 }
 
 /**

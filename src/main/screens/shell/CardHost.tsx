@@ -18,6 +18,8 @@ export interface CardContent {
    */
   readonly focus?: ReactNode;
   readonly footer?: ReactNode;
+  /** The turn report on a phone: the card takes the whole stage (the top and bottom bars stay), so a battle's die and table fit. */
+  readonly full?: boolean;
   /** A long list: on a phone the card may take 85% of the height instead of half. */
   readonly tall?: boolean;
   readonly title: string;
@@ -51,7 +53,7 @@ export function CardHost({ card, hostRef, onClose }: CardHostProps): JSX.Element
   if (card === undefined) return null;
   const focusing = card.focus !== undefined;
   return (
-    <aside aria-labelledby={titleId} className="card-host" data-focus={focusing} data-tall={card.tall === true} id={hostId} ref={hostRef}>
+    <aside aria-labelledby={titleId} className="card-host" data-focus={focusing} data-full={card.full === true} data-tall={card.tall === true} id={hostId} ref={hostRef}>
       {docked ? <PaneGrip paneId={hostId} /> : null}
       <div className="card-header">
         {card.back === undefined || focusing ? null : (

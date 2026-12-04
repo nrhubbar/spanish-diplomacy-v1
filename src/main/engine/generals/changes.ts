@@ -1,5 +1,5 @@
 import { holdsWhole } from "../partition/holders";
-import { heldWholeByAnother, isAirbaseFor, territoriesWithin, unitDefinitionIn, unitKindIn, unitTypeIn } from "../air/pieces";
+import { heldWholeByAnother, onGroundBoard, isAirbaseFor, territoriesWithin, unitDefinitionIn, unitKindIn, unitTypeIn } from "../air/pieces";
 import { airScratch } from "../air/scratch";
 import { compareIds, removeArmies, replaceArmies } from "../board";
 import { dieFaces, pick } from "../dice";
@@ -53,16 +53,13 @@ export function sackGenerals(draft: TurnDraft, orders: readonly SackOrder[]): Tu
 
 /**
  * D27.7: where a replacement general appears, and where a surviving general goes when he must
- * leave: the faction's seat when it holds the seat's capital sub-territory, even while the seat
- * is contested; otherwise the nearest territory whose capital sub-territory it holds (by
- * connections from the seat, ties in scenario order). A territory without sub-territories counts
- * when the faction holds it whole.
+ * leave: the nearest territory the faction holds whole (by connections from its seat, the seat
+ * first; ties in scenario order). Never contested ground, so a general arriving cannot keep a
+ * contest alive. With no such territory he has no seat (undefined).
  */
 function fallbackTerritory(scenario: Scenario, state: Pick<GameState, "control" | "subTerritories">, factionId: FactionId): TerritoryId | undefined {
   const holds = (id: TerritoryId): boolean => {
-    const capital = scenario.index.territories.get(id)?.capitalSubTerritoryId;
-    const held = capital === undefined ? undefined : state.subTerritories[capital];
-    return held === undefined ? holdsWhole(scenario, state, id, factionId) : held.holder === factionId;
+    return holdsWhole(scenario, state, id, factionId);
   };
   const seat = scenario.index.factions.get(factionId)?.seatTerritoryId;
   const distance = seat === undefined ? new Map<TerritoryId, number>() : territoriesWithin(scenario, seat, scenario.territories.length);
@@ -180,7 +177,7 @@ export const commandChanges: Phase = (draft) => {
     const ownGround = Object.values(armies).some((other) => other.territoryId === unit.territoryId && other.factionId === unit.factionId && other.id !== unit.id
       && unitKindIn(scenario, start.raised, other.id) === "ground");
     const alone = !ownGround && (lostGround
-      || Object.values(armies).some((other) => other.territoryId === unit.territoryId && other.factionId !== unit.factionId));
+      || Object.values(armies).some((other) => other.territoryId === unit.territoryId && other.factionId !== unit.factionId && onGroundBoard(scenario, start.raised, other.id)));
     if (!broken.has(unit.id) && !alone) continue;
     const roll = pick(streams("general-death", deathIndex), dieFaces);
     deathIndex += 1;

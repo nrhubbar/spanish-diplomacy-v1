@@ -92,7 +92,7 @@ export function ledgersFor(scenario: Scenario, state: GameState, viewer: Faction
   const income = incomeFor(scenario, state, viewer);
   const territories = territoryYields(scenario, state, viewer);
   const balance = treasuryOf(state, viewer);
-  const upfront = plannedSpend(scenario, planned);
+  const upfront = plannedSpend(scenario, planned, state);
   const queued = Object.values(state.subTerritories).flatMap((site) => site.queue).filter((item) => item.factionId === viewer).length + planned.filter((order) => order.kind === "build").length;
   const replenishing = planned.flatMap((order): UnitState[] => {
     const unit = order.kind === "replenish" ? state.units[order.unitId] : undefined;

@@ -14,7 +14,8 @@ import type { ScenarioRegistry } from "../../main/scenarios/registry";
 import { moveOrdersAlong } from "../../main/engine/actions";
 import { ForceFolds, TargetList } from "../../main/screens/cards/ProposalCards";
 import { targetRowsOf } from "../../main/screens/cards/proposalViews";
-import { commandRefused } from "../../main/state/gameSlice";
+import { cancelDrag, dragging, pressUnits } from "../../main/map/unitDrag";
+import { commandRefused, toggleUnitChoice } from "../../main/state/gameSlice";
 import { offerFor, type PlanningSession, propose, proposalTargets, withCursor } from "../../main/state/planning";
 import { emptyDraft, type Session } from "../../main/state/session";
 import { spainMidGame } from "../actions/sweep";
@@ -100,11 +101,13 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
     expect(fact("Barricades")).toHaveTextContent("−2 on the die");
     await user.click(within(card()).getByRole("button", { name: "Barricades: what this means" }));
     expect(within(card()).getByRole("tooltip")).toHaveTextContent(/Street fighting/u);
-    // Revision 4 (item 4): one Units section, open, its units grouped by order; nothing is ticked.
-    // Compact pass: a section under a slim heading, not a fold, its count on the right.
-    expect(card().querySelector('details[data-section="units"]')).toBeNull();
+    // Revision 4 (item 4): one Units section, its units grouped by order; nothing is ticked.
+    // Milestone 5 (units-fold): it is a fold, closed when the card opens; one tap opens it.
     expect(card().querySelector('details[data-section="orders"]')).toBeNull();
-    expect(within(card()).getByRole("region", { name: /^Units\s*7 units · 0 orders$/u })).toHaveAttribute("data-section", "units");
+    const fold = card().querySelector<HTMLDetailsElement>('details[data-section="units"]')!;
+    expect(fold.open).toBe(false);
+    await user.click(within(card()).getByText("Units"));
+    expect(fold.open).toBe(true);
     const none = group(/^No order yet/u);
     // Units with no order dig in, and the heading says so.
     // Compact pass: one line, no "ticked" until one is.
@@ -197,6 +200,65 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
   });
 });
 
+describe("the Units fold (Milestone 5, units-fold)", () => {
+  const fold = (): HTMLDetailsElement => card().querySelector<HTMLDetailsElement>('details[data-section="units"]')!;
+
+  it("is closed on opening a place, headed by the infantry marker and the word Units and nothing else, and opens on a tap", async () => {
+    const { user } = renderOrders();
+    await openPlace(user, "madrid");
+    expect(fold().open).toBe(false);
+    const summary = fold().querySelector("summary")!;
+    expect(summary).toHaveTextContent(/^Units$/u);
+    expect(summary.querySelector(".nato-marker")).toHaveAttribute("data-symbol", "infantry");
+    expect(summary.querySelector(".fold-count")).toBeNull();
+    await user.click(summary);
+    expect(fold().open).toBe(true);
+    await user.click(summary);
+    expect(fold().open).toBe(false);
+  });
+
+  it("stays open while an order is given and the card goes to the targets and back, and closes again on another place", async () => {
+    const { store, user } = renderOrders();
+    await openPlace(user, "madrid");
+    await tickAll(user);
+    await user.click(within(card()).getByRole("button", { name: "Move or attack" }));
+    await user.click(region("castilla-y-leon"));
+    expect(planned(store)).toHaveLength(5);
+    expect(fold().open).toBe(true);
+    // The line about the order just given is outside the fold.
+    expect(said().closest("details")).toBeNull();
+    await user.click(within(card()).getByRole("button", { name: "Undo" }));
+    expect(fold().open).toBe(true);
+    // Closed by the player, it stays closed after an order from elsewhere.
+    await user.click(fold().querySelector("summary")!);
+    expect(fold().open).toBe(false);
+    await openPlace(user, "castilla-y-leon");
+    await openPlace(user, "madrid");
+    expect(fold().open).toBe(false);
+  });
+
+  it("opens when a unit there is ticked from the map", async () => {
+    const { store, user } = renderOrders();
+    await openPlace(user, "madrid");
+    expect(fold().open).toBe(false);
+    const unitId = Object.values((store.getState().game.session as PlanningSession).game.state.units).find((each) => each.territoryId === "madrid" && each.factionId === republic)!.id;
+    act(() => { store.dispatch(toggleUnitChoice(unitId)); });
+    expect(fold().open).toBe(true);
+  });
+
+  it("opens when a drag of a unit there starts from the map, so the groups can be seen", async () => {
+    const { store, user } = renderOrders();
+    await openPlace(user, "madrid");
+    expect(fold().open).toBe(false);
+    const unitId = Object.values((store.getState().game.session as PlanningSession).game.state.units).find((each) => each.territoryId === "madrid" && each.factionId === republic)!.id;
+    pressUnits({ button: 0, clientX: 0, clientY: 0, pointerId: 1, pointerType: "mouse" }, () => [unitId]);
+    press("pointermove", document.body, 80, 0);
+    expect(dragging()).toBe(true);
+    expect(fold().open).toBe(true);
+    cancelDrag();
+  });
+});
+
 describe("pattern 2: Move or attack, given on a tap on the target (U-15, U-19, Revision 3)", () => {
   it("lists numbered targets with their pins and odds, gives the order on a tap, and takes it back with Undo", async () => {
     const { store, user } = renderOrders();
@@ -225,7 +287,6 @@ describe("pattern 2: Move or attack, given on a tap on the target (U-15, U-19, R
     // Revision 4 (item 4): the units ordered stand in a group of their own, with its odds and Remove.
     const attack = group(/^Attack Castilla y León/u);
     expect(within(attack).getByRole("heading")).toHaveTextContent(/^Attack Castilla y León5 · ≈ \d+:\d+ · \d+%$/u);
-    expect(card().querySelector('[data-section="units"] > .units-heading .units-count')).toHaveTextContent("7 units · 1 order");
     expect(within(group(/^No order yet/u)).queryByRole("button", { name: /^Tick all/u })).toBeNull();
     await user.click(within(attack).getByRole("button", { name: "Remove Attack Castilla y León" }));
     expect(planned(store)).toEqual([]);

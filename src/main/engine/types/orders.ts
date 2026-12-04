@@ -1,4 +1,5 @@
 import type { FactionId, SubTerritoryId, TerritoryId, UnitId, UnitTypeId } from "../ids";
+import type { ManifestOrder } from "./manifest";
 import type { BuildProject } from "./state";
 
 /**
@@ -91,7 +92,7 @@ export interface SackOrder {
   readonly unitId: UnitId;
 }
 
-export type Order = MoveOrder | WithdrawOrder | ReplenishOrder | DisbandOrder | RecruitOrder | BuildOrder | AirMissionOrder | SackOrder;
+export type Order = MoveOrder | WithdrawOrder | ReplenishOrder | DisbandOrder | RecruitOrder | BuildOrder | AirMissionOrder | SackOrder | ManifestOrder;
 
 /** Orders given to one unit; a unit takes at most one of them per turn (M1). */
 export type UnitOrder = MoveOrder | WithdrawOrder | ReplenishOrder | DisbandOrder | AirMissionOrder | SackOrder;

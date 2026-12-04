@@ -65,6 +65,8 @@ describe("the Report card's folds", () => {
     let report: ReportCard | undefined;
     const { container } = render(<Harness grab={(card) => { report = card; }} viewer={republic} />);
     expect(report?.card.footer).toBeUndefined();
+    // The phone's box (M5 R1): the report asks for the whole stage, not the 85% of a long list.
+    expect(report?.card.full).toBe(true);
     expect(report?.card.back).toBeUndefined();
     const score = container.querySelector<HTMLDetailsElement>('details.fold[data-section="score"]')!;
     expect(score.open).toBe(false);

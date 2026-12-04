@@ -41,7 +41,7 @@ function formatters(tag: string) {
     return made;
   };
   const context: FormatContext = { number: (value) => numberFormat().format(value), plural: (value) => plurals.select(value) };
-  return { context, list: new Intl.ListFormat(tag, { style: "long", type: "conjunction" }), numberFormat };
+  return { context, either: new Intl.ListFormat(tag, { style: "long", type: "disjunction" }), list: new Intl.ListFormat(tag, { style: "long", type: "conjunction" }), numberFormat };
 }
 
 let current = formatters(tagOf(locale));
@@ -77,6 +77,11 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
 /** Names joined as a list in the current language: "A", "A and B", "A, B and C". */
 export function formatList(items: readonly string[]): string {
   return current.list.format(items);
+}
+
+/** "A", "A or B", "A, B or C", in the current language. */
+export function formatEither(items: readonly string[]): string {
+  return current.either.format(items);
 }
 
 export function currentLocale(): Locale {

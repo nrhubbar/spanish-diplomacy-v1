@@ -7,9 +7,13 @@ import * as route53 from "aws-cdk-lib/aws-route53";
 import * as targets from "aws-cdk-lib/aws-route53-targets";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
-import { config, siteDomain } from "./config.ts";
+import { config, siteDomain, type StageConfig } from "./config.ts";
+import { DevGate, type DevGateProps } from "./dev-gate.ts";
 
 export interface StaticSiteStackProps extends StackProps {
+  readonly stage: StageConfig;
+  /** Present for a gated stage: the whole site then requires a Google sign-in (see dev-gate.ts). */
+  readonly gate?: Omit<DevGateProps, "domain">;
   /** Role that publishes build/dist; gets put and read on the bucket and invalidation on the distribution. */
   readonly publisherRoleName: string;
 }
@@ -25,6 +29,8 @@ export class StaticSiteStack extends Stack {
   constructor(scope: Construct, id: string, props: StaticSiteStackProps) {
     super(scope, id, props);
 
+    const domain = siteDomain(props.stage);
+    const gate = props.gate === undefined ? undefined : new DevGate(this, "Gate", { ...props.gate, domain });
     const zone = route53.HostedZone.fromHostedZoneAttributes(this, "Zone", config.hostedZone);
 
     const bucket = new s3.Bucket(this, "SiteBucket", {
@@ -37,7 +43,7 @@ export class StaticSiteStack extends Stack {
     });
 
     const certificate = new acm.Certificate(this, "Certificate", {
-      domainName: siteDomain,
+      domainName: domain,
       validation: acm.CertificateValidation.fromDns(zone)
     });
 
@@ -65,9 +71,11 @@ function handler(event) {
 
     // Freshness is set per object by Cache-Control at upload time (see infra/scripts/publish-site.sh):
     // hashed files under /assets/ are immutable, HTML is no-cache. CachingOptimized honours both.
+    // /sw.js must never be cached at the edge or in browsers: it is uploaded no-cache and
+    // CachingOptimized honours that (min TTL 1s); publish-site.sh also invalidates it every release.
     const distribution = new cloudfront.Distribution(this, "Distribution", {
       comment: "Spanish Diplomacy game",
-      domainNames: [siteDomain],
+      domainNames: [domain],
       certificate,
       defaultRootObject: "index.html",
       httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
@@ -80,13 +88,27 @@ function handler(event) {
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
         responseHeadersPolicy: securityHeaders,
         compress: true,
-        functionAssociations: [{ function: directoryIndex, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }]
-      }
+        functionAssociations: [{ function: directoryIndex, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
+        ...(gate === undefined ? {} : { trustedKeyGroups: [gate.keyGroup] })
+      },
+      ...(gate === undefined ? {} : {
+        additionalBehaviors: {
+          "/_auth/*": {
+            origin: gate.authOrigin,
+            viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+            allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
+            cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+            originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+            responseHeadersPolicy: securityHeaders
+          }
+        },
+        errorResponses: gate.errorResponses
+      })
     });
 
     const target = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(distribution));
-    new route53.ARecord(this, "AliasA", { zone, recordName: config.subdomain, target });
-    new route53.AaaaRecord(this, "AliasAAAA", { zone, recordName: config.subdomain, target });
+    new route53.ARecord(this, "AliasA", { zone, recordName: props.stage.subdomain, target });
+    new route53.AaaaRecord(this, "AliasAAAA", { zone, recordName: props.stage.subdomain, target });
 
     // Publishing needs to list, read, and put objects, and to invalidate the HTML. No delete:
     // old hashed chunks stay so a player mid-session can still lazy-load them after a release.
@@ -100,6 +122,7 @@ function handler(event) {
 
     new CfnOutput(this, "BucketName", { value: bucket.bucketName });
     new CfnOutput(this, "DistributionId", { value: distribution.distributionId });
-    new CfnOutput(this, "SiteUrl", { value: `https://${siteDomain}/` });
+    if (gate !== undefined) new CfnOutput(this, "GateKeyPairId", { value: gate.keyPairId });
+    new CfnOutput(this, "SiteUrl", { value: `https://${domain}/` });
   }
 }

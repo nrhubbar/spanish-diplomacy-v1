@@ -115,7 +115,7 @@ export function MapLegend({ game, inCard = false, layers = defaultLayers, scenar
         ))}
         {hasArmies ? (
           <li>
-            <span aria-hidden="true" className="legend-counter">{`${glyphs.times}5 12-23`}</span>
+            <span aria-hidden="true" className="legend-counter">12-23</span>
             {t("shell.map.legendUnits")}
           </li>
         ) : null}

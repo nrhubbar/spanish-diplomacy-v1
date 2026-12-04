@@ -1,6 +1,7 @@
 import { isContested } from "../partition/holders";
 import { hookedRecruitRequirements, hookedReplenishBonus } from "../hooks";
 import { carryOf, carryScale } from "../carry";
+import { itemRecruitSlots } from "../manifest/effects";
 import { addResources, canAfford, subtractResources } from "../resources";
 import type {
   BuildingId,
@@ -102,13 +103,14 @@ export function typeLock(scenario: Scenario, state: GameState, factionId: Factio
 }
 
 /** D7: Recruit orders the territory may take this turn: the scenario's number plus `recruit-slots` for every level in its sub-territories. */
-export function recruitSlots(scenario: Scenario, state: Pick<GameState, "subTerritories">, territoryId: TerritoryId): number {
+export function recruitSlots(scenario: Scenario, state: Pick<GameState, "subTerritories"> & Partial<Pick<GameState, "control" | "manifest">>, territoryId: TerritoryId): number {
   const base = scenario.recruitment?.maxPerTerritory ?? 0;
   const sites = (scenario.index.subTerritoriesByTerritory.get(territoryId) ?? []).flatMap((sub) => state.subTerritories[sub.id] ?? []);
+  const items = state.control === undefined ? 0 : itemRecruitSlots(scenario, { control: state.control, ...(state.manifest === undefined ? {} : { manifest: state.manifest }) }, territoryId);
   return scenario.development.reduce((total, track) => {
     const levels = sites.reduce((sum, site) => sum + (site.development[track.id] ?? 0), 0);
     return total + levels * track.effects.reduce((sum, effect) => sum + effect.extra, 0);
-  }, base);
+  }, base + items);
 }
 
 /** The unit types every faction sees in the Recruit list, in scenario order (R2: every type is listed). */

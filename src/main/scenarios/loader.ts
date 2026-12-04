@@ -6,6 +6,7 @@ import { victoryProgress } from "../engine/victory";
 import { checkCore } from "./loader/coreChecks";
 import { indexScenario } from "./loader/indexScenario";
 import { createIssues } from "./loader/issues";
+import { checkManifest } from "./loader/manifestChecks";
 import { checkMap, indexMap } from "./loader/map";
 import { checkModular } from "./loader/modularChecks";
 import { checkPersonas } from "./loader/personas";
@@ -151,6 +152,7 @@ function checkScenario(document: ScenarioDocument, modules: ModuleRegistry): rea
   checkModular(document, issues, modules);
   checkPersonas(document, issues);
   checkSystems(document, issues);
+  checkManifest(document, issues);
   return issues.list;
 }
 

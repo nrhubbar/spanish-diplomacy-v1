@@ -58,8 +58,9 @@
 .fold {
   border-top: 1px solid var(--rule);
 
+  // Closed, the chevron points right; open, it points down (a quarter turn on from 45deg, not 90deg, which draws a corner).
   &[open] > .fold-summary::after {
-    transform: rotate(90deg);
+    transform: rotate(135deg);
   }
 }
 

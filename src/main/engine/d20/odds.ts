@@ -82,7 +82,7 @@ export function columnBands(rules: D20Rules, column: number): readonly GradeBand
 }
 
 /** D1-D3: odds, modifiers and the grade distribution for given side values. */
-export function battleOdds(rules: D20Rules, attack: number, defence: number, situational: readonly CombatModifier[]): BattleOdds {
+export function battleOdds(rules: D20Rules, attack: number, defence: number, situational: readonly CombatModifier[], rowOf: (grade: GradeDefinition) => GradeDefinition = (grade) => grade): BattleOdds {
   const odds = oddsFor(Math.max(1, attack), Math.max(1, defence));
   const modifiers = [...situational, ...oddsModifiers(rules, attack, defence)];
   const rollModifier = modifiers.reduce((sum, modifier) => sum + modifier.roll, 0);
@@ -93,7 +93,7 @@ export function battleOdds(rules: D20Rules, attack: number, defence: number, sit
   let gainFaces = 0;
   const share = 1 / dieFaces;
   for (const die of d20Faces) {
-    const grade = gradeAt(rules, odds.column, scoreFor(die, rollModifier));
+    const grade = rowOf(gradeAt(rules, odds.column, scoreFor(die, rollModifier)));
     faces.set(grade.id, (faces.get(grade.id) ?? 0) + 1);
     expected.attackerLoss += share * grade.attacker.lossPercent / 100;
     expected.defenderLoss += share * Math.min(1, grade.defender.lossPercent / 100 + (grade.defender.weakestDestroyed ? 0.15 : 0));

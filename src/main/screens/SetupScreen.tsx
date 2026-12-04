@@ -7,13 +7,13 @@ import { glyphs } from "../presentation/glyphs";
 import { cssVariables } from "../components/style";
 import { chooseScenario, returnHome, setActorKind, startGame } from "../state/gameSlice";
 import "../i18n/en/app";
+import "../i18n/en/home";
 import { useT } from "../i18n/useT";
 
 /** M2 section 3 labels (OD-4). */
 const actorOptions: readonly { readonly disabled?: boolean; readonly label: string; readonly value: ActorKind }[] = [
   { label: "Local Player", value: "local-human" },
-  { label: "Computer Player", value: "computer" },
-  { disabled: true, label: "Online Player (coming later)", value: "online-human" }
+  { label: "Computer Player", value: "computer" }
 ];
 
 export function SetupScreen(): JSX.Element {
@@ -74,7 +74,7 @@ export function SetupScreen(): JSX.Element {
       <footer className="setup-bar">
         {session.feedback === undefined ? null : <p className="inline-feedback" role="alert">{feedbackText(scenario, session.feedback)}</p>}
         <div className="screen-actions">
-          <button className="secondary-button" onClick={() => { dispatch(returnHome()); }} type="button">{t("app.back")}</button>
+          <button className="secondary-button" onClick={() => { dispatch(returnHome()); }} type="button">{t("home.back")}</button>
           <button onClick={() => { dispatch(startGame()); }} type="button">{startLabel}</button>
         </div>
       </footer>

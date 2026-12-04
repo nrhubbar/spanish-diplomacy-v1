@@ -1,0 +1,753 @@
+{
+  "factionId": "ottoman-empire",
+  "branches": [
+    {
+      "id": "ottoman-empire-new-order",
+      "name": "New Order"
+    },
+    {
+      "id": "ottoman-empire-provinces",
+      "name": "Provinces"
+    },
+    {
+      "id": "ottoman-empire-treasury",
+      "name": "Treasury"
+    },
+    {
+      "id": "ottoman-empire-frontier",
+      "name": "Frontier"
+    },
+    {
+      "id": "ottoman-empire-court",
+      "name": "Court and Powers"
+    }
+  ],
+  "items": [
+    {
+      "id": "ottoman-empire-nizam-magazines",
+      "branch": "ottoman-empire-new-order",
+      "name": "New Order Magazines",
+      "description": "A Supply depot at Constantinople for the new regiments.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "thrace"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: Selim III's Nizam-i Cedid regiments were drilled and supplied from purpose-built camps beside the capital; the game gives the capital part a depot. Price 10 (suggested 10)."
+    },
+    {
+      "id": "ottoman-empire-european-drill",
+      "branch": "ottoman-empire-new-order",
+      "name": "European Drill",
+      "description": "+1 on the die when you attack and +1 when you defend.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-nizam-magazines"
+          }
+        }
+      ],
+      "excludedBy": [
+        "ottoman-empire-janissary-pay"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: The New Order drilled on European lines under foreign instructors; the Janissaries resented it, so this closes the Janissary pay deal. Price 4 (suggested 4)."
+    },
+    {
+      "id": "ottoman-empire-janissary-pay",
+      "branch": "ottoman-empire-new-order",
+      "name": "Janissary Pay Deal",
+      "description": "Janissaries cost 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "excludedBy": [
+        "ottoman-empire-european-drill"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "janissaries",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: Selim III bought the old corps' tolerance of his reforms with pay and privilege; taking the deal closes the European drill path. Price 7 (suggested 7)."
+    },
+    {
+      "id": "ottoman-empire-engineering-school",
+      "branch": "ottoman-empire-new-order",
+      "name": "Engineering School",
+      "description": "Foot artillery costs 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-nizam-magazines"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: Selim III's engineering schools trained gunners and engineers for the New Order. Price 5 (suggested 5)."
+    },
+    {
+      "id": "ottoman-empire-new-regiments",
+      "branch": "ottoman-empire-new-order",
+      "name": "New Regiments",
+      "description": "Line infantry divisions cost 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-european-drill"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: By 1805 the New Order had only a few thousand regulars; a modest saving reflects slow growth. Price 7 (suggested 7)."
+    },
+    {
+      "id": "ottoman-empire-provincial-levy",
+      "branch": "ottoman-empire-provinces",
+      "name": "Provincial Levy",
+      "description": "A Militia and landwehr unit joins you in Western Anatolia.",
+      "kind": "repeatable",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "western-anatolia",
+              "central-anatolia",
+              "thrace"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Governors raised irregular levies on the sultan's call; priced at the unit's own recruit price, so it only saves time. Price 8 (suggested 8)."
+    },
+    {
+      "id": "ottoman-empire-trust-the-pashas",
+      "branch": "ottoman-empire-provinces",
+      "name": "Trust the Pashas",
+      "description": "+1 Recruit order a turn in Egypt, Syria and Albania.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 14
+      },
+      "turns": 2,
+      "excludedBy": [
+        "ottoman-empire-crown-governors"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "egypt",
+              "syria",
+              "albania"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-muhammad-ali-of-egypt"
+        }
+      ],
+      "note": "design note: Egypt, Syria and Albania were run by pashas with their own armies (Muhammad Ali took Egypt in 1805); ruling through them closes the crown governors. Price 14 (suggested 14; the table counts one Recruit slot in each territory named)."
+    },
+    {
+      "id": "ottoman-empire-crown-governors",
+      "branch": "ottoman-empire-provinces",
+      "name": "Crown Governors",
+      "description": "Replacing losses costs 20% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "ottoman-empire-trust-the-pashas"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.2
+          }
+        }
+      ],
+      "note": "design note: Selim tried to replace hereditary notables with crown appointees who sent revenue to the capital; it closes trust in the pashas. Price 5 (suggested 5)."
+    },
+    {
+      "id": "ottoman-empire-ali-pasha-troops",
+      "branch": "ottoman-empire-provinces",
+      "name": "Ali Pasha's Troops",
+      "description": "Two Light infantry brigades of Albanians join you in Albania.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-trust-the-pashas"
+          }
+        },
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "albania"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 2,
+            "at": [
+              "albania"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-ali-pasha-of-yanina"
+        }
+      ],
+      "note": "design note: Ali Pasha of Janina commanded a large private army of Albanians and nominally served the sultan. Price 22 (suggested 22)."
+    },
+    {
+      "id": "ottoman-empire-vidin-pardon",
+      "branch": "ottoman-empire-provinces",
+      "name": "Pardon the Rebels",
+      "description": "Beaten units recover their morale.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "holds-city",
+          "@data": {
+            "cityId": "vidin"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "rally"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-osman-pazvantoglu"
+        }
+      ],
+      "note": "design note: Selim pardoned Pazvantoglu of Vidin after years of revolt; peace in the Balkans kept the sultan's troops steadier. Price 5 (suggested 5)."
+    },
+    {
+      "id": "ottoman-empire-new-revenue",
+      "branch": "ottoman-empire-treasury",
+      "name": "New Revenue Treasury",
+      "description": "Replacing losses costs 25% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "excludedBy": [
+        "ottoman-empire-tax-leases"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: The Irad-i Cedid treasury (founded 1793) paid for the New Order; choosing it closes the sale of life tax leases. Price 7 (suggested 7)."
+    },
+    {
+      "id": "ottoman-empire-tax-leases",
+      "branch": "ottoman-empire-treasury",
+      "name": "Sell Tax Leases",
+      "description": "+1 Recruit order a turn in Bulgaria, Wallachia and Moldavia.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 14
+      },
+      "turns": 1,
+      "excludedBy": [
+        "ottoman-empire-new-revenue"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "bulgaria",
+              "wallachia",
+              "moldavia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Life tax farms (malikane) put local notables in charge of revenue and troops; it closes the New Revenue treasury. Price 14 (suggested 14; the table counts one Recruit slot in each territory named)."
+    },
+    {
+      "id": "ottoman-empire-danube-fortresses",
+      "branch": "ottoman-empire-frontier",
+      "name": "Danube Fortress",
+      "description": "A Fortress at Bucharest.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "wallachia"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "wallachia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Danube line against Russia was the sultan's chief frontier worry. Price 17 (suggested 17)."
+    },
+    {
+      "id": "ottoman-empire-straits-batteries",
+      "branch": "ottoman-empire-frontier",
+      "name": "Straits Batteries",
+      "description": "+2 defence in Thrace, Bulgaria, Macedonia and Western Anatolia.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "thrace",
+              "bulgaria",
+              "macedonia",
+              "western-anatolia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Bosphorus and Dardanelles guns were the capital's shield. Price 4 (suggested 4)."
+    },
+    {
+      "id": "ottoman-empire-belgrade-garrison",
+      "branch": "ottoman-empire-frontier",
+      "name": "Belgrade Garrison",
+      "description": "A Janissaries unit joins you in Bosnia.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 9,
+        "manpower": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-city",
+          "@data": {
+            "cityId": "belgrade"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "janissaries",
+            "count": 1,
+            "at": [
+              "bosnia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "note": "design note: The Serbian rising of 1804 began after the Belgrade Janissary dahis were killed; the pasha held the city. Price 14 (suggested 14)."
+    },
+    {
+      "id": "ottoman-empire-last-stand",
+      "branch": "ottoman-empire-frontier",
+      "name": "Last Stand",
+      "description": "When you defend and are driven out, you lose 10% of your men instead of 20%.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-driven-out",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "note": "design note: A fighting retreat for a sultan with enemies at the gates; open from turn 4 and only with an enemy next to Constantinople. Price 10 (suggested 10)."
+    },
+    {
+      "id": "ottoman-empire-russian-treaty",
+      "branch": "ottoman-empire-court",
+      "name": "Russian Alliance",
+      "description": "+3 defence in Moldavia, Wallachia, Bulgaria and Thrace.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "excludedBy": [
+        "ottoman-empire-french-embassy"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "moldavia",
+              "wallachia",
+              "bulgaria",
+              "thrace"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Russo-Ottoman alliance of 1799 was renewed in 1805 and covered the Danube frontier; it closes leaning on France. Price 6 (suggested 6)."
+    },
+    {
+      "id": "ottoman-empire-french-embassy",
+      "branch": "ottoman-empire-court",
+      "name": "French Instructors",
+      "description": "+1 on the die in battles with a general, and +1 when you attack and +1 when you defend.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "excludedBy": [
+        "ottoman-empire-russian-treaty"
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "design note: France courted the Porte after 1802 and sent officers and an ambassador; Sebastiani came in 1806. Price 6 (suggested 6)."
+    },
+    {
+      "id": "ottoman-empire-tophane-foundry",
+      "branch": "ottoman-empire-treasury",
+      "name": "Tophane Foundry",
+      "description": "A Foot artillery unit joins you at Constantinople.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "territoryId": "thrace"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "thrace"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Tophane cannon foundry at Constantinople was the empire's main gun works. Price 15 (suggested 15)."
+    },
+    {
+      "id": "ottoman-empire-kapudan-fleet",
+      "branch": "ottoman-empire-frontier",
+      "name": "Kapudan Pasha's Fleet",
+      "description": "+2 defence in Crete, Cyprus, Western Anatolia and Egypt.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "crete",
+              "cyprus",
+              "western-anatolia",
+              "egypt"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Kapudan Pasha's fleet from the Imperial Arsenal covered the Aegean and the eastern Mediterranean coasts. Price 4 (suggested 4)."
+    }
+  ],
+  "plan": {
+    "id": "ottoman-empire-plan",
+    "items": [
+      "ottoman-empire-nizam-magazines",
+      "ottoman-empire-european-drill",
+      "ottoman-empire-engineering-school",
+      "ottoman-empire-new-regiments",
+      "ottoman-empire-new-revenue",
+      "ottoman-empire-trust-the-pashas",
+      "ottoman-empire-ali-pasha-troops",
+      "ottoman-empire-provincial-levy",
+      "ottoman-empire-danube-fortresses",
+      "ottoman-empire-belgrade-garrison",
+      "ottoman-empire-russian-treaty",
+      "ottoman-empire-tophane-foundry",
+      "ottoman-empire-straits-batteries",
+      "ottoman-empire-vidin-pardon"
+    ]
+  },
+  "sources": []
+}

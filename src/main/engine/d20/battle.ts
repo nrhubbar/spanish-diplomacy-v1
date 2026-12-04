@@ -4,6 +4,7 @@ import { dieFaces, pick } from "../dice";
 import type { TurnScratch } from "../phases/draft";
 import type { RandomSource } from "../random";
 import type { ArmyLoss, BattleOutcome, BattleSide, BattleSite, CombatRole, FactionId, GameState, GradeDefinition, Retreat, Scenario, UnitId, WeatherState } from "../types";
+import { changedGrade } from "../manifest/effects";
 import { applyGradeSide, type Casualties } from "./grades";
 import { type ModifierContext, battleModifiers, fightingSide } from "./modifiers";
 import { type BattleOdds, gradeAt, battleOdds, scoreFor } from "./odds";
@@ -42,6 +43,8 @@ export interface FoughtBattle {
   readonly index: number;
   readonly odds: BattleOdds;
   readonly score: number;
+  /** Manifesting: the items that changed a row of the result for a side (`manifest-grade`), reported in the battle. */
+  readonly softened?: BattleOutcome["softenedBy"];
 }
 
 /** What a battle's outcome reports beyond the roll: each effect once, in the battle that caused it. */
@@ -82,19 +85,28 @@ export function fight(scenario: Scenario, input: BattleInput, armies: Armies, en
   const score = scoreFor(die, odds.rollModifier);
   const grade = gradeAt(rules, odds.column, score);
   const air = airOver(scenario, input, engagement, index);
+  // Manifesting: a finished item may change one row of the table for one side; the roll never moves.
+  const defenderFactions = [...new Set(engagement.defenders.map((combatant) => combatant.unit.factionId))];
+  const attackerChange = changedGrade(scenario, start, [engagement.attackerFactionId], "attacker", grade.id, grade.attacker);
+  const defenderChange = changedGrade(scenario, start, defenderFactions, "defender", grade.id, grade.defender);
+  const softened = [
+    ...(attackerChange === undefined ? [] : [{ factionId: attackerChange.factionId, itemId: attackerChange.itemId, side: "attacker" as const }]),
+    ...(defenderChange === undefined ? [] : [{ factionId: defenderChange.factionId, itemId: defenderChange.itemId, side: "defender" as const }])
+  ];
   return {
     ...(air === undefined ? {} : { air }),
     attacker,
-    attackerCasualties: applyGradeSide(scenario, start, grade.attacker, attacker, armies, rules.breakUpShare),
+    attackerCasualties: applyGradeSide(scenario, start, { ...grade.attacker, ...attackerChange?.effect }, attacker, armies, rules.breakUpShare),
     defender,
-    defenderCasualties: applyGradeSide(scenario, start, grade.defender, defender, armies, rules.breakUpShare),
+    defenderCasualties: applyGradeSide(scenario, start, { ...grade.defender, ...defenderChange?.effect }, defender, armies, rules.breakUpShare),
     die,
     engagement,
     grade,
     ground: grade.ground,
     index,
     odds,
-    score
+    score,
+    ...(softened.length === 0 ? {} : { softened })
   };
 }
 
@@ -124,6 +136,7 @@ export function battleOutcome(battle: FoughtBattle, site: BattleSite, report: Ba
     retreats: report.retreats,
     score: battle.score,
     site,
+    ...(battle.softened === undefined ? {} : { softenedBy: battle.softened }),
     surrenderedUnitIds: report.surrenderedUnitIds
   };
 }

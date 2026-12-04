@@ -1,3 +1,4 @@
+import { onGroundBoard } from "../air/pieces";
 import { type Armies, armiesIn, compareIds, removeArmies, replaceArmies } from "../board";
 import type { BattleDice } from "../dice";
 import type { Leaving } from "../retreat";
@@ -46,10 +47,10 @@ export function resolveStanding(
     const { defender } = role;
     const attackerIds = [role.attacker, ...(role.extraAttackers ?? [])].sort(compareIds);
     for (const attacker of attackerIds) {
-      const present = armiesIn(current, territoryId);
+      const present = armiesIn(current, territoryId).filter((unit) => onGroundBoard(scenario, start.raised, unit.id));
       const able = present.filter((unit) => unit.factionId === attacker && !unit.morale.demoralized);
       const defenders = present.filter((unit) => unit.factionId === defender);
-      if (cannotAttackAlone(scenario, start, able) || standingAttack(scenario, input, able, territoryId) === 0) continue;
+      if (defenders.length === 0 || cannotAttackAlone(scenario, start, able) || standingAttack(scenario, input, able, territoryId) === 0) continue;
       const index = firstIndex + battles.length;
       const battle = fight(scenario, input, current, {
         attackerFactionId: attacker,
@@ -67,7 +68,7 @@ export function resolveStanding(
         leaving.push(...battle.defenderCasualties.survivors.map((unit): Leaving => ({ from: territoryId, kind: "retreat", report: { battleIndex: index }, unitId: unit.id })));
       }
       const defenderGone = ousted || fightingSurvivors(scenario, start, battle.defenderCasualties).length === 0;
-      const remaining = armiesIn(current, territoryId).filter((unit) => unit.factionId !== defender);
+      const remaining = present.filter((unit) => unit.factionId !== defender && current[unit.id] !== undefined);
       const occupation: Occupation = !defenderGone ? { kind: "held" }
         : fightingSurvivors(scenario, start, battle.attackerCasualties).length > 0 ? { factionId: attacker, kind: "taken" }
         : remaining.length > 0 ? { kind: "held" } : { kind: "left-empty" };

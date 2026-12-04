@@ -1,0 +1,632 @@
+{
+  "factionId": "saxony",
+  "branches": [
+    {
+      "id": "saxony-fairs",
+      "name": "Leipzig Fairs"
+    },
+    {
+      "id": "saxony-manufacture",
+      "name": "Manufacture"
+    },
+    {
+      "id": "saxony-prussia",
+      "name": "Prussia's Shadow"
+    },
+    {
+      "id": "saxony-army",
+      "name": "Army"
+    },
+    {
+      "id": "saxony-state",
+      "name": "State"
+    }
+  ],
+  "items": [
+    {
+      "id": "saxony-fair",
+      "branch": "saxony-fairs",
+      "name": "Leipzig Fair",
+      "description": "Supply depots cost 4 Funds less to build, with the fair's merchants behind them.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "depot",
+            "resource": "funds",
+            "amount": 4
+          }
+        }
+      ],
+      "note": "Design note: Leipzig's three yearly fairs were Germany's greatest market. Priced 5 by the table."
+    },
+    {
+      "id": "saxony-fair-credit",
+      "branch": "saxony-fairs",
+      "name": "Fair Credit",
+      "description": "Replenishing costs 15% less Funds, on merchants' bills.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "saxony-fair"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.15
+          }
+        }
+      ],
+      "note": "Design note: Leipzig merchants lent to the state; the figure is a play estimate. Priced 4 by the table."
+    },
+    {
+      "id": "saxony-textile-works",
+      "branch": "saxony-fairs",
+      "name": "Textile Works",
+      "description": "Replenishing costs 20% less Funds, from Saxon cloth for the regiments.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.2
+          }
+        }
+      ],
+      "note": "Design note: Saxon textiles were Germany's leading industry. Priced 5 by the table."
+    },
+    {
+      "id": "saxony-porcelain",
+      "branch": "saxony-manufacture",
+      "name": "Meissen Porcelain",
+      "description": "Sell porcelain: pay 6 Funds now, take 8 after one turn.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "excludedBy": [
+        "saxony-mines"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 8
+            }
+          }
+        }
+      ],
+      "note": "Design note: The Meissen works were a royal manufacture. Priced 8 by the table, set at 6: the table gives 8; the stock must first be made."
+    },
+    {
+      "id": "saxony-mines",
+      "branch": "saxony-manufacture",
+      "name": "Freiberg Silver",
+      "description": "Reopen the shafts: pay 12 Funds, take 16 after three turns.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 12
+      },
+      "turns": 3,
+      "excludedBy": [
+        "saxony-porcelain"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 16
+            }
+          }
+        }
+      ],
+      "note": "Design note: Freiberg silver was long a state income and the home of the mining academy. Priced 16 by the table, set at 12: the table gives 16; the mining costs money first."
+    },
+    {
+      "id": "saxony-contract-muskets",
+      "branch": "saxony-manufacture",
+      "name": "Contract Muskets",
+      "description": "Line infantry divisions cost 2 Funds less, on bulk orders.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "excludedBy": [
+        "saxony-saxon-guns"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "note": "Design note: Saxony bought arms from Suhl and Saxon makers. Priced 5 by the table."
+    },
+    {
+      "id": "saxony-saxon-guns",
+      "branch": "saxony-manufacture",
+      "name": "Saxon Guns",
+      "description": "Foot artillery costs 3 Funds less, cast in Dresden.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "excludedBy": [
+        "saxony-contract-muskets"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "note": "Design note: Dresden had an arsenal and a gun foundry. Priced 7 by the table."
+    },
+    {
+      "id": "saxony-neutrality",
+      "branch": "saxony-prussia",
+      "name": "Neutral Stance",
+      "description": "+3 defence in Saxony, and +1 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "excludedBy": [
+        "saxony-follow-prussia"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "saxony"
+            ]
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Saxony stayed neutral in 1805 and joined Prussia only in 1806. Priced 4 by the table."
+    },
+    {
+      "id": "saxony-follow-prussia",
+      "branch": "saxony-prussia",
+      "name": "Follow Prussia",
+      "description": "+1 on the die when you attack, and +1 in battles with a general, in Prussia's camp.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "excludedBy": [
+        "saxony-neutrality"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Saxony marched with Prussia in 1806, a year later; here it is a possible earlier choice. Priced 4 by the table."
+    },
+    {
+      "id": "saxony-remount-contracts",
+      "branch": "saxony-prussia",
+      "name": "Remount Contracts",
+      "description": "Heavy cavalry divisions cost 4 Funds less, on horse contracts with Paris.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 9
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "heavy-cavalry",
+            "resource": "funds",
+            "amount": 4
+          }
+        }
+      ],
+      "note": "Design note: The elector courted Napoleon after Jena and became king in December 1806; Saxon horses were a good coin. Priced 9 by the table."
+    },
+    {
+      "id": "saxony-standing-army",
+      "branch": "saxony-army",
+      "name": "Standing Army",
+      "description": "A line infantry division is raised at Dresden.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "saxony"
+          }
+        }
+      ],
+      "excludedBy": [
+        "saxony-land-militia"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "saxony"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-royal-saxon-army"
+        }
+      ],
+      "note": "Design note: Saxony's army was small but well kept, about 20,000 men. Priced 16 by the table."
+    },
+    {
+      "id": "saxony-land-militia",
+      "branch": "saxony-army",
+      "name": "Land Militia",
+      "description": "Two militia and landwehr units are called out at once.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 1,
+      "excludedBy": [
+        "saxony-standing-army"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "saxony"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The cheap alternative to a larger line army. Priced 16 by the table."
+    },
+    {
+      "id": "saxony-cuirassiers",
+      "branch": "saxony-army",
+      "name": "Saxon Cuirassiers",
+      "description": "A heavy cavalry division of Saxon cuirassiers.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 2
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "remount-depot",
+            "territoryId": "saxony"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "heavy-cavalry",
+            "count": 1,
+            "at": [
+              "saxony"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-royal-saxon-army"
+        }
+      ],
+      "note": "Design note: Saxon cuirassiers were among the best heavy horse in Germany. Priced 18 by the table."
+    },
+    {
+      "id": "saxony-saxon-drill",
+      "branch": "saxony-army",
+      "name": "Saxon Drill",
+      "description": "+1 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: The Saxon army followed Prussian drill; the figure is a play estimate. Priced 2 by the table."
+    },
+    {
+      "id": "saxony-dresden-bastions",
+      "branch": "saxony-army",
+      "name": "Dresden Bastions",
+      "description": "A fortress at Dresden, standing in for Königstein.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "saxony"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Königstein was Saxony's state fortress on the Elbe; the game puts the fortress in the capital district. Priced 17 by the table."
+    },
+    {
+      "id": "saxony-pass-guard",
+      "branch": "saxony-army",
+      "name": "Guard the Passes",
+      "description": "+3 defence in Saxony; a stalemate costs defenders 5% of men, while the enemy is near.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "saxony"
+            ]
+          }
+        },
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "stalemate",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "note": "Design note: The Ore Mountains passes lead from Bohemia and Bavaria. Priced 7 by the table."
+    },
+    {
+      "id": "saxony-districts",
+      "branch": "saxony-state",
+      "name": "Recruiting Districts",
+      "description": "One more Recruit order a turn in Saxony.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "saxony"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Saxony recruited by districts, as Prussia did. Priced 5 by the table."
+    },
+    {
+      "id": "saxony-hospital",
+      "branch": "saxony-state",
+      "name": "Dresden Hospital",
+      "description": "A military hospital at Dresden.",
+      "kind": "unique",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "hospital",
+            "at": [
+              "saxony"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Dresden had a military hospital. Priced 8 by the table."
+    },
+    {
+      "id": "saxony-drill-levy",
+      "branch": "saxony-state",
+      "name": "Drill the Levy",
+      "description": "A militia and landwehr unit; raise as many as you like.",
+      "kind": "repeatable",
+      "factions": [
+        "saxony"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "saxony"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: A militia company costs little and is raised quickly. Priced 8 by the table."
+    }
+  ],
+  "plan": {
+    "id": "saxony-plan",
+    "items": [
+      "saxony-fair",
+      "saxony-fair-credit",
+      "saxony-textile-works",
+      "saxony-porcelain",
+      "saxony-contract-muskets",
+      "saxony-neutrality",
+      "saxony-remount-contracts",
+      "saxony-standing-army",
+      "saxony-cuirassiers",
+      "saxony-saxon-drill",
+      "saxony-dresden-bastions",
+      "saxony-hospital",
+      "rivalry-prussian-protection",
+      "saxony-districts"
+    ]
+  },
+  "sources": []
+}

@@ -6,7 +6,8 @@ import { standingOrder } from "../main/engine/orders";
 import { initialGameState, resolveTurn } from "../main/engine/resolution";
 import { type GameState, isMoveOrder, type Scenario, type TurnResolutionResult } from "../main/engine/types";
 import { legalDestinations, validateMoveOrder } from "../main/engine/validation";
-import { createGame } from "../main/game/service";
+import { createGame, drawEntropy } from "../main/game/service";
+import { seededEntropy } from "../sim/entropy";
 import type { Seat } from "../main/game/types";
 import { type ArmySpec, armyIn, battlefield, battlesOf, city, commanded, faction, loadedDice, move, play, spainM2, territory, testGame, tiny, unit } from "./support";
 import { pinned, popularResistance, unfortified } from "./pinned";
@@ -364,11 +365,12 @@ describe("M7 control after battles", () => {
 /** Plays an all-computer game through the real game service, keeping each turn's start state. */
 function playGame(scenario: Scenario, seed: number, turns: number): readonly { readonly result: TurnResolutionResult; readonly start: GameState }[] {
   const seats = Object.fromEntries(scenario.factions.map((entry): [string, Seat] => [entry.id, { kind: "computer" }]));
-  let record = createGame(scenario, { gameId: testGame, rollScheme: "numeric-1", scenarioVersion: "test", seats, seed: String(seed), seedChosen: true, timerMinutes: 0 }, 0);
+  const entropy = seededEntropy(seed);
+  let record = createGame(scenario, { gameId: testGame, scenarioVersion: "test", seats, timerMinutes: 0 }, 0, entropy());
   const played: { readonly result: TurnResolutionResult; readonly start: GameState }[] = [];
   for (let turn = 1; turn <= turns; turn += 1) {
     const start = record.state;
-    record = commanded(scenario, record, { kind: "advance", turnNumber: turn });
+    record = commanded(scenario, record, { kind: "advance", turnNumber: turn }, 0, drawEntropy(entropy));
     if (record.report?.turnNumber !== turn) throw new Error(`Turn ${String(turn)} did not resolve.`);
     played.push({ result: record.report, start });
     if (record.status === "ended") break;

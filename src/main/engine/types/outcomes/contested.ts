@@ -34,7 +34,9 @@ export type SubTerritoryChangeCause =
   /** P4: a graded battle result's ground. */
   | "battle"
   /** R2 (replacing the one-a-turn sweep): the end-of-turn flip of a territory only one side has ground armies in. */
-  | "sweep";
+  | "sweep"
+  /** A signed treaty handed the ground over. */
+  | "treaty";
 
 /** P2-P4: one sub-territory that changed hands this turn, reported in `TurnResolutionResult`. */
 export interface SubTerritoryChange {
@@ -43,6 +45,8 @@ export interface SubTerritoryChange {
   /** The battle, by index in the turn's battles, when `cause` is `battle`. */
   readonly battleIndex?: number;
   readonly cause: SubTerritoryChangeCause;
+  /** A secret hand-over by treaty: only these sides read the cause `treaty`; everyone else reads an ordinary one. */
+  readonly secretTo?: readonly FactionId[];
   readonly subTerritoryId: SubTerritoryId;
 }
 

@@ -5,7 +5,7 @@ import type { ScenarioId, TerritoryId } from "../main/engine/types";
 import { defaultCalloutRings, foldHidden, type MarkerRequest, nearestPoint, placeMarkers } from "../main/map/callouts";
 import { readTextSmall } from "../main/map/CampaignMap";
 import { mapFit } from "../main/map/mapFit";
-import { markerMetrics, markerRowText, markerSize, referenceSize, territoryMarkers } from "../main/map/markers";
+import { compactSize, markerMetrics, markerRowText, markerSize, pipDiameter, pipsSize, referenceSize, strongestForce, territoryMarkers } from "../main/map/markers";
 import { prepareGeometry } from "../main/map/markup";
 import { intersects } from "../main/map/placement";
 import { boxInsideShape, circleShape, fitScale, insideShape, isLand, landGrid, markerSpot, pathRings, roomAt, shapeOf } from "../main/map/shapes";
@@ -130,12 +130,50 @@ describe("markers (U-11)", () => {
     expect(markers.some((marker) => marker.rows.some((row) => row.aircraft > 0))).toBe(true);
   });
 
-  it("prints count and values, and aircraft after them", () => {
-    expect(markerRowText({ aircraft: 0, attack: 12, count: 5, defence: 23 })).toBe("×5 12-23");
-    expect(markerRowText({ aircraft: 2, attack: 4, count: 1, defence: 6 })).toBe("×1 4-6 ✈︎2");
+  it("prints the values and aircraft after them, never a count of units (\"×6 20-24\" read as six times 20-24)", () => {
+    expect(markerRowText({ aircraft: 0, attack: 12, count: 5, defence: 23 })).toBe("12-23");
+    expect(markerRowText({ aircraft: 2, attack: 4, count: 1, defence: 6 })).toBe("4-6 ✈︎2");
     expect(markerRowText({ aircraft: 3, attack: 0, count: 0, defence: 0 })).toBe("✈︎3");
-    expect(markerSize({ rows: [{ aircraft: 0, attack: 12, count: 5, defence: 23 }, { aircraft: 0, attack: 1, count: 1, defence: 1 }] }, metrics))
-      .toEqual({ height: 2 * metrics.row, width: reference.width });
+    // The compact box prints the figures only; a side with aircraft alone still prints its count.
+    expect(markerRowText({ aircraft: 2, attack: 4, count: 1, defence: 6 }, { aircraft: false })).toBe("4-6");
+    expect(markerRowText({ aircraft: 3, attack: 0, count: 0, defence: 0 }, { aircraft: false })).toBe("✈︎3");
+    const long = { aircraft: 0, attack: 12, count: 5, defence: 23 };
+    expect(markerSize({ rows: [long, { aircraft: 0, attack: 1, count: 1, defence: 1 }] }, metrics))
+      .toEqual({ height: 2 * metrics.row, width: markerSize({ rows: [long] }, metrics).width });
+  });
+
+  it("sizes each level: level 1 is richer than the compact boxes, which are larger than a pip row", () => {
+    const rows = [{ aircraft: 2, attack: 12, count: 5, defence: 23 }, { aircraft: 0, attack: 4, count: 2, defence: 6 }];
+    const marker = { rows };
+    const one = markerSize(marker, metrics);
+    const two = compactSize(marker, metrics);
+    const three = pipsSize(marker, 35, metrics);
+    expect(two.width).toBeLessThan(one.width);
+    expect(two.height).toBeLessThan(one.height);
+    expect(three.width).toBeLessThan(two.width);
+    expect(three.height).toBeLessThan(two.height);
+    expect(compactSize({ rows: [rows[0]!] }, metrics).height).toBe(metrics.compact.row);
+  });
+
+  it("sizes a pip continuously by attack plus defence, between the smallest and the largest, against the strongest force", () => {
+    const strongest = 35;
+    expect(pipDiameter({ attack: 12, defence: 23 }, strongest, metrics)).toBe(metrics.pip.max);
+    expect(pipDiameter({ attack: 0, defence: 0 }, strongest, metrics)).toBe(metrics.pip.min);
+    const sizes = [2, 6, 12, 20, 35].map((total) => pipDiameter({ attack: 0, defence: total }, strongest, metrics));
+    expect([...sizes].sort((a, b) => a - b)).toEqual(sizes);
+    expect(new Set(sizes).size).toBe(sizes.length);
+    // Stronger than the strongest is no larger; no force on the map at all is the smallest.
+    expect(pipDiameter({ attack: 50, defence: 50 }, strongest, metrics)).toBe(metrics.pip.max);
+    expect(pipDiameter({ attack: 5, defence: 5 }, 0, metrics)).toBe(metrics.pip.min);
+  });
+
+  it("finds the strongest force of any side anywhere", () => {
+    const { scenario } = spainFit.scenarioPackage;
+    const markers = territoryMarkers(scenario, initialGameState(scenario));
+    const strongest = strongestForce(markers);
+    expect(strongest).toBeGreaterThan(0);
+    expect(Math.max(...markers.flatMap((marker) => marker.rows.map((row) => row.attack + row.defence)))).toBe(strongest);
+    expect(strongestForce([])).toBe(0);
   });
 });
 
@@ -234,19 +272,6 @@ describe("callouts (U-12)", () => {
     }
   });
 
-  it("never folds the viewer's own markers at the phone overview, on either map, whoever plays (U-12)", () => {
-    for (const [shipped, across] of [[europeFit, 412 / 3200], [spainFit, 412 / 1166]] as const) {
-      const markers = territoryMarkers(shipped.scenarioPackage.scenario, initialGameState(shipped.scenarioPackage.scenario));
-      for (const viewer of shipped.scenarioPackage.scenario.factions.map((entry) => entry.id)) {
-        const own = (id: TerritoryId) => markers.find((marker) => marker.territoryId === id)?.rows.some((row) => row.factionId === viewer) === true;
-        // The map places the viewer's markers first (MapLayers).
-        const list = [...requests(shipped).filter((request) => own(request.territoryId)), ...requests(shipped).filter((request) => !own(request.territoryId))];
-        const layout = placeMarkers(list, across, { aspect: shipped.fit.aspect, focus: shipped.scenarioPackage.map.focus, gap: 4, land: shipped.fit.land, rings: defaultCalloutRings });
-        expect(layout.hidden.filter(own), viewer).toEqual([]);
-      }
-    }
-  });
-
   it("counts a fold only on a marker on screen when told where the screen is", () => {
     const list = requests(europeFit);
     const layout = placeMarkers(list, 412 / 3200, { aspect: europeFit.fit.aspect, gap: 4, land: europeFit.fit.land, rings: defaultCalloutRings });
@@ -285,5 +310,20 @@ describe("a general on the map (N10)", () => {
     const side = Object.values(initial.units).filter((unit) => unit.territoryId === miaja.territoryId && unit.factionId === miaja.factionId);
     const row = marker.rows.find((entry) => entry.factionId === miaja.factionId)!;
     expect(row.count + row.aircraft).toBe(side.length);
+  });
+});
+
+describe("marker sizes (fixes-51)", () => {
+  it("never plans text under the small size, at any declared size", () => {
+    for (const declared of [0, 9, 10, 13.9]) expect(markerMetrics(declared).text).toBe(14);
+    expect(markerMetrics(16).text).toBe(16);
+  });
+
+  it("draws flags larger than before, and a pip at least 16 px, keeping 14 px for the smallest", () => {
+    const metrics = markerMetrics(14);
+    expect(metrics.flag).toBeGreaterThanOrEqual(18);
+    expect(metrics.compact.flag).toBeGreaterThanOrEqual(14);
+    expect(metrics.pip.min).toBeGreaterThanOrEqual(16);
+    expect(metrics.pip.floor).toBe(14);
   });
 });

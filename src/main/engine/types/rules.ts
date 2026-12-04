@@ -28,7 +28,7 @@ export const builtInModules = {
 export type RulesSelection = { readonly [Area in RuleArea]: string };
 
 /** Every order kind (E8). Entrench, Rest and the contested Attack stay derived, never submitted. */
-export const orderKinds = ["move", "withdraw", "replenish", "disband", "recruit", "build", "air-mission", "sack"] as const;
+export const orderKinds = ["move", "withdraw", "replenish", "disband", "recruit", "build", "air-mission", "sack", "manifest"] as const;
 export type OrderKind = (typeof orderKinds)[number];
 
 /** Order kinds a unit type may allow; Recruit and Build are given to sites, not units. */

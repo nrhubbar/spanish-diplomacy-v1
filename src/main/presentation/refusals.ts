@@ -9,6 +9,8 @@ import {
   requireUnitType
 } from "../engine/lookup";
 import type { RailShortage, RecruitRequirement, Refusal, Scenario, TerritoryId } from "../engine/types";
+import { treatyRefusalText } from "./diplomacyWords";
+import { manifestWords } from "./manifestWordsRegistry";
 import { moveModeName, scenarioFeatures } from "./features";
 import { listNames } from "./systemText/lines";
 import { t } from "../i18n";
@@ -222,6 +224,76 @@ export function refusalText(scenario: Scenario, refusal: Refusal): string {
       return t("refusals.unknownUnitType");
     case "upkeep-short":
       return t("refusals.upkeepShort", { resources: listNames(refusal.resourceIds.map((id) => requireResource(scenario, id).name)) });
+    // Treaties (phase B1).
+    case "clause-not-allowed":
+    case "draft-changed":
+    case "draft-too-large":
+    case "ground-named-twice":
+    case "side-eliminated":
+    case "too-many-drafts-naming":
+    case "clause-party-unknown":
+    case "clause-same-side":
+    case "draft-locked":
+    case "draft-unknown":
+    case "draft-without-clauses":
+    case "duplicate-party":
+    case "ground-garrisoned":
+    case "ground-not-held":
+    case "gift-cap":
+    case "item-already-held":
+    case "item-closed":
+    case "item-not-for-receiver":
+    case "item-not-held":
+    case "item-not-tradeable":
+    case "mark-unknown":
+    case "lifetime-out-of-range":
+    case "no-diplomacy":
+    case "not-author":
+    case "not-a-party":
+    case "pact-unknown":
+    case "passage-not-held":
+    case "payment-not-affordable":
+    case "too-many-clauses":
+    case "too-many-drafts":
+    case "too-many-parties":
+    case "too-many-territories":
+    case "too-many-trade-agreements":
+    case "too-few-parties":
+    case "trade-not-linked":
+    case "turn-out-of-range":
+    case "unknown-resource":
+    case "amount-out-of-range":
+    case "party-committed":
+    case "duplicate-clause":
+    case "too-many-ultimatums":
+    case "ultimatum-open":
+    case "agreement-unknown":
+    case "nothing-to-revoke":
+    case "pact-not-joinable":
+    case "too-many-pacts":
+    case "ultimatum-author":
+    case "ultimatum-too-many-orders":
+    case "ultimatum-order-invalid":
+    case "ultimatum-order-kind":
+    case "ultimatum-order-not-yours":
+    case "ultimatum-unit-twice":
+    case "unit-already-ordered":
+      return treatyRefusalText(scenario, refusal);
+    case "manifest-unavailable":
+    case "manifest-unknown-item":
+    case "manifest-not-for-faction":
+    case "manifest-no-such-slot":
+    case "manifest-already-done":
+    case "manifest-already-active":
+    case "manifest-in-other-slot":
+    case "manifest-rules-out":
+    case "manifest-slot-used":
+    case "manifest-unlock-needed":
+    case "manifest-closed":
+    case "manifest-taken":
+    case "manifest-locked":
+    case "manifest-short":
+      return manifestWords()?.refusal(scenario, refusal) ?? "";
     default:
       return unwritten(refusal);
   }

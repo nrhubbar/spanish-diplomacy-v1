@@ -35,10 +35,4 @@ export type Session =
 export type Phase = Session["phase"];
 export type InGameSession = Exclude<Session, { readonly phase: "idle" | "setup" }>;
 
-export function isInGame(session: Session): session is InGameSession {
-  return session.phase !== "idle" && session.phase !== "setup";
-}
-
-export function localPlayerCount(assignments: Assignments): number {
-  return Object.values(assignments).filter((kind) => kind === "local-human").length;
-}
+export { isInGame, localPlayerCount } from "./inGame";

@@ -5,7 +5,10 @@ import { draftState, type Phase, type SystemState } from "../phases/draft";
 import { replenishQuote, trainsOn, unitBasics } from "../recruitment/rules";
 import { addResources, subtractResources } from "../resources";
 import type { EconomyTurnOutcome, FactionId, GameState, MenLeft, Order, RecruitmentRefusal, ResourceId, Resources, Scenario, UnitId, UnitState, UnitTypeDefinition, UpkeepRules } from "../types";
-import { projectCost } from "./catalogue";
+import { itemOf } from "../manifest/items";
+import { recruitPrice } from "../manifest/effects";
+import { priceToStart } from "../manifest/status";
+import { projectPrice } from "./catalogue";
 import { incomeFor } from "./income";
 
 /**
@@ -60,9 +63,13 @@ export function upkeepLines(scenario: Scenario, state: GameState, factionId: Fac
 function priceOf(scenario: Scenario, state: GameState, order: Order): Resources {
   switch (order.kind) {
     case "build":
-      return inThousandths(projectCost(scenario, order.project)?.cost ?? {});
+      return inThousandths(projectPrice(scenario, state, order.factionId, order.project) ?? {});
     case "recruit":
-      return inThousandths(scenario.index.unitTypes.get(order.unitTypeId)?.recruit?.cost ?? {});
+      return inThousandths(recruitPrice(scenario, state, order.factionId, order.unitTypeId));
+    case "manifest": {
+      const item = itemOf(scenario, order.itemId);
+      return item === undefined ? {} : inThousandths(priceToStart(state, order.factionId, item));
+    }
     case "replenish": {
       const unit = state.units[order.unitId];
       return unit === undefined ? {} : replenishQuote(scenario, state, unit)?.owed ?? {};

@@ -24,13 +24,20 @@ export const shell = addMessages({
   "shell.map.marker": "{place}. {rows}",
   "shell.map.attacker": "Attacker, {row}",
   "shell.map.defender": "Defender, {row}",
-  "shell.map.fold": "{count, plural, one {# more place} other {# more places}} with forces nearby",
   "shell.map.nearby": "Forces nearby",
   "shell.map.stack": "Units in {place}",
 
   "shell.top.label": "{side}, {turn}",
   "shell.top.world": "World",
   "shell.top.menu": "Menu",
+
+  "shell.world.tabs": "World views",
+  "shell.world.manifest": "Manifest",
+  "shell.world.diplomacy": "Diplomacy",
+  "shell.world.standing": "Standing",
+  "shell.world.loading": "Loading.",
+  "shell.world.manifestSoon": "Your side's projects will appear here.",
+  "shell.world.diplomacySoon": "Treaties and talks will appear here.",
 
   "shell.turn.casualties": "Casualties since turn 1",
   "shell.turn.noCasualties": "None yet.",
@@ -61,7 +68,8 @@ export const shell = addMessages({
   "shell.settings.reviewOff": "End turn sends your orders at once.",
 
   "shell.map.territories": "Territories",
-  "shell.map.legendUnits": "Units: how many, attack-defence",
+  "shell.map.legendUnits": "Units: attack-defence",
+  "shell.map.routeUnits": "{units, plural, one {# unit} other {# units}} moving",
   "shell.map.battle": "Battle for {place}: {result}",
   "shell.legend.bounced": "Bounced move",
   "shell.legend.contested": "Contested",

@@ -94,7 +94,9 @@ export function startDraft(input: TurnInput): TurnDraft {
   const { cityControl, control, fortification, units } = start;
   const { generals, raidCuts, raised, reveals, subTerritories, training, treasuries } = start;
   const systems: SystemState = {
+    ...(start.manifest === undefined ? {} : { manifest: start.manifest }),
     generals, raidCuts, raised, reveals, subTerritories, training, treasuries,
+    ...(start.diplomacy === undefined ? {} : { diplomacy: start.diplomacy }),
     ...(start.carry === undefined ? {} : { carry: start.carry }),
     ...(start.builtLinks === undefined ? {} : { builtLinks: start.builtLinks }),
     ...(start.standingRoles === undefined ? {} : { standingRoles: start.standingRoles }),

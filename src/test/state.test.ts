@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ActorKind, ScenarioId } from "../main/engine/types";
 import { createScenarioRegistry } from "../main/scenarios/registry";
-import { applyCommand, createGame } from "../main/game/service";
+import { applyCommand, createGame, drawEntropy } from "../main/game/service";
+import { seededEntropy } from "../sim/entropy";
 import type { PlayerId, Seat } from "../main/game/types";
 import {
   beginPlanning,
@@ -169,11 +170,11 @@ describe("turn coordination", () => {
 
   it("never plans or skips a seat somebody else plays, and refuses a game with a seat missing", () => {
     const scenario = tiny();
-    const game = (seats: Readonly<Record<string, Seat>>) => createGame(scenario, { gameId: testGame, rollScheme: "numeric-1", scenarioVersion: "test", seats, seed: "1", seedChosen: true, timerMinutes: 0 }, 0);
+    const game = (seats: Readonly<Record<string, Seat>>) => createGame(scenario, { gameId: testGame, scenarioVersion: "test", seats, timerMinutes: 0 }, 0, seededEntropy(1)());
     const online = game({ blue: { kind: "computer" }, red: { kind: "human", playerId: "somebody-else" as PlayerId } });
     expect(online.orders[faction("red")]).toEqual({ ended: false, orders: [], revision: 0 });
     for (const command of [{ kind: "advance" as const, turnNumber: 1 }, { factionId: faction("red"), kind: "end-turn" as const, orders: [], revision: 1, turnNumber: 1 }]) {
-      expect(applyCommand(scenario, online, testPlayer, command, 0)).toEqual({ ok: false, refusal: { code: "not-your-seat" } });
+      expect(applyCommand(scenario, online, testPlayer, command, 0, drawEntropy(seededEntropy(1)))).toEqual({ ok: false, refusal: { code: "not-your-seat" } });
     }
     expect(() => game({ blue: { kind: "computer" } })).toThrow("has no seat");
   });

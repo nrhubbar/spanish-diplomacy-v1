@@ -1,3 +1,4 @@
+import type { GuideView } from "./GuideRing";
 import type { AirMissionOrder, MoveOrder, SubTerritoryId, TerritoryId, TurnOutcome, UnitId } from "../engine/types";
 
 /** How a press was made: a mouse (or pen) or a finger (U5, U7). */
@@ -14,6 +15,8 @@ export interface MapView {
    * shows its armies one by one (Z2).
    */
   readonly focusedTerritoryId?: TerritoryId;
+  /** The first prompt: a ring round a place and one line (a guide step, worded by the screen). */
+  readonly guide?: GuideView;
   /** X3: the sub-territory the pane is focused on, outlined on the map. */
   readonly focusedSubTerritoryId?: SubTerritoryId;
   /** A click or Enter on the map that hit no territory or counter. */

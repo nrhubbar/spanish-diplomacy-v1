@@ -3,8 +3,9 @@ import type { FactionId, MoveOrder, Order, UnitId } from "../../main/engine/type
 import { legalDestinations } from "../../main/engine/validation";
 import { expiryGraceMs } from "../../main/game/clock";
 import { playerView, seatsOf } from "../../main/game/projection";
-import { applyCommand, createGame, expire, rollsOf, turnRecord } from "../../main/game/service";
+import { applyCommand, createGame, drawEntropy, expire, maxReopens, rollsFrom, turnRecord } from "../../main/game/service";
 import type { GameCommand, GameId, GameRecord, PlayerId, Seat } from "../../main/game/types";
+import { seededEntropy } from "../../sim/entropy";
 import { faction, spainWithAir } from "../support";
 
 const scenario = spainWithAir();
@@ -14,17 +15,14 @@ const ben = "ben" as PlayerId;
 const human = (playerId: PlayerId): Seat => ({ kind: "human", playerId });
 const computer: Seat = { kind: "computer" };
 
-function game(seats: Partial<Record<string, Seat>>, extra: Partial<Parameters<typeof createGame>[1]> = {}, now = 0): GameRecord {
+function game(seats: Partial<Record<string, Seat>>, extra: Partial<Parameters<typeof createGame>[1]> = {}, now = 0, entropySeed = 1): GameRecord {
   return createGame(scenario, {
     gameId: "g" as GameId,
-    rollScheme: "keyed-1",
     scenarioVersion: "v",
     seats: { [republic]: computer, [north]: computer, [south]: computer, ...seats } as GameRecord["seats"],
-    seed: "the secret seed",
-    seedChosen: false,
     timerMinutes: 0,
     ...extra
-  }, now);
+  }, now, seededEntropy(entropySeed)());
 }
 
 const twoPlayers = (extra = {}, now = 0): GameRecord => game({ [north]: human(ben), [republic]: human(ana) }, extra, now);
@@ -42,13 +40,13 @@ const save = (record: GameRecord, factionId: FactionId, orders: readonly Order[]
 const end = (record: GameRecord, factionId: FactionId, orders: readonly Order[] = [], revision = 99): GameCommand => ({ factionId, kind: "end-turn", orders, revision, turnNumber: record.state.turnNumber });
 
 function play(record: GameRecord, playerId: PlayerId, command: GameCommand, now = 0): GameRecord {
-  const result = applyCommand(scenario, record, playerId, command, now);
+  const result = applyCommand(scenario, record, playerId, command, now, drawEntropy(seededEntropy(2)));
   if (!result.ok) throw new Error(`Refused: ${JSON.stringify(result.refusal)}`);
   return result.record;
 }
 
 function refusal(record: GameRecord, playerId: PlayerId, command: GameCommand): string {
-  const result = applyCommand(scenario, record, playerId, command, 0);
+  const result = applyCommand(scenario, record, playerId, command, 0, drawEntropy(seededEntropy(2)));
   return result.ok ? "accepted" : result.refusal.code;
 }
 
@@ -88,12 +86,12 @@ describe("who may order what", () => {
 });
 
 describe("saving orders and ending the turn", () => {
-  it("replaces the whole set on each save and ignores one that arrives late", () => {
+  it("replaces the whole set on each save and refuses one that arrives late", () => {
     let record = twoPlayers();
     const order = moveOf(record, republic);
     record = play(record, ana, save(record, republic, [order], 2));
     expect(record.orders[republic]).toEqual({ ended: false, orders: [order], revision: 2 });
-    expect(play(record, ana, save(record, republic, [], 1))).toBe(record);
+    expect(refusal(record, ana, save(record, republic, [], 1))).toBe("stale-revision");
     expect(play(record, ana, save(record, republic, [], 3)).orders[republic]?.orders).toEqual([]);
   });
 
@@ -123,11 +121,11 @@ describe("saving orders and ending the turn", () => {
   });
 
   it("advances a game of computers on request, to its end, and refuses anything after it", () => {
-    let record = game({}, { rollScheme: "numeric-1", seed: "7" });
+    let record = game({}, {}, 0, 7);
     for (let turn = 0; turn < 20 && record.status === "planning"; turn += 1) record = play(record, ana, { kind: "advance", turnNumber: record.state.turnNumber });
     expect(record.status).toBe("ended");
     expect(refusal(record, ana, { kind: "advance", turnNumber: record.state.turnNumber })).toBe("game-ended");
-    expect(expire(scenario, record, 0)).toBe(record);
+    expect(expire(scenario, record, 0, drawEntropy(seededEntropy(2)))).toBe(record);
   });
 });
 
@@ -137,7 +135,7 @@ describe("the clock", () => {
     let record = twoPlayers({ timerMinutes: minutes }, 1000);
     const order = moveOf(record, republic);
     record = play(record, ana, save(record, republic, [order]), 2000);
-    expect(applyCommand(scenario, record, ana, { factionId: republic, kind: "pause", turnNumber: 1 }, 0)).toEqual({ ok: false, refusal: { code: "cannot-pause" } });
+    expect(applyCommand(scenario, record, ana, { factionId: republic, kind: "pause", turnNumber: 1 }, 0, drawEntropy(seededEntropy(2)))).toEqual({ ok: false, refusal: { code: "cannot-pause" } });
     // Turn 1 has double time.
     expect(play(record, ana, { kind: "expire", turnNumber: 1 }, 1000 + 119_000 - expiryGraceMs)).toBe(record);
     const after = play(record, ana, { kind: "expire", turnNumber: 1 }, 121_000);
@@ -156,9 +154,9 @@ describe("the clock", () => {
     record = play(record, ana, { factionId: republic, kind: "pause", turnNumber: 1 }, 15_000);
     expect(record.clocks[republic]).toEqual({ budgetMs: 120_000, spentMs: 10_000 });
     expect(play(record, ana, { factionId: republic, kind: "pause", turnNumber: 1 }, 20_000).clocks[republic]?.spentMs).toBe(10_000);
-    expect(expire(scenario, record, 9_999_999)).toBe(record);
+    expect(expire(scenario, record, 9_999_999, drawEntropy(seededEntropy(2)))).toBe(record);
     record = play(record, ana, { factionId: republic, kind: "resume", turnNumber: 1 }, 30_000);
-    const out = expire(scenario, record, 30_000 + 110_000);
+    const out = expire(scenario, record, 30_000 + 110_000, drawEntropy(seededEntropy(2)));
     expect(out.orders[republic]).toMatchObject({ ended: true, timedOut: true });
     expect(out.orders[north]?.ended).toBe(false);
   });
@@ -167,6 +165,51 @@ describe("the clock", () => {
     const record = play(game({ [north]: human(ana), [republic]: human(ana) }, { timerMinutes: minutes }), ana, { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 });
     for (const kind of ["open", "pause", "resume"] as const) expect(refusal(record, ana, { factionId: republic, kind, turnNumber: 1 })).toBe("turn-ended");
     expect(refusal(record, ana, { factionId: north, kind: "open", turnNumber: 1 })).toBe("accepted");
+  });
+
+  it("takes a sent seat's End Turn back: its orders stay, its revision rises, and it can send again", () => {
+    let record = twoPlayers();
+    const order = moveOf(record, republic);
+    record = play(record, ana, end(record, republic, [order]));
+    const reopen: GameCommand = { factionId: republic, kind: "reopen", turnNumber: 1 };
+    const reopened = play(record, ana, reopen);
+    expect(reopened.orders[republic]).toEqual({ ended: false, orders: [order], reopens: 1, revision: 100 });
+    // A repeat while open changes nothing; the turn did not resolve, and it ends again on the revision it now holds.
+    expect(play(reopened, ana, reopen)).toBe(reopened);
+    expect(refusal(reopened, ana, save(reopened, republic, [], 100))).toBe("stale-revision");
+    expect(refusal(reopened, ana, end(reopened, republic, [], 99))).toBe("stale-revision");
+    expect(play(play(reopened, ana, save(reopened, republic, [], 101)), ana, end(record, republic, [], 101)).orders[republic]?.ended).toBe(true);
+  });
+
+  it("ties a reopen to the revision the player saw, and lets an old client reopen without one", () => {
+    let record = twoPlayers();
+    record = play(record, ana, end(record, republic, [], 5));
+    const at = (revision?: number): GameCommand => ({ factionId: republic, kind: "reopen", turnNumber: 1, ...(revision === undefined ? {} : { revision }) });
+    // The seat's revision is 5; a reopen that saw an older one (a slow first attempt after a re-send) is refused.
+    expect(refusal(record, ana, at(4))).toBe("wrong-revision");
+    expect(refusal(record, ana, at(5))).toBe("accepted");
+    expect(refusal(record, ana, at())).toBe("accepted");
+  });
+
+  it("allows a seat only a few reopens in a turn", () => {
+    let record = twoPlayers();
+    for (let round = 0; round < maxReopens; round += 1) {
+      record = play(record, ana, end(record, republic, [], record.orders[republic]!.revision + 1));
+      record = play(record, ana, { factionId: republic, kind: "reopen", turnNumber: 1 });
+    }
+    record = play(record, ana, end(record, republic, [], record.orders[republic]!.revision + 1));
+    expect(refusal(record, ana, { factionId: republic, kind: "reopen", turnNumber: 1 })).toBe("too-many-changes");
+  });
+
+  it("refuses to reopen another player's seat, a turn already played, and a seat that ran out of time", () => {
+    let record = twoPlayers();
+    record = play(record, ana, end(record, republic));
+    expect(refusal(record, ben, { factionId: republic, kind: "reopen", turnNumber: 1 })).toBe("not-your-seat");
+    expect(refusal(record, ana, { factionId: republic, kind: "reopen", turnNumber: 2 })).toBe("wrong-turn");
+    const timedOut = { ...record, orders: { ...record.orders, [republic]: { ended: true, orders: [], revision: 0, timedOut: true as const } } };
+    expect(refusal(timedOut, ana, { factionId: republic, kind: "reopen", turnNumber: 1 })).toBe("turn-ended");
+    const played = play(record, ben, end(record, north));
+    expect(refusal(played, ana, { factionId: republic, kind: "reopen", turnNumber: 1 })).toBe("wrong-turn");
   });
 
   it("has no clocks without a timer", () => {
@@ -182,7 +225,7 @@ describe("what a player is sent", () => {
     const order = moveOf(record, republic);
     record = play(record, ana, save(record, republic, [order]));
     const sent = JSON.stringify(playerView(scenario, record, ben));
-    expect(sent).not.toContain("the secret seed");
+    expect(sent).not.toContain(record.planningEntropy);
     expect(sent).not.toContain(JSON.stringify(order));
     const view = playerView(scenario, record, ben);
     expect(view.viewer).toBe(north);
@@ -201,12 +244,6 @@ describe("what a player is sent", () => {
     expect(sent).not.toContain("leak-state");
   });
 
-  it("gives the seed once the game has ended", () => {
-    const record = twoPlayers();
-    expect(playerView(scenario, record, ana).seed).toBeUndefined();
-    expect(playerView(scenario, { ...record, status: "ended" }, ana).seed).toBe("the secret seed");
-  });
-
   it("shows a player with several seats only the one opened, and a stranger only what is public", () => {
     const record = game({ [north]: human(ana), [republic]: human(ana) });
     expect(seatsOf(scenario, record, ana)).toEqual(scenario.factions.map((entry) => entry.id).filter((id) => id !== south));
@@ -223,11 +260,11 @@ describe("records", () => {
     const record = twoPlayers();
     const changed = play(record, ana, save(record, republic, []));
     expect([record.version, changed.version, playerView(scenario, changed, ana).version]).toEqual([1, 2, 2]);
-    expect(play(changed, ana, save(changed, republic, [])).version).toBe(2);
+    expect(play(changed, ana, { factionId: republic, kind: "open", turnNumber: 1 }).version).toBe(2);
   });
 
   it("survive a trip through JSON every turn without changing the game", () => {
-    let kept = game({}, { seed: "round trip" });
+    let kept = game({}, {}, 0, 5);
     let sent = kept;
     for (let turn = 0; turn < 5; turn += 1) {
       const command: GameCommand = { kind: "advance", turnNumber: kept.state.turnNumber };
@@ -237,10 +274,10 @@ describe("records", () => {
     }
   });
 
-  it("play different games on different text seeds, and the harness's on numeric ones", () => {
-    const roll = (seed: string) => rollsOf({ rollScheme: "keyed-1", seed }).stream("battle", 1, 0)();
-    expect(roll("a")).not.toBe(roll("b"));
-    expect(rollsOf({ rollScheme: "numeric-1", seed: "7" }).stream("battle", 1, 0)()).toBe(rollsOf({ rollScheme: "numeric-1", seed: "7" }).stream("battle", 1, 0)());
+  it("play different games on different entropy, and the same game on the same", () => {
+    const roll = (entropy: string) => rollsFrom(entropy).stream("battle", 1, 0)();
+    expect(roll("aa".repeat(32))).not.toBe(roll("bb".repeat(32)));
+    expect(roll("aa".repeat(32))).toBe(roll("aa".repeat(32)));
   });
 
   it("keep each outcome once", () => {
@@ -248,6 +285,6 @@ describe("records", () => {
     record = play(record, ana, { kind: "advance", turnNumber: 1 });
     const [turn] = record.turns;
     expect(turn?.seen.byFaction[republic]?.every((index) => Number.isInteger(index))).toBe(true);
-    expect(turnRecord(scenario, record.report!.finalState, record.report!.outcomes)).toEqual(turn);
+    expect(turnRecord(scenario, record.report!.finalState, record.report!.outcomes, turn!.entropy)).toEqual(turn);
   });
 });

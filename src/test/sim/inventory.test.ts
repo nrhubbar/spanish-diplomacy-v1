@@ -149,10 +149,12 @@ describe("a hand-made board", () => {
   it("reads income, upkeep and what went unpaid from the turn's outcomes, nothing for a side with none", () => {
     const outcomes = [
       { cut: {}, cutSubTerritoryIds: [], factionId: republic, kind: "income", paid: { funds: 5.1 + 0.2, manpower: 1 } },
-      { due: { manpower: 2.5 }, factionId: republic, kind: "upkeep", left: [], short: { manpower: 0.5 } }
+      { due: { manpower: 2.5 }, factionId: republic, kind: "upkeep", left: [], short: { manpower: 0.5 } },
+      { amount: 4, cause: "transfer", from: republic, kind: "treaty-payment", resourceId: "funds", to: north, treatyId: "t" },
+      { amount: 1.5, cause: "trade-agreement", kind: "treaty-payment", resourceId: "manpower", to: republic, treatyId: "t" }
     ] as unknown as TurnOutcome[];
-    expect(accountOf(columns, outcomes, republic)).toEqual({ income: [5.3, 1], unpaid: [0, 0.5], upkeep: [0, 2.5] });
-    expect(accountOf(columns, outcomes, north)).toEqual({ income: [0, 0], unpaid: [0, 0], upkeep: [0, 0] });
+    expect(accountOf(columns, outcomes, republic)).toEqual({ income: [5.3, 1], treaties: [-4, 1.5], unpaid: [0, 0.5], upkeep: [0, 2.5] });
+    expect(accountOf(columns, outcomes, north)).toEqual({ income: [0, 0], treaties: [4, 0], unpaid: [0, 0], upkeep: [0, 0] });
   });
 });
 
@@ -253,12 +255,16 @@ describe("a short computer game, against the engine's own functions", () => {
             switch (outcome.kind) {
               case "build-queued":
               case "training-started": return total + (outcome.order.factionId === id ? outcome.paid[resource.id] ?? 0 : 0);
+              case "manifest-started": return total + (outcome.factionId === id ? outcome.paid[resource.id] ?? 0 : 0);
+              case "manifest-lost":
+              case "manifest-closed": return total - (outcome.factionId === id ? outcome.refund[resource.id] ?? 0 : 0);
+              case "manifest-granted": return total - (outcome.factionId === id ? outcome.stock[resource.id] ?? 0 : 0);
               case "build-refunded":
               case "training-refunded": return total - (outcome.factionId === id ? outcome.refund[resource.id] ?? 0 : 0);
               default: return total;
             }
           }, 0);
-          const change = (at(id, "income", turn, resource.id) ?? 0) - (at(id, "upkeep", turn, resource.id) ?? 0) + (at(id, "unpaid", turn, resource.id) ?? 0) - spent;
+          const change = (at(id, "income", turn, resource.id) ?? 0) + (at(id, "treaties", turn, resource.id) ?? 0) - (at(id, "upkeep", turn, resource.id) ?? 0) + (at(id, "unpaid", turn, resource.id) ?? 0) - spent;
           const replenished = result.submittedOrders.some((order) => order.kind === "replenish" && order.factionId === id);
           const held = (at(id, "held", turn, resource.id) ?? 0) - (at(id, "held", turn - 1, resource.id) ?? 0);
           // Replenish orders pay through the carry; a turn without them balances to the thousandth.
@@ -272,6 +278,13 @@ describe("a short computer game, against the engine's own functions", () => {
       }
     }
     expect(exact).toBeGreaterThan(0);
+  });
+
+  it("counts what treaties moved: trade gains and payments, which net to the money treaties created", () => {
+    let moved = 0;
+    for (const { turn } of turns) for (const { id } of scenario.factions) for (const resource of scenario.resources) moved += Math.abs(at(id, "treaties", turn, resource.id) ?? 0);
+    expect(moved).toBeGreaterThan(0);
+    for (const { id } of scenario.factions) expect(at(id, "treaties", 0, "funds")).toBe(0);
   });
 
   it("has every unit, every building and every queued item of the board, once", () => {

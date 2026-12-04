@@ -319,16 +319,6 @@
   filter: drop-shadow(0 0 1.5px hsla(42, 68%, 95%, 0.95));
 }
 
-.map-route-count {
-  fill: var(--ink);
-}
-
-.map-route-count-text {
-  fill: var(--paper);
-  font-family: var(--sans);
-  font-weight: 700;
-}
-
 // B5, D8 (`ux-battle-icon`): a button over each battle medallion, with a hoverable tooltip.
 .battle-icon-layer {
   position: absolute;

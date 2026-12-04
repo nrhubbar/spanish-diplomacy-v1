@@ -35,5 +35,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["*.ts", "src/**/*.ts", "src/**/*.tsx", "e2e/**/*.ts", "scripts/**/*.ts"]
+  "include": ["*.ts", "src/**/*.ts", "src/**/*.tsx", "e2e/**/*.ts", "scripts/**/*.ts", "integration/**/*.ts"]
 }

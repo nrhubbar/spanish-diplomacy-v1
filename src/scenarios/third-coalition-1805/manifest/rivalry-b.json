@@ -1,0 +1,119 @@
+{
+  "items": [
+    {
+      "id": "rivalry-frontier-forts",
+      "branch": "rivalry",
+      "name": "Frontier Forts",
+      "description": "+3 defence on the Spanish-Portuguese frontier. Only one side can take it.",
+      "kind": "contested",
+      "factions": [
+        "spain",
+        "portugal"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "lisbon",
+              "northern-portugal",
+              "castile",
+              "spanish-galicia",
+              "andalusia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-portuguese-army"
+        }
+      ],
+      "note": "design note: Spain and Portugal fought the War of the Oranges in 1801 over this frontier; the contest is for who fortifies it first. Price 6 (suggested 6)."
+    },
+    {
+      "id": "rivalry-french-grenadiers",
+      "branch": "rivalry",
+      "name": "French Grenadiers",
+      "description": "A Grenadier division, trained by the French, joins you. Only one side can take it.",
+      "kind": "contested",
+      "factions": [
+        "batavian-republic",
+        "spain"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "grenadiers",
+            "count": 1,
+            "at": [
+              "holland",
+              "castile"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-batavian-republic"
+        }
+      ],
+      "note": "design note: Both satellites paid France and competed for its attention; the first to please it gets French-trained guard troops. Price 21 (suggested 21)."
+    },
+    {
+      "id": "rivalry-command-of-sound",
+      "branch": "rivalry",
+      "name": "Command of the Sound",
+      "description": "+2 defence in Zealand and Gotaland, and +1 Recruit order a turn there. Only one side can take it.",
+      "kind": "contested",
+      "factions": [
+        "denmark-norway",
+        "sweden"
+      ],
+      "cost": {
+        "funds": 11
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "zealand",
+              "gotaland"
+            ]
+          }
+        },
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "zealand",
+              "gotaland"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-denmark-norway"
+        }
+      ],
+      "note": "design note: Denmark held both shores of the Sound until 1658; Sweden holds the eastern shore and they contest who commands the strait. Price 11 (suggested 11; the table counts one Recruit slot in each territory named)."
+    }
+  ],
+  "sources": []
+}

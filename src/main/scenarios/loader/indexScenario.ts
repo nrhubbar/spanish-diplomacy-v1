@@ -10,6 +10,8 @@ import type {
   FlagLayer,
   FactionId,
   GeneralId,
+  ManifestRules,
+  VoicesRules,
   Neighbor,
   Scenario,
   ScenarioId,
@@ -117,6 +119,7 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
       units: new Map(units.map((unit) => [unit.id, unit]))
     },
     name: document.name,
+    ...(document.manifest === undefined ? {} : { manifest: document.manifest as unknown as ManifestRules }),
     modules: selectModules(modules, document.rules),
     rules: document.rules,
     ruleset: document.ruleset,
@@ -125,6 +128,7 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
     territories,
     ...(document.theme === undefined ? {} : { theme: document.theme }),
     unitTypes,
+    ...(document.voices === undefined ? {} : { voices: document.voices as unknown as VoicesRules }),
     units,
     victory: document.victory
   };
@@ -136,7 +140,8 @@ function aiRules(ai: ScenarioDocument["ai"]): AiRules {
     const { builds, ...weights } = seatProfile(ai, id) as AiProfile;
     return [id, builds === undefined ? weights : { ...weights, builds }];
   }));
-  return { profiles, ...(Object.keys(ai.seats ?? {}).length === 0 ? {} : { seats: ai.seats as Readonly<Record<FactionId, string>> }) };
+  const diplomacy = ai.diplomacy as AiRules["diplomacy"];
+  return { profiles, ...(diplomacy === undefined ? {} : { diplomacy }), ...(Object.keys(ai.seats ?? {}).length === 0 ? {} : { seats: ai.seats as Readonly<Record<FactionId, string>> }) };
 }
 
 /** Item 4: the parsed flag without its note, optional fields the data left out dropped. */

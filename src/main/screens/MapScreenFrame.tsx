@@ -51,7 +51,6 @@ function roleWords(row: TerritoryMarker["rows"][number], spoken: string, words: 
 export function mapWords(scenario: Scenario, words: typeof t = t): MapWords {
   return {
     drag: { card: words("drag.hint"), marker: words("drag.hintMarker") },
-    fold: (count: number) => words("shell.map.fold", { count }),
     instructions: words("shell.map.instructions"),
     label: words("shell.map.label", { scenario: scenario.name }),
     marker: (marker: TerritoryMarker) => words("shell.map.marker", {
@@ -64,7 +63,7 @@ export function mapWords(scenario: Scenario, words: typeof t = t): MapWords {
 }
 
 /** The visible rows' text, for tests and tools that read the marker without its spoken label. */
-export const markerText = (marker: TerritoryMarker): string => marker.rows.map(markerRowText).join(" / ");
+export const markerText = (marker: TerritoryMarker): string => marker.rows.map((row) => markerRowText(row)).join(" / ");
 
 const noCover: MapCover = { bottom: 0, right: 0 };
 

@@ -101,6 +101,6 @@ describe("the legend's Milestone 3 entries (m11, X8)", () => {
     render(<MapLegend game={start} scenario={scenario} view={staticMapView} />);
     expect(screen.getByText(/^Aircraft at their airfield/u)).toBeInTheDocument();
     expect(screen.getByText(/^General with his units$/u)).toBeInTheDocument();
-    expect(screen.getByText(/^Units: how many, attack-defence/u)).toBeInTheDocument();
+    expect(screen.getByText(/^Units: attack-defence/u)).toBeInTheDocument();
   });
 });

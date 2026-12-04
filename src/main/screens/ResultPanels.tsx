@@ -1,6 +1,7 @@
-import { type JSX, useId } from "react";
+import { type JSX, useEffect, useId, useState } from "react";
 import { requireFaction } from "../engine/lookup";
-import type { FactionId, Scenario, TurnOutcome, TurnResolutionResult } from "../engine/types";
+import type { FactionId, ItemId, Scenario, TurnOutcome, TurnResolutionResult } from "../engine/types";
+import { diplomacyWordsLoaded, loadDiplomacyWords } from "../presentation/diplomacyWords";
 import { holdCount } from "../presentation/outcomes";
 import { medallionMarkup } from "../assets/outcomes/outcomeArt";
 import { EconomyIcon } from "../components/economy/EconomyIcon";
@@ -11,7 +12,7 @@ import type { RevealedOrders } from "../state/selectors";
 import "../i18n/en/summary";
 import { useT } from "../i18n/useT";
 import { eventCount, type FactionReport, factionReportTitle, outcomesByFaction } from "./report/factions";
-import { groupMembers, groupOpen, type OutcomeGroupIcon, outcomeGroups } from "./report/groups";
+import { groupMembers, groupOpen, type OutcomeGroupIcon, outcomeGroups, outcomeItem, outcomeSide } from "./report/groups";
 import { SiteIcon } from "../components/SiteIcons";
 
 /** U5: which territories changed hands this turn. */
@@ -26,8 +27,18 @@ export type ReportSource = Pick<TurnResolutionResult, "finalState" | "outcomes">
  * routine detail collapsed. Formations of one faction that took the same route with the same
  * result share one line.
  */
-export function OutcomeSummary({ result, scenario, viewer }: { readonly result: ReportSource; readonly scenario: Scenario; readonly viewer?: FactionId | undefined }): JSX.Element {
+/** The treaty words load when a report has a treaty in it, and the report shows again once they have. */
+function useDiplomacyWords(outcomes: readonly TurnOutcome[]): void {
+  const [, loaded] = useState(diplomacyWordsLoaded());
+  const needed = outcomes.some((outcome) => outcome.kind.startsWith("treaty-"));
+  useEffect(() => {
+    if (needed && !diplomacyWordsLoaded()) void loadDiplomacyWords().then(() => { loaded(true); });
+  }, [needed]);
+}
+
+export function OutcomeSummary({ onOpenItem, onOpenSide, result, scenario, viewer }: { readonly onOpenItem?: ((itemId: ItemId) => void) | undefined; readonly onOpenSide?: ((side: FactionId) => void) | undefined; readonly result: ReportSource; readonly scenario: Scenario; readonly viewer?: FactionId | undefined }): JSX.Element {
   const t = useT();
+  useDiplomacyWords(result.outcomes);
   // The Milestone 3 lines read the viewer's board (development) and keep other factions' numbers private.
   const view = { state: result.finalState, ...(viewer === undefined ? {} : { viewer }) };
   const holds = holdCount(scenario, result);
@@ -35,7 +46,7 @@ export function OutcomeSummary({ result, scenario, viewer }: { readonly result: 
     <section aria-labelledby="outcomes-title" className="pane-section">
       <h3 id="outcomes-title">{t("summary.happened")}</h3>
       {outcomesByFaction(scenario, result.finalState, result.outcomes, viewer).map((entry) => (
-        <FactionSection entry={entry} key={entry.factionId ?? "other"} result={result} scenario={scenario} view={view} viewer={viewer} />
+        <FactionSection entry={entry} key={entry.factionId ?? "other"} onOpenItem={onOpenItem} onOpenSide={onOpenSide} result={result} scenario={scenario} view={view} viewer={viewer} />
       ))}
       {holds === 0 ? null : <p className="pane-hint">{t("summary.heldIdle", { count: holds })}</p>}
     </section>
@@ -43,7 +54,7 @@ export function OutcomeSummary({ result, scenario, viewer }: { readonly result: 
 }
 
 /** One faction's part of "What happened": a heading with its count, then its groups. */
-function FactionSection({ entry, result, scenario, view, viewer }: { readonly entry: FactionReport; readonly result: ReportSource; readonly scenario: Scenario; readonly view: ReportView; readonly viewer: FactionId | undefined }): JSX.Element {
+function FactionSection({ entry, onOpenItem, onOpenSide, result, scenario, view, viewer }: { readonly entry: FactionReport; readonly onOpenItem: ((itemId: ItemId) => void) | undefined; readonly onOpenSide: ((side: FactionId) => void) | undefined; readonly result: ReportSource; readonly scenario: Scenario; readonly view: ReportView; readonly viewer: FactionId | undefined }): JSX.Element {
   const headingId = useId();
   const color = entry.factionId === undefined ? reportRing : requireFaction(scenario, entry.factionId).color;
   return (
@@ -63,8 +74,11 @@ function FactionSection({ entry, result, scenario, view, viewer }: { readonly en
               {`${group.label} (${String(outcomes.length)})`}
             </summary>
             <ul>
-              {groupLines(scenario, outcomes, result.outcomes, view).map((line, index) => (
-                <li key={`${group.label}-${String(index)}`}>{line}</li>
+              {groupLines(scenario, outcomes, result.outcomes, view, viewer).map((line, index) => (
+                <li key={`${group.label}-${String(index)}`}>
+                  {line.itemId !== undefined && onOpenItem !== undefined && entry.factionId === viewer ? <ItemLink itemId={line.itemId} onOpen={onOpenItem} text={line.text} />
+                    : line.sideId !== undefined && onOpenSide !== undefined ? <SideLink onOpen={onOpenSide} sideId={line.sideId} text={line.text} /> : line.text}
+                </li>
               ))}
             </ul>
           </details>
@@ -82,13 +96,47 @@ const progressSummaryFrom = 3;
  * ("3 builds progressed: Farms at Girona, 1 of 3 turns; ...") so a long queue does not bury the
  * finished and lost builds above it.
  */
-function groupLines(scenario: Scenario, outcomes: readonly TurnOutcome[], all: readonly TurnOutcome[], view: ReportView): readonly string[] {
+function groupLines(scenario: Scenario, outcomes: readonly TurnOutcome[], all: readonly TurnOutcome[], view: ReportView, viewer: FactionId | undefined): readonly ReportLine[] {
   const progressed = outcomes.filter((outcome) => outcome.kind === "build-progressed");
   const rest = progressed.length < progressSummaryFrom ? outcomes : outcomes.filter((outcome) => outcome.kind !== "build-progressed");
-  const lines = groupOutcomes(rest).map((entry) => describeOutcomeGroup(scenario, entry, all, view));
+  const lines = groupOutcomes(rest).map((entry): ReportLine => {
+    const itemId = outcomeItem(entry.outcome);
+    const sideId = outcomeSide(entry.outcome, viewer);
+    return { ...(itemId === undefined ? {} : { itemId }), ...(sideId === undefined ? {} : { sideId }), text: describeOutcomeGroup(scenario, entry, all, view) };
+  });
   if (rest === outcomes) return lines;
   const parts = progressed.map((outcome) => describeOutcomeGroup(scenario, { outcome, unitIds: [] }, all, view).replace(/\.$/u, "").replace(": ", ", "));
-  return [...lines, `${String(progressed.length)} builds progressed: ${parts.join("; ")}.`];
+  return [...lines, { text: `${String(progressed.length)} builds progressed: ${parts.join("; ")}.` }];
+}
+
+/** One line of a group: its words, and the Manifest item it is about, when it is about one. */
+interface ReportLine {
+  readonly itemId?: ItemId;
+  /** The other side a treaty line is about: it opens that side's card on World's Diplomacy tab. */
+  readonly sideId?: FactionId;
+  readonly text: string;
+}
+
+/** A Manifest line that opens its item on World's Manifest tab. */
+function ItemLink({ itemId, onOpen, text }: { readonly itemId: ItemId; readonly onOpen: (itemId: ItemId) => void; readonly text: string }): JSX.Element {
+  const t = useT();
+  return (
+    <button className="report-link" onClick={() => { onOpen(itemId); }} type="button">
+      {text}
+      <span className="visually-hidden">{` ${t("summary.openItem")}`}</span>
+    </button>
+  );
+}
+
+/** A treaty line that opens the card of the side it is about. */
+function SideLink({ onOpen, sideId, text }: { readonly onOpen: (side: FactionId) => void; readonly sideId: FactionId; readonly text: string }): JSX.Element {
+  const t = useT();
+  return (
+    <button className="report-link" onClick={() => { onOpen(sideId); }} type="button">
+      {text}
+      <span className="visually-hidden">{` ${t("summary.openSide")}`}</span>
+    </button>
+  );
 }
 
 /** A report group's icon (X8): H's medallion, a route-coloured dot, or a line icon. */

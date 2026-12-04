@@ -4,9 +4,11 @@ import type { TerritoryControl, VictoryCondition } from "./scenario";
 import type { GameState } from "./state";
 import type { AirTurnOutcome } from "./outcomes/air";
 import type { BattleOutcome } from "./outcomes/battle";
+import type { DiplomacyTurnOutcome } from "./outcomes/diplomacy";
 import type { ContestedTurnOutcome, SubTerritoryChange } from "./outcomes/contested";
 import type { EconomyTurnOutcome } from "./outcomes/economy";
 import type { GeneralsTurnOutcome } from "./outcomes/generals";
+import type { ManifestTurnOutcome } from "./outcomes/manifest";
 import type { MoraleTurnOutcome, RecoveredOutcome } from "./outcomes/morale";
 import type {
   BouncedMoveOutcome,
@@ -29,8 +31,10 @@ import type { WeatherTurnOutcome } from "./outcomes/weather";
 export * from "./outcomes/air";
 export * from "./outcomes/battle";
 export * from "./outcomes/contested";
+export * from "./outcomes/diplomacy";
 export * from "./outcomes/economy";
 export * from "./outcomes/generals";
+export * from "./outcomes/manifest";
 export * from "./outcomes/morale";
 export * from "./outcomes/moves";
 export * from "./outcomes/recruitment";
@@ -57,7 +61,9 @@ export type SystemOutcome =
   | AirTurnOutcome
   | GeneralsTurnOutcome
   | MoraleTurnOutcome
-  | MovementTurnOutcome;
+  | MovementTurnOutcome
+  | ManifestTurnOutcome
+  | DiplomacyTurnOutcome;
 
 export type TurnOutcome = MilestoneTwoOutcome | SystemOutcome;
 

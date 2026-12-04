@@ -1,13 +1,12 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { clockKey } from "../game/clock";
-import { exitGame, startGame, viewReceived } from "./gameSlice";
+import { exitGame, startGame, viewReceived } from "./gameActions";
 
 export { clockKey, planningBudgetMs, remainingMs } from "../game/clock";
 
-/** T5 (Q-TIMER-1): the setup choices. 30 minutes and 1 hour wait for online play. */
+/** T5 (Q-TIMER-1): the setup choices for a local game. */
 export const timerChoices = [0, 1, 5, 10] as const;
 export type TimerMinutes = (typeof timerChoices)[number];
-export const onlineTimerChoices = [30, 60] as const;
 
 /** One player's clock for one turn. Times are milliseconds from `Date.now()`, given by the UI. */
 export interface PlanningClock {

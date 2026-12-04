@@ -1,5 +1,5 @@
-import { applyBuildOrder, validateBuildOrder, withBuildOrders } from "../../engine/economy/catalogue";
-import { subtractResources, treasuryOf } from "../../engine/resources";
+import { applyBuildOrder, plannedSpend, validateBuildOrder, withBuildOrders } from "../../engine/economy/catalogue";
+import { addResources, subtractResources, treasuryOf } from "../../engine/resources";
 import { upkeepProblem } from "../../engine/economy/upkeep";
 import type { BuildOrder, GameState, Order, Scenario } from "../../engine/types";
 import { refusedFeedback } from "../../presentation/feedback";
@@ -20,15 +20,15 @@ export function plannedBuilds(session: { readonly draft: Draft }): readonly Buil
 
 /**
  * The state as if this turn's planned Build orders were already queued and paid, with the
- * Recruit and Replenish basket's cost also taken from the treasury, so a build is never planned
- * with money the basket needs.
+ * Recruit and Replenish basket's cost and the Manifest items' price also taken from the treasury,
+ * so a build is never planned with money the rest of the plan needs.
  */
 export function previewState(scenario: Scenario, session: PlanningSession): GameState {
   const { state } = session.game;
   const balance = treasuryOf(state, session.factionId);
   const afterBasket: GameState = state.treasuries[session.factionId] === undefined
     ? state
-    : { ...state, treasuries: { ...state.treasuries, [session.factionId]: subtractResources(balance, basketCost(scenario, session)) } };
+    : { ...state, treasuries: { ...state.treasuries, [session.factionId]: subtractResources(balance, addResources(basketCost(scenario, session), plannedSpend(scenario, ordersOfKind(session.draft.plan, "manifest"), state))) } };
   return withBuildOrders(scenario, afterBasket, plannedBuilds(session));
 }
 

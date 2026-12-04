@@ -1,0 +1,585 @@
+{
+  "factionId": "prussia",
+  "branches": [
+    {
+      "id": "prussia-neutrality",
+      "name": "Neutrality"
+    },
+    {
+      "id": "prussia-legacy",
+      "name": "Frederician Legacy"
+    },
+    {
+      "id": "prussia-reform",
+      "name": "Reform Circle"
+    },
+    {
+      "id": "prussia-mobilisation",
+      "name": "Mobilisation"
+    },
+    {
+      "id": "prussia-fortresses",
+      "name": "Fortresses and Stores"
+    }
+  ],
+  "items": [
+    {
+      "id": "prussia-armed-neutrality",
+      "branch": "prussia-neutrality",
+      "name": "Armed Neutrality",
+      "description": "Troops guard the line of neutrality: +2 defence in Brandenburg, Westphalia and Mecklenburg.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "brandenburg",
+              "westphalia",
+              "mecklenburg"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "rothenberg-art-of-warfare-1978"
+        }
+      ],
+      "note": "design note: Prussia had kept north Germany neutral since the Peace of Basel (1795), backed by an armed line. Price 3 (suggested 3).",
+      "excludedBy": [
+        "prussia-potsdam-convention"
+      ]
+    },
+    {
+      "id": "prussia-potsdam-convention",
+      "branch": "prussia-neutrality",
+      "name": "Potsdam Convention",
+      "description": "Prussia joins the coalition: +1 on the die when you attack; a checked attack costs 5%, not 10%.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attack-checked",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: At Potsdam in November 1805 Tsar Alexander won Frederick William III over to the allied side. Price 7 (suggested 7).",
+      "excludedBy": [
+        "prussia-armed-neutrality"
+      ]
+    },
+    {
+      "id": "prussia-berlin-defence",
+      "branch": "prussia-neutrality",
+      "name": "Capital Reserve",
+      "description": "With the enemy near Berlin, the reserve is called: 2 more Recruit orders a turn in Brandenburg.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 9
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 6
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 2,
+            "territoryIds": [
+              "brandenburg"
+            ]
+          }
+        }
+      ],
+      "note": "design note: A threat to Berlin would call out the reserve and the depots. Price 9 (suggested 9)."
+    },
+    {
+      "id": "prussia-frederician-drill",
+      "branch": "prussia-legacy",
+      "name": "Frederician Drill",
+      "description": "The old drill of Frederick the Great: +1 on the die when you attack.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-frederick-army-1974"
+        }
+      ],
+      "note": "design note: The army of 1805 still drilled and fought on the model of the Seven Years' War. Price 2 (suggested 2).",
+      "excludedBy": [
+        "prussia-scharnhorst-circle"
+      ]
+    },
+    {
+      "id": "prussia-potsdam-guards",
+      "branch": "prussia-legacy",
+      "name": "Potsdam Guards",
+      "description": "The Guard battalions are the showpiece: Guard infantry costs a quarter less Funds.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 14
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-frederician-drill"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "guard-infantry",
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-frederick-army-1974"
+        }
+      ],
+      "note": "design note: The Guard battalions of Potsdam were the showpiece of the Frederician army. Price 14 (suggested 14)."
+    },
+    {
+      "id": "prussia-hussar-tradition",
+      "branch": "prussia-legacy",
+      "name": "Hussar Tradition",
+      "description": "The heirs of Ziethen ride cheap: Light cavalry brigades cost 2 less Funds.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-cavalry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-frederick-army-1974"
+        }
+      ],
+      "note": "design note: The Prussian hussars were built on the model of Frederick's generals. Price 5 (suggested 5)."
+    },
+    {
+      "id": "prussia-gardes-du-corps",
+      "branch": "prussia-legacy",
+      "name": "Gardes du Corps",
+      "description": "The King's household cavalry adds 1 Heavy cavalry division at Berlin.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 2
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "heavy-cavalry",
+            "count": 1,
+            "at": [
+              "brandenburg"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Gardes du Corps were the royal household cavalry. Price 18 (suggested 18)."
+    },
+    {
+      "id": "prussia-cantonment-barracks",
+      "branch": "prussia-legacy",
+      "name": "Cantonment Barracks",
+      "description": "Garrison towns house the regiments: Barracks cost 5 less Funds to build.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "barracks",
+            "resource": "funds",
+            "amount": 5
+          }
+        }
+      ],
+      "note": "design note: Prussian regiments were quartered in garrison towns of their cantons. Price 6 (suggested 6)."
+    },
+    {
+      "id": "prussia-scharnhorst-circle",
+      "branch": "prussia-reform",
+      "name": "Scharnhorst's Circle",
+      "description": "Young officers study the new war: +1 on the die in battles with a general; replacing men costs 10% less.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "manpower",
+            "share": 0.1
+          }
+        }
+      ],
+      "note": "design note: Scharnhorst founded the Military Society in Berlin in 1801 to study the lessons of the French wars. Price 5 (suggested 5).",
+      "excludedBy": [
+        "prussia-frederician-drill"
+      ]
+    },
+    {
+      "id": "prussia-horse-artillery-train",
+      "branch": "prussia-reform",
+      "name": "Horse Artillery Train",
+      "description": "The mounted batteries add 1 Horse artillery at Berlin.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 1
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "horse-artillery",
+            "count": 1,
+            "at": [
+              "brandenburg"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-frederick-army-1974"
+        }
+      ],
+      "note": "design note: Frederick the Great had created the first Prussian horse artillery in 1759. Price 17 (suggested 17)."
+    },
+    {
+      "id": "prussia-late-mobilisation",
+      "branch": "prussia-mobilisation",
+      "name": "Mobilise the Army",
+      "description": "At last the army goes on a war footing: 2 Line infantry divisions join you.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 20,
+        "manpower": 12
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 2,
+            "at": [
+              "brandenburg",
+              "silesia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: Prussia mobilised late, in the closing weeks of 1805, when the allies were already beaten at Austerlitz. Price 32 (suggested 32)."
+    },
+    {
+      "id": "prussia-canton-levy",
+      "branch": "prussia-mobilisation",
+      "name": "Canton Levy",
+      "description": "The cantons send their quota: 1 more Recruit order a turn in Silesia.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "silesia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Each regiment drew its men from an assigned canton. Price 5 (suggested 5).",
+      "excludedBy": [
+        "prussia-foreign-enlistment"
+      ]
+    },
+    {
+      "id": "prussia-foreign-enlistment",
+      "branch": "prussia-mobilisation",
+      "name": "Foreign Enlistment",
+      "description": "Hired foreigners take the risk: when you attack and win at heavy cost, you lose 25%, not 35%.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "costly-victory",
+            "lossPercent": 25
+          }
+        }
+      ],
+      "note": "design note: A third of the Prussian army was foreign-born, and the King preferred to spend them before his own subjects. Price 10 (suggested 10).",
+      "excludedBy": [
+        "prussia-canton-levy"
+      ]
+    },
+    {
+      "id": "prussia-fusilier-muster",
+      "branch": "prussia-mobilisation",
+      "name": "Fusilier Muster",
+      "description": "Provincial fusiliers: 1 Light infantry brigade in East Prussia or Pomerania, as often as you wish.",
+      "kind": "repeatable",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 3
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "east-prussia",
+              "pomerania"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-frederick-army-1974"
+        }
+      ],
+      "note": "design note: Fusilier battalions were formed from 1787 to serve as skirmishers. Price 11 (suggested 11)."
+    },
+    {
+      "id": "prussia-silesian-fortresses",
+      "branch": "prussia-fortresses",
+      "name": "Silesian Fortresses",
+      "description": "A Fortress is built at Breslau, the key to the southern frontier.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 17
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "silesia"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "silesia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Silesia's fortresses were the keys to Prussia's southern frontier. Price 17 (suggested 17)."
+    },
+    {
+      "id": "prussia-magazine-system",
+      "branch": "prussia-fortresses",
+      "name": "Magazine System",
+      "description": "Magazines are cheaper: Supply depots cost 3 less Funds to build.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "depot",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "note": "design note: The Prussian army fought from magazines. Price 3 (suggested 3)."
+    }
+  ],
+  "plan": {
+    "id": "prussia-armed-neutrality",
+    "items": [
+      "prussia-armed-neutrality",
+      "prussia-frederician-drill",
+      "prussia-potsdam-guards",
+      "prussia-hussar-tradition",
+      "prussia-canton-levy",
+      "prussia-gardes-du-corps",
+      "prussia-silesian-fortresses",
+      "prussia-horse-artillery-train",
+      "prussia-magazine-system",
+      "prussia-late-mobilisation",
+      "prussia-cantonment-barracks",
+      "common-vaccination",
+      "rivalry-polish-lancers",
+      "common-conscription-rolls",
+      "common-corps-organisation",
+      "prussia-fusilier-muster"
+    ]
+  }
+}

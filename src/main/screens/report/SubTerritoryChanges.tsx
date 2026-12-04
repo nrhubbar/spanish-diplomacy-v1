@@ -8,7 +8,8 @@ import { useT } from "../../i18n/useT";
 const causes: Readonly<Record<SubTerritoryChangeCause, string>> = {
   battle: "ground taken in battle",
   occupation: "occupied unopposed",
-  sweep: "taken by the units there"
+  sweep: "taken by the units there",
+  treaty: "handed over by treaty"
 };
 
 /**

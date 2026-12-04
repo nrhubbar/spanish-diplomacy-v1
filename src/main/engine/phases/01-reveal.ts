@@ -1,4 +1,5 @@
 import { removeArmies } from "../board";
+import { ordersWithUltimatums } from "../diplomacy/ultimatum";
 import { classifyMoves, partitionOrders } from "../orders";
 import type { Phase } from "./draft";
 
@@ -10,7 +11,7 @@ import type { Phase } from "./draft";
  */
 export const revealOrders: Phase = (draft) => {
   const { scenario, start, submissions } = draft.input;
-  const { invalid, rejected, valid } = partitionOrders(scenario, start, submissions.flatMap((submission) => submission.orders));
+  const { invalid, rejected, valid } = partitionOrders(scenario, start, ordersWithUltimatums(scenario, start, submissions));
   const armies = removeArmies(start.units, invalid.map((outcome) => outcome.order.unitId));
   const { advances, reinforcements } = classifyMoves(scenario, start, armies, valid);
   const origins = new Map(valid.map((order) => [order.unitId, order.from]));

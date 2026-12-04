@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { activeTheme, applyDisplay, startDisplay } from "../main/display";
 import { moveModes } from "../main/engine/network/reach";
 import type { ScenarioId, ScenarioTheme, ThemeColour } from "../main/engine/types";
-import { themeVariableNames, themeVariables } from "../main/presentation/theme";
+import { themeVariableNames, themeVariables } from "../main/theme";
 import { themeColourNames, themeSchema } from "../main/scenarios/schema/coreSchema";
 import { moveModeSchema, movementSchema } from "../main/scenarios/schema/modularSchema";
 import { defaultDisplay, displayStorageKey, setDisplaySize } from "../main/state/displaySlice";

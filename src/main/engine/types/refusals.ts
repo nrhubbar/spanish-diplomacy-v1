@@ -1,5 +1,6 @@
 import type { BuildingId, FactionId, ResourceId, SubTerritoryId, TerritoryId, UnitTypeId } from "../ids";
 import type { RecruitRequirement } from "./economy";
+import type { ManifestRefusal } from "./manifest";
 
 /**
  * Why the rules refuse something, as data: a code and the ids and numbers it is about, never
@@ -150,6 +151,63 @@ export type RecruitmentRefusal =
   | Plain<"unknown-unit-type">
   | (Plain<"upkeep-short"> & { readonly resourceIds: readonly ResourceId[] });
 
-export type Refusal = AirRefusal | BuildRefusal | ContestedRefusal | MovementRefusal | OrderRefusal | RecruitmentRefusal;
+/** Treaty drafts and marks (phase B1). */
+export type DiplomacyRefusal =
+  | Plain<"clause-not-allowed">
+  | Plain<"clause-party-unknown">
+  | Plain<"clause-same-side">
+  | Plain<"draft-changed">
+  | Plain<"draft-locked">
+  | Plain<"draft-too-large">
+  | Plain<"ground-named-twice">
+  | Plain<"side-eliminated">
+  | (Plain<"too-many-drafts-naming"> & { readonly max: number })
+  | Plain<"draft-unknown">
+  | Plain<"draft-without-clauses">
+  | Plain<"duplicate-party">
+  | Plain<"ground-garrisoned">
+  | Plain<"ground-not-held">
+  | (Plain<"gift-cap"> & { /** Most the giver may give, in this resource, net of what it gets back. */ readonly max: number; readonly resourceId: ResourceId })
+  | Plain<"item-already-held">
+  | Plain<"item-closed">
+  | Plain<"item-not-for-receiver">
+  | Plain<"item-not-held">
+  | Plain<"item-not-tradeable">
+  | Plain<"mark-unknown">
+  | (Plain<"lifetime-out-of-range"> & { readonly max: number })
+  | Plain<"no-diplomacy">
+  | Plain<"not-author">
+  | Plain<"not-a-party">
+  | Plain<"pact-unknown">
+  | Plain<"passage-not-held">
+  | Plain<"payment-not-affordable">
+  | (Plain<"too-many-clauses"> & { readonly max: number })
+  | (Plain<"too-many-drafts"> & { readonly max: number })
+  | (Plain<"too-many-parties"> & { readonly max: number })
+  | (Plain<"too-many-territories"> & { readonly max: number })
+  | (Plain<"too-many-trade-agreements"> & { readonly max: number })
+  | Plain<"too-few-parties">
+  | Plain<"trade-not-linked">
+  | Plain<"turn-out-of-range">
+  | Plain<"unknown-resource">
+  | Plain<"unknown-territory">
+  | Plain<"amount-out-of-range">
+  | Plain<"agreement-unknown">
+  | (Plain<"too-many-pacts"> & { readonly max: number })
+  | Plain<"duplicate-clause">
+  | Plain<"nothing-to-revoke">
+  | Plain<"party-committed">
+  | Plain<"pact-not-joinable">
+  | Plain<"ultimatum-author">
+  | (Plain<"too-many-ultimatums"> & { readonly max: number })
+  | Plain<"ultimatum-open">
+  | (Plain<"ultimatum-too-many-orders"> & { readonly max: number })
+  | Plain<"ultimatum-order-invalid">
+  | Plain<"ultimatum-order-kind">
+  | Plain<"ultimatum-order-not-yours">
+  | Plain<"ultimatum-unit-twice">
+  | Plain<"unit-already-ordered">;
+
+export type Refusal = ManifestRefusal | AirRefusal | BuildRefusal | ContestedRefusal | DiplomacyRefusal | MovementRefusal | OrderRefusal | RecruitmentRefusal;
 
 export type RefusalCode = Refusal["code"];

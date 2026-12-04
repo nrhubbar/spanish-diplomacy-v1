@@ -1,4 +1,4 @@
-import type { BuildingId, FactionId, GeneralId, GradeId, SubTerritoryId, TerritoryId, TraitId, UnitId, UnitTypeId, WeatherId } from "../../ids";
+import type { BuildingId, FactionId, GeneralId, GradeId, ItemId, SubTerritoryId, TerritoryId, TraitId, UnitId, UnitTypeId, WeatherId } from "../../ids";
 import type { CombatRole } from "../scenario";
 
 /** Battle outcomes (M12-M21, M27; D1-D8 for the d20), owned by the combat phases. */
@@ -38,6 +38,8 @@ export type CombatModifier =
   | { readonly kind: "pass"; readonly name: string; readonly roll: number }
   /** R10, R11: aircraft on Ground Support for the side that won the air (or flew unopposed). */
   | { readonly factionId: FactionId; readonly kind: "air-support"; readonly role: CombatRole; readonly roll: number; readonly unitIds: readonly UnitId[] }
+  /** Manifesting: a finished item of the faction changes the roll (`roll-modifier`, `defence-roll`, `command-bonus`). */
+  | { readonly factionId: FactionId; readonly itemId: ItemId; readonly kind: "item"; readonly role: CombatRole; readonly roll: number }
   /** $4: a defending building, such as Fortifications, in a sub-territory the defender holds. */
   | { readonly buildingId: BuildingId; readonly kind: "building"; readonly roll: number; readonly subTerritoryId: SubTerritoryId };
 
@@ -116,6 +118,8 @@ export interface BattleOutcome {
   /** The table score used: the die plus every modifier, clamped to 0..20. */
   readonly score: number;
   readonly site: BattleSite;
+  /** Manifesting: the finished items whose `battle-grade-modifier` changed this result's row, one per side. Absent: none. */
+  readonly softenedBy?: readonly { readonly factionId: FactionId; readonly itemId: ItemId; readonly side: "attacker" | "defender" }[];
   /** The men who surrendered with each unit of `surrenderedUnitIds`, beyond its battle losses. Absent: none surrendered. */
   readonly surrenderedMen?: Readonly<Record<UnitId, number>>;
   readonly surrenderedUnitIds: readonly UnitId[];

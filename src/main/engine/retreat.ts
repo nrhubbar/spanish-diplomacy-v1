@@ -1,3 +1,4 @@
+import { onGroundBoard } from "./air/pieces";
 import { type Armies, compareIds, placeAt, removeArmies, replaceArmies, requireArmy } from "./board";
 import { hookedRetreatAllowed } from "./hooks";
 import { neighborsOf, requireUnitState } from "./lookup";
@@ -44,7 +45,7 @@ export interface Departures {
 export function settleDepartures(scenario: Scenario, start: GameState, armies: Armies, leaving: readonly Leaving[]): Departures {
   const retreating = new Set(leaving.filter((entry) => entry.kind === "retreat").map((entry) => entry.unitId));
   const takers = new Map(leaving.flatMap((entry): [UnitId, FactionId][] => {
-    const taker = entry.kind === "return" ? takerOf(start, armies, entry, retreating) : undefined;
+    const taker = entry.kind === "return" ? takerOf(scenario, start, armies, entry, retreating) : undefined;
     return taker === undefined ? [] : [[entry.unitId, taker]];
   }));
   const going = new Set([...retreating, ...takers.keys()]);
@@ -74,10 +75,11 @@ export function settleDepartures(scenario: Scenario, start: GameState, armies: A
 }
 
 /** The faction that took a returning army's origin: one of its armies entered it this turn and stands there. */
-function takerOf(start: GameState, armies: Armies, entry: Leaving, retreating: ReadonlySet<UnitId>): FactionId | undefined {
+function takerOf(scenario: Scenario, start: GameState, armies: Armies, entry: Leaving, retreating: ReadonlySet<UnitId>): FactionId | undefined {
   const unit = requireArmy(armies, entry.unitId);
   const entered = Object.values(armies).filter((other) =>
     other.territoryId === entry.from
+    && onGroundBoard(scenario, start.raised, other.id)
     && other.factionId !== unit.factionId
     && !retreating.has(other.id)
     && requireUnitState(start, other.id).territoryId !== entry.from);
@@ -98,11 +100,11 @@ export function retreatDestination(
     .filter((id) => {
       const control = start.control[id];
       return control?.kind === "controlled" && control.factionId === factionId
-        && !staying.some((unit) => unit.territoryId === id && unit.factionId !== factionId)
+        && !staying.some((unit) => unit.territoryId === id && unit.factionId !== factionId && onGroundBoard(scenario, start.raised, unit.id))
         // P6, R1: a module may require a path (out of the army's own pocket).
         && hookedRetreatAllowed({ factionId, from, scenario, state: start, to: id, ...(unitId === undefined ? {} : { unitId }) });
     })
-    .map((id) => ({ friends: staying.filter((unit) => unit.territoryId === id).length, id, rank: scenario.territories.findIndex((territory) => territory.id === id) }))
+    .map((id) => ({ friends: staying.filter((unit) => unit.territoryId === id && onGroundBoard(scenario, start.raised, unit.id)).length, id, rank: scenario.territories.findIndex((territory) => territory.id === id) }))
     .sort((left, right) => right.friends - left.friends || left.rank - right.rank);
   return candidates[0]?.id;
 }

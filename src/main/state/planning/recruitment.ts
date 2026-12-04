@@ -1,7 +1,10 @@
+import { balanceAfter } from "../../engine/actions/plan";
+import { shortfall } from "../../engine/economy/resources";
 import { upkeepProblem } from "../../engine/economy/upkeep";
+import { recruitPrice } from "../../engine/manifest/effects";
 import { priceReplenishments, recruitSiteProblem, recruitSlots, typeLock } from "../../engine/recruitment/rules";
 import { addResources } from "../../engine/resources";
-import type { FactionId, GameState, RecruitOrder, ReplenishOrder, Resources, Scenario, TerritoryId, UnitState, UnitTypeId } from "../../engine/types";
+import type { FactionId, GameState, RecruitOrder, ReplenishOrder, ResourceId, Resources, Scenario, TerritoryId, UnitState, UnitTypeId } from "../../engine/types";
 import { refusedFeedback } from "../../presentation/feedback";
 import { feedback, type PlanningSession, withPlan } from "./draft";
 import { entriesOfKind, ordersOfKind, type Plan, planOrders, removeKeys, withOrders } from "./plan";
@@ -20,7 +23,7 @@ export function recruitQuantity(plan: Plan, territoryId: TerritoryId, typeId: Un
 /** What the draft's Recruit and Replenish orders will cost at reveal; Replenish orders in turn against the carry (B2). */
 export function basketCost(scenario: Scenario, session: PlanningSession): Resources {
   const recruits = ordersOfKind(session.draft.plan, "recruit").reduce<Resources>(
-    (sum, order) => addResources(sum, scenario.index.unitTypes.get(order.unitTypeId)?.recruit?.cost ?? {}), {}
+    (sum, order) => addResources(sum, recruitPrice(scenario, session.game.state, session.factionId, order.unitTypeId)), {}
   );
   return addResources(recruits, replenishmentCost(scenario, session.game.state, session.factionId, ordersOfKind(session.draft.plan, "replenish")));
 }
@@ -54,6 +57,13 @@ export function setRecruitQuantity(scenario: Scenario, session: PlanningSession,
     const others = ordersOfKind(plan, "recruit").filter((order) => order.territoryId === territoryId).length - current;
     const slots = recruitSlots(scenario, state, territoryId);
     if (others + wanted > slots) return feedback(session, { code: "recruit-slots", slots });
+    // Manifest orders pay after Recruit orders at reveal: a recruit that would leave a planned item unpaid is refused here.
+    if (ordersOfKind(plan, "manifest").length > 0) {
+      const price = recruitPrice(scenario, state, session.factionId, typeId);
+      const left = balanceAfter(scenario, state, session.factionId, planOrders(plan));
+      const missing = left === undefined ? [] : (Object.entries(shortfall(left, price)) as [ResourceId, number][]);
+      if (missing.length > 0) return feedback(session, refusedFeedback({ code: "resources-short", short: missing.map(([resourceId, amount]) => ({ amount, resourceId })) }));
+    }
   }
   // Every order that stays keeps its place: only the last of this type go, and new ones join at the end.
   const last = entriesOfKind(plan, "recruit").filter(({ order }) => order.territoryId === territoryId && order.unitTypeId === typeId).slice(wanted);

@@ -1,5 +1,6 @@
 import { type Armies, type Combatant, combatantsOf, compareIds, factionsOf, inScenarioOrder, placeAt, removeArmies, replaceArmies, requireArmy } from "../board";
 import type { BattleDice } from "../dice";
+import { onGroundBoard } from "../air/pieces";
 import { flightsAfter } from "../air/groundSupport";
 import type { Leaving } from "../retreat";
 import type { FactionId, GameState, MoveOrder, Occupation, ReinforcementArrivedOutcome, Scenario, SuccessfulMoveOutcome, TerritoryId, UnitId, UnitState } from "../types";
@@ -53,7 +54,7 @@ export function resolveFront(scenario: Scenario, front: Front): FrontResolution 
 
   for (const territoryId of targets) {
     const entrants = front.continuing.filter((order) => order.to === territoryId);
-    const present = Object.values(front.armies).filter((unit) => unit.territoryId === territoryId && !inTransit.has(unit.id));
+    const present = Object.values(front.armies).filter((unit) => unit.territoryId === territoryId && !inTransit.has(unit.id) && onGroundBoard(scenario, front.start.raised, unit.id));
     const defending = factionsOf(present);
     const joiners = entrants.filter((order) => defending.includes(order.factionId));
     const advancing = entrants.filter((order) => !defending.includes(order.factionId));

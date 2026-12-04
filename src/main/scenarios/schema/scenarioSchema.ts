@@ -30,6 +30,9 @@ import {
   subTerritoryBordersSchema,
   subTerritorySchema
 } from "./modularSchema.ts";
+import { diplomacySchema } from "./diplomacySchema.ts";
+import { manifestSchema } from "./manifestSchema.ts";
+import { voicesSchema } from "./voicesSchema.ts";
 import { aiSchema, airSchema, calendarSchema, d20Schema, generalsSchema, weatherSchema } from "./systemsSchema.ts";
 
 /**
@@ -122,7 +125,10 @@ export const scenarioSchema = z
     weather: weatherSchema.optional(),
     calendar: calendarSchema.optional(),
     air: airSchema.optional(),
+    diplomacy: diplomacySchema.optional(),
     generals: generalsSchema.optional(),
+    voices: voicesSchema.optional(),
+    manifest: manifestSchema.optional().meta({ description: "Manifesting: branches and items. Absent: the scenario has no Manifest tree and plays as before." }),
     theme: themeSchema.optional()
   })
   .meta({ title: "Spanish Diplomacy scenario package", description: "Rules data interpreted by the game engine." });

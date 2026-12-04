@@ -47,12 +47,13 @@ const recruits = (on: Scenario, state: GameState, factionId = republic): readonl
 describe("personas by seat", () => {
   it("plays each faction's own profile without seats, and leaves no trace of them", () => {
     const plain = loadScenario(scenarioSources(), spainId);
-    expect(plain.ai).toEqual({ profiles: plain.ai.profiles });
+    const withoutTreaties = (ai: typeof plain.ai) => Object.fromEntries(Object.entries(ai).filter(([name]) => name !== "diplomacy"));
+    expect(withoutTreaties(plain.ai)).toEqual({ profiles: plain.ai.profiles });
     expect(seated({}).ai).toEqual(plain.ai);
     expect(loadScenario(scenarioSources(), spainId, (document) => {
       const { ai, ...rest } = document as { ai: { profiles: unknown } };
       return { ...rest, ai: { profiles: ai.profiles } };
-    }).ai).toEqual(plain.ai);
+    }).ai).toEqual(withoutTreaties(plain.ai));
   });
 
   it("merges a seat's persona over that faction's own profile, field by field", () => {

@@ -178,7 +178,7 @@ describe("sound controls", () => {
     at("/");
     await userEvent.click(screen.getByRole("button", { name: "Credits" }));
     await userEvent.click(await screen.findByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
   });
 
   it("is in Settings and not in More, which leads there (N9)", () => {

@@ -1,0 +1,155 @@
+import { diplomacyView } from "../../main/engine/diplomacy/view";
+import type { DiplomacyState, FactionId, GameState, Scenario } from "../../main/engine/types";
+import { playerView, seatsOf } from "../../main/game/projection";
+import type { FactionOrders, GameRecord, PlayerId, SeatClock, TurnRecord, TurnReport } from "../../main/game/types";
+import { maxReopens, outcomesSeen } from "../../main/game/service";
+import type { TurnOutcome } from "../../main/engine/types";
+import { turnDeadline } from "../../main/game/clock";
+import { playersOf } from "../../main/game/clock";
+import type { DeadlineChange, GameMeta } from "../store/port";
+
+/**
+ * Everything an API response is made of. Each shape is built field by field, so a new private
+ * field on the record stays private until it is named here. Nothing here reads or copies entropy.
+ */
+
+export type ApiStatus = "ENDED" | "LOBBY" | "PLAYING" | "STOPPED";
+
+export interface SeatView {
+  readonly factionId: string;
+  readonly holder: "COMPUTER" | "OPEN" | "PERSON";
+  readonly mine: boolean;
+  /** A person holds it and has not ended their turn. */
+  readonly planning: boolean;
+  /** Someone asked the host to take this computer seat (the host sees every request; others only their own). */
+  readonly requested?: boolean;
+  /** Mine: I have sent and may take my orders back (not past its limit, others still planning, the game has more than one person). */
+  readonly reopenable?: boolean;
+}
+
+/**
+ * One seat's diplomacy, as the engine's allow-list (`diplomacyView`, the one `viewFor` calls) lets it
+ * be read, named here field by field: the id counters (`next`) and the salt are never in it, and a field
+ * added to the state later stays private until it is listed. The seat sees: drafts it is party to
+ * (its own mark only) and public drafts' public clauses, treaties in force (all clauses if a party),
+ * pacts it belongs to or that are public, the public trust ledger and wars, its own intents.
+ */
+export type DiplomacyShape = Pick<DiplomacyState, "drafts" | "intents" | "pacts" | "treaties" | "trust" | "wars">;
+
+export function diplomacyShape(record: Pick<GameRecord, "state">, viewer: FactionId | undefined): DiplomacyShape | undefined {
+  const seen = diplomacyView(record.state.diplomacy, viewer);
+  if (seen === undefined) return undefined;
+  return {
+    drafts: seen.drafts,
+    treaties: seen.treaties,
+    ...(seen.intents === undefined ? {} : { intents: seen.intents }),
+    ...(seen.pacts === undefined ? {} : { pacts: seen.pacts }),
+    ...(seen.trust === undefined ? {} : { trust: seen.trust }),
+    ...(seen.wars === undefined ? {} : { wars: seen.wars })
+  };
+}
+
+export interface GameShape {
+  readonly deadline?: number;
+  /** GetGame only, and only for a caller who holds one seat: that seat's diplomacy. */
+  readonly diplomacy?: DiplomacyShape;
+  readonly gameId: string;
+  /** The caller is the host. */
+  readonly host: boolean;
+  /** Shown to the host and to seat holders only. */
+  readonly inviteCode?: string;
+  /**
+   * Why a STOPPED game stopped, for the client to word: `host` (paused with StopGame), `idle`
+   * (nobody acted for three turns) or `needs-version` (this server lacks the game's rules; it cannot be resumed).
+   */
+  readonly reason?: string;
+  readonly scenarioId: string;
+  readonly seats: readonly SeatView[];
+  readonly status: ApiStatus;
+  readonly timerMinutes: number;
+  readonly turnNumber: number;
+  readonly version: number;
+}
+
+export const apiStatus = (record: GameRecord): ApiStatus => (record.status === "ended" ? "ENDED" : record.phase === "lobby" ? "LOBBY" : record.status === "stopped" ? "STOPPED" : "PLAYING");
+
+/**
+ * The deadline to state when a turn opens (a game starts or resumes): the turn service's rule,
+ * `turnDeadline`. A game of computers only has nobody to wait for, so its next turn is due now and
+ * the turn service plays it.
+ */
+export function deadlineChange(record: GameRecord, now: number): DeadlineChange {
+  if (record.status !== "planning") return "clear";
+  if (playersOf(record.seats).length === 0) return { at: now, turnNumber: record.state.turnNumber };
+  const at = turnDeadline(record, record.state.turnNumber, now);
+  return at === undefined ? "clear" : { at, turnNumber: record.state.turnNumber };
+}
+
+/** The seat has sent, and taking its End Turn back would be accepted: others are still planning, and it has changes left. */
+function canReopen(record: GameRecord, factionId: FactionId): boolean {
+  const saved = record.orders[factionId];
+  const open = Object.values(record.orders).some((orders) => orders?.ended === false);
+  return record.status === "planning" && record.phase === undefined && saved?.ended === true && saved.timedOut === undefined && open && playersOf(record.seats).length > 1 && (saved.reopens ?? 0) < maxReopens;
+}
+
+export function gameShape(scenario: Scenario, record: GameRecord, meta: GameMeta, caller: PlayerId, deadline?: number): GameShape {
+  const host = meta.hostId === caller;
+  const mine = seatsOf(scenario, record, caller);
+  const requests = record.seatRequests ?? [];
+  return {
+    gameId: record.gameId,
+    host,
+    scenarioId: record.scenarioId,
+    seats: scenario.factions.map((faction): SeatView => {
+      const seat = record.seats[faction.id];
+      const person = seat?.kind === "human";
+      const lobby = record.phase === "lobby";
+      const asked = requests.some((request) => request.factionId === faction.id && (host || request.playerId === caller));
+      return {
+        factionId: faction.id,
+        holder: person ? "PERSON" : lobby ? "OPEN" : "COMPUTER",
+        mine: person && seat.playerId === caller,
+        planning: person && record.status === "planning" && record.phase === undefined && record.orders[faction.id]?.ended === false,
+        ...(asked ? { requested: true } : {}),
+        ...(person && seat.playerId === caller && canReopen(record, faction.id) ? { reopenable: true } : {})
+      };
+    }),
+    status: apiStatus(record),
+    timerMinutes: record.timerMinutes,
+    turnNumber: record.state.turnNumber,
+    version: record.version,
+    ...(deadline === undefined ? {} : { deadline }),
+    ...(record.status === "stopped" && record.stopReason !== undefined ? { reason: record.stopReason } : {}),
+    ...(host || mine.length > 0 ? { inviteCode: meta.inviteCode } : {})
+  };
+}
+
+export interface TurnShape {
+  readonly board?: GameState;
+  readonly clock?: SeatClock;
+  readonly outcomes?: readonly TurnOutcome[];
+  readonly orders?: { readonly orders: FactionOrders["orders"]; readonly revision: number };
+  readonly planning?: boolean;
+  readonly ready?: readonly string[];
+  readonly report?: TurnReport;
+  readonly turnNumber: number;
+}
+
+/** The turn being planned, as this caller may see it. */
+export function currentTurn(scenario: Scenario, record: GameRecord, caller: PlayerId, opened: FactionId | undefined): TurnShape {
+  const view = playerView(scenario, record, caller, opened);
+  return {
+    board: view.state,
+    planning: view.saved !== undefined && !view.saved.ended,
+    ready: view.ready,
+    turnNumber: record.state.turnNumber,
+    ...(view.clock === undefined ? {} : { clock: view.clock }),
+    ...(view.saved === undefined ? {} : { orders: { orders: view.saved.orders, revision: view.saved.revision } }),
+    ...(view.report === undefined ? {} : { report: view.report })
+  };
+}
+
+/** A turn already resolved: what this viewer saw happen, never its dice. */
+export function pastTurn(turn: TurnRecord, viewer: FactionId | undefined): TurnShape {
+  return { outcomes: outcomesSeen(turn, viewer), turnNumber: turn.turnNumber };
+}

@@ -1,3 +1,4 @@
+import { manifestHooks } from "./manifest/hooks";
 import type { MoveRoute } from "./movement/routes";
 import type { TurnScratch } from "./phases/draft";
 import type {
@@ -151,7 +152,11 @@ export interface RuleHooks {
   readonly retreatAllowed?: (context: RetreatContext) => boolean;
 }
 
-const hooksOf = (scenario: Scenario): readonly RuleHooks[] => scenario.modules.flatMap((module) => (module.hooks === undefined ? [] : [module.hooks]));
+const hooksOf = (scenario: Scenario): readonly RuleHooks[] => [
+  ...scenario.modules.flatMap((module) => (module.hooks === undefined ? [] : [module.hooks])),
+  // Manifesting is not a rule area: a scenario with a `manifest` block has its hooks, last.
+  ...(scenario.manifest === undefined ? [] : [manifestHooks])
+];
 
 export function hookedCombatModifiers(context: CombatHookContext): readonly CombatModifier[] {
   return hooksOf(context.scenario).flatMap((hooks) => hooks.combatModifiers?.(context) ?? []);

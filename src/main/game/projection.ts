@@ -1,8 +1,8 @@
-import type { ActorKind, FactionId, Scenario } from "../engine/types";
+import type { ActorKind, FactionId, Scenario, SubTerritoryChange } from "../engine/types";
 import { ordersFor, outcomesFor, viewFor } from "../engine/visibility";
 import { playersOf } from "./clock";
 import { outcomesSeen } from "./service";
-import type { GameRecord, PlayerId, PlayerView, TurnReport } from "./types";
+import type { FactionOrders, GameRecord, PlayerId, PlayerView, SeatClock, TurnReport } from "./types";
 
 /** The factions a player holds, in scenario order. */
 export function seatsOf(scenario: Scenario, record: Pick<GameRecord, "seats">, playerId: PlayerId): readonly FactionId[] {
@@ -33,22 +33,36 @@ export function playerView(scenario: Scenario, record: GameRecord, playerId: Pla
     ready: scenario.factions.map((faction) => faction.id).filter((id) => record.status === "ended" || record.orders[id]?.ended === true),
     scenarioId: record.scenarioId,
     seats,
-    seedChosen: record.seedChosen,
     state: viewFor(scenario, record.state, viewer),
     status: record.status,
     timerMinutes: record.timerMinutes,
     version: record.version,
-    ...(clock === undefined ? {} : { clock }),
+    ...(clock === undefined ? {} : { clock: clockView(clock) }),
     ...(record.report === undefined ? {} : { report: reportFor(scenario, record.report, reporter) }),
-    ...(saved === undefined ? {} : { saved }),
-    ...(record.status === "ended" ? { seed: record.seed } : {}),
+    ...(saved === undefined ? {} : { saved: savedView(saved) }),
     ...(viewer === undefined ? {} : { viewer })
   };
+}
+
+function clockView(clock: SeatClock): SeatClock {
+  return { budgetMs: clock.budgetMs, ...(clock.runningSince === undefined ? {} : { runningSince: clock.runningSince }), spentMs: clock.spentMs };
+}
+
+/** The viewer's own saved orders. The orders are the player's own copy, so they pass whole. */
+function savedView(saved: FactionOrders): FactionOrders {
+  return { ended: saved.ended, orders: saved.orders, revision: saved.revision, ...(saved.timedOut === undefined ? {} : { timedOut: saved.timedOut }) };
 }
 
 function actorKind(record: GameRecord, factionId: FactionId, playerId: PlayerId): ActorKind {
   const seat = record.seats[factionId];
   return seat?.kind !== "human" ? "computer" : seat.playerId === playerId ? "local-human" : "online-human";
+}
+
+/** A secret hand-over by treaty names its cause only to the sides that can read the clause; for the rest the ground simply changed hands. */
+function changeFor(change: SubTerritoryChange, viewer: FactionId | undefined): SubTerritoryChange {
+  const { secretTo, ...open } = change;
+  if (secretTo === undefined) return change;
+  return viewer !== undefined && secretTo.includes(viewer) ? open : { ...open, cause: "sweep" };
 }
 
 /** The turn's report as one viewer may read it. Who controls what is public; orders and outcomes are filtered. */
@@ -59,7 +73,7 @@ function reportFor(scenario: Scenario, report: TurnReport, viewer: FactionId | u
     finalState: viewFor(scenario, report.finalState, viewer),
     outcomes: outcomesFor(scenario, report.finalState, report.outcomes, viewer),
     progress: report.progress,
-    subTerritoryChanges: report.subTerritoryChanges,
+    subTerritoryChanges: report.subTerritoryChanges.map((change) => changeFor(change, viewer)),
     submittedOrders: ordersFor(scenario, report.finalState, report.submittedOrders, viewer),
     turnNumber: report.turnNumber,
     ...(report.victory === undefined ? {} : { victory: report.victory })

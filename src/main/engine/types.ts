@@ -7,8 +7,10 @@ export type {
   CityId,
   DevelopmentId,
   FactionId,
+  BranchId,
   GeneralId,
   GradeId,
+  ItemId,
   ResourceId,
   ScenarioId,
   SeasonId,
@@ -21,9 +23,13 @@ export type {
   WeatherId,
   WeatherZoneId
 } from "./ids";
+export * from "./types/aiDiplomacy";
+export * from "./types/chat";
+export * from "./types/diplomacy";
 export * from "./types/economy";
 export * from "./types/effects";
 export * from "./types/links";
+export * from "./types/manifest";
 export * from "./types/orders";
 export * from "./types/outcomes";
 export * from "./types/package";

@@ -6,11 +6,11 @@ import { casualtiesView, menInFull } from "../../presentation/casualties";
 import { turnLabel } from "../../presentation/turn";
 import { selectVictoryStanding } from "../../state/selectors";
 import { StandingMeter } from "../BriefingView";
-import { Scores } from "../report/useReportCard";
 import type { CardContent } from "./CardHost";
 import "../../i18n/en/app";
 import "../../i18n/en/shell";
 import { useT } from "../../i18n/useT";
+import { WorldTabs } from "./WorldTabs";
 
 interface TopCardProps {
   readonly scenario: Scenario;
@@ -82,7 +82,7 @@ export function turnCard({ scenario, state, viewer }: TopCardProps): CardContent
   };
 }
 
-/** World: every side's standing toward the win, the viewer's first (the Report's score list). */
+/** World: three tabs, Manifest, Diplomacy and Standing (every side's standing toward the win, the viewer's first). */
 export function worldCard({ scenario, state, viewer }: TopCardProps, title: string): CardContent {
-  return { body: <Scores scenario={scenario} state={state} viewer={viewer} />, tall: true, title };
+  return { body: <WorldTabs scenario={scenario} state={state} viewer={viewer} />, tall: true, title };
 }

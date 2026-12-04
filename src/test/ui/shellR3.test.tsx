@@ -190,7 +190,7 @@ describe("the Start screen (item 2)", () => {
   it("puts its buttons one per row, outside any row grid", () => {
     render(<Provider store={testStore()}><MemoryRouter><StartScreen /></MemoryRouter></Provider>);
     const buttons = screen.getAllByRole("button");
-    expect(buttons.map((button) => button.textContent)).toEqual(["Create game", "Settings", "Credits"]);
+    expect(buttons.map((button) => button.textContent)).toEqual(["Show me how", "Create game", "Settings", "Credits"]);
     for (const button of buttons) {
       expect(button.parentElement).toHaveClass("screen-actions");
       expect(button).not.toHaveClass("action-row");

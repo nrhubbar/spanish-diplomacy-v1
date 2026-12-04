@@ -67,5 +67,5 @@ export function balanceAfter(scenario: Scenario, view: GameState, factionId: Fac
   const own = planned.filter((order) => order.factionId === factionId);
   const replenishing = unitsOf(view, own.flatMap((order) => (order.kind === "replenish" ? [order.unitId] : [])));
   const replenish = priceReplenishments(scenario, view, factionId, replenishing).total;
-  return subtractResources(subtractResources(treasuryOf(view, factionId), plannedSpend(scenario, own)), replenish);
+  return subtractResources(subtractResources(treasuryOf(view, factionId), plannedSpend(scenario, own, view)), replenish);
 }

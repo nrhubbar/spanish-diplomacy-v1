@@ -9,6 +9,7 @@ import { OrderIcon } from "../../components/icons/orderIcons";
 import { useAppDispatch } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/card";
+import "../../i18n/en/orders";
 import { orderGroups, type OrderRow as GivenRow } from "../../presentation/orderList";
 import {
   actionLabel,
@@ -30,7 +31,8 @@ import {
 } from "../../presentation/placeCard";
 import { dieEffects } from "../../presentation/dieEffects";
 import { listNames, territoryName, unitName } from "../../presentation/text";
-import { digInUnits, proposeAction, removeFromPlan } from "../../state/gameSlice";
+import { digInUnits, proposeAction, removeFromPlan, reopenOrders } from "../../state/gameSlice";
+import { useCanChangeOrders } from "../online/OnlineContext";
 import { defenderReach, offersHere, type PlanKey, type PlanningSession, placeForces, unitKey, unitOrderOf, unitsOrdered } from "../../state/planning";
 import { RoleBadge } from "../../components/RoleBadge";
 import { roleOf, standingBanner, type StandingRoleKind, standingSides, type StandingSides } from "../../presentation/standingRoles";
@@ -213,11 +215,12 @@ function InvadeSection({ scenario, session, territoryId }: CardProps & { readonl
  * NATO marker and its details), its Orders (a row each, for the ticked units), Recruit and Build;
  * for an enemy or contested place, its invasion. `offers` is what the place offers now (`offersHere`).
  */
-export function PlaceCard({ offers, scenario, session, territoryId }: CardProps & { readonly offers: readonly ActionOffer[]; readonly territoryId: TerritoryId }): JSX.Element {
+export function PlaceCard({ offers, onUnitsOpenChange, scenario, session, territoryId, unitsOpen }: CardProps & { readonly offers: readonly ActionOffer[]; readonly onUnitsOpenChange: (open: boolean) => void; readonly territoryId: TerritoryId; readonly unitsOpen: boolean }): JSX.Element {
   const t = useT();
   const dispatch = useAppDispatch();
   const { draft, factionId, game: { state } } = session;
   const facts = placeFacts(scenario, state, factionId, territoryId);
+  const canChange = useCanChangeOrders();
   const contested = facts.contested !== undefined;
   const roles = standingSides(scenario, state, territoryId);
   const mine = unitsHere(state, factionId, territoryId);
@@ -238,6 +241,8 @@ export function PlaceCard({ offers, scenario, session, territoryId }: CardProps 
   };
   const actions = <ActionRows label={t("card.ordersTitle")} rows={offerButtons(rows, press)} />;
   const production = { contested, scenario, session };
+  // Sent orders are the host's: the place can be looked at, with no order controls, and one quiet line says how to give new ones.
+  if (session.game.ready.includes(factionId)) return <SentPlace canChange={canChange} contested={contested} facts={facts} roles={roles} scenario={scenario} session={session} territoryId={territoryId} />;
   return (
     <div className="place-card">
       <FeedbackLine scenario={scenario} session={session} />
@@ -254,6 +259,8 @@ export function PlaceCard({ offers, scenario, session, territoryId }: CardProps 
       )) : (
         <UnitsSection
           orders={actions}
+          onOpenChange={onUnitsOpenChange}
+          open={unitsOpen}
           others={<OrdersHere rows={given} />}
           scenario={scenario}
           session={session}
@@ -265,6 +272,24 @@ export function PlaceCard({ offers, scenario, session, territoryId }: CardProps 
       <ProductionFold {...production} kind="recruit" offer={offerOf("recruit")} />
       <ProductionFold {...production} kind="build" offer={offerOf("build")} />
       {invading ? <InvadeSection scenario={scenario} session={session} territoryId={territoryId} /> : null}
+    </div>
+  );
+}
+
+/** The place after Send: its facts and the other sides' forces to read, and the way to change the orders (when the host would allow it). */
+function SentPlace({ canChange, contested, facts, roles, scenario, session, territoryId }: CardProps & { readonly canChange: boolean; readonly contested: boolean; readonly facts: PlaceFacts; readonly roles: StandingSides | undefined; readonly territoryId: TerritoryId }): JSX.Element {
+  const t = useT();
+  const dispatch = useAppDispatch();
+  const { factionId, game: { state } } = session;
+  return (
+    <div className="place-card" data-sent="true">
+      <p className="card-note" role="status">{t("orders.sentPlace")}</p>
+      {canChange ? <ActionRows rows={[{ icon: "send", id: "change", label: t("orders.change"), main: true, onPress: () => { dispatch(reopenOrders()); } }]} /> : null}
+      {roles === undefined ? null : <StandingBanner roles={roles} scenario={scenario} />}
+      <HolderLine facts={facts} scenario={scenario} />
+      {contested ? <p className="card-contested">{facts.contested}</p> : null}
+      <FactsGrid facts={factGrid(scenario, state, factionId, territoryId)} />
+      <EnemyForces roles={roles} scenario={scenario} session={session} territoryId={territoryId} />
     </div>
   );
 }

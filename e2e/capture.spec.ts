@@ -40,7 +40,7 @@ function card(page: Page, title: string) {
 
 test("@capture walks every screen", async ({ page }) => {
   await page.goto("./");
-  await expect(page.getByRole("heading", { level: 1, name: "Spanish Diplomacy" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Spirit of Hegemony" })).toBeVisible();
   await capture(page, "01-home");
   await page.getByRole("button", { exact: true, name: "Create game" }).click();
   await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();

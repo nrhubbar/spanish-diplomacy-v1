@@ -5,6 +5,7 @@ import type { FactionId, GameState, Scenario } from "../engine/types";
 import { cssVariables } from "../components/style";
 import { selectVictoryStanding, type VictoryMeasure } from "../state/selectors";
 import "../i18n/en/app";
+import "../i18n/en/home";
 import { useT } from "../i18n/useT";
 
 interface BriefingViewProps {
@@ -44,7 +45,7 @@ export function BriefingView({ factionId, scenario, state }: BriefingViewProps):
         </section>
       ) : null}
       <section aria-labelledby={`${ids}-controls`} className="pane-section">
-        <h3 id={`${ids}-controls`}>{t("app.settingsScreen.mapControls")}</h3>
+        <h3 id={`${ids}-controls`}>{t("home.settingsScreen.mapControls")}</h3>
         <MapControlsHelp />
       </section>
     </>

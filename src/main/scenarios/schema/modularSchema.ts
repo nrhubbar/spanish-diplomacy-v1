@@ -86,7 +86,8 @@ export const buildingEffectSchema = z.discriminatedUnion("@type", [
   typedEntry("rail-capacity", { units: positiveWholeSchema.meta({ description: "M3, D5: more units that may board at the capital by rail per turn." }) }),
   markerEntry("airbase"),
   markerEntry("all-weather-airbase"),
-  typedEntry("defence-roll", { roll: positiveWholeSchema })
+  typedEntry("defence-roll", { roll: positiveWholeSchema }),
+  typedEntry("manifest-slots", { slots: positiveWholeSchema.max(2).meta({ description: "Manifesting: Manifest slots a faction holding this building gains (the Foreign Office: 1)." }) })
 ]);
 
 const developmentEffectSchema = z.discriminatedUnion("@type", [

@@ -1,3 +1,4 @@
+import { APP_IDENTITY } from "../pwa/identity";
 import type { ScenarioRegistry } from "../scenarios/registry";
 import { setMuted } from "../state/audioSlice";
 import type { AppStore } from "../state/store";
@@ -7,7 +8,7 @@ import { createWebAudioOutput } from "./webAudio";
 /** A headset's or keyboard's media keys mute and unmute the music, as its button in Settings does. */
 function listenToMediaKeys(store: AppStore): void {
   if (!("mediaSession" in navigator)) return;
-  navigator.mediaSession.metadata = new MediaMetadata({ title: "Spanish Diplomacy" });
+  navigator.mediaSession.metadata = new MediaMetadata({ title: APP_IDENTITY.name });
   navigator.mediaSession.setActionHandler("pause", () => { store.dispatch(setMuted({ channel: "music", muted: true })); });
   navigator.mediaSession.setActionHandler("play", () => { store.dispatch(setMuted({ channel: "music", muted: false })); });
 }

@@ -63,10 +63,11 @@ describe("application flow", () => {
 
   it("plays a full turn: open a place, move, end the turn, and continue", async () => {
     const { user } = renderApp();
-    expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Create game" }));
     expect(screen.getByRole("heading", { name: "Choose the players" })).toBeVisible();
-    expect(screen.getAllByRole("option", { name: /Online Player/ }).every((option) => option.hasAttribute("disabled"))).toBe(true);
+    expect(screen.queryByRole("option", { name: /Online Player/ })).toBeNull();
+    expect(screen.queryByText(/online/iu)).toBeNull();
     await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
     await screen.findByRole("application", { name: /map/ });
     expect(screen.getByRole("heading", { level: 1, name: "Republican Government orders" })).toBeInTheDocument();
@@ -164,20 +165,20 @@ describe("application flow", () => {
 
   it("guards routes, opens settings, and returns", async () => {
     const { user } = renderApp("/orders");
-    expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
-    expect(screen.getByText(/geoBoundaries/)).toBeVisible();
+    expect(await screen.findByText(/geoBoundaries/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
     cleanup();
     renderApp("/no-such-page");
-    expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
   });
 
   it("redirects the retired reveal path to wherever the session belongs", async () => {
     renderApp("/reveal");
-    expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
     cleanup();
 
     const store = testStore();
@@ -206,7 +207,7 @@ describe("application flow", () => {
     await user.click(screen.getByRole("button", { name: "Stay" }));
     await user.click(screen.getByRole("button", { name: "Exit game" }));
     await user.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
   });
 
   it("shows setup feedback and goes back home", async () => {
@@ -216,7 +217,7 @@ describe("application flow", () => {
     await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
     expect(screen.getByRole("alert")).toHaveTextContent("Online play is coming later");
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Spanish Diplomacy" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
   });
 
   it("keeps Back and Start in a bar that never scrolls away, naming the side the player takes (Revision 4, items 2, 3)", async () => {

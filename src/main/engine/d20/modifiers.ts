@@ -5,6 +5,7 @@ import type { MoveRoute } from "../movement/routes";
 import type { TurnScratch } from "../phases/draft";
 import type { BattleSide, CombatModifier, CombatRole, D20Rules, FactionId, GameState, Scenario, TerritoryId, UnitId, UnitState, UnitTypeId, WeatherState } from "../types";
 import { bestGeneral, commanderModifiers } from "../generals/command";
+import { bestSide, itemRollModifiers } from "../manifest/effects";
 import { definitionOf, fightingValue, isGeneralUnit, typeOf, weatherIn } from "./rules";
 
 /** One side as it fights: its values, and its units' states (for fatigue and generals). */
@@ -80,7 +81,8 @@ export function battleModifiers(
     ...unitBonuses(scenario, state, attacker, weatherId),
     ...unitBonuses(scenario, state, defender, weatherId),
     ...fatigueModifier(rules, attacker),
-    ...fatigueModifier(rules, defender)
+    ...fatigueModifier(rules, defender),
+    ...itemModifiers(scenario, state, context, attacker, defender)
   ];
   // D27.5: a meeting on the road takes only the weather of its attackers' destination from the hooks.
   const hookTerritoryId = territoryId ?? context.weatherTerritoryId;
@@ -137,6 +139,17 @@ function unitBonuses(scenario: Scenario, state: GameState, side: FightingSide, w
       return bonus > 0 ? [{ kind: "unit-bonus", points: total, role: side.role, roll: sign(side.role) * bonus, unitTypeId }] : [];
     });
   });
+}
+
+/** Manifesting: what each side's finished items add to the roll, from the attacker's view. */
+function itemModifiers(scenario: Scenario, state: GameState, context: ModifierContext, attacker: FightingSide, defender: FightingSide): readonly CombatModifier[] {
+  if (scenario.manifest === undefined) return [];
+  const attackerIds = attacker.units.map((unit) => unit.id);
+  const defenderIds = defender.units.map((unit) => unit.id);
+  return [
+    ...itemRollModifiers(scenario, state, context.attackerFactionId, "attack", context.territoryId, attackerIds),
+    ...bestSide(context.defenderFactionIds.map((factionId) => itemRollModifiers(scenario, state, factionId, "defence", context.territoryId, defenderIds)))
+  ];
 }
 
 /** C6, declog D6: a side is Fatigued when its fatigued units carry at least half of its value. */

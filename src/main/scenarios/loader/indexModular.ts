@@ -1,6 +1,7 @@
 import { linkKey } from "../../engine/network/links";
 import { linkWorks } from "../../engine/types";
 import type {
+  DiplomacyRules,
   BuildableId,
   BuildingDefinition,
   BuildingId,
@@ -37,7 +38,7 @@ import type { ScenarioDocument } from "../schema/scenarioSchema";
 import { citations, factionModifier } from "./convert";
 
 type SystemFields =
-  | "air" | "buildings" | "calendar" | "d20" | "development" | "generalRules" | "generalTraits" | "generals" | "improvements" | "links" | "linkModifiers"
+  | "air" | "buildings" | "diplomacy" | "calendar" | "d20" | "development" | "generalRules" | "generalTraits" | "generals" | "improvements" | "links" | "linkModifiers"
   | "linkProjects" | "movement" | "recruitment" | "resources" | "subTerritories" | "subTerritoryBorders" | "upkeep" | "weather";
 type SystemIndex = "buildings" | "development" | "generals" | "generalsByFaction" | "links" | "subTerritories" | "subTerritoriesByTerritory" | "subTerritoryNeighbors";
 
@@ -162,7 +163,7 @@ function linkModifierRules(document: ScenarioDocument): LinkModifierRules {
 }
 
 function ruleBlocks(document: ScenarioDocument): Pick<Scenario, "d20"> & Partial<Pick<Scenario, SystemFields>> {
-  const { air, calendar, d20, improvements, linkProjects, movement, recruitment, upkeep, weather } = document;
+  const { air, calendar, d20, diplomacy, improvements, linkProjects, movement, recruitment, upkeep, weather } = document;
   return {
     ...(linkProjects === undefined
       ? {}
@@ -171,6 +172,7 @@ function ruleBlocks(document: ScenarioDocument): Pick<Scenario, "d20"> & Partial
         }),
     ...(air === undefined ? {} : { air }),
     ...(calendar === undefined ? {} : { calendar }),
+    ...(diplomacy === undefined ? {} : { diplomacy: indexDiplomacy(diplomacy) }),
     d20: {
       ...d20,
       factionModifiers: d20.factionModifiers.map(factionModifier),
@@ -243,4 +245,18 @@ export function indexUnitTypes(document: ScenarioDocument): UnitTypeDefinition[]
           }
         })
   }));
+}
+
+function indexDiplomacy(diplomacy: NonNullable<ScenarioDocument["diplomacy"]>): DiplomacyRules {
+  return {
+    clauses: diplomacy.clauses,
+    giftCap: diplomacy.giftCap,
+    limits: diplomacy.limits,
+    trade: { ...diplomacy.trade, resourceId: diplomacy.trade.resourceId as ResourceId },
+    trust: {
+      ...diplomacy.trust,
+      rivals: diplomacy.trust.rivals.map(([a, b]) => [a as FactionId, b as FactionId] as const),
+      start: diplomacy.trust.start.map((entry) => ({ from: entry.from as FactionId, to: entry.to as FactionId, value: entry.value }))
+    }
+  };
 }

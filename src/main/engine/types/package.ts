@@ -19,6 +19,9 @@ import type {
   ResourceDefinition,
   SubTerritoryDefinition
 } from "./economy";
+import type { VoicesRules } from "./chat";
+import type { DiplomacyRules } from "./diplomacy";
+import type { ManifestRules } from "./manifest";
 import type { LinkDefinition, LinkModifierRules, LinkProjectRules } from "./links";
 import type { RuleModule } from "../modules";
 import type { RulesetId, RulesSelection } from "./rules";
@@ -83,6 +86,8 @@ export interface Scenario {
   readonly connections: readonly ConnectionDefinition[];
   readonly d20: D20Rules;
   readonly development: readonly DevelopmentDefinition[];
+  /** Phase B1: what treaties may hold and how big they may be. Absent: the scenario has no diplomacy. */
+  readonly diplomacy?: DiplomacyRules;
   readonly factions: readonly FactionDefinition[];
   /** D7: how generals come back; absent, the next turn. */
   readonly generalRules?: GeneralRules;
@@ -97,11 +102,15 @@ export interface Scenario {
   /** R7: link works' prices; absent when the scenario offers none. */
   readonly linkProjects?: LinkProjectRules;
   /** The modules `rules` selects, resolved by the loader, in `ruleAreas` order. */
+  /** Absent: the scenario has no Manifesting, and plays exactly as before. */
+  readonly manifest?: ManifestRules;
   readonly modules: readonly RuleModule[];
   readonly movement?: MovementRules;
   readonly name: string;
   readonly recruitment?: RecruitmentRules;
   readonly upkeep?: UpkeepRules;
+  /** M5 Talk: who speaks with which voice, and the limits of chat. Absent: the scenario has no chat. */
+  readonly voices?: VoicesRules;
   readonly resources: readonly ResourceDefinition[];
   readonly rules: RulesSelection;
   readonly ruleset: RulesetId;

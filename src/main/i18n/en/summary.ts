@@ -62,6 +62,12 @@ export const summary = addMessages({
   "summary.group.longMoves": "Long moves",
   "summary.group.fatigue": "Fatigue",
   "summary.group.recruitment": "Recruitment",
+  "summary.group.manifest": "Manifest",
+  "summary.openItem": "Show in Manifest.",
   "summary.group.building": "Building",
+  "summary.group.treaties": "Treaties",
+  "summary.openSide": "Show in Diplomacy.",
+  "summary.aiReasons": "Their reasons",
+  "summary.treatyRefused": "That treaty is not allowed.",
   "summary.group.railDamage": "Rail damage"
 } as const);

@@ -1,0 +1,525 @@
+// Online play: the games list, new game, join, the lobby, and the game's online chip and sheets
+// (src/main/screens/online). The rows reuse the Orders list's pattern (`.action-rows`, `.action-row`).
+
+.online-screen {
+  .online-who {
+    margin: 0.25rem 0 0;
+  }
+
+  .online-actions,
+  .online-foot {
+    margin-top: 1rem;
+  }
+
+  .online-foot {
+    margin-top: 1.5rem;
+  }
+
+  .online-field {
+    display: grid;
+    gap: 0.35rem;
+    max-width: 30rem;
+    margin-top: 1rem;
+    font-weight: 700;
+
+    input,
+    select {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--ink);
+      border-radius: 8px;
+      background: var(--paper);
+      color: inherit;
+      font: inherit;
+      font-weight: 400;
+    }
+  }
+
+  .online-code-input {
+    font-size: 1.5rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .online-progress {
+    margin: 0.75rem 0;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+
+  .online-problem {
+    display: grid;
+    gap: 0.5rem;
+
+    p {
+      margin: 0;
+    }
+
+    button {
+      justify-self: start;
+    }
+  }
+
+  .online-empty {
+    margin-top: 1rem;
+  }
+
+  .online-timer {
+    margin-top: 1rem;
+  }
+
+  .online-signout,
+  .online-delete {
+    min-height: var(--tap, 56px);
+    margin-top: 0.5rem;
+    text-decoration: underline;
+  }
+}
+
+.online-games {
+  margin-top: 1rem;
+}
+
+// A game in the list: its side's flag, its name and turn, then whose move it is and the time left.
+.game-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "flag name turn" "flag status status";
+  gap: 2px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap-main, 64px);
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  border-left-width: 6px;
+  border-radius: 10px;
+  background: var(--paper-deep);
+  color: var(--ink);
+  font: 700 var(--text-body, 16px) var(--sans);
+  text-align: left;
+
+  &[data-status="you"] {
+    border-color: var(--accent-dark);
+    background: var(--paper);
+  }
+
+  .flag,
+  .game-row-flag {
+    grid-area: flag;
+    width: 2.25em;
+    height: 1.5em;
+  }
+
+  .game-row-name {
+    grid-area: name;
+  }
+
+  .game-row-turn {
+    grid-area: turn;
+    color: var(--ink-soft);
+    font-size: var(--text-small, 14px);
+  }
+
+  .game-row-status {
+    grid-area: status;
+    color: var(--ink-soft);
+    font-size: var(--text-small, 14px);
+    font-weight: 600;
+  }
+
+  &[data-status="you"] .game-row-status {
+    color: var(--accent);
+    font-weight: 800;
+  }
+}
+
+// The lobby's invite code, large; Copy and Share under it.
+.invite {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-deep);
+  text-align: center;
+
+  .screen-kicker {
+    margin: 0;
+  }
+
+  .invite-told {
+    margin: 0;
+    font-size: var(--text-small, 14px);
+    font-weight: 700;
+    color: var(--success);
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+.invite-code {
+  margin: 0.15rem 0 0.5rem;
+  color: var(--ink);
+  font: 800 clamp(1.5rem, 8.5vw, 3rem) / 1.1 var(--serif);
+  letter-spacing: 0.08em;
+  // The code is read aloud by whoever shares it: easy to select, never broken across lines.
+  user-select: all;
+  white-space: nowrap;
+}
+
+// Side by side while they fit, stacked when the words do not (Large text, 320 px): a label never wraps.
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tap-gap, 4px);
+
+  > button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
+
+.online-lobby {
+  // The bar below rests on the card's bottom edge, as Setup's does.
+  padding-bottom: 0;
+
+  h2 {
+    margin: 1rem 0 0;
+    font-size: 1.3rem;
+  }
+
+  .online-bar .screen-actions:has(> button:only-child) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Sides as rows: the flag and name, who holds it, and a button when there is one to press.
+.seat-rows {
+  margin-top: 0.5rem;
+}
+
+.seat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+
+  // The side takes the first line; who holds it, and the button for it, share the second.
+  .seat-side {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+    font-weight: 700;
+  }
+
+  .seat-who {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: var(--tap, 56px);
+    padding-left: calc(1.5em + 10px);
+    color: var(--ink-soft);
+    font-size: var(--text-small, 14px);
+    font-weight: 700;
+  }
+
+  &[data-holder="OPEN"] .seat-who {
+    font-style: italic;
+  }
+
+  &[data-state="planning"] .seat-who {
+    color: hsla(28, 85%, 26%, 1);
+  }
+
+  &[data-state="sent"] .seat-who {
+    color: var(--success);
+  }
+
+  // A row with no button of its own keeps its second line short.
+  &:not(:has(> button)) .seat-who {
+    min-height: 1.75rem;
+  }
+
+  > button {
+    grid-column: 2;
+    min-width: 7rem;
+    min-height: var(--tap, 56px);
+  }
+
+  // A row with a long line of words and a button: the button takes a line of its own, so the two never overlap.
+  &:has(> button) .seat-who {
+    grid-column: 1 / -1;
+  }
+
+  &:has(> button) > button {
+    grid-column: 1 / -1;
+  }
+
+  .seat-request {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--tap-gap, 4px);
+
+    p {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-weight: 700;
+    }
+
+    button {
+      min-height: var(--tap, 56px);
+    }
+  }
+}
+
+// The join list: a side is its flag and name, with a short button at the right, so 22 sides scan as a list.
+.seat-group {
+  margin: 1rem 0 0.25rem;
+  font-family: var(--sans);
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  font-weight: 800;
+}
+
+.seat-rows-compact {
+  .seat-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 4px 10px;
+
+    .seat-side {
+      grid-column: 1;
+    }
+
+    // A row with no button keeps its words on a line under the name, so a long name never meets them.
+    .seat-who {
+      grid-column: 1 / -1;
+      min-height: 0;
+      padding-left: calc(1.5em + 10px);
+    }
+
+    &:has(> button) > button {
+      grid-column: 2;
+      min-width: 4.5rem;
+    }
+
+    .seat-problem {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.online-notify-slot:empty {
+  display: none;
+}
+
+.online-found {
+  margin-top: 1.25rem;
+
+  h2 {
+    font-size: 1.3rem;
+  }
+}
+
+// The top bar's online chip takes the turn timer's place (row 1 on a phone).
+.top-bar .top-chip.online-chip {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  font-variant-numeric: tabular-nums;
+
+  .online-chip-count {
+    font-size: var(--text-small, 14px);
+    font-weight: 800;
+  }
+
+  .online-chip-time {
+    font-size: var(--text-small, 14px);
+    font-weight: 600;
+  }
+
+  &[data-asking="true"] {
+    border-color: var(--accent-dark);
+    background: var(--gold-wash);
+  }
+}
+
+@media (max-width: 899.98px) {
+  .top-bar .online-chip {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+// Who is still planning: a dialog like Menu's, narrower on a wide screen.
+.online-sheet {
+  width: min(28rem, 100%);
+  max-height: 100dvh;
+  padding: 1rem 1.25rem 1.25rem;
+  overflow: auto;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+
+  &::backdrop {
+    background: hsla(26, 20%, 12%, 0.45);
+  }
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-family: var(--serif);
+  }
+
+  > button {
+    width: 100%;
+    min-height: var(--tap, 56px);
+    margin-top: 0.75rem;
+  }
+
+  .online-deadline {
+    margin: 0 0 0.5rem;
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .online-sheet {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+.online-stopped {
+  z-index: 40;
+
+  button {
+    width: 100%;
+    min-height: var(--tap-main, 64px);
+    margin-top: 0.75rem;
+  }
+}
+
+// The quiet line while orders wait to be sent again, above the bottom bar.
+.online-unsaved {
+  position: fixed;
+  z-index: 25;
+  bottom: calc(var(--tap-main, 64px) + 1.5rem);
+  left: 50%;
+  max-width: calc(100% - 1rem);
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--bounce);
+  border-radius: 999px;
+  background: var(--gold-wash);
+  color: var(--ink);
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+  transform: translateX(-50%);
+}
+
+// Orders changed on another device: over the map, until read.
+.online-changed {
+  position: fixed;
+  z-index: 35;
+  top: 12%;
+  left: 50%;
+  display: grid;
+  gap: 0.5rem;
+  width: min(26rem, calc(100% - 1.5rem));
+  padding: 1rem;
+  border: 2px solid var(--bounce);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 1rem 2.5rem hsla(25, 20%, 12%, 0.3);
+  transform: translateX(-50%);
+
+  p {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  button {
+    min-height: var(--tap, 56px);
+  }
+}
+
+// After Send: what the turn waits for, over the map above the bottom bar, until the turn is played.
+.online-sent {
+  position: fixed;
+  z-index: 24;
+  bottom: calc(var(--tap-main, 64px) + 1.75rem);
+  left: 50%;
+  display: grid;
+  gap: 6px;
+  width: min(24rem, calc(100% - 1rem));
+  padding: 8px 12px;
+  border: 1px solid var(--success);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 2px 10px hsla(26, 20%, 12%, 0.25);
+  color: var(--ink);
+  transform: translateX(-50%);
+
+  p {
+    margin: 0;
+    font-size: var(--text-small, 14px);
+    font-weight: 700;
+  }
+
+  .online-sent-time {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    min-height: var(--tap, 56px);
+  }
+}
+
+// A card over the map says it all itself.
+body:has(.game-stage[data-card="true"]) .online-sent {
+  display: none;
+}
+
+.end-turn-button[data-sent="true"] {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+// Start, with an online game left behind: the way back, at the foot of the screen.
+.online-continue {
+  position: fixed;
+  z-index: 20;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  display: grid;
+  gap: 6px;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 10px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 2px 10px hsla(26, 20%, 12%, 0.25);
+
+  p {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  button {
+    min-height: var(--tap, 56px);
+  }
+}

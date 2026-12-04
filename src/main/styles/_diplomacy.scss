@@ -1,0 +1,575 @@
+// The Diplomacy screen (diplomacy-ui): the other sides as quiet rows, a side's card, the treaty
+// builder ("you ask, you offer"), waiting treaties and the breach warning. Every stance, mark and
+// verdict has a word beside any colour; touch targets keep 56/64 px, a fine pointer 44/52.
+
+.dip {
+  display: grid;
+  gap: 10px;
+
+  h3,
+  h4,
+  p,
+  ul {
+    margin: 0;
+  }
+
+  h3 {
+    font: 700 var(--text-title, 22px) var(--serif);
+    line-height: 1.15;
+  }
+
+  h4 {
+    font: 700 var(--text-small, 14px) var(--sans);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.dip-section {
+  display: grid;
+  gap: 6px;
+}
+
+.dip-note {
+  color: var(--ink-soft);
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.dip-sent {
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border-left: 5px solid var(--success);
+  border-radius: 6px;
+  background: var(--paper-deep);
+  font-weight: 700;
+}
+
+.dip-rows {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+}
+
+.dip-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "side trust" "text text";
+  gap: 0 10px;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap, 56px);
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  text-align: left;
+
+  .dip-side {
+    grid-area: side;
+  }
+
+  .dip-row-text {
+    grid-area: text;
+  }
+
+  .dip-trust {
+    grid-area: trust;
+  }
+
+  &[data-draft] {
+    grid-template-areas: "text mark";
+  }
+
+  &[data-stance="war"] {
+    border-color: var(--disband);
+    border-width: 2px;
+  }
+}
+
+.dip-row-text {
+  display: grid;
+  min-width: 0;
+}
+
+.dip-row-name {
+  font-weight: 700;
+}
+
+.dip-row-note {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+
+.dip-stance {
+  color: var(--ink);
+  font-weight: 700;
+
+  &[data-stance="war"] {
+    color: var(--disband);
+  }
+
+  &[data-stance="allied"] {
+    color: var(--success);
+  }
+}
+
+.dip-side {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.dip-side-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dip-trust {
+  display: inline-block;
+  flex: none;
+  width: 56px;
+  height: 10px;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.dip-trust-fill {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+
+.dip-mark {
+  grid-area: mark;
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+
+  &[data-mark="signed"] {
+    color: var(--success);
+  }
+
+  &[data-mark="refused"],
+  &[data-mark="abandoned"] {
+    color: var(--disband);
+  }
+}
+
+.dip-markline {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.dip-back {
+  justify-self: start;
+  min-height: var(--tap, 56px);
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-dark);
+  font: 700 var(--text-body, 16px) var(--sans);
+  text-decoration: underline;
+}
+
+.dip-head {
+  display: grid;
+  gap: 6px;
+}
+
+.dip-stanceline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-weight: 400;
+}
+
+// Buttons: the main one is solid and a full row; the rest are outlined.
+.dip-button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  padding: 4px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--paper);
+  font: 700 var(--text-body, 16px) var(--sans);
+  text-align: center;
+
+  &[data-main] {
+    min-height: var(--tap-main, 64px);
+    border-color: var(--accent-dark);
+    color: var(--paper);
+    background: var(--accent-dark);
+  }
+
+  &[data-quiet] {
+    border-width: 1px;
+    border-color: var(--rule);
+  }
+
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--ink);
+    background: var(--gold-wash);
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.55;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+.dip-button-note {
+  display: block;
+  color: inherit;
+  font-size: var(--text-small, 14px);
+  font-weight: 400;
+}
+
+.dip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tap-gap, 4px);
+
+  > .dip-button {
+    flex: 1 1 140px;
+  }
+
+  &[data-stack] > .dip-button {
+    flex-basis: 100%;
+  }
+}
+
+.dip-list {
+  display: grid;
+  gap: 6px;
+
+  li {
+    display: grid;
+    gap: 2px;
+    line-height: 1.3;
+  }
+
+  &[data-history] li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: baseline;
+  }
+}
+
+.dip-turn {
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  white-space: nowrap;
+}
+
+.dip-change {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dip-agreement {
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.dip-agreement-note {
+  font-weight: 700;
+}
+
+.dip-agreement-terms,
+.dip-agreement-state {
+  font-weight: 400;
+}
+
+.dip-refusal,
+.dip-changed {
+  padding: 8px 10px;
+  border-left: 5px solid var(--disband);
+  border-radius: 6px;
+  background: var(--paper-deep);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.dip-changed {
+  display: grid;
+  gap: 6px;
+}
+
+// The builder.
+.dip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tap-gap, 4px);
+  padding: 0;
+  list-style: none;
+}
+
+.dip-chips[hidden] {
+  display: none;
+}
+
+.dip-chip {
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  padding: 4px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 28px;
+  color: var(--ink);
+  background: var(--paper);
+  font: 700 var(--text-body, 16px) var(--sans);
+
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--ink);
+    background: var(--gold-wash);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.dip-clauses {
+  display: grid;
+  gap: 6px;
+}
+
+.dip-clause {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.dip-clause-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dip-clause-words {
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.dip-remove {
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  border: 0;
+  background: transparent;
+  color: var(--disband);
+  font: 700 var(--text-body, 16px) var(--sans);
+  text-decoration: underline;
+}
+
+.dip-menu {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+
+  li {
+    display: grid;
+  }
+}
+
+.dip-field {
+  display: grid;
+  gap: 2px;
+  font-weight: 700;
+
+  select {
+    min-height: var(--tap, 56px);
+    padding: 0 8px;
+    border: 1px solid var(--ink);
+    border-radius: 10px;
+    color: var(--ink);
+    background: var(--paper);
+    font: 400 var(--text-body, 16px) var(--sans);
+  }
+}
+
+.dip-stepper {
+  display: grid;
+  grid-template-columns: var(--tap, 56px) minmax(0, 1fr) var(--tap, 56px);
+  align-items: center;
+  text-align: center;
+
+  button {
+    min-height: var(--tap, 56px);
+    border: 1px solid var(--ink);
+    border-radius: 10px;
+    color: var(--ink);
+    background: var(--paper);
+    font: 700 22px var(--sans);
+
+    &:disabled {
+      opacity: 0.4;
+    }
+  }
+
+  output {
+    font-weight: 700;
+  }
+}
+
+.dip-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: var(--tap, 56px);
+  font-weight: 700;
+
+  input {
+    flex: none;
+    width: 28px;
+    height: 28px;
+  }
+}
+
+.dip-plain {
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper-deep);
+
+  p {
+    font-weight: 400;
+    line-height: 1.35;
+  }
+}
+
+.dip-send {
+  display: grid;
+  gap: 6px;
+}
+
+// What would they say? Folded until asked for.
+.dip-opinions {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--rule);
+
+  h4 {
+    margin: 0;
+    text-transform: none;
+  }
+}
+
+.dip-fold {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap, 56px);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-dark);
+  font: 700 var(--text-body, 16px) var(--sans);
+  letter-spacing: 0;
+  text-align: left;
+
+  &::after {
+    margin-left: auto;
+    content: "\25BE" / "";
+  }
+
+  &[aria-expanded="true"]::after {
+    content: "\25B4" / "";
+  }
+}
+
+.dip-opinion {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+
+  &[data-verdict="sign"] {
+    border-left: 5px solid var(--success);
+  }
+
+  &[data-verdict="refuse"] {
+    border-left: 5px solid var(--disband);
+  }
+}
+
+.dip-verdict {
+  font-weight: 700;
+}
+
+.dip-fixes {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+
+  li {
+    display: grid;
+  }
+}
+
+// The warning before a promise is broken: calm, a plain choice, over the map's lower half.
+.dip-breach-host {
+  position: absolute;
+  z-index: 8;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: 70%;
+  padding: 8px;
+  overflow-y: auto;
+}
+
+.dip-breach {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 6px 24px hsla(26, 20%, 12%, 0.35);
+
+  h3 {
+    margin: 0;
+    font: 700 var(--text-title, 22px) var(--serif);
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.35;
+  }
+}
+
+.dip-breach-ask {
+  font-weight: 700;
+}

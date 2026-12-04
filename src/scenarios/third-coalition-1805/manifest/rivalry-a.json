@@ -1,0 +1,117 @@
+{
+  "branches": [
+    {
+      "id": "rivalry",
+      "name": "Rivalries"
+    }
+  ],
+  "items": [
+    {
+      "id": "rivalry-hanoverian-levies",
+      "branch": "rivalry",
+      "name": "Hanoverian Levies",
+      "description": "One Line infantry division is raised from the Hanoverian army at Hanover; only one power can have it.",
+      "kind": "contested",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "hanover"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "hanover"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Electorate's army was dissolved by the Convention of Artlenburg in 1803; France held the country and Britain and Prussia each wanted its regiments. Price 16 (suggested 16)."
+    },
+    {
+      "id": "rivalry-polish-lancers",
+      "branch": "rivalry",
+      "name": "Polish Lancers",
+      "description": "Two Light cavalry brigades of Polish lancers are raised; only one power can have them.",
+      "kind": "contested",
+      "factions": [
+        "austria",
+        "prussia",
+        "russia"
+      ],
+      "cost": {
+        "funds": 18,
+        "manpower": 4
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 2,
+            "at": [
+              "austrian-galicia",
+              "south-prussia",
+              "lithuania"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Austria, Prussia and Russia each held a share of partitioned Poland and each raised uhlan regiments from its Polish nobles. Price 22 (suggested 22)."
+    },
+    {
+      "id": "rivalry-british-subsidy",
+      "branch": "rivalry",
+      "name": "British Gold",
+      "description": "British gold makes replacing losses cost 30% less Funds; only the first to sign gets it.",
+      "kind": "contested",
+      "factions": [
+        "austria",
+        "russia",
+        "sweden",
+        "naples"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 2
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.3
+          }
+        }
+      ],
+      "note": "design note: Pitt's government paid subsidies to its allies (the Anglo-Russian convention of April 1805, later ones with Austria, Sweden and Naples). The United Kingdom is a playing side: a treaty subsidy from a human United Kingdom is the other route to the same money. Price 8 (suggested 8)."
+    }
+  ],
+  "sources": [],
+  "note": "design note: contested items among the five great powers and the sides they court; the first side to finish one holds it."
+}

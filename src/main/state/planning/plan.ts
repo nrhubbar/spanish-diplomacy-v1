@@ -1,6 +1,7 @@
 import {
   type AirMissionKind,
   type AirMissionOrder,
+  type Breach,
   isUnitOrder,
   type MoveOrder,
   type Order,
@@ -78,6 +79,7 @@ function freeSlot(plan: Plan, prefix: string): number {
 export function keyOf(order: Order, plan: Plan): PlanKey {
   if (isUnitOrder(order)) return unitKey(order.unitId);
   if (order.kind === "recruit") return `recruit:${order.territoryId}:${freeSlot(plan, `recruit:${order.territoryId}`)}`;
+  if (order.kind === "manifest") return `manifest:${String(order.slot)}` as PlanKey;
   return `build:${order.subTerritoryId}:${freeSlot(plan, `build:${order.subTerritoryId}`)}`;
 }
 
@@ -156,6 +158,9 @@ export interface Cursor {
   readonly subject?: Subject;
 }
 
-export interface Draft { readonly cursor: Cursor; readonly feedback?: Feedback; readonly plan: Plan }
+/** An order held back because it would break a promise: what it would break, and the draft as it will be if the player gives it anyway. */
+export interface HeldOrder { readonly breaches: readonly Breach[]; readonly held: Draft }
+
+export interface Draft { readonly breach?: HeldOrder; readonly cursor: Cursor; readonly feedback?: Feedback; readonly plan: Plan }
 
 export const emptyDraft: Draft = { cursor: {}, plan: emptyPlan };
