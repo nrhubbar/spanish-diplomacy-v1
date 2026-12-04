@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { PlayerId } from "../../../main/game/types";
 import { handle } from "../../../server/http/handlers";
 import { handleDisconnect, handleMessage, maxMessageChars, maxWatchesPerPlayer } from "../../../server/socket/handlers";
@@ -115,9 +115,8 @@ describe("a slow gateway", () => {
     const w = socketHarness();
     for (const id of ["fast", "slow"]) await w.store.addConnection({ connectedAt: 1, connectionId: id, gameId: "g" as never, playerId: "p" as never });
     const deps = { ...w.deps, post: (id: string, data: string) => (id === "slow" ? never() : w.deps.post(id, data)) };
-    const began = Date.now();
+    // The slow connection never answers: only the 50 ms deadline can end this await.
     const result = await notifyGameChanged(deps, { gameId: "g" as never, kind: "status", turnNumber: 1, version: 1 }, 50);
-    expect(Date.now() - began).toBeLessThan(500);
     expect(result).toEqual({ failed: 0, gone: 0, sent: 1 });
     expect(w.logs.at(-1)).toMatchObject({ outcome: "timeout", sent: 1 });
   });
@@ -133,11 +132,18 @@ describe("a slow gateway", () => {
   it("uses a one-second bound by default", async () => {
     const w = socketHarness();
     await w.store.addConnection({ connectedAt: 1, connectionId: "slow", gameId: "g" as never, playerId: "p" as never });
-    const began = Date.now();
-    await notifyGameChanged({ ...w.deps, post: never }, { gameId: "g" as never, kind: "status", turnNumber: 1, version: 1 });
-    const took = Date.now() - began;
-    expect(took).toBeGreaterThanOrEqual(900);
-    expect(took).toBeLessThan(2000);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let done = false;
+      const notifying = notifyGameChanged({ ...w.deps, post: never }, { gameId: "g" as never, kind: "status", turnNumber: 1, version: 1 }).then(() => { done = true; });
+      await vi.advanceTimersByTimeAsync(999);
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await notifying;
+      expect(done).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not delay an api action or the turn service's afterCommit past the bound", async () => {
@@ -148,11 +154,10 @@ describe("a slow gateway", () => {
     const deps = { ...h.deps, changed };
     const made = bodyOf(await handle("CreateGame", deps, { playerId: people.ana }, { scenarioId: scenario.id, timerMinutes: 0 }))["game"];
     await h.store.addConnection({ connectedAt: 1, connectionId: "hung", gameId: made.gameId, playerId: people.ana });
-    const began = Date.now();
     const reply = await handle("AssociateSeat", deps, { playerId: people.bea }, { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode });
     expect(reply.status).toBe(200);
+    // The hung connection never answers: both awaits end only because the 100 ms bound holds.
     await changed({ gameId: made.gameId, kind: "turn-resolved", turnNumber: 2, version: 3 });
-    expect(Date.now() - began).toBeLessThan(1000);
   });
 
   it("posts to at most the cap of connections, a few at a time", async () => {

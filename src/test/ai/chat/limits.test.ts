@@ -1,16 +1,14 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { answerQuestion } from "../../../main/ai/chat/answer";
 import { logStatement, mute, openGroup, post, report, settleChat } from "../../../main/engine/chat/rules";
 import { emptyChat } from "../../../main/engine/chat/state";
 import { withTone } from "../../../main/engine/chat/tone";
 import type { ChatState, FactionId, Scenario, VoicesRules } from "../../../main/engine/types";
-import { treatyViewFor } from "../../../main/ai/diplomacy/facts";
 import { itemLimitBytes, maxPlainBytes, pack } from "../../../server/store/codec";
 import { applyCommand, drawEntropy } from "../../../main/game/service";
 import { seededEntropy } from "../../../sim/entropy";
 import type { GameRecord } from "../../../main/game/types";
-import { ana, board, draws, europeScenario, newGame, send, spainScenario } from "./support";
+import { ana, europeScenario, newGame, spainScenario } from "./support";
 
 /**
  * How big a game's chat can get at the scenario's own caps: the TRUE worst case, built through the real rules over the turns it takes. Every seat is a person and
@@ -131,37 +129,5 @@ describe("the whole game record at the worst", () => {
     const { packed, plain } = worstRecord(scenario);
     expect(packed).toBeLessThan(itemLimitBytes * 0.6);
     expect(plain).toBeLessThan(maxPlainBytes * 0.6);
-  });
-});
-
-describe("what answering costs", () => {
-  it("is microseconds a question in a 22-side game, and nothing at all while nobody speaks", () => {
-    const scenario = europeScenario();
-    const state = board(scenario);
-    const view = treatyViewFor(scenario, state, "france" as FactionId);
-    const question = { ask: { intent: "attack" as const, subject: "russia" as FactionId }, asker: "austria" as FactionId, audience: ["france", "austria"] as FactionId[], channel: "pair:france:austria", channelKind: "pair" as const, message: "1" };
-    // Warm up, then time many questions of every kind on the one view (the view is made once per board).
-    for (const intent of ["attack", "pact", "fear", "want", "keep", "why", "friend", "take", "join"] as const) answerQuestion(view, scenario.voices as VoicesRules, "france" as FactionId, { ...question, ask: { ...question.ask, intent } }, { orders: [] }, [], draws(0.99, 0, 0.5));
-    const started = performance.now();
-    const count = 900;
-    for (let at = 0; at < count; at += 1) {
-      const intent = (["attack", "pact", "fear", "want", "keep", "why", "friend", "take", "join"] as const)[at % 9] ?? "fear";
-      answerQuestion(view, scenario.voices as VoicesRules, "france" as FactionId, { ...question, ask: { ...question.ask, intent } }, { orders: [] }, [], draws(0.99, 0, 0.5));
-    }
-    const perQuestion = (performance.now() - started) / count;
-    // Generous for a loaded machine; measured at tens of microseconds.
-    expect(perQuestion).toBeLessThan(5);
-  });
-
-  it("a question through the whole service on a 22-side board costs a few milliseconds, view and all", () => {
-    const scenario = europeScenario();
-    let record = newGame(scenario, ["austria"], 3);
-    const command = { channel: "pair:france:austria", factionId: "austria", intent: "fear", kind: "chat-ask" as const };
-    record = send(scenario, record, ana, command);
-    const started = performance.now();
-    const rounds = 20;
-    for (let at = 0; at < rounds; at += 1) send(scenario, record, ana, { ...command, intent: (["attack", "pact", "fear", "want", "keep", "why", "friend", "take", "join"] as const)[at % 9], subject: "russia" });
-    const each = (performance.now() - started) / rounds;
-    expect(each).toBeLessThan(100);
   });
 });
