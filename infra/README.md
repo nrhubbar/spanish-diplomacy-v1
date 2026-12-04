@@ -226,7 +226,7 @@ Everything below happens before the first push of this pipeline to `main`. Use a
    ```
    gh api repos/nrhubbar/spanish-diplomacy-v1/environments/dev --jq '{rules: .deployment_branch_policy}'
    gh api repos/nrhubbar/spanish-diplomacy-v1/environments/dev/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
-   gh api repos/nrhubbar/spanish-diplomacy-v1/environments/production --jq '{rules: .deployment_branch_policy, reviewers: [.protection_rules[] | select(.type == "required_reviewer")]}'
+   gh api repos/nrhubbar/spanish-diplomacy-v1/environments/production --jq '{rules: .deployment_branch_policy, reviewers: [.protection_rules[] | select(.type == "required_reviewers")]}'
    gh api repos/nrhubbar/spanish-diplomacy-v1/environments/production/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
    ```
    Expect: `custom_branch_policies: true, protected_branches: false` for both; `["main","branch"]` for dev; `["v*","tag"]` for production, and a non-empty `reviewers` list for production. Anything else: fix it before going on.
