@@ -23,6 +23,7 @@ export const remote = addMessages({
   "remote.requestPending": "Someone has already asked for that seat.",
   "remote.seatTaken": "That seat is already taken.",
   "remote.signedOut": "You have been signed out. Please sign in again.",
+  "remote.chatLimit": "You have spoken or changed your talk too many times this turn. Try again next turn.",
   "remote.draftLimit": "You have changed your treaties too many times this turn. Try again next turn.",
   "remote.tooManyChanges": "You have changed your orders too many times this turn.",
   "remote.unknownAction": "The game server does not know that request. The app may be out of date: close it and open it again to update.",

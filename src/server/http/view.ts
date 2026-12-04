@@ -1,4 +1,6 @@
+import { chatView, reportsForHost } from "../../main/engine/chat/view";
 import { diplomacyView } from "../../main/engine/diplomacy/view";
+import type { ChatChannel, ChatMessage, ChatMute, ChatReport } from "../../main/engine/types";
 import type { DiplomacyState, FactionId, GameState, Scenario } from "../../main/engine/types";
 import { playerView, seatsOf } from "../../main/game/projection";
 import type { FactionOrders, GameRecord, PlayerId, SeatClock, TurnRecord, TurnReport } from "../../main/game/types";
@@ -49,7 +51,38 @@ export function diplomacyShape(record: Pick<GameRecord, "state">, viewer: Factio
   };
 }
 
+/**
+ * One seat's talk, as the engine's channel view (`chatView`, the one `viewFor` calls) lets it be read, rebuilt here field by field: the
+ * channels the seat is in (the table, its pairs and groups) with their messages (an author the seat muted is left out), its own mutes and
+ * its own reports. No other channel's existence, count or id; never the log of stated intentions, the tone, the truth flags or the turn's counts.
+ * Always present (nothing to show is an empty view).
+ */
+export interface ChatShape {
+  readonly channels: readonly ChatChannel[];
+  readonly mutes: readonly ChatMute[];
+  readonly reports: readonly ChatReport[];
+}
+
+const messageShape = (message: ChatMessage): ChatMessage => ({ author: message.author, body: message.body, id: message.id, kind: message.kind, turn: message.turn });
+
+export function chatShape(record: Pick<GameRecord, "state">, viewer: FactionId): ChatShape {
+  const seen = chatView(record.state.chat, viewer);
+  return {
+    channels: (seen?.channels ?? []).map((channel): ChatChannel => ({ id: channel.id, kind: channel.kind, members: [...channel.members], messages: channel.messages.map(messageShape), next: channel.next })),
+    mutes: (seen?.mutes ?? []).map((mute): ChatMute => ({ author: mute.author, by: mute.by })),
+    reports: (seen?.reports ?? []).map((report): ChatReport => ({ by: report.by, channel: report.channel, id: report.id, reason: report.reason, turn: report.turn }))
+  };
+}
+
+/** What the host alone reads: every report waiting (the engine's `reportsForHost`: who, where, which message, why, when; never a word of text). */
+export const hostReports = (record: Pick<GameRecord, "state">): readonly ChatReport[] =>
+  reportsForHost(record.state.chat).map((report): ChatReport => ({ by: report.by, channel: report.channel, id: report.id, reason: report.reason, turn: report.turn }));
+
 export interface GameShape {
+  /** GetGame only, for the host, and only while a report waits: every report of the game, for review. */
+  readonly chatReports?: readonly ChatReport[];
+  /** GetGame only, and only for a caller who holds one seat: that seat's talk. */
+  readonly chat?: ChatShape;
   readonly deadline?: number;
   /** GetGame only, and only for a caller who holds one seat: that seat's diplomacy. */
   readonly diplomacy?: DiplomacyShape;
