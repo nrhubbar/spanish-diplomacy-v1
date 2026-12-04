@@ -8,6 +8,7 @@ import { addMessages } from "../index";
  */
 export const chatScreen = addMessages({
   "chatScreen.region": "Talk",
+  "chatScreen.notSent": "That did not go. Try again.",
   "chatScreen.table": "Table",
   "chatScreen.groups": "Groups",
   "chatScreen.talk": "Talk",

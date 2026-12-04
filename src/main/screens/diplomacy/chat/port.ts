@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { ChatChannel, DraftBody, FactionId } from "../../../engine/types";
+import type { DraftBody, FactionId } from "../../../engine/types";
 import type { Advice } from "../../../game/advice";
 import type { ChatSend } from "../../../state/gameActions";
 
@@ -21,8 +21,6 @@ export interface HostRefusal {
 export interface ChatPort {
   /** What each computer in a treaty would say, from its own view; absent where the local host answers. */
   readonly advise?: (asker: FactionId, body: DraftBody) => Promise<Advice>;
-  /** The conversations this seat can read, as the host sees them. */
-  readonly read: (channel?: string) => Promise<readonly ChatChannel[]>;
   /** Sends one talk command; nothing shows as sent until this resolves with `ok`. */
   readonly send: (command: ChatSend) => Promise<ChatReply>;
 }

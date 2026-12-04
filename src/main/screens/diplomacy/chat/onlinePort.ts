@@ -15,11 +15,11 @@ export function onlinePort(client: RemoteClient, seat: FactionId, turn: () => nu
   return {
     advise: async (asker, body): Promise<Advice> => {
       const result = await client.diplomacy.advise(asker, body);
-      return result.ok ? { advice: result.value, ok: true } : { ok: false, refusal: { code: "not-your-seat" } };
-    },
-    read: async () => {
-      const result = await client.chat.read(seat);
-      return result.ok ? result.value.chat.channels : [];
+      if (result.ok) return { advice: result.value, ok: true };
+      const { refusal } = result;
+      // The engine's own reasons pass through; an online reason (the network, a stopped game) is "not right now".
+      if (refusal.code === "bad-treaty" && "refusal" in refusal) return { ok: false, refusal: refusal.refusal };
+      return { ok: false, refusal: { code: refusal.code === "turn-ended" || refusal.code === "not-your-seat" ? refusal.code : "unavailable" } };
     },
     send: async (command) => replyOf(await client.chat.send({ ...command, factionId: seat, turnNumber: turn() }))
   };

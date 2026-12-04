@@ -1,9 +1,12 @@
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { ChatRefusal } from "../../../engine/types";
+import { t } from "../../../i18n";
+import "../../../i18n/en/chatScreen";
 import { hostRefusalText } from "../../../presentation/hostRefusals";
 import { useAppDispatch } from "../../../hooks";
 import { commandRefused, type ChatSend, sendChatCommand } from "../../../state/gameActions";
 import { notificationMiddleware } from "../../../state/notificationMiddleware";
+import { useDiplomacy } from "../context";
 import { clearTreatyRefusal } from "../refusals";
 import { useChatPort } from "./port";
 
@@ -20,6 +23,8 @@ export type Turned =
   | { readonly kind: "other"; readonly seq: number; readonly text: string };
 
 let last: Turned | undefined;
+/** The seat and turn the screen is showing: a reply that comes after either has changed is not said to the next player. */
+let scope = "";
 /** The conversation the last command was sent to, so a refusal can be said there. */
 let lastChannel: string | undefined;
 let sequence = 0;
@@ -46,27 +51,42 @@ function listen(): void {
   });
 }
 
+const scopeOf = (viewer: string, turn: number): string => `${viewer}|${turn}`;
+
 /** Sends a talk command to the host. */
 export function useTalk(): (command: ChatSend) => void {
   const dispatch = useAppDispatch();
   const port = useChatPort();
+  const { state, viewer } = useDiplomacy();
+  const turn = state.turnNumber;
+  // Another seat or another turn starts clean.
+  useEffect(() => {
+    const next = scopeOf(viewer, turn);
+    if (scope === next) return;
+    scope = next;
+    clearTurned();
+  }, [turn, viewer]);
   return useCallback((command) => {
     listen();
     lastChannel = "channel" in command ? command.channel : undefined;
     clearTreatyRefusal();
     if (last !== undefined) set(undefined);
     if (port === undefined) { dispatch(sendChatCommand(command)); return; }
-    // A hosted game answers later: a refusal is said the same way as a local one.
+    // A hosted game answers later: a refusal is said the same way as a local one, if the screen is still on the seat and turn it was sent from.
     const channel = lastChannel;
-    void port.send(command).then((reply) => {
+    const sentIn = scopeOf(viewer, turn);
+    const sentTurn = turn;
+    const said = (next: Turned): void => { if (scope === sentIn) set(next); };
+    const failed = (): void => { sequence += 1; said({ kind: "other", seq: sequence, text: t("chatScreen.notSent") }); };
+    port.send(command).then((reply) => {
       if (reply.ok) return;
       sequence += 1;
       const { refusal } = reply;
-      if (refusal.code === "bad-chat" && refusal.refusal !== undefined) set({ channel, code: refusal.refusal.code as ChatRefusal["code"], kind: "chat", seq: sequence, turn: undefined });
-      else if (refusal.code === "turn-ended" || refusal.code === "wrong-turn") set({ kind: "ended", seq: sequence });
-      else set({ kind: "other", seq: sequence, text: hostRefusalText({ ...refusal, online: true }) ?? hostRefusalText({ code: "turn-ended" }) ?? "" });
-    });
-  }, [dispatch, port]);
+      if (refusal.code === "bad-chat" && refusal.refusal !== undefined) said({ channel, code: refusal.refusal.code as ChatRefusal["code"], kind: "chat", seq: sequence, turn: sentTurn });
+      else if (refusal.code === "turn-ended" || refusal.code === "wrong-turn") said({ kind: "ended", seq: sequence });
+      else said({ kind: "other", seq: sequence, text: hostRefusalText({ ...refusal, online: true }) ?? t("chatScreen.notSent") });
+    }, failed);
+  }, [dispatch, port, turn, viewer]);
 }
 
 export function useTurned(): Turned | undefined {

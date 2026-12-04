@@ -42,7 +42,10 @@ export function Opinions({ body, onFix }: { readonly body: DraftBody; readonly o
     let current = true;
     const timer = window.setTimeout(() => {
       if (port?.advise === undefined) setAnswer(advise(viewer, body));
-      else void port.advise(viewer, body).then((reply) => { if (current) setAnswer(reply); });
+      else {
+        setAnswer(undefined);
+        port.advise(viewer, body).then((reply) => { if (current) setAnswer(reply); }, () => { if (current) setAnswer({ ok: false, refusal: { code: "unavailable" } }); });
+      }
     }, askAfterMs);
     return () => { current = false; window.clearTimeout(timer); };
   }, [body, computers.length, open, port, viewer]);

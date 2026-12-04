@@ -170,9 +170,23 @@ describe("an online game", () => {
     const advise = vi.fn(() => Promise.resolve(ok(band("sign"))));
     const sess = sessionOf(store);
     const context = { act: true, assignments: sess.game.assignments, committed: new Set<never>(), plan: [], scenario: spainFull, state: sess.game.state, viewer: republic };
-    inStore(store, <ChatPortProvider value={{ advise, read: () => Promise.resolve([]), send: () => Promise.resolve({ ok: true }) }}><DiplomacyProvider value={context}><Opinions body={body} onFix={() => undefined} /></DiplomacyProvider></ChatPortProvider>);
+    inStore(store, <ChatPortProvider value={{ advise, send: () => Promise.resolve({ ok: true }) }}><DiplomacyProvider value={context}><Opinions body={body} onFix={() => undefined} /></DiplomacyProvider></ChatPortProvider>);
     await userEvent.click(screen.getByRole("button", { name: "What would they say?" }));
     expect(await screen.findByText("Northern Insurgent Command will sign.")).toBeInTheDocument();
     expect(advise).toHaveBeenCalledWith(republic, body);
+  });
+
+  it("says so when the server cannot be asked, and drops the older answer", async () => {
+    const store = planningStore(started());
+    const advise = vi.fn().mockResolvedValueOnce(ok(band("sign"))).mockRejectedValueOnce(new Error("down"));
+    const sess = sessionOf(store);
+    const context = { act: true, assignments: sess.game.assignments, committed: new Set<never>(), plan: [], scenario: spainFull, state: sess.game.state, viewer: republic };
+    const tree = (clauses: number) => <ChatPortProvider value={{ advise, send: () => Promise.resolve({ ok: true }) }}><DiplomacyProvider value={context}><Opinions body={{ ...body, lifetime: clauses }} onFix={() => undefined} /></DiplomacyProvider></ChatPortProvider>;
+    const view = inStore(store, tree(3));
+    await userEvent.click(screen.getByRole("button", { name: "What would they say?" }));
+    expect(await screen.findByText("Northern Insurgent Command will sign.")).toBeInTheDocument();
+    view.rerender(<Provider store={store}>{tree(4)}</Provider>);
+    expect(await screen.findByRole("alert")).toHaveTextContent("That answer is not available right now.");
+    expect(screen.queryByText("Northern Insurgent Command will sign.")).toBeNull();
   });
 });

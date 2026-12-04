@@ -7,7 +7,7 @@ export type { AskerAdvice };
 
 export type Advice =
   | { readonly advice: readonly AskerAdvice[]; readonly ok: true }
-  | { readonly ok: false; readonly refusal: DiplomacyRefusal | { readonly code: "not-your-seat" | "turn-ended" } };
+  | { readonly ok: false; readonly refusal: DiplomacyRefusal | { readonly code: "not-your-seat" | "turn-ended" | "unavailable" } };
 
 /**
  * The host's answer to "what would each computer say to this draft?", asked by a person. The draft is

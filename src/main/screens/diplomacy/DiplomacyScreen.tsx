@@ -61,7 +61,7 @@ export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotPr
     return {
       act: planning !== undefined && !sent,
       assignments,
-      gameId: game?.gameId ?? "",
+      gameId: online?.gameId ?? game?.gameId ?? "",
       history: game?.history ?? [],
       committed: new Set<FactionId>(ready.filter((id) => id !== viewer && assignments[id] !== "computer")),
       plan: planning?.draft.plan.entries ?? [],
@@ -69,7 +69,7 @@ export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotPr
       state,
       viewer
     };
-  }, [planning, scenario, sent, session, state, viewer]);
+  }, [online, planning, scenario, sent, session, state, viewer]);
   if (context === undefined) return <p className="pane-hint world-slot-note">{t("diplomacyScreen.noSide")}</p>;
   return (
     <ChatPortProvider value={port}>

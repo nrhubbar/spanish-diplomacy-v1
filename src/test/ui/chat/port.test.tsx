@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); resetAll(); });
 
 function renderWith(reply: ChatReply) {
   const send = vi.fn<ChatPort["send"]>(() => Promise.resolve(reply));
-  const port: ChatPort = { read: () => Promise.resolve([]), send };
+  const port: ChatPort = { send };
   const context = { act: true, assignments: { [north]: "computer", [republic]: "local-human", [south]: "computer" } as const, committed: new Set<never>(), gameId: "g", history: [], plan: [], scenario: spainFull, state: started(), viewer: republic };
   render(<Provider store={planningStore(started())}><ChatPortProvider value={port}><DiplomacyProvider value={context}><ChatPlace place={{ id: "table", view: "channel" }} /></DiplomacyProvider></ChatPortProvider></Provider>);
   return send;
@@ -27,10 +27,11 @@ describe("a hosted game", () => {
     await waitFor(() => { expect(send).toHaveBeenCalledWith(expect.objectContaining({ kind: "chat-say", text: "Hello all" })); });
   });
 
-  it("says the host's refusal in the conversation", async () => {
+  it("closes the conversation on the host's limit, said in its words", async () => {
     renderWith({ ok: false, refusal: { code: "bad-chat", refusal: { code: "too-many-messages" } } });
     await userEvent.type(screen.getByLabelText("Write a message"), "Hello all");
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await waitFor(() => { expect(screen.getByLabelText("Write a message")).toBeDisabled(); });
+    expect(screen.getByRole("status")).toBeInTheDocument();
   });
 });
