@@ -5705,7 +5705,7 @@
             },
             "lies": {
               "type": "boolean",
-              "description": "Whether a computer may state a falsehood at all. False in the shipped scenarios: a firm answer is true."
+              "description": "Whether a computer may state a falsehood at all. True in the shipped scenarios: a firm answer may be false, within lieFrom and the shares of the choice."
             },
             "bluffShare": {
               "type": "number",
