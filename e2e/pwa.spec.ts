@@ -17,15 +17,22 @@ test.skip(!existsSync("build/dist/sw.js"), "needs a production build (npm run bu
 test.use({ baseURL: site, storageState: { cookies: [], origins: [] } });
 
 test.beforeAll(async () => {
+  // A server already answering on this port belongs to another run, and its owner would kill it under this spec's feet.
+  const taken = await fetch(site).then(() => true, () => false);
+  if (taken) throw new Error(`Something already serves ${site}: pick another E2E_PORT (this spec uses E2E_PORT + 1).`);
   // Node runs vite directly, in a process group of its own (`npx` would be a wrapper whose death leaves the child serving for ever).
-  server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { detached: true, stdio: "ignore" });
-  for (let attempt = 0; attempt < 60; attempt++) {
+  const child = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], { detached: true, stdio: "ignore" });
+  server = child;
+  const state = { exited: false };
+  child.once("exit", () => { state.exited = true; });
+  // No time limit of its own: a busy machine starts it slowly, and the test's timeout ends a hang. It fails at once if vite exits.
+  while (!state.exited) {
     try {
       if ((await fetch(site)).ok) return;
     } catch { /* not up yet */ }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error("vite preview did not start");
+  throw new Error("vite preview exited before it served the build");
 });
 
 test.afterAll(() => {
