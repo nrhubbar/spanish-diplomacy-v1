@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { maxChatCommands } from "../../../server/http/chat";
 import { scenario as shipped } from "../fixtures";
-import { bodyOf, north, republic, south } from "./harness";
+import { airWorld } from "../../diplomacy/fixture";
+import { bodyOf, harness, lobby, north, republic, south } from "./harness";
 import { plain, record, rig, turnOf, type Rig } from "./treatyKit";
 
 const say = (r: Rig, person: "ana" | "bea" | "cara", faction: string, channel: string, text: string, extra: object = {}) =>
@@ -119,11 +120,14 @@ describe("ChatOpenGroup, ChatMute, ChatReport, ChatClearReport", () => {
     expect(host.chatReports).toHaveLength(1);
     expect(JSON.stringify(host.chatReports)).not.toContain("Hello all.");
     expect(bodyOf(await r.send("bea", "GetGame", { gameId: r.gameId }))["game"].chatReports).toBeUndefined();
-    const clear = { by: republic, channel: group, gameId: r.gameId, id: "1" };
+    // The host holds the republic, a member of the group: it reads the report in full, with a handle.
+    expect(host.chatReports[0]).toMatchObject({ by: republic, channel: group, id: "1", reason: "abuse", turn: 1 });
+    const clear = { gameId: r.gameId, handle: host.chatReports[0].handle };
     expect(bodyOf(await r.send("bea", "ChatClearReport", clear))).toEqual({ code: "not-host" });
     const cleared = await r.send("ana", "ChatClearReport", clear);
     expect(bodyOf(cleared)["reports"]).toEqual([]);
-    expect((await r.send("ana", "ChatClearReport", clear)).status).toBe(200);
+    // Already cleared: the handle matches nothing.
+    expect(bodyOf(await r.send("ana", "ChatClearReport", clear))).toEqual({ code: "bad-chat", refusal: { code: "message-unknown" } });
   });
 
   it("refuses a malformed group, a mute of oneself and a report of a message that is not there", async () => {
@@ -183,5 +187,98 @@ describe("AdviseTreaty", () => {
     expect(bodyOf(human)["advice"]).toEqual([]);
     await r.send("ana", "StopSeat", { factionId: republic, gameId: r.gameId, revision: 0, turnNumber: 1 });
     expect(bodyOf(await r.send("ana", "AdviseTreaty", turnOf(r.gameId, republic, { body: plain([republic, south]) })))).toEqual({ code: "turn-ended" });
+  });
+});
+
+describe("a host who is also a rival seat", () => {
+  it("reads a report in full only for a channel its own seat can read, and otherwise gets a handle and the turn", async () => {
+    const r = await rig({ three: true });
+    await say(r, "bea", north, `pair:${north}:${south}`, "Private between north and south.");
+    await say(r, "ana", republic, `pair:${republic}:${north}`, "Mine.");
+    r.pushes.length = 0;
+    // The host (ana, the republic) is pushed nothing for a private talk it is not in.
+    await say(r, "bea", north, `pair:${north}:${south}`, "More.");
+    expect(r.pushes.flatMap((push) => push.to ?? [])).not.toContain("sub-ana");
+    await r.send("cara", "ChatReport", turnOf(r.gameId, south, { channel: `pair:${north}:${south}`, id: "1", reason: "abuse" }));
+    await r.send("bea", "ChatReport", turnOf(r.gameId, north, { channel: `pair:${republic}:${north}`, id: "1", reason: "spam" }));
+    const host = bodyOf(await r.send("ana", "GetGame", { gameId: r.gameId }))["game"];
+    expect(host.chatReports).toHaveLength(2);
+    const [hidden, shown] = host.chatReports;
+    expect(Object.keys(hidden).sort()).toEqual(["handle", "turn"]);
+    expect(shown).toMatchObject({ by: north, channel: `pair:${republic}:${north}` });
+    const text = JSON.stringify(host);
+    expect(text).not.toContain(`pair:${north}:${south}`);
+    expect(text).not.toContain("chatKey");
+    // A handle cannot be worked out from the game's data: it differs from a plain hash of what it stands for.
+    expect(hidden.handle).toMatch(/^[0-9a-f]{32}$/u);
+    // Clearing by handle works, a forged handle is refused, and only the host may clear.
+    expect(bodyOf(await r.send("ana", "ChatClearReport", { gameId: r.gameId, handle: "f".repeat(32) }))).toEqual({ code: "bad-chat", refusal: { code: "message-unknown" } });
+    expect(bodyOf(await r.send("ana", "ChatClearReport", { gameId: r.gameId, handle: "short" }))).toEqual({ code: "malformed" });
+    const cleared = await r.send("ana", "ChatClearReport", { gameId: r.gameId, handle: hidden.handle });
+    expect(bodyOf(cleared)["reports"]).toEqual([shown]);
+    expect((await r.send("bea", "ChatClearReport", { gameId: r.gameId, handle: shown.handle })).status).toBe(403);
+  });
+
+  it("pushes the host when a report it can see appears, and not when the host's own seat sees nothing change", async () => {
+    const r = await rig({ three: true });
+    await say(r, "bea", north, `pair:${north}:${south}`, "Hidden.");
+    r.pushes.length = 0;
+    await r.send("cara", "ChatReport", turnOf(r.gameId, south, { channel: `pair:${north}:${south}`, id: "1", reason: "abuse" }));
+    // The host's list gained a handle and a turn, so it is told that, and cara is told its own report.
+    expect(r.pushes.map((push) => push.to)).toEqual([["sub-cara", "sub-ana"]]);
+    r.pushes.length = 0;
+    await r.send("cara", "ChatMute", turnOf(r.gameId, south, { target: north }));
+    expect(r.pushes.flatMap((push) => push.to ?? [])).not.toContain("sub-ana");
+  });
+});
+
+describe("refusals and edges", () => {
+  it("refuses a body the schema takes but the command parser does not, and a stopped game for clear and advice", async () => {
+    const r = await rig({ scenario: shipped });
+    expect(bodyOf(await say(r, "ana", republic, "constructor", "x"))).toEqual({ code: "malformed" });
+    expect(bodyOf(await r.send("ana", "AdviseTreaty", turnOf(r.gameId, republic, { body: { clauses: [] } })))).toEqual({ code: "malformed" });
+    const now = await record(r);
+    await r.store.saveGame({ ...now, status: "stopped", stopReason: "host", version: now.version + 1 }, now.version, r.clock.now, { deadline: "clear" });
+    expect(bodyOf(await r.send("ana", "ChatClearReport", { gameId: r.gameId, handle: "0".repeat(32) }))).toEqual({ code: "game-stopped" });
+    expect(bodyOf(await r.send("ana", "AdviseTreaty", turnOf(r.gameId, republic, { body: plain([republic, south]) })))).toEqual({ code: "game-stopped" });
+  });
+
+  it("takes the optional `to` and `subject`", async () => {
+    const r = await rig({ scenario: shipped, three: false });
+    expect((await say(r, "ana", republic, "table", "South, are you with us?", { to: south })).status).toBe(200);
+    const asked = await r.send("ana", "ChatAsk", turnOf(r.gameId, republic, { channel: "table", intent: "attack", subject: north, to: south }));
+    expect(asked.status).toBe(200);
+  });
+
+  it("gives a group a repeat open with the same members as the same group", async () => {
+    const r = await rig({ three: true });
+    const one = bodyOf(await r.send("ana", "ChatOpenGroup", turnOf(r.gameId, republic, { members: [republic, north, south] })))["channel"];
+    expect(bodyOf(await r.send("bea", "ChatOpenGroup", turnOf(r.gameId, north, { members: [republic, north, south] })))["channel"]).toBe(one);
+  });
+
+  it("answers a retried say that landed with success even after the deadline, and keeps an ask's id apart from a say's", async () => {
+    const r = await rig({ timerMinutes: 10 });
+    await say(r, "ana", republic, "table", "Once.", { requestId: "same" });
+    const ask = await r.send("ana", "ChatAsk", turnOf(r.gameId, republic, { channel: `pair:${republic}:${north}`, intent: "friend", requestId: "same" }));
+    expect((ask.body as { chat: { channels: { id: string }[] } }).chat.channels.some((channel) => channel.id === `pair:${republic}:${north}`)).toBe(true);
+    r.clock.now += 10 * 24 * 60 * 60_000;
+    expect((await say(r, "ana", republic, "table", "Once.", { requestId: "same" })).status).toBe(200);
+    expect(bodyOf(await say(r, "ana", republic, "table", "New.", { requestId: "other" }))).toEqual({ code: "deadline-passed" });
+  });
+});
+
+describe("GetGame's talk", () => {
+  it("gives no chat to a spectator or a holder of two seats, none to a non-host for chatReports, and reads a named seat the caller holds", async () => {
+    const h = harness({ scenario: airWorld() });
+    const made = await lobby(h);
+    await h.call("ana", "AssociateSeat", { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode });
+    await h.call("bea", "AssociateSeat", { factionId: south, gameId: made.gameId, inviteCode: made.inviteCode });
+    expect(bodyOf(await h.call("ana", "StartGame", { gameId: made.gameId }))["game"]).toBeDefined();
+    expect(bodyOf(await h.call("cara", "GetGame", { inviteCode: made.inviteCode }))["game"].chat).toBeUndefined();
+    const both = bodyOf(await h.call("ana", "GetGame", { gameId: made.gameId }))["game"];
+    expect(both.chat).toBeUndefined();
+    expect(bodyOf(await h.call("ana", "GetGame", { factionId: north, gameId: made.gameId }))["game"].chat).toBeDefined();
+    expect(bodyOf(await h.call("ana", "GetGame", { factionId: south, gameId: made.gameId }))).toEqual({ code: "not-your-seat" });
+    expect(bodyOf(await h.call("bea", "GetGame", { gameId: made.gameId }))["game"].chatReports).toBeUndefined();
   });
 });

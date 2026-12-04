@@ -130,6 +130,8 @@ export interface GameRecord {
   readonly diplomacyActs?: DiplomacyActs;
   /** Online only: the talk commands the seats made on turn `turn` (counted per seat and capped, and never counted as acting for the idle stop) and each seat's latest request ids (so a retried say or ask posts once). Never in a view. */
   readonly chatActs?: ChatCommandActs;
+  /** Online only: a secret made with the first report, to key the opaque handles the host is given for reports in channels it is not in. Never in a view. */
+  readonly chatKey?: string;
   /** Minutes to plan a turn; 0 is no timer. */
   readonly timerMinutes: number;
   readonly turns: readonly TurnRecord[];

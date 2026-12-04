@@ -91,8 +91,8 @@ The seat is named in the body but must be one the verified token holds (`not-you
   Refusals: `bad-chat` carries the engine's reason in `refusal`; `chat-limit` (429) is the cap of 60 accepted commands per seat per turn.
 - **Repeats**: `ChatSay` and `ChatAsk` take an optional `requestId` (the record keeps each seat's latest four): a retry posts once. A mute again, a report again, a group again change nothing.
 - **Idle**: talk does not count as acting for the idle stop.
-- **Views**: `GetTurn` carries the seat's channels inside `board`; `GetGame` carries `chat` for a caller who holds one seat and, for the host, `chatReports` (no text).
-- **Pushes**: kind `chat`, content-free, to the players whose own chat view changed (and the host when the reports changed).
+- **Views**: `GetTurn` carries the seat's channels inside `board`; `GetGame` carries `chat` for a caller who holds one seat and, for the host, `chatReports`: each report has an opaque `handle` (an HMAC keyed by `GameRecord.chatKey`, made with the first report) and its `turn`; the channel, reporter, message and reason come only for a channel the host's own seat can read. `GetGame` takes an optional `factionId` (a seat the caller holds) for a caller with several seats. `ChatClearReport` takes `{gameId, handle}`; a handle that matches nothing is `bad-chat` / `message-unknown`.
+- **Pushes**: kind `chat`, content-free, to the players whose own chat view changed (and the host when the reports it can read changed).
 - **Record**: `GameRecord.chatActs`, never in a view. Log lines hold the code and the engine's reason, never a word of text.
 
 `AdviseTreaty` (`{ gameId, factionId, turnNumber, body }`) answers what each computer party would say to a draft, through the host's `adviseOnDraft`

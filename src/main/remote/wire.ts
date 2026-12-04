@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AskerAdvice } from "../game/advice";
-import type { ChatChannel, ChatMute, ChatReport, FactionId, GameState, Order, ScenarioId, TurnOutcome } from "../engine/types";
+import type { ChatChannel, ChatMute, ChatReport, FactionId, ReportReason, GameState, Order, ScenarioId, TurnOutcome } from "../engine/types";
 import { onlineRefusalCodes, type OnlineGame } from "../game/client";
 import type { FactionOrders, GameId, TurnReport } from "../game/types";
 
@@ -25,6 +25,16 @@ const seat = z.object({
   requested: z.boolean().exactOptional()
 });
 
+/** A report as the host reads it: an opaque handle and the turn, and the rest only for a channel the host's own seat can read. */
+export interface HostReport {
+  readonly by?: FactionId;
+  readonly channel?: string;
+  readonly handle: string;
+  readonly id?: string;
+  readonly reason?: ReportReason;
+  readonly turn: number;
+}
+
 /** One seat's own talk, as `GetGame` and the talk actions send it. */
 export interface ChatSeen {
   readonly channels: readonly ChatChannel[];
@@ -34,7 +44,7 @@ export interface ChatSeen {
 
 export const gameSchema = z.object({
   chat: object<ChatSeen>().exactOptional(),
-  chatReports: z.array(object<ChatReport>()).exactOptional(),
+  chatReports: z.array(object<HostReport>()).exactOptional(),
   deadline: z.number().exactOptional(),
   gameId: text,
   host: z.boolean(),
@@ -98,7 +108,7 @@ export const replies = {
   ApproveSeat: z.object({ game: gameSchema }),
   AssociateSeat: z.object({ game: gameSchema }),
   ChatAsk: chatReply,
-  ChatClearReport: z.object({ reports: z.array(object<ChatReport>()), version: whole }),
+  ChatClearReport: z.object({ reports: z.array(object<HostReport>()), version: whole }),
   ChatMute: chatReply,
   ChatOpenGroup: chatReply,
   ChatReport: chatReply,
