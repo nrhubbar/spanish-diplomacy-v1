@@ -1,4 +1,5 @@
 import { approveSeat, associateSeat, createGameAction, createOrders, deleteGame, disassociateSeat, getGame, getTurn, listGames, listTurns, refuse, requestSeat, startGame, startSeat, stopGame, stopSeat } from "./actions";
+import { chatAsk, chatClearReport, chatMute, chatOpenGroup, chatReport, chatSay } from "./chat";
 import { abandonDraft, amendDraft, createDraft, endAgreement, markDraft } from "./treaties";
 import { createPushSubscription, deletePushSubscription } from "../notify/actions";
 import { describeError } from "./error";
@@ -13,6 +14,12 @@ const table: Readonly<Record<ActionName, (deps: Deps, caller: Caller, body: unkn
   AmendDraft: amendDraft,
   ApproveSeat: approveSeat,
   AssociateSeat: associateSeat,
+  ChatAsk: chatAsk,
+  ChatClearReport: chatClearReport,
+  ChatMute: chatMute,
+  ChatOpenGroup: chatOpenGroup,
+  ChatReport: chatReport,
+  ChatSay: chatSay,
   CreateDraft: createDraft,
   CreateGame: createGameAction,
   CreateOrders: createOrders,
@@ -56,6 +63,8 @@ export async function handle(action: string, deps: Deps, caller: Caller, body: u
   }
   const code = field(reply.body, "code");
   const created = field(field(reply.body, "game"), "gameId");
+  // A talk refusal's reason (the engine's code, never a word of what was said).
+  const reason = code === "bad-chat" ? field(field(reply.body, "refusal"), "code") : undefined;
   const gameId = [field(body, "gameId"), created].find((value): value is string => typeof value === "string" && plain.test(value));
   const faction = field(body, "factionId");
   const turn = field(body, "turnNumber");
@@ -64,6 +73,7 @@ export async function handle(action: string, deps: Deps, caller: Caller, body: u
     durationMs: Math.max(0, deps.now() - started),
     outcome: typeof code === "string" ? code : "ok",
     ...(reply.error === undefined ? {} : { error: reply.error }),
+    ...(typeof reason === "string" && plain.test(reason) ? { reason } : {}),
     stage: deps.stage,
     time: new Date(started).toISOString(),
     ...(gameId === undefined ? {} : { gameId }),

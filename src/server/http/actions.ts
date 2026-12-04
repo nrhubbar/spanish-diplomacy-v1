@@ -11,7 +11,7 @@ import { describeError } from "./error";
 import { inviteCodeFrom, normalizeInvite } from "./invite";
 import { parseBody } from "./schemas";
 import type { Caller, Deps, Reply } from "./types";
-import { currentTurn, deadlineChange, diplomacyShape, gameShape, pastTurn } from "./view";
+import { chatShape, currentTurn, deadlineChange, diplomacyShape, gameShape, hostReports, pastTurn } from "./view";
 
 /**
  * The public actions, one function each, over injected dependencies. Seams other cards use:
@@ -29,7 +29,7 @@ import { currentTurn, deadlineChange, diplomacyShape, gameShape, pastTurn } from
  */
 
 const statuses: Readonly<Record<string, number>> = {
-  busy: 503, "draft-limit": 429, internal: 500, malformed: 400, "not-host": 403, "not-your-seat": 403, "unknown-action": 404, "unknown-game": 404
+  busy: 503, "chat-limit": 429, "draft-limit": 429, internal: 500, malformed: 400, "not-host": 403, "not-your-seat": 403, "unknown-action": 404, "unknown-game": 404
 };
 export const statusOfCode = (code: string): number => statuses[code] ?? 409;
 
@@ -189,8 +189,10 @@ export async function getGame(deps: Deps, caller: Caller, input: unknown): Promi
   const found = await find(deps, caller, body, "none", false);
   if (isReply(found)) return found;
   if (body.knownVersion === found.record.version) return ok({ unchanged: true, version: found.record.version });
-  const mine = found.seats.length === 1 && found.record.phase === undefined ? diplomacyShape(found.record, found.seats[0]) : undefined;
-  return ok({ game: { ...(await shape(deps, found, found.record)), ...(mine === undefined ? {} : { diplomacy: mine }) } });
+  const seat = found.seats.length === 1 && found.record.phase === undefined ? found.seats[0] : undefined;
+  const mine = seat === undefined ? undefined : diplomacyShape(found.record, seat);
+  const reports = found.host && found.record.phase === undefined ? hostReports(found.record) : [];
+  return ok({ game: { ...(await shape(deps, found, found.record)), ...(mine === undefined ? {} : { diplomacy: mine }), ...(seat === undefined ? {} : { chat: chatShape(found.record, seat) }), ...(reports.length === 0 ? {} : { chatReports: reports }) } });
 }
 
 export async function listGames(deps: Deps, caller: Caller, input: unknown): Promise<Reply> {

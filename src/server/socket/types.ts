@@ -5,7 +5,7 @@ import type { GameStore } from "../store/port";
  * The socket is push-only and says only THAT a game changed, never what changed in it: clients
  * fetch the game again through the HTTP API. Later cards add kinds (chat, treaty drafts) here.
  */
-export const changeKinds = ["orders-sent", "turn-resolved", "seats", "status", "treaty", "trust"] as const;
+export const changeKinds = ["orders-sent", "turn-resolved", "seats", "status", "treaty", "trust", "chat"] as const;
 export type ChangeKind = (typeof changeKinds)[number];
 
 /** What a service reports after a commit. Anything else on the object is never sent. */
