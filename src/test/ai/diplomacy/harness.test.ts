@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planDiplomacy } from "../../../main/ai/diplomacy";
-import { markForComputers } from "../../../main/ai/treatyMark";
 import { diplomacyOf } from "../../../main/engine/diplomacy/state";
-import { entropyRolls } from "../../../main/engine/rolls";
-import { generateComputerSubmission } from "../../../main/ai/computerPlayer";
-import type { FactionId, GameState, Order } from "../../../main/engine/types";
-import { seededEntropy } from "../../../sim/entropy";
 import { playComputerGame } from "../../../sim/engine";
 import { play } from "./harness";
 import { europeScenario, spainScenario, withRules } from "./support";
@@ -81,35 +75,4 @@ describe("the games", () => {
     };
     expect(run()).toBe(run());
   });
-
-  it("add only a few milliseconds a computer side a turn with 22 sides (planning, drafting, marks and notices)", () => {
-    const europe = europeScenario();
-    const ids = europe.factions.map((faction) => faction.id);
-    const boards: GameState[] = [];
-    playComputerGame(europe, 4, 5, ({ before }) => { boards.push(before); });
-    const rolls = entropyRolls(seededEntropy(2)());
-    // Each computer's own planned orders, so keep or break and the ultimatums run as they do in a game.
-    const orders = (state: GameState): Partial<Record<FactionId, readonly Order[]>> => Object.fromEntries(ids.map((id, index) => [id, generateComputerSubmission(europe, state, id, rolls.computer(state.turnNumber, index)).orders]));
-    const best = (work: (state: GameState) => unknown, state: GameState): number => {
-      let least = Number.POSITIVE_INFINITY;
-      for (let run = 0; run < 3; run += 1) {
-        const started = process.cpuUsage();
-        work({ ...state });
-        const used = process.cpuUsage(started);
-        least = Math.min(least, (used.user + used.system) / 1000);
-      }
-      return least;
-    };
-    // Each turn's board, the whole of what the computer players add to it: keep or break, drafts, then marks and notices at the reveal.
-    // The orders are the computer players' existing work and are made before the clock starts; only what diplomacy adds is timed.
-    const chosen = new Map(boards.map((state) => [state, orders(state)]));
-    const costs = boards.map((state) => best((fresh) => {
-      const planned = planDiplomacy(europe, fresh, ids, chosen.get(state) ?? {}, {}, rolls);
-      return markForComputers(europe, planned.state, ids, rolls);
-    }, state));
-    const perSide = costs.map((cost) => cost / ids.length);
-    console.info(`computer diplomacy, 22 sides: ${perSide.map((cost) => cost.toFixed(2)).join(", ")} ms a computer side on turns 1 to ${String(boards.length)}`);
-    // The budget is a few milliseconds a computer side a turn; this holds fifteen: alone it measures 3 ms, and a full parallel test run on a busy machine triples it.
-    expect(Math.max(...perSide)).toBeLessThan(15);
-  }, 120_000);
 });

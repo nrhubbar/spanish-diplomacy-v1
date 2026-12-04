@@ -1,0 +1,650 @@
+[
+ {
+  "id": "1.1",
+  "idea": "intro",
+  "text": "Token budget for the wrap-up itself (planning stays under 1M)",
+  "options": [
+   {
+    "label": "2M",
+    "rationale": "CI fixes, the merge, deploy support with you, at most two small workers, and one review of today's changes.",
+    "recommended": true
+   },
+   {
+    "label": "1M",
+    "rationale": "CI and the deploy only; nothing reviewed beyond the gates."
+   },
+   {
+    "label": "4M",
+    "rationale": "Also finish the chat screen for local games."
+   }
+  ]
+ },
+ {
+  "id": "2.1",
+  "idea": "setup",
+  "text": "One Google OAuth client for both the site gate and Cognito?",
+  "options": [
+   {
+    "label": "One client, both redirect addresses",
+    "rationale": "One id and one secret to handle. Each check is separate (the gate checks Google's token itself; Cognito uses its own flow), so sharing should work, but nobody has tried it here.",
+    "recommended": true
+   },
+   {
+    "label": "Two clients, as the README says",
+    "rationale": "Keeps the two sign-ins fully apart; one more client to make and one more secret to store."
+   }
+  ]
+ },
+ {
+  "id": "2.2",
+  "idea": "setup",
+  "text": "How much of the setup for the first deploy?",
+  "options": [
+   {
+    "label": "The minimal path in the procedure",
+    "rationale": "Gate, Cognito and dev secrets. No web-push key, no production secrets, no API test users. ALARM_EMAIL optional.",
+    "recommended": true
+   },
+   {
+    "label": "Also the web-push key",
+    "rationale": "About 5 more minutes. Turns on \"Your turn\" notifications on dev."
+   }
+  ]
+ },
+ {
+  "id": "2.3",
+  "idea": "setup",
+  "text": "Who runs the AWS and GitHub commands?",
+  "options": [
+   {
+    "label": "You run all of them",
+    "rationale": "Secrets and admin credentials never pass through this session. I stay on hand for errors.",
+    "recommended": true
+   },
+   {
+    "label": "You do the secrets (steps 2 to 5); I run steps 6 and 7",
+    "rationale": "After you sign in to AWS with a `! aws ...` command here. The bootstrap and deploy-role commands contain no secrets."
+   },
+   {
+    "label": "Step by step together, live",
+    "rationale": "Slower, but nothing gets skipped."
+   }
+  ]
+ },
+ {
+  "id": "2.4",
+  "idea": "setup",
+  "text": "Anything already set up, and how do you sign in to AWS?",
+  "context": "For example: a Google OAuth client from the deployment work last month, an SSO profile name or access keys, whether dev's IAM policies or bootstrap already exist. I found no GitHub environments, and there are no AWS credentials on this machine."
+ },
+ {
+  "id": "2.5",
+  "idea": "setup",
+  "text": "Who plays on dev first?",
+  "options": [
+   {
+    "label": "Just you",
+    "rationale": "One email on the allow-lists. A two-player online game means you in two browsers.",
+    "recommended": true
+   },
+   {
+    "label": "You and one or two friends",
+    "rationale": "Add each friend as a Google test user and to both allow-lists."
+   }
+  ]
+ },
+ {
+  "id": "3.1",
+  "idea": "ship",
+  "text": "What counts as done for this attempt?",
+  "options": [
+   {
+    "label": "CI green and on dev; the rest moves to Revision 2",
+    "rationale": "Chat screen, online chat, and the e2e and screenshot card wait for your dev playtest list.",
+    "recommended": true
+   },
+   {
+    "label": "Also finish the chat screen (local games)",
+    "rationale": "About 2,100 lines exist but haven't been checked. Likely 1 to 2 hours and a review; risks the four-hour goal."
+   },
+   {
+    "label": "Everything in the handoff",
+    "rationale": "Not reachable in four hours."
+   }
+  ]
+ },
+ {
+  "id": "3.2",
+  "idea": "ship",
+  "text": "The two unfinished branches (m5r1-chat-ui-2, m5r1-server-chat)",
+  "options": [
+   {
+    "label": "Keep them on GitHub as Revision 2's starting point",
+    "rationale": "Nothing is lost; they stay out of the commit.",
+    "recommended": true
+   },
+   {
+    "label": "Delete them",
+    "rationale": "Revision 2 starts chat from scratch."
+   }
+  ]
+ },
+ {
+  "id": "3.3",
+  "idea": "ship",
+  "text": "Stages 5.3 and 5.4: reports and tags",
+  "options": [
+   {
+    "label": "One short closing note in the handoff and ledger; no new tags",
+    "rationale": "The ledger already carries the detail.",
+    "recommended": true
+   },
+   {
+    "label": "Full stage reports and tags",
+    "rationale": "About 100k tokens; no change to the game."
+   }
+  ]
+ },
+ {
+  "id": "3.4",
+  "idea": "ship",
+  "text": "Pushing to main (that deploys dev)",
+  "options": [
+   {
+    "label": "Push once CI is green on m5r1 and you say setup is done",
+    "rationale": "I'll tell you before I push.",
+    "recommended": true
+   },
+   {
+    "label": "Ask me again right before",
+    "rationale": "One more round trip."
+   },
+   {
+    "label": "You push it yourself",
+    "rationale": "I'll leave main as it is and tell you when it's ready."
+   }
+  ]
+ },
+ {
+  "id": "3.5",
+  "idea": "ship",
+  "text": "Today's fixes: how do they land?",
+  "options": [
+   {
+    "label": "Folded into the one Milestone 5 commit",
+    "rationale": "Same as Milestone 4: one commit per milestone on main.",
+    "recommended": true
+   },
+   {
+    "label": "A separate commit on top",
+    "rationale": "Easier to see what changed today."
+   }
+  ]
+ },
+ {
+  "id": "4.1",
+  "idea": "ci",
+  "text": "May I regenerate the Linux visual baselines (CI's \"Update visual baselines\" workflow) for m5r1?",
+  "options": [
+   {
+    "label": "Yes",
+    "rationale": "Many screens changed, so the old baselines would fail CI. This is the same workflow Milestone 4 used.",
+    "recommended": true
+   },
+   {
+    "label": "No, I'll do it",
+    "rationale": "CI stays red until you do."
+   }
+  ]
+ },
+ {
+  "id": "4.2",
+  "idea": "ci",
+  "text": "The production smoke test: it also runs against dev after every deploy, and still checks the removed \"×5 12-23 ✈︎2\" marker text",
+  "options": [
+   {
+    "label": "I update its check to today's marker (the attack-defence box)",
+    "rationale": "A minimal change: it still plays one turn, and only the marker it reads changes. I'll show you the diff.",
+    "recommended": true
+   },
+   {
+    "label": "You write the new check",
+    "rationale": "Dev's \"Verify dev\" job fails until then (dev is still deployed)."
+   },
+   {
+    "label": "Skip the smoke test on dev for now",
+    "rationale": "The dye test still proves the site serves this commit."
+   }
+  ]
+ },
+ {
+  "id": "4.3",
+  "idea": "ci",
+  "text": "The long whole-game tests (pact break rate, computer games, worst-case records)",
+  "options": [
+   {
+    "label": "Run them as their own CI job, in parallel",
+    "rationale": "The same tests and checks, so CI finishes in about half the time. They leave the normal unit run but still gate the deploy.",
+    "recommended": true
+   },
+   {
+    "label": "Make them smaller (fewer games or turns)",
+    "rationale": "Faster everywhere, but each check proves less."
+   },
+   {
+    "label": "Leave them as they are",
+    "rationale": "CI stays at about 25 minutes or more."
+   }
+  ]
+ },
+ {
+  "id": "4.4",
+  "idea": "ci",
+  "text": "The tests that fail only under load (install-app offline start, the API suite's ended-game wait, the Europe whole game on DynamoDB Local)",
+  "options": [
+   {
+    "label": "One automatic retry in CI for now; root causes in Revision 2",
+    "rationale": "Unblocks the deploy. Two other load flakes, the real-clock timeout tests, go away with the fake timers.",
+    "recommended": true
+   },
+   {
+    "label": "Find the root cause of each now",
+    "rationale": "Better, but it may cost an hour or more of the four."
+   },
+   {
+    "label": "Leave them",
+    "rationale": "A red run now and then that a re-run fixes."
+   }
+  ]
+ },
+ {
+  "id": "4.5",
+  "idea": "ci",
+  "text": "Add infra's typecheck and tests to `npm run verify`?",
+  "options": [
+   {
+    "label": "Yes",
+    "rationale": "The squash went out with a type error that only infra's settings catch. This adds about 30 seconds.",
+    "recommended": true
+   },
+   {
+    "label": "No",
+    "rationale": "It stays a CI-only check."
+   }
+  ]
+ },
+ {
+  "id": "5.8",
+  "idea": "decisions",
+  "text": "Decision 8: A side with nothing that can attack (only generals, trucks or anti-air) loses the attacker role, and generals no longer arrive in contested ground. This is the fix for \"can't take Andalucía\".",
+  "options": [
+   {
+    "label": "Keep",
+    "rationale": "As decided.",
+    "recommended": true
+   },
+   {
+    "label": "Undo",
+    "rationale": "Remove the exception in engine/d20/roles.ts."
+   }
+  ]
+ },
+ {
+  "id": "5.19",
+  "idea": "decisions",
+  "text": "Decision 19: Manifest grants are priced at full worth; nothing repeatable grants Funds or Manpower.",
+  "options": [
+   {
+    "label": "Keep",
+    "rationale": "As decided.",
+    "recommended": true
+   },
+   {
+    "label": "Undo",
+    "rationale": "Price grants at half worth and cap them per game."
+   }
+  ]
+ },
+ {
+  "id": "5.20",
+  "idea": "decisions",
+  "text": "Decision 20: \"Grant a building\" builds one building at one named place, not one in every part held.",
+  "options": [
+   {
+    "label": "Keep",
+    "rationale": "As decided.",
+    "recommended": true
+   },
+   {
+    "label": "Undo",
+    "rationale": "Build everywhere and price per site."
+   }
+  ]
+ },
+ {
+  "id": "5.21",
+  "idea": "decisions",
+  "text": "Decision 21: A setback item opens only when a side you've fought stands next to your capital by land, plus its own date or trouble condition.",
+  "options": [
+   {
+    "label": "Keep",
+    "rationale": "As decided.",
+    "recommended": true
+   },
+   {
+    "label": "Undo",
+    "rationale": "Any other side's unit nearby (true for 21 of 22 sides at the start)."
+   }
+  ]
+ },
+ {
+  "id": "5.22",
+  "idea": "decisions",
+  "text": "Decision 22: \"British Subsidy\" is one contested item for Austria, Russia, Sweden and Naples; four other versions were removed.",
+  "options": [
+   {
+    "label": "Keep",
+    "rationale": "As decided.",
+    "recommended": true
+   },
+   {
+    "label": "Undo",
+    "rationale": "Leave subsidies to treaties only."
+   }
+  ]
+ },
+ {
+  "id": "5.25",
+  "idea": "decisions",
+  "text": "Decision 25: A target who doesn't answer an ultimatum, including one who is offline, counts as refusing it, so its attached orders run.",
+  "options": [
+   {
+    "label": "Keep",
+    "rationale": "As decided.",
+    "recommended": true
+   },
+   {
+    "label": "Undo",
+    "rationale": "A timed-out player doesn't count as refusing."
+   }
+  ]
+ },
+ {
+  "id": "5.28",
+  "idea": "decisions",
+  "text": "Decision 28: A traded Manifest item skips the receiver's requirements, and works from the next turn.",
+  "options": [
+   {
+    "label": "Keep",
+    "rationale": "As decided.",
+    "recommended": true
+   },
+   {
+    "label": "Undo",
+    "rationale": "Check the receiver's requirements, as the proposal says."
+   }
+  ]
+ },
+ {
+  "id": "5.29",
+  "idea": "decisions",
+  "text": "Decision 29: Computer players never lie this revision: they tell the truth, hedge or refuse. Every review could detect the lies.",
+  "options": [
+   {
+    "label": "Keep",
+    "rationale": "As decided.",
+    "recommended": true
+   },
+   {
+    "label": "Undo",
+    "rationale": "Ship lies as they are, detectable."
+   }
+  ]
+ },
+ {
+  "id": "5.other",
+  "idea": "decisions",
+  "text": "Any of these to undo? (tick only the ones to undo)",
+  "multi": true,
+  "options": [
+   {
+    "label": "3: the installed app is named \"Spirit of Hegemony\"",
+    "rationale": "Held in one constant until you choose."
+   },
+   {
+    "label": "10: an online game with people in it stops after three turns in which nobody acted",
+    "rationale": "Protects the $50 a month."
+   },
+   {
+    "label": "11: an online game started on an older scenario version stops when the data changes",
+    "rationale": "Versioned scenario storage was deferred."
+   },
+   {
+    "label": "14: one rate limit for the whole stage, no cap on games per player, invite codes never rotated",
+    "rationale": "Fine for about 20 friends."
+   },
+   {
+    "label": "15: a resumed game gives every seat a fresh turn clock",
+    "rationale": "Only a host holding every human seat can pause."
+   },
+   {
+    "label": "27: the server bundle size cap raised from 1.75 to 2.1 MB for the Manifest content",
+    "rationale": "A size limit: under the new rule it needs your approval."
+   }
+  ]
+ },
+ {
+  "id": "6.1",
+  "idea": "balance",
+  "text": "Europe 1805's win target (22 sides; \"each seat wins 28% to 39%\" only fits Spain's 3)",
+  "options": [
+   {
+    "label": "Decide after your dev playtest",
+    "rationale": "No simulator runs this attempt anyway.",
+    "recommended": true
+   },
+   {
+    "label": "No side above 39%, the five great powers together about 70%",
+    "rationale": "The balance report's suggestion."
+   }
+  ]
+ },
+ {
+  "id": "6.2",
+  "idea": "balance",
+  "text": "Europe computer-only games don't end in 80 turns (42 of 105 territories needed; leaders hold 22 to 23)",
+  "options": [
+   {
+    "label": "Revision 2, after a playtest",
+    "rationale": "Doesn't block playing Spain on dev.",
+    "recommended": true
+   },
+   {
+    "label": "Lower the victory line now (for example 30 territories)",
+    "rationale": "A data change; it moves every Europe test."
+   },
+   {
+    "label": "A turn cap with a points winner",
+    "rationale": "A new rule; a card's worth of work."
+   }
+  ]
+ },
+ {
+  "id": "6.3",
+  "idea": "balance",
+  "text": "Let the simulator record treaties and Manifest items (a small change in src/sim)?",
+  "options": [
+   {
+    "label": "Yes, in Revision 2",
+    "rationale": "Needed before any of the treaty or item targets can be checked.",
+    "recommended": true
+   },
+   {
+    "label": "Not now",
+    "rationale": ""
+   }
+  ]
+ },
+ {
+  "id": "6.4",
+  "idea": "balance",
+  "text": "Sides too poor to buy their Manifest plans (Spain's South has no Manpower income until it takes Andalucía; Sardinia, Morocco)",
+  "options": [
+   {
+    "label": "Accept for now; revisit after a playtest",
+    "rationale": "It's a design fact more than a bug.",
+    "recommended": true
+   },
+   {
+    "label": "Scale prices by an income class",
+    "rationale": "Data only, but touches every price."
+   },
+   {
+    "label": "Shorten those sides' plans",
+    "rationale": "Cut to what they can pay for."
+   }
+  ]
+ },
+ {
+  "id": "6.5",
+  "idea": "balance",
+  "text": "Twelve grants priced at 75% of their worth: raise them to the table's 100%?",
+  "options": [
+   {
+    "label": "Leave until a simulator run says otherwise",
+    "rationale": "",
+    "recommended": true
+   },
+   {
+    "label": "Raise them now",
+    "rationale": "Five minutes of data work."
+   }
+  ]
+ },
+ {
+  "id": "6.6",
+  "idea": "balance",
+  "text": "The Ottomans' slot buildings at 14 Funds each: acceptable?",
+  "options": [
+   {
+    "label": "Yes",
+    "rationale": "",
+    "recommended": true
+   },
+   {
+    "label": "No: make them cheaper",
+    "rationale": "Say how much in the notes."
+   }
+  ]
+ },
+ {
+  "id": "6.7",
+  "idea": "balance",
+  "text": "Run the simulator?",
+  "options": [
+   {
+    "label": "Not this attempt",
+    "rationale": "Your rule: only when you ask.",
+    "recommended": true
+   },
+   {
+    "label": "After dev is up, with the plan in milestone-5-sim-plan.md",
+    "rationale": "Tell me the run size in the notes."
+   }
+  ]
+ },
+ {
+  "id": "7.1",
+  "idea": "other",
+  "text": "The full history (about 295 working commits) is only in the cloud session, under the tag backup-m5r1-full",
+  "options": [
+   {
+    "label": "Push that tag to GitHub from the cloud session",
+    "rationale": "A tag named backup-* deploys nothing (only v* tags deploy production). Insurance in case the cloud session's disk is gone.",
+    "recommended": true
+   },
+   {
+    "label": "Not needed",
+    "rationale": "The squashed commit is enough."
+   }
+  ]
+ },
+ {
+  "id": "7.2",
+  "idea": "other",
+  "text": "Is the cloud coordinator session finished?",
+  "options": [
+   {
+    "label": "Yes: this session is the coordinator now",
+    "rationale": "I'll ignore its unfinished cards beyond what's listed here.",
+    "recommended": true
+   },
+   {
+    "label": "No, it's still working",
+    "rationale": "Tell me what it's doing, so we don't both change m5r1."
+   }
+  ]
+ },
+ {
+  "id": "7.3",
+  "idea": "other",
+  "text": "A size budget for the game code that loads after the first screen (suggested: about 270 kB gzip for the first tap)",
+  "options": [
+   {
+    "label": "Set it at 270 kB",
+    "rationale": "Under the new rule this is your call; I have no recommendation."
+   },
+   {
+    "label": "No budget",
+    "rationale": "First load (98.8 of 155 kB) stays the only bundle budget."
+   },
+   {
+    "label": "Some other number",
+    "rationale": "Put it in the notes."
+   }
+  ]
+ },
+ {
+  "id": "7.4",
+  "idea": "other",
+  "text": "Token tracking: the Milestone 5 ledger used the agents' own guesses (about 30M against a 20M plan, and incomplete)",
+  "options": [
+   {
+    "label": "From now on, report real numbers from the session's usage",
+    "rationale": "More honest, little extra work.",
+    "recommended": true
+   },
+   {
+    "label": "Estimates are fine",
+    "rationale": ""
+   }
+  ]
+ },
+ {
+  "id": "7.5",
+  "idea": "other",
+  "text": "Dev test users for the headless API suite on dev (two email-and-password users in Cognito, only for the tests; the design is in integration/README.md)",
+  "options": [
+   {
+    "label": "Later, after the first playtest",
+    "rationale": "The suite skips itself on dev without them.",
+    "recommended": true
+   },
+   {
+    "label": "Approve the design now",
+    "rationale": "I'll add the setup steps to the procedure."
+   }
+  ]
+ },
+ {
+  "id": "7.6",
+  "idea": "other",
+  "text": "The app's name: is \"Spirit of Hegemony\" still the working name?",
+  "context": "Leave blank to keep it."
+ },
+ {
+  "id": "7.7",
+  "idea": "other",
+  "text": "Anything else for today?"
+ }
+]

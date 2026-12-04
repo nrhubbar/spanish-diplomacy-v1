@@ -42,7 +42,8 @@ function trimmed(chat: ChatState, rules: VoicesRules): ChatState {
     const mine = new Map<FactionId, ChatMessage[]>();
     for (const message of channel.messages) if (message.kind !== "reply") mine.set(message.author, [...(mine.get(message.author) ?? []), message]);
     for (const own of mine.values()) for (const message of own.slice(0, Math.max(0, own.length - keepOf(rules, channel.kind)))) if (!isReported(chat, channel.id, message.id)) dropped.add(message);
-    const asked = new Set(channel.messages.filter((message) => message.kind !== "reply" && !dropped.has(message)).map((message) => message.id));
+    // Typed to admit undefined: the infra typecheck, without exactOptionalPropertyTypes, reads an optional `to` as possibly undefined.
+    const asked = new Set<string | undefined>(channel.messages.filter((message) => message.kind !== "reply" && !dropped.has(message)).map((message) => message.id));
     const messages = channel.messages.filter((message) => !dropped.has(message) && (message.kind !== "reply" || isReported(chat, channel.id, message.id) || (typeof message.body !== "string" && "to" in message.body && asked.has(message.body.to))));
     return messages.length === channel.messages.length ? channel : { ...channel, messages };
   });

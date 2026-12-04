@@ -16,7 +16,6 @@ export interface Tally {
   readonly drafts: number;
   /** Pacts formed and treaties signed that hold a promise. */
   readonly formed: number;
-  readonly milliseconds: number;
   readonly signed: number;
   readonly turns: number;
   readonly wars: number;
@@ -27,10 +26,9 @@ const formsPact = new Set(["non-aggression", "joint-attack"]);
 const promises = new Set<string>(promiseClauseTypes);
 
 export function play(scenario: Scenario, seeds: readonly number[], turns: number): Tally {
-  const total = { broken: 0, kinds: {} as Record<string, number>, drafts: 0, formed: 0, milliseconds: 0, signed: 0, turns: 0, wars: 0 };
+  const total = { broken: 0, kinds: {} as Record<string, number>, drafts: 0, formed: 0, signed: 0, turns: 0, wars: 0 };
   for (const seed of seeds) {
     const refs = new Map<string, string>();
-    const started = performance.now();
     playComputerGame(scenario, seed, turns, ({ result }) => {
       total.turns += 1;
       total.drafts += diplomacyOf(result.finalState).drafts.length;
@@ -44,7 +42,6 @@ export function play(scenario: Scenario, seeds: readonly number[], turns: number
         else if (outcome.kind === "war-declared") total.wars += 1;
       }
     });
-    total.milliseconds += performance.now() - started;
     total.broken += refs.size;
     for (const kind of refs.values()) total.kinds[kind] = (total.kinds[kind] ?? 0) + 1;
   }

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dev setup: Google and AWS</title>
+<style>
+/* VOICE: a calm runbook. IDEA: a printed checklist on a clipboard. PICTURE: the numbered steps themselves.
+   COLOUR and TYPE: white ground, ink, one teal accent for "yours" and amber for "mine". LAYOUT: one column, 760px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171a);--ink:light-dark(#1a1d21,#e8eaed);--mute:light-dark(#5b6470,#9aa3ad);--line:light-dark(#dde1e6,#2c3238);--code:light-dark(#f4f6f8,#1d2227);--you:#0d7680;--me:#b26a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:clamp(24px,4vw,56px) max(4vw,16px) 80px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0 0 8px;text-wrap:balance}
+h2{font-size:21px;margin:40px 0 6px;display:flex;gap:10px;align-items:baseline}
+.n{flex:none;width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:15px;color:#fff;background:var(--you)}
+.mine .n{background:var(--me)}
+.who{font-size:13px;font-weight:600;color:var(--you)}.mine .who{color:var(--me)}
+p,li{max-width:68ch}.lead{color:var(--mute)}
+.blk{position:relative;margin:10px 0 6px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;overflow-x:auto;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.cp{position:absolute;top:6px;right:6px;font:600 13px system-ui;padding:6px 12px;min-height:32px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.cp:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+.exp{font-size:14px;color:var(--mute);margin:4px 0 0}.exp b{color:var(--ink)}
+.box{border-left:4px solid var(--me);background:var(--code);padding:12px 16px;border-radius:0 8px 8px 0;margin:18px 0}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:14px;overflow-wrap:anywhere}
+ol.clicks li{margin:4px 0}
+</style></head><body><main>
+<h1>Dev setup: Google sign-in and AWS</h1>
+<p class="lead">Run these in order, in <b>one terminal window</b> at the repository root, because steps 2 to 5 reuse the values you type in step 2. Teal steps are yours; amber steps are mine. About 30 to 40 minutes for your part. Nothing here is committed anywhere, and no secret appears on this page.</p>
+<div class="box"><b>Before step 6,</b> sign in to AWS inside our Claude Code session, so I can run steps 6 and 7: type <code>! aws login</code> there (or <code>! aws sso login --profile &lt;name&gt;</code> if you use SSO), then tell me the profile name, if any. You also told me nothing about step 2.4: if anything is already set up from earlier work (a Google client, IAM policies), say so and I'll skip it.</div>
+
+<section><h2><span class="n">0</span>Check your tools <span class="who">you</span></h2>
+<div class="blk" data-k="pre"></div>
+<p class="exp">Expect: <b>the account id 756988898359</b>, <code>Logged in to github.com</code>, and no errors. A terminal without AWS credentials can still do steps 1 to 5, except the three AWS commands in step 4.</p></section>
+
+<section><h2><span class="n">1</span>Make the Google OAuth client <span class="who">you · in the browser</span></h2>
+<ol class="clicks">
+<li>Open <a href="https://console.cloud.google.com/apis/credentials">Google Cloud Console, Credentials</a> (any project of yours, or a new one).</li>
+<li>If asked, set up the <b>OAuth consent screen</b>: External, app name of your choice, scopes <code>openid</code> and <code>email</code>, status <b>Testing</b>. Under <b>Test users</b>, add both Google accounts you gave me.</li>
+<li><b>Create credentials, OAuth client ID</b>, type <b>Web application</b>. Under <b>Authorized redirect URIs</b>, add both of these:</li>
+</ol>
+<div class="blk" data-k="uri1"></div>
+<div class="blk" data-k="uri2"></div>
+<p class="exp">Create it, and keep the dialog open: you need the <b>client ID</b> and <b>client secret</b> in step 2.</p></section>
+
+<section><h2><span class="n">2</span>Type the values once <span class="who">you</span></h2>
+<p>Paste the client ID and the secret when asked (the secret stays hidden as you type), then the two emails, comma-separated with no spaces.</p>
+<div class="blk" data-k="vars"></div>
+<p class="exp">Expect: <b>id ok, secret ok, emails ok</b>. If the terminal closes, run this step again.</p></section>
+
+<section><h2><span class="n">3</span>Make the site gate's key pair <span class="who">you</span></h2>
+<div class="blk" data-k="keys"></div>
+<p class="exp">Expect: two files, <code>dev-gate.pem</code> (private) and <code>dev-gate.pub</code>, in <code>/tmp/dev-gate</code>. You'll delete them in step 5.</p></section>
+
+<section><h2><span class="n">4</span>Store the secrets in AWS <span class="who">you · needs AWS credentials</span></h2>
+<p>The gate reads two values from Parameter Store; Cognito reads the Google secret from Secrets Manager. The same Google secret goes to both, because it's one client.</p>
+<div class="blk" data-k="aws"></div>
+<p class="exp">Expect: each command prints a version or an ARN. "Already exists" means it was set earlier; tell me and I'll check it.</p></section>
+
+<section><h2><span class="n">5</span>Create the GitHub environments and their secrets <span class="who">you</span></h2>
+<p>The environments' rules are the safety catch: <code>dev</code> deploys only from <code>main</code>; <code>production</code> only from a <code>v*</code> tag, after your approval. This must be done before anything is pushed to <code>main</code>.</p>
+<div class="blk" data-k="envs"></div>
+<div class="blk" data-k="secrets"></div>
+<p>Now check the rules:</p>
+<div class="blk" data-k="check"></div>
+<p class="exp">Expect, in order: <b><code>{"rules":{"custom_branch_policies":true,"protected_branches":false}}</code></b> for dev; <b><code>["main","branch"]</code></b>; the same rules for production, with your user in <code>reviewers</code>; <b><code>["v*","tag"]</code></b>; and a list of dev secrets with <b>seven</b> names (six if you left the alarm email blank). Anything else: stop and tell me.</p>
+<div class="blk" data-k="clean"></div></section>
+
+<section class="mine"><h2><span class="n">6</span>The AWS bootstrap for dev <span class="who">me · after you sign in to AWS in our session</span></h2>
+<p>Three IAM policies (what the dev deploy may touch, and the limit on every role it makes), then CDK's bootstrap with dev's own qualifier. For reference only: I run these.</p>
+<div class="blk" data-k="boot"></div></section>
+
+<section class="mine"><h2><span class="n">7</span>The two deploy roles <span class="who">me</span></h2>
+<div class="blk" data-k="roles"></div>
+<p class="exp">After the second, <b>a push to <code>main</code> can no longer deploy production</b>; production deploys only from a release tag you approve.</p></section>
+
+<section class="mine"><h2><span class="n">8</span>The push and the first deploy <span class="who">me, then you</span></h2>
+<p>When the revision's checks are green, I merge to <code>main</code> and push. The pipeline deploys dev, then dye-tests and smoke-tests it. If CloudFormation says AccessDenied, I widen only the named permission and we run again.</p>
+<p>Then <b>you</b>: open <a href="https://dev.spanish-diplomacy.nicholas-hubbard.com/">the dev site</a> signed out (expect a sign-in page, not an error), sign in, choose <b>Play online</b>, and sign in with Google once more. That's the game's own sign-in. If you set an alarm email, confirm the subscription email from AWS.</p></section>
+</main>
+<script>
+{
+const B={
+pre:`aws sts get-caller-identity --query Account --output text
+gh auth status
+mise install && npm ci --prefix infra`,
+uri1:`https://dev.spanish-diplomacy.nicholas-hubbard.com/_auth/callback`,
+uri2:`https://spanish-diplomacy-dev.auth.us-east-1.amazoncognito.com/oauth2/idpresponse`,
+vars:`export AWS_REGION=us-east-1 REPO=nrhubbar/spanish-diplomacy-v1
+read -r -p "Google client ID: " GOOGLE_ID
+read -rs -p "Google client secret (hidden): " GOOGLE_SECRET; echo
+read -r -p "Allowed emails, comma-separated (the two you gave): " EMAILS
+read -r -p "Alarm email (Enter for none): " ALARM
+[ -n "$GOOGLE_ID" ] && echo "id ok"; [ -n "$GOOGLE_SECRET" ] && echo "secret ok"; [ -n "$EMAILS" ] && echo "emails ok"`,
+keys:`REPO_ROOT=$(pwd); mkdir -p /tmp/dev-gate && cd /tmp/dev-gate
+openssl genrsa -out dev-gate.pem 2048
+openssl rsa -in dev-gate.pem -pubout -out dev-gate.pub
+ls -l /tmp/dev-gate; cd "$REPO_ROOT"`,
+aws:`aws ssm put-parameter --type SecureString --name /spanish-diplomacy/dev/gate/google-client-secret --value "$GOOGLE_SECRET"
+aws ssm put-parameter --type SecureString --name /spanish-diplomacy/dev/gate/cookie-private-key --value file:///tmp/dev-gate/dev-gate.pem
+aws secretsmanager create-secret --name spanish-diplomacy/dev/cognito-google-client-secret --secret-string "$GOOGLE_SECRET"`,
+envs:`gh api -X PUT repos/$REPO/environments/dev -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+gh api -X POST repos/$REPO/environments/dev/deployment-branch-policies -f name=main -f type=branch
+gh api -X PUT repos/$REPO/environments/production -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true' -F "reviewers[][type]=User" -F "reviewers[][id]=$(gh api user --jq .id)"
+gh api -X POST repos/$REPO/environments/production/deployment-branch-policies -f name='v*' -f type=tag`,
+secrets:`gh secret set DEV_GATE_GOOGLE_CLIENT_ID --repo $REPO --env dev --body "$GOOGLE_ID"
+gh secret set API_GOOGLE_CLIENT_ID      --repo $REPO --env dev --body "$GOOGLE_ID"
+gh secret set DEV_GATE_ALLOWED_EMAILS   --repo $REPO --env dev --body "$EMAILS"
+gh secret set API_ALLOWED_EMAILS        --repo $REPO --env dev --body "$EMAILS"
+gh secret set DEV_GATE_PUBLIC_KEY       --repo $REPO --env dev < /tmp/dev-gate/dev-gate.pub
+gh secret set DEV_GATE_PRIVATE_KEY      --repo $REPO --env dev < /tmp/dev-gate/dev-gate.pem
+[ -n "$ALARM" ] && gh secret set ALARM_EMAIL --repo $REPO --env dev --body "$ALARM"`,
+check:`gh api repos/$REPO/environments/dev --jq '{rules: .deployment_branch_policy}'
+gh api repos/$REPO/environments/dev/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
+gh api repos/$REPO/environments/production --jq '{rules: .deployment_branch_policy, reviewers: [.protection_rules[] | select(.type == "required_reviewer")]}'
+gh api repos/$REPO/environments/production/deployment-branch-policies --jq '.branch_policies[] | [.name, .type]'
+gh secret list --repo $REPO --env dev`,
+clean:`rm -rf /tmp/dev-gate; unset GOOGLE_SECRET; echo "done: tell Claude steps 1 to 5 are finished"`,
+boot:`aws iam create-policy --policy-name spanish-diplomacy-dev-boundary --policy-document file://infra/bootstrap/dev-boundary-policy.json
+aws iam create-policy --policy-name spanish-diplomacy-dev-cfn-exec --policy-document file://infra/bootstrap/dev-cfn-exec-policy.json
+aws iam create-policy --policy-name spanish-diplomacy-dev-cfn-exec-data --policy-document file://infra/bootstrap/dev-cfn-exec-data-policy.json
+(cd infra && npx cdk bootstrap aws://756988898359/us-east-1 --qualifier sddev --toolkit-stack-name CDKToolkit-sddev \\
+  --template bootstrap/sddev-bootstrap-template.yaml --bootstrap-kms-key-id AWS_MANAGED_KEY \\
+  --cloudformation-execution-policies arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec,arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec-data)`,
+roles:`(cd infra && STAGE=dev npx cdk deploy SpanishDiplomacyDevGithubDeploy)
+(cd infra && STAGE=prod npx cdk deploy SpanishDiplomacyGithubDeploy)`
+};
+for(const d of document.querySelectorAll('.blk')){
+  const t=B[d.dataset.k];const pre=document.createElement('pre');pre.textContent=t;
+  const b=document.createElement('button');b.className='cp';b.type='button';b.textContent='Copy';
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(t);b.textContent='Copied';}catch(e){const r=document.createRange();r.selectNodeContents(pre);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: press Ctrl/Cmd+C';}setTimeout(()=>{b.textContent='Copy';},2000);});
+  d.append(pre,b);
+}
+}
+</script></body></html>

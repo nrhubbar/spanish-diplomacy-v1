@@ -25,6 +25,7 @@ A turn-based strategy game of the Spanish Civil War (TypeScript, React, Redux To
 - The computer player (`src/main/ai/`) must be *able* to use every action a human can. A new order kind ships with its AI path and a test.
 - Server code (`src/server/`): Lambda entry points are thin adapters with no rules in them. Every downstream dependency (table, random bytes, clock, secrets, pushes, logs) is an injected port, wired once per platform (`cloud` for AWS, `local` for in-memory or emulators), so the local server (`npm run dev:server`) runs the same application code. The AWS SDK is imported only in the cloud platform's adapters.
 - Player-facing text is plain English, with no internal ids, rule codes (D17, Q-MR-21) or design-note jargon.
+- **No SLO or performance requirement without the owner's approval:** no time, latency, speed or size target, in a test, a gate, a budget or a design doc, unless the owner has approved it. Tests never measure or assert wall-clock time (inject a fake clock if time matters to the logic).
 
 ## How a revision runs
 - A revision is a playtest-driven attempt at the whole milestone. The bar is production-ready.
