@@ -8,7 +8,7 @@ import { plain, record, rig, turnOf, type Rig } from "./treatyKit";
 const say = (r: Rig, person: "ana" | "bea" | "cara", faction: string, channel: string, text: string, extra: object = {}) =>
   r.send(person, "ChatSay", turnOf(r.gameId, faction, { channel, text, ...extra }));
 const table = (reply: { body: unknown }, id = "table"): readonly { body: unknown; author: string }[] =>
-  ((reply.body as { chat: { channels: { id: string; messages: never[] }[] } }).chat.channels.find((channel) => channel.id === id)?.messages ?? []) as never;
+  (reply.body as { chat: { channels: { id: string; messages: { body: unknown; author: string }[] }[] } }).chat.channels.find((channel) => channel.id === id)?.messages ?? [];
 
 describe("ChatSay", () => {
   it("posts at the table and answers with the seat's own talk and the version", async () => {

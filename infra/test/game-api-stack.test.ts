@@ -58,8 +58,8 @@ test("throttling is set for about 20 players, and the stage deploys on its own",
   stack("prod").hasResourceProperties("AWS::ApiGatewayV2::Stage", { AutoDeploy: true, DefaultRouteSettings: { ThrottlingBurstLimit: 20, ThrottlingRateLimit: 10 }, StageName: "$default" });
 });
 
-test("the five treaty routes are throttled on their own, below the stage's budget, and no other route is", () => {
-  assert.deepEqual([...treatyActions], ["CreateDraft", "AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement"]);
+test("the treaty, talk and advice routes are throttled on their own, below the stage's budget, and no other route is", () => {
+  assert.deepEqual([...treatyActions], ["CreateDraft", "AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement", "ChatSay", "ChatAsk", "ChatOpenGroup", "ChatMute", "ChatReport", "ChatClearReport", "AdviseTreaty"]);
   for (const action of treatyActions) assert.ok((gameActions as readonly string[]).includes(action));
   assert.deepEqual(treatyThrottle, { burstLimit: 10, rateLimit: 5 });
   for (const stage of ["dev", "prod"] as const) {
