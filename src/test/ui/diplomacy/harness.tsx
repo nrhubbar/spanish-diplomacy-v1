@@ -84,3 +84,10 @@ export function LiveEurope(): JSX.Element {
   if (session.phase !== "planning") throw new Error("not planning");
   return <DiplomacyScreen scenario={europe} state={session.game.state} viewer={france} />;
 }
+
+/** The Diplomacy tab for another reading of the same scenario (one with a block taken away). */
+export function LiveWith({ scenario }: { readonly scenario: Scenario }): JSX.Element {
+  const session = useSession();
+  if (session.phase !== "planning") throw new Error("not planning");
+  return <DiplomacyScreen scenario={scenario} state={session.game.state} viewer={republic} />;
+}

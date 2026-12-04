@@ -29,6 +29,8 @@ export interface ReportCardOptions {
   readonly onOpenItem?: ((itemId: ItemId) => void) | undefined;
   /** A treaty line opens the card of the other side in it. */
   readonly onOpenSide?: ((factionId: FactionId) => void) | undefined;
+  /** A statement that did not hold opens the conversation it was heard in: "table", a pair's id, or "groups". */
+  readonly onOpenTalk?: ((target: string) => void) | undefined;
   /** The turn's outcomes and the board they left; undefined before the first turn is over. */
   readonly result: ReportSource | undefined;
   readonly scenario: Scenario;
@@ -149,7 +151,7 @@ function ReportBody({ battles, onToggle, open, options }: ReportBodyProps): JSX.
           </ol>
         )}
       </section>
-      <OutcomeSummary onOpenItem={options.onOpenItem} onOpenSide={options.onOpenSide} result={result} scenario={scenario} viewer={viewer} />
+      <OutcomeSummary onOpenItem={options.onOpenItem} onOpenSide={options.onOpenSide} onOpenTalk={options.onOpenTalk} result={result} scenario={scenario} viewer={viewer} />
       {extra}
     </>
   );

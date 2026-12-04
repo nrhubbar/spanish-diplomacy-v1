@@ -21,7 +21,7 @@ import { TurnConditions } from "./report/TurnConditions";
 import { Treasury } from "./report/Treasury";
 import { useReportCard } from "./report/useReportCard";
 import { openManifestItem } from "./manifest/selection";
-import { openSide } from "./diplomacy/nav";
+import { openSide, openTalk } from "./diplomacy/nav";
 import { selectWorldTab } from "./shell/worldTab";
 import { TutorialLoader } from "../tutorial/Loader";
 import { battlesWorstFirst } from "../presentation/turnSummary";
@@ -84,6 +84,7 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
       : {}),
     onOpenItem: (itemId) => { openManifestItem(itemId); setCard("world"); },
     onOpenSide: (side) => { openSide(side); selectWorldTab("diplomacy"); setCard("world"); },
+    onOpenTalk: (target) => { openTalk(target); selectWorldTab("diplomacy"); setCard("world"); },
     result,
     scenario,
     scoreState: result.finalState,

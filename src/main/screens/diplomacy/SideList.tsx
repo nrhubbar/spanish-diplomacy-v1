@@ -4,6 +4,8 @@ import "../../i18n/en/diplomacyScreen";
 import { draftsFor, markOf, type SideRow as Row, sideRows, stances } from "./model";
 import { openDraft, openSide } from "./nav";
 import { useDiplomacy } from "./context";
+import { TalkEntries, Unread, useUnread } from "./chat/Entries";
+import { hasTalk, pairWith } from "./chat/model";
 import { SideBadge, TrustBar } from "./parts";
 import { sentences, sideNames, stanceWord, trustWords } from "./words";
 
@@ -15,6 +17,7 @@ export function SideList(): JSX.Element {
   const waiting = useMemo(() => draftsFor(state, viewer), [state, viewer]);
   return (
     <div className="dip">
+      <TalkEntries />
       {waiting.length === 0 ? null : (
         <section aria-labelledby="dip-waiting" className="dip-section">
           <h3 id="dip-waiting">{t("diplomacyScreen.waitingHeading")}</h3>
@@ -83,10 +86,13 @@ function Fold({ children, count }: { readonly children: ReactNode; readonly coun
 /** One side: a quiet row. Its trust is in its spoken name, and on the card. */
 function SideRow({ row }: { readonly row: Row }): JSX.Element {
   const t = useT();
+  const { scenario, viewer } = useDiplomacy();
+  const unread = useUnread(pairWith(scenario, viewer, row.faction.id));
+  const news = hasTalk(scenario) && unread > 0;
   const shared = [row.pacts === 0 ? "" : t("diplomacyScreen.pacts", { count: row.pacts }), row.treaties === 0 ? "" : t("diplomacyScreen.treaties", { count: row.treaties })].filter((text) => text !== "");
   return (
     <button
-      aria-label={t("diplomacyScreen.rowLabel", { name: row.faction.name, stance: stanceWord(row.stance), trust: trustWords(row.trust) }) + (shared.length === 0 ? "" : t("diplomacyScreen.rowShared", { shared: shared.join(", ") }))}
+      aria-label={t("diplomacyScreen.rowLabel", { name: row.faction.name, stance: stanceWord(row.stance), trust: trustWords(row.trust) }) + (shared.length === 0 ? "" : t("diplomacyScreen.rowShared", { shared: shared.join(", ") })) + (news ? ` ${t("chatScreen.unread")}` : "")}
       className="dip-row"
       data-side={row.faction.id}
       data-stance={row.stance}
@@ -98,6 +104,7 @@ function SideRow({ row }: { readonly row: Row }): JSX.Element {
         <span className="dip-row-note"><span className="dip-stance" data-stance={row.stance}>{stanceWord(row.stance)}</span>{shared.length === 0 ? null : <span> {"\u00b7"} {shared.join(", ")}</span>}</span>
       </span>
       <TrustBar trust={row.trust} />
+      <Unread show={news} />
     </button>
   );
 }

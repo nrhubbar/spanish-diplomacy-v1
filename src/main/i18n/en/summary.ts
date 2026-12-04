@@ -67,6 +67,7 @@ export const summary = addMessages({
   "summary.group.building": "Building",
   "summary.group.treaties": "Treaties",
   "summary.openSide": "Show in Diplomacy.",
+  "summary.openTalk": "Open the conversation.",
   "summary.aiReasons": "Their reasons",
   "summary.treatyRefused": "That treaty is not allowed.",
   "summary.group.railDamage": "Rail damage"

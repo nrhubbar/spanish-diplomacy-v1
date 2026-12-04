@@ -1,6 +1,6 @@
 import { createAction } from "@reduxjs/toolkit";
 import type { ActionKind, TargetRef } from "../engine/actions";
-import type { ActorKind, BuildOrder, DraftBody, FactionId, Mark, ManifestOrder, ScenarioId, TerritoryId, UnitId, UnitTypeId } from "../engine/types";
+import type { ActorKind, BuildOrder, ChatIntent, DraftBody, FactionId, Mark, ManifestOrder, ReportReason, ScenarioId, TerritoryId, UnitId, UnitTypeId } from "../engine/types";
 import type { GameId, GameRefusal, PlayerView } from "../game/types";
 import type { OnlineRefusal } from "../game/client";
 import type { PlanKey, Subject } from "./planning";
@@ -84,6 +84,15 @@ export type TreatyCommand =
   | { readonly draftId: string; readonly kind: "abandon-treaty" }
   | { readonly agreementId: string; readonly how: "notice" | "now"; readonly kind: "end-agreement"; readonly undo?: true };
 export const sendTreatyCommand = createAction<TreatyCommand>("game/sendTreatyCommand");
+
+/** Talk: what the chat screens ask of the host (`commands.ts` adds the seat and the turn). Talk never changes the game. */
+export type ChatSend =
+  | { readonly channel: string; readonly kind: "chat-say"; readonly text: string; readonly to?: FactionId }
+  | { readonly channel: string; readonly intent: ChatIntent; readonly kind: "chat-ask"; readonly subject?: FactionId; readonly to?: FactionId }
+  | { readonly kind: "chat-open-group"; readonly members: readonly FactionId[] }
+  | { readonly kind: "chat-mute"; readonly target: FactionId; readonly undo?: true }
+  | { readonly channel: string; readonly id: string; readonly kind: "chat-report"; readonly reason: ReportReason };
+export const sendChatCommand = createAction<ChatSend>("game/sendChatCommand");
 /** The breach warning: give the held order anyway, or leave it unplanned. */
 export const confirmBreach = createAction("game/confirmBreach");
 export const dismissBreach = createAction("game/dismissBreach");

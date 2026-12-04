@@ -1,8 +1,9 @@
-import { type JSX, useEffect, useMemo } from "react";
+import { type JSX, lazy, Suspense, useEffect, useMemo } from "react";
 import type { FactionId } from "../../engine/types";
 import { useSession } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
+import "../../i18n/en/chatScreen";
 import { useOnlineGame } from "../online/OnlineContext";
 import type { WorldSlotProps } from "../shell/WorldTabs";
 import { Builder } from "./Builder";
@@ -13,6 +14,9 @@ import { listenForTreatyRefusals } from "./refusals";
 import { SideCard } from "./SideCard";
 import { SideList } from "./SideList";
 
+// The talk views (conversation, groups, new group) and their words load when one is first opened.
+const ChatPlace = lazy(() => import("./chat/ChatPlace"));
+
 
 /**
  * The Diplomacy tab: the other sides and the treaties waiting, a side's card, the builder and a
@@ -21,6 +25,8 @@ import { SideList } from "./SideList";
  */
 /** The turn the screen last showed: a new turn starts at the list. */
 let lastTurn: number | undefined;
+/** The side the screen last showed: another person at the same device starts at the list. */
+let lastViewer: FactionId | undefined;
 
 export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotProps): JSX.Element {
   const t = useT();
@@ -33,15 +39,24 @@ export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotPr
     if (lastTurn !== undefined && lastTurn !== turn) openList();
     lastTurn = turn;
   }, [turn]);
+  useEffect(() => {
+    if (lastViewer !== undefined && lastViewer !== viewer) openList();
+    lastViewer = viewer;
+  }, [viewer]);
+  // Another person at the same device never reads the page the last one left open, not even for a moment.
+  const stale = lastViewer !== undefined && lastViewer !== viewer;
   const planning = session.phase === "planning" && session.factionId === viewer ? session : undefined;
   const sent = planning?.game.ready.includes(planning.factionId) === true;
   const context = useMemo<DiplomacyContext | undefined>(() => {
     if (viewer === undefined) return undefined;
     const assignments = planning?.game.assignments ?? (session.phase === "resolution" || session.phase === "game-over" ? session.game.assignments : {});
     const ready = planning?.game.ready ?? [];
+    const game = "game" in session ? session.game : undefined;
     return {
       act: planning !== undefined && !sent,
       assignments,
+      gameId: game?.gameId ?? "",
+      history: game?.history ?? [],
       committed: new Set<FactionId>(ready.filter((id) => id !== viewer && assignments[id] !== "computer")),
       plan: planning?.draft.plan.entries ?? [],
       scenario,
@@ -49,12 +64,14 @@ export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotPr
       viewer
     };
   }, [planning, scenario, sent, session, state, viewer]);
-  if (online !== undefined) return <p className="pane-hint world-slot-note">{t("diplomacyScreen.online")}</p>;
+  if (online !== undefined) return <><p className="pane-hint world-slot-note">{t("diplomacyScreen.online")}</p>{scenario.voices === undefined ? null : <p className="pane-hint world-slot-note">{t("chatScreen.online")}</p>}</>;
   if (context === undefined) return <p className="pane-hint world-slot-note">{t("diplomacyScreen.noSide")}</p>;
   return (
     <DiplomacyProvider value={context}>
       {place.view === "list" && place.note === "sent" ? <p className="dip-note dip-sent" role="status">{t("diplomacyScreen.sent")}</p> : null}
-      {place.view === "side" ? <SideCard id={place.id} /> : place.view === "build" ? <Builder /> : place.view === "draft" ? <DraftCard id={place.id} /> : <SideList />}
+      {stale ? <SideList /> : place.view === "side" ? <SideCard id={place.id} /> : place.view === "build" ? <Builder /> : place.view === "draft" ? <DraftCard id={place.id} /> : place.view === "list" ? <SideList /> : (
+        <Suspense fallback={<p className="pane-hint world-slot-note" role="status">{t("shell.world.loading")}</p>}><ChatPlace place={place} /></Suspense>
+      )}
     </DiplomacyProvider>
   );
 }

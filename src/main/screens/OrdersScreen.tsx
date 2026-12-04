@@ -35,7 +35,7 @@ import { ordersCount } from "./shell/layout";
 import { useMore } from "./shell/useMore";
 import { useReportCard } from "./report/useReportCard";
 import { openManifestItem } from "./manifest/selection";
-import { openSide } from "./diplomacy/nav";
+import { openSide, openTalk } from "./diplomacy/nav";
 import { selectWorldTab } from "./shell/worldTab";
 import { TopBar, type TopBarCard } from "./shell/TopBar";
 import { turnCard, worldCard } from "./shell/TopCards";
@@ -152,6 +152,7 @@ function Orders({ scenario, session }: { readonly scenario: Scenario; readonly s
   const report = useReportCard({
     onOpenItem: (itemId) => { openManifestItem(itemId); setCard("world"); },
     onOpenSide: (side) => { openSide(side); selectWorldTab("diplomacy"); setCard("world"); },
+    onOpenTalk: (target) => { openTalk(target); selectWorldTab("diplomacy"); setCard("world"); },
     result: lastTurn === undefined ? undefined : { finalState: game.state, outcomes: lastTurn.outcomes },
     scenario,
     scoreState: game.state,

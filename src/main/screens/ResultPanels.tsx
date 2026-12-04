@@ -12,7 +12,7 @@ import type { RevealedOrders } from "../state/selectors";
 import "../i18n/en/summary";
 import { useT } from "../i18n/useT";
 import { eventCount, type FactionReport, factionReportTitle, outcomesByFaction } from "./report/factions";
-import { groupMembers, groupOpen, type OutcomeGroupIcon, outcomeGroups, outcomeItem, outcomeSide } from "./report/groups";
+import { groupMembers, groupOpen, type OutcomeGroupIcon, outcomeGroups, outcomeItem, outcomeSide, outcomeTalk } from "./report/groups";
 import { SiteIcon } from "../components/SiteIcons";
 
 /** U5: which territories changed hands this turn. */
@@ -36,7 +36,7 @@ function useDiplomacyWords(outcomes: readonly TurnOutcome[]): void {
   }, [needed]);
 }
 
-export function OutcomeSummary({ onOpenItem, onOpenSide, result, scenario, viewer }: { readonly onOpenItem?: ((itemId: ItemId) => void) | undefined; readonly onOpenSide?: ((side: FactionId) => void) | undefined; readonly result: ReportSource; readonly scenario: Scenario; readonly viewer?: FactionId | undefined }): JSX.Element {
+export function OutcomeSummary({ onOpenItem, onOpenSide, onOpenTalk, result, scenario, viewer }: { readonly onOpenItem?: ((itemId: ItemId) => void) | undefined; readonly onOpenSide?: ((side: FactionId) => void) | undefined; readonly onOpenTalk?: ((target: string) => void) | undefined; readonly result: ReportSource; readonly scenario: Scenario; readonly viewer?: FactionId | undefined }): JSX.Element {
   const t = useT();
   useDiplomacyWords(result.outcomes);
   // The Milestone 3 lines read the viewer's board (development) and keep other factions' numbers private.
@@ -46,7 +46,7 @@ export function OutcomeSummary({ onOpenItem, onOpenSide, result, scenario, viewe
     <section aria-labelledby="outcomes-title" className="pane-section">
       <h3 id="outcomes-title">{t("summary.happened")}</h3>
       {outcomesByFaction(scenario, result.finalState, result.outcomes, viewer).map((entry) => (
-        <FactionSection entry={entry} key={entry.factionId ?? "other"} onOpenItem={onOpenItem} onOpenSide={onOpenSide} result={result} scenario={scenario} view={view} viewer={viewer} />
+        <FactionSection entry={entry} key={entry.factionId ?? "other"} onOpenItem={onOpenItem} onOpenSide={onOpenSide} onOpenTalk={onOpenTalk} result={result} scenario={scenario} view={view} viewer={viewer} />
       ))}
       {holds === 0 ? null : <p className="pane-hint">{t("summary.heldIdle", { count: holds })}</p>}
     </section>
@@ -54,7 +54,7 @@ export function OutcomeSummary({ onOpenItem, onOpenSide, result, scenario, viewe
 }
 
 /** One faction's part of "What happened": a heading with its count, then its groups. */
-function FactionSection({ entry, onOpenItem, onOpenSide, result, scenario, view, viewer }: { readonly entry: FactionReport; readonly onOpenItem: ((itemId: ItemId) => void) | undefined; readonly onOpenSide: ((side: FactionId) => void) | undefined; readonly result: ReportSource; readonly scenario: Scenario; readonly view: ReportView; readonly viewer: FactionId | undefined }): JSX.Element {
+function FactionSection({ entry, onOpenItem, onOpenSide, onOpenTalk, result, scenario, view, viewer }: { readonly entry: FactionReport; readonly onOpenItem: ((itemId: ItemId) => void) | undefined; readonly onOpenSide: ((side: FactionId) => void) | undefined; readonly onOpenTalk: ((target: string) => void) | undefined; readonly result: ReportSource; readonly scenario: Scenario; readonly view: ReportView; readonly viewer: FactionId | undefined }): JSX.Element {
   const headingId = useId();
   const color = entry.factionId === undefined ? reportRing : requireFaction(scenario, entry.factionId).color;
   return (
@@ -77,6 +77,7 @@ function FactionSection({ entry, onOpenItem, onOpenSide, result, scenario, view,
               {groupLines(scenario, outcomes, result.outcomes, view, viewer).map((line, index) => (
                 <li key={`${group.label}-${String(index)}`}>
                   {line.itemId !== undefined && onOpenItem !== undefined && entry.factionId === viewer ? <ItemLink itemId={line.itemId} onOpen={onOpenItem} text={line.text} />
+                    : line.talk !== undefined && onOpenTalk !== undefined ? <TalkLink onOpen={onOpenTalk} target={line.talk} text={line.text} />
                     : line.sideId !== undefined && onOpenSide !== undefined ? <SideLink onOpen={onOpenSide} sideId={line.sideId} text={line.text} /> : line.text}
                 </li>
               ))}
@@ -102,7 +103,8 @@ function groupLines(scenario: Scenario, outcomes: readonly TurnOutcome[], all: r
   const lines = groupOutcomes(rest).map((entry): ReportLine => {
     const itemId = outcomeItem(entry.outcome);
     const sideId = outcomeSide(entry.outcome, viewer);
-    return { ...(itemId === undefined ? {} : { itemId }), ...(sideId === undefined ? {} : { sideId }), text: describeOutcomeGroup(scenario, entry, all, view) };
+    const talk = outcomeTalk(scenario, entry.outcome);
+    return { ...(itemId === undefined ? {} : { itemId }), ...(sideId === undefined ? {} : { sideId }), ...(talk === undefined ? {} : { talk }), text: describeOutcomeGroup(scenario, entry, all, view) };
   });
   if (rest === outcomes) return lines;
   const parts = progressed.map((outcome) => describeOutcomeGroup(scenario, { outcome, unitIds: [] }, all, view).replace(/\.$/u, "").replace(": ", ", "));
@@ -114,6 +116,8 @@ interface ReportLine {
   readonly itemId?: ItemId;
   /** The other side a treaty line is about: it opens that side's card on World's Diplomacy tab. */
   readonly sideId?: FactionId;
+  /** Where a statement that did not hold opens: a conversation on World's Diplomacy tab. */
+  readonly talk?: string;
   readonly text: string;
 }
 
@@ -135,6 +139,17 @@ function SideLink({ onOpen, sideId, text }: { readonly onOpen: (side: FactionId)
     <button className="report-link" onClick={() => { onOpen(sideId); }} type="button">
       {text}
       <span className="visually-hidden">{` ${t("summary.openSide")}`}</span>
+    </button>
+  );
+}
+
+/** A statement that did not hold, which opens the conversation it was heard in. */
+function TalkLink({ onOpen, target, text }: { readonly onOpen: (target: string) => void; readonly target: string; readonly text: string }): JSX.Element {
+  const t = useT();
+  return (
+    <button className="report-link" onClick={() => { onOpen(target); }} type="button">
+      {text}
+      <span className="visually-hidden">{` ${t("summary.openTalk")}`}</span>
     </button>
   );
 }
