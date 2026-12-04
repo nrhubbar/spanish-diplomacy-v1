@@ -213,7 +213,8 @@ export function compare(
   return {
     against: againstName,
     decidedRate: differences((line) => (line.end === "decided" ? 1 : 0)),
-    freezeRate: differences((line) => (line.end === "freeze" ? 1 : 0)),
+    // A draw is undecided like a freeze, as the freeze count above takes it.
+    freezeRate: differences((line) => (line.end === "decided" ? 0 : 1)),
     pairs: pairs.length,
     stalledRate: differences((line) => (line.longestQuiet >= stallQuietTurns ? 1 : 0)),
     subject: subjectName,

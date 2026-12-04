@@ -29,6 +29,25 @@ describe("computer players read goals", () => {
     expect(standingOf(either, state, blue)).toMatchObject({ holds: false, stepsShort: 1 });
   });
 
+  it("raises no alarm for a goal that waits on something capture cannot close, but counts the ground of an any-of", () => {
+    const steps = (requires: Goal["requires"], turnNumber = 1): number => {
+      const scenario = withGoals({ blue: { ends: true, requires } });
+      return standingOf(scenario, { ...withUnits(scenario, []), turnNumber }, blue).stepsShort;
+    };
+    const treaty = leaf("treaty-in-force", { clause: "non-aggression", with: "red" });
+    // Blue holds two whole: the count is met, the treaty is not.
+    expect(steps([leaf("holds-count", { count: 2 }), treaty])).toBe(Number.POSITIVE_INFINITY);
+    expect(steps([leaf("holds-count", { count: 3 }), leaf("trust-at-least", { value: 90, with: "red" })])).toBe(Number.POSITIVE_INFINITY);
+    // Either drive Red off the map (two whole territories and a share of the isle) or the treaty: the ground way counts.
+    expect(steps([{ kind: "any-of", of: [leaf("side-gone", { faction: "red" }), treaty] }])).toBe(3);
+    // Time closes a turn-at-least; a passed turn-at-most never closes.
+    expect(steps([leaf("holds-count", { count: 3 }), leaf("turn-at-least", { turn: 9 })])).toBe(1);
+    expect(steps([leaf("holds-count", { count: 3 }), leaf("turn-at-most", { turn: 2 })], 3)).toBe(Number.POSITIVE_INFINITY);
+    const blocked = withGoals({ blue: { ends: true, requires: [leaf("holds-count", { count: 2 }), treaty] } });
+    const state = withUnits(blocked, []);
+    expect(pressingRivals(blocked, state, red, assess(blocked, state, red).profile).has(blue)).toBe(false);
+  });
+
   it("knows which captures would complete a rival's goal, and which ground a goal names", () => {
     const scenario = withGoals({ blue: highlandsGoal });
     const state = withUnits(scenario, []);

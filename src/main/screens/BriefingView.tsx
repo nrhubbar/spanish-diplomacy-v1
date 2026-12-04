@@ -62,8 +62,9 @@ export function GoalList({ factionId, scenario, state }: BriefingViewProps): JSX
   const t = useT();
   return (
     <ul className="goal-list">
-      {goalLines(scenario, state, factionId).map((line) => (
-        <li data-held={line.holds} key={line.text}>
+      {goalLines(scenario, state, factionId).map((line, index) => (
+        // Keyed by place in the goal's fixed order: two conditions may read the same.
+        <li data-held={line.holds} key={index}>
           <span aria-hidden="true" className="goal-tick">{line.holds ? "\u2713" : "\u25cb"}</span>
           <span className="visually-hidden">{t(line.holds ? "goals.held" : "goals.notHeld")}: </span>
           {line.text}

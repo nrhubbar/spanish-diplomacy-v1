@@ -30,8 +30,8 @@ export interface GameLine {
   readonly battles: Readonly<Record<string, Readonly<Record<string, number>>>>;
   /** Battles fought on each turn, turn 1 first. */
   readonly battlesByTurn: readonly number[];
-  /** "decided" when a faction won, "freeze" when the turn limit came first. */
-  readonly end: "decided" | "freeze";
+  /** "decided" when a faction won, "draw" when the scenario's last turn came with no goal held, "freeze" when the harness's turn limit came first. */
+  readonly end: "decided" | "draw" | "freeze";
   /** S3: a faction left every objective it held with no loss and no retreat. */
   readonly abandonments: number;
   /** Turn-1 orders per faction, as `from>to` routes in submission order. */
@@ -198,7 +198,7 @@ export function playGame(setup: GameSetup, seed: number): GameLine {
     abandonments,
     battles,
     battlesByTurn,
-    end: winners.length > 0 ? "decided" : "freeze",
+    end: winners.length > 0 ? "decided" : victory === undefined ? "freeze" : "draw",
     firstTurnRoutes,
     ...(inventory === undefined ? {} : { inventory: inventory.read() }),
     longestQuiet,

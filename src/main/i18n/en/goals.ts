@@ -10,6 +10,7 @@ export const goals = addMessages({
   "goals.unlocked": "unlock {type}",
   "goals.holdsTerritory": "hold {territory}",
   "goals.holdsCity": "hold {city}",
+  "goals.aCity": "a city",
   "goals.holdsAirfield": "hold an airfield",
   "goals.holdsAirfieldIn": "hold an airfield in {territory}",
   "goals.hasBuilding": "have {building}",

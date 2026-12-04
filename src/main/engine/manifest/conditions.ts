@@ -5,7 +5,7 @@ import { neighborsOf } from "../lookup";
 import { clauseFactions, diplomacyOf } from "../diplomacy/state";
 import { trustOf } from "../diplomacy/trust";
 import { holderOf, holdsWhole, subTerritoriesOf } from "../partition/holders";
-import type { BuildingId, ClauseType, FactionId, GameState, ManifestCondition, ManifestLeaf, Scenario, TerritoryId, UnitTypeId } from "../types";
+import type { BuildingId, Clause, ClauseType, FactionId, GameState, ManifestCondition, ManifestLeaf, Scenario, TerritoryId, Treaty, UnitTypeId } from "../types";
 import { entryOf, itemOf } from "./items";
 
 /**
@@ -107,13 +107,21 @@ function alive(scenario: Scenario, state: Pick<GameState, "control" | "subTerrit
 
 /**
  * Whether a treaty between the two sides has a clause of the type naming both of them. A treaty is
- * in force from the results that reveal it (so one signed this turn counts at its end) to its last turn.
+ * in force from the results that reveal it (so one signed this turn counts at its end) to its last
+ * turn. A clause that forms a pact (non-aggression, joint attack) counts only while both sides are
+ * still members of the pact it formed or joined: a side that left it, by notice or by war, no longer
+ * keeps it. A breach that brings no war leaves the pact, and so the clause, standing, as the pact
+ * rules do. Judged on the whole state, so a secret clause counts for its parties.
  */
 function treatyInForce(state: Pick<GameState, "diplomacy" | "turnNumber">, factionId: FactionId, other: FactionId, clause: ClauseType): boolean {
-  return diplomacyOf(state).treaties.some((treaty) => treaty.endTurn >= state.turnNumber && treaty.clauses.some((entry) => {
-    const named = clauseFactions(entry);
-    return entry.type === clause && named.includes(factionId) && named.includes(other);
-  }));
+  const diplomacy = diplomacyOf(state);
+  const both = (members: readonly FactionId[]): boolean => members.includes(factionId) && members.includes(other);
+  const pactHolds = (treaty: Treaty, entry: Clause): boolean => {
+    if (entry.type !== "non-aggression" && entry.type !== "joint-attack") return true;
+    const joined = entry.type === "non-aggression" ? entry.pactId : undefined;
+    return (diplomacy.pacts ?? []).some((pact) => (joined === undefined ? pact.treatyId === treaty.id : pact.id === joined) && pact.endTurn >= state.turnNumber && both(pact.members));
+  };
+  return diplomacy.treaties.some((treaty) => treaty.endTurn >= state.turnNumber && treaty.clauses.some((entry) => entry.type === clause && both(clauseFactions(entry)) && pactHolds(treaty, entry)));
 }
 
 /** Whether the item is closed to the faction: one of the items that exclude it is finished. */

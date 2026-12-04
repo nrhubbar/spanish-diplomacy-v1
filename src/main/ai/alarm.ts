@@ -25,7 +25,13 @@ export interface GoalStanding {
   readonly stepsShort: number;
 }
 
-/** Captures one unmet leaf needs, at least: ground to take or to take away. Leaves no capture moves count nothing. */
+/**
+ * Captures one unmet leaf needs, at least: ground to take or to take away. Time closes a
+ * `turn-at-least` by itself, so it needs none. Any other leaf (a treaty, trust, an item, a passed
+ * `turn-at-most`, a side to keep alive) is one capture cannot close: infinitely many, so the goal
+ * raises no alarm until it is met another way. The choice is deliberate (decision 31 review): an
+ * alarm would mark the side as pressing every turn while nothing a computer takes could stop it.
+ */
 function leafSteps(scenario: Scenario, state: GameState, factionId: FactionId, leaf: ManifestLeaf): number {
   switch (leaf.kind) {
     case "holds-count":
@@ -37,12 +43,14 @@ function leafSteps(scenario: Scenario, state: GameState, factionId: FactionId, l
       return Math.max(0, wholeCount(scenario, state, leaf.faction, leaf.of) - leaf.count);
     case "side-gone":
       return scenario.territories.filter((territory) => hasGroundIn(scenario, state, leaf.faction, territory.id)).length;
-    default:
+    case "turn-at-least":
       return 0;
+    default:
+      return Number.POSITIVE_INFINITY;
   }
 }
 
-/** Captures an unmet condition needs, at least: an any-of needs the fewest of its leaves. */
+/** Captures an unmet condition needs, at least: an any-of needs the fewest of its leaves (infinite only when no leaf can be taken). */
 function conditionSteps(scenario: Scenario, state: GameState, factionId: FactionId, condition: ManifestCondition): number {
   return condition.kind === "any-of"
     ? Math.min(...condition.of.map((leaf) => leafSteps(scenario, state, factionId, leaf)))
@@ -52,8 +60,8 @@ function conditionSteps(scenario: Scenario, state: GameState, factionId: Faction
 /**
  * Every side's standing toward its goal. "Steps short" counts the captures its unmet ground
  * conditions need, at least (the largest of them, since one capture may serve several: Madrid
- * counts toward ten territories too). A side without a goal is as many steps short of the share
- * rule as before.
+ * counts toward ten territories too). An unmet condition capture cannot close makes it infinite:
+ * no alarm. A side without a goal is as many steps short of the share rule as before.
  */
 export function goalStandings(scenario: Scenario, state: GameState): readonly GoalStanding[] {
   const progress = victoryProgress(scenario, state);
