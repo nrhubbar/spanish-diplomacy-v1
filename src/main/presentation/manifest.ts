@@ -1,7 +1,7 @@
 import { itemOf } from "../engine/manifest/items";
 import { requireBuilding, requireFaction, requireResource, requireTerritory, requireUnitType } from "../engine/lookup";
-import type { ItemId, ManifestCondition, ManifestEffect, ManifestLeaf, ManifestRefusal, Scenario } from "../engine/types";
-import { formatEither, formatNumber, t } from "../i18n";
+import type { ClauseType, ItemId, ManifestCondition, ManifestEffect, ManifestLeaf, ManifestRefusal, Scenario, TerritoryId } from "../engine/types";
+import { formatEither, formatNumber, type MessageKey, t } from "../i18n";
 import "../i18n/en/manifest";
 import { amountText } from "./economy";
 import { listNames } from "./systemText/lines";
@@ -18,6 +18,30 @@ export function itemName(scenario: Scenario, id: ItemId): string {
 }
 
 const share = (value: number): string => formatNumber(value, { style: "percent" });
+
+const clauseKeys: Readonly<Record<ClauseType, MessageKey>> = {
+  "act-for-me": "manifest.clause.actForMe",
+  "give-item": "manifest.clause.giveItem",
+  "hand-ground": "manifest.clause.handGround",
+  "joint-attack": "manifest.clause.jointAttack",
+  "leave-pact": "manifest.clause.leavePact",
+  "non-aggression": "manifest.clause.nonAggression",
+  "open-books": "manifest.clause.openBooks",
+  passage: "manifest.clause.passage",
+  subsidy: "manifest.clause.subsidy",
+  "trade-agreement": "manifest.clause.trade",
+  transfer: "manifest.clause.transfer"
+};
+
+/** A clause type as a short noun: "non-aggression", "a subsidy". */
+export function clauseNoun(clause: ClauseType): string {
+  return t(clauseKeys[clause]);
+}
+
+/** Territories by name, as one list: "Madrid, Aragón and Valencia". */
+export function placesText(scenario: Scenario, ids: readonly TerritoryId[]): string {
+  return listNames(ids.map((id) => requireTerritory(scenario, id).name));
+}
 
 /** One leaf condition as what the player must have: "Barracks", "you hold Madrid", "turn 4 or later". */
 function leafText(scenario: Scenario, leaf: ManifestLeaf): string {
@@ -44,6 +68,21 @@ function leafText(scenario: Scenario, leaf: ManifestLeaf): string {
       return t("manifest.need.turnAtMost", { turn: leaf.turn });
     case "enemy-next-to-seat":
       return t("manifest.need.enemyNext");
+    case "holds-count":
+      if (leaf.of === undefined) return t("manifest.need.holdsCount", { count: leaf.count });
+      return leaf.count >= leaf.of.length ? t("manifest.need.holdsTerritory", { territory: placesText(scenario, leaf.of) }) : t("manifest.need.holdsCountOf", { count: leaf.count, places: placesText(scenario, leaf.of) });
+    case "side-holds-at-most": {
+      const side = requireFaction(scenario, leaf.faction).name;
+      return leaf.of === undefined ? t("manifest.need.sideAtMost", { count: leaf.count, side }) : t("manifest.need.sideAtMostOf", { count: leaf.count, places: placesText(scenario, leaf.of), side });
+    }
+    case "side-alive":
+      return leaf.faction === undefined ? t("manifest.need.selfAlive") : t("manifest.need.sideAlive", { side: requireFaction(scenario, leaf.faction).name });
+    case "side-gone":
+      return t("manifest.need.sideGone", { side: requireFaction(scenario, leaf.faction).name });
+    case "treaty-in-force":
+      return t("manifest.need.treaty", { clause: clauseNoun(leaf.clause), side: requireFaction(scenario, leaf.with).name });
+    case "trust-at-least":
+      return t("manifest.need.trust", { side: requireFaction(scenario, leaf.with).name, value: leaf.value });
   }
 }
 

@@ -7,7 +7,7 @@ import { estimateAttack } from "../main/engine/combat";
 import { seededRandom } from "../main/engine/random";
 import type { GameState, TurnOutcome } from "../main/engine/types";
 import { board, demoralize, into, ordersOf, type Placement } from "./aiBoards";
-import { faction, move, spainM2, territory, tiny, unit, withUnits } from "./support";
+import { faction, move, spainM2, territory, tiny, unit, withoutGoals, withUnits } from "./support";
 import { pinned } from "./pinned";
 
 // The South holds everything but Valencia; its objectives are all held, so only an offensive
@@ -47,8 +47,8 @@ describe("computer player: offensives (C18)", () => {
   });
 
   it("attacks once the massed armies have the odds", () => {
-    // The Republic is three steps short here: an alarm of the test's own starts at three steps.
-    const base = spainM2();
+    // The Republic is three steps short of the share rule here: an alarm of the test's own starts at three steps.
+    const base = withoutGoals(spainM2());
     const south = base.ai.profiles[faction("south")]!;
     const scenario = { ...base, ai: { ...base.ai, profiles: { ...base.ai.profiles, [faction("south")]: { ...south, victoryAlarm: { ...south.victoryAlarm, perStep: 0.5, steps: 4 } } } } };
     const massed = board(scenario, "south", ["valencia"], [

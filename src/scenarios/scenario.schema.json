@@ -34,12 +34,14 @@
         "territoryShare": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 1
+          "maximum": 1,
+          "description": "A side with no goal of its own wins by holding this share of the territories that count for victory, whole."
         },
         "cityShare": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "maximum": 1
+          "maximum": 1,
+          "description": "Or by holding this share of the cities that count for victory."
         },
         "tieBreak": {
           "minItems": 1,
@@ -51,7 +53,1064 @@
               "territories"
             ]
           },
-          "description": "Order in which qualifying factions are compared. A remaining tie is a shared victory."
+          "description": "The order winners are listed in: those with more of the first, then of the next. It no longer picks one winner: every side whose goal holds when the game ends wins."
+        },
+        "endTurn": {
+          "description": "The game ends after this turn at the latest. Every side whose goal holds then wins; nobody may (a draw).",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "goals": {
+          "description": "Goals by faction id. A side with none has the share rule as its goal, and it ends the game. When the game ends, every side whose goal holds wins.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Stable kebab-case identifier. Never shown to players."
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "requires": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "item-done"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "itemId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "An item id from this block."
+                            }
+                          },
+                          "required": [
+                            "itemId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "item-excluded"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "itemId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "An item id from this block."
+                            }
+                          },
+                          "required": [
+                            "itemId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "unlocked"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "unitTypeId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "A unit type some item of the faction unlocked (`unlocks-recruit`)."
+                            }
+                          },
+                          "required": [
+                            "unitTypeId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "holds-territory"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "territoryId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Stable kebab-case identifier. Never shown to players."
+                            }
+                          },
+                          "required": [
+                            "territoryId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "holds-city"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "cityId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Stable kebab-case identifier. Never shown to players."
+                            }
+                          },
+                          "required": [
+                            "cityId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "holds-airfield"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "territoryId": {
+                              "description": "Only in this territory. Absent: anywhere.",
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "has-building"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "buildingId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Stable kebab-case identifier. Never shown to players."
+                            },
+                            "territoryId": {
+                              "description": "Only in this territory. Absent: anywhere.",
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                            }
+                          },
+                          "required": [
+                            "buildingId"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "turn-at-least"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "turn": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "turn"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "turn-at-most"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "turn": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "turn"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "enemy-next-to-seat"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {},
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The side holds at least `count` whole territories of `of` (every part of a divided one).",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "holds-count"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "of": {
+                              "description": "Territory ids. Absent: every territory that counts for victory.",
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                "description": "Stable kebab-case identifier. Never shown to players."
+                              }
+                            }
+                          },
+                          "required": [
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The named side holds at most `count` whole territories of `of`: its borders shrunk.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-holds-at-most"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "of": {
+                              "description": "Territory ids. Absent: every territory that counts for victory.",
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                "description": "Stable kebab-case identifier. Never shown to players."
+                              }
+                            }
+                          },
+                          "required": [
+                            "faction",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The side holds any ground: a territory, or a part of one.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-alive"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "description": "Another side. Absent: the side itself.",
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The named side holds no ground at all.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-gone"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            }
+                          },
+                          "required": [
+                            "faction"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A treaty in force between the side and `with` has a clause of this type naming both of them. Needs a diplomacy block.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "treaty-in-force"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "with": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "clause": {
+                              "type": "string",
+                              "enum": [
+                                "transfer",
+                                "hand-ground",
+                                "give-item",
+                                "passage",
+                                "trade-agreement",
+                                "subsidy",
+                                "non-aggression",
+                                "joint-attack",
+                                "act-for-me",
+                                "leave-pact",
+                                "open-books"
+                              ],
+                              "description": "A clause type the scenario's diplomacy allows."
+                            }
+                          },
+                          "required": [
+                            "with",
+                            "clause"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The trust `with` has in the side, on the public ledger, is at least `value` (0 to 100). Needs a diplomacy block.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "trust-at-least"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "with": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "with",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "any-of"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "of": {
+                              "minItems": 2,
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "item-done"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "itemId": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "An item id from this block."
+                                          }
+                                        },
+                                        "required": [
+                                          "itemId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "item-excluded"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "itemId": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "An item id from this block."
+                                          }
+                                        },
+                                        "required": [
+                                          "itemId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "unlocked"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "unitTypeId": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "A unit type some item of the faction unlocked (`unlocks-recruit`)."
+                                          }
+                                        },
+                                        "required": [
+                                          "unitTypeId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "holds-territory"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "territoryId": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Stable kebab-case identifier. Never shown to players."
+                                          }
+                                        },
+                                        "required": [
+                                          "territoryId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "holds-city"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "cityId": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Stable kebab-case identifier. Never shown to players."
+                                          }
+                                        },
+                                        "required": [
+                                          "cityId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "holds-airfield"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "territoryId": {
+                                            "description": "Only in this territory. Absent: anywhere.",
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "has-building"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "buildingId": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Stable kebab-case identifier. Never shown to players."
+                                          },
+                                          "territoryId": {
+                                            "description": "Only in this territory. Absent: anywhere.",
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                          }
+                                        },
+                                        "required": [
+                                          "buildingId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "turn-at-least"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "turn": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "turn"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "turn-at-most"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "turn": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          }
+                                        },
+                                        "required": [
+                                          "turn"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "enemy-next-to-seat"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {},
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The side holds at least `count` whole territories of `of` (every part of a divided one).",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "holds-count"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "count": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "of": {
+                                            "description": "Territory ids. Absent: every territory that counts for victory.",
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                              "description": "Stable kebab-case identifier. Never shown to players."
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "count"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The named side holds at most `count` whole territories of `of`: its borders shrunk.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-holds-at-most"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "count": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "of": {
+                                            "description": "Territory ids. Absent: every territory that counts for victory.",
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                              "description": "Stable kebab-case identifier. Never shown to players."
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "faction",
+                                          "count"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The side holds any ground: a territory, or a part of one.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-alive"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "description": "Another side. Absent: the side itself.",
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The named side holds no ground at all.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-gone"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          }
+                                        },
+                                        "required": [
+                                          "faction"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "A treaty in force between the side and `with` has a clause of this type naming both of them. Needs a diplomacy block.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "treaty-in-force"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "with": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "clause": {
+                                            "type": "string",
+                                            "enum": [
+                                              "transfer",
+                                              "hand-ground",
+                                              "give-item",
+                                              "passage",
+                                              "trade-agreement",
+                                              "subsidy",
+                                              "non-aggression",
+                                              "joint-attack",
+                                              "act-for-me",
+                                              "leave-pact",
+                                              "open-books"
+                                            ],
+                                            "description": "A clause type the scenario's diplomacy allows."
+                                          }
+                                        },
+                                        "required": [
+                                          "with",
+                                          "clause"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The trust `with` has in the side, on the public ledger, is at least `value` (0 to 100). Needs a diplomacy block.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "trust-at-least"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "with": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "value": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "with",
+                                          "value"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "description": "True when at least one holds. Leaves only; they do not nest."
+                            }
+                          },
+                          "required": [
+                            "of"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "description": "Every condition must hold at the end of a turn for the goal to hold."
+              },
+              "ends": {
+                "type": "boolean",
+                "description": "true: the game ends at the end of the first turn the goal holds. false (survive, hold out): it never ends the game, but its side wins with the others if it holds when the game ends."
+              }
+            },
+            "required": [
+              "requires",
+              "ends"
+            ],
+            "additionalProperties": false,
+            "description": "A side's goal."
+          }
         }
       },
       "required": [
@@ -59,7 +1118,8 @@
         "cityShare",
         "tieBreak"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "How the game is won and when it ends."
     },
     "combat": {
       "type": "object",
@@ -5705,7 +6765,7 @@
             },
             "lies": {
               "type": "boolean",
-              "description": "Whether a computer may state a falsehood at all. False in the shipped scenarios: a firm answer is true."
+              "description": "Whether a computer may state a falsehood at all. True in the shipped scenarios: a firm answer may be false, within lieFrom and the shares of the choice."
             },
             "bluffShare": {
               "type": "number",
@@ -6602,6 +7662,227 @@
                       "additionalProperties": false
                     },
                     {
+                      "description": "The side holds at least `count` whole territories of `of` (every part of a divided one).",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "holds-count"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "of": {
+                              "description": "Territory ids. Absent: every territory that counts for victory.",
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                "description": "Stable kebab-case identifier. Never shown to players."
+                              }
+                            }
+                          },
+                          "required": [
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The named side holds at most `count` whole territories of `of`: its borders shrunk.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-holds-at-most"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "of": {
+                              "description": "Territory ids. Absent: every territory that counts for victory.",
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                "description": "Stable kebab-case identifier. Never shown to players."
+                              }
+                            }
+                          },
+                          "required": [
+                            "faction",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The side holds any ground: a territory, or a part of one.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-alive"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "description": "Another side. Absent: the side itself.",
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The named side holds no ground at all.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-gone"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            }
+                          },
+                          "required": [
+                            "faction"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A treaty in force between the side and `with` has a clause of this type naming both of them. Needs a diplomacy block.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "treaty-in-force"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "with": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "clause": {
+                              "type": "string",
+                              "enum": [
+                                "transfer",
+                                "hand-ground",
+                                "give-item",
+                                "passage",
+                                "trade-agreement",
+                                "subsidy",
+                                "non-aggression",
+                                "joint-attack",
+                                "act-for-me",
+                                "leave-pact",
+                                "open-books"
+                              ],
+                              "description": "A clause type the scenario's diplomacy allows."
+                            }
+                          },
+                          "required": [
+                            "with",
+                            "clause"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The trust `with` has in the side, on the public ledger, is at least `value` (0 to 100). Needs a diplomacy block.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "trust-at-least"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "with": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "with",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
                       "type": "object",
                       "properties": {
                         "@type": {
@@ -6885,6 +8166,227 @@
                                     },
                                     "required": [
                                       "@type"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The side holds at least `count` whole territories of `of` (every part of a divided one).",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "holds-count"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "count": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "of": {
+                                            "description": "Territory ids. Absent: every territory that counts for victory.",
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                              "description": "Stable kebab-case identifier. Never shown to players."
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "count"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The named side holds at most `count` whole territories of `of`: its borders shrunk.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-holds-at-most"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "count": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "of": {
+                                            "description": "Territory ids. Absent: every territory that counts for victory.",
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                              "description": "Stable kebab-case identifier. Never shown to players."
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "faction",
+                                          "count"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The side holds any ground: a territory, or a part of one.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-alive"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "description": "Another side. Absent: the side itself.",
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The named side holds no ground at all.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-gone"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          }
+                                        },
+                                        "required": [
+                                          "faction"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "A treaty in force between the side and `with` has a clause of this type naming both of them. Needs a diplomacy block.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "treaty-in-force"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "with": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "clause": {
+                                            "type": "string",
+                                            "enum": [
+                                              "transfer",
+                                              "hand-ground",
+                                              "give-item",
+                                              "passage",
+                                              "trade-agreement",
+                                              "subsidy",
+                                              "non-aggression",
+                                              "joint-attack",
+                                              "act-for-me",
+                                              "leave-pact",
+                                              "open-books"
+                                            ],
+                                            "description": "A clause type the scenario's diplomacy allows."
+                                          }
+                                        },
+                                        "required": [
+                                          "with",
+                                          "clause"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The trust `with` has in the side, on the public ledger, is at least `value` (0 to 100). Needs a diplomacy block.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "trust-at-least"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "with": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "value": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "with",
+                                          "value"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
                                     ],
                                     "additionalProperties": false
                                   }
@@ -7196,6 +8698,227 @@
                       "additionalProperties": false
                     },
                     {
+                      "description": "The side holds at least `count` whole territories of `of` (every part of a divided one).",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "holds-count"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "of": {
+                              "description": "Territory ids. Absent: every territory that counts for victory.",
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                "description": "Stable kebab-case identifier. Never shown to players."
+                              }
+                            }
+                          },
+                          "required": [
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The named side holds at most `count` whole territories of `of`: its borders shrunk.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-holds-at-most"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "of": {
+                              "description": "Territory ids. Absent: every territory that counts for victory.",
+                              "minItems": 1,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                "description": "Stable kebab-case identifier. Never shown to players."
+                              }
+                            }
+                          },
+                          "required": [
+                            "faction",
+                            "count"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The side holds any ground: a territory, or a part of one.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-alive"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "description": "Another side. Absent: the side itself.",
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The named side holds no ground at all.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "side-gone"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "faction": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            }
+                          },
+                          "required": [
+                            "faction"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A treaty in force between the side and `with` has a clause of this type naming both of them. Needs a diplomacy block.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "treaty-in-force"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "with": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "clause": {
+                              "type": "string",
+                              "enum": [
+                                "transfer",
+                                "hand-ground",
+                                "give-item",
+                                "passage",
+                                "trade-agreement",
+                                "subsidy",
+                                "non-aggression",
+                                "joint-attack",
+                                "act-for-me",
+                                "leave-pact",
+                                "open-books"
+                              ],
+                              "description": "A clause type the scenario's diplomacy allows."
+                            }
+                          },
+                          "required": [
+                            "with",
+                            "clause"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "The trust `with` has in the side, on the public ledger, is at least `value` (0 to 100). Needs a diplomacy block.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "trust-at-least"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "with": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "Another side."
+                            },
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          },
+                          "required": [
+                            "with",
+                            "value"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
                       "type": "object",
                       "properties": {
                         "@type": {
@@ -7479,6 +9202,227 @@
                                     },
                                     "required": [
                                       "@type"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The side holds at least `count` whole territories of `of` (every part of a divided one).",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "holds-count"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "count": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "of": {
+                                            "description": "Territory ids. Absent: every territory that counts for victory.",
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                              "description": "Stable kebab-case identifier. Never shown to players."
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "count"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The named side holds at most `count` whole territories of `of`: its borders shrunk.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-holds-at-most"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "count": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "of": {
+                                            "description": "Territory ids. Absent: every territory that counts for victory.",
+                                            "minItems": 1,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                              "description": "Stable kebab-case identifier. Never shown to players."
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "faction",
+                                          "count"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The side holds any ground: a territory, or a part of one.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-alive"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "description": "Another side. Absent: the side itself.",
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                                          }
+                                        },
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The named side holds no ground at all.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "side-gone"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "faction": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          }
+                                        },
+                                        "required": [
+                                          "faction"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "A treaty in force between the side and `with` has a clause of this type naming both of them. Needs a diplomacy block.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "treaty-in-force"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "with": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "clause": {
+                                            "type": "string",
+                                            "enum": [
+                                              "transfer",
+                                              "hand-ground",
+                                              "give-item",
+                                              "passage",
+                                              "trade-agreement",
+                                              "subsidy",
+                                              "non-aggression",
+                                              "joint-attack",
+                                              "act-for-me",
+                                              "leave-pact",
+                                              "open-books"
+                                            ],
+                                            "description": "A clause type the scenario's diplomacy allows."
+                                          }
+                                        },
+                                        "required": [
+                                          "with",
+                                          "clause"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "description": "The trust `with` has in the side, on the public ledger, is at least `value` (0 to 100). Needs a diplomacy block.",
+                                    "type": "object",
+                                    "properties": {
+                                      "@type": {
+                                        "type": "string",
+                                        "const": "trust-at-least"
+                                      },
+                                      "@data": {
+                                        "type": "object",
+                                        "properties": {
+                                          "with": {
+                                            "type": "string",
+                                            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                            "description": "Another side."
+                                          },
+                                          "value": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "with",
+                                          "value"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "@type",
+                                      "@data"
                                     ],
                                     "additionalProperties": false
                                   }

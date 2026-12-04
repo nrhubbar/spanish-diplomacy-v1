@@ -415,8 +415,9 @@ describe("turn invariants over seeded computer games", () => {
         expect(result.finalState.units[unit(id)] !== undefined || gone.has(unit(id))).toBe(true);
       }
       // R5, R7 (m3-modular): Replenish raises men, and recruits appear; M25 holds for every other army.
+      // A Manifest item's grant raises units too (games run longer under goals, and reach one).
       const raisedOrReplenished = new Set(result.outcomes.flatMap((outcome) =>
-        outcome.kind === "training-completed" ? [outcome.unitId] : outcome.kind === "replenish-applied" ? [outcome.order.unitId] : []));
+        outcome.kind === "training-completed" ? [outcome.unitId] : outcome.kind === "replenish-applied" ? [outcome.order.unitId] : outcome.kind === "manifest-granted" ? outcome.unitIds : []));
       for (const army of Object.values(result.finalState.units)) {
         // D7: a replacement general appears during the turn (m3r1-air-generals).
         if (start.units[army.id] === undefined && result.outcomes.some((outcome) => outcome.kind === "replacement-arrived" && outcome.unitId === army.id)) continue;

@@ -116,14 +116,15 @@ export const combatSchema = z
   })
   .meta({ description: "Digging in and demoralization." });
 
-export const victorySchema = z.strictObject({
-  territoryShare: z.number().gt(0).lte(1),
-  cityShare: z.number().gt(0).lte(1),
+/** The share rule: the goal of a side with no goal of its own. `scenarioSchema.ts` adds the goals. */
+export const victoryShareShape = {
+  territoryShare: z.number().gt(0).lte(1).meta({ description: "A side with no goal of its own wins by holding this share of the territories that count for victory, whole." }),
+  cityShare: z.number().gt(0).lte(1).meta({ description: "Or by holding this share of the cities that count for victory." }),
   tieBreak: z
     .array(z.enum(["cities", "territories"]))
     .min(1)
-    .meta({ description: "Order in which qualifying factions are compared. A remaining tie is a shared victory." })
-});
+    .meta({ description: "The order winners are listed in: those with more of the first, then of the next. It no longer picks one winner: every side whose goal holds when the game ends wins." })
+};
 
 export const factionShape = {
   id: slugSchema,

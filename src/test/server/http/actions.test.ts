@@ -291,7 +291,7 @@ describe("GetTurn and ListTurns", () => {
 
   it("refuses a turn that has not come, and pages the turns that have", async () => {
     // A game no one can win, so its length is the test's and not the shipped data's.
-    const unwinnable = { ...scenario, victory: { ...scenario.victory, cityShare: 2, territoryShare: 2 } };
+    const unwinnable = { ...scenario, victory: { cityShare: 2, territoryShare: 2, tieBreak: scenario.victory.tieBreak } };
     const h = harness({ scenario: unwinnable });
     const { gameId } = await lobby(h);
     await h.call("ana", "StartGame", { gameId });

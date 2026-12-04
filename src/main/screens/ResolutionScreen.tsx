@@ -3,7 +3,7 @@ import type { TerritoryId } from "../engine/types";
 import { useAppDispatch, useRegistry, useSessionIn } from "../hooks";
 import { record } from "../telemetry";
 import type { MapView } from "../map/view";
-import { listNames, factionName } from "../presentation/text";
+import { victoryText } from "../presentation/goals";
 import { openSetup, startNextTurn } from "../state/gameSlice";
 import { selectRevealedOrders } from "../state/selectors";
 import type { Session } from "../state/session";
@@ -51,17 +51,9 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
   // F1: local UI state, never game state. Choosing the focused place again, or the sea, clears it.
   const [focused, setFocused] = useState<TerritoryId | undefined>(undefined);
   const victory = result.victory;
-  const winners = victory === undefined ? "" : listNames(victory.factionIds.map((id) => factionName(scenario, id)));
   const over = session.phase === "game-over";
-  const shared = victory !== undefined && victory.factionIds.length > 1;
-  const title = over && victory !== undefined
-    ? t(shared ? "summary.shareVictory" : "summary.wins", { winners })
-    : t("summary.resolution");
-  const victoryLine = victory === undefined ? "" : {
-    cities: t(shared ? "summary.sharedCities" : "summary.wonCities", { winners }),
-    shared: t("summary.sharedClaims", { winners }),
-    territories: t(shared ? "summary.sharedTerritories" : "summary.wonTerritories", { winners })
-  }[victory.condition];
+  const ending = over && victory !== undefined ? victoryText(scenario, victory) : undefined;
+  const title = ending?.title ?? t("summary.resolution");
   const viewer = sessionViewer(session);
   const report = useReportCard({
     controlChanges: result.controlChanges,
@@ -73,15 +65,15 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
       </>
     ),
     focusedTerritoryId: focused,
-    ...(over && victory !== undefined
-      ? {
+    ...(ending === undefined
+      ? {}
+      : {
           lead: (
             <section className="pane-section victory-callout">
-              <p>{victoryLine}</p>
+              <p>{ending.line}</p>
             </section>
           )
-        }
-      : {}),
+        }),
     onOpenItem: (itemId) => { openManifestItem(itemId); setCard("world"); },
     onOpenSide: (side) => { openSide(side); selectWorldTab("diplomacy"); setCard("world"); },
     result,

@@ -86,13 +86,13 @@ export interface Setup {
   readonly said?: readonly StatedIntention[];
   readonly state?: GameState;
   readonly room?: boolean;
-  /** Answer under the shipped data (lies off) instead of the fixture world in which they are on. */
+  /** Answer under the scenario's voices exactly as shipped, instead of the fixture world that forces lies on. */
   readonly shipped?: boolean;
 }
 
 /**
- * The fixture world of the lie tests: the scenario's own voices with `choice.lies` ON. The shipped data has it off (a firm answer is true); the lie machinery
- * stays and these tests keep it honest, as the gate a later design of lies has to pass before the data turns it on.
+ * The fixture world of the lie tests: the scenario's own voices with `choice.lies` ON. The shipped data has it on too; the fixture keeps the lie tests
+ * independent of the data.
  */
 export const withLiesOn = (rules: VoicesRules): VoicesRules => ({ ...rules, choice: { ...rules.choice, lies: true } });
 

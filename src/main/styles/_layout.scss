@@ -846,6 +846,11 @@
   font-weight: 700;
 }
 
+.score-goal {
+  font-size: var(--text-small, 14px);
+  font-weight: 400;
+}
+
 .score-line {
   color: var(--ink-soft);
   font-size: var(--text-small, 14px);

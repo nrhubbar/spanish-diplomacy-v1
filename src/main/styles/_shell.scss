@@ -161,6 +161,36 @@
 }
 
 // The turn chip's card: the casualties so far, then the goal.
+.goal-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-body, 16px);
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  li[data-held="true"] {
+    font-weight: 700;
+  }
+}
+
+.goal-tick {
+  flex: none;
+  width: 1.2em;
+  color: var(--success);
+  font-weight: 800;
+}
+
+li[data-held="false"] .goal-tick {
+  color: var(--ink-soft);
+}
+
 .turn-casualties-total {
   margin: 0 0 8px;
   font-size: var(--text-body, 16px);

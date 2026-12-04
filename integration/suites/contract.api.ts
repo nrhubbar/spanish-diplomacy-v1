@@ -19,8 +19,8 @@ const humans = <Draft extends { readonly author: string }>(diplomacy: { readonly
 const target = currentTarget();
 const dev = target.kind === "dev";
 const enough = target.capabilities.maxActors >= 3;
-/** Codes provoked in another suite (they need the fast clock). */
-const elsewhere = new Set(["deadline-passed"]);
+/** Codes provoked in another suite (the fast clock; the talk suite, `chat.api.ts`). */
+const elsewhere = new Set(["bad-chat", "chat-limit", "deadline-passed"]);
 /** On a deployed stage API Gateway answers these before any code runs, with no code in the body. */
 const gatewayOnly = new Set(["unauthorized", "unknown-action"]);
 

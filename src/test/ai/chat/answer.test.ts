@@ -288,20 +288,23 @@ describe("the log cannot be used to read a lie", () => {
   });
 });
 
-describe("with the shipped data no computer lies: a firm answer is true", () => {
+describe("with the shipped data a computer may lie, within the rules of the lie machinery", () => {
   const shipped = (scenario: typeof spain) => scenario.voices as VoicesRules;
   const grid = [0, 0.001, 0.2, 0.5, 0.8, 0.99, 0.999];
 
-  it("has `choice.lies` off in both scenarios", () => {
-    expect(shipped(spain).choice.lies).toBe(false);
-    expect(shipped(europeScenario()).choice.lies).toBe(false);
+  it("has `choice.lies` on in both scenarios", () => {
+    expect(shipped(spain).choice.lies).toBe(true);
+    expect(shipped(europeScenario()).choice.lies).toBe(true);
   });
 
-  it("never states a falsehood, whatever the draws, the persona, the trust, the question and what it plans (the truth flag is always true)", () => {
+  it("states a falsehood only about an intention, only below the line of a persona that can lie (`lieFrom`), and does state one", () => {
     let firm = 0;
+    let falsehoods = 0;
     for (const scenario of [spain, europeScenario()]) {
       const ids = scenario.factions.map((faction) => faction.id);
+      const { lieFrom } = shipped(scenario).choice;
       for (const self of ids) {
+        const deception = motivesOf(scenario, self).temperament.deception;
         for (const asker of ids.filter((side) => side !== self).slice(0, 4)) {
           const orders = ids.filter((victim) => victim !== self).flatMap((victim) => { const order = attackOn(scenario, board(scenario), self, victim); return order === undefined ? [] : [order]; }).slice(0, 2);
           for (const own of [{ orders: [] }, { orders }]) {
@@ -311,7 +314,10 @@ describe("with the shipped data no computer lies: a firm answer is true", () => 
                 const given = answered(scenario, self, { ask: { intent, subject }, asker, own, random: draws(a as number, b as number, c as number, 0.5, 0.5), shipped: true });
                 if (given.statement === undefined) continue;
                 firm += 1;
-                expect(given.statement.truth, `${self} to ${asker} ${intent}`).toBe(true);
+                if (given.statement.truth) continue;
+                falsehoods += 1;
+                expect(deception, `${self} lies to ${asker} about ${intent}`).toBeGreaterThanOrEqual(lieFrom);
+                expect(["attack", "keep", "join"], `${self} to ${asker} ${intent}`).toContain(intent);
               }
             }
           }
@@ -319,18 +325,20 @@ describe("with the shipped data no computer lies: a firm answer is true", () => 
       }
     }
     expect(firm).toBeGreaterThan(200);
+    expect(falsehoods).toBeGreaterThan(0);
   });
 
-  it("hedges at the same rate whether or not it hides a planned attack: the choice does not read `hide`", () => {
+  it("a persona below `lieFrom` never lies, whatever it hides, the draws, the trust and the band", () => {
     for (const scenario of [spain, europeScenario()]) {
       const lawful = shipped(scenario);
       for (const self of scenario.factions.map((faction) => faction.id)) {
         const own = motivesOf(scenario, self);
+        if (own.temperament.deception >= lawful.choice.lieFrom) continue;
         for (const band of ["hostile", "wary", "neutral", "warm"] as const) {
           for (const trust of [0, 30, 50, 70, 100]) {
             for (const first of grid) for (const second of grid) {
-              const at = (hide: boolean): string => JSON.stringify(choose(lawful, own, { hide, truth: { claim: "yes" } }, band, trust, 50, draws(first, second, 0.5)));
-              expect(at(true)).toBe(at(false));
+              const at = (hide: boolean): string => JSON.stringify(choose(lawful, own, { hide, truth: { claim: "yes" }, falsehood: { claim: "no-attack" } } as never, band, trust, 50, draws(first, second, 0.5)));
+              expect(at(true)).not.toContain('"lie"');
             }
           }
         }

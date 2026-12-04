@@ -1,13 +1,14 @@
-import type { ActorKind, FactionId, Order } from "../engine/types";
+import type { ActorKind, DraftBody, FactionId, Order } from "../engine/types";
+import type { AskerAdvice } from "../game/advice";
 import type { ClientCommand, GameClient, GameEvent, GameReference, OnlineApi, OnlineGame, OnlineRefusal, OnlineResult } from "../game/client";
-import type { GameId, PlayerCommand, PlayerView, TurnSeen } from "../game/types";
+import type { GameId, GameRefusal, PlayerCommand, PlayerView, TurnSeen } from "../game/types";
 import type { AuthPort } from "./auth";
 import "./words";
 import { startLive, type Live, type LiveOptions } from "./live";
 import { browserPage, type Page } from "./page";
 import type { SocketFactory } from "./socket";
 import { createTransport, type Outcome, type TransportOptions } from "./transport";
-import { gameSchema, toOnlineGame } from "./wire";
+import { gameSchema, toOnlineGame, type ChatSeen, type HostReport } from "./wire";
 
 /**
  * The `GameClient` over the API and the socket: the same port the local host fills, so the game's
@@ -35,7 +36,40 @@ export interface RemoteClientOptions {
   readonly visible?: () => boolean;
 }
 
+/** What a talk call comes to: its value, or why not (the engine's `bad-chat` reason as the local game gives it, or an online code). */
+export type TalkResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly refusal: GameRefusal | OnlineRefusal };
+
+/** The talk commands the server takes, as the local game takes them. */
+export type ChatCommand = Extract<PlayerCommand, { kind: "chat-ask" | "chat-mute" | "chat-open-group" | "chat-report" | "chat-say" }>;
+
+/** What the server answers a talk command with. */
+export interface ChatSent {
+  /** `chat-open-group`: the group opened, or the one that already had these members. */
+  readonly channel?: string;
+  /** The seat's own talk as it now reads. */
+  readonly chat: ChatSeen;
+}
+
+/** One seat's talk as the server holds it now, and for the host the reports waiting. */
+export interface ChatRead {
+  readonly chat: ChatSeen;
+  readonly reports: readonly HostReport[];
+}
+
 export interface RemoteClient extends GameClient {
+  /** Talk in the open game. Every call is for the game that is open, and asks the server: it never reads or writes a local copy. */
+  readonly chat: {
+    /** Reads the talk again from the server (for the one seat the player holds, or the seat the open game was opened as). Absent chat: `chat.channels` is empty. */
+    /** The host takes a report off its list once read; only the host (`not-host` for anyone else). The answer is the reports still waiting. */
+    readonly clearReport: (handle: string) => Promise<TalkResult<readonly HostReport[]>>;
+    readonly read: (factionId?: FactionId) => Promise<TalkResult<ChatRead>>;
+    /** Sends one talk command, safe to send again (a say or ask carries one request id for all its tries). On success the game's view is read again, so the board shows the talk. */
+    readonly send: (command: ChatCommand) => Promise<TalkResult<ChatSent>>;
+  };
+  readonly diplomacy: {
+    /** "What would each computer say to this draft?" (the host's own judgment, from each computer's view; nothing of any other seat). Read-only. */
+    readonly advise: (asker: FactionId, body: DraftBody) => Promise<TalkResult<readonly AskerAdvice[]>>;
+  };
   /** Sends what is waiting to be saved, then stops watching. */
   readonly dispose: () => void;
   readonly online: OnlineApi;
@@ -421,6 +455,13 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
       case "abandon-treaty":
       case "end-agreement":
         await treaty(current, command);
+        return;
+      case "chat-say":
+      case "chat-ask":
+      case "chat-open-group":
+      case "chat-mute":
+      case "chat-report":
+        await talkFrom(current, command);
     }
   }
 
@@ -453,6 +494,39 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
     const done = !outcome.ok && outcome.retried === true && (command.kind === "abandon-treaty" || (command.kind === "mark-treaty" && command.mark === "abandoned")) && outcome.badTreaty?.code === "draft-unknown";
     if (!outcome.ok && !done) { await refused(outcome, command.turnNumber); return; }
     await look(true);
+  }
+
+  /** A talk command over its action. A say or an ask carries one request id for all its tries, so a lost reply posts once. */
+  async function talk(current: Held, command: ChatCommand): Promise<TalkResult<ChatSent>> {
+    const gameId = current.game.gameId;
+    const seat = { factionId: command.factionId, gameId, turnNumber: command.turnNumber };
+    const outcome = await (() => {
+      switch (command.kind) {
+        case "chat-say":
+          return transport.call("ChatSay", { ...seat, channel: command.channel, requestId: requestId(), text: command.text, ...(command.to === undefined ? {} : { to: command.to }) });
+        case "chat-ask":
+          return transport.call("ChatAsk", { ...seat, channel: command.channel, intent: command.intent, requestId: requestId(), ...(command.subject === undefined ? {} : { subject: command.subject }), ...(command.to === undefined ? {} : { to: command.to }) });
+        case "chat-open-group":
+          return transport.call("ChatOpenGroup", { ...seat, members: command.members });
+        case "chat-mute":
+          return transport.call("ChatMute", { ...seat, target: command.target, ...(command.undo === true ? { undo: true as const } : {}) });
+        case "chat-report":
+          return transport.call("ChatReport", { ...seat, channel: command.channel, id: command.id, reason: command.reason });
+      }
+    })();
+    if (!outcome.ok) return { ok: false, refusal: outcome.badChat === undefined ? outcome.refusal : { code: "bad-chat", refusal: outcome.badChat } };
+    await look(true);
+    const { channel, chat: seen } = outcome.value;
+    return { ok: true, value: { chat: seen, ...(channel === undefined ? {} : { channel }) } };
+  }
+
+  /** A talk command played from a screen's `send`: a refusal comes back as an event, as every command's does. */
+  async function talkFrom(current: Held, command: ChatCommand): Promise<void> {
+    const result = await talk(current, command);
+    if (result.ok) return;
+    if (current !== held) return;
+    if (result.refusal.code === "bad-chat") emit({ kind: "refused", refusal: result.refusal, turnNumber: command.turnNumber });
+    else if (!quiet.has(result.refusal.code)) refuse(result.refusal as OnlineRefusal, command.turnNumber);
   }
 
   const send = (command: ClientCommand): void => {
@@ -551,7 +625,43 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
     takeSeat: (gameId, factionId, inviteCode) => lobbyAction("AssociateSeat", gameId, { factionId, ...given({ inviteCode }) })
   };
 
+  const chat: RemoteClient["chat"] = {
+    clearReport: (handle) => enqueue(async (): Promise<TalkResult<readonly HostReport[]>> => {
+      const current = held;
+      if (current === undefined) return { ok: false, refusal: { code: "unknown-game" } };
+      const outcome = await transport.call("ChatClearReport", { gameId: current.game.gameId, handle });
+      if (!outcome.ok) return { ok: false, refusal: outcome.badChat === undefined ? outcome.refusal : { code: "bad-chat", refusal: outcome.badChat } };
+      await look(true);
+      return { ok: true, value: outcome.value.reports };
+    }),
+    read: (factionId) => enqueue(async (): Promise<TalkResult<ChatRead>> => {
+      const current = held;
+      if (current === undefined) return { ok: false, refusal: { code: "unknown-game" } };
+      const outcome = await transport.call("GetGame", { gameId: current.game.gameId, ...(factionId === undefined ? named(current.game, current.opened) : { factionId }) });
+      if (!outcome.ok) return { ok: false, refusal: outcome.refusal };
+      if ("unchanged" in outcome.value) return { ok: false, refusal: { code: "bad-response" } };
+      const { game } = outcome.value;
+      return { ok: true, value: { chat: game.chat ?? { channels: [], mutes: [], reports: [] }, reports: game.chatReports ?? [] } };
+    }),
+    send: (command) => enqueue(async () => {
+      const current = held;
+      return current === undefined ? { ok: false, refusal: { code: "unknown-game" } } : talk(current, command);
+    })
+  };
+
+  const diplomacy: RemoteClient["diplomacy"] = {
+    advise: (asker, body) => enqueue(async (): Promise<TalkResult<readonly AskerAdvice[]>> => {
+      const current = held;
+      if (current === undefined) return { ok: false, refusal: { code: "unknown-game" } };
+      const outcome = await transport.call("AdviseTreaty", { body, factionId: asker, gameId: current.game.gameId, turnNumber: current.game.turnNumber });
+      if (outcome.ok) return { ok: true, value: outcome.value.advice };
+      return { ok: false, refusal: outcome.badTreaty === undefined ? outcome.refusal : { code: "bad-treaty", refusal: outcome.badTreaty } };
+    })
+  };
+
   return {
+    chat,
+    diplomacy,
     dispose: stopWatching,
     online,
     send,

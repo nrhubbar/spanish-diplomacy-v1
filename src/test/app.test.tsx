@@ -156,7 +156,7 @@ describe("application flow", () => {
     await user.click(await screen.findByRole("button", { name: "Continue to Blue Union" }));
     await endTheTurn(user);
     expect(await screen.findByRole("heading", { level: 1, name: "Red League wins" })).toBeVisible();
-    expect(screen.getByText(/won by controlling the most territory/)).toBeVisible();
+    expect(screen.getByText("Red League reached its goal.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Start planning" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "New campaign" }));
     // The route follows the session a moment later; wait for it rather than racing it.

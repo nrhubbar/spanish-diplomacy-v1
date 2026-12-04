@@ -1,6 +1,8 @@
 import { checkGiftCap } from "../../engine/diplomacy/clauses";
 import type { AiDiplomacyRules, Clause, DraftBody, FactionId, ResourceId, TerritoryId } from "../../engine/types";
-import { victoryProgress, victoryThresholds } from "../../engine/victory";
+import type { VictoryProgress } from "../../engine/types";
+import { goalOf, victoryProgress, victoryThresholds } from "../../engine/victory";
+import { goalStandings, reachesWith } from "../alarm";
 import { armiesBeside, armiesThatReach, breaksBy, holderOfTerritory, leaderBrake, motivesOf, neutralMotives, pactBetween, trustIn, warBetween, type TreatyView } from "./facts";
 import type { Reason, Score, Verdict } from "../../engine/types";
 import { entriesFor, type Entry, type Terms } from "./value";
@@ -132,12 +134,25 @@ function keepsWhatItMust(view: TreatyView, faction: FactionId, draft: Pick<Draft
     if ((clause.type === "hand-ground" && clause.from === faction && held.has(clause.territoryId)) || (clause.type === "passage" && clause.from === faction && clause.territoryIds.some((id) => held.has(id)))) {
       add({ amount: -veto, clause: index, code: "veto-keep", kind: clause.type });
     }
-    if (clause.type === "hand-ground") {
-      const handed = draft.clauses.filter((other) => other.type === "hand-ground" && other.to === clause.to && view.scenario.index.territories.get(other.territoryId)?.countsForVictory === true).length;
-      const have = progress.find((entry) => entry.factionId === clause.to)?.territoriesControlled ?? 0;
-      if (have + handed >= threshold && have < threshold && clause.from === faction) add({ amount: -veto, clause: index, code: "veto-victory", kind: clause.type, side: clause.to });
+    if (clause.type === "hand-ground" && clause.from === faction && handsVictory(view, draft, clause.to, threshold, progress)) {
+      add({ amount: -veto, clause: index, code: "veto-victory", kind: clause.type, side: clause.to });
     }
   });
+}
+
+/**
+ * Whether the draft's ground handed to the side would give it the game: carry it to its goal
+ * (decision 31), or, for a side without one, to the territory share.
+ */
+function handsVictory(view: TreatyView, draft: Pick<DraftBody, "clauses">, to: FactionId, threshold: number, progress: readonly VictoryProgress[]): boolean {
+  const handed = draft.clauses.flatMap((other) => (other.type === "hand-ground" && other.to === to ? [other.territoryId] : []));
+  if (goalOf(view.scenario, to) === undefined) {
+    const counted = handed.filter((id) => view.scenario.index.territories.get(id)?.countsForVictory === true).length;
+    const have = progress.find((entry) => entry.factionId === to)?.territoriesControlled ?? 0;
+    return have + counted >= threshold && have < threshold;
+  }
+  const standing = goalStandings(view.scenario, view.state).find((entry) => entry.factionId === to);
+  return standing !== undefined && reachesWith(view.scenario, view.state, standing, handed);
 }
 
 /** A duty it could not carry out it does not take: a promised attack needs two armies that can march there, a defensive pact two beside its members' ground. */
