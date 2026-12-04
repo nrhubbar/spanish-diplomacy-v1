@@ -63,11 +63,19 @@ function groupOf(record: GameRecord, factionId: FactionId, members: readonly str
   return chatShape(record, factionId).channels.find((channel) => channel.kind === "group" && canonical([...channel.members].sort()) === canonical(wanted))?.id;
 }
 
+/** The game's secret for report handles: 32 fresh bytes (the same guard as the one a new game draws under). */
+async function newKey(deps: Deps): Promise<string> {
+  const bytes = await deps.entropy();
+  if (bytes.length < 64) throw new Error("The entropy source returned fewer than 64 bytes.");
+  return Buffer.from(bytes.slice(0, 32)).toString("hex");
+}
+
 export async function chatAction(action: Exclude<ChatAction, "ChatClearReport">, deps: Deps, caller: Caller, input: unknown): Promise<Reply> {
   const body = parseBody(action, input);
   if (body === undefined) return malformed();
   const factionId = body.factionId as FactionId;
   const given = action === "ChatSay" || action === "ChatAsk" ? (body as { readonly requestId?: string }).requestId : undefined;
+  // (Request ids are kept as `<Action>:<id>`; nothing had shipped when this format was chosen, so no older records need reading.)
   // Kept per kind of command, so an ask is never taken for a say that used the same id.
   const request = given === undefined ? undefined : `${action}:${given}`;
   const seat = { factionId: body.factionId, turnNumber: body.turnNumber };
@@ -108,7 +116,7 @@ export async function chatAction(action: Exclude<ChatAction, "ChatClearReport">,
     if ((acts.by[factionId] ?? 0) >= maxChatCommands) return refuse("chat-limit");
     const requests = request === undefined ? acts.requests : { ...acts.requests, [factionId]: [...(acts.requests?.[factionId] ?? []), request].slice(-keptRequests) };
     // The first report makes the game's secret for the host's opaque handles (drawn from the injected random bytes, kept with the record, never in a view).
-    const key = action === "ChatReport" && record.chatKey === undefined ? Buffer.from((await deps.entropy()).slice(0, 32)).toString("hex") : record.chatKey;
+    const key = action === "ChatReport" && record.chatKey === undefined ? await newKey(deps) : record.chatKey;
     const next: GameRecord = { ...result.record, ...(key === undefined ? {} : { chatKey: key }), chatActs: { by: { ...acts.by, [factionId]: (acts.by[factionId] ?? 0) + 1 }, ...(requests === undefined ? {} : { requests }), turn: record.state.turnNumber } };
     const opened = parsed.command.kind === "chat-open-group" ? groupOf(next, factionId, parsed.command.members) : undefined;
     return { push: pushOf(record, next, found.meta.hostId, seatsOf(found.scenario, next, found.meta.hostId)), record: next, reply: answer(opened) };
@@ -129,7 +137,7 @@ export async function chatClearReport(deps: Deps, caller: Caller, input: unknown
     const stopped = notPlaying(record);
     if (stopped !== undefined) return stopped;
     const hostSeats = seatsOf(found.scenario, record, found.meta.hostId);
-    const target = (record.state.chat?.reports ?? []).find((report) => reportHandle(record.chatKey, report) === body.handle);
+    const target = record.chatKey === undefined ? undefined : (record.state.chat?.reports ?? []).find((report) => reportHandle(record.chatKey as string, report) === body.handle);
     if (target === undefined) return refuse("bad-chat", { code: "message-unknown" });
     const result = applyCommand(found.scenario, record, found.caller, { by: target.by, channel: target.channel, id: target.id, kind: "chat-clear-report", turnNumber: record.state.turnNumber }, deps.now(), unusedEntropy);
     if (!result.ok) return refusal(result.refusal);

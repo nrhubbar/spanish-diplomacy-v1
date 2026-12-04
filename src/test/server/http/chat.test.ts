@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
+import { createHmac } from "node:crypto";
+import { emptyChat } from "../../../main/engine/chat/state";
 import { maxChatCommands } from "../../../server/http/chat";
+import { handle } from "../../../server/http/handlers";
 import { scenario as shipped } from "../fixtures";
 import { airWorld } from "../../diplomacy/fixture";
 import { bodyOf, harness, lobby, north, republic, south } from "./harness";
@@ -280,5 +283,82 @@ describe("GetGame's talk", () => {
     expect(bodyOf(await h.call("ana", "GetGame", { factionId: north, gameId: made.gameId }))["game"].chat).toBeDefined();
     expect(bodyOf(await h.call("ana", "GetGame", { factionId: south, gameId: made.gameId }))).toEqual({ code: "not-your-seat" });
     expect(bodyOf(await h.call("bea", "GetGame", { gameId: made.gameId }))["game"].chatReports).toBeUndefined();
+  });
+});
+describe("the secret behind the host's report handles", () => {
+  const unkeyed = (report: { by: string; channel: string; id: string }): string => createHmac("sha256", "").update(`${report.channel}\n${report.id}\n${report.by}`).digest("hex").slice(0, 32);
+
+  it("keys the handle with a secret (not the empty key), and keeps the key when a second report is made", async () => {
+    const r = await rig({ three: true });
+    const pair = `pair:${north}:${south}`;
+    await say(r, "bea", north, pair, "One.");
+    await say(r, "bea", north, pair, "Two.");
+    await r.send("cara", "ChatReport", turnOf(r.gameId, south, { channel: pair, id: "1", reason: "abuse" }));
+    const first = bodyOf(await r.send("ana", "GetGame", { gameId: r.gameId }))["game"].chatReports[0].handle as string;
+    expect(first).not.toBe(unkeyed({ by: south, channel: pair, id: "1" }));
+    const key = (await record(r)).chatKey;
+    expect(key).toMatch(/^[0-9a-f]{64}$/u);
+    await r.send("cara", "ChatReport", turnOf(r.gameId, south, { channel: pair, id: "2", reason: "spam" }));
+    const after = bodyOf(await r.send("ana", "GetGame", { gameId: r.gameId }))["game"].chatReports as { handle: string }[];
+    expect(after).toHaveLength(2);
+    expect(after[0]?.handle).toBe(first);
+    expect((await record(r)).chatKey).toBe(key);
+  });
+
+  it("shows a host with two seats, in full, a report in a channel only its second seat is in", async () => {
+    const h = harness({ scenario: airWorld() });
+    const made = await lobby(h);
+    await h.call("ana", "AssociateSeat", { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode });
+    await h.call("bea", "AssociateSeat", { factionId: south, gameId: made.gameId, inviteCode: made.inviteCode });
+    await h.call("ana", "StartGame", { gameId: made.gameId });
+    const pair = `pair:${north}:${south}`;
+    await h.call("bea", "ChatSay", turnOf(made.gameId, south, { channel: pair, text: "Hello." }));
+    await h.call("ana", "ChatSay", turnOf(made.gameId, north, { channel: pair, text: "Hi." }));
+    await h.call("bea", "ChatReport", turnOf(made.gameId, south, { channel: pair, id: "2", reason: "spam" }));
+    const seen = bodyOf(await h.call("ana", "GetGame", { gameId: made.gameId }))["game"].chatReports;
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toMatchObject({ by: south, channel: pair, id: "2", reason: "spam" });
+  });
+
+  it("hides a group the host is not in, and the group's id appears nowhere in what the host is sent", async () => {
+    const r = await rig({ three: true });
+    const group = "group:abc1234567";
+    const now = await record(r);
+    const chat = now.state.chat ?? emptyChat;
+    const hidden = { id: group, kind: "group" as const, members: [north, south], messages: [{ author: north, body: "Secret group.", id: "1", kind: "say" as const, turn: 1 }], next: 2, opened: 1, opener: north };
+    await r.store.saveGame({ ...now, state: { ...now.state, chat: { ...chat, channels: [...chat.channels, hidden] } }, version: now.version + 1 }, now.version, r.clock.now);
+    expect((await r.send("cara", "ChatReport", turnOf(r.gameId, south, { channel: group, id: "1", reason: "abuse" }))).status).toBe(200);
+    const text = JSON.stringify(bodyOf(await r.send("ana", "GetGame", { gameId: r.gameId })));
+    expect(text).not.toContain(group);
+    expect(text).not.toContain("Secret group.");
+    const host = bodyOf(await r.send("ana", "GetGame", { gameId: r.gameId }))["game"].chatReports;
+    expect(Object.keys(host[0]).sort()).toEqual(["handle", "turn"]);
+    expect(r.pushes.flatMap((push) => push.to ?? [])).toContain("sub-ana");
+  });
+
+  it("answers a retry with the same id and a different body after the deadline as the first message, and posts nothing", async () => {
+    const r = await rig({ timerMinutes: 10 });
+    await say(r, "ana", republic, "table", "First.", { requestId: "same" });
+    r.clock.now += 10 * 24 * 60 * 60_000;
+    const again = await say(r, "ana", republic, "table", "Quite different.", { requestId: "same" });
+    expect(again.status).toBe(200);
+    expect(table(again).map((message) => message.body)).toEqual(["First."]);
+  });
+
+  it("shows no report and clears none when a record has reports but no key, and refuses a short draw of entropy", async () => {
+    const r = await rig({ three: true });
+    await say(r, "bea", north, "table", "Hi.");
+    await r.send("cara", "ChatReport", turnOf(r.gameId, south, { channel: "table", id: "1", reason: "abuse" }));
+    const { chatKey, ...keyless } = await record(r);
+    expect(chatKey).toBeDefined();
+    const now = await record(r);
+    await r.store.saveGame({ ...keyless, version: now.version + 1 }, now.version, r.clock.now);
+    expect(bodyOf(await r.send("ana", "GetGame", { gameId: r.gameId }))["game"].chatReports).toBeUndefined();
+    expect(bodyOf(await r.send("ana", "ChatClearReport", { gameId: r.gameId, handle: unkeyed({ by: south, channel: "table", id: "1" }) }))).toEqual({ code: "bad-chat", refusal: { code: "message-unknown" } });
+    const fresh = await rig({ three: true });
+    await say(fresh, "bea", north, "table", "Hi.");
+    const short = await handle("ChatReport", { ...fresh.deps, entropy: () => Promise.resolve(new Uint8Array(10)) }, { playerId: "sub-cara" as never }, turnOf(fresh.gameId, south, { channel: "table", id: "1", reason: "abuse" }));
+    expect(short.status).toBe(500);
+    expect((await record(fresh)).chatKey).toBeUndefined();
   });
 });
