@@ -1,0 +1,56 @@
+# Milestone 5 Revision 1, attempt 2: tasks
+
+**2026-12-04.** Attempt 2 finishes Revision 1 and puts it on the dev stage for the owner's playtest. The owner's answers: `milestone-5-rev-1-attempt-2-planning/owner-answers.md`. Base: `m5r1` at `1d50b4c` (today's CI fixes). Read `CLAUDE.md`, `milestone-5-objectives.md`, `milestone-5-tasks.md` (sections 3 and 4 still apply) and this file.
+
+**Merge cutoff:** whatever is not reviewed and merged by about 2.5 hours after the start (about 17:00 PST) waits for the next push, so CI, the visual baselines and the dev deploy keep their time. Token budget 4M; estimates are fine.
+
+**Rules for every worker:** stay inside your Owns list; no sub-agents; no `npm run sim`; no Playwright unless your card says so (only one Playwright run on this machine at a time); never push; never bare `git stash`; stage by path; strings in i18n catalogs; tests never measure wall-clock time (fake timers or an injected clock). Shell commands that could hang get `< /dev/null` and a bound; never wait on a background process with no end. Gates: `npm run lint` 0 errors, `npm run typecheck`, `(cd infra && npm run typecheck)` if you touch anything infra compiles (the engine is compiled by infra too), focused `npx vitest run <files>` while iterating, then the full `npm run test:unit -- --coverage.reportOnFailure --testTimeout=60000` once at the end (branches must stay at or above 93%), `npm run build`. Schema change: `npm run spec:build`, then `npm run spec:check`. Commit on your branch (`feat(<card>): ...`, ending with `Co-Authored-By: Claude <model> <noreply@anthropic.com>`), then report: files, behaviour, tests, gate numbers, anything left.
+
+**Size:** make it work, then right, then fast. No size cap blocks this revision. The server bundle cap becomes 10 MB. Report where sizes grew.
+
+## Cards
+
+| Card | Model | Owns | Build |
+|---|---|---|---|
+| `ci` | Sonnet | `package.json` scripts, `vitest*.config.ts`, `playwright.config.ts`, `.github/workflows/`, `infra/test/` bundle-size guard, `e2e/production.spec.ts`, `e2e/pwa.spec.ts`, `integration/`, the long tests listed | `npm run verify` also runs infra's typecheck and tests. Shrink the long whole-game tests (fewer games or turns) while keeping what each proves: `src/test/ai/diplomacy/harness.test.ts`, `src/test/manifest/computerGames.test.ts`, `src/test/server/worstCase.test.ts`, `src/test/serbianRising.test.ts`, `src/test/ai/diplomacy/draft.test.ts`. Root cause and fix each load flake: `e2e/pwa.spec.ts` offline start ("browser context closed"); the API suite's ended-game wait; the Europe whole game on DynamoDB Local (connection reset; needs `npm run verify:linux` in Docker, no Java on this Mac). The production smoke test's check becomes today's marker (the attack-defence box); the owner approved. Server bundle cap 10 MB |
+| `chat-ui` | Sonnet | `src/main/screens/diplomacy/chat/`, `_chat.scss`, `i18n/en/chatScreen.ts`, the chat parts of `DiplomacyScreen`, `SideCard`, `SideList`, `ResultPanels`, `report/groups.ts`, `state/gameActions.ts` chat actions, `e2e/chat.spec.ts`, `src/test/ui/chat/` | Finish branch `m5r1-chat-ui-2` (its WIP commit): the chat screen in the Diplomacy tab for local games, and **for online games through the remote GameClient** once `server-chat` exports its client calls (see below). Density check (`npm run e2e:density`) is allowed for this card |
+| `server-chat` | Sonnet | `src/server/` chat and advice actions, `src/main/remote/` chat and advice calls, `src/main/game/` chat commands, `integration/` chat tests | Finish branch `m5r1-server-chat` (its WIP commit): chat over the online API and the socket (content-free pushes; views from the channel view only). Build the online Diplomacy advice action `advise-treaty` (`project/specs/ai-diplomacy.md`), importing from `src/main/ai/diplomacy/` without changing it. Export the client calls `chat-ui` uses: `client.chat.send`, `client.chat.read`, `client.diplomacy.advise` (names may change; tell the coordinator) |
+| `lies-on` | Sonnet | `src/main/ai/chat/`, the `voices` blocks of both scenarios, `src/test/ai/chat/` | Undo decision 29: computer players may lie. Set `lies: true` in both scenarios; turn the `it.fails` gates into ordinary tests of what lying does; keep the "a computer that changes its mind is reported" rule. The owner accepted that lies are detectable; don't fund fixing that |
+| `win-goals` | Opus | `src/main/engine/victory.ts`, `engine/phases/12-victory.ts`, `engine/manifest/conditions.ts`, victory types, `scenarios/schema/` victory and condition schemas, `src/main/ai/alarm.ts`, `ai/assessment.ts`, every victory read in `src/main/ai/diplomacy/`, the Spain goals, `presentation/` and screens that show a goal, a winner or standings | Per-faction goals (contract below), the British Subsidy trust requirement's leaf, the computer players reading goals, and the words. Golden and whole-game tests will move: regenerate and explain them |
+| `goals-1805` | Sonnet | Europe 1805's `victory` block, the British Subsidy item's `requires`, `project/specs/goals-1805.md` (sources) | Twenty-two historically grounded goals for Europe 1805, written to the contract; an `endTurn`. Waits for `win-goals` to commit the schema before it validates; drafts in the spec file first |
+| `e2e` | Sonnet | `e2e/` except the files `ci` owns, captures | Last: Playwright specs and captures for every new screen (Manifest, Diplomacy, chat, lobby, tutorial, goals); runs after the merges |
+
+## The goal contract (frozen; decision 31)
+
+One condition language for Manifest requirements and goals: the `ManifestLeaf` union gains these leaves, valid in both.
+
+| Leaf (`@type`) | Fields | Holds when |
+|---|---|---|
+| `holds-count` | `count`, `of?: territoryId[]` | the side holds at least `count` whole territories of `of` (absent: every territory that counts for victory) |
+| `side-holds-at-most` | `faction`, `count`, `of?` | the named side holds at most `count` of them (borders shrunk) |
+| `side-alive` | `faction?` (absent: self) | the side holds any ground (any territory or part of one) |
+| `side-gone` | `faction` | the side holds no ground |
+| `treaty-in-force` | `with`, `clause` (a clause type) | a treaty in force between this side and `with` has a clause of that type binding both of them |
+| `trust-at-least` | `with`, `value` | the trust `with` has in this side (the ledger's `with>self`) is at least `value` |
+
+`any-of` stays one level deep, so "if Austria is still in play, a non-aggression clause with it" is `any-of [side-gone austria, treaty-in-force austria non-aggression]`.
+
+```
+victory: {
+  territoryShare, cityShare, tieBreak,      // unchanged; the goal of a side with no goal of its own
+  endTurn?: number,                          // the game ends after this turn at the latest
+  goals?: { [factionId]: { requires: Condition[], ends: boolean } }
+}
+```
+
+- A goal **holds** when every condition in `requires` holds at the end of a turn.
+- A goal with `ends: true` **ends the game** at the end of the first turn it holds. `ends: false` goals (survive, hold out) never end the game.
+- **When the game ends** (a goal with `ends: true` holds, or `endTurn` is reached), **every side whose goal holds wins**. Several may win; none may win at `endTurn` (a draw). Tie-breaks no longer pick one winner.
+- A side with no goal keeps today's rule as its goal (`ends: true`).
+- Spain 1936: every side's goal is `requires: [holds-count 10, holds-territory madrid]`, `ends: true`.
+- The computer player reads goals: the ground a rival's goal names raises that ground's stake as today's victory alarm does, and "steps short" counts the rival's unmet territory conditions.
+- Words: the goal panel (turn chip) lists your goal's conditions with a tick for each that holds; the results screen names every winner; Sides shows each side's goal in one line.
+
+## Coordinator (this session)
+
+Owner steps 6 and 7 of the dev setup (the owner signs in to AWS in this session); reviews (`diff-reviewer`, Sonnet) per card; merges; stage 5.3 and 5.4 reports and tags; the full checks; the visual baselines (skill `ship-milestone`); the squash into the one Milestone 5 commit; the push to `main` once CI is green and the owner's setup is done.
