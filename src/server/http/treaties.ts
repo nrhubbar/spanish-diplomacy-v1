@@ -46,7 +46,7 @@ const termsOf = (draft: { readonly clauses: unknown; readonly lifetime: number; 
 const draftsOf = (record: GameRecord): readonly TreatyDraft[] => record.state.diplomacy?.drafts ?? [];
 
 /** The players who hold these seats, once each. */
-function holders(record: GameRecord, factions: readonly FactionId[]): readonly PlayerId[] {
+export function holders(record: GameRecord, factions: readonly FactionId[]): readonly PlayerId[] {
   const players = factions.flatMap((id) => { const seat = Object.hasOwn(record.seats, id) ? record.seats[id] : undefined; return seat?.kind === "human" ? [seat.playerId] : []; });
   return [...new Set(players)];
 }

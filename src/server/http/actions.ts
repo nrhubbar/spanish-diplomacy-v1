@@ -11,7 +11,7 @@ import { describeError } from "./error";
 import { inviteCodeFrom, normalizeInvite } from "./invite";
 import { parseBody } from "./schemas";
 import type { Caller, Deps, Reply } from "./types";
-import { currentTurn, deadlineChange, diplomacyShape, gameShape, pastTurn } from "./view";
+import { chatShape, currentTurn, deadlineChange, diplomacyShape, gameShape, hostReports, pastTurn } from "./view";
 
 /**
  * The public actions, one function each, over injected dependencies. Seams other cards use:
@@ -29,7 +29,7 @@ import { currentTurn, deadlineChange, diplomacyShape, gameShape, pastTurn } from
  */
 
 const statuses: Readonly<Record<string, number>> = {
-  busy: 503, "draft-limit": 429, internal: 500, malformed: 400, "not-host": 403, "not-your-seat": 403, "unknown-action": 404, "unknown-game": 404
+  busy: 503, "chat-limit": 429, "draft-limit": 429, internal: 500, malformed: 400, "not-host": 403, "not-your-seat": 403, "unknown-action": 404, "unknown-game": 404
 };
 export const statusOfCode = (code: string): number => statuses[code] ?? 409;
 
@@ -74,7 +74,7 @@ interface Ref {
  * The caller's game, or "unknown game": a stranger with no seat and no invite code cannot tell a
  * game that exists from one that does not. `playable` also refuses a record this code cannot run.
  */
-async function find(deps: Deps, caller: Caller, ref: Ref, turns: "all" | "none", playable: boolean): Promise<Found | Reply> {
+export async function findGame(deps: Deps, caller: Caller, ref: Ref, turns: "all" | "none", playable: boolean): Promise<Found | Reply> {
   const now = deps.now();
   // No code never matches: a stored one is eight symbols.
   const code = normalizeInvite(ref.inviteCode ?? "");
@@ -105,7 +105,7 @@ export type Decision = Reply | { readonly change?: SaveChange; /** Overrides the
  */
 export async function mutate(deps: Deps, caller: Caller, ref: Ref, decide: (found: Found) => Promise<Decision> | Decision, kind?: ChangeKind): Promise<Reply> {
   for (let tries = 0; tries < attempts; tries += 1) {
-    const found = await find(deps, caller, ref, "none", true);
+    const found = await findGame(deps, caller, ref, "none", true);
     if (isReply(found)) return found;
     const decision = await decide(found);
     if (isReply(decision)) return decision;
@@ -186,11 +186,13 @@ export async function createGameAction(deps: Deps, caller: Caller, input: unknow
 export async function getGame(deps: Deps, caller: Caller, input: unknown): Promise<Reply> {
   const body = parseBody("GetGame", input);
   if (body === undefined) return malformed();
-  const found = await find(deps, caller, body, "none", false);
+  const found = await findGame(deps, caller, body, "none", false);
   if (isReply(found)) return found;
   if (body.knownVersion === found.record.version) return ok({ unchanged: true, version: found.record.version });
-  const mine = found.seats.length === 1 && found.record.phase === undefined ? diplomacyShape(found.record, found.seats[0]) : undefined;
-  return ok({ game: { ...(await shape(deps, found, found.record)), ...(mine === undefined ? {} : { diplomacy: mine }) } });
+  const seat = found.seats.length === 1 && found.record.phase === undefined ? found.seats[0] : undefined;
+  const mine = seat === undefined ? undefined : diplomacyShape(found.record, seat);
+  const reports = found.host && found.record.phase === undefined ? hostReports(found.record) : [];
+  return ok({ game: { ...(await shape(deps, found, found.record)), ...(mine === undefined ? {} : { diplomacy: mine }), ...(seat === undefined ? {} : { chat: chatShape(found.record, seat) }), ...(reports.length === 0 ? {} : { chatReports: reports }) } });
 }
 
 export async function listGames(deps: Deps, caller: Caller, input: unknown): Promise<Reply> {
@@ -204,7 +206,7 @@ export async function listGames(deps: Deps, caller: Caller, input: unknown): Pro
     throw error;
   }
   const games = await Promise.all(page.items.map(async ({ gameId }) => {
-    const found = await find(deps, caller, { gameId }, "none", false);
+    const found = await findGame(deps, caller, { gameId }, "none", false);
     return isReply(found) ? [] : [await shape(deps, found, found.record)];
   }));
   return ok({ games: games.flat(), ...(page.nextToken === undefined ? {} : { nextToken: page.nextToken }) });
@@ -257,7 +259,7 @@ export async function stopGame(deps: Deps, caller: Caller, input: unknown): Prom
 export async function deleteGame(deps: Deps, caller: Caller, input: unknown): Promise<Reply> {
   const body = parseBody("DeleteGame", input);
   if (body === undefined) return malformed();
-  const found = await find(deps, caller, body, "none", false);
+  const found = await findGame(deps, caller, body, "none", false);
   if (isReply(found)) return found;
   if (!found.host) return refuse("not-host");
   if (found.record.phase !== "lobby") return refuse("not-lobby");
@@ -399,7 +401,7 @@ async function finish(deps: Deps, found: Found, record: GameRecord): Promise<Rep
     // The player's turn is ended and the sweep will resolve it: they succeed, and the trace goes to the log line.
     return { ...(await gameReply(deps, found)(record)), error: describeError(error) };
   }
-  const again = await find(deps, { playerId: found.caller }, { gameId: record.gameId }, "none", false);
+  const again = await findGame(deps, { playerId: found.caller }, { gameId: record.gameId }, "none", false);
   return isReply(again) ? again : ok({ game: await shape(deps, again, again.record) });
 }
 
@@ -440,7 +442,7 @@ const pageOfTurns = 10;
 export async function getTurn(deps: Deps, caller: Caller, input: unknown): Promise<Reply> {
   const body = parseBody("GetTurn", input);
   if (body === undefined) return malformed();
-  const found = await find(deps, caller, { gameId: body.gameId }, "none", true);
+  const found = await findGame(deps, caller, { gameId: body.gameId }, "none", true);
   if (isReply(found)) return found;
   const stopped = found.record.phase === "lobby" ? refuse("not-started") : undefined;
   if (stopped !== undefined) return stopped;
@@ -459,7 +461,7 @@ export async function getTurn(deps: Deps, caller: Caller, input: unknown): Promi
 export async function listTurns(deps: Deps, caller: Caller, input: unknown): Promise<Reply> {
   const body = parseBody("ListTurns", input);
   if (body === undefined) return malformed();
-  const found = await find(deps, caller, { gameId: body.gameId }, "none", true);
+  const found = await findGame(deps, caller, { gameId: body.gameId }, "none", true);
   if (isReply(found)) return found;
   const seen = viewer(found, body.factionId);
   if (isReply(seen)) return seen;

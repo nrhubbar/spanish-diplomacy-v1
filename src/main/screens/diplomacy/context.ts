@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from "react";
 import type { ActorKind, FactionId, GameState, Scenario } from "../../engine/types";
+import type { TurnSeen } from "../../game/types";
 import type { PlanEntry } from "../../state/planning";
 
 /** What every part of the Diplomacy screen reads: the game as this side sees it, and whether treaties can be sent now. */
@@ -7,6 +8,10 @@ export interface DiplomacyContext {
   /** Treaties are sent while this side's turn is planned and its orders are not yet sent. */
   readonly act: boolean;
   readonly assignments: Readonly<Record<FactionId, ActorKind>>;
+  /** The game's id, to keep what the player has read of each conversation on this device per game. */
+  readonly gameId?: string;
+  /** The turns the viewer has been told about, for the lines a conversation shows of what was said and not held to. */
+  readonly history?: readonly TurnSeen[];
   /** Sides whose turn is over, and who are people: they can no longer be asked. */
   readonly committed: ReadonlySet<FactionId>;
   /** The plan's entries, for the orders a demand attaches. */

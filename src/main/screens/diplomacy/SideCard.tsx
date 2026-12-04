@@ -3,6 +3,7 @@ import { requireFaction } from "../../engine/lookup";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
 import type { FactionId } from "../../engine/types";
+import { TalkButton } from "./chat/Entries";
 import { BreachNote } from "./BreachNote";
 import { useDiplomacy, useHeadingFocus } from "./context";
 import { breachesOfLeaving, endable, historyWith, queuedFor, sharedPacts, sharedTreaties, rulesOf, stanceOf, trustIn } from "./model";
@@ -35,6 +36,9 @@ export function SideCard({ id }: { readonly id: FactionId }): JSX.Element {
           <TrustBar trust={trust} />
         </p>
       </header>
+      <div className="dip-actions" data-stack>
+        <TalkButton id={id} name={faction.name} />
+      </div>
       {act ? (
         <div className="dip-actions" data-stack>
           <button className="dip-button" data-main onClick={() => { startTreaty([id]); }} type="button">{t("diplomacyScreen.propose")}</button>

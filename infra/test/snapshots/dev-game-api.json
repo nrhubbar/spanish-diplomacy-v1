@@ -1830,6 +1830,377 @@
         }
       }
     },
+    "ApiPOSTChatSayGamePermissionA349684A": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Game86FD83D5",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:756988898359:",
+              {
+                "Ref": "ApiF70053CD"
+              },
+              "/*/*/ChatSay"
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatSayF0E060EF": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiF70053CD"
+        },
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "ApiPlayers391A727A"
+        },
+        "RouteKey": "POST /ChatSay",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "ApiPOSTCreateGame0AA3B0F6"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatAskGamePermissionC9440C2A": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Game86FD83D5",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:756988898359:",
+              {
+                "Ref": "ApiF70053CD"
+              },
+              "/*/*/ChatAsk"
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatAskFF61F9EF": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiF70053CD"
+        },
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "ApiPlayers391A727A"
+        },
+        "RouteKey": "POST /ChatAsk",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "ApiPOSTCreateGame0AA3B0F6"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatOpenGroupGamePermission55457AD8": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Game86FD83D5",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:756988898359:",
+              {
+                "Ref": "ApiF70053CD"
+              },
+              "/*/*/ChatOpenGroup"
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatOpenGroupB9309685": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiF70053CD"
+        },
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "ApiPlayers391A727A"
+        },
+        "RouteKey": "POST /ChatOpenGroup",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "ApiPOSTCreateGame0AA3B0F6"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatMuteGamePermission2202B275": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Game86FD83D5",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:756988898359:",
+              {
+                "Ref": "ApiF70053CD"
+              },
+              "/*/*/ChatMute"
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatMuteA9601B92": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiF70053CD"
+        },
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "ApiPlayers391A727A"
+        },
+        "RouteKey": "POST /ChatMute",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "ApiPOSTCreateGame0AA3B0F6"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatReportGamePermission1AF9D580": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Game86FD83D5",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:756988898359:",
+              {
+                "Ref": "ApiF70053CD"
+              },
+              "/*/*/ChatReport"
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatReportE687B46B": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiF70053CD"
+        },
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "ApiPlayers391A727A"
+        },
+        "RouteKey": "POST /ChatReport",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "ApiPOSTCreateGame0AA3B0F6"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatClearReportGamePermission2ECB5CE8": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Game86FD83D5",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:756988898359:",
+              {
+                "Ref": "ApiF70053CD"
+              },
+              "/*/*/ChatClearReport"
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTChatClearReportAB910EC8": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiF70053CD"
+        },
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "ApiPlayers391A727A"
+        },
+        "RouteKey": "POST /ChatClearReport",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "ApiPOSTCreateGame0AA3B0F6"
+              }
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTAdviseTreatyGamePermissionF9721577": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": {
+          "Fn::GetAtt": [
+            "Game86FD83D5",
+            "Arn"
+          ]
+        },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": {
+          "Fn::Join": [
+            "",
+            [
+              "arn:",
+              {
+                "Ref": "AWS::Partition"
+              },
+              ":execute-api:us-east-1:756988898359:",
+              {
+                "Ref": "ApiF70053CD"
+              },
+              "/*/*/AdviseTreaty"
+            ]
+          ]
+        }
+      }
+    },
+    "ApiPOSTAdviseTreaty7FA75A53": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": {
+          "Ref": "ApiF70053CD"
+        },
+        "AuthorizationType": "JWT",
+        "AuthorizerId": {
+          "Ref": "ApiPlayers391A727A"
+        },
+        "RouteKey": "POST /AdviseTreaty",
+        "Target": {
+          "Fn::Join": [
+            "",
+            [
+              "integrations/",
+              {
+                "Ref": "ApiPOSTCreateGame0AA3B0F6"
+              }
+            ]
+          ]
+        }
+      }
+    },
     "Stage0E8C2AF5": {
       "Type": "AWS::ApiGatewayV2::Stage",
       "Properties": {
@@ -1859,6 +2230,34 @@
             "ThrottlingRateLimit": 5
           },
           "POST /EndAgreement": {
+            "ThrottlingBurstLimit": 10,
+            "ThrottlingRateLimit": 5
+          },
+          "POST /ChatSay": {
+            "ThrottlingBurstLimit": 10,
+            "ThrottlingRateLimit": 5
+          },
+          "POST /ChatAsk": {
+            "ThrottlingBurstLimit": 10,
+            "ThrottlingRateLimit": 5
+          },
+          "POST /ChatOpenGroup": {
+            "ThrottlingBurstLimit": 10,
+            "ThrottlingRateLimit": 5
+          },
+          "POST /ChatMute": {
+            "ThrottlingBurstLimit": 10,
+            "ThrottlingRateLimit": 5
+          },
+          "POST /ChatReport": {
+            "ThrottlingBurstLimit": 10,
+            "ThrottlingRateLimit": 5
+          },
+          "POST /ChatClearReport": {
+            "ThrottlingBurstLimit": 10,
+            "ThrottlingRateLimit": 5
+          },
+          "POST /AdviseTreaty": {
             "ThrottlingBurstLimit": 10,
             "ThrottlingRateLimit": 5
           }

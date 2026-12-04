@@ -29,21 +29,22 @@ export const gameActions = [
   "CreateGame", "GetGame", "ListGames", "StartGame", "StopGame", "DeleteGame", "AssociateSeat", "DisassociateSeat",
   "StartSeat", "StopSeat", "CreateOrders", "GetTurn", "ListTurns", "RequestSeat", "ApproveSeat",
   "CreatePushSubscription", "DeletePushSubscription",
-  "CreateDraft", "AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement"
+  "CreateDraft", "AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement",
+  "ChatSay", "ChatAsk", "ChatOpenGroup", "ChatMute", "ChatReport", "ChatClearReport", "AdviseTreaty"
 ] as const;
 
 /** Throttling for about 20 players: 10 calls a second sustained, bursts of 20. Refused calls are free. */
 export const throttle = { burstLimit: 20, rateLimit: 10 } as const;
 
 /**
- * The five treaty actions write the game and are chatty while people negotiate, so each route has a limit of its own: 5 calls a second,
+ * The five treaty actions, the six talk actions and the advice action write the game (all but the advice)  and are chatty while people negotiate, so each route has a limit of its own: 5 calls a second,
  * bursts of 10. HTTP API route limits apply per route and across ALL players, not per player, and each route already also had the
  * stage's 10 a second. So these routes do not take End Turn's budget: they add up to 25 a second of Lambda load on top of it, and
  * one adversarial player can use up MarkDraft's 5 a second for every game (the cap of 60 accepted commands a turn per seat bounds
  * writes, not these calls). A per-player limit (a counter keyed by the token's subject, kept in the authorizer or the table) is worth
  * building if that is ever seen: the numbers here are for about 20 players and a handful of games.
  */
-export const treatyActions = ["CreateDraft", "AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement"] as const;
+export const treatyActions = ["CreateDraft", "AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement", "ChatSay", "ChatAsk", "ChatOpenGroup", "ChatMute", "ChatReport", "ChatClearReport", "AdviseTreaty"] as const;
 export const treatyThrottle = { burstLimit: 10, rateLimit: 5 } as const;
 
 const sourceDir = new URL("../../src/server/lambda", import.meta.url).pathname;

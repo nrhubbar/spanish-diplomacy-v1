@@ -4,6 +4,7 @@ import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
 import { loadAiDiplomacyWords, reasonLine, suggestionLine } from "../../presentation/aiDiplomacyWords";
 import { type Advice, advise, type Fix } from "./computer";
+import { useChatPort } from "./chat/port";
 import { useDiplomacy } from "./context";
 import { adviceRefusalWords, sideName } from "./words";
 
@@ -27,6 +28,7 @@ export function Opinions({ body, onFix }: { readonly body: DraftBody; readonly o
   const [answer, setAnswer] = useState<Advice | undefined>(undefined);
   const [wordsReady, setWordsReady] = useState(false);
   const { assignments, scenario, viewer } = useDiplomacy();
+  const port = useChatPort();
   const computers = useMemo(() => body.parties.filter((party) => party !== viewer && assignments[party] === "computer"), [assignments, body.parties, viewer]);
   const people = body.parties.some((party) => party !== viewer && assignments[party] !== "computer");
   useEffect(() => {
@@ -37,9 +39,13 @@ export function Opinions({ body, onFix }: { readonly body: DraftBody; readonly o
   }, [open]);
   useEffect(() => {
     if (!open || body.clauses.length === 0 || computers.length === 0) return undefined;
-    const timer = window.setTimeout(() => { setAnswer(advise(viewer, body)); }, askAfterMs);
-    return () => { window.clearTimeout(timer); };
-  }, [body, computers.length, open, viewer]);
+    let current = true;
+    const timer = window.setTimeout(() => {
+      if (port?.advise === undefined) setAnswer(advise(viewer, body));
+      else void port.advise(viewer, body).then((reply) => { if (current) setAnswer(reply); });
+    }, askAfterMs);
+    return () => { current = false; window.clearTimeout(timer); };
+  }, [body, computers.length, open, port, viewer]);
   const context = { clauses: body.clauses, scenario, you: viewer };
   const shown = open && body.clauses.length > 0 && computers.length > 0 ? answer : undefined;
   return (

@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { FactionId, GameState, Order, ScenarioId, TurnOutcome } from "../engine/types";
+import type { AskerAdvice } from "../game/advice";
+import type { ChatChannel, ChatMute, ChatReport, FactionId, GameState, Order, ScenarioId, TurnOutcome } from "../engine/types";
 import { onlineRefusalCodes, type OnlineGame } from "../game/client";
 import type { FactionOrders, GameId, TurnReport } from "../game/types";
 
@@ -24,7 +25,16 @@ const seat = z.object({
   requested: z.boolean().exactOptional()
 });
 
+/** One seat's own talk, as `GetGame` and the talk actions send it. */
+export interface ChatSeen {
+  readonly channels: readonly ChatChannel[];
+  readonly mutes: readonly ChatMute[];
+  readonly reports: readonly ChatReport[];
+}
+
 export const gameSchema = z.object({
+  chat: object<ChatSeen>().exactOptional(),
+  chatReports: z.array(object<ChatReport>()).exactOptional(),
   deadline: z.number().exactOptional(),
   gameId: text,
   host: z.boolean(),
@@ -40,9 +50,13 @@ export const gameSchema = z.object({
 
 /** The API's game, as the app's `OnlineGame` (ids are branded here, once). */
 export function toOnlineGame(game: z.infer<typeof gameSchema>): OnlineGame {
-  const { deadline, inviteCode, reason, ...rest } = game;
+  // The talk is read through `chat.read`, not kept on the lobby's game.
+  const { deadline, inviteCode, reason, ...kept } = game;
+  const rest: Partial<typeof kept> = { ...kept };
+  delete rest.chat;
+  delete rest.chatReports;
   return {
-    ...rest,
+    ...(rest as Omit<typeof kept, "chat" | "chatReports">),
     gameId: game.gameId as GameId,
     scenarioId: game.scenarioId as ScenarioId,
     seats: game.seats.map(({ reopenable, requested, ...seen }) => ({ ...seen, factionId: seen.factionId as FactionId, ...(reopenable === undefined ? {} : { reopenable }), ...(requested === undefined ? {} : { requested }) })),
@@ -72,12 +86,23 @@ export type WireSaved = FactionOrders;
 /** What a treaty action answers: the caller's own view of its diplomacy (not used: the view is fetched again), the draft it made or named, and the game's version. */
 const treatyReply = z.object({ diplomacy: z.unknown().exactOptional(), draftId: text.exactOptional(), version: whole });
 
+/** What a talk action answers: the seat\'s own talk as it now reads, the group an opening made or named, and the game's version. */
+const chatReply = z.object({ channel: text.exactOptional(), chat: object<ChatSeen>(), version: whole });
+const adviceReply = z.object({ advice: z.array(object<AskerAdvice>()), version: whole });
+
 /** Per action, what a good reply holds. */
 export const replies = {
   AbandonDraft: treatyReply,
+  AdviseTreaty: adviceReply,
   AmendDraft: treatyReply,
   ApproveSeat: z.object({ game: gameSchema }),
   AssociateSeat: z.object({ game: gameSchema }),
+  ChatAsk: chatReply,
+  ChatClearReport: z.object({ reports: z.array(object<ChatReport>()), version: whole }),
+  ChatMute: chatReply,
+  ChatOpenGroup: chatReply,
+  ChatReport: chatReply,
+  ChatSay: chatReply,
   CreateDraft: treatyReply,
   CreateGame: z.object({ game: gameSchema }),
   CreateOrders: z.object({ orders: savedOrders }),
@@ -111,7 +136,7 @@ export const knownCode = (code: string): (typeof onlineRefusalCodes)[number] => 
 
 /**
  * What the socket sends: `watching` (the answer to `watch`, with the game's version), `game-changed`
- * (its kind is `orders-sent`, `turn-resolved`, `seats`, `status`, `treaty` or `trust`, and may be another: unknown kinds and fields are
+ * (its kind is `orders-sent`, `turn-resolved`, `seats`, `status`, `treaty`, `trust` or `chat`, and may be another: unknown kinds and fields are
  * tolerated), `refused` and `pong`.
  */
 export const socketMessage = z.union([
