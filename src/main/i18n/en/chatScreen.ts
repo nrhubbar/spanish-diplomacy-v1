@@ -8,6 +8,14 @@ import { addMessages } from "../index";
  */
 export const chatScreen = addMessages({
   "chatScreen.region": "Talk",
+  "chatScreen.reported.heading": "Reported messages",
+  "chatScreen.reported.full": "{name} reported a message in {where} on turn {turn}: {reason}.",
+  "chatScreen.reported.hidden": "A message in a conversation you are not in was reported on turn {turn}.",
+  "chatScreen.reported.table": "the table",
+  "chatScreen.reported.other": "a conversation",
+  "chatScreen.reported.clear": "Clear",
+  "chatScreen.reported.clearLabel": "Clear the report from turn {turn}",
+  "chatScreen.reported.gone": "That report was already gone.",
   "chatScreen.notSent": "That did not go. Try again.",
   "chatScreen.table": "Table",
   "chatScreen.groups": "Groups",

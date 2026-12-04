@@ -11,8 +11,14 @@ export const replyOf = (result: TalkResult<unknown>): ChatReply => (result.ok ? 
  * in the turn the screen shows. The client reads the game again after a send, so the board the
  * screen draws from is already the server's.
  */
-export function onlinePort(client: RemoteClient, seat: FactionId, turn: () => number): ChatPort {
+export function onlinePort(client: RemoteClient, seat: FactionId, turn: () => number, host = false): ChatPort {
   return {
+    ...(host ? {
+      host: {
+        clear: async (handle: string) => replyOf(await client.chat.clearReport(handle)),
+        reports: async () => { const result = await client.chat.read(seat); return result.ok ? result.value.reports : undefined; }
+      }
+    } : {}),
     advise: async (asker, body): Promise<Advice> => {
       const result = await client.diplomacy.advise(asker, body);
       if (result.ok) return { advice: result.value, ok: true };

@@ -5,6 +5,7 @@ import { draftsFor, markOf, type SideRow as Row, sideRows, stances } from "./mod
 import { openDraft, openSide } from "./nav";
 import { useDiplomacy } from "./context";
 import { TalkEntries, Unread, useUnread } from "./chat/Entries";
+import { HostReports } from "./chat/HostReports";
 import { hasTalk, pairWith } from "./chat/model";
 import { SideBadge, TrustBar } from "./parts";
 import { sentences, sideNames, stanceWord, trustWords } from "./words";
@@ -18,6 +19,7 @@ export function SideList(): JSX.Element {
   return (
     <div className="dip">
       <TalkEntries />
+      <HostReports />
       {waiting.length === 0 ? null : (
         <section aria-labelledby="dip-waiting" className="dip-section">
           <h3 id="dip-waiting">{t("diplomacyScreen.waitingHeading")}</h3>

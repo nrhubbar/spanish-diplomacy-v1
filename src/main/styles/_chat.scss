@@ -297,3 +297,11 @@
     grid-area: new;
   }
 }
+
+.chat-reported-row {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+}

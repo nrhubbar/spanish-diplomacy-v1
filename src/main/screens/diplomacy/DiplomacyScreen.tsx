@@ -38,7 +38,7 @@ export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotPr
   const place = useDiplomacyPlace();
   const { remote } = useOnline();
   const { turnNumber } = state;
-  const port = useMemo(() => (online === undefined || remote === undefined || viewer === undefined ? undefined : onlinePort(remote.client, viewer, () => turnNumber)), [online, remote, turnNumber, viewer]);
+  const port = useMemo(() => (online === undefined || remote === undefined || viewer === undefined ? undefined : onlinePort(remote.client, viewer, () => turnNumber, online.host)), [online, remote, turnNumber, viewer]);
   useEffect(() => { listenForTreatyRefusals(); }, []);
   const turn = turnNumber;
   useEffect(() => {
