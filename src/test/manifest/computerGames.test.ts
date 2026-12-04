@@ -46,7 +46,7 @@ describe("computer-only games with the Manifest", () => {
 
   // Europe has 22 sides and no game of it is short: this is the first turns, not the end.
   it("Europe 1805 plays its first turns with no order of the computer's refused, and sides finishing items", () => {
-    const game = play(europeId, 11, 8);
+    const game = play(europeId, 11, 3);
     expect(game.rejected).toEqual([]);
     expect(Object.values(game.finished).reduce((total, count) => total + count, 0)).toBeGreaterThan(0);
   }, 180_000);

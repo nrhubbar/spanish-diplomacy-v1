@@ -57,13 +57,17 @@ function busyGame(turns: number): GameRecord[] {
 /** What DynamoDB counts of an item: attribute names and values (strings and binary by their bytes; a number at most 21). */
 const itemBytes = (row: Record<string, unknown>): number => Object.entries(row).reduce((sum, [name, value]) => sum + name.length + (typeof value === "string" ? new TextEncoder().encode(value).length : value instanceof Uint8Array ? value.length : typeof value === "number" ? 21 : JSON.stringify(value).length), 0);
 
+let busy: GameRecord[] | undefined;
+
 describe("the biggest stored record: Europe's 22 sides, four busy turns, diplomacy at every limit", () => {
   it.each([{ name: "memory" }, { name: "dynamodb" }])("saves each turn and loads back whole through the $name store, with its biggest item under 60% of the limit", async ({ name }) => {
     if (name === "dynamodb") {
       requireEmulator(started);
       if (started === undefined) return;
     }
-    const steps = busyGame(4);
+    // Played once for both stores: the game is the same, and playing Europe is what takes the time.
+    busy ??= busyGame(4);
+    const steps = busy;
     const last = steps.at(-1) as GameRecord;
     expect(JSON.stringify(last.state.diplomacy).length).toBeGreaterThan(100_000);
     const client = name === "dynamodb" ? localClient(started?.endpoint ?? "") : undefined;
