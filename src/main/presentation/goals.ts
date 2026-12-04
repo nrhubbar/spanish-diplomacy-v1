@@ -44,7 +44,9 @@ function leafWords(scenario: Scenario, leaf: ManifestLeaf): string {
     case "enemy-next-to-seat":
       return t("goals.enemyNext");
     case "holds-count":
-      return leaf.of === undefined ? t("goals.holdsCount", { count: leaf.count }) : t("goals.holdsCountOf", { count: leaf.count, places: placesText(scenario, leaf.of) });
+      if (leaf.of === undefined) return t("goals.holdsCount", { count: leaf.count });
+      // Every one of the list: "hold Madrid", not "hold 1 of Madrid".
+      return leaf.count >= leaf.of.length ? t("goals.holdsTerritory", { territory: placesText(scenario, leaf.of) }) : t("goals.holdsCountOf", { count: leaf.count, places: placesText(scenario, leaf.of) });
     case "side-holds-at-most":
       return leaf.of === undefined
         ? t("goals.sideAtMost", { count: leaf.count, side: sideName(scenario, leaf.faction) })
@@ -76,6 +78,11 @@ function shareText(scenario: Scenario): string {
   });
 }
 
+/** Whether the side plays for the share rule, having no goal of its own. */
+export function playsForShare(scenario: Scenario, factionId: FactionId): boolean {
+  return goalOf(scenario, factionId) === undefined;
+}
+
 /** One line of the goal panel: what to do, and whether it holds now. */
 export interface GoalLine {
   readonly holds: boolean;
@@ -92,7 +99,9 @@ export function goalLines(scenario: Scenario, state: GameState, factionId: Facti
   return goal.requires.map((condition) => {
     const text = goalConditionText(scenario, condition);
     const holds = conditionMet(scenario, state, factionId, condition);
-    return { holds, text: condition.kind === "holds-count" && !holds ? t("goals.now", { held: wholeCount(scenario, state, factionId, condition.of), text }) : text };
+    // A count short of its number says how many are held now ("hold 10 territories (7 now)"); a list to hold whole does not.
+    const counted = condition.kind === "holds-count" && !holds && (condition.of === undefined || condition.count < condition.of.length);
+    return { holds, text: counted ? t("goals.now", { held: wholeCount(scenario, state, factionId, condition.of), text }) : text };
   });
 }
 

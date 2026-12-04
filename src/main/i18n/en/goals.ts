@@ -32,7 +32,7 @@ export const goals = addMessages({
   "goals.line": "{conditions}.",
   "goals.lineHoldOut": "{conditions}, when the game ends.",
   "goals.endTurn": "The game ends after turn {turn} at the latest.",
-  "goals.endsWhenHeld": "The game ends as soon as any side's goal is reached; every side whose goal holds then wins.",
+  "goals.endsWhenHeld": "The game ends as soon as a side reaches its goal. Every side whose goal holds then wins.",
   "goals.held": "Done",
   "goals.notHeld": "Not yet"
 });

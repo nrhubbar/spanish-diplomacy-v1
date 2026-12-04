@@ -1,5 +1,6 @@
 import type { ControlChange, FactionId, GameState, Scenario, TerritoryId, TurnOutcome } from "../engine/types";
-import { victoryProgress } from "../engine/victory";
+import { conditionMet } from "../engine/manifest/conditions";
+import { goalOf, victoryProgress } from "../engine/victory";
 import { type BattleGroup, groupBattles } from "./battle";
 
 /**
@@ -97,6 +98,8 @@ export function battlesWorstFirst(outcomes: readonly TurnOutcome[], viewer: Fact
 export interface SideScore {
   readonly cities: { readonly held: number; readonly needed: number };
   readonly factionId: FactionId;
+  /** A side with a goal of its own: how many of its conditions hold now, of how many. Absent: the share rule is its goal. */
+  readonly goal?: { readonly held: number; readonly of: number };
   readonly territories: { readonly held: number; readonly needed: number };
 }
 
@@ -105,7 +108,14 @@ export function sideScores(scenario: Scenario, state: GameState, viewer: Faction
   const scores = victoryProgress(scenario, state).map((entry): SideScore => ({
     cities: { held: entry.citiesControlled, needed: entry.cityThreshold },
     factionId: entry.factionId,
+    ...goalScore(scenario, state, entry.factionId),
     territories: { held: entry.territoriesControlled, needed: entry.territoryThreshold }
   }));
   return [...scores.filter((entry) => entry.factionId === viewer), ...scores.filter((entry) => entry.factionId !== viewer)];
+}
+
+function goalScore(scenario: Scenario, state: GameState, factionId: FactionId): Pick<SideScore, "goal"> {
+  const goal = goalOf(scenario, factionId);
+  if (goal === undefined) return {};
+  return { goal: { held: goal.requires.filter((condition) => conditionMet(scenario, state, factionId, condition)).length, of: goal.requires.length } };
 }

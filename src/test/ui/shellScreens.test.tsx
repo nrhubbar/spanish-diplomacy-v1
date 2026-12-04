@@ -415,7 +415,9 @@ describe("Revision 2: the top bar's turn chip, World and Funds", () => {
     // Only the sides that have lost men, then the total.
     expect(within(turn).getAllByRole("row").map((row) => row.textContent)).toEqual(["Republican Government1,200", "Southern Insurgent Command800", "All sides2,000"]);
     expect(within(turn).getByRole("heading", { name: "Your goal" })).toBeVisible();
-    expect(turn.querySelectorAll("meter")).toHaveLength(2);
+    // Spain's goal, condition by condition, each with whether it holds; no share meters.
+    expect([...turn.querySelectorAll(".goal-list li")].map((item) => item.textContent)).toEqual(["\u25cbNot yet: hold 10 territories (6 now)", "\u2713Done: hold Madrid"]);
+    expect(turn.querySelectorAll("meter")).toHaveLength(0);
     await user.click(within(top()).getByRole("button", { name: "World" }));
     const sides = screen.getByRole("complementary", { name: "World" });
     // Shipped Spain has a Manifest block, so World opens on Manifest; Standing is one tap away.

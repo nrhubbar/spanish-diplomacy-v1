@@ -4,10 +4,12 @@ import { requireFaction } from "../../engine/lookup";
 import { cssVariables } from "../../components/style";
 import { casualtiesView, menInFull } from "../../presentation/casualties";
 import { turnLabel } from "../../presentation/turn";
+import { endRuleText, goalLines, playsForShare } from "../../presentation/goals";
 import { selectVictoryStanding } from "../../state/selectors";
 import { StandingMeter } from "../BriefingView";
 import type { CardContent } from "./CardHost";
 import "../../i18n/en/app";
+import "../../i18n/en/goals";
 import "../../i18n/en/shell";
 import { useT } from "../../i18n/useT";
 import { WorldTabs } from "./WorldTabs";
@@ -50,20 +52,37 @@ function Casualties({ scenario, state }: Omit<TopCardProps, "viewer">): JSX.Elem
   );
 }
 
-/** The viewer's goal: the objective in the scenario's words, then territories and cities against what victory needs. */
+/**
+ * The viewer's goal: the objective in the scenario's words, then each condition of the goal with a
+ * tick when it holds, and when the game ends. A side playing for the share rule also sees its
+ * territories and cities against what victory needs.
+ */
 function Goal({ scenario, state, viewer }: Omit<TopCardProps, "viewer"> & { readonly viewer: FactionId }): JSX.Element {
   const t = useT();
   const id = useId();
   const faction = requireFaction(scenario, viewer);
   const standing = selectVictoryStanding(scenario, state, viewer);
+  const lines = goalLines(scenario, state, viewer);
   return (
     <section aria-labelledby={id} className="pane-section turn-goal">
       <h3 id={id}>{t("shell.turn.goal")}</h3>
       <p className="briefing-text">{faction.briefing.objective}</p>
-      <div className="briefing-progress" style={cssVariables({ "--faction-color": faction.color })}>
-        <StandingMeter label={t("app.briefing.territories")} measure={standing.territories} />
-        <StandingMeter label={t("app.briefing.cities")} measure={standing.cities} />
-      </div>
+      <ul className="goal-list">
+        {lines.map((line) => (
+          <li data-held={line.holds} key={line.text}>
+            <span aria-hidden="true" className="goal-tick">{line.holds ? "\u2713" : "\u25cb"}</span>
+            <span className="visually-hidden">{t(line.holds ? "goals.held" : "goals.notHeld")}: </span>
+            {line.text}
+          </li>
+        ))}
+      </ul>
+      <p className="pane-hint">{endRuleText(scenario)}</p>
+      {playsForShare(scenario, viewer) ? (
+        <div className="briefing-progress" style={cssVariables({ "--faction-color": faction.color })}>
+          <StandingMeter label={t("app.briefing.territories")} measure={standing.territories} />
+          <StandingMeter label={t("app.briefing.cities")} measure={standing.cities} />
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { cssVariables } from "../../components/style";
 import { Fold } from "../../components/Fold";
 import { battleMark } from "../../presentation/battleMark";
 import { battleSummary } from "../../presentation/battleText";
+import { goalSentence } from "../../presentation/goals";
 import { factionName, territoryName } from "../../presentation/text";
 import { battlesWorstFirst, menLostIn, reportHeadline, sideScores } from "../../presentation/turnSummary";
 import { OutcomeSummary, type ReportSource } from "../ResultPanels";
@@ -191,10 +192,15 @@ function ScoreList({ label, scenario, state, viewer }: { readonly label: string;
         return (
           <li data-own={score.factionId === viewer} key={score.factionId} style={cssVariables({ "--faction-color": requireFaction(scenario, score.factionId).color })}>
             <span className="score-side">{score.factionId === viewer ? t("summary.scoreYou", { side: name }) : name}</span>
+            <span className="score-goal">{goalSentence(scenario, score.factionId)}</span>
             <span className="score-line">
-              {t("summary.scoreLine", { cities: score.cities.held, neededCities: score.cities.needed, neededTerritories: score.territories.needed, territories: score.territories.held })}
+              {score.goal === undefined
+                ? t("summary.scoreLine", { cities: score.cities.held, neededCities: score.cities.needed, neededTerritories: score.territories.needed, territories: score.territories.held })
+                : t("summary.scoreGoalLine", { cities: score.cities.held, held: score.goal.held, of: score.goal.of, territories: score.territories.held })}
             </span>
-            <meter aria-hidden="true" max={score.territories.needed} min={0} value={Math.min(score.territories.held, score.territories.needed)} />
+            {score.goal === undefined
+              ? <meter aria-hidden="true" max={score.territories.needed} min={0} value={Math.min(score.territories.held, score.territories.needed)} />
+              : <meter aria-hidden="true" max={score.goal.of} min={0} value={score.goal.held} />}
           </li>
         );
       })}

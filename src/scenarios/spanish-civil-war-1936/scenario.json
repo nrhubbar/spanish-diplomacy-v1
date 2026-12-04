@@ -48,21 +48,21 @@
       "republic": {
         "requires": [
           { "@type": "holds-count", "@data": { "count": 10 } },
-          { "@type": "holds-territory", "@data": { "territoryId": "madrid" } }
+          { "@type": "holds-count", "@data": { "count": 1, "of": ["madrid"] } }
         ],
         "ends": true
       },
       "north": {
         "requires": [
           { "@type": "holds-count", "@data": { "count": 10 } },
-          { "@type": "holds-territory", "@data": { "territoryId": "madrid" } }
+          { "@type": "holds-count", "@data": { "count": 1, "of": ["madrid"] } }
         ],
         "ends": true
       },
       "south": {
         "requires": [
           { "@type": "holds-count", "@data": { "count": 10 } },
-          { "@type": "holds-territory", "@data": { "territoryId": "madrid" } }
+          { "@type": "holds-count", "@data": { "count": 1, "of": ["madrid"] } }
         ],
         "ends": true
       }

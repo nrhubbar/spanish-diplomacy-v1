@@ -69,7 +69,8 @@ function leafText(scenario: Scenario, leaf: ManifestLeaf): string {
     case "enemy-next-to-seat":
       return t("manifest.need.enemyNext");
     case "holds-count":
-      return leaf.of === undefined ? t("manifest.need.holdsCount", { count: leaf.count }) : t("manifest.need.holdsCountOf", { count: leaf.count, places: placesText(scenario, leaf.of) });
+      if (leaf.of === undefined) return t("manifest.need.holdsCount", { count: leaf.count });
+      return leaf.count >= leaf.of.length ? t("manifest.need.holdsTerritory", { territory: placesText(scenario, leaf.of) }) : t("manifest.need.holdsCountOf", { count: leaf.count, places: placesText(scenario, leaf.of) });
     case "side-holds-at-most": {
       const side = requireFaction(scenario, leaf.faction).name;
       return leaf.of === undefined ? t("manifest.need.sideAtMost", { count: leaf.count, side }) : t("manifest.need.sideAtMostOf", { count: leaf.count, places: placesText(scenario, leaf.of), side });
