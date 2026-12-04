@@ -45,7 +45,8 @@ export const codes: Readonly<Record<string, CodeInfo>> = {
   "draft-changed": { reachable: true, status: 409 },
   "party-committed": { reachable: true, status: 409 },
   "draft-limit": { reachable: true, status: 429 },
-  // Push subscriptions
+  "bad-chat": { reachable: true, status: 409 },
+  "chat-limit": { reachable: true, status: 429 },  // Push subscriptions
   "endpoint-not-allowed": { reachable: true, status: 409 },
   "too-many-subscriptions": { reachable: true, status: 409 },
   unavailable: { reachable: false, status: 409, why: "needs a server with no push store" },

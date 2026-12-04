@@ -1,4 +1,7 @@
+import { createHmac } from "node:crypto";
+import { chatView, reportsForHost } from "../../main/engine/chat/view";
 import { diplomacyView } from "../../main/engine/diplomacy/view";
+import type { ChatChannel, ChatMessage, ChatMute, ChatReport, ReportReason } from "../../main/engine/types";
 import type { DiplomacyState, FactionId, GameState, Scenario } from "../../main/engine/types";
 import { playerView, seatsOf } from "../../main/game/projection";
 import type { FactionOrders, GameRecord, PlayerId, SeatClock, TurnRecord, TurnReport } from "../../main/game/types";
@@ -49,7 +52,63 @@ export function diplomacyShape(record: Pick<GameRecord, "state">, viewer: Factio
   };
 }
 
+/**
+ * One seat's talk, as the engine's channel view (`chatView`, the one `viewFor` calls) lets it be read, rebuilt here field by field: the
+ * channels the seat is in (the table, its pairs and groups) with their messages (an author the seat muted is left out), its own mutes and
+ * its own reports. No other channel's existence, count or id; never the log of stated intentions, the tone, the truth flags or the turn's counts.
+ * Always present (nothing to show is an empty view).
+ */
+export interface ChatShape {
+  readonly channels: readonly ChatChannel[];
+  readonly mutes: readonly ChatMute[];
+  readonly reports: readonly ChatReport[];
+}
+
+const messageShape = (message: ChatMessage): ChatMessage => ({ author: message.author, body: message.body, id: message.id, kind: message.kind, turn: message.turn });
+
+export function chatShape(record: Pick<GameRecord, "state">, viewer: FactionId): ChatShape {
+  const seen = chatView(record.state.chat, viewer);
+  return {
+    channels: (seen?.channels ?? []).map((channel): ChatChannel => ({ id: channel.id, kind: channel.kind, members: [...channel.members], messages: channel.messages.map(messageShape), next: channel.next })),
+    mutes: (seen?.mutes ?? []).map((mute): ChatMute => ({ author: mute.author, by: mute.by })),
+    reports: (seen?.reports ?? []).map((report): ChatReport => ({ by: report.by, channel: report.channel, id: report.id, reason: report.reason, turn: report.turn }))
+  };
+}
+
+/**
+ * A report as the host reads it. Every report has an opaque `handle` (a keyed hash of its channel, message and reporter, made with the
+ * game's own secret, so it cannot be worked out from game data) and its `turn`. The channel, reporter, message and reason come only for
+ * a channel the host's own seat can read (the table, or one of that seat's pairs and groups): a host who also plays a side must not
+ * learn who talks privately to whom, by id or by timing.
+ */
+export interface HostReport {
+  readonly by?: FactionId;
+  readonly channel?: string;
+  readonly handle: string;
+  readonly id?: string;
+  readonly reason?: ReportReason;
+  readonly turn: number;
+}
+
+export const reportHandle = (key: string, report: Pick<ChatReport, "by" | "channel" | "id">): string =>
+  createHmac("sha256", key).update(`${report.channel}\n${report.id}\n${report.by}`).digest("hex").slice(0, 32);
+
+export function hostReports(record: Pick<GameRecord, "chatKey" | "state">, hostSeats: readonly FactionId[]): readonly HostReport[] {
+  // Never hash without the game's secret: a record with reports but no key (which no code here makes) shows the host none, and clears none.
+  if (record.chatKey === undefined) return [];
+  const key = record.chatKey;
+  const readable = new Set([...hostSeats.flatMap((seat) => chatView(record.state.chat, seat)?.channels ?? []), ...(chatView(record.state.chat, undefined)?.channels ?? [])].map((channel) => channel.id));
+  return reportsForHost(record.state.chat).map((report): HostReport => {
+    const handle = reportHandle(key, report);
+    return readable.has(report.channel) ? { by: report.by, channel: report.channel, handle, id: report.id, reason: report.reason, turn: report.turn } : { handle, turn: report.turn };
+  });
+}
+
 export interface GameShape {
+  /** GetGame only, for the host, and only while a report waits: every report of the game, for review. */
+  readonly chatReports?: readonly HostReport[];
+  /** GetGame only, and only for a caller who holds one seat: that seat's talk. */
+  readonly chat?: ChatShape;
   readonly deadline?: number;
   /** GetGame only, and only for a caller who holds one seat: that seat's diplomacy. */
   readonly diplomacy?: DiplomacyShape;

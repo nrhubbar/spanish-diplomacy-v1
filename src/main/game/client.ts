@@ -39,7 +39,7 @@ export interface OnlineRefusal {
 
 /** Every code an online game can answer with, besides the local host's own (`GameRefusal`). */
 export const onlineRefusalCodes = [
-  "busy", "bad-response", "cannot-pause", "deadline-passed", "draft-limit", "game-ended", "game-stopped", "in-lobby", "internal", "malformed", "network",
+  "busy", "bad-response", "cannot-pause", "chat-limit", "deadline-passed", "draft-limit", "game-ended", "game-stopped", "in-lobby", "internal", "malformed", "network",
   "no-request", "not-host", "not-lobby", "not-started", "not-your-seat", "orders-changed", "request-pending", "seat-taken", "signed-out", "stale-revision",
   "too-many-changes", "turn-ended", "unknown-action", "unknown-game", "unknown-seat", "version-mismatch", "wrong-revision", "wrong-turn"
 ] as const;
