@@ -26,11 +26,13 @@ export interface GoalStanding {
 }
 
 /**
- * Captures one unmet leaf needs, at least: ground to take or to take away. Time closes a
- * `turn-at-least` by itself, so it needs none. Any other leaf (a treaty, trust, an item, a passed
- * `turn-at-most`, a side to keep alive) is one capture cannot close: infinitely many, so the goal
- * raises no alarm until it is met another way. The choice is deliberate (decision 31 review): an
- * alarm would mark the side as pressing every turn while nothing a computer takes could stop it.
+ * Captures one unmet leaf needs, at least: ground to take or to take away. A leaf one capture can
+ * close (a territory, a city, an airfield, a building somewhere) counts one. Time closes a
+ * `turn-at-least` by itself, so it needs none. A leaf no capture closes (a treaty, trust, an item
+ * done or closed, a unit type unlocked, a passed `turn-at-most`, a side to keep alive, an enemy at
+ * the seat) counts infinitely many, so the goal raises no alarm until it is met another way. The
+ * choice is deliberate (decision 31 review): an alarm would mark the side as pressing every turn
+ * while nothing a computer takes could stop it.
  */
 function leafSteps(scenario: Scenario, state: GameState, factionId: FactionId, leaf: ManifestLeaf): number {
   switch (leaf.kind) {
@@ -38,6 +40,8 @@ function leafSteps(scenario: Scenario, state: GameState, factionId: FactionId, l
       return Math.max(0, leaf.count - wholeCount(scenario, state, factionId, leaf.of));
     case "holds-territory":
     case "holds-city":
+    case "holds-airfield":
+    case "has-building":
       return 1;
     case "side-holds-at-most":
       return Math.max(0, wholeCount(scenario, state, leaf.faction, leaf.of) - leaf.count);

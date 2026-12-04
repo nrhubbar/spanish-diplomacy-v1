@@ -111,6 +111,59 @@ describe("the goal leaves", () => {
     expect(leafMet(scenario, { ...start, diplomacy: { drafts: [], next: {}, pacts: [], treaties: [attack] }, turnNumber: 3 }, red, joint)).toBe(false);
   });
 
+  it("ends a pact clause with its treaty at the income step of the last turn, judged where victory judges it", () => {
+    const scenario = spain();
+    const republic = faction("republic");
+    const north = faction("north");
+    const start = initialGameState(scenario);
+    const signed = (endTurn: number): GameState => ({
+      ...start,
+      diplomacy: {
+        drafts: [],
+        next: {},
+        pacts: [{ endTurn, id: "p1", members: [republic, north], signedTurn: 0, treatyId: "republic-1", type: "non-aggression" }],
+        treaties: [{ author: republic, clauses: [{ members: [republic, north], type: "non-aggression" }], endTurn, id: "republic-1", parties: [republic, north], signedTurn: 0 }]
+      },
+      turnNumber: 1
+    });
+    const pact = leaf("treaty-in-force", { clause: "non-aggression", with: "north" });
+    // Before the turn both are in force; at its end the last turn's income step has ended treaty and pact together.
+    expect(leafMet(scenario, signed(1), republic, pact)).toBe(true);
+    const last = resolveTurn(scenario, signed(1), [], 1).finalState;
+    expect(last.diplomacy?.treaties ?? []).toEqual([]);
+    expect(last.diplomacy?.pacts ?? []).toEqual([]);
+    expect(leafMet(scenario, last, republic, pact)).toBe(false);
+    // A turn before its last, both still stand at the victory step.
+    expect(leafMet(scenario, resolveTurn(scenario, signed(2), [], 1).finalState, republic, pact)).toBe(true);
+  });
+
+  it("matches a clause to the pact of its own type, and a side in two pacts by the right one", () => {
+    const green = faction("green");
+    // One treaty with a joint attack (Red and Blue) and a non-aggression clause (Red, Blue and Green).
+    const treaty: Treaty = {
+      author: red,
+      clauses: [{ attackers: [red, blue], territoryId: "isle" as never, turn: 4, type: "joint-attack" }, { members: [red, blue, green], type: "non-aggression" }],
+      endTurn: 6, id: "red-4", parties: [red, blue, green], signedTurn: 1
+    };
+    const nonAggression: PactRecord = { endTurn: 6, id: "p4", members: [red, blue, green], signedTurn: 1, treatyId: "red-4", type: "non-aggression" };
+    const aggression: PactRecord = { endTurn: 6, id: "p5", members: [red, blue], signedTurn: 1, treatyId: "red-4", type: "aggression" };
+    const at = (pacts: readonly PactRecord[]): GameState => ({ ...start, diplomacy: { drafts: [], next: {}, pacts, treaties: [treaty] }, turnNumber: 3 });
+    const joint = leaf("treaty-in-force", { clause: "joint-attack", with: "blue" });
+    const peace = leaf("treaty-in-force", { clause: "non-aggression", with: "blue" });
+    // The aggression pact is gone (Blue left it); the non-aggression pact of the same treaty does not stand in for it.
+    expect(leafMet(scenario, at([nonAggression]), red, joint)).toBe(false);
+    expect(leafMet(scenario, at([nonAggression, aggression]), red, joint)).toBe(true);
+    // Blue in both pacts, then out of the non-aggression one only: the joint attack still binds them, the peace no longer does.
+    const left = at([{ ...nonAggression, members: [red, green] }, aggression]);
+    expect(leafMet(scenario, left, red, joint)).toBe(true);
+    expect(leafMet(scenario, left, red, peace)).toBe(false);
+    // A coalition clause matches only a coalition pact.
+    const coalition: Treaty = { ...treaty, clauses: [{ members: [red, blue], pact: "coalition", type: "non-aggression" }], id: "red-5" };
+    const coalitionState = (type: PactRecord["type"]): GameState => ({ ...start, diplomacy: { drafts: [], next: {}, pacts: [{ ...nonAggression, id: "p6", members: [red, blue], treatyId: "red-5", type }], treaties: [coalition] }, turnNumber: 3 });
+    expect(leafMet(scenario, coalitionState("coalition"), red, peace)).toBe(true);
+    expect(leafMet(scenario, coalitionState("defensive"), red, peace)).toBe(false);
+  });
+
   it("reads the trust the other side has in this one, never the reverse", () => {
     const rules = spain().diplomacy;
     const scenarioWithTrust: Scenario = { ...scenario, ...(rules === undefined ? {} : { diplomacy: rules }) };

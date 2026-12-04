@@ -44,7 +44,9 @@ export interface RunMetrics {
   readonly decidedRate: Interval | null;
   readonly firstTurn: Readonly<Record<string, { readonly meanOrders: number; readonly topRoutes: readonly RouteCount[] }>>;
   readonly freezeRate: Interval | null;
-  /** Games that reached the turn limit with no winner. */
+  /** Games that reached the scenario's last turn with no goal held: absent when none did. */
+  readonly draws?: number;
+  /** Games that reached the harness's turn limit with no winner. */
   readonly freezes: number;
   /** Games with `stallQuietTurns` or more quiet turns in a row, decided or not (Revision 7's S2). */
   readonly stalled: number;
@@ -91,7 +93,9 @@ export function summarize(input: readonly GameLine[], factionIds: readonly strin
   const games = lines.length;
   const decidedLines = lines.filter((line) => line.end === "decided");
   const decided = decidedLines.length;
-  const freezes = games - decided;
+  // A draw (the scenario's last turn, no goal held) is neither decided nor a freeze (the harness's own turn limit).
+  const draws = lines.filter((line) => line.end === "draw").length;
+  const freezes = games - decided - draws;
   const stalled = lines.filter((line) => line.longestQuiet >= stallQuietTurns).length;
   const earlyWins = decidedLines.filter((line) => line.turns < earlyWinTurn).length;
 
@@ -159,6 +163,7 @@ export function summarize(input: readonly GameLine[], factionIds: readonly strin
     },
     decided,
     decidedRate: wilson(decided, games),
+    ...(draws === 0 ? {} : { draws }),
     firstTurn,
     freezeRate: wilson(freezes, games),
     freezes,
@@ -213,8 +218,7 @@ export function compare(
   return {
     against: againstName,
     decidedRate: differences((line) => (line.end === "decided" ? 1 : 0)),
-    // A draw is undecided like a freeze, as the freeze count above takes it.
-    freezeRate: differences((line) => (line.end === "decided" ? 0 : 1)),
+    freezeRate: differences((line) => (line.end === "freeze" ? 1 : 0)),
     pairs: pairs.length,
     stalledRate: differences((line) => (line.longestQuiet >= stallQuietTurns ? 1 : 0)),
     subject: subjectName,

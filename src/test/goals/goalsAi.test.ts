@@ -48,6 +48,35 @@ describe("computer players read goals", () => {
     expect(pressingRivals(blocked, state, red, assess(blocked, state, red).profile).has(blue)).toBe(false);
   });
 
+  it("counts a leaf one capture closes as one step, inside an any-of with leaves capture cannot close too", () => {
+    const spanish = spain();
+    const north = faction("north");
+    const steps = (requires: Goal["requires"]): number => {
+      const scenario = withGoals({ north: { ends: true, requires } }, spanish);
+      return standingOf(scenario, withUnits(scenario, []), north).stepsShort;
+    };
+    const building = spanish.buildings[0]?.id ?? "";
+    expect(steps([leaf("holds-airfield", { territoryId: "valencia" })])).toBe(1);
+    expect(steps([leaf("has-building", { buildingId: building, territoryId: "valencia" })])).toBe(1);
+    // Mixed: a treaty, an item, or Madrid: the capture of Madrid is the way, one step.
+    expect(steps([{ kind: "any-of", of: [leaf("treaty-in-force", { clause: "non-aggression", with: "republic" }), leaf("item-done", { itemId: spanish.manifest?.items[0]?.id }), leaf("holds-territory", { territoryId: "madrid" })] }])).toBe(1);
+    expect(steps([{ kind: "any-of", of: [leaf("trust-at-least", { value: 90, with: "republic" }), leaf("unlocked", { unitTypeId: spanish.unitTypes[0]?.id })] }])).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("sees the capture that would complete a rival's airfield goal", () => {
+    const spanish = spain();
+    const state = withUnits(spanish, []);
+    const airbases = new Set(spanish.buildings.filter((building) => building.effects.some((effect) => effect.kind === "airbase" || effect.kind === "all-weather-airbase")).map((building) => building.id));
+    const site = spanish.subTerritories.find((sub) => state.subTerritories[sub.id]?.buildings.some((id) => airbases.has(id)) === true);
+    expect(site).toBeDefined();
+    const holder = state.subTerritories[site!.id]!.holder;
+    const rival = spanish.factions.map((entry) => entry.id).find((id) => id !== holder)!;
+    const scenario = withGoals({ [rival]: { ends: true, requires: [leaf("holds-airfield", { territoryId: site!.territoryId })] } }, spanish);
+    const standing = standingOf(scenario, state, rival);
+    expect(standing.stepsShort).toBe(1);
+    expect(reachesWith(scenario, state, standing, [site!.territoryId])).toBe(true);
+  });
+
   it("knows which captures would complete a rival's goal, and which ground a goal names", () => {
     const scenario = withGoals({ blue: highlandsGoal });
     const state = withUnits(scenario, []);
