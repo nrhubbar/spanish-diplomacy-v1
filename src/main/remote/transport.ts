@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { DiplomacyRefusal, Refusal } from "../engine/types";
+import type { ChatRefusal, DiplomacyRefusal, Refusal } from "../engine/types";
 import type { OnlineRefusal } from "../game/client";
 import type { AuthPort } from "./auth";
 import { knownCode, refusalSchema, replies, type Action, type WireSaved } from "./wire";
@@ -24,7 +24,7 @@ export interface TransportOptions {
 export type Outcome<T> =
   | { readonly ok: true; readonly value: T }
   /** `saved` is the server's own copy of the seat's orders, sent with `stale-revision`. */
-  | { readonly ok: false; readonly refusal: OnlineRefusal; readonly badOrders?: Refusal; /** The engine's reason a treaty command was turned down, as the local host gives it. */ readonly badTreaty?: DiplomacyRefusal; readonly saved?: WireSaved; /** Not the first try: an earlier one may have been done by the server. */ readonly retried?: true };
+  | { readonly ok: false; readonly refusal: OnlineRefusal; readonly badOrders?: Refusal; /** The engine's reason a talk command was turned down. */ readonly badChat?: ChatRefusal; /** The engine's reason a treaty command was turned down, as the local host gives it. */ readonly badTreaty?: DiplomacyRefusal; readonly saved?: WireSaved; /** Not the first try: an earlier one may have been done by the server. */ readonly retried?: true };
 
 export interface Transport {
   /** `keepalive`: one try that outlives the page (for a save as the page closes). */
@@ -38,7 +38,7 @@ export const defaultRetry = { attempts: 4, baseMs: 400, maxMs: 5000 } as const;
 
 export function createTransport({ apiUrl, auth, fetch: send, random = Math.random, retry = defaultRetry, sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); }) }: TransportOptions): Transport {
   const root = apiUrl.replace(/\/+$/u, "");
-  const fail = (code: OnlineRefusal["code"], extra: { badOrders?: Refusal; badTreaty?: DiplomacyRefusal; saved?: WireSaved } = {}): Outcome<never> => ({ ok: false, refusal: { code }, ...extra });
+  const fail = (code: OnlineRefusal["code"], extra: { badChat?: ChatRefusal; badOrders?: Refusal; badTreaty?: DiplomacyRefusal; saved?: WireSaved } = {}): Outcome<never> => ({ ok: false, refusal: { code }, ...extra });
 
   /** One try. `retry: true` means busy or unreachable. */
   async function once(action: Action, body: object, keepalive: boolean, renewed: { done: boolean }): Promise<Outcome<unknown> & { readonly retry?: true }> {
@@ -75,8 +75,8 @@ export function createTransport({ apiUrl, auth, fetch: send, random = Math.rando
     // The engine's own reason an order was turned down travels with `bad-orders`.
     // A treaty command's refusals (the engine's `bad-treaty`, and the two it also names on their own) come as the local host gives them.
     const treaty = code === "bad-treaty" || code === "draft-changed" || code === "party-committed";
-    const known = code === "bad-orders" || treaty ? "malformed" : knownCode(code);
-    const extra = { ...(code === "bad-orders" && refusal !== undefined ? { badOrders: refusal as Refusal } : {}), ...(treaty ? { badTreaty: (refusal ?? { code }) as DiplomacyRefusal } : {}), ...(saved === undefined ? {} : { saved: saved as WireSaved }) };
+    const known = code === "bad-orders" || code === "bad-chat" || treaty ? "malformed" : knownCode(code);
+    const extra = { ...(code === "bad-chat" && refusal !== undefined ? { badChat: refusal as ChatRefusal } : {}), ...(code === "bad-orders" && refusal !== undefined ? { badOrders: refusal as Refusal } : {}), ...(treaty ? { badTreaty: (refusal ?? { code }) as DiplomacyRefusal } : {}), ...(saved === undefined ? {} : { saved: saved as WireSaved }) };
     return { ...fail(known, extra), ...(known === "busy" || retryable === true ? { retry: true as const } : {}) };
   }
 

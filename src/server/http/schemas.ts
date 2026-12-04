@@ -27,6 +27,7 @@ const requestId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/u).optional();
 
 export const schemas = {
   AbandonDraft: z.object(draftRef),
+  AdviseTreaty: z.object({ ...treaty, body: z.unknown() }),
   AmendDraft: z.object({ ...draftRef, body: z.unknown(), revision: whole }),
   ApproveSeat: z.object({ approve: z.boolean().optional(), factionId: id, gameId }),
   AssociateSeat: z.object({ factionId: id, gameId, inviteCode: code.optional() }),

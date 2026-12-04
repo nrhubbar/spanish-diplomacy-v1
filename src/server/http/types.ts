@@ -64,6 +64,7 @@ export const actionNames = [
   "StartSeat", "StopSeat", "CreateOrders", "GetTurn", "ListTurns", "RequestSeat", "ApproveSeat",
   "CreatePushSubscription", "DeletePushSubscription",
   "CreateDraft", "AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement",
-  "ChatSay", "ChatAsk", "ChatOpenGroup", "ChatMute", "ChatReport", "ChatClearReport"
+  "ChatSay", "ChatAsk", "ChatOpenGroup", "ChatMute", "ChatReport", "ChatClearReport",
+  "AdviseTreaty"
 ] as const;
 export type ActionName = (typeof actionNames)[number];

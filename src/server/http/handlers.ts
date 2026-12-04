@@ -1,3 +1,4 @@
+import { adviseTreaty } from "./advice";
 import { approveSeat, associateSeat, createGameAction, createOrders, deleteGame, disassociateSeat, getGame, getTurn, listGames, listTurns, refuse, requestSeat, startGame, startSeat, stopGame, stopSeat } from "./actions";
 import { chatAsk, chatClearReport, chatMute, chatOpenGroup, chatReport, chatSay } from "./chat";
 import { abandonDraft, amendDraft, createDraft, endAgreement, markDraft } from "./treaties";
@@ -11,6 +12,7 @@ export { actionNames };
 
 const table: Readonly<Record<ActionName, (deps: Deps, caller: Caller, body: unknown) => Promise<Reply>>> = {
   AbandonDraft: abandonDraft,
+  AdviseTreaty: adviseTreaty,
   AmendDraft: amendDraft,
   ApproveSeat: approveSeat,
   AssociateSeat: associateSeat,

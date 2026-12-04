@@ -17,7 +17,8 @@ import { chatShape, hostReports } from "./view";
  *
  * What the caller may know (decided here, tested in `chat.test.ts` and the integration suites):
  * - Replies carry only that seat's own chat view (`chatShape`, over the engine's `chatView`) and the engine's refusal code. The engine
- *   answers a post to a group or pair the seat is not in exactly as it answers one to a channel that does not exist; nothing here adds a difference.
+ *   answers a post to a group the seat is not in exactly as it answers one to a group that does not exist (`bad-channel`); nothing here adds a difference.
+ *   (A pair's name is made of two sides' ids, so a pair always "exists": `not-a-member` for a pair the seat is not in tells nothing.)
  * - Pushes (`chat`) go to the players whose own chat view changed (and the host when the reports it reads changed) and to no one else.
  *   A computer's answer is part of its question's change. The game version rises with every accepted command (and every seat's order save),
  *   which says that something happened and not where.
@@ -95,7 +96,7 @@ export async function chatAction(action: Exclude<ChatAction, "ChatClearReport">,
       // A report made again and a group opened again are done: the answer is how things stand (a group's id is its members' own, in the caller's view).
       if (why.code === "bad-chat" && why.refusal.code === "already-reported") return answer()(record);
       if (why.code === "bad-chat" && why.refusal.code === "group-exists") {
-        const existing = groupOf(record, factionId, (parsed.command as { members: string[] }).members);
+        const existing = groupOf(record, factionId, (parsed.command as unknown as { members: string[] }).members);
         return existing === undefined ? refusal(why) : answer(existing)(record);
       }
       return refusal(why);

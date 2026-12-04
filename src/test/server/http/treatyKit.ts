@@ -1,5 +1,5 @@
 import { airWorld, body as draftBody, funds, transfer } from "../../diplomacy/fixture";
-import type { Clause, DraftBody } from "../../../main/engine/types";
+import type { Clause, DraftBody, Scenario } from "../../../main/engine/types";
 import type { GameId, GameRecord } from "../../../main/game/types";
 import { handle } from "../../../server/http/handlers";
 import { notifyGameChanged } from "../../../server/socket/notify";
@@ -23,8 +23,8 @@ export interface Rig extends Harness {
 export const turnOf = (gameId: string, factionId: string, extra: object = {}) => ({ factionId, gameId, turnNumber: 1, ...extra });
 
 /** A game in play with ana (republic), bea (north), and cara (south) when `three`, otherwise the south is the computer's. */
-export async function rig(options: { three?: boolean; timerMinutes?: number } = {}): Promise<Rig> {
-  const h = harness({ scenario: airWorld() });
+export async function rig(options: { scenario?: Scenario; three?: boolean; timerMinutes?: number } = {}): Promise<Rig> {
+  const h = harness({ scenario: options.scenario ?? airWorld() });
   const pushes: GameChange[] = [];
   const replies: Rig["replies"][number][] = [];
   const socket = socketHarness(h.store);

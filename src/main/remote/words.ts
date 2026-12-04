@@ -12,6 +12,8 @@ export function onlineRefusalText(refusal: { readonly code: string; readonly rea
       return t("remote.busy");
     case "deadline-passed":
       return t("remote.deadlinePassed");
+    case "chat-limit":
+      return t("remote.chatLimit");
     case "draft-limit":
       return t("remote.draftLimit");
     case "game-ended":
