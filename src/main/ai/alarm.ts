@@ -21,7 +21,7 @@ export interface GoalStanding {
   readonly holds: boolean;
   /** Its share-rule counts (what a side without a goal plays for). */
   readonly progress: VictoryProgress;
-  /** Captures short of the goal, at least. */
+  /** Captures short of the goal, at least; infinite for a goal that never ends the game. */
   readonly stepsShort: number;
 }
 
@@ -61,6 +61,8 @@ export function goalStandings(scenario: Scenario, state: GameState): readonly Go
     const goal = goalOf(scenario, entry.factionId);
     const holds = goalHolds(scenario, state, entry.factionId, progress);
     if (goal === undefined) return { factionId: entry.factionId, holds, progress: entry, stepsShort: stepsShort(entry) };
+    // A goal that never ends the game (survive, hold out) is no race to stop: no alarm.
+    if (!goal.ends) return { factionId: entry.factionId, holds, progress: entry, stepsShort: Number.POSITIVE_INFINITY };
     const unmet = goal.requires.filter((condition) => !conditionMet(scenario, state, entry.factionId, condition));
     return { factionId: entry.factionId, holds, progress: entry, stepsShort: holds ? 0 : Math.max(0, ...unmet.map((condition) => conditionSteps(scenario, state, entry.factionId, condition))) };
   });
@@ -101,10 +103,12 @@ export function reachesWith(scenario: Scenario, state: GameState, standing: Goal
   return goalHolds(scenario, after, standing.factionId, victoryProgress(scenario, after));
 }
 
-/** The ground a side's goal names: territories it must hold, a city's territory, the list of a count. A share rule names none. */
+/** The ground a side's goal names: territories it must hold, a city's territory, the list of a count. A share rule, or a goal that never ends the game, names none. */
 export function namedGround(scenario: Scenario, factionId: FactionId): ReadonlySet<TerritoryId> {
   const named = new Set<TerritoryId>();
-  const leaves = (goalOf(scenario, factionId)?.requires ?? []).flatMap((condition) => (condition.kind === "any-of" ? condition.of : [condition]));
+  const goal = goalOf(scenario, factionId);
+  if (goal?.ends !== true) return named;
+  const leaves = goal.requires.flatMap((condition) => (condition.kind === "any-of" ? condition.of : [condition]));
   for (const leaf of leaves) {
     if (leaf.kind === "holds-territory") named.add(leaf.territoryId);
     if (leaf.kind === "holds-city") {

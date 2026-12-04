@@ -153,7 +153,9 @@ describe("Briefing view", () => {
     expect(within(briefing).getByText(briefingOf("republic").objective)).toBeVisible();
     expect(within(briefing).getByText(briefingOf("republic").firstTurnHint)).toBeVisible();
     expect(within(briefing).getByRole("meter", { name: /^Territories: \d+ held, 10 of 18 needed$/ })).toBeVisible();
-    expect(within(briefing).getByRole("meter", { name: /^Cities: \d+ held, 19 of 25 needed$/ })).toBeVisible();
+    // Spain's goal is ten territories with Madrid among them: no cities meter, the goal's parts instead.
+    expect(within(briefing).queryByRole("meter", { name: /^Cities/ })).toBeNull();
+    expect(within(briefing).getByText(/hold Madrid$/u)).toBeVisible();
     // The rules are said once, on the Rules page under More (text audit, row 27).
     expect(within(briefing).queryByRole("heading", { name: "How battles work" })).toBeNull();
     expect(within(briefing).getByRole("heading", { name: "Map controls" })).toBeVisible();

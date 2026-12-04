@@ -43,6 +43,14 @@ describe("computer players read goals", () => {
     expect([...namedGround(cities, red)].sort()).toEqual(["harbor", "isle"]);
   });
 
+  it("raises no alarm for a goal that never ends the game, held or not", () => {
+    const scenario = withGoals({ blue: { ends: false, requires: [leaf("side-alive"), leaf("holds-count", { count: 1, of: ["highlands"] })] } });
+    const state = withUnits(scenario, []);
+    expect(standingOf(scenario, state, blue).stepsShort).toBe(Number.POSITIVE_INFINITY);
+    expect(pressingRivals(scenario, state, red, assess(scenario, state, red).profile).has(blue)).toBe(false);
+    expect(namedGround(scenario, blue).size).toBe(0);
+  });
+
   it("takes divided ground whole, every part and every city in it", () => {
     const scenario = spain();
     const state = withUnits(scenario, []);

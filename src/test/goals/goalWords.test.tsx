@@ -38,6 +38,20 @@ describe("goals in words", () => {
     expect(goal(leaf("holds-city", { cityId: "port-town" }))).toMatch(/^hold /);
   });
 
+  it("words the Manifest leaves as things to do as well", () => {
+    const spanish = spain();
+    const item = spanish.manifest?.items[0];
+    const building = spanish.buildings[0];
+    const type = spanish.unitTypes[0];
+    const say = (condition: ManifestCondition): string => goalConditionText(spanish, condition);
+    expect(say(leaf("item-done", { itemId: item?.id }))).toBe(`finish ${item?.name ?? ""}`);
+    expect(say(leaf("item-excluded", { itemId: item?.id }))).toBe(`have ${item?.name ?? ""} closed off`);
+    expect(say(leaf("unlocked", { unitTypeId: type?.id }))).toBe(`unlock ${type?.name ?? ""}`);
+    expect(say(leaf("holds-airfield", { territoryId: "madrid" }))).toBe("hold an airfield in Madrid");
+    expect(say(leaf("has-building", { buildingId: building?.id }))).toBe(`have ${building?.name ?? ""}`);
+    expect(say(leaf("has-building", { buildingId: building?.id, territoryId: "madrid" }))).toBe(`have ${building?.name ?? ""} in Madrid`);
+  });
+
   it("words the new leaves in a Manifest requirement too", () => {
     expect(need(leaf("holds-count", { count: 3 }))).toBe("you hold 3 territories");
     expect(need(leaf("holds-count", { count: 1, of: ["highlands"] }))).toBe("you hold Highlands");
