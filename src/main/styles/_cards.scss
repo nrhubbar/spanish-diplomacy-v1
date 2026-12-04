@@ -402,6 +402,38 @@ button.pick-row {
   }
 }
 
+// Milestone 5 (rail-reasons): a unit that can't join the move being planned is greyed, with the
+// reason's icon (red, a slash through the thing that stops it) at the end of its words.
+.unit-row[data-blocked] {
+  background: var(--paper-deep);
+
+  .unit-pick {
+    color: var(--ink-soft);
+    opacity: 0.8;
+  }
+
+  .unit-tick {
+    border-color: var(--rule);
+    cursor: not-allowed;
+  }
+}
+
+.unit-block {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 14px;
+}
+
+.unit-block,
+.unit-block-icon {
+  color: var(--disband);
+}
+
+.unit-block-icon {
+  display: inline-flex;
+}
+
 .unit-pick {
   display: flex;
   flex: 1 1 0;

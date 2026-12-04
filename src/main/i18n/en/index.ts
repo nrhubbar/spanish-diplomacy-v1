@@ -30,9 +30,10 @@ import type { rules } from "./rules";
 import type { shell } from "./shell";
 import type { summary } from "./summary";
 import type { tutorial } from "./tutorial";
+import type { unitBlock } from "./unitBlock";
 
 /**
  * Every English message, by key: the type `MessageKey` comes from. Type-only on purpose: a
  * catalog loads with the code that imports it, never all at once. Add a new area here.
  */
-export type English = typeof aiDiplomacy & typeof air & typeof app & typeof battle & typeof buy & typeof calendar & typeof card & typeof chat & typeof chatScreen & typeof common & typeof diplomacy & typeof diplomacyScreen & typeof dispatch & typeof drag & typeof feedback & typeof goals & typeof guide & typeof home & typeof hostRefusals & typeof manifest & typeof manifestScreen & typeof online & typeof onlineMore & typeof orders & typeof pwa & typeof refusals & typeof remote & typeof report & typeof rules & typeof shell & typeof summary & typeof tutorial;
+export type English = typeof aiDiplomacy & typeof air & typeof app & typeof battle & typeof buy & typeof calendar & typeof card & typeof chat & typeof chatScreen & typeof common & typeof diplomacy & typeof diplomacyScreen & typeof dispatch & typeof drag & typeof feedback & typeof goals & typeof guide & typeof home & typeof hostRefusals & typeof manifest & typeof manifestScreen & typeof online & typeof onlineMore & typeof orders & typeof pwa & typeof refusals & typeof remote & typeof report & typeof rules & typeof shell & typeof summary & typeof tutorial & typeof unitBlock;
