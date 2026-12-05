@@ -133,8 +133,9 @@ describe("map lines for units sent home or pushed back", () => {
   });
 
   it("draws nothing for units that stayed, guests, or a battle with no story", () => {
+    // Both attackers win and stay; only the defender, pushed back by its shares, gets a line.
     const held = turnAt(2, 3, [17, 17], everyoneAtWar);
-    expect(held.result.outcomes.flatMap(retreatRoutes)).toEqual([]);
+    expect(held.result.outcomes.flatMap(retreatRoutes)).toEqual([{ factionId: "north", from: "la-rioja", kind: "retreat", to: "navarra", unitId: "n1" }]);
     const story = storyOf(defended.result);
     const stayed = { ...story, armies: story.armies.map((army) => ({ ...army, ending: { kind: "home", to: story.territoryId } })) } as unknown as BattleStoryOutcome;
     expect(retreatRoutes(stayed)).toEqual([]);
@@ -225,7 +226,7 @@ describe("drawing up Military Access for a crisis", () => {
 describe("several crises, the plain-talks label, a mixed turn and a story without its battle", () => {
   const begun = turnAt(2, 3, [17]);
   const story = storyOf(begun.result);
-  const first = story.crisis!;
+  const first = story.crises![0]!;
   const second = { ...first, other: north };
 
   it("tells every crisis a combined operation began, not only the story's first", async () => {

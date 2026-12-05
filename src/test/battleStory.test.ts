@@ -36,13 +36,13 @@ describe("the story of a split defence with three sides", () => {
       "Lost no men."
     ]);
     expect(side(view, "south")?.facts[2]).toBe("Faced 4 of the defence of 6, which was split by attack.");
-    expect(side(view, "north")?.facts).toEqual(["Stood with a defence of 6.", "Took every result against the defence.", "Lost 100 men.", "1 unit destroyed or surrendered."]);
+    expect(side(view, "north")?.facts).toEqual(["Stood with a defence of 6.", "Each result fell only on the share of the defence that faced it.", "Lost 84 men."]);
   });
 
   it("tells where each unit ended up, and who holds the place and why", () => {
     expect(side(view, "south")?.units.map((unit) => unit.kind)).toEqual(["held", "held", "held"]);
     expect(side(view, "republic")?.units.map((unit) => unit.kind)).toEqual(["contested", "contested"]);
-    expect(side(view, "north")?.units.map((unit) => unit.kind)).toEqual(["destroyed"]);
+    expect(side(view, "north")?.units.map((unit) => unit.kind)).toEqual(["pushed-back"]);
     expect(view.holder).toEqual([
       "Southern Insurgent Command holds La Rioja. Several groups won. Its group had the most attack left after its losses: 12 against 8.",
       "The other winners stay, so La Rioja is contested."
@@ -184,6 +184,10 @@ describe("the crisis banner", () => {
     const war = play(scenario, board, [], loadedDice([2]));
     expect(crisisNotices(scenario, republic, [], endedCrises(war.outcomes))[0]).toMatchObject({ status: "war", text: "It was not settled in time. Southern Insurgent Command and Republican Government are at war and fight there." });
     expect(crisisNotices(scenario, north, [], endedCrises(war.outcomes))).toEqual([]);
+
+    // A secret access settles it without saying how, to anyone told of it.
+    const [quiet] = crisisNotices(scenario, republic, [], endedCrises(war.outcomes).map((outcome) => ({ ...outcome, how: "settled" as const })));
+    expect(quiet).toMatchObject({ brief: "Settled.", status: "settled", text: "Southern Insurgent Command and Republican Government settled it between them." });
   });
 
   it("is still open next turn, until it ends", () => {

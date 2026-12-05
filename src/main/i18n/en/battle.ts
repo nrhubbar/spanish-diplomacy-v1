@@ -38,7 +38,7 @@ export const battle = addMessages({
 
   "battle.assaultTitle": "How a battle with several attackers is decided",
   "battle.assaultSides": "{attackers} attacked {place} at once. Sides not at war with each other attacked as one, adding their attack. Sides at war split the defence in proportion to their attack, and each fought its share. Each result hit only the share of the defence it fought.",
-  "battle.assaultResults": "The defenders took every result they received. Their losses added up, and any result that removed them removed them.",
+  "battle.assaultResults": "The defenders' losses from every share added up. A result that drove them out counted only from a group that faced more than half of the defence.",
 
   "battle.claimNone": "No attack succeeded, so the defenders held {place}.",
   "battle.claimOne": "Only {side} succeeded, so it claimed {place} alone.",

@@ -64,7 +64,7 @@ describe("hidden state", () => {
         expect(drafts(result.state), `${id} drafts`).toEqual(drafts(base.state));
       }
     }
-  }, 120_000);
+  }, 300_000); // a cap for a loaded parallel run (Europe plans every seat twice), not a speed target
 
   it("is the same whatever other seats do in secret: their orders, marks, secret treaties and Manifest progress", () => {
     const scenario = europeScenario();

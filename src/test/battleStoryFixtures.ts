@@ -1,4 +1,5 @@
 import type { BattleStoryOutcome, Clause, DiplomacyState, FactionId, GameState, Scenario, TerritoryId, TurnResolutionResult } from "../main/engine/types";
+import { withoutStart } from "./ai/diplomacy/support";
 import { type ArmySpec, battlefield, faction, loadedDice, move, play, spainM2, territory } from "./support";
 
 /**
@@ -28,7 +29,8 @@ export const access = (from: FactionId, to: FactionId, places: readonly Territor
 });
 
 export function rioja3(rep: number, sou: number, diplomacy?: DiplomacyState): { readonly scenario: Scenario; readonly state: GameState } {
-  return battlefield(spainM2(), [
+  // Spain now starts with every pair at war; these turns set their own diplomacy, at peace unless given.
+  return battlefield(withoutStart(spainM2()), [
     regiment("n1", "north", "la-rioja"),
     ...Array.from({ length: rep }, (_, index) => regiment(`r${String(index + 1)}`, "republic", "pais-vasco")),
     ...Array.from({ length: sou }, (_, index) => regiment(`s${String(index + 1)}`, "south", "castilla-y-leon"))

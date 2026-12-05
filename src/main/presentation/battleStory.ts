@@ -11,11 +11,10 @@ import { factionName, listNames, territoryName, unitName } from "./text";
  */
 
 /**
- * The crises a battle began. The story names only the first, but a combined operation of three
- * sides can begin one for each partner without access (`settleHoldingGroup`), so the report reads
- * every `crisis-started` outcome at the place and passes them in.
+ * The crises a battle began: one for each partner that stayed without access (`settleHoldingGroup`).
+ * The report also reads every `crisis-started` outcome at the place and passes them in.
  */
-export const storyCrises = (story: BattleStoryOutcome): readonly Crisis[] => (story.crisis === undefined ? [] : [story.crisis]);
+export const storyCrises = (story: BattleStoryOutcome): readonly Crisis[] => story.crises ?? [];
 
 /** Whether a battle gets the story card: two or more attacking sides. Two-sided battles keep their card. */
 export function needsStoryCard(story: BattleStoryOutcome): boolean {

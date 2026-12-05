@@ -20,7 +20,7 @@ export const battleStory = addMessages({
   "battleStory.attackBrought": "Brought an attack of {attack}.",
   "battleStory.defenceStood": "Stood with a defence of {defence}.",
   "battleStory.defenceGuest": "Stood as a guest with a defence of {defence}.",
-  "battleStory.defenceTakes": "Took every result against the defence.",
+  "battleStory.defenceTakes": "Each result fell only on the share of the defence that faced it.",
   "battleStory.facingWhole": "Faced the whole defence of {defence}.",
   "battleStory.facingShare": "Faced {share} of the defence of {defence}, which was split by attack.",
   "battleStory.facingEntry": "Faced {share} of the strongest side's attack, which stood as the defence.",

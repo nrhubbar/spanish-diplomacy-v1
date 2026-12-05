@@ -38,12 +38,14 @@ export function endedCrises(outcomes: readonly TurnOutcome[]): readonly CrisisEn
 
 const endings = {
   access: "crisis.endedAccess",
+  settled: "crisis.endedSettled",
   war: "crisis.endedWar",
   withdrawn: "crisis.endedWithdrawn"
 } as const;
 
 const briefs = {
   access: "crisis.briefAccess",
+  settled: "crisis.briefSettled",
   war: "crisis.briefWar",
   withdrawn: "crisis.briefWithdrawn"
 } as const;
