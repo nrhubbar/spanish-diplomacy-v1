@@ -72,12 +72,16 @@
 .buy-type {
   display: grid;
   grid-template-areas:
-    "marker text text"
+    "marker text info"
     "marker reason steps";
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: 10px;
   row-gap: 4px;
   align-items: center;
+
+  > .info-button {
+    grid-area: info;
+  }
 
   > .nato-marker {
     grid-area: marker;
@@ -111,7 +115,7 @@
 @container (max-width: 20rem) {
   .buy-type {
     grid-template-areas:
-      "marker text text"
+      "marker text info"
       "steps steps reason";
     grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
   }
@@ -258,4 +262,55 @@
   flex: none;
   align-items: center;
   gap: 6px;
+}
+
+// Milestone 5 (rail-reasons): "i" on a Recruit or Build row, a square at full tap size that takes
+// no more height than the row had (its margins give back what it is taller by); a Build project
+// and its "i" are two siblings, since a button can't hold a button.
+.info-button {
+  justify-self: end;
+  width: 44px;
+  height: 44px;
+  margin: -8px -4px -8px 0;
+  border: 0;
+  background: none;
+}
+
+.buy-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+}
+
+// The pane itself: a native modal dialog over the card, a panel on any screen up to the phone's
+// width, scrolling inside when its table is long. It is out of the flow, so the list under it never moves.
+.info-pane {
+  width: min(32rem, calc(100% - 16px));
+  max-width: calc(100% - 16px);
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 12px 40px hsla(26, 20%, 12%, 0.3);
+  font-size: var(--text-body, 16px);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: hsla(26, 20%, 12%, 0.45);
+  }
+
+  .info-body {
+    min-height: 0;
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }

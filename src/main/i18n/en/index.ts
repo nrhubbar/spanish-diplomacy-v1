@@ -15,6 +15,7 @@ import type { drag } from "./drag";
 import type { feedback } from "./feedback";
 import type { goals } from "./goals";
 import type { guide } from "./guide";
+import type { info } from "./info";
 import type { home } from "./home";
 import type { hostRefusals } from "./hostRefusals";
 import type { manifest } from "./manifest";
@@ -36,4 +37,4 @@ import type { unitBlock } from "./unitBlock";
  * Every English message, by key: the type `MessageKey` comes from. Type-only on purpose: a
  * catalog loads with the code that imports it, never all at once. Add a new area here.
  */
-export type English = typeof aiDiplomacy & typeof air & typeof app & typeof battle & typeof buy & typeof calendar & typeof card & typeof chat & typeof chatScreen & typeof common & typeof diplomacy & typeof diplomacyScreen & typeof dispatch & typeof drag & typeof feedback & typeof goals & typeof guide & typeof home & typeof hostRefusals & typeof manifest & typeof manifestScreen & typeof online & typeof onlineMore & typeof orders & typeof pwa & typeof refusals & typeof remote & typeof report & typeof rules & typeof shell & typeof summary & typeof tutorial & typeof unitBlock;
+export type English = typeof aiDiplomacy & typeof air & typeof app & typeof battle & typeof buy & typeof calendar & typeof card & typeof chat & typeof chatScreen & typeof common & typeof diplomacy & typeof diplomacyScreen & typeof dispatch & typeof drag & typeof feedback & typeof goals & typeof guide & typeof home & typeof info & typeof hostRefusals & typeof manifest & typeof manifestScreen & typeof online & typeof onlineMore & typeof orders & typeof pwa & typeof refusals & typeof remote & typeof report & typeof rules & typeof shell & typeof summary & typeof tutorial & typeof unitBlock;

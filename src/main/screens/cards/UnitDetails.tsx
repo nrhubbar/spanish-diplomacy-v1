@@ -15,6 +15,7 @@ import { type DieEffect, unitDieEffects } from "../../presentation/dieEffects";
 import { smallUnitCards, unitEffects, unitStats } from "../../presentation/placeCard";
 import { openSubject } from "../../state/gameSlice";
 import type { PlanningSession } from "../../state/planning";
+import { InfoTable } from "./InfoPane";
 
 /** A die effect's name with its icon, as a table's row header. */
 function EffectName({ effect }: { readonly effect: DieEffect }): JSX.Element {
@@ -79,26 +80,16 @@ export function UnitDetails({ block, scenario, session, unitId }: { readonly blo
   return (
     <div className="unit-details">
       <div className="unit-frame">
-      <table className="data-table unit-table">
-        <caption>{t("card.unitTable")}</caption>
-        <tbody>
-          {block === undefined ? null : (
-            <tr data-stat="blocked">
-              <th scope="row"><span className="effect-name"><span className="unit-block-icon"><BlockIcon kind={block.kind} /></span><span>{t("unitBlock.rowTitle")}</span></span></th>
-              <td><span className="fact-value">{block.text}</span></td>
-            </tr>
-          )}
-          {unitStats(scenario, state, unitId).map((stat) => (
-            <tr data-stat={stat.kind} key={stat.label}>
-              <th scope="row"><span className="effect-name"><FactTip kind={stat.kind} label={stat.label} note={stat.note} /><span>{stat.label}</span></span></th>
-              <td>
-                <span className="fact-value">{stat.value}</span>
-                {stat.bar === undefined ? null : <meter aria-label={stat.label} className="strength-bar" max={stat.bar.max} min={0} value={stat.bar.value} />}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <InfoTable
+        before={block === undefined ? null : (
+          <tr data-stat="blocked">
+            <th scope="row"><span className="effect-name"><span className="unit-block-icon"><BlockIcon kind={block.kind} /></span><span>{t("unitBlock.rowTitle")}</span></span></th>
+            <td><span className="fact-value">{block.text}</span></td>
+          </tr>
+        )}
+        caption={t("card.unitTable")}
+        rows={unitStats(scenario, state, unitId)}
+      />
       <table aria-labelledby={dieId} className="data-table unit-table unit-die">
         <thead>
           <tr>
