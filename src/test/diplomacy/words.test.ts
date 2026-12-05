@@ -21,7 +21,7 @@ describe("clauses in words", () => {
     [{ from: north, subTerritoryId: scenario.index.subTerritoriesByTerritory.get(territory("la-rioja"))![0]!.id, territoryId: territory("la-rioja"), to: republic, type: "hand-ground" }, "Northern Insurgent Command hands La Rioja over to Republican Government."],
     [{ from: north, territoryId: territory("la-rioja"), to: republic, type: "hand-ground" }, "Northern Insurgent Command hands La Rioja over to Republican Government."],
     [{ from: republic, itemId: "anti-tank-guns", to: north, type: "give-item" }, "Republican Government gives Northern Insurgent Command Anti-tank guns."],
-    [{ from: north, territoryIds: [territory("castilla-y-leon"), territory("galicia")], to: republic, type: "passage" }, "Republican Government may march through Castilla y León and Galicia, held by Northern Insurgent Command."],
+    [{ from: north, territoryIds: [territory("castilla-y-leon"), territory("galicia")], to: republic, type: "passage" }, "Republican Government has Military Access to Castilla y León and Galicia, held by Northern Insurgent Command: its units may march through and stay there as guests."],
     [{ a: republic, b: north, type: "trade-agreement" }, "Republican Government and Northern Insurgent Command trade with each other, each gaining a share of the smaller income."],
     [{ amount: 2, from: republic, resourceId: manpower, to: north, type: "subsidy" }, "Republican Government pays Northern Insurgent Command 2k Manpower every turn."],
     [{ members: [republic, north, south], type: "non-aggression" }, "Republican Government, Northern Insurgent Command and Southern Insurgent Command will not attack each other."],

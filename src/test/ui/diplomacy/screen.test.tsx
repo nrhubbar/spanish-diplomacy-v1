@@ -128,11 +128,11 @@ describe("the treaty builder", () => {
     await user.click(screen.getByRole("button", { name: "Add to what you offer" }));
     await user.click(screen.getByRole("button", { name: "A payment" }));
     await user.click(screen.getByRole("button", { name: "Add to what you ask" }));
-    await user.click(screen.getByRole("button", { name: "Safe passage" }));
+    await user.click(screen.getByRole("button", { name: "Military Access" }));
     const plain = screen.getByRole("heading", { name: "In plain words" }).parentElement as HTMLElement;
     expect(plain).toHaveTextContent("You offer: Republican Government gives Northern Insurgent Command 5 Funds.");
     expect(plain).toHaveTextContent("You ask: ");
-    expect(plain).toHaveTextContent("may march through");
+    expect(plain).toHaveTextContent("has Military Access to");
     expect(plain).toHaveTextContent("It lasts 3 turns.");
   });
 

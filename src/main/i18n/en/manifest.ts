@@ -44,7 +44,7 @@ export const manifest = addMessages({
   "manifest.clause.transfer": "a payment",
   "manifest.clause.handGround": "a handover of ground",
   "manifest.clause.giveItem": "a gift of a Manifest item",
-  "manifest.clause.passage": "passage",
+  "manifest.clause.passage": "Military Access",
   "manifest.clause.trade": "a trade agreement",
   "manifest.clause.subsidy": "a subsidy",
   "manifest.clause.nonAggression": "non-aggression",
