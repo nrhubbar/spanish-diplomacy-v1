@@ -126,7 +126,10 @@ jobs:
       DEV_GATE_PUBLIC_KEY: ${{ secrets.DEV_GATE_PUBLIC_KEY }}
       API_ALLOWED_EMAILS: ${{ secrets.API_ALLOWED_EMAILS }}
       API_GOOGLE_CLIENT_ID: ${{ secrets.API_GOOGLE_CLIENT_ID }}
-      ALARM_EMAIL: ${{ secrets.ALARM_EMAIL }}
+      # Blank for now: dev's alarm stacks wait for the execution policy to allow cloudformation:DescribeStacks
+      # (their cross-stack imports need it; infra/bootstrap/dev-cfn-exec-policy.json has it, applied by the owner).
+      # Restore to ${{ secrets.ALARM_EMAIL }} once that policy version is live.
+      ALARM_EMAIL: ""
     steps:
       - name: Require the deploy parameters
         run: |

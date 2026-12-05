@@ -247,6 +247,12 @@
         "iam:DeleteRolePermissionsBoundary"
       ],
       "Resource": "*"
+    },
+    {
+      "Sid": "ReadDevStacksForImports",
+      "Effect": "Allow",
+      "Action": "cloudformation:DescribeStacks",
+      "Resource": "arn:aws:cloudformation:us-east-1:756988898359:stack/SpanishDiplomacyDev*/*"
     }
   ]
 }
