@@ -68,7 +68,7 @@ Not modelled: the Anglo-Ottoman alliance of January 1799 (its term is not confir
   - Russia's "subsidy treaty with the UK" is met until turn 10.
   - The Batavian Republic's "trade agreement with France" and Naples' "subsidy with the UK" still need a treaty in play.
   - Württemberg and Baden's "non-aggression with France" needs the alliance it signed in September 1805.
-  - **The UK's goal.** It needs three trade agreements in force at once: with Russia, with Austria, and with Naples or Sardinia. The owner raised Europe's `trade.maxPerFaction` from 2 to 3 so it can be met (Spain keeps 2). The starting Methuen treaty takes one of the UK's three slots until it lapses after turn 15. So while it stands, the UK can hold two more (Russia and Austria), and the third (Naples or Sardinia) needs Methuen to lapse unrenewed. Treaties in this game cannot be ended early. The game runs to turn 40, so that leaves 25 turns. Portugal's hold-out goal needs a UK trade agreement, so the UK cannot meet its own goal and keep Portugal's trade at the same time. That is a choice for the UK to make, not a dead end.
+  - **The UK's goal.** It needs three trade agreements in force at once: with Russia, with Austria, and with Naples or Sardinia. The owner set Europe's `trade.maxPerFaction` to 10 (Spain keeps 2), so the UK can meet it from turn 1 while the starting Methuen treaty stands, and Portugal's hold-out goal keeps its UK trade.
 
 ## Spain 1936
 

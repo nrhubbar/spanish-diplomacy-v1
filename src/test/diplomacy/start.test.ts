@@ -253,20 +253,20 @@ describe("Europe 1805 starts with the treaties and wars of 1 September 1805", ()
     for (const id of ["prussia", "naples", "swabian-electorates"]) expect(diplomacy.treaties.some((entry) => entry.parties.includes(side(id)))).toBe(false);
   });
 
-  it("lets Britain meet its goal of three trade agreements: Russia and Austria beside Methuen, and Naples once Methuen lapses", () => {
+  it("lets Britain meet its goal of three trade agreements at once while Methuen stands", () => {
     const [uk, russia, austria, naples] = ["united-kingdom", "russia", "austria", "naples"].map(side) as [FactionId, FactionId, FactionId, FactionId];
     const rules = scenario.diplomacy!;
     const tradeWith = (other: FactionId): Clause => ({ a: uk, b: other, type: "trade-agreement" });
     const check = (state: GameState, other: FactionId) => checkClauses({ lifetime: 10, parties: [uk, other], rules, scenario, state, viewer: uk }, [tradeWith(other)]);
     const signed = (state: GameState, others: readonly FactionId[]): GameState => ({ ...state, diplomacy: { ...diplomacyOf(state), treaties: [...diplomacyOf(state).treaties, ...others.map((other) => ({ author: uk, clauses: [tradeWith(other)], endTurn: state.turnNumber + 10, id: `uk-${other}`, parties: [uk, other], signedTurn: state.turnNumber - 1 }))] } });
-    expect(rules.trade.maxPerFaction).toBe(3);
+    expect(rules.trade.maxPerFaction).toBe(10);
     const two = signed(board, [russia, austria]);
     expect(check(board, russia)).toBeUndefined();
-    expect(check(two, naples)).toEqual({ code: "too-many-trade-agreements", max: 3 });
-    const lapsed = signed({ ...board, turnNumber: 16 }, [russia, austria]);
-    expect(check(lapsed, naples)).toBeUndefined();
-    const met = signed(lapsed, [naples]);
+    expect(check(two, naples)).toBeUndefined();
+    const met = signed(two, [naples]);
     for (const other of [russia, austria, naples]) expect(conditionMet(scenario, met, uk, { clause: "trade-agreement", kind: "treaty-in-force", with: other })).toBe(true);
+    // Methuen still stands, so Portugal's goal keeps its trade with Britain.
+    expect(conditionMet(scenario, met, side("portugal"), { clause: "trade-agreement", kind: "treaty-in-force", with: uk })).toBe(true);
   });
 
   it("meets no goal that ends the game at the start", () => {

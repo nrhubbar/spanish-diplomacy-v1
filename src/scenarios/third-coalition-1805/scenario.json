@@ -34291,7 +34291,7 @@
     },
     "trade": {
       "link": "border-or-port",
-      "maxPerFaction": 3,
+      "maxPerFaction": 10,
       "percent": 20,
       "resourceId": "funds"
     },

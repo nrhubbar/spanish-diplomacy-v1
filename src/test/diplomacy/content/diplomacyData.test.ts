@@ -40,7 +40,7 @@ describe("both scenarios carry a diplomacy block", () => {
       expect(rules.trade).toMatchObject({ link: "border-or-port", resourceId: "funds" });
     }
     expect(spain.trade.maxPerFaction).toBe(2);
-    expect(europe.trade.maxPerFaction).toBe(3);
+    expect(europe.trade.maxPerFaction).toBe(10);
     expect(spain.trade.percent).toBe(15);
     expect(europe.trade.percent).toBeGreaterThanOrEqual(15);
   });
