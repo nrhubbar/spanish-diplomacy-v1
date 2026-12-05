@@ -1,4 +1,4 @@
-import { AssetHashType, CfnOutput, Duration, RemovalPolicy, SecretValue, Stack, type StackProps } from "aws-cdk-lib";
+import { AssetHashType, CfnOutput, Duration, RemovalPolicy, SecretValue, Stack, Tags, type StackProps } from "aws-cdk-lib";
 import * as apigwv2 from "aws-cdk-lib/aws-apigatewayv2";
 import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
@@ -217,6 +217,9 @@ export class GameApiStack extends Stack {
       retryAttempts: 5,
       startingPosition: lambda.StartingPosition.LATEST
     }));
+    // No tags on the stream mapping, from it or from the stack (CloudFormation copies stack tags onto it):
+    // tagging it needs lambda:TagResource, which the dev deploy role is not given. Every other resource keeps its tags.
+    for (const key of ["project", "stage"]) Tags.of(this).remove(key, { includeResourceTypes: ["aws:cdk:stack", "AWS::Lambda::EventSourceMapping"] });
 
     // The push-only WebSocket. The game and turn Lambdas tell it a game changed; it holds no state.
     this.socket = new SocketApi(this, "Socket", { clientId: this.userPoolClient.userPoolClientId, stage: stage.name, tableArn: this.table.tableArn, tableName: this.table.tableName, userPool: this.userPool });

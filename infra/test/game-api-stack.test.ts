@@ -264,3 +264,17 @@ test("push: both the game Lambda (StopSeat can resolve a turn) and the turn Lamb
     for (const read of reads) assert.match(JSON.stringify(read.Resource), new RegExp(`:secret:spanish-diplomacy/${stage}/vapid-private-key-\\?\\?\\?\\?\\?\\?"`, "u"));
   }
 });
+
+test("the stream mapping and the stack carry no tags, so the deploy never calls lambda:TagResource; the table keeps its own", () => {
+  for (const stage of ["dev", "prod"] as const) {
+    const t = stack(stage);
+    const mappings = resources(t, "AWS::Lambda::EventSourceMapping");
+    assert.equal(mappings.length, 1);
+    assert.equal(mappings[0]!["Properties"].Tags, undefined);
+    assert.ok((resources(t, "AWS::DynamoDB::Table")[0]!["Properties"].Tags as unknown[]).length > 0);
+    const app = buildApp(stage, params);
+    const id = stage === "dev" ? "SpanishDiplomacyDevGameApi" : "SpanishDiplomacyGameApi";
+    const assembly = app.synth();
+    assert.deepEqual(assembly.getStackByName(id).tags, {});
+  }
+});

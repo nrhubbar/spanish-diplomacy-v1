@@ -2555,13 +2555,7 @@
           "ReportBatchItemFailures"
         ],
         "MaximumRetryAttempts": 5,
-        "StartingPosition": "LATEST",
-        "Tags": [
-          {
-            "Key": "project",
-            "Value": "spanish-diplomacy"
-          }
-        ]
+        "StartingPosition": "LATEST"
       }
     },
     "SocketAuthorizerLogs675E47F1": {
