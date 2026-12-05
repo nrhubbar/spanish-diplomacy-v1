@@ -8,6 +8,7 @@ import { invadeViewOf } from "../../main/screens/cards/proposalViews";
 import {
   chooseAllUnits,
   giveOrder,
+  invadeAdding,
   invadeTicked,
   openSubject,
   planFromOrders,
@@ -15,6 +16,7 @@ import {
   type PlanningSession,
   placeForces,
   pretickedIds,
+  proposalOrders,
   toggleForce,
   toggleUnit
 } from "../../main/state/planning";
@@ -88,17 +90,18 @@ describe("units already ordered into an enemy place show ticked in its Invade se
     expect(movesTo(again, castilla)).toEqual([covadonga]);
   });
 
-  it("removes a whole force's ordered units with Remove, and adds the force again with Add", () => {
+  it("takes a whole ticked force off with Remove, orders included, and adds it again with Add", () => {
     const session = open(planning(ordered), castilla);
     const force = placeForces(scenario, session, castilla).find((each) => each.from === madrid)!;
-    const cleared = toggleForce(scenario, session, madrid);
+    const full = toggleForce(scenario, session, madrid);
+    const cleared = toggleForce(scenario, full, madrid);
     expect(movesTo(cleared, castilla)).toEqual([]);
     expect(invadeTicked(scenario, cleared, castilla).size).toBe(0);
     const added = toggleForce(scenario, cleared, madrid);
     expect(added.draft.cursor.proposal?.unitIds).toEqual(force.unitIds);
-    // A force with a unit ordered and another ticked since goes off whole.
+    // A unit ordered and another ticked since: the row ticks the rest, and the next press takes all off.
     const mixed = toggleUnit(scenario, session, security);
-    const off = toggleForce(scenario, mixed, madrid);
+    const off = toggleForce(scenario, toggleForce(scenario, mixed, madrid), madrid);
     expect(movesTo(off, castilla)).toEqual([]);
     expect(off.draft.cursor.proposal).toBeUndefined();
   });
@@ -106,5 +109,59 @@ describe("units already ordered into an enemy place show ticked in its Invade se
   it("leaves Tick all and a unit ordered into the place alone when the place is the player's own", () => {
     const own = chooseAllUnits(scenario, open(planning([moveTo(santander, cantabria, madrid)]), madrid), true);
     expect(invadeTicked(scenario, own, madrid).size).toBe(0);
+  });
+
+  it("ticks the rest of a partly ordered force on the first press, and takes the whole force off only when all of it is ticked", () => {
+    const session = open(planning([moveTo(wadRas, madrid, castilla)]), castilla);
+    const force = placeForces(scenario, session, castilla).find((each) => each.from === madrid)!;
+    expect(force.unitIds.length).toBeGreaterThan(1);
+    const filled = toggleForce(scenario, session, madrid);
+    expect(movesTo(filled, castilla)).toEqual([wadRas]);
+    expect(filled.draft.cursor.proposal?.unitIds).toEqual(force.unitIds.filter((id) => id !== wadRas));
+    expect(invadeTicked(scenario, filled, castilla).size).toBe(force.unitIds.length);
+    const off = toggleForce(scenario, filled, madrid);
+    expect(movesTo(off, castilla)).toEqual([]);
+    expect(off.draft.cursor.proposal).toBeUndefined();
+    // A force ticked by the proposal alone, in part, is filled the same way.
+    const some = toggleUnit(scenario, open(planning([]), castilla), covadonga);
+    expect(toggleForce(scenario, some, madrid).draft.cursor.proposal?.unitIds).toEqual([covadonga, ...force.unitIds.filter((id) => id !== covadonga)]);
+  });
+
+  it("gives only the units not yet ordered there: one ordered another way while the card is open keeps its order", () => {
+    const added = toggleUnit(scenario, toggleUnit(scenario, open(planning([]), castilla), santander), wadRas);
+    expect(invadeAdding(scenario, added, castilla)).toEqual([santander, wadRas]);
+    // The santander column is dragged onto the place meanwhile, by a route of its own.
+    const route: MoveOrder = { ...moveTo(santander, cantabria, castilla) };
+    const meanwhile: PlanningSession = { ...added, draft: { ...added.draft, plan: planFromOrders([route]) } };
+    expect(invadeAdding(scenario, meanwhile, castilla)).toEqual([wadRas]);
+    expect(proposalOrders(scenario, meanwhile).map((order) => ("unitId" in order ? order.unitId : undefined))).toEqual([wadRas]);
+    const given = giveOrder(scenario, meanwhile);
+    expect(planOrders(given.draft.plan)).toContainEqual(route);
+    expect(movesTo(given, castilla)).toEqual([santander, wadRas]);
+    // Everything ticked is ordered already: nothing to add, and nothing to give.
+    const all: PlanningSession = { ...added, draft: { ...added.draft, plan: planFromOrders([route, moveTo(wadRas, madrid, castilla)]) } };
+    expect(invadeAdding(scenario, all, castilla)).toEqual([]);
+    expect(proposalOrders(scenario, all)).toEqual([]);
+    expect(giveOrder(scenario, all)).toBe(all);
+  });
+
+  it("unticks a unit that is also in the open proposal without closing the proposal", () => {
+    const added = toggleUnit(scenario, toggleUnit(scenario, open(planning([]), castilla), santander), wadRas);
+    const both: PlanningSession = { ...added, draft: { ...added.draft, plan: planFromOrders([moveTo(santander, cantabria, castilla)]) } };
+    const fewer = toggleUnit(scenario, both, santander);
+    expect(movesTo(fewer, castilla)).toEqual([]);
+    expect(fewer.draft.cursor.proposal?.unitIds).toEqual([wadRas]);
+    // Its own last tick off ends the proposal.
+    const last = toggleUnit(scenario, { ...both, draft: { ...both.draft, cursor: { ...both.draft.cursor, proposal: { ...both.draft.cursor.proposal!, unitIds: [santander] } } } }, santander);
+    expect(last.draft.cursor.proposal).toBeUndefined();
+  });
+
+  it("shows a unit ordered into contested ground ticked: the order's destination is the territory", () => {
+    const asturias = territory("asturias");
+    const order = moveTo(santander, cantabria, asturias);
+    expect(order.to).toBe(asturias);
+    const session = open(planning([order]), asturias);
+    expect(pretickedIds(scenario, session, asturias)).toEqual([santander]);
+    expect([...invadeTicked(scenario, session, asturias)]).toEqual([santander]);
   });
 });

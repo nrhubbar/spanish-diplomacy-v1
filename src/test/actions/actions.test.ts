@@ -44,6 +44,22 @@ describe("an aircraft's missions", () => {
   });
 });
 
+describe("a mixed selection's missions", () => {
+  it("lists the default first by the types' average place, whichever aircraft comes first", () => {
+    const retype = (lists: Readonly<Record<string, readonly ("raid" | "patrol" | "support")[]>>): typeof scenario => {
+      const change = <T extends { readonly id: string; readonly air?: { readonly range: number; readonly missions: readonly ("raid" | "patrol" | "support" | "recon")[] } }>(type: T): T => {
+        const missions = lists[type.id];
+        return missions !== undefined && type.air !== undefined ? { ...type, air: { ...type.air, missions } } : type;
+      };
+      return { ...scenario, index: { ...scenario.index, unitTypes: new Map([...scenario.index.unitTypes].map(([id, type]) => [id, change(type)])) }, unitTypes: scenario.unitTypes.map(change) };
+    };
+    const kindsOf = (shown: typeof scenario): readonly string[] => actionsFor(shown, start, republic, { kind: "place", territoryId: madrid }, []).map((offer) => offer.kind).filter((kind) => kind === "patrol" || kind === "support" || kind === "raid");
+    expect(kindsOf(scenario)).toEqual(["support", "patrol", "raid"]);
+    // Fighters lead with Patrol, bombers with Raid: Air Support, last for both, comes last.
+    expect(kindsOf(retype({ "bomber-squadron": ["raid", "support"], "fighter-squadron": ["patrol", "support"] }))).toEqual(["patrol", "raid", "support"]);
+  });
+});
+
 describe("a place the faction holds", () => {
   it("offers its units' actions, the aircraft's missions, a general's Sack, Reinforce, Recruit and Build", () => {
     const offers = actionsFor(scenario, start, republic, { kind: "place", territoryId: madrid }, []);

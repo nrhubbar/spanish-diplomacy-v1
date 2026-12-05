@@ -33,7 +33,7 @@ import { dieEffects } from "../../presentation/dieEffects";
 import { listNames, territoryName, unitName } from "../../presentation/text";
 import { digInUnits, proposeAction, removeFromPlan, reopenOrders } from "../../state/gameSlice";
 import { useCanChangeOrders } from "../online/OnlineContext";
-import { defenderReach, invadeTicked, offersHere, type PlanKey, type PlanningSession, placeForces, unitKey, unitOrderOf, unitsOrdered } from "../../state/planning";
+import { defenderReach, invadeAdding, invadeTicked, offersHere, type PlanKey, type PlanningSession, placeForces, unitKey, unitOrderOf, unitsOrdered } from "../../state/planning";
 import { RoleBadge } from "../../components/RoleBadge";
 import { roleOf, standingBanner, type StandingRoleKind, standingSides, type StandingSides } from "../../presentation/standingRoles";
 import { ActionRows, offerButtons } from "./ActionRows";
@@ -186,11 +186,10 @@ function ProductionFold({ contested, kind, offer, ...props }: CardProps & {
  */
 function InvadeSection({ scenario, session, territoryId }: CardProps & { readonly territoryId: TerritoryId }): JSX.Element {
   const t = useT();
-  const { proposal } = session.draft.cursor;
   const view = invadeViewOf(scenario, session, territoryId);
   // Note 2: the units already ordered into the place show ticked with those ticked since; Give the order sends the latter.
   const picked = invadeTicked(scenario, session, territoryId);
-  const adding = proposal?.action === "invade" ? proposal.unitIds.length : 0;
+  const adding = invadeAdding(scenario, session, territoryId).length;
   const die = view.die ?? dieEffects(scenario, placeModifiers(scenario, session.game.state, territoryId)).effects;
   const forces = placeForces(scenario, session, territoryId);
   const total = forces.reduce((sum, force) => sum + force.unitIds.length, 0);

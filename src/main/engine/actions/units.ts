@@ -10,7 +10,7 @@ import { disbandProblem } from "../recruitment/disband";
 import { priceReplenishments, recruitSiteProblem, recruitSlots, replenishProblem } from "../recruitment/rules";
 import { subtractResources } from "../resources";
 import { allProjects } from "../economy/catalogue";
-import type { FactionId, GameState, Order, Refusal, ReplenishOrder, ResourceId, Resources, Scenario, TerritoryId, UnitState } from "../types";
+import type { AirMissionKind, FactionId, GameState, Order, Refusal, ReplenishOrder, ResourceId, Resources, Scenario, TerritoryId, UnitState } from "../types";
 import { forcesFor } from "./forces";
 import { available, balanceAfter, canMove, refused, unitsIn, unitsOf, withoutUnits } from "./plan";
 import { possibleHere } from "./production";
@@ -150,6 +150,23 @@ function replenishOffer(scenario: Scenario, view: GameState, factionId: FactionI
 }
 
 /**
+ * The missions these aircraft fly, the default first: each mission scored by its average place in
+ * the aircraft's types' lists (the first of a list is its type's default), the lower first, ties in the
+ * order the aircraft are met. One type gives its list as written.
+ */
+function missionsByDefault(scenario: Scenario, view: GameState, aircraft: readonly UnitState[]): readonly AirMissionKind[] {
+  const places = new Map<AirMissionKind, number[]>();
+  for (const unit of aircraft) {
+    (unitTypeIn(scenario, view.raised, unit.id)?.air?.missions ?? []).forEach((mission, place) => { places.set(mission, [...(places.get(mission) ?? []), place]); });
+  }
+  const average = (mission: AirMissionKind): number => {
+    const found = places.get(mission) ?? [];
+    return found.reduce((sum, place) => sum + place, 0) / found.length;
+  };
+  return [...places.keys()].sort((a, b) => average(a) - average(b));
+}
+
+/**
  * U2, Revision 2: the aircraft's own actions. Move (a rebase) for those whose type takes Move
  * orders, when `alone` (no ground units chosen with them); then each mission one of them flies,
  * for the aircraft whose type flies it, available for those that can fly this turn; and, when
@@ -158,8 +175,7 @@ function replenishOffer(scenario: Scenario, view: GameState, factionId: FactionI
 function aircraftActions(scenario: Scenario, view: GameState, aircraft: readonly UnitState[], alone: boolean): readonly ActionOffer[] {
   const problem = (unit: UnitState): Refusal | undefined => flightProblem(scenario, view, unit);
   const movers = aircraft.filter((unit) => canMove(scenario, view, unit.id));
-  // In the order the aircraft's types list them: each type's first mission is its default.
-  const listed = [...new Set(aircraft.flatMap((unit) => unitTypeIn(scenario, view.raised, unit.id)?.air?.missions ?? []))];
+  const listed = missionsByDefault(scenario, view, aircraft);
   const missions = listed.flatMap((mission): ActionOffer[] => {
     const flyers = aircraft.filter((unit) => unitTypeIn(scenario, view.raised, unit.id)?.air?.missions.includes(mission) === true);
     return [eligible(mission, flyers, problem)];

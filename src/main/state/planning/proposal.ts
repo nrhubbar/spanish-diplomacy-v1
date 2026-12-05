@@ -73,6 +73,14 @@ export function pretickedIds(scenario: Scenario, session: PlanningSession, terri
   return [...new Set(ids)];
 }
 
+/** The units ticked for the next Give the order of an open invasion: those not already ordered into the place. */
+export function invadeAdding(scenario: Scenario, session: PlanningSession, territoryId: TerritoryId): readonly UnitId[] {
+  const { proposal } = session.draft.cursor;
+  if (proposal?.action !== "invade" || proposal.subject.kind !== "place" || proposal.subject.territoryId !== territoryId) return [];
+  const ordered = pretickedIds(scenario, session, territoryId);
+  return proposal.unitIds.filter((id) => !ordered.includes(id));
+}
+
 /** The units an open place's Invade section shows ticked: those already ordered there (`pretickedIds`), and those ticked since for the next Give the order. */
 export function invadeTicked(scenario: Scenario, session: PlanningSession, territoryId: TerritoryId): ReadonlySet<UnitId> {
   const { proposal } = session.draft.cursor;
@@ -256,7 +264,9 @@ export function proposalOrders(scenario: Scenario, session: PlanningSession): re
     case "invade":
     case "reinforce": {
       const forces = proposalForces(scenario, session);
-      return [...byOrigin(session, unitIds)].flatMap(([origin, ids]) => {
+      // Units that got an order into the place another way since they were ticked are already sent: they keep it.
+      const sent = proposal.action === "invade" ? new Set(pretickedIds(scenario, session, from)) : new Set<UnitId>();
+      return [...byOrigin(session, unitIds.filter((id) => !sent.has(id)))].flatMap(([origin, ids]) => {
         const route = forceRoute(scenario, session, forces.find((force) => force.from === origin), origin, ids, from);
         return route === undefined ? plainMoves(session, origin, from, ids) : moveOrdersAlong(factionId, ids, route.route);
       });
@@ -361,7 +371,12 @@ export function toggleUnit(scenario: Scenario, session: PlanningSession, unitId:
   const send = placeForces(scenario, session, subject.territoryId).some((force) => force.unitIds.includes(unitId)) ? sendingProposal(scenario, session) : undefined;
   if (send === undefined) return session;
   // A unit already ordered into the place is unticked by taking its order out of that move; the move's other units stay.
-  if (send.action === "invade" && pretickedIds(scenario, session, subject.territoryId).includes(unitId)) return removeEntries(scenario, session, [unitKey(unitId)]);
+  if (send.action === "invade" && pretickedIds(scenario, session, subject.territoryId).includes(unitId)) {
+    const removed = removeEntries(scenario, session, [unitKey(unitId)]);
+    // Removing the order closes a proposal that holds the unit too; the other units ticked since stay ticked.
+    const rest = send.unitIds.filter((id) => id !== unitId);
+    return rest.length === send.unitIds.length ? removed : sending(scenario, removed, { ...send, unitIds: rest });
+  }
   return sending(scenario, session, { ...send, unitIds: flip(send.unitIds) });
 }
 
@@ -441,13 +456,13 @@ export function toggleForce(scenario: Scenario, session: PlanningSession, from: 
   if (force === undefined) return session;
   if (!force.availability.ok) return feedback(session, refusedFeedback(force.availability.refusal));
   const here = proposal.unitIds.filter((id) => session.game.state.units[id]?.territoryId === from);
-  // Units of this force already ordered into the place count as sent: Remove takes their orders out of the move as well.
+  // Units of this force already ordered into the place count as ticked: Remove takes their orders out of the move as well.
   const ordered = proposal.action === "invade" ? pretickedIds(scenario, session, proposal.subject.territoryId).filter((id) => force.unitIds.includes(id)) : [];
-  if (here.length > 0 || ordered.length > 0) {
-    const cleared = ordered.length === 0 ? session : removeEntries(scenario, session, ordered.map(unitKey));
-    return sending(scenario, cleared, { ...proposal, unitIds: proposal.unitIds.filter((id) => !here.includes(id)) });
-  }
-  return sending(scenario, session, { ...proposal, unitIds: [...proposal.unitIds, ...force.unitIds] });
+  const missing = force.unitIds.filter((id) => !here.includes(id) && !ordered.includes(id));
+  // Add ticks what is not yet ticked; only when the whole force is ticked does the row take it off.
+  if (missing.length > 0) return sending(scenario, session, { ...proposal, unitIds: [...proposal.unitIds, ...missing] });
+  const cleared = ordered.length === 0 ? session : removeEntries(scenario, session, ordered.map(unitKey));
+  return sending(scenario, cleared, { ...proposal, unitIds: proposal.unitIds.filter((id) => !here.includes(id)) });
 }
 
 /**
