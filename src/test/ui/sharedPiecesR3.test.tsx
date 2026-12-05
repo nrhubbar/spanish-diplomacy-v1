@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FactionId } from "../../main/engine/types";
 import { DieChip, DieIcon } from "../../main/components/DieChip";
 import { Flag } from "../../main/components/Flag";
-import { hoverDelayMs, IconTip } from "../../main/components/IconTip";
+import { hoverDelayMs, IconTip, placeNote } from "../../main/components/IconTip";
 
 afterEach(() => {
   cleanup();
@@ -87,6 +87,51 @@ describe("Revision 3 shared pieces", () => {
     fireEvent.pointerLeave(button, { pointerType: "mouse" });
     expect(screen.queryByRole("tooltip")).toBeNull();
     fireEvent.pointerLeave(button, { pointerType: "touch" });
+  });
+
+  it("a note is drawn in the body, outside any clipping parent, and in the top layer where the browser has one", () => {
+    const shown = vi.fn();
+    (HTMLElement.prototype as { showPopover?: () => void }).showPopover = shown;
+    render(<div style={{ overflow: "hidden" }} data-testid="clip"><IconTip name="Men" note="Soldiers.">M</IconTip></div>);
+    fireEvent.click(screen.getByRole("button"));
+    const note = screen.getByRole("tooltip", { hidden: true });
+    expect(note.parentElement).toBe(document.body);
+    expect(note).toHaveAttribute("popover", "manual");
+    expect(shown).toHaveBeenCalled();
+    delete (HTMLElement.prototype as { showPopover?: () => void }).showPopover;
+  });
+
+  it("draws a note inside the dialog its icon is in, so a modal dialog leaves it readable", () => {
+    render(<dialog open><IconTip name="Men" note="Soldiers.">M</IconTip></dialog>);
+    fireEvent.click(screen.getByRole("button", { hidden: true }));
+    expect(screen.getByRole("tooltip", { hidden: true }).parentElement?.tagName).toBe("DIALOG");
+  });
+
+  it("Escape anywhere and a tap elsewhere close an open note; a tap on its own icon does not", () => {
+    render(<><IconTip label="Out of room" name="Rail is full">T</IconTip><p>Elsewhere</p></>);
+    const button = screen.getByRole("button", { name: "Out of room" });
+    fireEvent.click(button);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Rail is full");
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent("Rail is full ");
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.pointerDown(button);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByText("Elsewhere"));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.click(button);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("a note is placed under its icon, flipped above at the bottom, and kept inside the screen", () => {
+    const view = { height: 600, width: 390 };
+    const note = { height: 40, width: 200 };
+    expect(placeNote({ bottom: 100, left: 100, right: 124, top: 76 }, note, view)).toEqual({ left: 12, top: 106 });
+    expect(placeNote({ bottom: 100, left: 0, right: 24, top: 76 }, note, view)).toEqual({ left: 8, top: 106 });
+    expect(placeNote({ bottom: 100, left: 366, right: 390, top: 76 }, note, view)).toEqual({ left: 182, top: 106 });
+    expect(placeNote({ bottom: 590, left: 100, right: 124, top: 566 }, note, view)).toEqual({ left: 12, top: 520 });
+    expect(placeNote({ bottom: 30, left: 100, right: 124, top: 6 }, { height: 580, width: 200 }, view)).toEqual({ left: 12, top: 36 });
   });
 
   it("a flag is decorative and drawn in the side's colour", () => {

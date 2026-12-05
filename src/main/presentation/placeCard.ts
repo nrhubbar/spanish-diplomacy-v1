@@ -322,7 +322,7 @@ export function placeCardTall(view: GameState, factionId: FactionId, territoryId
 }
 
 /** E6: a unit type's effect in a sentence; those a general's own lines say are left to them. */
-function effectText(effect: UnitEffect): string | undefined {
+export function effectText(effect: UnitEffect): string | undefined {
   switch (effect.kind) {
     case "roll-bonus-per-points": {
       const text = t(effect.role === "attack" ? "card.effectBonusAttack" : "card.effectBonusDefence", { bonus: signedTenths(effect.bonus), max: signedTenths(effect.max), per: effect.per });
@@ -362,7 +362,7 @@ export function unitEffects(scenario: Scenario, view: GameState, unitId: UnitId,
   return lines.length === 0 ? [t("card.effectNone")] : lines;
 }
 
-function paysUpkeep(scenario: Scenario, upkeep: Resources): boolean {
+export function paysUpkeep(scenario: Scenario, upkeep: Resources): boolean {
   return scenario.rules.economy !== "none" && Object.values(upkeep).some((value) => value !== 0);
 }
 

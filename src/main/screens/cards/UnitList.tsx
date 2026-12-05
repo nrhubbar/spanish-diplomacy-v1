@@ -3,12 +3,18 @@ import type { UnitId } from "../../engine/types";
 import { NatoMarker } from "../../components/NatoMarker";
 import { pressUnits } from "../../map/unitDrag";
 import "../../i18n/en/drag";
+import { BlockIcon } from "../../components/icons/blockIcons";
 import { OrderIcon } from "../../components/icons/orderIcons";
+import { IconTip } from "../../components/IconTip";
+import type { BlockView } from "../../presentation/unitBlock";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/card";
+import "../../i18n/en/unitBlock";
 import type { UnitRow } from "../../presentation/placeCard";
 
 interface UnitListProps {
+  /** Units that can't join the move being planned: greyed, with the reason in an icon, and not tickable. */
+  readonly blocked?: ReadonlyMap<UnitId, BlockView>;
   /** A unit's details, shown under its row when its Details button is pressed. */
   readonly details?: (unitId: UnitId) => ReactNode;
   /** Its rows can be dragged (onto a place of the map, or `onRelease` elsewhere). */
@@ -48,7 +54,7 @@ function UnitText({ row }: { readonly row: UnitRow }): JSX.Element {
  * one takes every ticked unit with it, an unticked one goes alone. A finger holds still a moment
  * first, so the list still scrolls.
  */
-export function UnitList({ details, draggable = false, label, onRelease, onSwap, onTick, rows, ticked }: UnitListProps): JSX.Element {
+export function UnitList({ blocked, details, draggable = false, label, onRelease, onSwap, onTick, rows, ticked }: UnitListProps): JSX.Element {
   const t = useT();
   const hintId = useId();
   const tickedIds = [...(ticked ?? [])];
@@ -60,17 +66,23 @@ export function UnitList({ details, draggable = false, label, onRelease, onSwap,
     <ul aria-label={label} className="unit-rows">
       {rows.map((row) => {
         const on = ticked?.has(row.unitId) === true;
+        const block = blocked?.get(row.unitId);
         const shown = details !== undefined && open.includes(row.unitId);
         const press = draggable ? {
           onPointerDown: (event: PointerEvent) => { pressUnits(event, () => (on ? tickedIds : [row.unitId]), { hold: true, ...(onRelease === undefined ? {} : { onRelease }) }); }
         } : {};
         return (
-          <li className="unit-row" data-ticked={onTick === undefined ? undefined : on} data-unit-id={row.unitId} key={row.unitId}>
+          <li className="unit-row" data-blocked={block === undefined ? undefined : block.kind} data-ticked={onTick === undefined ? undefined : on} data-unit-id={row.unitId} key={row.unitId}>
             {onTick === undefined ? <div className="unit-pick" {...press}><UnitText row={row} /></div> : (
               <label className="unit-pick" {...press}>
-                <input {...(draggable ? { "aria-describedby": hintId } : {})} aria-label={row.name} checked={on} className="unit-tick" onChange={() => { onTick(row.unitId); }} type="checkbox" />
+                <input {...(draggable ? { "aria-describedby": hintId } : {})} aria-label={row.name} checked={on} className="unit-tick" disabled={block !== undefined} onChange={() => { onTick(row.unitId); }} type="checkbox" />
                 <UnitText row={row} />
               </label>
+            )}
+            {block === undefined ? null : (
+              <span className="unit-block">
+                <IconTip label={t("unitBlock.label", { reason: block.text })} name={block.text}><BlockIcon kind={block.kind} /></IconTip>
+              </span>
             )}
             {onSwap === undefined ? null : (
               <button aria-label={t("card.swapOf", { name: row.name })} className="icon-button unit-swap" onClick={() => { onSwap(row.unitId); }} title={t("card.swap")} type="button">

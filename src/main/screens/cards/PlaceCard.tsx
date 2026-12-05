@@ -198,7 +198,7 @@ function InvadeSection({ scenario, session, territoryId }: CardProps & { readonl
     <Fold count={t("card.invadeTicked", { count: picked.size, total })} icon={<OrderIcon kind="invade" />} key={territoryId} open section="invade" title={t("card.invadeTitle")}>
       <h3 className="visually-hidden">{view.title}</h3>
       <ForecastLines view={view} />
-      <ForceFolds forces={forces} picked={picked} scenario={scenario} session={session} />
+      <ForceFolds forces={forces} picked={picked} scenario={scenario} session={session} target={territoryId} />
       <div className="buy-districts">
         <Fold count={<DieChip value={dieTotal} />} section="die" title={t("card.onTheDie")}>
           <DieTable effects={die} title={t("card.onTheDie")} />

@@ -201,3 +201,35 @@ describe("the Build section", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("the info pane of a unit type and of a building (Milestone 5)", () => {
+  it("opens a unit type's table from its row, without moving the list, and closes with Close, Escape and the focus handed back", async () => {
+    const { user } = renderSection(false, territory("madrid"));
+    const list = screen.getByRole("list", { name: "Units to raise" });
+    const before = list.innerHTML;
+    const info = screen.getByRole("button", { name: "More about Infantry regiment" });
+    await user.click(info);
+    const pane = screen.getByRole("dialog", { name: "Infantry regiment" });
+    expect(within(pane).getByRole("table", { name: "Infantry regiment" })).toBeVisible();
+    expect(within(pane).getByRole("rowheader", { name: /Attack/u })).toBeVisible();
+    expect(within(pane).getByRole("button", { name: "Attack: what this means" })).toBeVisible();
+    // The pane is its own element, so nothing in the list is different with it open.
+    expect(list.innerHTML.replace(/<dialog.*?<\/dialog>/gsu, "")).toBe(before.replace(/<dialog.*?<\/dialog>/gsu, ""));
+    await user.click(within(pane).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("table", { name: "Infantry regiment" })).toBeNull();
+    await user.click(info);
+    expect(screen.getByRole("table", { name: "Infantry regiment" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("table", { name: "Infantry regiment" })).toBeNull();
+  });
+
+  it("opens a building's table from its row", async () => {
+    const { user } = renderSection(true, territory("madrid"));
+    await user.click(screen.getAllByRole("button", { name: "More about Rail yard" })[0] as HTMLElement);
+    const pane = screen.getByRole("dialog", { name: "Rail yard" });
+    expect(within(pane).getByRole("rowheader", { name: /Rail places/u })).toBeInTheDocument();
+    expect(pane).toHaveTextContent("+2 units a turn by rail");
+    await user.click(within(pane).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Rail yard" })).toBeNull();
+  });
+});
