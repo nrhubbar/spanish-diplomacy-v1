@@ -17,4 +17,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 ENV DYNAMODB_LOCAL_HOME=/opt/dynamodb-local
 WORKDIR /game
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+COPY infra/package.json infra/package-lock.json infra/
+RUN npm ci --no-audit --no-fund && npm ci --prefix infra --no-audit --no-fund

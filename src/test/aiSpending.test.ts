@@ -79,7 +79,7 @@ describe("mixed armies (D6)", () => {
     expect([0, 1, 2, 3].map((count) => nextRollBonus(typeOf("artillery-group"), count))).toEqual([1, 1, 1, 0]);
     expect([0, 1, 2].map((count) => nextRollBonus(typeOf("tank-company"), count))).toEqual([1, 1, 0]);
     expect(nextRollBonus(typeOf("infantry-regiment"), 0)).toBe(0);
-    // Guns help an attack, not a defence. Ground Support is the battle's (airWorth.test.ts).
+    // Guns help an attack, not a defence. Air Support is the battle's (airWorth.test.ts).
     expect(["artillery-group", "bomber-squadron"].map((id) => nextRollBonus(typeOf(id), 0, "defence"))).toEqual([0, 0]);
     expect(nextRollBonus(typeOf("bomber-squadron"), 0)).toBe(0);
   });
@@ -119,7 +119,7 @@ describe("mixed armies (D6)", () => {
 
   it("counts a bonus until its most, over units ordered and in training too", () => {
     expect(site([...own, ...stack], ordered("artillery-group", 3)).gain("artillery-group")).toBeLessThan(site([...own, ...stack], ordered("artillery-group", 2)).gain("artillery-group") / 2);
-    // Two squadrons of any kind fill a battle's Ground Support.
+    // Two squadrons of any kind fill a battle's Air Support.
     const flown = site([...own, ...stack], [...ordered("bomber-squadron", 1), ...ordered("fighter-squadron", 1)]);
     expect(flown.gain("fighter-squadron")).toBe(0);
     // A bomber more would still raid.

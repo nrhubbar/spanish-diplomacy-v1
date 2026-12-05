@@ -103,7 +103,7 @@ const examples: { readonly [Code in RefusalCode]: readonly [Omit<Extract<Refusal
   "site-captured": [{}, "The district changed hands before work began."],
   "site-not-held": [{ subTerritoryId: sub("segovia") }, "Segovia is not yours."],
   "submission-of-another-faction": [{}, "These orders belong to another side."],
-  "support-full": [{ max: 2 }, "At most 2 aircraft give Ground Support to one battle."],
+  "support-full": [{ max: 2 }, "At most 2 aircraft give Air Support to one battle."],
   "target-out-of-range": [{}, "The target is out of range."],
   "type-cannot-disband": [{ unitTypeId: type("general") }, "General units cannot disband."],
   "type-cannot-replenish": [{ unitTypeId: type("fighter-squadron") }, "Fighter squadron units cannot replenish."],

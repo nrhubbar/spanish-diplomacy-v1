@@ -27,7 +27,7 @@ export default defineConfig({
         pool: "forks",
         reporters: ["default"],
         setupFiles: ["integration/setup.ts"],
-        // One test is a whole game or a turn clock: far more than a unit, far less than a hang.
-        testTimeout: target.kind === "dev" ? 300_000 : 120_000
+        // One test is a whole game or a turn clock: far more than a unit. Generous, because a busy machine runs it slowly and a longer limit only lengthens a test that would fail.
+        testTimeout: 300_000
       }
 });

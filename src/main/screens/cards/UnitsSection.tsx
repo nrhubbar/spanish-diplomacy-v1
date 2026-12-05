@@ -8,9 +8,10 @@ import "../../i18n/en/card";
 import { currentDrag, subscribeDrag } from "../../map/unitDrag";
 import { glyphs } from "../../presentation/glyphs";
 import { type StandingKind, standingShort, unitRows } from "../../presentation/placeCard";
+import { type BlockView, blockView } from "../../presentation/unitBlock";
 import { type UnitGroup, unitGroups } from "../../presentation/unitGroups";
 import { chooseAllUnitChoices, removeFromPlan, takeBackUnitOrders, toggleUnitChoice } from "../../state/gameSlice";
-import { type PlanningSession, placeUnitIds, tickableUnitIds } from "../../state/planning";
+import { type PlanningSession, placeUnitIds, tickableUnitIds, unitBlockReason } from "../../state/planning";
 import { giveGroupOrder } from "../../state/planning/groupOrder";
 import { UnitDetails } from "./UnitDetails";
 import { UnitList } from "./UnitList";
@@ -56,6 +57,11 @@ function Group({ children, group, over, scenario, session, onRelease, standing, 
   const tickable = none ? tickableUnitIds(scenario, session) : [];
   const allTicked = tickable.length > 0 && tickable.every((id) => ticked.has(id));
   const count = group.units.length;
+  // Milestone 5 (rail-reasons): a unit whose type takes no Move order can't join a group move.
+  const blocked = new Map(group.units.flatMap((unit) => {
+    const reason = unitBlockReason(scenario, session, unit.id);
+    return reason === undefined ? [] : [[unit.id, blockView(scenario, reason)] as const];
+  }));
   const tickedHere = group.units.filter((unit) => ticked.has(unit.id)).length;
   // No order yet says how many are ticked only once one is.
   const figure = none
@@ -85,7 +91,8 @@ function Group({ children, group, over, scenario, session, onRelease, standing, 
       </div>
       {count === 0 ? null : (
         <UnitList
-          details={(unitId) => <UnitDetails scenario={scenario} session={session} unitId={unitId} />}
+          blocked={blocked}
+          details={(unitId) => <UnitDetails {...(blocked.has(unitId) ? { block: blocked.get(unitId) as BlockView } : {})} scenario={scenario} session={session} unitId={unitId} />}
           draggable
           label={group.title}
           onRelease={onRelease}

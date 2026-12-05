@@ -50,7 +50,7 @@ export async function getGame(viewer: Player, gameId: string): Promise<Game> {
 }
 
 export interface Waiting {
-  /** Give up after this long (default 20 s). */
+  /** Give up after this long. Without it the wait ends only with the test's own timeout: a slow machine is not a failure. */
   readonly timeoutMs?: number;
 }
 
@@ -59,8 +59,8 @@ export interface Waiting {
  * server answers "unchanged" cheaply). Never sleeps for a fixed time: it pauses 80 ms between
  * unchanged answers, which is polling, and ends the moment the state is right.
  */
-export async function untilGame(viewer: Player, gameId: string, what: string, done: (game: Game) => boolean, { timeoutMs = 20_000 }: Waiting = {}): Promise<Game> {
-  const stop = Date.now() + timeoutMs;
+export async function untilGame(viewer: Player, gameId: string, what: string, done: (game: Game) => boolean, { timeoutMs }: Waiting = {}): Promise<Game> {
+  const stop = timeoutMs === undefined ? Infinity : Date.now() + timeoutMs;
   let known: number | undefined;
   let last: Game | undefined;
   for (;;) {

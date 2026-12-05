@@ -14,7 +14,7 @@ import { judgeStatements } from "../ai/chat/judge";
 import { emptyChat, withChat } from "../engine/chat/state";
 import { checkOrders, checkTreatyCommand } from "./submission";
 import { isSpent, openingClocks, pausedClock, playersOf, runningClock } from "./clock";
-import { type CommandResult, type EntropyPort, type ResolveEntropy, type FactionOrders, type GameCommand, type GameRecord, type GameRefusal, type NewGame, type PlayerId, recordSchemaVersion, rulesVersion, type TurnEntropy, type TurnRecord } from "./types";
+import { type CommandResult, type DroppedOrder, type EntropyPort, type ResolveEntropy, type FactionOrders, type GameCommand, type GameRecord, type GameRefusal, type NewGame, type PlayerId, recordSchemaVersion, rulesVersion, type TurnEntropy, type TurnRecord } from "./types";
 
 /**
  * The authoritative game: every rule of who may do what, when a turn resolves, and what is kept.
@@ -106,13 +106,30 @@ function openTurn(scenario: Scenario, record: GameRecord, now: number, planning:
   const diplomatic = planDiplomacy(scenario, state, computers, planned, histories, rolls);
   const orders = Object.fromEntries(scenario.factions.map((faction): [FactionId, FactionOrders] => {
     if (!computers.includes(faction.id)) return [faction.id, { ended: false, orders: [], revision: 0 }];
-    const chosen = diplomatic.orders[faction.id] ?? [];
-    const verdict = validateSubmission(scenario, diplomatic.state, faction.id, { factionId: faction.id, orders: chosen });
-    if (!verdict.ok) throw new Error(`Rejected submission for "${faction.id}": ${verdict.refusal.code}`);
+    // A computer's order the rules refuse is left out, and kept with its refusal: it never stops the turn from opening.
+    const { dropped, orders: chosen } = computerOrders(scenario, diplomatic.state, faction.id, diplomatic.orders[faction.id] ?? []);
     const reasons: readonly ReasonRecord[] = diplomatic.records[faction.id] ?? [];
-    return [faction.id, { ended: true, orders: chosen, revision: 1, ...(reasons.length === 0 ? {} : { reasons }) }];
+    return [faction.id, { ended: true, orders: chosen, revision: 1, ...(reasons.length === 0 ? {} : { reasons }), ...(dropped.length === 0 ? {} : { dropped }) }];
   }));
   return { ...record, clocks: openingClocks(record, state.turnNumber, now), orders, planningEntropy, state: diplomatic.state };
+}
+
+/**
+ * A computer seat's orders as the rules take them (the same check as before: `validateSubmission`,
+ * against the board being planned on). When the whole set passes it stands as it is; otherwise each
+ * order is judged after the ones kept before it, so a refused order (or a second order for a unit) is
+ * dropped with its refusal and the rest stand. What is kept always passes as a whole.
+ */
+export function computerOrders(scenario: Scenario, state: GameState, factionId: FactionId, orders: readonly Order[]): { readonly dropped: readonly DroppedOrder[]; readonly orders: readonly Order[] } {
+  if (validateSubmission(scenario, state, factionId, { factionId, orders }).ok) return { dropped: [], orders };
+  const kept: Order[] = [];
+  const dropped: DroppedOrder[] = [];
+  for (const order of orders) {
+    const verdict = validateSubmission(scenario, state, factionId, { factionId, orders: [...kept, order] });
+    if (verdict.ok) kept.push(order);
+    else dropped.push({ order, refusal: verdict.refusal });
+  }
+  return { dropped, orders: kept };
 }
 
 function seatOf(record: GameRecord, factionId: FactionId): GameRecord["seats"][FactionId] {
@@ -139,7 +156,7 @@ function resolve(scenario: Scenario, record: GameRecord, now: number, entropy: R
   const next: GameRecord = {
     ...record,
     report: { ...result, finalState: withChat(result.finalState, emptyChat), outcomes, turnNumber },
-    turns: [...record.turns, turnRecord(scenario, result.finalState, outcomes, { planning: record.planningEntropy, resolution }, reasonsOf(record))]
+    turns: [...record.turns, withDropped(turnRecord(scenario, result.finalState, outcomes, { planning: record.planningEntropy, resolution }, reasonsOf(record)), record)]
   };
   if (result.victory !== undefined) return { ...next, clocks: {}, orders: {}, planningEntropy: "", state: withChat(result.finalState, chat), status: "ended" };
   return openTurn(scenario, { ...next, state: { ...withChat(result.finalState, chat), turnNumber: turnNumber + 1 } }, now, entropy.nextPlanning);
@@ -148,6 +165,12 @@ function resolve(scenario: Scenario, record: GameRecord, now: number, entropy: R
 /** The reason records the computer seats wrote in planning, by faction, to keep with the turn. */
 function reasonsOf(record: GameRecord): NonNullable<TurnRecord["reasons"]> {
   return Object.fromEntries((Object.entries(record.orders) as [FactionId, FactionOrders][]).flatMap(([id, saved]) => (saved.reasons === undefined ? [] : [[id, saved.reasons] as const])));
+}
+
+/** The turn's entry, with the orders the computer seats had refused when it opened, by faction, when there were any. */
+function withDropped(turn: TurnRecord, record: GameRecord): TurnRecord {
+  const dropped = Object.fromEntries((Object.entries(record.orders) as [FactionId, FactionOrders][]).flatMap(([id, saved]) => (saved.dropped === undefined ? [] : [[id, saved.dropped] as const])));
+  return Object.keys(dropped).length === 0 ? turn : { ...turn, dropped };
 }
 
 const everyoneEnded = (record: GameRecord): boolean => (Object.values(record.orders) as readonly FactionOrders[]).every((saved) => saved.ended);

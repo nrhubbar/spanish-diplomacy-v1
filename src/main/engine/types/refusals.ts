@@ -96,7 +96,7 @@ export type AirRefusal =
   | Plain<"raid-own-ground">
   | Plain<"recon-own-ground">
   | Plain<"sack-needs-general">
-  | (Plain<"support-full"> & { /** The most aircraft whose Ground Support counts in one battle. */ readonly max: number })
+  | (Plain<"support-full"> & { /** The most aircraft whose Air Support counts in one battle. */ readonly max: number })
   | Plain<"target-out-of-range">
   | Plain<"unknown-target">;
 

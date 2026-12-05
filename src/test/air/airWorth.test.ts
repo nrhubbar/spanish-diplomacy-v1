@@ -40,7 +40,7 @@ const only = (...ids: readonly string[]): Scenario => ({ ...scenario, unitTypes:
 /** A rule of the board: the Republic holds most of Spain, the North the rest. */
 const peace = (): GameState => heldWhole(scenario, { ...oneShortOwners, andalucia: "north", "islas-baleares": "republic" }, [["rep-vitoria-8", "republic", "madrid"]]);
 
-describe("Ground Support at its odds (R11)", () => {
+describe("Air Support at its odds (R11)", () => {
   const least = 0.35;
   const open = { antiAir: 0, patrols: [] };
   const average = (types: readonly UnitTypeDefinition[], against: Parameters<typeof supportFrom>[3] = open) =>
@@ -132,7 +132,7 @@ describe("aircraft by what they are worth", () => {
     expect(gain(state, { ...bomber, recruit: undefined } as unknown as UnitTypeDefinition)).toBeGreaterThan(gain(state));
   });
 
-  it("buys Ground Support when it is worth more than foot, and not when two squadrons fly it already", () => {
+  it("buys Air Support when it is worth more than foot, and not when two squadrons fly it already", () => {
     const fight: Placement = [["rep-vitoria-8", "republic", "madrid"], ["rep-castilla-3", "republic", "madrid"], ["rep-sevilla-34", "republic", "madrid"], ["north-zamora-29", "north", "castilla-y-leon"], ["north-america-23", "north", "castilla-y-leon"]];
     const state = funded(heldWhole(scenario, { ...oneShortOwners, extremadura: "republic" }, fight));
     const near = (board: GameState) => ({ board: boardOf(board), site: siteBattles(boardOf(board), territory("madrid"), []) });
@@ -173,7 +173,7 @@ describe("anti-air by what it protects", () => {
     expect(raidsOn(raise(state, "south", "fighter-squadron", "melilla"))).toBe(0);
   });
 
-  it("counts the raids it spares its territory while enemy bombers reach it, and the Ground Support it takes from them", () => {
+  it("counts the raids it spares its territory while enemy bombers reach it, and the Air Support it takes from them", () => {
     const raided = raise(state, "north", "bomber-squadron", "castilla-y-leon");
     expect(raidsOn(raided)).toBeGreaterThan(0);
     // Two bombers fly two raids, over the faction's ground by what they would cost.
@@ -189,19 +189,19 @@ describe("anti-air by what it protects", () => {
     // Ground worth no raid spares none.
     const bare: GameState = { ...raided, subTerritories: Object.fromEntries(Object.entries(raided.subTerritories).map(([id, site]) => [id, { ...site, buildings: [], development: {} }])) };
     expect(raidsOn(bare)).toBe(0);
-    // Madrid faces the North's stack with Ground Support: the battery is worth more than its own defence and raids.
+    // Madrid faces the North's stack with Air Support: the battery is worth more than its own defence and raids.
     const gain = (board: GameState) => marginalGain(boardOf(board), antiAir, siteBattles(boardOf(board), territory("madrid"), []));
     const supported = raise(raided, "north", "fighter-squadron", "castilla-y-leon", 3);
     expect(gain(supported)).toBeGreaterThan(gain(raided));
     expect(gain(supported)).toBeGreaterThan(gain(state) + raidsOn(supported, antiAir, "madrid"));
-    // Ground Support flies over one battle a turn: the more fronts, the less likely here.
+    // Air Support flies over one battle a turn: the more fronts, the less likely here.
     const wider = raiseAll(supported, [["infantry-regiment", "north", "andalucia"], ["infantry-regiment", "north", "aragon"]]);
     const flown = (board: GameState) => siteBattles(boardOf(board), territory("madrid"), []).battles.find((battle) => battle.role === "defence")!.flown;
     expect(flown(wider)).toBeLessThan(flown(supported));
   });
 
   it("is bought when it is worth more than the next choice, not ahead of everything", () => {
-    // Madrid is all the Republic holds, so the North's Ground Support flies there if anywhere.
+    // Madrid is all the Republic holds, so the North's Air Support flies there if anywhere.
     const last = funded(heldWhole(scenario, Object.fromEntries(scenario.territories.map(({ id }) => [id, id === "madrid" ? "republic" : "north"])), front));
     const supported = raiseAll(last, [["fighter-squadron", "north", "castilla-y-leon"], ["bomber-squadron", "north", "castilla-y-leon"]]);
     const weakFoot: Scenario = only("militia-column", "anti-air-battery");

@@ -310,6 +310,16 @@
   paint-order: stroke;
 }
 
+// Notes 1 and 6: a planned attack's line is coloured by its band (inline `--route-color`) and
+// broken in its band's dash, which square ends keep apart; "impossible" is a row of round dots.
+.map-attack-routes .map-route-line {
+  stroke-linecap: butt;
+}
+
+.map-attack-routes [data-forecast-band="impossible"] .map-route-line {
+  stroke-linecap: round;
+}
+
 .map-outcome-bounced .map-outcome-body,
 .map-outcome-retreat .map-outcome-body {
   fill: var(--bounce);
@@ -325,7 +335,8 @@
   filter: drop-shadow(0 0 1.5px hsla(42, 68%, 95%, 0.95));
 }
 
-// B5, D8 (`ux-battle-icon`): a button over each battle medallion, with a hoverable tooltip.
+// B5, D8 (`ux-battle-icon`): a tooltip button (`IconTip`) over each battle medallion; its note
+// is drawn in the top layer. The layer lets every other tap through to the map.
 .battle-icon-layer {
   position: absolute;
   inset: 0;
@@ -334,72 +345,30 @@
 
 .battle-icon {
   position: absolute;
-  width: 0;
-  height: 0;
 }
 
-.battle-icon-button {
-  position: absolute;
-  // WCAG 2.5.8: a 24 px target, centred on the medallion.
-  top: -12px;
-  left: -12px;
-  width: 24px;
+.battle-icon .icon-tip {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// The medallion shows through: the button is the 32 px target over it, ringed while its note is open.
+.battle-icon .icon-tip-button,
+.battle-icon .icon-tip[data-open="true"] .icon-tip-button {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
   min-height: 0;
-  height: 24px;
-  padding: 0;
-  border: 0;
+  margin: 0;
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
-  pointer-events: auto;
-
-  &:hover:not(:disabled) {
-    background: transparent;
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 1;
-  }
 }
 
-.battle-tooltip {
-  position: absolute;
-  z-index: 5;
-  // Overlaps the button, so the pointer can move onto the tooltip without it closing (WCAG 1.4.13).
-  top: -14px;
-  left: 8px;
-  display: none;
-  gap: 2px;
-  width: max-content;
-  max-width: 15rem;
-  padding: 0.45rem 0.65rem;
-  border: 1px solid hsla(25, 20%, 12%, 0.35);
-  border-radius: 6px;
-  color: var(--ink);
-  background: var(--paper);
-  box-shadow: 0 4px 14px hsla(24, 33%, 6%, 0.25);
-  font-size: 0.8rem;
-  pointer-events: auto;
-}
-
-.battle-tooltip-title {
-  font-family: var(--serif);
-  font-size: 0.95rem;
-}
-
-.battle-tooltip-hint {
-  color: var(--ink-soft);
-}
-
-.battle-icon:hover .battle-tooltip,
-.battle-icon:focus-within .battle-tooltip {
-  display: grid;
-}
-
-.battle-icon:hover,
-.battle-icon:focus-within {
-  z-index: 5;
+.battle-icon .icon-tip[data-open="true"] .icon-tip-button {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 1px;
 }
 
 // iOS shows its own callout on a long-press; the map has no long-press (U-8).

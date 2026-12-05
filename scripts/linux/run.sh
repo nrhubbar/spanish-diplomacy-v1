@@ -24,14 +24,16 @@ cleanup() {
   if [[ -n "$container" ]]; then docker rm --force "$container" >/dev/null || true; fi
 }
 trap cleanup EXIT
+mkdir "$context/infra"
 cp package.json package-lock.json scripts/linux/Dockerfile "$context"
+cp infra/package.json infra/package-lock.json "$context/infra"
 docker build --tag "$image" --build-arg "PLAYWRIGHT_VERSION=$playwright" --build-arg "NODE_VERSION=$node" "$context"
 
 # What to copy in: everything tracked or new and not ignored, less deleted files and node_modules
-# (which a worktree symlinks).
+# (which a worktree symlinks, for the game and for infra/).
 files() {
   git ls-files --cached --others --exclude-standard -z | while IFS= read -r -d '' file; do
-    if [[ "$file" != node_modules && -e "$file" ]]; then printf '%s\0' "$file"; fi
+    if [[ "$file" != node_modules && "$file" != infra/node_modules && -e "$file" ]]; then printf '%s\0' "$file"; fi
   done
 }
 

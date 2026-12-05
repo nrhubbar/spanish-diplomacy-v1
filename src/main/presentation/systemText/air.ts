@@ -59,7 +59,7 @@ function raidEffect(context: ReportLineContext, outcome: RaidFlownOutcome): stri
   }
 }
 
-/** R11: what the air battle did, in sentences: who got Ground Support, then each side's losses and the fate of its other aircraft. */
+/** R11: what the air battle did, in sentences: who got Air Support, then each side's losses and the fate of its other aircraft. */
 function airResult({ scenario }: ReportLineContext, { aircraftLost, input, result: { row }, support }: AirBattleOutcome): readonly string[] {
   // A side can be several factions: each is named by its own aircraft.
   const owners = (aircraft: readonly AirBattleAircraft[]): readonly string[] => [...new Set(aircraft.map(({ factionId }) => factionLabel(scenario, factionId)))];
@@ -107,7 +107,7 @@ export const airLines: ReportLines<AirTurnOutcome> = {
   "air-support": (outcome, context) => {
     const values = { territory: territoryLabel(context.scenario, outcome.territoryId), unit: flier(context, outcome.order) };
     if (outcome.battleIndex === undefined) return t("air.supportNoBattle", values);
-    // R11: only the side that wins the air battle gets Ground Support, and at most two aircraft count.
+    // R11: only the side that wins the air battle gets Air Support, and at most two aircraft count.
     return outcome.applied === false ? t("air.supportUncounted", values) : t("air.supportGiven", values);
   },
   // U2: the weather is Rain, Mud or Snow at a base without a paved airfield.

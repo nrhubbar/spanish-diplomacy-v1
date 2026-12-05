@@ -79,7 +79,7 @@ describe.skipIf(!enough)("treaties", () => {
       expect(diplomacy.drafts).toEqual([]);
       expect(diplomacy.treaties.map((treaty) => treaty.parties)).toEqual([["republic", "north"]]);
     }
-  }, 120_000);
+  });
 
   it("makes no treaty of a draft one party refused, or left unmarked", async () => {
     const [ana, bea] = cast(target, "treaties-refused", ["ana", "bea"]) as [Player, Player];
@@ -92,7 +92,7 @@ describe.skipIf(!enough)("treaties", () => {
     await playTurn(table, table.seats, 1, { empty: empty(table.seats) });
     expect((await draftOf(ana, table, "republic", 2)).treaties).toEqual([]);
     expect((await draftOf(bea, table, "north", 2)).drafts).toEqual([]);
-  }, 120_000);
+  });
 
   it("repeats safely: a create with the same request id is one draft, a mark again changes nothing, an abandon twice is a plain refusal", async () => {
     const [ana, bea] = cast(target, "treaties-repeat", ["ana", "bea"]) as [Player, Player];
@@ -106,7 +106,7 @@ describe.skipIf(!enough)("treaties", () => {
     expect(expectShape(await ana.markDraft(mark), treatyReply).version).toBe(one.version);
     expectShape(await ana.abandonDraft({ ...sign(1, "republic", table.gameId), draftId: "republic-1" }), treatyReply);
     expectRefusal(await ana.abandonDraft({ ...sign(1, "republic", table.gameId), draftId: "republic-1" }), "bad-treaty", 409);
-  }, 120_000);
+  });
 
   it("keeps a secret treaty from the third seat, in every reply and in what is pushed", async () => {
     const [ana, bea, dan] = cast(target, "treaties-three", ["ana", "bea", "dan"]) as [Player, Player, Player];
@@ -166,7 +166,7 @@ describe.skipIf(!enough)("treaties", () => {
     expectShape(await ana.markDraft({ ...sign(1, "republic", table.gameId), draftId: "republic-1", mark: "signed", revision: 1 }), treatyReply);
     await playTurn(table, both(table), 1, { empty: empty(both(table)) });
     expect((await draftOf(ana, table, "republic", 2)).treaties.map((treaty) => treaty.parties)).toEqual([["republic", "south"]]);
-  }, 120_000);
+  });
 
   describe("an ultimatum", () => {
     /** A legal move of the republic's, found through the server's own validation, then taken out of the saved orders. */
@@ -196,7 +196,7 @@ describe.skipIf(!enough)("treaties", () => {
         expect(diplomacy.wars, `${faction} sees the war`).toEqual([["north", "republic"]]);
         expect(diplomacy.treaties).toEqual([]);
       }
-    }, 120_000);
+    });
 
     it("drops them when the target signs, and the treaty stands with no war", async () => {
       const [ana, bea] = cast(target, "treaties-ultimatum-signed", ["ana", "bea"]) as [Player, Player];
@@ -208,7 +208,7 @@ describe.skipIf(!enough)("treaties", () => {
       const diplomacy = await draftOf(bea, table, "north", 2);
       expect(diplomacy.treaties).toHaveLength(1);
       expect(diplomacy.wars ?? []).toEqual([]);
-    }, 120_000);
+    });
   });
 
   it("answers a stranger every treaty action exactly as for a game that does not exist", async () => {
@@ -230,5 +230,5 @@ describe.skipIf(!enough)("treaties", () => {
       expect({ body: reply.body, status: reply.status }).toEqual({ body: none[index]?.body, status: none[index]?.status });
     });
     expect(codeOf(real[0] as Reply)).toBe("unknown-game");
-  }, 120_000);
+  });
 });

@@ -103,15 +103,15 @@ export const airSchema = z.strictObject({
     .array(z.strictObject({
       aircraftLost: z.strictObject({ attacker: wholeSchema, defender: wholeSchema }).meta({ description: "How many aircraft over the battle each side loses, at most as many as it has there." }),
       name: textSchema,
-      support: z.enum(["attacker", "defender", "none"]).meta({ description: "Whose Ground Support applies; the other side's does not." }),
+      support: z.enum(["attacker", "defender", "none"]).meta({ description: "Whose Air Support applies; the other side's does not." }),
       upTo: z.number().int().min(0).max(20)
     }))
     .min(1)
-    .meta({ description: "R11: what an air battle's score (0 to 20, higher better for the attacker) gives: whose Ground Support applies, and the aircraft each side loses." }),
+    .meta({ description: "R11: what an air battle's score (0 to 20, higher better for the attacker) gives: whose Air Support applies, and the aircraft each side loses." }),
   raidTable: z.array(z.strictObject({ outcome: raidOutcomeSchema, upTo: z.number().int().min(1).max(20) })).min(1),
   interceptRoll: signedRoll.negative(),
   reconTurns: positiveWholeSchema,
-  supportMax: positiveWholeSchema.optional().meta({ description: "R11: the most aircraft whose Ground Support counts for one side of a battle; absent means no cap." }),
+  supportMax: positiveWholeSchema.optional().meta({ description: "R11: the most aircraft whose Air Support counts for one side of a battle; absent means no cap." }),
   generalDeathRoll: z.number().int().min(0).max(20).optional().meta({ description: "U5: a general whose army is destroyed or routed dies on a d20 at or under this." }),
   ...basisShape
 });
@@ -157,7 +157,7 @@ const offensiveSchema = z.strictObject({
   thrift: nonNegativeSchema.optional().meta({ description: "Cost per point of attack value sent into an attack on defended ground, so the least force that still scores best goes. Absent: 0." })
 });
 const aiAirSchema = z.strictObject({
-  supportChance: shareSchema.meta({ description: "R11: the least chance that an attack's Ground Support applies after the air battle, for aircraft to fly it." })
+  supportChance: shareSchema.meta({ description: "R11: the least chance that an attack's Air Support applies after the air battle, for aircraft to fly it." })
 });
 const stakesSchema = z.strictObject({
   city: weight,

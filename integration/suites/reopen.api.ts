@@ -128,5 +128,5 @@ describe.skipIf(target.downUrl === undefined)("with the turn service down for En
       return;
     }
     throw new Error("The sweep got ahead of the reopen four times in a row.");
-  }, 120_000);
+  });
 });

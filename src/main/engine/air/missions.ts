@@ -113,7 +113,7 @@ function hitBuilding(
  * intercepted recon flight then rolls on the same stream and is shot down on "air eliminated".
  * Recon that gets through reveals the target territory until `reconTurns` turns on. Ground
  * Support is never intercepted: it and the Patrols wait in the scratch for the battle hooks,
- * where the air battle decides whose Ground Support applies (R11).
+ * where the air battle decides whose Air Support applies (R11).
  */
 export const flyAirMissions: Phase = (draft) => {
   const { scenario, start, streams } = draft.input;
@@ -174,7 +174,7 @@ export const flyAirMissions: Phase = (draft) => {
   // D27.3: enemy fighters intercept recon flights over their territory too. Each intercepted
   // flight rolls a d20 on the raid stream after the raids, worsened by `interceptRoll` per
   // fighter, and is shot down on the raid table's "air eliminated"; otherwise it flies. R11:
-  // Ground Support is not intercepted; the air battle over its battle decides it instead.
+  // Air Support is not intercepted; the air battle over its battle decides it instead.
   const reconInterceptions = new Map<string, { factionId: FactionId; interceptorIds: UnitId[]; lostUnitIds: UnitId[]; raiderIds: UnitId[]; reconFactionIds: FactionId[]; territoryId: TerritoryId }>();
   for (const order of flying) {
     if (order.mission.kind !== "recon") continue;

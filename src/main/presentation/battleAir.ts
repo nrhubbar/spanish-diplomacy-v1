@@ -9,7 +9,7 @@ import { factionName, listNames, territoryName, unitName } from "./text";
 /**
  * U10, R11: the air battle on a battle card, as the d20 battle's roll is shown: the one die, both
  * sides' aircraft and AA in one ledger (plus helps the attacker), the score, the table's rows with
- * the one it hit, who got Ground Support, who was driven off and who was lost. Pure; `screens/report/BattleAir.tsx` draws it.
+ * the one it hit, who got Air Support, who was driven off and who was lost. Pure; `screens/report/BattleAir.tsx` draws it.
  */
 
 /** The air battle fought before a battle: the one over its territory with the same attacker. Meetings on the road have none. */
@@ -22,7 +22,7 @@ export function airBattleFor(outcomes: readonly TurnOutcome[], battle: BattleOut
 
 /** One row of the air battle table, as the card lists it. */
 export interface AirBandView {
-  /** "Defenders get Ground Support. Attackers lose one aircraft." */
+  /** "Defenders get Air Support. Attackers lose one aircraft." */
   readonly effect: string;
   readonly hit: boolean;
   readonly name: string;
@@ -36,7 +36,7 @@ export interface AirBattleView {
   readonly clamp: string | undefined;
   readonly die: number;
   readonly ledger: RollLedgerData;
-  /** What the air battle did to each side: its losses, and its Ground Support. */
+  /** What the air battle did to each side: its losses, and its Air Support. */
   readonly results: readonly string[];
   readonly score: number;
 }
@@ -60,7 +60,7 @@ const bandKeys = {
   defender: { driven: "air.bandDefendersDriven", lose: "air.bandDefendersLose", support: "air.bandDefendersSupport" }
 } as const satisfies Readonly<Record<Role, Readonly<Record<string, MessageKey>>>>;
 
-/** Whose Ground Support a row gives, and what becomes of the other side's aircraft. */
+/** Whose Air Support a row gives, and what becomes of the other side's aircraft. */
 function bandEffect({ aircraftLost, support }: AirBattleRow): string {
   const lost = (["attacker", "defender"] as const)
     .filter((role) => aircraftLost[role] > 0)
@@ -92,7 +92,7 @@ function supportSum({ input, support }: AirBattleOutcome, role: Role): string {
   return each.every((value) => value === most) ? t("air.supportEach", { count, each: String(most), total: String(roll) }) : t("air.supportFrom", { count, total: String(roll) });
 }
 
-/** R11: what the air battle did to one side: the aircraft it lost, then its Ground Support or what became of its other aircraft. */
+/** R11: what the air battle did to one side: the aircraft it lost, then its Air Support or what became of its other aircraft. */
 function sideResults(scenario: Scenario, outcome: AirBattleOutcome, role: Role): readonly string[] {
   const { aircraft } = outcome.input[role];
   const { support } = outcome.result.row;

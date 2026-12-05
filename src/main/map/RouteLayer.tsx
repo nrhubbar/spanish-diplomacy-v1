@@ -1,18 +1,29 @@
 import type { JSX } from "react";
+import { cssVariables } from "../components/style";
 import { t } from "../i18n";
 import "../i18n/en/shell";
-import type { BattleOutcome, FactionId, GameState, Scenario, TerritoryId, TurnOutcome } from "../engine/types";
+import type { BattleOutcome, FactionId, ForecastBands, GameState, Scenario, TerritoryId, TurnOutcome } from "../engine/types";
 import { battleKind } from "../presentation/battle";
 import { isBattle } from "../presentation/grades";
 import { medallionMarkup } from "../assets/outcomes/outcomeArt";
 import { cssVariables } from "../components/style";
 import type { MapPoint } from "../scenarios/loader";
+import { bandDashes, type LineForecast } from "./attackForecast";
 import { groupRoutes, type RouteBattle, routeBattle, type RouteGroup, type RoutePoints, routeShape } from "./routes";
 import type { MapView } from "./view";
+
+/** Notes 1 and 6: the forecast of each planned attack line, by route key, its spoken name, and the scenario's band colours. */
+export interface RouteForecast {
+  readonly bands?: ForecastBands;
+  readonly describe: (forecast: LineForecast) => string;
+  readonly lines: ReadonlyMap<string, LineForecast>;
+}
 
 interface RouteLayerProps {
   readonly anchor: (id: TerritoryId) => MapPoint;
   readonly factionColor: (id: FactionId) => string;
+  /** Notes 1 and 6: the forecast of each planned attack line, by route key, and the scenario's band colours. */
+  readonly forecast?: RouteForecast;
   /** U8: the start-of-turn state the moves are read against, so each line follows the links it uses. */
   readonly game?: GameState;
   /** Names the battles' grades (D8). */
@@ -28,13 +39,19 @@ interface RouteLayerProps {
  * Planned moves and last turn's results, one route per group (V10). Battles fought where nobody
  * moved (standing battles, M27) are marked at the territory instead.
  */
-export function RouteLayer({ anchor, factionColor, game, scenario, subPoint, unit, view }: RouteLayerProps): JSX.Element {
+export function RouteLayer({ anchor, factionColor, forecast, game, scenario, subPoint, unit, view }: RouteLayerProps): JSX.Element {
   const points: RoutePoints = subPoint === undefined ? { anchor } : { anchor, subPoint };
   // O1.2: the medallions sit where the battle-icon layer spreads them, so no two overlap.
   const spots = new Map(battleMarkPoints(view, scenario, anchor, unit, { ...(game === undefined ? {} : { game }), ...(subPoint === undefined ? {} : { subPoint }) }).map((mark) => [mark.key, mark.at]));
+  const routes = groupRoutes(view.plannedOrders, view.outcomes, scenario, game);
+  const attacks = routes.flatMap((route) => {
+    const line = forecast?.lines.get(route.key);
+    return line === undefined ? [] : [{ line, route }];
+  });
   return (
+    <>
     <g className="map-routes" aria-hidden="true">
-      {groupRoutes(view.plannedOrders, view.outcomes, scenario, game).map((route) => (
+      {routes.filter((route) => forecast?.lines.has(route.key) !== true).map((route) => (
         <Route battleAt={spots.get(route.key)} factionColor={factionColor} key={route.key} points={points} route={route} unit={unit} />
       ))}
       {standingBattles(view.outcomes).map(({ battle, territoryId }) => (
@@ -47,6 +64,23 @@ export function RouteLayer({ anchor, factionColor, game, scenario, subPoint, uni
         />
       ))}
     </g>
+    {/* Notes 1 and 6: planned attacks, on top, coloured by the invasion's chance and named for assistive technology, in one group a screen reader can skip. */}
+    {attacks.length === 0 || forecast === undefined ? null : (
+      <g aria-label={t("shell.map.plannedAttacks")} className="map-routes map-attack-routes" role="group">
+        {attacks.map(({ line, route }) => (
+          <Route
+            attack={{ colour: line.band === undefined ? undefined : forecast.bands?.colours[line.band], label: forecast.describe(line), line }}
+            battleAt={undefined}
+            factionColor={factionColor}
+            key={route.key}
+            points={points}
+            route={route}
+            unit={unit}
+          />
+        ))}
+      </g>
+    )}
+    </>
   );
 }
 
@@ -138,6 +172,8 @@ function BattleMark({ at, mark, ring, unit }: { readonly at: MapPoint; readonly 
 const shortRoutePixels = 90;
 
 interface RouteProps {
+  /** Notes 1 and 6: a planned attack's forecast, its band's colour (absent: the route colour) and its spoken name. */
+  readonly attack?: { readonly colour: string | undefined; readonly label: string; readonly line: LineForecast };
   /** Where this route's battle medallion sits, when it is not halfway along. */
   readonly battleAt: MapPoint | undefined;
   readonly factionColor: (id: FactionId) => string;
@@ -153,21 +189,31 @@ interface RouteProps {
  * its icon; a battle shows H's result medallion, ringed in the colour of the faction it fell on.
  * The count of units is not drawn (people misread "×6 20-24"); the route's spoken name says it.
  */
-function Route({ battleAt, factionColor: colorOf, points, route, unit }: RouteProps): JSX.Element {
+function Route({ attack, battleAt, factionColor: colorOf, points, route, unit }: RouteProps): JSX.Element {
   const factionColor = colorOf(route.factionId);
   const { head, length, middle, path: d } = routeShape(route, points, unit);
   const dashed = route.kind === "planned" || route.kind === "bounced" || route.kind === "disbanded" || route.kind === "retreat";
+  const band = attack?.line.band;
+  const dash = band === undefined ? (dashed ? [7, 4] : undefined) : bandDashes[band];
   // On a route shorter than a counter cluster the medallion can sit under counters, so the
-  // arrowhead takes the faction color too.
-  const short = length / unit < shortRoutePixels;
+  // arrowhead takes the faction color too; so does an attack's, whose line is coloured by its chance.
+  const short = attack !== undefined || length / unit < shortRoutePixels;
   return (
-    <g aria-label={t("shell.map.routeUnits", { units: route.count })} className={`map-route map-route-${route.kind}`} data-route-kind={route.kind} data-route-links={route.line.length > 0 ? route.line.join(" ") : undefined} role="img" style={route.kind === "retreat" ? cssVariables({ "--route-color": factionColor }) : undefined}>
+    <g
+      aria-label={attack?.label ?? t("shell.map.routeUnits", { units: route.count })}
+      className={`map-route map-route-${route.kind}`}
+      data-forecast-band={band}
+      data-route-kind={route.kind}
+      data-route-links={route.line.length > 0 ? route.line.join(" ") : undefined}
+      role="img"
+      style={attack?.colour !== undefined ? cssVariables({ "--route-color": attack.colour }) : route.kind === "retreat" ? cssVariables({ "--route-color": factionColor }) : undefined}
+    >
       <path className="map-route-halo" d={d} strokeLinejoin="round" strokeWidth={6 * unit} />
       <path
         className="map-route-line"
         d={d}
         strokeLinejoin="round"
-        strokeDasharray={dashed ? `${String(7 * unit)} ${String(4 * unit)}` : undefined}
+        strokeDasharray={dash?.map((step) => String(step * unit)).join(" ")}
         strokeWidth={3 * unit}
       />
       <polygon

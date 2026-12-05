@@ -1,4 +1,4 @@
-import { type ActionKind, type ActionOffer, missionActions } from "../engine/actions";
+import { type ActionKind, type ActionOffer, isMissionAction } from "../engine/actions";
 import { type UnitCardView, unitCardView } from "./unitCard";
 import { generalOf, isGroundUnit, unitKindIn, unitTypeIn } from "../engine/air/pieces";
 import { battleModifiers, type FightingSide } from "../engine/d20/modifiers";
@@ -322,7 +322,7 @@ export function placeCardTall(view: GameState, factionId: FactionId, territoryId
 }
 
 /** E6: a unit type's effect in a sentence; those a general's own lines say are left to them. */
-function effectText(effect: UnitEffect): string | undefined {
+export function effectText(effect: UnitEffect): string | undefined {
   switch (effect.kind) {
     case "roll-bonus-per-points": {
       const text = t(effect.role === "attack" ? "card.effectBonusAttack" : "card.effectBonusDefence", { bonus: signedTenths(effect.bonus), max: signedTenths(effect.max), per: effect.per });
@@ -362,7 +362,7 @@ export function unitEffects(scenario: Scenario, view: GameState, unitId: UnitId,
   return lines.length === 0 ? [t("card.effectNone")] : lines;
 }
 
-function paysUpkeep(scenario: Scenario, upkeep: Resources): boolean {
+export function paysUpkeep(scenario: Scenario, upkeep: Resources): boolean {
   return scenario.rules.economy !== "none" && Object.values(upkeep).some((value) => value !== 0);
 }
 
@@ -520,11 +520,14 @@ const actionKeys: Readonly<Partial<Record<string, MessageKey>>> = {
   withdraw: "card.actionWithdraw"
 };
 
-/** The order of the rows: moving first, then the missions, then what stays, then what is lost; a kind not listed comes after the missions. */
-const actionOrder: readonly string[] = ["move", "withdraw", "invade", "reinforce", ...missionActions, "dig-in", "replenish", "recruit", "build", "disband", "sack"];
+/**
+ * The order of the rows: moving first, then the missions, then what stays, then what is lost; a kind not listed comes after the missions.
+ * The missions all share one place ("mission"): they keep the order the offers come in, which is the order the aircraft's types list them (the first is the default).
+ */
+const actionOrder: readonly string[] = ["move", "withdraw", "invade", "reinforce", "mission", "dig-in", "replenish", "recruit", "build", "disband", "sack"];
 const mainKinds: ReadonlySet<string> = new Set(["move", "withdraw"]);
 const rank = (kind: string): number => {
-  const at = actionOrder.indexOf(kind);
+  const at = actionOrder.indexOf(isMissionAction(kind as ActionKind) ? "mission" : kind);
   return at < 0 ? actionOrder.indexOf("dig-in") - 0.5 : at;
 };
 
@@ -555,7 +558,12 @@ export function orderRows(scenario: Scenario, offers: readonly ActionOffer[], le
 /** U2, U5: an aircraft's own card offers its flights and Disband; a general's, Sack. */
 export function unitOrderRows(scenario: Scenario, view: GameState, unitId: UnitId, offers: readonly ActionOffer[]): readonly OrderRow[] {
   const air = unitKindIn(scenario, view.raised, unitId) === "air";
-  return orderRows(scenario, offers.filter((offer) => (air ? offer.kind !== "sack" : offer.kind === "sack")));
+  const rows = orderRows(scenario, offers.filter((offer) => (air ? offer.kind !== "sack" : offer.kind === "sack")));
+  if (!air) return rows;
+  // An aircraft's default is the first mission its type lists: that row leads, as the main button; a rebase is the lesser order.
+  const first = unitTypeIn(scenario, view.raised, unitId)?.air?.missions[0];
+  const lead = rows.filter((row) => row.kind === first);
+  return [...lead.map((row) => ({ ...row, main: true })), ...rows.filter((row) => row.kind !== first).map((row) => (row.main ? { ...row, main: false } : row))];
 }
 
 /** An aircraft's or general's card: what it is and where it stands. */

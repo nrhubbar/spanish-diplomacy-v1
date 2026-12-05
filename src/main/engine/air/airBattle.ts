@@ -6,10 +6,10 @@ import type { AirBattleAircraft, AirBattleInput, AirBattleResult, AirBattleRow, 
 
 /**
  * R11: the air battle fought before a battle when both sides have aircraft over it (Ground
- * Support or Patrol), or the attacker's Ground Support faces the defender's AA. One d20 decides it
+ * Support or Patrol), or the attacker's Air Support faces the defender's AA. One d20 decides it
  * for both: the die, plus the air roll of each of the attacker's aircraft (the `air-battle`
  * effect: 2 a fighter, 1 a bomber in Spain), less the defender's aircraft and AA, kept within 0 to
- * 20, read on the scenario's `air.battleTable`. The row gives Ground Support to one side, or to
+ * 20, read on the scenario's `air.battleTable`. The row gives Air Support to one side, or to
  * nobody, and says how many aircraft each side loses. Recon takes no part. The die comes from the
  * `air-battle` stream. Pure and roll-free: the caller rolls.
  */
@@ -43,7 +43,7 @@ export function airBattleOdds(table: readonly AirBattleRow[], input: AirBattleIn
 
 /**
  * R11: whether an air battle is fought: both sides have aircraft over the battle, or the
- * attacker's Ground Support faces the defender's AA. Otherwise any Ground Support applies unopposed.
+ * attacker's Air Support faces the defender's AA. Otherwise any Air Support applies unopposed.
  */
 export function airBattleFought(input: AirBattleInput): boolean {
   const attacking = input.attacker.aircraft.length > 0;
@@ -51,7 +51,7 @@ export function airBattleFought(input: AirBattleInput): boolean {
   return (attacking && input.defender.aircraft.length > 0) || (supporting && input.defender.antiAir > 0);
 }
 
-/** The aircraft a side loses: the weakest in the air first, then the greatest Ground Support, then in id order. */
+/** The aircraft a side loses: the weakest in the air first, then the greatest Air Support, then in id order. */
 function sideLost(side: AirBattleSide, count: number): readonly UnitId[] {
   return [...side.aircraft]
     .sort((a, b) => a.airRoll - b.airRoll || b.supportRoll - a.supportRoll || compareIds(a.unitId, b.unitId))
@@ -65,7 +65,7 @@ export function aircraftLost(input: AirBattleInput, row: AirBattleRow): readonly
 }
 
 /**
- * R10, R11: the Ground Support a side adds: its aircraft on Ground Support, best first (then in id
+ * R10, R11: the Air Support a side adds: its aircraft on Air Support, best first (then in id
  * order), at most `supportMax` of them, each adding its `battle-support` roll.
  */
 function sideSupport(aircraft: readonly AirBattleAircraft[], supportMax: number | undefined): GroundSupportApplied["attacker"] {
@@ -77,7 +77,7 @@ function sideSupport(aircraft: readonly AirBattleAircraft[], supportMax: number 
 }
 
 /**
- * R11: the Ground Support each side gets. After an air battle (`row`), only the side its row names
+ * R11: the Air Support each side gets. After an air battle (`row`), only the side its row names
  * gets any, from the aircraft it still has; with no air battle (`undefined`), both sides do.
  */
 export function groundSupport(input: AirBattleInput, row: AirBattleRow | undefined): GroundSupportApplied {

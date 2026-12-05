@@ -3,6 +3,7 @@
  * the cursor's proposals (`planning/proposal.ts`), and the plan's own kinds of order. Import from here.
  */
 export * from "./planning/air";
+export * from "./planning/blocks";
 export * from "./planning/builds";
 export * from "./planning/cursor";
 export * from "./planning/disband";

@@ -4,6 +4,7 @@ import { diplomacyOf } from "../../engine/diplomacy/state";
 import type { RandomSource } from "../../engine/random";
 import type { AiDiplomacyRules, Breach, FactionId, GameState, MoveOrder, Order, UnitId, Scenario, TerritoryId, TurnOutcome } from "../../engine/types";
 import { legalMoves } from "../orders/move";
+import { validateMoveOrder } from "../../engine/validation";
 import { groundIncome, motivesOf, treatyViewFor, wantOf, type TreatyView } from "./facts";
 import { scoreTreaty } from "./score";
 import type { ReasonRecord } from "../../engine/types";
@@ -128,7 +129,9 @@ function dutyFor(view: TreatyView, faction: FactionId, breach: Breach, orders: r
     territoryId === breach.territoryId || [...aggressors].some((side) => (view.state.control[territoryId]?.kind === "controlled" && (view.state.control[territoryId] as { readonly factionId?: FactionId }).factionId === side) || Object.values(view.state.units).some((unit) => unit.factionId === side && unit.territoryId === territoryId));
   const options = Object.values(view.state.units).filter((unit) => unit.factionId === faction && !onDuty.has(unit.id)).sort((a, b) => b.strength - a.strength || (a.id < b.id ? -1 : 1));
   for (const unit of options) {
-    for (const move of legalMoves(view.scenario, view.state, unit).filter((order) => wanted(order.to))) {
+    // Only a march the rules allow keeps a duty: the raw routes also list aircraft (which rebase only
+    // to an airfield of their side) and ways that need trucks the march would not take.
+    for (const move of legalMoves(view.scenario, view.state, unit).filter((order) => wanted(order.to) && validateMoveOrder(view.scenario, view.state, order).ok)) {
       // The march must not make any other promise missed or broken (an attack on a pact member, a passage abused, a duty the army was
       // already carrying out): the whole order set is judged again with it in, and any breach that was not there before bars it.
       const after = [...orders.filter((order) => !("unitId" in order && order.unitId === unit.id)), move];

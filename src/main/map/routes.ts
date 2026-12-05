@@ -28,6 +28,8 @@ export interface RouteGroup {
   /** U8: the sub-territories along the links the move uses (`orderLine`); empty when unknown, which draws it straight. */
   readonly line: readonly SubTerritoryId[];
   readonly to: TerritoryId;
+  /** The units drawn by this route, in order (notes 1 and 6: a planned attack's box shows their attack). */
+  readonly unitIds: readonly UnitId[];
 }
 
 interface RouteEntry {
@@ -136,7 +138,7 @@ export function groupRoutes(planned: readonly MoveOrder[], outcomes: readonly Tu
   const groups = new Map<string, RouteGroup>();
   const lanes = new Map<string, number>();
   for (const entry of entries) {
-    const { battle, factionId, from, kind, to } = entry;
+    const { battle, factionId, from, kind, to, unitId } = entry;
     const line = scenario === undefined || state === undefined ? [] : routeLine(scenario, state, entry);
     const key = `${kind}:${battle?.title ?? ""}:${factionId}:${from}:${to}:${line.join(">")}`;
     const existing = groups.get(key);
@@ -144,9 +146,9 @@ export function groupRoutes(planned: readonly MoveOrder[], outcomes: readonly Tu
       const pair = `${from}:${to}`;
       const lane = lanes.get(pair) ?? 0;
       lanes.set(pair, lane + 1);
-      groups.set(key, { ...(battle === undefined ? {} : { battle }), count: 1, factionId, from, key, kind, lane, line, to });
+      groups.set(key, { ...(battle === undefined ? {} : { battle }), count: 1, factionId, from, key, kind, lane, line, to, unitIds: [unitId] });
     } else {
-      groups.set(key, { ...existing, count: existing.count + 1 });
+      groups.set(key, { ...existing, count: existing.count + 1, unitIds: [...existing.unitIds, unitId] });
     }
   }
   return [...groups.values()];

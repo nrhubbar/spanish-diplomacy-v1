@@ -255,8 +255,13 @@
       outline-offset: 2px;
     }
 
+    // A closed composer reads as closed the same way a disabled button does (note 5).
     &:disabled {
-      opacity: 0.55;
+      border-color: var(--disabled-rule);
+      border-style: dashed;
+      background: var(--disabled-bg);
+      color: var(--disabled-ink);
+      cursor: not-allowed;
     }
   }
 }

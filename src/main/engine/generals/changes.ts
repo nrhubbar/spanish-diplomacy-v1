@@ -81,7 +81,7 @@ function fallbackTerritory(scenario: Scenario, state: Pick<GameState, "control" 
  *    were not demoralized again this turn (C5, D5, D27.4).
  * 4. Replacement generals due to start next turn appear in the fallback territory (D7, D27.7):
  *    with `replacementTurns` 1, the one called for a general who died this turn, or was sacked.
- * Air battles are reported, then Ground Support missions with the battle they joined and whether
+ * Air battles are reported, then Air Support missions with the battle they joined and whether
  * they counted (R11).
  */
 export const commandChanges: Phase = (draft) => {
@@ -94,7 +94,7 @@ export const commandChanges: Phase = (draft) => {
   let generals = draft.systems.generals;
   let raised = draft.systems.raised;
 
-  // R11: each air battle fought, then each Ground Support flight with the battle it joined and whether it counted.
+  // R11: each air battle fought, then each Air Support flight with the battle it joined and whether it counted.
   const fought = [...draft.front.battles, ...draft.standing];
   const shotDown = new Set<UnitId>();
   for (const { battle: { air, index }, site } of fought) {

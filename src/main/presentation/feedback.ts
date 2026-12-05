@@ -21,7 +21,7 @@ export type Feedback =
   | { readonly code: "order-taken-back"; readonly undo?: UndoShape; readonly unitIds: readonly UnitId[] }
   /** Contract 2.1: an order was given. */
   | {
-      /** Revision 3 (item 27): more aircraft were ticked than count on Ground Support there; at most this many fly. */
+      /** Revision 3 (item 27): more aircraft were ticked than count on Air Support there; at most this many fly. */
       readonly capped?: number;
       readonly code: "order-given";
       readonly order: "air-mission" | "move" | "sack" | "withdraw";
@@ -36,7 +36,7 @@ export type Feedback =
   | { readonly code: "replenish-planned"; readonly undo?: UndoShape; readonly units: number }
   /** Dig in (U-16): the units keep their standing order, and nothing is recorded. */
   | { readonly code: "stay-planned"; readonly order: StandingOrder; readonly units: number }
-  /** N3: Ground Support cancelled with the attack it was planned for, after what the change itself had to say. */
+  /** N3: Air Support cancelled with the attack it was planned for, after what the change itself had to say. */
   | { readonly before?: Feedback; readonly code: "support-cancelled"; readonly territoryIds: readonly TerritoryId[] }
   | { readonly code: "build-queued" };
 

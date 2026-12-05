@@ -157,7 +157,19 @@ export type ThemeColour =
 
 /** How a scenario looks. Display only: the rules never read it. */
 export interface ScenarioTheme {
+  /** Notes 1 and 6: planned attack lines coloured by the chance to take the place. Absent: they keep the route colour. */
+  readonly forecastBands?: ForecastBands;
   readonly ui: Readonly<Record<ThemeColour, string>>;
+}
+
+/** An attack's chance to take a place, read at a glance: 0%, below `evenFrom`, below `likelyFrom`, and the rest. */
+export type ForecastBand = "impossible" | "unlikely" | "even" | "likely";
+
+/** Notes 1 and 6: where the bands start, as shares, and each band's line colour (`hsla(...)`). */
+export interface ForecastBands {
+  readonly colours: Readonly<Record<ForecastBand, string>>;
+  readonly evenFrom: number;
+  readonly likelyFrom: number;
 }
 
 export interface SourceDefinition {

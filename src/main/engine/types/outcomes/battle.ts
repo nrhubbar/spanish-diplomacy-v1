@@ -36,7 +36,7 @@ export type CombatModifier =
   | { readonly kind: "amphibious"; readonly roll: number }
   /** R6: every attacking ground unit crossed a mountain pass, named `name`, into the territory. */
   | { readonly kind: "pass"; readonly name: string; readonly roll: number }
-  /** R10, R11: aircraft on Ground Support for the side that won the air (or flew unopposed). */
+  /** R10, R11: aircraft on Air Support for the side that won the air (or flew unopposed). */
   | { readonly factionId: FactionId; readonly kind: "air-support"; readonly role: CombatRole; readonly roll: number; readonly unitIds: readonly UnitId[] }
   /** Manifesting: a finished item of the faction changes the roll (`roll-modifier`, `defence-roll`, `command-bonus`). */
   | { readonly factionId: FactionId; readonly itemId: ItemId; readonly kind: "item"; readonly role: CombatRole; readonly roll: number }

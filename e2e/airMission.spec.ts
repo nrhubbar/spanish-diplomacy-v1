@@ -15,12 +15,12 @@ async function tickBomber(page: Page): Promise<void> {
 
 const mission = (page: Page, name: string) => noOrderYet(cardHost(page)).getByRole("list", { exact: true, name: "Orders" }).getByRole("button", { name: new RegExp(`^${name}`) });
 
-test("plans Ground Support by a tap on a numbered territory", async ({ page }) => {
+test("plans Air Support by a tap on a numbered territory", async ({ page }) => {
   await startGame(page);
   await tickBomber(page);
-  await mission(page, "Ground Support").click();
+  await mission(page, "Air Support").click();
   await waitForCameraStill(page);
-  const targets = cardHost(page).getByRole("list", { exact: true, name: "Ground Support" });
+  const targets = cardHost(page).getByRole("list", { exact: true, name: "Air Support" });
   await expect(targets).toBeVisible();
   await expect(page.getByRole("combobox")).toHaveCount(0);
   // Each row's number is its place's pin on the map.
@@ -30,7 +30,7 @@ test("plans Ground Support by a tap on a numbered territory", async ({ page }) =
   await selectTerritory(page, "castilla-y-leon");
   await expect(cardHost(page).getByRole("status")).toContainText("Castilla y León");
   await bar(page, "orders").click();
-  await expect(cardHost(page).getByRole("list", { exact: true, name: "Command" })).toContainText(/Ground Support.*Castilla y León/);
+  await expect(cardHost(page).getByRole("list", { exact: true, name: "Command" })).toContainText(/Air Support.*Castilla y León/);
 });
 
 test("leaves with Close, offers only ground another side holds, and raids a district", async ({ page }) => {
