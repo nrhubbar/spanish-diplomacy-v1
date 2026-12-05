@@ -3,6 +3,7 @@ import { unitKindIn } from "../../engine/air/pieces";
 import { railPlaces } from "../../engine/movement/network";
 import { reachFor } from "../../engine/network/reach";
 import type { Refusal, TerritoryId, UnitId } from "../../engine/types";
+import type { ForceOffer } from "../../engine/actions";
 import type { Scenario } from "../../engine/types";
 import type { PlanningSession } from "./draft";
 import { planOrders } from "./plan";
@@ -17,36 +18,50 @@ import { placeForces, remembered } from "./proposal";
  * demoralised against an enemy, no road, and so on.
  */
 
-/** The reason `unitId` can't join the force `group` (its place's own, maybe none yet) in a move to `target`. */
-function whyNot(scenario: Scenario, session: PlanningSession, group: readonly UnitId[], unitId: UnitId, target: TerritoryId): Refusal {
+/**
+ * Why one more unit can't join its place's force on the way to `target`, asked once for the place
+ * (with the first unit left out): the move's own refusal, the reach's, or else the force's. With
+ * none of them the unit is not blocked.
+ */
+function whyNot(scenario: Scenario, session: PlanningSession, force: ForceOffer | undefined, probe: UnitId, target: TerritoryId): Refusal | undefined {
   const { factionId, game: { state } } = session;
-  if (!canMove(scenario, state, unitId)) return { code: "unit-cannot-move" };
-  const from = state.units[unitId]?.territoryId as TerritoryId;
+  const from = state.units[probe]?.territoryId as TerritoryId;
   const planned = planOrders(session.draft.plan);
-  const trial = [...group, unitId];
+  const trial = [...(force?.unitIds ?? []), probe];
   const [found] = destinations(scenario, state, factionId, from, trial, planned, target);
-  const refusal = found !== undefined && !found.availability.ok ? found.availability.refusal : undefined;
+  if (found !== undefined && !found.availability.ok) return found.availability.refusal;
   const reach = reachFor(scenario, state, factionId, trial, plannedMoves(planned)).get(target);
-  const reason = refusal ?? (reach?.ok === false ? reach.reasons[0]?.refusal : undefined) ?? { code: "out-of-reach" } as const;
-  if (reason.code !== "rail-full") return reason;
-  // The trains' room is judged for the whole force; for this unit it is what the others leave.
-  const others = railPlaces(scenario, state, group);
-  return { ...reason, left: Math.max(0, reason.left - others), places: reason.places - others };
+  if (reach?.ok === false && reach.reasons[0] !== undefined) return reach.reasons[0].refusal;
+  return force !== undefined && !force.availability.ok ? force.availability.refusal : undefined;
 }
 
 /**
  * Every ground unit of the side that can't join a move to `target`, with why: the units a place's
- * force leaves out. A unit already in the force is not listed.
+ * force leaves out. A unit already in the force is not listed. The reach is asked once for each
+ * place, not for each unit, and the answer is kept for the plan with the forces it reads.
  */
 export function forceBlocks(scenario: Scenario, session: PlanningSession, target: TerritoryId): ReadonlyMap<UnitId, Refusal> {
   return remembered(session, `blocks|${scenario.id}|${target}`, () => {
     const { factionId, game: { state } } = session;
     const forces = placeForces(scenario, session, target);
-    const blocked = new Map<UnitId, Refusal>();
+    const left = new Map<TerritoryId, UnitId[]>();
     for (const unit of Object.values(state.units)) {
-      if (unit.factionId !== factionId || unit.territoryId === target || unitKindIn(scenario, state.raised, unit.id) === "air") continue;
       const group = forces.find((force) => force.from === unit.territoryId)?.unitIds ?? [];
-      if (!group.includes(unit.id)) blocked.set(unit.id, whyNot(scenario, session, group, unit.id, target));
+      if (unit.factionId !== factionId || unit.territoryId === target || unitKindIn(scenario, state.raised, unit.id) === "air" || group.includes(unit.id)) continue;
+      left.set(unit.territoryId, [...(left.get(unit.territoryId) ?? []), unit.id]);
+    }
+    const blocked = new Map<UnitId, Refusal>();
+    for (const [from, ids] of left) {
+      const force = forces.find((each) => each.from === from);
+      const movable = ids.filter((id) => canMove(scenario, state, id));
+      for (const id of ids) if (!movable.includes(id)) blocked.set(id, { code: "unit-cannot-move" });
+      const [probe] = movable;
+      const reason = probe === undefined ? undefined : whyNot(scenario, session, force, probe, target);
+      if (reason === undefined) continue;
+      // The trains' room is judged for the whole force; for a unit it is what the others leave.
+      const others = railPlaces(scenario, state, force?.unitIds ?? []);
+      const said = reason.code === "rail-full" ? { ...reason, left: Math.max(0, reason.left - others), places: Math.max(0, reason.places - others) } : reason;
+      for (const id of movable) blocked.set(id, said);
     }
     return blocked;
   });

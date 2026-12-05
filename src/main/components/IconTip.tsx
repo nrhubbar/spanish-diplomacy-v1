@@ -41,12 +41,15 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const button = useRef<HTMLButtonElement>(null);
   const noteRef = useRef<HTMLSpanElement>(null);
-  /** Set between a press and its click: the press focuses the button, and the click decides. */
+  /** Set between a press and its click: the press focuses the button, and the click decides. A touch focuses after its pointerup, so only a cancelled press (a scroll or drag) or a blur ends it early. */
   const pressing = useRef(false);
 
   useEffect(() => {
     const others = (event: Event): void => {
-      if ((event as CustomEvent<string>).detail !== id) setOpen(false);
+      if ((event as CustomEvent<string>).detail === id) return;
+      // Another note opened: this one closes, and a hover still waiting to show it is dropped.
+      clearTimeout(timer.current);
+      setOpen(false);
     };
     window.addEventListener(openEvent, others);
     return () => {
@@ -58,6 +61,7 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
   const place = (): void => {
     const anchor = button.current?.getBoundingClientRect();
     const shown = noteRef.current;
+    /* v8 ignore next -- both refs are set whenever the note is open */
     if (anchor === undefined || shown === null) return;
     const view = { height: document.documentElement.clientHeight, width: document.documentElement.clientWidth };
     setAt(placeNote(anchor, { height: shown.offsetHeight, width: shown.offsetWidth }, view));
@@ -69,20 +73,26 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
     const shown = noteRef.current;
     if (typeof shown?.showPopover === "function") shown.showPopover();
     place();
-    const close = (event: Event): void => {
-      if (event.type === "keydown" && (event as KeyboardEvent).key !== "Escape") return;
-      if (event.type === "pointerdown" && button.current?.contains(event.target as Node) === true) return;
+    // Escape is taken in the capture phase and goes no further: it closes the note and nothing
+    // that holds it (the card's Escape, a dialog's cancel), however the note was opened.
+    const escape = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
       setOpen(false);
+    };
+    const away = (event: Event): void => {
+      if (button.current?.contains(event.target as Node) !== true) setOpen(false);
     };
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
-    document.addEventListener("keydown", close);
-    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape, true);
+    document.addEventListener("pointerdown", away);
     return () => {
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
-      document.removeEventListener("keydown", close);
-      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape, true);
+      document.removeEventListener("pointerdown", away);
     };
   }, [open]);
 
@@ -104,7 +114,13 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
         aria-expanded={open}
         aria-label={label ?? t("common.iconTip", { name })}
         className="icon-tip-button"
-        onBlur={hide}
+        onBlur={() => {
+          pressing.current = false;
+          hide();
+        }}
+        onPointerCancel={() => {
+          pressing.current = false;
+        }}
         onClick={() => {
           pressing.current = false;
           if (open) hide();
@@ -112,13 +128,6 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
         }}
         onFocus={() => {
           if (!pressing.current) show();
-        }}
-        onKeyDown={(event) => {
-          // Escape closes the note and only the note: whatever holds the icon (a pane, a card) stays.
-          if (event.key === "Escape" && open) {
-            event.preventDefault();
-            hide();
-          }
         }}
         onPointerDown={() => {
           pressing.current = true;

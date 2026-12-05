@@ -134,6 +134,49 @@ describe("Revision 3 shared pieces", () => {
     expect(placeNote({ bottom: 30, left: 100, right: 124, top: 6 }, { height: 580, width: 200 }, view)).toEqual({ left: 12, top: 36 });
   });
 
+  it("Escape closes an open note and goes no further, however the note was opened", () => {
+    vi.useFakeTimers();
+    const heard = vi.fn();
+    window.addEventListener("keydown", heard);
+    render(<IconTip name="Pass" note="Only one counts.">P</IconTip>);
+    const button = screen.getByRole("button");
+    fireEvent.pointerEnter(button, { pointerType: "mouse" });
+    act(() => { vi.advanceTimersByTime(hoverDelayMs); });
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(false);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(heard).not.toHaveBeenCalled();
+    // With no note open, the key is left alone.
+    expect(fireEvent.keyDown(document.body, { key: "Escape" })).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener("keydown", heard);
+  });
+
+  it("a press that ends without a click (a scroll, a drag) no longer holds back the focus note", () => {
+    render(<IconTip name="Pass" note="Only one counts.">P</IconTip>);
+    const button = screen.getByRole("button");
+    fireEvent.pointerDown(button, { pointerType: "touch" });
+    fireEvent.pointerCancel(button, { pointerType: "touch" });
+    fireEvent.focus(button);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+    fireEvent.blur(button);
+    fireEvent.pointerDown(button, { pointerType: "touch" });
+    fireEvent.blur(button);
+    fireEvent.focus(button);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  });
+
+  it("opening one note drops another's pending hover, so two are never open", () => {
+    vi.useFakeTimers();
+    render(<><IconTip name="First" note="One.">1</IconTip><IconTip name="Second" note="Two.">2</IconTip></>);
+    const [first, second] = screen.getAllByRole("button");
+    fireEvent.pointerEnter(first as HTMLElement, { pointerType: "mouse" });
+    fireEvent.click(second as HTMLElement);
+    act(() => { vi.advanceTimersByTime(hoverDelayMs * 2); });
+    expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Second");
+  });
+
   it("a flag is decorative and drawn in the side's colour", () => {
     const { container } = render(<Flag faction={{ color: "hsla(4, 45%, 47%, 1)", id: "republic" as FactionId }} />);
     const flag = container.querySelector("svg.flag");
