@@ -126,6 +126,8 @@ describe("the whole invasion's chance", () => {
   });
 
   it("gives no forecast to a move into the side's own place or an empty one", () => {
+    expect(operationOn(scenario, start, republic, territory("castilla-la-mancha"), [ownPlace])?.estimate.kind).toBe("reinforcement");
+    expect(operationOn(scenario, start, republic, territory("la-rioja"), [emptyPlace])?.estimate.kind).toBe("unopposed");
     const places = placeForecasts(scenario, start, [ownPlace, emptyPlace]);
     expect(places.size).toBe(0);
     const routes = groupRoutes([ownPlace, emptyPlace], [], scenario, start);
