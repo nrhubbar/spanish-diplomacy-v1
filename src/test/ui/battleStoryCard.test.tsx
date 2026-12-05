@@ -16,7 +16,7 @@ import { emptyBuild, startBuild, useBuild } from "../../main/screens/diplomacy/b
 import { useDiplomacyPlace } from "../../main/screens/diplomacy/nav";
 import { startAccess } from "../../main/screens/diplomacy/start";
 import { type ReportCard, useReportCard } from "../../main/screens/report/useReportCard";
-import { storiesWithoutBattle } from "../../main/screens/report/stories";
+import { crisesAt, storiesWithoutBattle, storyOfGroup } from "../../main/screens/report/stories";
 import { everyoneAtWar, next, republic, rioja, rioja3, south, storyOf, turnAt, north } from "../battleStoryFixtures";
 import { initialGameState } from "../../main/engine/resolution";
 import { spainM2, territory } from "../support";
@@ -57,10 +57,14 @@ describe("the story card in the turn report", () => {
     const user = userEvent.setup();
     await user.click(screen.getByText(/Battle for La Rioja/u));
     const button = container.querySelector<HTMLButtonElement>(".battle-story .icon-tip-button")!;
-    expect(button).toHaveAccessibleName("How it was decided: what this means");
+    expect(button).toHaveAccessibleName("How this was decided: what this means");
     await user.click(button);
     const note = screen.getByRole("tooltip");
     expect(note.textContent).toContain("The defence of 6 was split by attack: 4 against Southern Insurgent Command (12) and 3 against Republican Government (8).");
+    // The whole rule is written out in a disclosure, as a list.
+    const steps = container.querySelectorAll(".battle-story-rule ol li");
+    expect(steps).toHaveLength(2);
+    expect(container.querySelector(".battle-story-rule summary")?.textContent).toBe("How this was decided");
     await user.click(button);
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
@@ -215,5 +219,72 @@ describe("drawing up Military Access for a crisis", () => {
     act(() => { startAccess(none, south, crisis); });
     expect(build.result.current.offers).toEqual([]);
     act(() => { startBuild(emptyBuild()); });
+  });
+});
+
+describe("several crises, the plain-talks label, a mixed turn and a story without its battle", () => {
+  const begun = turnAt(2, 3, [17]);
+  const story = storyOf(begun.result);
+  const first = story.crisis!;
+  const second = { ...first, other: north };
+
+  it("tells every crisis a combined operation began, not only the story's first", async () => {
+    const outcomes: readonly TurnOutcome[] = [...begun.result.outcomes, { crisis: second, kind: "crisis-started" }];
+    expect(crisesAt(outcomes, story)).toEqual([first, second]);
+    const { container } = render(<Harness outcomes={outcomes} scenario={begun.scenario} state={begun.result.finalState} viewer={republic} />);
+    await userEvent.setup().click(screen.getByText(/Battle for La Rioja/u));
+    const holder = container.querySelector(".battle-story-holder")?.textContent ?? "";
+    expect(holder).toContain("Republican Government stayed without Military Access");
+    expect(holder).toContain("Northern Insurgent Command stayed without Military Access");
+    expect(container.querySelectorAll(".battle-story-rule ol li").length).toBe(5);
+  });
+
+  it("words the button as plain talks where treaties cannot carry Military Access, or where the builder is closed", () => {
+    const open = [first];
+    expect(crisisNotices(begun.scenario, republic, open)[0]?.drawLabel).toBe("Ask Southern Insurgent Command for Military Access");
+    expect(crisisNotices(begun.scenario, republic, open, [], false)[0]?.drawLabel).toBe("Open talks with Southern Insurgent Command");
+    expect(crisisNotices(begun.scenario, south, open, [], false)[0]?.drawLabel).toBe("Open talks with Republican Government");
+    const plain = { ...begun.scenario, diplomacy: { ...begun.scenario.diplomacy!, clauses: [] } };
+    expect(crisisNotices(plain, south, open)[0]?.drawLabel).toBe("Open talks with Republican Government");
+  });
+
+  it("keeps a story's card and an ordinary battle's card apart in one turn", () => {
+    const split = turnAt(2, 3, [17, 17], everyoneAtWar);
+    const plain = turnAt(2, 0, [17]).result.outcomes.find((outcome) => outcome.kind === "battle") as unknown as Extract<TurnOutcome, { kind: "battle" }>;
+    const elsewhere = { ...plain, site: { ...plain.site, territoryId: territory("navarra") } } as TurnOutcome;
+    const told = storyOf(split.result);
+    const shifted = { ...told, groups: told.groups.map((group) => ({ ...group, battleIndex: (group.battleIndex ?? 0) + 1 })) } as BattleStoryOutcome;
+    const outcomes = [elsewhere, ...split.result.outcomes.map((outcome) => (outcome.kind === "battle-story" ? shifted : outcome))];
+    const { container } = render(<Harness outcomes={outcomes} scenario={split.scenario} state={split.result.finalState} viewer={republic} />);
+    const cards = [...container.querySelectorAll("details.battle-card")];
+    expect(cards).toHaveLength(2);
+    expect(cards.map((card) => card.getAttribute("data-sides")).sort()).toEqual(["2", "3"]);
+    expect(storiesWithoutBattle(outcomes, [])).toHaveLength(1);
+  });
+
+  it("gives a story whose roll is not among the turn's battles a card of its own", () => {
+    const lost = { ...story, groups: story.groups.map((group) => ({ ...group, battleIndex: 99 })) } as BattleStoryOutcome;
+    expect(storiesWithoutBattle([lost], [])).toHaveLength(1);
+    expect(storyOfGroup([lost], { battles: [{ battle: undefined as never, index: 0 }], key: "k", kind: "assault" })).toBeUndefined();
+  });
+});
+
+describe("what the story shows of other sides is what the old card shows", () => {
+  it("names a unit's retreat or return only where the battle's own retreat or origin names it", () => {
+    const { result } = turnAt(3, 3, [2, 2], everyoneAtWar);
+    const told = storyOf(result);
+    const battles = result.outcomes.filter((outcome): outcome is Extract<TurnOutcome, { kind: "battle" }> => outcome.kind === "battle");
+    const origins = new Map(battles.flatMap((battle) => battle.attacker.armies.map((army) => [army.unitId, army.from] as const)));
+    const retreats = new Map(battles.flatMap((battle) => battle.retreats.map((retreat) => [retreat.unitId, retreat.to] as const)));
+    for (const army of told.armies) {
+      if (army.ending.kind === "home") expect(army.ending.to).toBe(origins.get(army.unitId));
+      if (army.ending.kind === "pushed-back") expect(army.ending.to).toBe(retreats.get(army.unitId));
+    }
+    // Every side's men lost is the sum of the old card's per-unit losses, plus surrenders it never counted away.
+    for (const side of told.sides) {
+      const ids = new Set(told.armies.filter((army) => army.factionId === side.factionId).map((army) => army.unitId));
+      const men = battles.flatMap((battle) => battle.losses).filter((loss) => ids.has(loss.unitId)).reduce((sum, loss) => sum + loss.men, 0);
+      expect(side.menLost).toBeGreaterThanOrEqual(men);
+    }
   });
 });

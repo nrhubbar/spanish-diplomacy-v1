@@ -8,6 +8,13 @@ import { cardHost, startGame } from "./turn";
 
 const out = "build/e2e/battle-story";
 
+const displayKey = "spanish-diplomacy.display.v1";
+const settings = [
+  { height: 844, label: "390-standard", size: "standard", width: 390 },
+  { height: 844, label: "390-large", size: "large", width: 390 },
+  { height: 640, label: "320-standard", size: "standard", width: 320 }
+] as const;
+
 test.use({ deviceScaleFactor: 2, hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } });
 
 test("a crisis the player is in shows a banner that opens the place and the treaty builder", async ({ page }) => {
@@ -36,8 +43,12 @@ test("a crisis the player is in shows a banner that opens the place and the trea
   await page.screenshot({ path: `${out}/crisis-builder-390.png` });
 });
 
-test("the turn report tells a battle with several sides as one story, with the crisis banner above the map", async ({ page }) => {
+for (const setting of settings) {
+test.describe(`the story card at ${setting.label}`, () => {
+test.use({ viewport: { height: setting.height, width: setting.width } });
+test(`tells a battle with several sides as one story, and its note stays on screen at ${setting.label}`, async ({ page }) => {
   mkdirSync(out, { recursive: true });
+  await page.addInitScript(([key, size]) => { window.localStorage.setItem(key, JSON.stringify({ size })); }, [displayKey, setting.size] as const);
   await startGame(page);
   // A report is handed to the game with the story and crisis the engine would have told for a combined attack on La Rioja.
   await page.evaluate(() => {
@@ -48,20 +59,20 @@ test("the turn report tells a battle with several sides as one story, with the c
     const crisis = { deadlineTurn: 2, holder: "south", other: "republic", territoryId: "la-rioja", turn: 1 };
     const group = (ids: string[], attack: number) => ({ attack, attackLeft: attack, defence: 6, factionIds: ids, won: true });
     const story = {
-      armies: [...of("north").map((unitId) => ({ ending: { kind: "destroyed" }, factionId: "north", unitId })), ...of("south").map((unitId) => ({ ending: { kind: "held" }, factionId: "south", unitId })), ...of("republic").map((unitId) => ({ ending: { kind: "contested" }, factionId: "republic", unitId }))],
+      armies: [...of("north").map((unitId) => ({ ending: { kind: "destroyed" }, factionId: "north", unitId })), ...of("south").map((unitId) => ({ ending: { kind: "held" }, factionId: "south", unitId })), ...of("republic").map((unitId) => ({ ending: { kind: "guest" }, factionId: "republic", unitId }))],
       contested: true,
       crisis,
       defence: 6,
-      groups: [group(["south", "republic"], 20)],
+      groups: [group(["south", "republic"], 20), group(["north"], 6)],
       holder: { factionId: "south", reason: "only-winner" },
       kind: "battle-story",
       sides: [
-        { armiesLost: 2, combinedWith: [], demoralized: 0, factionId: "north", menLost: 200, role: "defender", split: false, value: 6 },
+        { armiesLost: 2, combinedWith: [], demoralized: 0, factionId: "north", group: 1, menLost: 200, role: "attacker", split: true, value: 6 },
         { armiesLost: 0, combinedWith: ["republic"], demoralized: 0, factionId: "south", group: 0, menLost: 0, role: "attacker", split: false, value: 12 },
-        { armiesLost: 0, combinedWith: ["south"], demoralized: 0, factionId: "republic", group: 0, menLost: 0, role: "attacker", split: false, value: 8 }
+        { armiesLost: 0, combinedWith: ["south"], demoralized: 0, factionId: "republic", group: 0, menLost: 0, role: "attacker", split: true, value: 8 }
       ],
-      site: "entry",
-      split: false,
+      site: "assault",
+      split: true,
       territoryId: "la-rioja"
     };
     const diplomacy = view.state.diplomacy ?? { drafts: [], next: {}, treaties: [] };
@@ -74,8 +85,23 @@ test("the turn report tells a battle with several sides as one story, with the c
   await report.locator("details.battle-card > summary").click();
   await expect(report.locator(".battle-story-side")).toHaveCount(3);
   await expect(page.getByRole("region", { name: "Crises" })).toBeVisible();
-  await page.screenshot({ path: `${out}/story-card-390.png` });
-  await report.getByRole("button", { name: "How it was decided: what this means" }).click();
-  await expect(report.getByRole("tooltip")).toBeVisible();
-  await page.screenshot({ path: `${out}/story-info-390.png` });
+  await page.screenshot({ path: `${out}/story-card-${setting.label}.png` });
+  await report.getByRole("button", { name: "How this was decided: what this means" }).click();
+  const note = page.getByRole("tooltip");
+  await expect(note).toBeVisible();
+  // The whole note is on screen, whatever the card's own scrolling.
+  const box = (await note.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(setting.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(setting.height);
+  await page.screenshot({ path: `${out}/story-info-${setting.label}.png` });
+  await page.keyboard.press("Escape");
+  const rule = report.locator(".battle-story-rule");
+  await rule.locator("summary").click();
+  await expect(rule.locator("li")).toHaveCount(5);
+  await rule.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${out}/story-rule-${setting.label}.png` });
 });
+});
+}

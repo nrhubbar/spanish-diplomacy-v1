@@ -12,6 +12,7 @@ export const crisis = addMessages({
   "crisis.endedAccess": "{holder} granted {other} Military Access, so {other} stays there as a guest.",
   "crisis.endedWithdrawn": "Only one of {holder} and {other} still has units there.",
   "crisis.endedWar": "It was not settled in time. {holder} and {other} are at war and fight there.",
+  "crisis.talks": "Open talks with {counterpart}",
   "crisis.openPlace": "Open {place}",
   "crisis.drawHolder": "Draw up Military Access for {other}",
   "crisis.drawOther": "Ask {holder} for Military Access",

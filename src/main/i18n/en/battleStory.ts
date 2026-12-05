@@ -50,7 +50,7 @@ export const battleStory = addMessages({
   "battleStory.contested": "The other winners stay, so {place} is contested.",
   "battleStory.crisisBegan": "{other} stayed without Military Access from {holder}, so a crisis began. It must be settled by the end of {when}.",
 
-  "battleStory.infoName": "How it was decided",
+  "battleStory.infoName": "How this was decided",
   "battleStory.infoMore": "Every roll in detail",
 
   "battleStory.ruleSplit": "{attackers} attacked {place}, and they are not all on one side. The defence of {defence} was split by attack: {shares}. Each share rounds up, in the defender's favour.",

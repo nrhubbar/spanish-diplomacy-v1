@@ -1,5 +1,4 @@
 import type { JSX } from "react";
-import { cssVariables } from "../components/style";
 import { t } from "../i18n";
 import "../i18n/en/shell";
 import type { BattleOutcome, FactionId, ForecastBands, GameState, Scenario, TerritoryId, TurnOutcome } from "../engine/types";

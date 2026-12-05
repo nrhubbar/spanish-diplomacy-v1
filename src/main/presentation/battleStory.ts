@@ -1,4 +1,4 @@
-import type { ArmyEnding, BattleGroupStory, BattleSideStory, BattleStoryOutcome, FactionId, GradeId, Scenario, UnitId } from "../engine/types";
+import type { ArmyEnding, Crisis, BattleGroupStory, BattleSideStory, BattleStoryOutcome, FactionId, GradeId, Scenario, UnitId } from "../engine/types";
 import { t } from "../i18n";
 import "../i18n/en/battleStory";
 import { turnLabel } from "./turn";
@@ -9,6 +9,13 @@ import { factionName, listNames, territoryName, unitName } from "./text";
  * viewer's first), its group, the defence it faced, its roll, its losses and where its units ended
  * up, then who holds the place and why. Pure: the card only lays the rows out.
  */
+
+/**
+ * The crises a battle began. The story names only the first, but a combined operation of three
+ * sides can begin one for each partner without access (`settleHoldingGroup`), so the report reads
+ * every `crisis-started` outcome at the place and passes them in.
+ */
+export const storyCrises = (story: BattleStoryOutcome): readonly Crisis[] => (story.crisis === undefined ? [] : [story.crisis]);
 
 /** Whether a battle gets the story card: two or more attacking sides. Two-sided battles keep their card. */
 export function needsStoryCard(story: BattleStoryOutcome): boolean {
@@ -143,7 +150,7 @@ export function deadlineLabel(scenario: Scenario, turn: number): string {
 }
 
 /** Who holds the place and why, then what is left to settle. */
-function holderLines(scenario: Scenario, story: BattleStoryOutcome): readonly string[] {
+function holderLines(scenario: Scenario, story: BattleStoryOutcome, crises: readonly Crisis[]): readonly string[] {
   const place = territoryName(scenario, story.territoryId);
   const { holder } = story;
   if (holder === undefined) return [t("battleStory.holdNobody", { place })];
@@ -163,17 +170,16 @@ function holderLines(scenario: Scenario, story: BattleStoryOutcome): readonly st
         return t("battleStory.holdTie", { holder: name, left, place });
     }
   })();
-  const crisis = story.crisis;
   return [
     why,
-    ...(crisis === undefined
+    ...(crises.length === 0
       ? story.contested && winners.length > 1 ? [t("battleStory.contested", { place })] : []
-      : [t("battleStory.crisisBegan", { holder: factionName(scenario, crisis.holder), other: factionName(scenario, crisis.other), when: deadlineLabel(scenario, crisis.deadlineTurn) })])
+      : crises.map((crisis) => t("battleStory.crisisBegan", { holder: factionName(scenario, crisis.holder), other: factionName(scenario, crisis.other), when: deadlineLabel(scenario, crisis.deadlineTurn) })))
   ];
 }
 
 /** The rule with this battle's numbers. */
-export function storyRule(scenario: Scenario, story: BattleStoryOutcome): StoryRule {
+export function storyRule(scenario: Scenario, story: BattleStoryOutcome, crises: readonly Crisis[] = storyCrises(story)): StoryRule {
   const place = territoryName(scenario, story.territoryId);
   const names = (ids: readonly FactionId[]): string => listNames(ids.map((id) => factionName(scenario, id)));
   const attackers = names(story.sides.filter((side) => side.role === "attacker").map((side) => side.factionId));
@@ -185,7 +191,7 @@ export function storyRule(scenario: Scenario, story: BattleStoryOutcome): StoryR
     "only-winner": "battleStory.ruleOnly",
     "tie-broken": "battleStory.ruleTie"
   } as const;
-  const { crisis, holder } = story;
+  const { holder } = story;
   return {
     name: t("battleStory.infoName"),
     steps: [
@@ -194,13 +200,13 @@ export function storyRule(scenario: Scenario, story: BattleStoryOutcome): StoryR
       ...story.groups.filter((group) => group.factionIds.length > 1).map((group) => t("battleStory.ruleCombined", { attack: group.attack, names: names(group.factionIds) })),
       ...(holder === undefined ? [] : [t(reasons[holder.reason])]),
       ...(guests ? [t("battleStory.ruleGuests")] : []),
-      ...(crisis === undefined ? [] : [t("battleStory.ruleCrisis", { holder: factionName(scenario, crisis.holder), other: factionName(scenario, crisis.other), place, when: deadlineLabel(scenario, crisis.deadlineTurn) })])
+      ...crises.map((crisis) => t("battleStory.ruleCrisis", { holder: factionName(scenario, crisis.holder), other: factionName(scenario, crisis.other), place, when: deadlineLabel(scenario, crisis.deadlineTurn) }))
     ]
   };
 }
 
 /** The whole story, the viewer's side first. */
-export function storyView(scenario: Scenario, story: BattleStoryOutcome, viewer: FactionId | undefined): StoryView {
+export function storyView(scenario: Scenario, story: BattleStoryOutcome, viewer: FactionId | undefined, crises: readonly Crisis[] = storyCrises(story)): StoryView {
   const place = territoryName(scenario, story.territoryId);
   const attackers = listNames(story.sides.filter((side) => side.role === "attacker").map((side) => factionName(scenario, side.factionId)));
   const defenders = listNames(story.sides.filter((side) => side.role !== "attacker").map((side) => factionName(scenario, side.factionId)));
@@ -208,9 +214,9 @@ export function storyView(scenario: Scenario, story: BattleStoryOutcome, viewer:
     ? t("battleStory.leadEntry", { attackers, place })
     : story.site === "standing" ? t("battleStory.leadStanding", { attackers, place }) : t("battleStory.leadAssault", { attackers, defenders, place });
   return {
-    holder: holderLines(scenario, story),
+    holder: holderLines(scenario, story, crises),
     lead,
-    rule: storyRule(scenario, story),
+    rule: storyRule(scenario, story, crises),
     sides: viewerFirst(story.sides, viewer).map((side) => sideView(scenario, story, side, viewer))
   };
 }

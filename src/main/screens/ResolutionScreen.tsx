@@ -141,6 +141,7 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
       onDraw={(notice) => { openSide(notice.counterpart); selectWorldTab("diplomacy"); setCard("world"); }}
       onOpenPlace={openPlace}
       open={result.finalState.diplomacy?.crises ?? []}
+      prefill={false}
       scenario={scenario}
       viewer={viewer}
     />

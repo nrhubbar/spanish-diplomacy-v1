@@ -1,4 +1,4 @@
-import type { BattleStoryOutcome, TurnOutcome } from "../../engine/types";
+import type { BattleStoryOutcome, Crisis, TurnOutcome } from "../../engine/types";
 import type { BattleGroup } from "../../presentation/battle";
 import { needsStoryCard } from "../../presentation/battleStory";
 import { isBattle } from "../../presentation/grades";
@@ -44,4 +44,9 @@ export function storiesWithoutBattle(outcomes: readonly TurnOutcome[], groups: r
   return storiesOf(outcomes)
     .filter((story) => !groups.some((group) => storyOfGroup(outcomes, group) === story))
     .map((story, index) => ({ key: `story:${story.territoryId}:${String(index)}`, story }));
+}
+
+/** Every crisis the turn began at a story's place: a combined operation can begin one per partner without access. */
+export function crisesAt(outcomes: readonly TurnOutcome[], story: BattleStoryOutcome): readonly Crisis[] {
+  return outcomes.flatMap((outcome) => (outcome.kind === "crisis-started" && outcome.crisis.territoryId === story.territoryId ? [outcome.crisis] : []));
 }

@@ -535,11 +535,6 @@ tr.battle-roll-total {
   margin: 0;
   line-height: 1.35;
 
-  .icon-tip-note {
-    right: -6px;
-    left: auto;
-    max-width: min(21rem, 78vw);
-  }
 }
 
 .battle-story-sides {
@@ -693,5 +688,25 @@ tr.battle-roll-total {
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+  }
+}
+
+.battle-story-rule {
+  border-radius: 6px;
+  background: hsla(207, 49%, 35%, 0.08);
+
+  summary {
+    padding: 0.4rem 0.55rem;
+    color: var(--focus);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  ol {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0 0.7rem 0.6rem 1.8rem;
+    line-height: 1.4;
   }
 }

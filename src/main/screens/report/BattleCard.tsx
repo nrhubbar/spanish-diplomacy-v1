@@ -1,5 +1,5 @@
 import { Fragment, type JSX, useEffect, useRef } from "react";
-import type { BattleStoryOutcome, FactionId, GameState, Scenario } from "../../engine/types";
+import type { BattleStoryOutcome, Crisis, FactionId, GameState, Scenario } from "../../engine/types";
 import { RoleBadge } from "../../components/RoleBadge";
 import { type BattleGroup, type BattleKind, decisiveBattle, sideFactions } from "../../presentation/battle";
 import { factionName, listNames, territoryName } from "../../presentation/text";
@@ -35,6 +35,7 @@ interface BattleCardProps {
   readonly seed: number;
   /** A battle with several sides is told as a story, the viewer's side first. */
   readonly story?: BattleStoryOutcome;
+  readonly crises?: readonly Crisis[];
   readonly viewer?: FactionId | undefined;
 }
 
@@ -62,7 +63,7 @@ export const markWords: Readonly<Record<BattleMark, MessageKey>> = {
  * word and the result, and the men the reader lost; it opens onto who holds it now, each attack's
  * sides, roll and effects, and the rule note when one applies. The body is built only while open.
  */
-export function BattleCard({ finalState, focused, group, loss, mark, onToggle, open, reveal, scenario, seed, story, viewer }: BattleCardProps): JSX.Element {
+export function BattleCard({ finalState, focused, group, loss, mark, onToggle, open, reveal, scenario, seed, story, crises, viewer }: BattleCardProps): JSX.Element {
   const t = useT();
   const card = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -103,7 +104,7 @@ export function BattleCard({ finalState, focused, group, loss, mark, onToggle, o
     </div>
   ) : (
     <div className="battle-card-body">
-      <BattleStory scenario={scenario} story={story} viewer={viewer}>{engagements}</BattleStory>
+      <BattleStory {...(crises === undefined ? {} : { crises })} scenario={scenario} story={story} viewer={viewer}>{engagements}</BattleStory>
     </div>
   );
   return (
@@ -141,6 +142,7 @@ export function placesOf(group: BattleGroup): readonly string[] {
 }
 
 interface StoryCardProps {
+  readonly crises?: readonly Crisis[];
   readonly focused: boolean;
   readonly keyOf: string;
   readonly onToggle: (open: boolean) => void;
@@ -155,7 +157,7 @@ interface StoryCardProps {
  * A battle with several sides that has no roll in any card: a combined group walked into an empty
  * place. Its card is the story alone.
  */
-export function StoryCard({ focused, keyOf, onToggle, open, reveal, scenario, story, viewer }: StoryCardProps): JSX.Element {
+export function StoryCard({ crises, focused, keyOf, onToggle, open, reveal, scenario, story, viewer }: StoryCardProps): JSX.Element {
   const t = useT();
   const card = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -187,7 +189,7 @@ export function StoryCard({ focused, keyOf, onToggle, open, reveal, scenario, st
           </span>
         </span>
       </summary>
-      {open ? <div className="battle-card-body"><BattleStory scenario={scenario} story={story} viewer={viewer} /></div> : null}
+      {open ? <div className="battle-card-body"><BattleStory {...(crises === undefined ? {} : { crises })} scenario={scenario} story={story} viewer={viewer} /></div> : null}
     </details>
   );
 }

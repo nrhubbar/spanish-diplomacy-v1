@@ -50,10 +50,14 @@ const briefs = {
 
 /**
  * The viewer's crises: those still open (the board's `diplomacy.crises`), then those that ended in
- * the turn just reported. The planning screen passes no ended ones, so each shows once.
+ * the turn just reported. The planning screen passes no ended ones, so each shows once. With
+ * `prefill` false (treaties are drawn up while a turn is planned) or a scenario whose treaties
+ * cannot carry Military Access, the button says it opens talks.
  */
-export function crisisNotices(scenario: Scenario, viewer: FactionId | undefined, open: readonly Crisis[], ended: readonly CrisisEndedOutcome[] = []): readonly CrisisNotice[] {
+export function crisisNotices(scenario: Scenario, viewer: FactionId | undefined, open: readonly Crisis[], ended: readonly CrisisEndedOutcome[] = [], prefill = true): readonly CrisisNotice[] {
   if (viewer === undefined) return [];
+  // Military Access is filled in only where a treaty can carry it and the builder is open to send it.
+  const withAccess = prefill && scenario.diplomacy?.clauses.includes("passage") === true;
   const notice = (crisis: Crisis, status: CrisisNotice["status"]): CrisisNotice => {
     const place = territoryName(scenario, crisis.territoryId);
     const holder = factionName(scenario, crisis.holder);
@@ -73,7 +77,7 @@ export function crisisNotices(scenario: Scenario, viewer: FactionId | undefined,
       return {
         ...base,
         brief: t("crisis.briefOpen", { when }),
-        drawLabel: viewerHolds ? t("crisis.drawHolder", { other }) : t("crisis.drawOther", { holder }),
+        drawLabel: !withAccess ? t("crisis.talks", { counterpart: viewerHolds ? other : holder }) : viewerHolds ? t("crisis.drawHolder", { other }) : t("crisis.drawOther", { holder }),
         text: viewerHolds ? t("crisis.holder", { other, place, when }) : t("crisis.other", { holder, place, when }),
         title: t("crisis.title", { place })
       };

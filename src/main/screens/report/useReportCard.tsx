@@ -16,7 +16,7 @@ import type { CardContent } from "../shell/CardHost";
 import { BattleCard, StoryCard } from "./BattleCard";
 import { factionReportTitle } from "./factions";
 import { battleKeysAt, eventsBySideAt, storyKeysAt } from "./focus";
-import { storiesWithoutBattle, storyOfGroup } from "./stories";
+import { crisesAt, storiesWithoutBattle, storyOfGroup } from "./stories";
 
 export interface ReportCardOptions {
   /** The turn's control changes, when the screen has them (the results screen). */
@@ -157,6 +157,7 @@ function ReportBody({ battles, onToggle, open, options, storyOnly }: ReportBodyP
             {storyOnly.map(({ key, story }) => (
               <li key={key}>
                 <StoryCard
+                  crises={crisesAt(result.outcomes, story)}
                   focused={focusedKeys.includes(key)}
                   keyOf={key}
                   onToggle={(isOpen) => { onToggle(key, isOpen); }}
@@ -262,7 +263,7 @@ function PlaceNote({ result, scenario, territoryId, viewer }: { readonly result:
 }
 
 /** The story a battle card tells, with the viewer whose side comes first, when it is a battle with several sides. */
-function storyProps(outcomes: readonly TurnOutcome[], group: Parameters<typeof storyOfGroup>[1], viewer: FactionId | undefined): { readonly story?: NonNullable<ReturnType<typeof storyOfGroup>>; readonly viewer?: FactionId } {
+function storyProps(outcomes: readonly TurnOutcome[], group: Parameters<typeof storyOfGroup>[1], viewer: FactionId | undefined): { readonly crises?: ReturnType<typeof crisesAt>; readonly story?: NonNullable<ReturnType<typeof storyOfGroup>>; readonly viewer?: FactionId } {
   const story = storyOfGroup(outcomes, group);
-  return story === undefined ? {} : { story, ...(viewer === undefined ? {} : { viewer }) };
+  return story === undefined ? {} : { crises: crisesAt(outcomes, story), story, ...(viewer === undefined ? {} : { viewer }) };
 }
