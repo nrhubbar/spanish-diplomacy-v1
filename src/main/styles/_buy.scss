@@ -106,18 +106,25 @@
   }
 }
 
-// Where the marker and the stepper don't fit side by side (large text on the narrowest phone),
-// the stepper takes the second row from under the marker, its reason beside it.
+// Where the marker and the stepper don't fit side by side (the narrowest phone), the stepper
+// takes the second row from under the marker, and its reason the row under that.
 .buy-list:has(> .buy-type) {
   container-type: inline-size;
 }
 
 @container (max-width: 20rem) {
   .buy-type {
+    // The "i" keeps its own narrow column, so the words keep the rest of the row.
     grid-template-areas:
       "marker text info"
-      "steps steps reason";
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+      "steps steps steps"
+      "reason reason reason";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+
+    // A row with nothing to say keeps no blank line for it.
+    &[data-greyed="false"] > .buy-reason {
+      display: none;
+    }
   }
 }
 
@@ -271,7 +278,7 @@
   justify-self: end;
   width: 44px;
   height: 44px;
-  margin: -8px -4px -8px 0;
+  margin: -8px 0;
   border: 0;
   background: none;
 }
