@@ -2,6 +2,7 @@ import { armyValue, oddsForValues } from "../engine/combat";
 import { territoryIncome } from "../engine/economy/income";
 import { citiesIn, requireAiProfile, requireFaction, requireTerritory } from "../engine/lookup";
 import type { AiProfile, FactionId, GameState, Scenario, TerritoryId, UnitId, UnitState } from "../engine/types";
+import { hostOf } from "../engine/d20/sides";
 import { canFight } from "../engine/units/fighting";
 import { alarmAt, type GoalStanding, goalStandings, namedGround, reachesWith } from "./alarm";
 import { threatReach } from "./reach";
@@ -81,7 +82,9 @@ export function assess(scenario: Scenario, state: GameState, factionId: FactionI
   const objectives = new Set<TerritoryId>(requireFaction(scenario, factionId).objectiveTerritoryIds);
   const profile = requireAiProfile(scenario, factionId);
   // D27.1: only units that can fight take ground, so only they threaten it or relieve it.
-  const hostile = Object.values(state.units).filter((unit) => unit.factionId !== factionId && canFight(scenario, state.raised, unit.id));
+  // Military Access: a side's guests in its own ground stand there without a battle; they threaten nothing of it from there.
+  const hostile = Object.values(state.units).filter((unit) => unit.factionId !== factionId && canFight(scenario, state.raised, unit.id)
+    && hostOf(scenario, state, unit.factionId, unit.territoryId) !== factionId);
   const attackValues = new Map<UnitId, number>();
   const defenceValues = new Map<UnitId, number>();
   const stakes = new Map<TerritoryId, number>();

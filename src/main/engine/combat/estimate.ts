@@ -1,3 +1,4 @@
+import { hostOf } from "../d20/sides";
 import { onGroundBoard } from "../air/pieces";
 import { requireUnitState } from "../lookup";
 import { type BattleEstimate, estimateBattle } from "../d20/estimate";
@@ -41,7 +42,8 @@ export function estimateAttack(
   const present = Object.values(state.units).filter((unit) => unit.territoryId === targetTerritoryId && onGroundBoard(scenario, state.raised, unit.id));
   const control = state.control[targetTerritoryId];
   const own = control?.kind === "controlled" && control.factionId === factionId;
-  if (own || present.some((unit) => unit.factionId === factionId)) {
+  // Military Access: a move into ground whose holder grants the side access there arrives as a guest, without a battle.
+  if (own || present.some((unit) => unit.factionId === factionId) || hostOf(scenario, state, factionId, targetTerritoryId) !== undefined) {
     return { kind: "reinforcement" };
   }
   if (present.length === 0) {
