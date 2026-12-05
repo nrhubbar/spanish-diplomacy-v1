@@ -26,10 +26,10 @@ test("the production build plays without test fixtures or console errors", async
   await notices.getByRole("button", { exact: true, name: "Dismiss" }).click();
   await expect(notices.getByText("Music is on")).toHaveCount(0);
   // One marker for each territory with forces, a row per side (U-11): sixteen on turn 1, with
-  // Madrid's five units and two aircraft as one row.
+  // Madrid's units as one row whose box says their attack and defence.
   await expect(page.locator(".map-marker")).toHaveCount(16);
   const madrid = page.locator('.map-marker[data-territory-id="madrid"]');
-  await expect(madrid).toHaveText("×5 12-23 ✈︎2");
+  await expect(madrid).toHaveText("12-23");
   // No zoom buttons (U-13): the plus key zooms about the middle, where Madrid stays in sight.
   const surface = page.locator(".map-surface");
   await surface.focus();

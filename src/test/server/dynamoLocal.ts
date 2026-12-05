@@ -14,7 +14,7 @@ import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
  * and a different file is refused. The jar is looked for in `DYNAMODB_LOCAL_HOME` (the CI image
  * installs it there at build time), else in `build/dynamodb-local-1x`, where it is downloaded once.
  *
- * With no Java, no network for the first download, or `SKIP_DYNAMODB_LOCAL=1`, there is no
+ * With no Java (`mise install` provides it), no network for the first download, or `SKIP_DYNAMODB_LOCAL=1`, there is no
  * emulator and the DynamoDB tests skip, on a laptop. When `CI` is set they fail instead (see
  * `requireEmulator`). `DYNAMODB_ENDPOINT` points the tests at one already running.
  */
@@ -28,7 +28,17 @@ export interface Emulator {
   stop(): void;
 }
 
-const hasJava = (): boolean => spawnSync("java", ["-version"], { stdio: "ignore" }).status === 0;
+/**
+ * The Java to run: the one on the path, else the one mise installed from `mise.toml` (a shell that
+ * does not activate mise, such as an editor's or an agent's, has no `java` on its path).
+ */
+function javaCommand(): string | undefined {
+  if (spawnSync("java", ["-version"], { stdio: "ignore" }).status === 0) return "java";
+  const where = spawnSync("mise", ["where", "java"], { cwd: root, encoding: "utf8" });
+  if (where.status !== 0) return undefined;
+  const found = [join(where.stdout.trim(), "bin", "java"), join(where.stdout.trim(), "Contents", "Home", "bin", "java")].find((path) => existsSync(path));
+  return found !== undefined && spawnSync(found, ["-version"], { stdio: "ignore" }).status === 0 ? found : undefined;
+}
 
 async function download(): Promise<boolean> {
   if (existsSync(join(home, "DynamoDBLocal.jar"))) return true;
@@ -85,9 +95,10 @@ async function ready(endpoint: string): Promise<boolean> {
 export async function startDynamoLocal(): Promise<Emulator | undefined> {
   const given = process.env["DYNAMODB_ENDPOINT"];
   if (given !== undefined && given !== "") return { endpoint: given, stop: () => undefined };
-  if (process.env["SKIP_DYNAMODB_LOCAL"] === "1" || !hasJava() || !(await download())) return undefined;
+  const java = process.env["SKIP_DYNAMODB_LOCAL"] === "1" ? undefined : javaCommand();
+  if (java === undefined || !(await download())) return undefined;
   const port = await freePort();
-  const child = spawn("java", [`-Djava.library.path=${join(home, "DynamoDBLocal_lib")}`, "-jar", join(home, "DynamoDBLocal.jar"), "-inMemory", "-port", String(port)], { cwd: home, stdio: "ignore" });
+  const child = spawn(java, [`-Djava.library.path=${join(home, "DynamoDBLocal_lib")}`, "-jar", join(home, "DynamoDBLocal.jar"), "-inMemory", "-port", String(port)], { cwd: home, stdio: "ignore" });
   const endpoint = `http://127.0.0.1:${String(port)}`;
   const stop = (): void => { child.kill(); };
   if (await ready(endpoint)) return { endpoint, stop };

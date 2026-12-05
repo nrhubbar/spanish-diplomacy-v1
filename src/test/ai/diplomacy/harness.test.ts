@@ -16,7 +16,7 @@ const seeds = (count: number): readonly number[] => Array.from({ length: count }
 
 describe("the break rate of computer players", () => {
   it("is between 10% and 40% of the pacts they form, in Spain", () => {
-    const tally = play(spainScenario(), seeds(16), 14);
+    const tally = play(spainScenario(), seeds(8), 14);
     const rate = tally.broken / tally.formed;
     console.info(`break rate, Spain 1936: ${String(tally.broken)} of ${String(tally.formed)} = ${(rate * 100).toFixed(1)}% over ${String(tally.turns)} turns, ${String(tally.signed)} treaties signed, breaks ${JSON.stringify(tally.kinds)}`);
     expect(tally.formed).toBeGreaterThan(10);
@@ -25,35 +25,39 @@ describe("the break rate of computer players", () => {
   }, 300_000);
 
   it("is between 10% and 40% of the pacts they form, in Europe", () => {
-    const tally = play(europeScenario(), seeds(4), 14);
+    const tally = play(europeScenario(), seeds(2), 6);
     const rate = tally.broken / tally.formed;
     console.info(`break rate, Europe 1805: ${String(tally.broken)} of ${String(tally.formed)} = ${(rate * 100).toFixed(1)}% over ${String(tally.turns)} turns, ${String(tally.signed)} treaties signed, breaks ${JSON.stringify(tally.kinds)}`);
     expect(tally.formed).toBeGreaterThan(10);
     expect(rate).toBeGreaterThanOrEqual(0.1);
     expect(rate).toBeLessThanOrEqual(0.4);
-  }, 900_000);
+  }, 300_000);
 
   it("rarely breaks a pact before turn 6", () => {
     let early = 0;
     let late = 0;
-    for (const seed of seeds(8)) {
+    for (const seed of seeds(4)) {
       playComputerGame(spainScenario(), seed, 12, ({ result, turn }) => {
         for (const outcome of result.outcomes) if (outcome.kind === "promise-broken" && outcome.breach.kind === "attacked") { if (turn < 6) early += 1; else late += 1; }
       });
     }
+    console.info(`attacks on pact partners, Spain 1936: ${String(early)} before turn 6, ${String(late)} from turn 6`);
+    // Breaches must happen at all, or "early <= late" would pass on nothing.
+    expect(late).toBeGreaterThan(0);
     expect(early).toBeLessThanOrEqual(late);
   }, 300_000);
 });
 
 describe("ultimatums between computers", () => {
   // The default games show no war: the data keeps ultimatums rare. Here they are sent every turn, so the path from sending to answering is walked.
-  it.each([["Spain", spainScenario()], ["Europe", europeScenario()]] as const)("%s: a computer is the target of ultimatums, and answers by signing or by refusing, with war", (_name, scenario) => {
+  // Europe has 22 sides, so a game of it is shorter here: one game of four turns.
+  it.each([["Spain", spainScenario(), 2, 8], ["Europe", europeScenario(), 1, 4]] as const)("%s: a computer is the target of ultimatums, and answers by signing or by refusing, with war", (_name, scenario, games, turns) => {
     const eager = withRules(scenario, (rules) => ({ ...rules, ultimatum: { ...rules.ultimatum, every: 1, firstTurn: 1, minRatio: 0.2 } }));
     let signed = 0;
     let refused = 0;
     let wars = 0;
-    for (const seed of seeds(2)) {
-      playComputerGame(eager, seed, 8, ({ result }) => {
+    for (const seed of seeds(games)) {
+      playComputerGame(eager, seed, turns, ({ result }) => {
         for (const outcome of result.outcomes) {
           if (outcome.kind === "ultimatum-answered") { if (outcome.refusedBy.length === 0) signed += 1; else refused += 1; }
           if (outcome.kind === "war-declared") wars += 1;

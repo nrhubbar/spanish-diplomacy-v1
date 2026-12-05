@@ -5,10 +5,9 @@ import { emptyChat } from "../../../main/engine/chat/state";
 import { withTone } from "../../../main/engine/chat/tone";
 import type { ChatState, FactionId, Scenario, VoicesRules } from "../../../main/engine/types";
 import { itemLimitBytes, maxPlainBytes, pack } from "../../../server/store/codec";
-import { applyCommand, drawEntropy } from "../../../main/game/service";
-import { seededEntropy } from "../../../sim/entropy";
+import { worstDiplomacy } from "../../server/worstDiplomacy";
 import type { GameRecord } from "../../../main/game/types";
-import { ana, europeScenario, newGame, spainScenario } from "./support";
+import { europeScenario, newGame, spainScenario } from "./support";
 
 /**
  * How big a game's chat can get at the scenario's own caps: the TRUE worst case, built through the real rules over the turns it takes. Every seat is a person and
@@ -93,7 +92,10 @@ describe("the size of a game's chat", () => {
     expect(chat.log?.length).toBe(sides * rules.limits.logPerSeat);
     const stored = JSON.stringify(chat);
     const gzipped = gzipSync(stored).length;
-    expect(stored.length).toBeLessThan(scenario.factions.length > 5 ? 200_000 : 60_000);
+    // The store's real limits, not a size target; the chat is one part of the record (the next test packs the whole of it). The share is printed.
+    console.info(`chat at the caps, ${scenario.id}: ${String(stored.length)} bytes plain = ${(stored.length / maxPlainBytes * 100).toFixed(1)}% of the plain cap, ${String(gzipped)} gzipped = ${(gzipped / itemLimitBytes * 100).toFixed(1)}% of the item limit`);
+    expect(stored.length).toBeLessThan(maxPlainBytes);
+    expect(gzipped).toBeLessThan(itemLimitBytes);
     expect(gzipped).toBeLessThan(stored.length);
   });
 
@@ -110,24 +112,26 @@ describe("the size of a game's chat", () => {
 });
 
 describe("the whole game record at the worst", () => {
-  /** An all-computer game some turns in (its drafts, pacts and ledger real), then the chat at its caps with the worst text: through the store's own packing. */
+  /**
+   * The new game with diplomacy at every limit of the scenario (`worstDiplomacy`, the same worst case the store's own size test uses) and the chat at its caps with the worst text,
+   * through the store's own packing. Playing turns to get a busy ledger took nearly all of the time (Europe's twenty-two computers, five turns, about 35 s) and gave less than the limits do.
+   */
   function worstRecord(scenario: Scenario): { readonly plain: number; readonly packed: number } {
-    let record: GameRecord = newGame(scenario, [], 4);
-    for (let turn = 0; turn < 5; turn += 1) {
-      const next = applyCommand(scenario, record, ana, { kind: "advance", turnNumber: record.state.turnNumber }, 0, drawEntropy(seededEntropy(100 + turn)));
-      if (next.ok) record = next.record;
-    }
+    const record: GameRecord = newGame(scenario, [], 4);
+    const diplomacy = worstDiplomacy(scenario.diplomacy as NonNullable<typeof scenario.diplomacy>, scenario.factions.map((faction) => faction.id));
     const sizes = [true, false].map((groupsFirst) => {
-      const full = { ...record, state: { ...record.state, chat: atTheCaps(scenario, groupsFirst) } };
+      const full = { ...record, state: { ...record.state, chat: atTheCaps(scenario, groupsFirst), diplomacy } };
       const body = Object.fromEntries(Object.entries(full).filter(([name]) => name !== "report" && name !== "turns"));
       return { packed: pack(body, "the game").length, plain: JSON.stringify(body).length };
     });
     return { packed: Math.max(...sizes.map((size) => size.packed)), plain: Math.max(...sizes.map((size) => size.plain)) };
   }
 
-  it.each([["Europe", europeScenario()], ["Spain", spainScenario()]] as const)("%s: with diplomacy and chat both at the worst, the record packs to under 60% of an item and of the plain cap", (_name, scenario) => {
+  // The bounds are the store's real limits. The share of each is printed, so the headroom stays visible.
+  it.each([["Europe", europeScenario()], ["Spain", spainScenario()]] as const)("%s: with diplomacy and chat both at the worst, the record fits the store's item limit and the plain cap", (name, scenario) => {
     const { packed, plain } = worstRecord(scenario);
-    expect(packed).toBeLessThan(itemLimitBytes * 0.6);
-    expect(plain).toBeLessThan(maxPlainBytes * 0.6);
+    console.info(`worst record, ${name}: packed ${String(packed)} bytes = ${(packed / itemLimitBytes * 100).toFixed(1)}% of the item limit, plain ${String(plain)} bytes = ${(plain / maxPlainBytes * 100).toFixed(1)}% of the plain cap`);
+    expect(packed).toBeLessThan(itemLimitBytes);
+    expect(plain).toBeLessThan(maxPlainBytes);
   });
 });
