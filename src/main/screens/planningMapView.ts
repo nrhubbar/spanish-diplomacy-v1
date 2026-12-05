@@ -1,6 +1,6 @@
 import { isMoveOrder, type MoveOrder, type Scenario, type TerritoryId } from "../engine/types";
 import type { MapView } from "../map/view";
-import { airOrdersOf, movesOf, placeOf, type PlanningSession, selectedAircraftOf, selectedUnitIdsOf } from "../state/planning";
+import { airOrdersOf, movesOf, placeOf, type PlanningSession, pretickedIds, selectedAircraftOf, selectedUnitIdsOf } from "../state/planning";
 
 /** What the planning map shows; the screen adds the tap handlers. */
 export type PlanningMapView = Omit<MapView, "onSelectNothing" | "onSelectTerritory">;
@@ -10,7 +10,7 @@ export type PlanningMapView = Omit<MapView, "onSelectNothing" | "onSelectTerrito
  * list's numbered pins (the same numbers as its rows), and the planned moves (a Withdraw drawn as
  * the move it makes, C1) and air missions (U2).
  */
-export function planningMapView(_scenario: Scenario, session: PlanningSession, pins: ReadonlyMap<TerritoryId, number> = new Map()): PlanningMapView {
+export function planningMapView(scenario: Scenario, session: PlanningSession, pins: ReadonlyMap<TerritoryId, number> = new Map()): PlanningMapView {
   const { draft } = session;
   const moves = movesOf(draft.plan);
   const aircraftId = selectedAircraftOf(draft);
@@ -24,7 +24,8 @@ export function planningMapView(_scenario: Scenario, session: PlanningSession, p
     plannedAirMissions: airOrdersOf(draft.plan).filter((order) => order.kind === "air-mission"),
     plannedOrders: moves.map((order): MoveOrder => (isMoveOrder(order) ? order : { ...order, kind: "move" })),
     ...(aircraftId === undefined ? {} : { selectedAircraftId: aircraftId }),
-    selectedUnitIds: new Set(selectedUnitIdsOf(session)),
+    // The units already ordered into the open enemy or contested place glow with those ticked for its invasion.
+    selectedUnitIds: new Set([...selectedUnitIdsOf(session), ...(territoryId === undefined || draft.cursor.subject?.kind !== "place" ? [] : pretickedIds(scenario, session, territoryId))]),
     ...(territoryId === undefined ? {} : { selectedTerritoryId: territoryId })
   };
 }

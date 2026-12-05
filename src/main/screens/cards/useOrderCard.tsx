@@ -1,4 +1,5 @@
-import type { Scenario } from "../../engine/types";
+import { useCallback, useState } from "react";
+import type { Scenario, TerritoryId } from "../../engine/types";
 import { useAppDispatch } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/card";
@@ -23,6 +24,11 @@ export function useOrderCard(scenario: Scenario, session: PlanningSession, rows:
   const { cursor } = session.draft;
   const { proposal, subject } = cursor;
   const territoryId = placeOf(session);
+  // The place whose Units section is open (units-fold): it starts closed with each place's card and
+  // outlives the cards of a proposal there; another place, or none, closes it.
+  const [unitsOpenAt, setUnitsOpenAt] = useState<TerritoryId | undefined>(undefined);
+  if (unitsOpenAt !== undefined && unitsOpenAt !== territoryId) setUnitsOpenAt(undefined);
+  const onUnitsOpenChange = useCallback((open: boolean) => { setUnitsOpenAt(open ? territoryId : undefined); }, [territoryId]);
   if (subject === undefined || territoryId === undefined) return undefined;
   const place = territoryName(scenario, territoryId);
   const props = { scenario, session };
@@ -31,7 +37,7 @@ export function useOrderCard(scenario: Scenario, session: PlanningSession, rows:
   if (proposal === undefined || proposal.action === "invade") {
     if (subject.kind === "unit") return { back: toPlace, body: <UnitCard {...props} territoryId={territoryId} unitId={subject.unitId} />, title: unitName(scenario, subject.unitId) };
     const offers = offersHere(scenario, session);
-    return { body: <PlaceCard {...props} offers={offers} territoryId={territoryId} />, tall: placeCardTall(session.game.state, session.factionId, territoryId, offers), title: place };
+    return { body: <PlaceCard {...props} offers={offers} onUnitsOpenChange={onUnitsOpenChange} territoryId={territoryId} unitsOpen={unitsOpenAt === territoryId} />, tall: placeCardTall(session.game.state, session.factionId, territoryId, offers), title: place };
   }
   const opener = subject.kind === "place" ? place : unitName(scenario, subject.unitId);
   const back = (label: string) => ({ label, onBack: () => dispatch(cancelProposal()) });

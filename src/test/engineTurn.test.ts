@@ -6,7 +6,8 @@ import { standingOrder } from "../main/engine/orders";
 import { initialGameState, resolveTurn } from "../main/engine/resolution";
 import { type GameState, isMoveOrder, type Scenario, type TurnResolutionResult } from "../main/engine/types";
 import { legalDestinations, validateMoveOrder } from "../main/engine/validation";
-import { createGame } from "../main/game/service";
+import { createGame, drawEntropy } from "../main/game/service";
+import { seededEntropy } from "../sim/entropy";
 import type { Seat } from "../main/game/types";
 import { type ArmySpec, armyIn, battlefield, battlesOf, city, commanded, faction, loadedDice, move, play, spainM2, territory, testGame, tiny, unit } from "./support";
 import { pinned, popularResistance, unfortified } from "./pinned";
@@ -316,16 +317,20 @@ describe("M27 standing battles in shared territories (D29)", () => {
     }
   });
 
-  it("has each further attacker fight the same defender in its own battle, in id order", () => {
+  const allAtWar = { drafts: [], next: {}, treaties: [], wars: [[faction("north"), faction("republic")], [faction("north"), faction("south")], [faction("republic"), faction("south")]] as const };
+
+  it("has each further attacker at war fight the same defender for its share of the defence, the most attack first", () => {
     const { scenario, state } = battlefield(spainM2(), [regiment("r1", "republic", "la-rioja"), regiment("r2", "republic", "la-rioja"), regiment("n1", "north", "la-rioja"), regiment("s1", "south", "la-rioja")], {
       state: {
         control: { ...initialGameState(spainM2()).control, [territory("la-rioja")]: { factionIds: [faction("north"), faction("republic"), faction("south")], kind: "contested" } },
+        diplomacy: allAtWar,
         standingRoles: { [territory("la-rioja")]: { attacker: faction("south"), defender: faction("north"), extraAttackers: [faction("republic")] } },
         subTerritories: {}
       }
     });
-    const result = play(scenario, state, [], loadedDice([8, 8]));
-    expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defender.armies.map((army) => army.unitId)])).toEqual([["republic", ["n1"]], ["south", ["n1"]]]);
+    const result = play(scenario, state, [], loadedDice([2, 2]));
+    // Every side at war: the defence of 6 splits 8:4, rounded up for the defender.
+    expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defender.armies.map((army) => army.unitId), battle.defenceShare])).toEqual([["republic", ["n1"], 4], ["south", ["n1"], 2]]);
     expect(result.finalState.standingRoles?.[territory("la-rioja")]).toEqual({ attacker: "south", defender: "north", extraAttackers: ["republic"] });
   });
 
@@ -364,11 +369,12 @@ describe("M7 control after battles", () => {
 /** Plays an all-computer game through the real game service, keeping each turn's start state. */
 function playGame(scenario: Scenario, seed: number, turns: number): readonly { readonly result: TurnResolutionResult; readonly start: GameState }[] {
   const seats = Object.fromEntries(scenario.factions.map((entry): [string, Seat] => [entry.id, { kind: "computer" }]));
-  let record = createGame(scenario, { gameId: testGame, rollScheme: "numeric-1", scenarioVersion: "test", seats, seed: String(seed), seedChosen: true, timerMinutes: 0 }, 0);
+  const entropy = seededEntropy(seed);
+  let record = createGame(scenario, { gameId: testGame, scenarioVersion: "test", seats, timerMinutes: 0 }, 0, entropy());
   const played: { readonly result: TurnResolutionResult; readonly start: GameState }[] = [];
   for (let turn = 1; turn <= turns; turn += 1) {
     const start = record.state;
-    record = commanded(scenario, record, { kind: "advance", turnNumber: turn });
+    record = commanded(scenario, record, { kind: "advance", turnNumber: turn }, 0, drawEntropy(entropy));
     if (record.report?.turnNumber !== turn) throw new Error(`Turn ${String(turn)} did not resolve.`);
     played.push({ result: record.report, start });
     if (record.status === "ended") break;
@@ -413,8 +419,9 @@ describe("turn invariants over seeded computer games", () => {
         expect(result.finalState.units[unit(id)] !== undefined || gone.has(unit(id))).toBe(true);
       }
       // R5, R7 (m3-modular): Replenish raises men, and recruits appear; M25 holds for every other army.
+      // A Manifest item's grant raises units too (games run longer under goals, and reach one).
       const raisedOrReplenished = new Set(result.outcomes.flatMap((outcome) =>
-        outcome.kind === "training-completed" ? [outcome.unitId] : outcome.kind === "replenish-applied" ? [outcome.order.unitId] : []));
+        outcome.kind === "training-completed" ? [outcome.unitId] : outcome.kind === "replenish-applied" ? [outcome.order.unitId] : outcome.kind === "manifest-granted" ? outcome.unitIds : []));
       for (const army of Object.values(result.finalState.units)) {
         // D7: a replacement general appears during the turn (m3r1-air-generals).
         if (start.units[army.id] === undefined && result.outcomes.some((outcome) => outcome.kind === "replacement-arrived" && outcome.unitId === army.id)) continue;

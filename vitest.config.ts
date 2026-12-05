@@ -14,13 +14,16 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text-summary", "text", "html"],
       reportsDirectory: "build/coverage",
-      include: ["src/main/**/*.{ts,tsx}", "src/sim/**/*.ts"],
+      include: ["src/main/**/*.{ts,tsx}", "src/sim/**/*.ts", "src/server/**/*.ts"],
       exclude: ["src/main/main.tsx", "src/main/**/*.json", "src/sim/cli.ts"],
       thresholds: {
         branches: 93,
         functions: 92,
         lines: 92,
-        statements: 92
+        statements: 92,
+        // The server's own bar, on CI, where its DynamoDB tests must run (they skip on a machine
+        // with no Java, and the global numbers alone would then hide a gap in src/server).
+        ...(process.env["CI"] === "true" ? { "src/server/**": { branches: 93, functions: 92, lines: 92, statements: 92 } } : {})
       }
     }
   }

@@ -1,11 +1,15 @@
 name: CI/CD
 
-# Every push and pull request runs the checks. A push to main that passes them deploys to
-# https://spanish-diplomacy.nicholas-hubbard.com/, then proves the commit is live (dye test)
-# and plays a turn against the live site (smoke test).
+# Every push, tag and pull request runs the checks. Two stages follow (infra/README.md):
+#   - a push to main that passes them deploys DEV (https://dev.spanish-diplomacy.nicholas-hubbard.com/,
+#     behind Google sign-in), then dye- and smoke-tests it;
+#   - a release tag v* (cut from a commit on main) deploys PROD
+#     (https://spanish-diplomacy.nicholas-hubbard.com/), then dye- and smoke-tests it.
+# Any other branch only runs the checks.
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -14,13 +18,16 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Superseded branch runs are cancelled; runs on main always finish so every commit deploys in order.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Superseded branch runs are cancelled; runs on main and release tags always finish so every commit deploys in order.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
 
 env:
   MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
   AWS_REGION: us-east-1
-  DEPLOY_ROLE_ARN: arn:aws:iam::756988898359:role/spanish-diplomacy-github-deploy
+  # One role per stage. Each trusts only jobs of its GitHub Environment (dev, production), whose deployment rules
+  # allow only main (dev) and v* tags (production); see infra/lib/github-deploy-stack.ts and infra/README.md.
+  DEV_DEPLOY_ROLE_ARN: arn:aws:iam::756988898359:role/spanish-diplomacy-dev-github-deploy
+  PROD_DEPLOY_ROLE_ARN: arn:aws:iam::756988898359:role/spanish-diplomacy-github-deploy
 
 jobs:
   verify:
@@ -28,7 +35,9 @@ jobs:
     # The arm64 runner matches the laptop's container, so `npm run verify:linux` means the same
     # thing in both places: same architecture, image, fonts and browser.
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    # A cap that stops a hung run, not a speed target: Milestone 5's unit tests alone take about
+    # 23 minutes on this runner, before the API suite and Playwright.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -46,10 +55,19 @@ jobs:
       - name: Pull LFS files
         run: git lfs install --local && git lfs pull
 
-      # Runs `npm run verify` in the checks' Linux container (scripts/linux).
+      # Runs `npm run verify` in the checks' Linux container (scripts/linux). That includes the headless
+      # API suite on the local server (`npm run test:api`, in memory; integration/README.md).
       - run: npm run verify:linux
         env:
           BUILD_COMMIT: ${{ github.sha }}
+
+      # The same suite over DynamoDB Local, the store the deployed API uses (the container has Java and the jar).
+      - name: API integration tests on DynamoDB Local
+        run: scripts/linux/run.sh env INTEGRATION_STORE=dynamo npm run test:api
+
+      # Installability: the manifest and service worker must be in the build (infra/scripts/check-installable.mjs).
+      - name: Check the build is installable
+        run: node infra/scripts/check-installable.mjs build/dist
 
       - name: Upload Playwright report
         if: failure()
@@ -78,22 +96,43 @@ jobs:
           path: ~/.npm
           key: npm-infra-${{ runner.os }}-${{ hashFiles('infra/package-lock.json') }}
           restore-keys: npm-infra-${{ runner.os }}-
+      - run: npm ci
       - run: npm ci --prefix infra
       - run: mise run infra:check
 
-  deploy:
-    name: Deploy to AWS
+  deploy-dev:
+    name: Deploy to dev
     needs: [verify, infra]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: dev # deployment rule: main only; holds the dev secrets
     permissions:
       contents: read
-      id-token: write # OIDC token for the deploy role; its trust policy accepts only refs/heads/main
+      id-token: write # OIDC token for the dev deploy role; its trust policy accepts only the dev environment
     concurrency:
-      group: deploy-production
+      group: deploy-dev
       cancel-in-progress: false
+    outputs:
+      key-pair-id: ${{ steps.outputs.outputs.key-pair-id }}
+      api-url: ${{ steps.outputs.outputs.api-url }}
+      socket-url: ${{ steps.outputs.outputs.socket-url }}
+    env:
+      STAGE: dev
+      # The dev role may not change its own role stack (the owner deploys that one by hand), so the pipeline leaves it out.
+      OMIT_DEPLOY_ROLE_STACK: "true"
+      DEV_GATE_ALLOWED_EMAILS: ${{ secrets.DEV_GATE_ALLOWED_EMAILS }}
+      DEV_GATE_GOOGLE_CLIENT_ID: ${{ secrets.DEV_GATE_GOOGLE_CLIENT_ID }}
+      DEV_GATE_PUBLIC_KEY: ${{ secrets.DEV_GATE_PUBLIC_KEY }}
+      API_ALLOWED_EMAILS: ${{ secrets.API_ALLOWED_EMAILS }}
+      API_GOOGLE_CLIENT_ID: ${{ secrets.API_GOOGLE_CLIENT_ID }}
+      ALARM_EMAIL: ${{ secrets.ALARM_EMAIL }}
     steps:
+      - name: Require the deploy parameters
+        run: |
+          for name in DEV_GATE_ALLOWED_EMAILS DEV_GATE_GOOGLE_CLIENT_ID DEV_GATE_PUBLIC_KEY API_ALLOWED_EMAILS API_GOOGLE_CLIENT_ID; do
+            [[ -n "${!name}" ]] || { echo "::error::Secret $name of the dev environment is empty; see infra/README.md" >&2; exit 1; }
+          done
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
       - uses: actions/download-artifact@v8
@@ -105,22 +144,169 @@ jobs:
           path: ~/.npm
           key: npm-infra-${{ runner.os }}-${{ hashFiles('infra/package-lock.json') }}
           restore-keys: npm-infra-${{ runner.os }}-
+      - run: npm ci
       - run: npm ci --prefix infra
+      # Web push's public key differs per stage, and the verified build is shared by both, so a stage
+      # that has the variable rebuilds the site with it (same commit; nothing else changes). Unset, the
+      # verified build is published as is and the site simply has no notifications button.
+      - name: Pull LFS files for the stage build
+        if: ${{ vars.VAPID_PUBLIC_KEY != '' }}
+        run: git lfs install --local && git lfs pull
+      - name: Rebuild the site with this stage's push key
+        if: ${{ vars.VAPID_PUBLIC_KEY != '' }}
+        run: npm run build
+        env:
+          BUILD_COMMIT: ${{ github.sha }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ env.DEPLOY_ROLE_ARN }}
-          role-session-name: spanish-diplomacy-${{ github.run_id }}
+          role-to-assume: ${{ env.DEV_DEPLOY_ROLE_ARN }}
+          role-session-name: spanish-diplomacy-dev-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Deploy infrastructure
+        run: mise run infra:deploy
+      - name: Publish site
+        run: mise run publish
+      - name: Read the gate key id for the smoke job
+        id: outputs
+        run: |
+          echo "key-pair-id=$(node -e 'process.stdout.write(require("./infra/cdk-outputs.json").SpanishDiplomacyDevSite.GateKeyPairId)')" >> "$GITHUB_OUTPUT"
+          # The API addresses for the headless API tests (empty if the stack has no such output: those tests then skip).
+          echo "api-url=$(node -e 'process.stdout.write(require("./infra/cdk-outputs.json").SpanishDiplomacyDevGameApi?.ApiUrl ?? "")')" >> "$GITHUB_OUTPUT"
+          echo "socket-url=$(node -e 'process.stdout.write(require("./infra/cdk-outputs.json").SpanishDiplomacyDevGameApi?.SocketUrl ?? "")')" >> "$GITHUB_OUTPUT"
+
+  smoke-dev:
+    name: Verify dev
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dev # for the private key secret
+    env:
+      STAGE: dev
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      # The private key lets the dye and smoke tests through the Google sign-in with a cookie they sign
+      # themselves. Only these two steps see it.
+      - name: Dye test (live dev site serves this commit)
+        run: mise run dye
+        env:
+          DEV_GATE_PRIVATE_KEY: ${{ secrets.DEV_GATE_PRIVATE_KEY }}
+          GATE_KEY_PAIR_ID: ${{ needs.deploy-dev.outputs.key-pair-id }}
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Smoke test (play a turn on the live dev site)
+        run: mise run smoke
+        env:
+          DEV_GATE_PRIVATE_KEY: ${{ secrets.DEV_GATE_PRIVATE_KEY }}
+          GATE_KEY_PAIR_ID: ${{ needs.deploy-dev.outputs.key-pair-id }}
+      # The headless API suite against the deployed dev API (integration/README.md). It skips with one line, and passes,
+      # while the dev test users do not exist (their secrets are empty): the user pool is Google-only until the owner
+      # approves the test-user design written up there.
+      - name: API integration tests (against the dev API)
+        run: npm run test:api:dev
+        env:
+          INTEGRATION_API_URL: ${{ needs.deploy-dev.outputs.api-url }}
+          INTEGRATION_SOCKET_URL: ${{ needs.deploy-dev.outputs.socket-url }}
+          INTEGRATION_COGNITO_CLIENT_ID: ${{ secrets.INTEGRATION_COGNITO_CLIENT_ID }}
+          INTEGRATION_USER_1_EMAIL: ${{ secrets.INTEGRATION_USER_1_EMAIL }}
+          INTEGRATION_USER_1_PASSWORD: ${{ secrets.INTEGRATION_USER_1_PASSWORD }}
+          INTEGRATION_USER_2_EMAIL: ${{ secrets.INTEGRATION_USER_2_EMAIL }}
+          INTEGRATION_USER_2_PASSWORD: ${{ secrets.INTEGRATION_USER_2_PASSWORD }}
+          INTEGRATION_USER_3_EMAIL: ${{ secrets.INTEGRATION_USER_3_EMAIL }}
+          INTEGRATION_USER_3_PASSWORD: ${{ secrets.INTEGRATION_USER_3_PASSWORD }}
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-dev-report
+          path: build/e2e
+          retention-days: 14
+
+  deploy-prod:
+    name: Deploy to production
+    needs: [verify, infra]
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production # deployment rule: v* tags only (add a required reviewer); holds ALARM_EMAIL
+    permissions:
+      contents: read
+      id-token: write # OIDC token for the prod deploy role; its trust policy accepts only the production environment
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      STAGE: prod
+      API_ALLOWED_EMAILS: ${{ secrets.API_ALLOWED_EMAILS }}
+      API_GOOGLE_CLIENT_ID: ${{ secrets.API_GOOGLE_CLIENT_ID }}
+      ALARM_EMAIL: ${{ secrets.ALARM_EMAIL }}
+    steps:
+      - name: Require the game API's deploy parameters
+        run: |
+          for name in API_ALLOWED_EMAILS API_GOOGLE_CLIENT_ID; do
+            [[ -n "${!name}" ]] || { echo "::error::Secret $name of the production environment is empty; see infra/README.md" >&2; exit 1; }
+          done
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the next step needs main's history
+      # Defence in depth: the production environment already admits only v* tags.
+      - name: Release tags must point at a commit on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME is not on main; releases are cut from main" >&2; exit 1; }
+      - uses: jdx/mise-action@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: site-dist
+          path: build/dist
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-infra-${{ runner.os }}-${{ hashFiles('infra/package-lock.json') }}
+          restore-keys: npm-infra-${{ runner.os }}-
+      - run: npm ci
+      - run: npm ci --prefix infra
+      # Web push's public key differs per stage, and the verified build is shared by both, so a stage
+      # that has the variable rebuilds the site with it (same commit; nothing else changes). Unset, the
+      # verified build is published as is and the site simply has no notifications button.
+      - name: Pull LFS files for the stage build
+        if: ${{ vars.VAPID_PUBLIC_KEY != '' }}
+        run: git lfs install --local && git lfs pull
+      - name: Rebuild the site with this stage's push key
+        if: ${{ vars.VAPID_PUBLIC_KEY != '' }}
+        run: npm run build
+        env:
+          BUILD_COMMIT: ${{ github.sha }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ env.PROD_DEPLOY_ROLE_ARN }}
+          role-session-name: spanish-diplomacy-prod-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
       - name: Deploy infrastructure
         run: mise run infra:deploy
       - name: Publish site
         run: mise run publish
 
-  smoke:
+  smoke-prod:
     name: Verify production
-    needs: deploy
+    needs: deploy-prod
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: production
+    env:
+      STAGE: prod
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5

@@ -95,8 +95,9 @@ describe("territory battles with three factions (M19, C3)", () => {
     ), 3, loadedD20([10, 10]));
     const fought = battles(result);
     expect(fought.map((battle) => [battle.site.kind, battle.attackerFactionId, battle.defender.armies.map((army) => army.unitId)])).toEqual([
-      ["entry", "north", ["r1"]],
-      ["entry", "south", ["r1"]]
+      // Groups roll strongest first (battles with several sides, note 7).
+      ["entry", "south", ["r1"]],
+      ["entry", "north", ["r1"]]
     ]);
   });
 
@@ -149,7 +150,7 @@ describe("territory battles with three factions (M19, C3)", () => {
 });
 
 describe("standing battles (M27, C2, C3)", () => {
-  it("without stored roles, has the capital holder defend against each other side in id order (item 23)", () => {
+  it("without stored roles, has the capital holder defend against each other side, strongest first (item 23, note 7)", () => {
     const { scenario: board, state: withRoles } = field([
       { faction: "republic", id: "r1", territory: "andalucia", type: "infantry-regiment" },
       { faction: "republic", id: "r2", territory: "andalucia", type: "infantry-regiment" },
@@ -159,8 +160,9 @@ describe("standing battles (M27, C2, C3)", () => {
     const state: GameState = { ...withRoles, standingRoles: {} };
     const fought = battles(resolveTurn(board, state, [], 3, loadedD20([10, 10])));
     expect(fought.map((battle) => [battle.site.kind, battle.attackerFactionId, battle.defender.armies.map((army) => army.unitId)])).toEqual([
-      ["standing", "north", ["s1", "s2", "s3"]],
-      ["standing", "republic", ["s1", "s2", "s3"]]
+      // Groups roll strongest first (battles with several sides, note 7).
+      ["standing", "republic", ["s1", "s2", "s3"]],
+      ["standing", "north", ["s1", "s2", "s3"]]
     ]);
   });
 

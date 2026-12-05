@@ -20,8 +20,8 @@ const edgeMargin = 6;
 const plaqueHeight = 21;
 const glyphWidth = 6.8;
 /**
- * Where each plaque goes: above the territory's name, else below it, else beside it, taking
- * the first spot that covers no counter and no other plaque. Deterministic, in scenario order.
+ * Where each plaque goes: above the territory's name, else below it, else beside it, then one
+ * plaque further out, taking the first spot that covers no counter and no other plaque. Deterministic, in scenario order.
  */
 export function placeOddsPlaques(
   entries: readonly { readonly at: MapPoint; readonly territoryId: TerritoryId; readonly text: string }[],
@@ -43,7 +43,14 @@ export function placeOddsPlaques(
       { height: plaqueHeight, width, x: at.x - width / 2, y: at.y - 15 - plaqueHeight },
       { height: plaqueHeight, width, x: at.x - width / 2, y: at.y + 6 },
       { height: plaqueHeight, width, x: at.x + width / 2 + 8, y: at.y - 13 },
-      { height: plaqueHeight, width, x: at.x - (width * 3) / 2 - 8, y: at.y - 13 }
+      { height: plaqueHeight, width, x: at.x - (width * 3) / 2 - 8, y: at.y - 13 },
+      // A second ring, one plaque further out, before giving up on a free spot (a crowded map at its widest).
+      { height: plaqueHeight, width, x: at.x - width / 2, y: at.y - 19 - plaqueHeight * 2 },
+      { height: plaqueHeight, width, x: at.x - width / 2, y: at.y + 10 + plaqueHeight },
+      { height: plaqueHeight, width, x: at.x + width / 2 + 8, y: at.y - 17 - plaqueHeight },
+      { height: plaqueHeight, width, x: at.x - (width * 3) / 2 - 8, y: at.y - 17 - plaqueHeight },
+      { height: plaqueHeight, width, x: at.x + width / 2 + 8, y: at.y - 9 + plaqueHeight },
+      { height: plaqueHeight, width, x: at.x - (width * 3) / 2 - 8, y: at.y - 9 + plaqueHeight }
     ];
     const free = (rect: ScreenRect) => ![...counters, ...placed.values()].some((other) => intersects(rect, other));
     const [first] = candidates;

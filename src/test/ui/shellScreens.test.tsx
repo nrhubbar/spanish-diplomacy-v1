@@ -11,10 +11,11 @@ import { RegistryContext } from "../../main/hooks";
 import { outcomesSeen, turnRecord } from "../../main/game/service";
 import { CardHost } from "../../main/screens/shell/CardHost";
 import { MenuDialog } from "../../main/screens/shell/MenuDialog";
+import { IconTip } from "../../main/components/IconTip";
 import { useEscape } from "../../main/screens/shell/useEscape";
 import { setReviewOrders } from "../../main/state/displaySlice";
 import type { Session } from "../../main/state/session";
-import { faction, spain, spainId, territory, testRegistry, testStore, unit, testGame } from "../support";
+import { faction, spain, spainId, territory, testRegistry, testStore, unit, testEntropy, testGame } from "../support";
 import { draftOf, type DraftShape, shapeOf } from "../drafts";
 
 afterEach(() => {
@@ -28,7 +29,7 @@ const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 function planningStore(state: GameState, shape: DraftShape = { selectedUnitIds: [] }, history?: Parameters<typeof turnRecord>[2], scenario: Scenario = spain()) {
   const game = {
     assignments: { [faction("north")]: "computer" as const, [republic]: "local-human" as const, [faction("south")]: "computer" as const },
-    history: history === undefined ? [] : [{ outcomes: outcomesSeen(turnRecord(scenario, state, history), republic), turnNumber: state.turnNumber }],
+    history: history === undefined ? [] : [{ outcomes: outcomesSeen(turnRecord(scenario, state, history, testEntropy), republic), turnNumber: state.turnNumber }],
     ready: [], scenarioId: spainId, gameId: testGame,
     // Turn 2: the Briefing opens by itself only on turn 1.
     state: { ...state, turnNumber: 2 }
@@ -152,7 +153,7 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
     expect(within(rules).getAllByRole("listitem")).toHaveLength(6);
     await user.click(within(rules).getByRole("button", { name: "Menu" }));
     const legend = await open("Legend");
-    expect(within(legend).getByText(/^Units: how many, attack-defence$/u)).toBeVisible();
+    expect(within(legend).getByText(/^Units: attack-defence$/u)).toBeVisible();
     await user.click(within(legend).getByRole("button", { name: "Menu" }));
     const layers = await open("Map layers");
     // Spain has rail; every layer is one switch.
@@ -309,6 +310,13 @@ describe("closing the card (U-7)", () => {
 });
 
 describe("the card host (U-7)", () => {
+  it("marks a full card (the turn report's phone box) and leaves others unmarked", () => {
+    const { rerender } = render(<CardHost card={{ body: <p>Body</p>, full: true, tall: true, title: "Report" }} onClose={vi.fn()} />);
+    expect(screen.getByRole("complementary", { name: "Report" })).toHaveAttribute("data-full", "true");
+    rerender(<CardHost card={{ body: <p>Body</p>, tall: true, title: "Report" }} onClose={vi.fn()} />);
+    expect(screen.getByRole("complementary", { name: "Report" })).toHaveAttribute("data-full", "false");
+  });
+
   it("shows a card's title, back link, body and footer, and closes", async () => {
     const onBack = vi.fn();
     const onClose = vi.fn();
@@ -391,6 +399,20 @@ describe("Escape (N6, U-7)", () => {
     await userEvent.keyboard("{Escape}");
     expect(leave).toHaveBeenCalledTimes(1);
   });
+
+  it("leaves an Escape that something already used (an open tooltip) alone", async () => {
+    const leave = vi.fn();
+    render(<IconTip name="Men" note="Soldiers.">M</IconTip>);
+    renderHook(() => { useEscape(true, leave); });
+    const icon = screen.getByRole("button", { name: "Men: what this means" });
+    await userEvent.click(icon);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(leave).not.toHaveBeenCalled();
+    // With no note open, the same key still leaves.
+    await userEvent.keyboard("{Escape}");
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("Revision 2: the top bar's turn chip, World and Funds", () => {
@@ -408,9 +430,14 @@ describe("Revision 2: the top bar's turn chip, World and Funds", () => {
     // Only the sides that have lost men, then the total.
     expect(within(turn).getAllByRole("row").map((row) => row.textContent)).toEqual(["Republican Government1,200", "Southern Insurgent Command800", "All sides2,000"]);
     expect(within(turn).getByRole("heading", { name: "Your goal" })).toBeVisible();
-    expect(turn.querySelectorAll("meter")).toHaveLength(2);
+    // Spain's goal, condition by condition, each with whether it holds; no share meters.
+    expect([...turn.querySelectorAll(".goal-list li")].map((item) => item.textContent)).toEqual(["\u25cbNot yet: hold 10 territories (6 now)", "\u2713Done: hold Madrid"]);
+    expect(turn.querySelectorAll("meter")).toHaveLength(0);
     await user.click(within(top()).getByRole("button", { name: "World" }));
     const sides = screen.getByRole("complementary", { name: "World" });
+    // Shipped Spain has a Manifest block, so World opens on Manifest; Standing is one tap away.
+    expect(within(sides).getByRole("tab", { name: "Manifest" })).toHaveAttribute("aria-selected", "true");
+    await user.click(within(sides).getByRole("tab", { name: "Standing" }));
     expect(within(sides).getAllByRole("listitem")).toHaveLength(3);
     expect(within(top()).getByRole("button", { name: "World" })).toHaveAttribute("aria-pressed", "true");
     await user.click(within(top()).getByRole("button", { name: "World" }));

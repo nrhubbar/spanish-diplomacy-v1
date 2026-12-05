@@ -1,12 +1,14 @@
 import type { CityId, FactionId, TerritoryId } from "../ids";
 import type { Order } from "./orders";
-import type { TerritoryControl, VictoryCondition } from "./scenario";
+import type { TerritoryControl } from "./scenario";
 import type { GameState } from "./state";
 import type { AirTurnOutcome } from "./outcomes/air";
-import type { BattleOutcome } from "./outcomes/battle";
+import type { BattleOutcome, BattleStoryOutcome } from "./outcomes/battle";
+import type { DiplomacyTurnOutcome } from "./outcomes/diplomacy";
 import type { ContestedTurnOutcome, SubTerritoryChange } from "./outcomes/contested";
 import type { EconomyTurnOutcome } from "./outcomes/economy";
 import type { GeneralsTurnOutcome } from "./outcomes/generals";
+import type { ManifestTurnOutcome } from "./outcomes/manifest";
 import type { MoraleTurnOutcome, RecoveredOutcome } from "./outcomes/morale";
 import type {
   BouncedMoveOutcome,
@@ -29,8 +31,10 @@ import type { WeatherTurnOutcome } from "./outcomes/weather";
 export * from "./outcomes/air";
 export * from "./outcomes/battle";
 export * from "./outcomes/contested";
+export * from "./outcomes/diplomacy";
 export * from "./outcomes/economy";
 export * from "./outcomes/generals";
+export * from "./outcomes/manifest";
 export * from "./outcomes/morale";
 export * from "./outcomes/moves";
 export * from "./outcomes/recruitment";
@@ -50,6 +54,7 @@ export type MilestoneTwoOutcome =
 
 /** Outcomes of the Milestone 3 systems: one union per area file. */
 export type SystemOutcome =
+  | BattleStoryOutcome
   | WeatherTurnOutcome
   | RecruitmentTurnOutcome
   | EconomyTurnOutcome
@@ -57,7 +62,9 @@ export type SystemOutcome =
   | AirTurnOutcome
   | GeneralsTurnOutcome
   | MoraleTurnOutcome
-  | MovementTurnOutcome;
+  | MovementTurnOutcome
+  | ManifestTurnOutcome
+  | DiplomacyTurnOutcome;
 
 export type TurnOutcome = MilestoneTwoOutcome | SystemOutcome;
 
@@ -81,8 +88,11 @@ export interface VictoryProgress {
   readonly territoryThreshold: number;
 }
 
+/** How a game ended (decision 31). Present on a turn's result only when the game is over. */
 export interface VictoryResult {
-  readonly condition: VictoryCondition | "shared";
+  /** `goal`: a goal that ends the game held. `end-turn`: the scenario's last turn was played. */
+  readonly ended: "goal" | "end-turn";
+  /** Every side whose goal held, in the tie-break order. Several may win; none is a draw. */
   readonly factionIds: readonly FactionId[];
 }
 

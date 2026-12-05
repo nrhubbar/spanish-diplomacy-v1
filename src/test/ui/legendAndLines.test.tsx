@@ -31,7 +31,7 @@ describe("the map legend (V9)", () => {
     expect(container.querySelector("details.map-legend summary")?.textContent).toBe("Legend");
     const texts = entryTexts();
     for (const name of scenario.factions.map((entry) => entry.name)) expect(texts).toContain(name);
-    expect(texts.some((text) => /^\u00d75 12-23Units: how many, attack-defence$/u.test(text))).toBe(true);
+    expect(texts.some((text) => /^12-23Units: attack-defence$/u.test(text))).toBe(true);
     expect(texts).toContain("Contested");
     expect(texts).toContain("Sea crossing");
     expect(texts.some((text) => text.startsWith("Possible destination"))).toBe(false);

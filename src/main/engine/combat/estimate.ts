@@ -1,3 +1,4 @@
+import { hostOf } from "../d20/sides";
 import { onGroundBoard } from "../air/pieces";
 import { requireUnitState } from "../lookup";
 import { type BattleEstimate, estimateBattle } from "../d20/estimate";
@@ -20,7 +21,7 @@ export type AttackEstimate =
  * assuming every army there stays and no other faction joins in. Uses each army's current
  * strength and morale, the territory's works, and the scenario's faction modifiers. It does
  * not judge whether the order is legal (a demoralized army cannot attack, M23); validation does.
- * R11: `support` names the faction's aircraft planned on Ground Support over the target; their
+ * R11: `support` names the faction's aircraft planned on Air Support over the target; their
  * support counts as the air battle against the defenders' AA may leave it.
  * `plannedRoutes` names the way each attacker takes, where it is already chosen.
  */
@@ -41,7 +42,8 @@ export function estimateAttack(
   const present = Object.values(state.units).filter((unit) => unit.territoryId === targetTerritoryId && onGroundBoard(scenario, state.raised, unit.id));
   const control = state.control[targetTerritoryId];
   const own = control?.kind === "controlled" && control.factionId === factionId;
-  if (own || present.some((unit) => unit.factionId === factionId)) {
+  // Military Access: a move into ground whose holder grants the side access there arrives as a guest, without a battle.
+  if (own || present.some((unit) => unit.factionId === factionId) || hostOf(scenario, state, factionId, targetTerritoryId) !== undefined) {
     return { kind: "reinforcement" };
   }
   if (present.length === 0) {

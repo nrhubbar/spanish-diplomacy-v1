@@ -1,6 +1,6 @@
 import { type JSX, type ReactNode, useId, useMemo, useState } from "react";
 import { requireFaction } from "../../engine/lookup";
-import type { ControlChange, FactionId, GameState, Scenario, TerritoryId, TurnOutcome } from "../../engine/types";
+import type { ControlChange, FactionId, GameState, ItemId, Scenario, TerritoryId, TurnOutcome } from "../../engine/types";
 import { formatList } from "../../i18n";
 import "../../i18n/en/summary";
 import { useT } from "../../i18n/useT";
@@ -8,13 +8,15 @@ import { cssVariables } from "../../components/style";
 import { Fold } from "../../components/Fold";
 import { battleMark } from "../../presentation/battleMark";
 import { battleSummary } from "../../presentation/battleText";
+import { goalSentence } from "../../presentation/goals";
 import { factionName, territoryName } from "../../presentation/text";
 import { battlesWorstFirst, menLostIn, reportHeadline, sideScores } from "../../presentation/turnSummary";
 import { OutcomeSummary, type ReportSource } from "../ResultPanels";
 import type { CardContent } from "../shell/CardHost";
-import { BattleCard } from "./BattleCard";
+import { BattleCard, StoryCard } from "./BattleCard";
 import { factionReportTitle } from "./factions";
-import { battleKeysAt, eventsBySideAt } from "./focus";
+import { battleKeysAt, eventsBySideAt, storyKeysAt } from "./focus";
+import { crisesAt, storiesWithoutBattle, storyOfGroup } from "./stories";
 
 export interface ReportCardOptions {
   /** The turn's control changes, when the screen has them (the results screen). */
@@ -25,6 +27,12 @@ export interface ReportCardOptions {
   readonly focusedTerritoryId?: TerritoryId | undefined;
   /** Above everything: the result of a finished game. */
   readonly lead?: ReactNode;
+  /** Opens a Manifest item from a line of the report (World, on Manifest, with the item open). */
+  readonly onOpenItem?: ((itemId: ItemId) => void) | undefined;
+  /** A treaty line opens the card of the other side in it. */
+  readonly onOpenSide?: ((factionId: FactionId) => void) | undefined;
+  /** A statement that did not hold opens the conversation it was heard in: "table", a pair's id, or "groups". */
+  readonly onOpenTalk?: ((target: string) => void) | undefined;
   /** The turn's outcomes and the board they left; undefined before the first turn is over. */
   readonly result: ReportSource | undefined;
   readonly scenario: Scenario;
@@ -64,6 +72,8 @@ export function useReportCard(options: ReportCardOptions): ReportCard {
   const { result, title, viewer } = options;
   const outcomes = result?.outcomes;
   const battles = useMemo(() => (outcomes === undefined ? [] : battlesWorstFirst(outcomes, viewer)), [outcomes, viewer]);
+  // Battles with several sides that rolled nothing (a walk into an empty place) have a card of their own.
+  const storyOnly = useMemo(() => (outcomes === undefined ? [] : storiesWithoutBattle(outcomes, battles)), [battles, outcomes]);
   const [opened, setOpened] = useState<OpenBattles>({ keys: new Set(), outcomes });
   const shown: OpenBattles = opened.outcomes === outcomes ? opened : { keys: new Set(), outcomes };
   const toggle = (key: string, open: boolean): void => {
@@ -75,18 +85,18 @@ export function useReportCard(options: ReportCardOptions): ReportCard {
   };
   const closeBattle = (): void => { setOpened({ keys: new Set(), outcomes }); };
   const openBattleAt = (territoryId: TerritoryId): boolean => {
-    const keys = battleKeysAt(battles, territoryId);
-    const group = battles.find((each) => keys.includes(each.key));
-    if (group === undefined) return false;
-    setOpened({ keys: new Set([...shown.keys, group.key]), outcomes, reveal: { count: (shown.reveal?.count ?? 0) + 1, key: group.key } });
+    const keys = [...battleKeysAt(battles, territoryId), ...storyKeysAt(storyOnly, territoryId)];
+    const key = battles.find((each) => keys.includes(each.key))?.key ?? keys[0];
+    if (key === undefined) return false;
+    setOpened({ keys: new Set([...shown.keys, key]), outcomes, reveal: { count: (shown.reveal?.count ?? 0) + 1, key } });
     return true;
   };
   const closeBattleAt = (territoryId: TerritoryId): void => {
-    const at = new Set(battleKeysAt(battles, territoryId));
+    const at = new Set([...battleKeysAt(battles, territoryId), ...storyKeysAt(storyOnly, territoryId)]);
     setOpened({ keys: new Set([...shown.keys].filter((key) => !at.has(key))), outcomes });
   };
   return {
-    card: { body: <ReportBody battles={battles} onToggle={toggle} open={shown} options={options} />, title },
+    card: { body: <ReportBody battles={battles} onToggle={toggle} open={shown} options={options} storyOnly={storyOnly} />, full: true, tall: true, title },
     closeBattle,
     closeBattleAt,
     openBattleAt
@@ -98,9 +108,10 @@ interface ReportBodyProps {
   readonly onToggle: (key: string, open: boolean) => void;
   readonly open: OpenBattles;
   readonly options: ReportCardOptions;
+  readonly storyOnly: ReturnType<typeof storiesWithoutBattle>;
 }
 
-function ReportBody({ battles, onToggle, open, options }: ReportBodyProps): JSX.Element {
+function ReportBody({ battles, onToggle, open, options, storyOnly }: ReportBodyProps): JSX.Element {
   const { controlChanges, extra, focusedTerritoryId, lead, result, scenario, scoreState, seed, viewer } = options;
   const t = useT();
   const battlesId = useId();
@@ -112,7 +123,7 @@ function ReportBody({ battles, onToggle, open, options }: ReportBodyProps): JSX.
       </>
     );
   }
-  const focusedKeys = focusedTerritoryId === undefined ? [] : battleKeysAt(battles, focusedTerritoryId);
+  const focusedKeys = focusedTerritoryId === undefined ? [] : [...battleKeysAt(battles, focusedTerritoryId), ...storyKeysAt(storyOnly, focusedTerritoryId)];
   return (
     <>
       {lead}
@@ -124,7 +135,7 @@ function ReportBody({ battles, onToggle, open, options }: ReportBodyProps): JSX.
       <section aria-labelledby={battlesId} className="pane-section report-battles">
         <h3 id={battlesId}>{t("summary.battles")}</h3>
         {battles.length === 0 ? <p className="pane-hint">{t("summary.noBattles")}</p> : <p className="battle-summary">{battleSummary(battles)}</p>}
-        {battles.length === 0 ? null : (
+        {battles.length + storyOnly.length === 0 ? null : (
           <ol aria-labelledby={battlesId} className="report-battle-list">
             {battles.map((group) => (
               <li key={group.key}>
@@ -139,13 +150,29 @@ function ReportBody({ battles, onToggle, open, options }: ReportBodyProps): JSX.
                   {...(open.reveal?.key === group.key ? { reveal: open.reveal.count } : {})}
                   scenario={scenario}
                   seed={seed}
+                  {...storyProps(result.outcomes, group, viewer)}
+                />
+              </li>
+            ))}
+            {storyOnly.map(({ key, story }) => (
+              <li key={key}>
+                <StoryCard
+                  crises={crisesAt(result.outcomes, story)}
+                  focused={focusedKeys.includes(key)}
+                  keyOf={key}
+                  onToggle={(isOpen) => { onToggle(key, isOpen); }}
+                  open={open.keys.has(key)}
+                  {...(open.reveal?.key === key ? { reveal: open.reveal.count } : {})}
+                  scenario={scenario}
+                  story={story}
+                  viewer={viewer}
                 />
               </li>
             ))}
           </ol>
         )}
       </section>
-      <OutcomeSummary result={result} scenario={scenario} viewer={viewer} />
+      <OutcomeSummary onOpenItem={options.onOpenItem} onOpenSide={options.onOpenSide} onOpenTalk={options.onOpenTalk} result={result} scenario={scenario} viewer={viewer} />
       {extra}
     </>
   );
@@ -187,10 +214,15 @@ function ScoreList({ label, scenario, state, viewer }: { readonly label: string;
         return (
           <li data-own={score.factionId === viewer} key={score.factionId} style={cssVariables({ "--faction-color": requireFaction(scenario, score.factionId).color })}>
             <span className="score-side">{score.factionId === viewer ? t("summary.scoreYou", { side: name }) : name}</span>
+            <span className="score-goal">{goalSentence(scenario, score.factionId)}</span>
             <span className="score-line">
-              {t("summary.scoreLine", { cities: score.cities.held, neededCities: score.cities.needed, neededTerritories: score.territories.needed, territories: score.territories.held })}
+              {score.goal === undefined
+                ? t("summary.scoreLine", { cities: score.cities.held, neededCities: score.cities.needed, neededTerritories: score.territories.needed, territories: score.territories.held })
+                : t("summary.scoreGoalLine", { cities: score.cities.held, held: score.goal.held, of: score.goal.of, territories: score.territories.held })}
             </span>
-            <meter aria-hidden="true" max={score.territories.needed} min={0} value={Math.min(score.territories.held, score.territories.needed)} />
+            {score.goal === undefined
+              ? <meter aria-hidden="true" max={score.territories.needed} min={0} value={Math.min(score.territories.held, score.territories.needed)} />
+              : <meter aria-hidden="true" max={score.goal.of} min={0} value={score.goal.held} />}
           </li>
         );
       })}
@@ -228,4 +260,10 @@ function PlaceNote({ result, scenario, territoryId, viewer }: { readonly result:
     </section>
     </div>
   );
+}
+
+/** The story a battle card tells, with the viewer whose side comes first, when it is a battle with several sides. */
+function storyProps(outcomes: readonly TurnOutcome[], group: Parameters<typeof storyOfGroup>[1], viewer: FactionId | undefined): { readonly crises?: ReturnType<typeof crisesAt>; readonly story?: NonNullable<ReturnType<typeof storyOfGroup>>; readonly viewer?: FactionId } {
+  const story = storyOfGroup(outcomes, group);
+  return story === undefined ? {} : { crises: crisesAt(outcomes, story), story, ...(viewer === undefined ? {} : { viewer }) };
 }

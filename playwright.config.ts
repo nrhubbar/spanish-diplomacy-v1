@@ -44,7 +44,9 @@ export default defineConfig({
     reuseExistingServer: !process.env["CI"]
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { height: 800, width: 1440 } } },
+    { name: "chromium", testIgnore: /online\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { height: 800, width: 1440 } } },
+    // The two-browser online game starts its own API and app servers, so it runs alone, after the others (`npm run test:e2e` runs this project second).
+    { name: "online", fullyParallel: false, testMatch: /online\.spec\.ts/, use: { ...devices["Desktop Chrome"], viewport: { height: 800, width: 1440 } } },
     { name: "firefox", use: { ...devices["Desktop Firefox"], viewport: { height: 800, width: 1440 } } },
     { name: "webkit", use: { ...devices["Desktop Safari"], viewport: { height: 800, width: 1440 } } },
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },

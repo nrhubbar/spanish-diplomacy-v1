@@ -1,8 +1,10 @@
 // The engine says why in codes; every code has one sentence, the same the player always read.
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
+import "../main/presentation/manifestWords";
+import { loadDiplomacyWords } from "../main/presentation/diplomacyWords";
 import { refusalsText, refusalText } from "../main/presentation/refusals";
 import type { BuildingId, DevelopmentId, Refusal, RefusalCode, ResourceId, Scenario, SubTerritoryId, UnitTypeId } from "../main/engine/types";
-import { faction, said, spainWithAir, territory } from "./support";
+import { faction, said, spainWithAir, territory, tiny } from "./support";
 import { initialGameState, resolveTurn } from "../main/engine/resolution";
 
 const scenario = spainWithAir();
@@ -35,6 +37,20 @@ const examples: { readonly [Code in RefusalCode]: readonly [Omit<Extract<Refusal
   "link-not-bordering": [{}, "Those districts don't border each other."],
   "link-railway-already": [{}, "There is a railway here already."],
   "link-road-serves": [{}, "Trucks can use this road already."],
+  "manifest-already-active": [{}, "Already being worked on."],
+  "manifest-already-done": [{}, "Already done."],
+  "manifest-closed": [{ by: ["revolutionary-columns" as never] }, "Closed by Revolutionary columns."],
+  "manifest-in-other-slot": [{ slot: 1 }, "Already being worked on in your other slot. Change that slot to move it."],
+  "manifest-rules-out": [{ by: ["militias" as never] }, "You are already working on militias, which rules this out."],
+  "manifest-locked": [{ unmet: [{ kind: "turn-at-least", turn: 4 }, { kind: "enemy-next-to-seat" }] }, "Needs turn 4 or later and an enemy next to your seat."],
+  "manifest-no-such-slot": [{ slots: 1 }, "You have 1 Manifest slot."],
+  "manifest-not-for-faction": [{}, "This item belongs to another side."],
+  "manifest-short": [{ short: [{ amount: 2, resourceId: "funds" as ResourceId }] }, "Not enough Funds."],
+  "manifest-slot-used": [{}, "That slot already has an order this turn."],
+  "manifest-taken": [{ by: faction("south") }, "Southern Insurgent Command holds it already."],
+  "manifest-unavailable": [{}, "This game has no Manifest tree."],
+  "manifest-unknown-item": [{}, "There is no such item."],
+  "manifest-unlock-needed": [{ unitTypeId: type("general") }, "General needs a Manifest item first."],
   "march-neighbours-only": [{}, "March reaches only a neighbouring territory."],
   "max-level": [{ level: 2 }, "Max level is 2."],
   "mission-needs-aircraft": [{}, "Only aircraft fly missions."],
@@ -87,7 +103,7 @@ const examples: { readonly [Code in RefusalCode]: readonly [Omit<Extract<Refusal
   "site-captured": [{}, "The district changed hands before work began."],
   "site-not-held": [{ subTerritoryId: sub("segovia") }, "Segovia is not yours."],
   "submission-of-another-faction": [{}, "These orders belong to another side."],
-  "support-full": [{ max: 2 }, "At most 2 aircraft give Ground Support to one battle."],
+  "support-full": [{ max: 2 }, "At most 2 aircraft give Air Support to one battle."],
   "target-out-of-range": [{}, "The target is out of range."],
   "type-cannot-disband": [{ unitTypeId: type("general") }, "General units cannot disband."],
   "type-cannot-replenish": [{ unitTypeId: type("fighter-squadron") }, "Fighter squadron units cannot replenish."],
@@ -108,11 +124,66 @@ const examples: { readonly [Code in RefusalCode]: readonly [Omit<Extract<Refusal
   "upkeep-short": [{ resourceIds: ["funds" as ResourceId, "manpower" as ResourceId] }, "Next turn's upkeep would leave you short of Funds and Manpower."],
   "withdraw-no-way-out": [{}, "No way out through your own districts."],
   "withdraw-not-contested": [{}, "Withdraw is only for contested ground. Use Move."],
-  "withdraw-target": [{}, "Withdraw to a neighbouring territory you hold whole."]
+  "withdraw-target": [{}, "Withdraw to a neighbouring territory you hold whole."],
+  "amount-out-of-range": [{}, "That amount is not allowed."],
+  "party-committed": [{}, "A side in this treaty has already ended its turn."],
+  "duplicate-clause": [{}, "The same pact is asked for twice in one treaty."],
+  "too-many-ultimatums": [{ max: 2 }, "At most 2 ultimatums can be open at once."],
+  "ultimatum-open": [{}, "An ultimatum to that side is already open."],
+  "agreement-unknown": [{}, "That pact or treaty is not there, or the side is not in it."],
+  "nothing-to-revoke": [{}, "That treaty gives no Military Access to this side's ground."],
+  "pact-not-joinable": [{}, "That pact cannot be joined: every member must be in the treaty, and an aggression pact is closed."],
+  "too-many-pacts": [{ max: 2 }, "A side can be in at most 2 pacts."],
+  "ultimatum-author": [{}, "Only the side that sent an ultimatum can change or mark it."],
+  "ultimatum-too-many-orders": [{ max: 2 }, "An ultimatum can carry at most 2 orders."],
+  "ultimatum-order-invalid": [{}, "An order attached to the ultimatum could not be given now."],
+  "ultimatum-order-kind": [{}, "An ultimatum carries only moves and air missions."],
+  "ultimatum-order-not-yours": [{}, "An ultimatum can carry only the sender's own orders."],
+  "ultimatum-unit-twice": [{}, "A unit can have only one order attached to an ultimatum."],
+  "unit-already-ordered": [{}, "A unit already has an order this turn, so it cannot be attached to an ultimatum."],
+  "draft-changed": [{}, "The treaty was changed after you read it. Read it again before you mark it."],
+  "draft-too-large": [{}, "That is more than one side may keep in drafts."],
+  "ground-named-twice": [{}, "The same ground is handed over twice."],
+  "side-eliminated": [{}, "A side that is out of the game cannot be in a treaty."],
+  "too-many-drafts-naming": [{ max: 4 }, "That side is already named in 4 open drafts."],
+  "clause-not-allowed": [{}, "That kind of clause is not allowed here."],
+  "clause-party-unknown": [{}, "A clause names a side that is not part of the treaty."],
+  "clause-same-side": [{}, "A clause needs two different sides."],
+  "draft-locked": [{}, "Another side has already ended its turn, so the draft can no longer change."],
+  "draft-unknown": [{}, "That draft is not there."],
+  "draft-without-clauses": [{}, "A treaty needs at least one clause."],
+  "duplicate-party": [{}, "A side is named twice."],
+  "gift-cap": [{ max: 3, resourceId: "funds" as ResourceId }, "You can give at most 3 Funds this way. A gift may not exceed the giver's income for a turn."],
+  "ground-garrisoned": [{}, "Ground cannot be handed over while its giver's units stand in it."],
+  "ground-not-held": [{}, "The giver does not hold that ground."],
+  "item-already-held": [{}, "The receiver already has that item."],
+  "item-closed": [{}, "Another item the receiver has finished closes that one to it."],
+  "item-not-for-receiver": [{}, "That item is not one the receiver can have."],
+  "item-not-held": [{}, "The giver does not have that item."],
+  "item-not-tradeable": [{}, "That item cannot be traded."],
+  "lifetime-out-of-range": [{ max: 9 }, "A treaty lasts between 1 and 9 turns."],
+  "mark-unknown": [{}, "A mark is Signed, Refused or Abandoned."],
+  "no-diplomacy": [{}, "This scenario has no treaties."],
+  "not-a-party": [{}, "Only a side in the treaty can do that."],
+  "not-author": [{}, "Only the side that wrote the draft can do that."],
+  "pact-unknown": [{}, "That pact is not there, or the side is not in it."],
+  "passage-not-held": [{}, "The giver does not hold all of that ground."],
+  "payment-not-affordable": [{}, "The payer does not have that much."],
+  "too-few-parties": [{}, "A treaty needs at least two sides."],
+  "too-many-clauses": [{ max: 6 }, "A treaty can have at most 6 clauses."],
+  "too-many-drafts": [{ max: 4 }, "At most 4 drafts can be open at once."],
+  "too-many-parties": [{ max: 3 }, "A treaty can have at most 3 sides."],
+  "too-many-territories": [{ max: 4 }, "Military Access can name at most 4 territories."],
+  "too-many-trade-agreements": [{ max: 2 }, "A side can have at most 2 trade agreements."],
+  "trade-not-linked": [{}, "These sides share no border and do not both hold a port."],
+  "turn-out-of-range": [{}, "That turn is outside the treaty's turns."],
+  "unknown-resource": [{}, "That resource is not in this game."]
 };
 const all = Object.entries(examples).map(([code, [parameters, text]]): readonly [Refusal, string] => [{ code, ...parameters } as Refusal, text]);
 
 describe("the words of every refusal", () => {
+  beforeAll(async () => { await loadDiplomacyWords(); });
+
   it.each(all.map(([refusal, text]) => [refusal.code, refusal, text] as const))("%s", (_code, refusal, text) => {
     expect(refusalText(scenario, refusal)).toBe(text);
   });
@@ -130,6 +201,13 @@ describe("the words of every refusal", () => {
     if (road === undefined) throw new Error("fixture");
     const mainOnly: Scenario = { ...scenario, linkModifiers: { ...scenario.linkModifiers, road: { ...road, motorLevel: "main" } } };
     expect(said(mainOnly, { code: "motor-needs-road" })).toBe("Motor needs a main road all the way.");
+  });
+
+  it("name a Manifest item from the scenario, and fall back to its id where the scenario has no such item", () => {
+    const closed: Refusal = { by: ["revolutionary-columns" as never], code: "manifest-closed" };
+    expect(refusalText(scenario, closed)).toBe("Closed by Revolutionary columns.");
+    expect(tiny().manifest).toBeUndefined();
+    expect(refusalText(tiny(), closed)).toBe("Closed by revolutionary-columns.");
   });
 
   it("trust the scenario to have what a refusal is about", () => {

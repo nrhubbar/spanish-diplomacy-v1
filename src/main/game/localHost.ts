@@ -1,9 +1,12 @@
-import type { FactionId, Scenario, ScenarioId } from "../engine/types";
+import { entropyBytes } from "../engine/rolls";
+import type { DraftBody, FactionId, Scenario, ScenarioId } from "../engine/types";
+import { adviseOnDraft, type Advice } from "./advice";
 import type { ClientCommand, CreateGame, GameClient, GameEvent } from "./client";
 import { parseCommand } from "./commandSchema";
 import { playerView } from "./projection";
-import { applyCommand, createGame } from "./service";
-import type { GameCommand, GameId, GameRecord, PlayerId, RollScheme, Seat } from "./types";
+import { expiryGraceMs } from "./clock";
+import { applyCommand, createGame, drawEntropy, expireTurn, recordProblem } from "./service";
+import type { EntropyPort, GameCommand, GameId, GameRecord, HostCommand, PlayerCommand, PlayerId, Seat } from "./types";
 
 /**
  * Runs the game service in this process behind the same `GameClient` a remote one will have:
@@ -13,21 +16,36 @@ import type { GameCommand, GameId, GameRecord, PlayerId, RollScheme, Seat } from
 
 export interface LocalHostOptions {
   readonly now?: () => number;
-  /** A fresh secret seed, unguessable in the app. */
-  readonly randomSeed: () => string;
-  readonly rollScheme?: RollScheme;
+  /**
+   * Overrides the entropy port outright (tests and tools that fix the dice). Absent, each draw
+   * is 32 bytes from `random`.
+   */
+  readonly entropy?: EntropyPort;
+  /** The secure source the draws come from; `crypto` by default. Fake it to count the draws. */
+  readonly random?: Pick<Crypto, "getRandomValues">;
   readonly scenario: (id: ScenarioId) => { readonly scenario: Scenario; readonly version: string };
 }
 
 export interface LocalHost extends GameClient {
+  /** What each computer party says to a draft the asker has written, from that computer's own view (`game/advice.ts`). Only the seat whose turn screen is open may ask. */
+  readonly advise: (asker: FactionId, body: DraftBody) => Advice;
   /** Takes over a record made elsewhere, and says who sees it. */
   readonly adopt: (record: GameRecord, opened?: FactionId) => void;
+  /** Looks at its own clock and ends the turns whose time is up. Call it on a timer: no screen need ask. */
+  readonly expireDue: () => void;
   readonly record: () => GameRecord | undefined;
 }
 
 const device = "this-device" as PlayerId;
 
-export function createLocalHost({ now = Date.now, randomSeed, rollScheme = "keyed-1", scenario }: LocalHostOptions): LocalHost {
+/** Whether the asker is the one person in this game. */
+function soleHuman(record: GameRecord, asker: FactionId): boolean {
+  const humans = Object.entries(record.seats).filter(([, seat]) => seat.kind === "human");
+  return humans.length === 1 && humans[0]?.[0] === asker;
+}
+
+export function createLocalHost({ entropy, now = Date.now, random = globalThis.crypto, scenario }: LocalHostOptions): LocalHost {
+  const port: EntropyPort = entropy ?? (() => secureEntropy(random));
   const listeners = new Set<(event: GameEvent) => void>();
   let record: GameRecord | undefined;
   let opened: FactionId | undefined;
@@ -49,42 +67,65 @@ export function createLocalHost({ now = Date.now, randomSeed, rollScheme = "keye
     opened = undefined;
     record = createGame(rules, {
       gameId: `local-${String(made)}` as GameId,
-      rollScheme,
       scenarioVersion: version,
       seats,
-      // Every game is random: players never choose a seed (seeds are for tests only).
-      seed: randomSeed(),
-      seedChosen: false,
       timerMinutes: command.timerMinutes
-    }, now());
+    }, now(), port());
     push();
   };
 
-  const play = (gameId: GameId, input: GameCommand): void => {
-    if (record?.gameId !== gameId) { emit({ kind: "refused", refusal: { code: "unknown-game" } }); return; }
-    const parsed = parseCommand(JSON.parse(JSON.stringify(input)));
-    if (!parsed.ok) { emit({ kind: "refused", refusal: parsed.refusal }); return; }
-    const { command } = parsed;
-    const result = applyCommand(scenario(record.scenarioId).scenario, record, device, command, now());
+  /** Runs a command on the held game and tells whoever listens. `quiet`: the host acted on its own and says nothing if nothing came of it. */
+  const run = (current: GameRecord, command: GameCommand, graceMs = 0, quiet = false): void => {
+    const rules = scenario(current.scenarioId);
+    const problem = recordProblem(current, rules.version);
+    if (problem !== undefined) { if (!quiet) emit({ kind: "refused", refusal: problem, turnNumber: command.turnNumber }); return; }
+    const entropy = drawEntropy(port);
+    // Time is up by this host's clock alone; the screen only asks it to look.
+    const result = command.kind === "expire" ? expireTurn(rules.scenario, current, now(), entropy, graceMs) : applyCommand(rules.scenario, current, device, command, now(), entropy);
     if (!result.ok) {
+      const { code } = result.refusal;
+      // The player is behind the game, so they are sent where it is now, and first, so that what the
+      // refusal says is read against it: a refused save sends the saved orders back.
+      if (code !== "bad-orders") push();
       emit({ kind: "refused", refusal: result.refusal, turnNumber: command.turnNumber });
-      // The player is behind the game, so they are sent where it is now.
-      if (result.refusal.code !== "bad-orders") push();
       return;
     }
-    const moved = result.record.state.turnNumber !== record.state.turnNumber || result.record.status !== record.status;
+    const moved = result.record.state.turnNumber !== current.state.turnNumber || result.record.status !== current.status;
     if (command.kind === "open") opened = command.factionId;
     // Between people on one device, the last player's view closes with their turn.
     else if (command.kind === "end-turn" || moved || result.record.orders[opened ?? ("" as FactionId)]?.ended === true) opened = undefined;
     // Asked for the time, the host always answers: a client whose clock ran ahead learns by how much.
-    if (result.record === record && command.kind !== "open" && command.kind !== "expire") return;
+    if (result.record === current && (quiet || (command.kind !== "open" && command.kind !== "expire"))) return;
     record = result.record;
     // A save changes nothing anyone can see; it is not pushed back over the player's own edits.
     if (command.kind !== "save-orders") push();
   };
 
+  const play = (gameId: GameId, input: PlayerCommand): void => {
+    if (record?.gameId !== gameId) { emit({ kind: "refused", refusal: { code: "unknown-game" } }); return; }
+    const parsed = parseCommand(JSON.parse(JSON.stringify(input)));
+    if (!parsed.ok) { emit({ kind: "refused", refusal: parsed.refusal }); return; }
+    run(record, parsed.command);
+  };
+
+  /** Host-internal: only for the game this host holds, and for the turn the asker names. */
+  const hostCommand = (gameId: GameId, command: HostCommand, graceMs: number): void => {
+    if (record?.gameId !== gameId) { emit({ kind: "refused", refusal: { code: "unknown-game" } }); return; }
+    if (command.turnNumber !== record.state.turnNumber) { push(); emit({ kind: "refused", refusal: { code: "wrong-turn" }, turnNumber: command.turnNumber }); return; }
+    run(record, command, graceMs);
+  };
+
+  const expireDue = (): void => {
+    if (record === undefined || record.status === "ended") return;
+    // Nobody asked, so nobody is answered when nothing was due.
+    run(record, { kind: "expire", turnNumber: record.state.turnNumber }, 0, true);
+  };
+
   return {
+    // The seat whose screen is open may ask. A game with one person at the device has that seat open from the start of planning (no hand-off, no timer to say so); with two or more, a seat stays closed until its hand-off, so no one asks on another's draft.
+    advise: (asker, body) => (record === undefined || (opened !== asker && !soleHuman(record, asker)) ? { ok: false, refusal: { code: "not-your-seat" } } : adviseOnDraft(scenario(record.scenarioId).scenario, record, asker, body)),
     adopt: (taken, seat) => { record = taken; opened = seat; },
+    expireDue,
     record: () => record,
     send: (command: ClientCommand) => {
       switch (command.kind) {
@@ -93,6 +134,12 @@ export function createLocalHost({ now = Date.now, randomSeed, rollScheme = "keye
           return;
         case "game":
           play(command.gameId, command.command);
+          return;
+        case "advance":
+          hostCommand(command.gameId, { kind: "advance", turnNumber: command.turnNumber }, 0);
+          return;
+        case "expire":
+          hostCommand(command.gameId, { kind: "expire", turnNumber: command.turnNumber }, expiryGraceMs);
           return;
         case "leave":
           if (record?.gameId === command.gameId) record = undefined;
@@ -105,7 +152,17 @@ export function createLocalHost({ now = Date.now, randomSeed, rollScheme = "keye
   };
 }
 
-/** A 128-bit seed from the platform's secure source, in hex. */
-export function secureSeed(random: Pick<Crypto, "getRandomValues">): string {
-  return [...random.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+/** One turn's entropy: 32 fresh bytes from the platform's secure source. */
+export function secureEntropy(random: Pick<Crypto, "getRandomValues">): Uint8Array {
+  return random.getRandomValues(new Uint8Array(entropyBytes));
+}
+
+/**
+ * The host's own timer: every `everyMs` it looks at its own clock and ends the turns whose time
+ * is up. Screens only display their countdowns; a closed or stalled screen changes nothing here.
+ * Returns the function that stops it.
+ */
+export function runHostClock(host: Pick<LocalHost, "expireDue">, everyMs = 1000): () => void {
+  const timer = setInterval(() => { host.expireDue(); }, everyMs);
+  return () => { clearInterval(timer); };
 }

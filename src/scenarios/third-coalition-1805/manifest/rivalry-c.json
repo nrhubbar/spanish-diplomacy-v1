@@ -1,0 +1,102 @@
+{
+  "branches": [],
+  "items": [
+    {
+      "id": "rivalry-knights-lands",
+      "branch": "rivalry",
+      "name": "Knights' Lands",
+      "description": "Two militia units from the knights' retinues join you at your first territory.",
+      "kind": "contested",
+      "factions": [
+        "bavaria",
+        "swabian-electorates",
+        "hesse"
+      ],
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "bavaria",
+              "swabia",
+              "hesse"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The southern states occupied the estates of the Imperial Knights in 1805-06, each taking what lay within its borders; the troops are a play device. Priced 16 by the table."
+    },
+    {
+      "id": "rivalry-free-cities",
+      "branch": "rivalry",
+      "name": "Free Cities",
+      "description": "The free cities' stores pay for a supply depot at your capital.",
+      "kind": "contested",
+      "factions": [
+        "bavaria",
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "bavaria",
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Ulm, Augsburg, Nuremberg and other free cities passed to the southern states between 1803 and 1806; the depot is a play device. Priced 10 by the table."
+    },
+    {
+      "id": "rivalry-prussian-protection",
+      "branch": "rivalry",
+      "name": "Prussia's Protection",
+      "description": "+3 defence in Saxony and Hesse, and losses are lighter when you give ground.",
+      "kind": "contested",
+      "factions": [
+        "saxony",
+        "hesse"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "saxony",
+              "hesse"
+            ]
+          }
+        },
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-gives-ground",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "note": "Design note: Prussia pressed both Saxony and Hesse-Kassel to lean on her in 1805 and 1806. Priced 8 by the table."
+    }
+  ],
+  "sources": []
+}

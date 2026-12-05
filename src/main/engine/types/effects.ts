@@ -44,9 +44,9 @@ export type UnitEffect =
   | { readonly kind: "command-bonus"; readonly roll: number }
   /** C5, U5: restores the morale of the army the unit is in. */
   | { readonly kind: "rally" }
-  /** R11: an aircraft on Ground Support adds `roll` for its side when its side has the air. */
+  /** R11: an aircraft on Air Support adds `roll` for its side when its side has the air. */
   | { readonly kind: "battle-support"; readonly roll: number }
-  /** R11: an aircraft over a battle (Ground Support or Patrol) adds `roll` to its side's air battle d20. */
+  /** R11: an aircraft over a battle (Air Support or Patrol) adds `roll` to its side's air battle d20. */
   | { readonly kind: "air-battle"; readonly roll: number };
 
 export const buildingEffectKinds = [
@@ -55,7 +55,8 @@ export const buildingEffectKinds = [
   "rail-capacity",
   "airbase",
   "all-weather-airbase",
-  "defence-roll"
+  "defence-roll",
+  "manifest-slots"
 ] as const;
 
 /** What a building does beyond gating unit types ($4). */
@@ -71,7 +72,9 @@ export type BuildingEffect =
   /** U2: aircraft based here fly in every weather. */
   | { readonly kind: "all-weather-airbase" }
   /** The defender of the territory gains `roll` on the d20 while it holds this sub-territory. */
-  | { readonly kind: "defence-roll"; readonly roll: number };
+  | { readonly kind: "defence-roll"; readonly roll: number }
+  /** Manifesting: a faction holding this building has `slots` more Manifest slots. */
+  | { readonly kind: "manifest-slots"; readonly slots: number };
 
 export const developmentEffectKinds = ["recruit-slots"] as const;
 

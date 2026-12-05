@@ -1,5 +1,7 @@
 import type { ScenarioDocument } from "../schema/scenarioSchema";
+import { checkAiDiplomacy } from "./aiDiplomacyChecks";
 import { idSet, type Issues } from "./issues";
+import { checkVoices } from "./voicesChecks";
 
 /** Rules L2-L8, L12 and L23. */
 export function checkCore(document: ScenarioDocument, issues: Issues): void {
@@ -17,6 +19,8 @@ export function checkCore(document: ScenarioDocument, issues: Issues): void {
   const sources = idSet(document.sources);
 
   issues.cited("ai", document.ai, sources);
+  checkAiDiplomacy(document, issues);
+  checkVoices(document, issues);
   for (const id of Object.keys(document.ai.profiles)) issues.ref("ai.profiles", id, factions, "faction");
   document.factions.forEach((faction, index) => {
     faction.objectiveTerritoryIds.forEach((id) => { issues.ref(`factions[${index}].objectiveTerritoryIds`, id, territories, "territory"); });

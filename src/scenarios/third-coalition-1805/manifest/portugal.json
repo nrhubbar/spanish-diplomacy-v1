@@ -1,0 +1,675 @@
+{
+  "factionId": "portugal",
+  "branches": [
+    {
+      "id": "portugal-alliance",
+      "name": "English Alliance"
+    },
+    {
+      "id": "portugal-brazil",
+      "name": "Brazil"
+    },
+    {
+      "id": "portugal-army",
+      "name": "The Army"
+    },
+    {
+      "id": "portugal-neutrality",
+      "name": "Neutrality"
+    },
+    {
+      "id": "portugal-ports",
+      "name": "Ports and Coast"
+    }
+  ],
+  "items": [
+    {
+      "id": "portugal-english-alliance",
+      "branch": "portugal-alliance",
+      "name": "English Alliance",
+      "description": "+1 on the die in battles with a general, and +2 defence in Lisbon and Northern Portugal.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "excludedBy": [
+        "portugal-pay-france"
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "lisbon",
+              "northern-portugal"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-portuguese-army"
+        }
+      ],
+      "note": "design note: The English alliance dates from 1373; the Royal Navy kept Lisbon safe. Closes paying France. Price 4 (suggested 4)."
+    },
+    {
+      "id": "portugal-pay-france",
+      "branch": "portugal-neutrality",
+      "name": "Pay France for Peace",
+      "description": "+2 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 1,
+      "excludedBy": [
+        "portugal-english-alliance"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-john-vi-of-portugal"
+        }
+      ],
+      "note": "design note: In 1804 Portugal bought neutrality from France with a large monthly payment. Price 4 (suggested 4)."
+    },
+    {
+      "id": "portugal-light-legion",
+      "branch": "portugal-army",
+      "name": "Light Troops Legion",
+      "description": "Two Light infantry brigades join you at Lisbon.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 6
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 2,
+            "at": [
+              "lisbon",
+              "northern-portugal"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-portuguese-army"
+        }
+      ],
+      "note": "design note: The Legion of Light Troops (1801) was a Portuguese attempt to modernise the army. Price 22 (suggested 22)."
+    },
+    {
+      "id": "portugal-alorna-reforms",
+      "branch": "portugal-army",
+      "name": "Alorna's Reforms",
+      "description": "Line infantry divisions cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "portugal-light-legion"
+          }
+        }
+      ],
+      "excludedBy": [
+        "portugal-home-militia"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-portuguese-army"
+        }
+      ],
+      "note": "design note: The Marquis of Alorna urged reorganising the army on foreign lines. Closes the militia route. Price 5 (suggested 5)."
+    },
+    {
+      "id": "portugal-home-militia",
+      "branch": "portugal-army",
+      "name": "Home Militia",
+      "description": "Militia and landwehr cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "portugal-alorna-reforms"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "note": "design note: Portugal had a tradition of local militias (the Ordenancas) beside the regulars. Price 5 (suggested 5)."
+    },
+    {
+      "id": "portugal-tagus-fortress",
+      "branch": "portugal-ports",
+      "name": "Tagus Fortress",
+      "description": "A Fortress at Lisbon.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "lisbon"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The forts along the Tagus guarded the capital's approach. Price 17 (suggested 17)."
+    },
+    {
+      "id": "portugal-brazil-gold",
+      "branch": "portugal-brazil",
+      "name": "Brazil Gold",
+      "description": "+1 Recruit order a turn in Lisbon.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "portugal-brazil-trade"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "lisbon"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-john-vi-of-portugal"
+        }
+      ],
+      "note": "design note: Brazilian gold paid the crown's soldiers; quick and small; closes the trade charter. Price 5 (suggested 5)."
+    },
+    {
+      "id": "portugal-brazil-trade",
+      "branch": "portugal-brazil",
+      "name": "Brazil Trade",
+      "description": "Replacing losses costs 25% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "excludedBy": [
+        "portugal-brazil-gold"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "note": "design note: Sugar, cotton and the colonial trade passed through Lisbon; slower and larger. Price 7 (suggested 7)."
+    },
+    {
+      "id": "portugal-oporto-levies",
+      "branch": "portugal-army",
+      "name": "Oporto Levies",
+      "description": "+1 Recruit order a turn in Northern Portugal.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-city",
+          "@data": {
+            "cityId": "oporto"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "northern-portugal"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Oporto and the Minho gave most of the kingdom's recruits. Price 5 (suggested 5)."
+    },
+    {
+      "id": "portugal-alentejo-horse",
+      "branch": "portugal-army",
+      "name": "Alentejo Horse Depot",
+      "description": "A Remount depot at Lisbon.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 12
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-city",
+          "@data": {
+            "cityId": "evora"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "remount-depot",
+            "at": [
+              "lisbon"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Alentejo plains bred the kingdom's cavalry horses. Price 12 (suggested 12)."
+    },
+    {
+      "id": "portugal-cavalry-regiments",
+      "branch": "portugal-army",
+      "name": "Cavalry Regiments",
+      "description": "A Light cavalry brigade joins you at Lisbon.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 9,
+        "manpower": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "portugal-alentejo-horse"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "lisbon"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Portuguese cavalry was small but raised from the Alentejo. Price 11 (suggested 11)."
+    },
+    {
+      "id": "portugal-ports-closed",
+      "branch": "portugal-neutrality",
+      "name": "Close the Ports",
+      "description": "+3 defence in Lisbon and Northern Portugal.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 1,
+      "excludedBy": [
+        "portugal-ports-open"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "lisbon",
+              "northern-portugal"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Portugal tried to hold to neutrality; closing ports to all belligerents. Price 3 (suggested 3)."
+    },
+    {
+      "id": "portugal-ports-open",
+      "branch": "portugal-neutrality",
+      "name": "Open Ports to Britain",
+      "description": "Replacing losses costs 15% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 1,
+      "excludedBy": [
+        "portugal-ports-closed"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.15
+          }
+        }
+      ],
+      "note": "design note: British ships used Lisbon as their anchorage and supplied the garrison; closes the neutral path. Price 4 (suggested 4)."
+    },
+    {
+      "id": "portugal-militia-call",
+      "branch": "portugal-army",
+      "name": "Call Out the Militia",
+      "description": "A Militia and landwehr unit joins you in Northern Portugal.",
+      "kind": "repeatable",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "northern-portugal",
+              "lisbon"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-portuguese-army"
+        }
+      ],
+      "note": "design note: The Ordenancas were called out in emergencies; priced at the unit's own recruit price. Price 8 (suggested 8)."
+    },
+    {
+      "id": "portugal-appeal-to-britain",
+      "branch": "portugal-alliance",
+      "name": "Appeal to Britain",
+      "description": "A Line infantry division joins you at Lisbon.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "lisbon"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Under the old alliance a British force could be asked for when Lisbon was in danger; open from turn 4. Price 16 (suggested 16)."
+    },
+    {
+      "id": "portugal-marine-brigade",
+      "branch": "portugal-alliance",
+      "name": "Royal Marine Brigade",
+      "description": "A Light infantry brigade joins you at Lisbon.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "portugal-english-alliance"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "lisbon",
+              "northern-portugal"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Portugal's marine brigade, formed in 1797, served beside the Royal Navy. Price 11 (suggested 11)."
+    },
+    {
+      "id": "portugal-treasury-bills",
+      "branch": "portugal-brazil",
+      "name": "Treasury Bills",
+      "description": "Replacing losses costs 30% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "holds-city",
+          "@data": {
+            "cityId": "lisbon"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.3
+          }
+        }
+      ],
+      "note": "design note: The crown borrowed against Brazilian revenues. Price 8 (suggested 8)."
+    },
+    {
+      "id": "portugal-coimbra-engineers",
+      "branch": "portugal-ports",
+      "name": "Coimbra Engineers",
+      "description": "Fortresses cost 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "fortress",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "note": "design note: Military engineers were trained at Coimbra and in Lisbon. Price 3 (suggested 3)."
+    },
+    {
+      "id": "portugal-border-skirmishers",
+      "branch": "portugal-army",
+      "name": "Border Skirmishers",
+      "description": "When your attack is repulsed you lose 10% of your men instead of 20%.",
+      "kind": "unique",
+      "factions": [
+        "portugal"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "portugal-light-legion"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attacker-repulsed",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "note": "design note: Light troops screen an advance and cover a retreat. Price 10 (suggested 10)."
+    }
+  ],
+  "plan": {
+    "id": "portugal-plan",
+    "items": [
+      "portugal-english-alliance",
+      "portugal-marine-brigade",
+      "portugal-light-legion",
+      "portugal-alorna-reforms",
+      "portugal-brazil-trade",
+      "portugal-tagus-fortress",
+      "portugal-oporto-levies",
+      "portugal-alentejo-horse",
+      "portugal-cavalry-regiments",
+      "portugal-ports-closed",
+      "portugal-militia-call",
+      "portugal-treasury-bills",
+      "rivalry-frontier-forts"
+    ]
+  },
+  "sources": []
+}

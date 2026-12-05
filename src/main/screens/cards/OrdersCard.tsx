@@ -6,7 +6,9 @@ import "../../i18n/en/buy";
 import "../../i18n/en/card";
 import "../../i18n/en/orders";
 import { everyoneElse, orderGroups, stillToDo, type TodoOpen } from "../../presentation/orderList";
-import { endTurn, removeFromPlan } from "../../state/gameSlice";
+import { record } from "../../telemetry";
+import { useCanChangeOrders } from "../online/OnlineContext";
+import { endTurn, removeFromPlan, reopenOrders } from "../../state/gameSlice";
 import { planOrders, type PlanningSession } from "../../state/planning";
 import type { CardContent } from "../shell/CardHost";
 import { FeedbackLine } from "./FeedbackLine";
@@ -33,12 +35,13 @@ function OrdersList({ onOpen, onOpenProduction, scenario, session }: OrdersProps
   const dugIn = useAppSelector((state) => state.standing.dugIn);
   const { draft, factionId, game: { state } } = session;
   const planned = planOrders(draft.plan);
-  const todo = stillToDo(scenario, state, factionId, planned, new Set(dugIn));
+  const sent = session.game.ready.includes(factionId);
+  const todo = sent ? [] : stillToDo(scenario, state, factionId, planned, new Set(dugIn));
   const groups = orderGroups(scenario, state, factionId, draft.plan.entries);
   const others = everyoneElse(scenario, state, factionId, planned);
   return (
     <div className="orders-list">
-      {/* What Remove did beyond its row (N3: a Ground Support cancelled with its attack), or the host's refusal of the orders sent. */}
+      {/* What Remove did beyond its row (N3: an Air Support cancelled with its attack), or the host's refusal of the orders sent. */}
       <FeedbackLine only={["support-cancelled", "refused", "held-back"]} scenario={scenario} session={session} />
       {todo.length === 0 ? null : (
         <section className="card-section" data-section="todo">
@@ -58,7 +61,7 @@ function OrdersList({ onOpen, onOpenProduction, scenario, session }: OrdersProps
           <PickList
             label={group.label}
             rows={group.rows.map((row): PickRow => ({
-              actions: <RemoveButton label={t("card.remove")} name={t("card.removeNamed", { name: row.title })} onRemove={() => dispatch(removeFromPlan(row.keys))} />,
+              ...(sent ? {} : { actions: <RemoveButton label={t("card.remove")} name={t("card.removeNamed", { name: row.title })} onRemove={() => dispatch(removeFromPlan(row.keys))} /> }),
               detail: row.detail,
               id: row.id,
               ...(row.odds === undefined ? {} : { odds: row.odds }),
@@ -67,7 +70,7 @@ function OrdersList({ onOpen, onOpenProduction, scenario, session }: OrdersProps
           />
         </section>
       ))}
-      {onOpenProduction === undefined ? null : <ActionRow row={{ icon: "build", id: "production", label: t("buy.productionTitle"), onPress: onOpenProduction }} />}
+      {onOpenProduction === undefined || sent ? null : <ActionRow row={{ icon: "build", id: "production", label: t("buy.productionTitle"), onPress: onOpenProduction }} />}
       {others.length === 0 ? null : (
         <section className="card-section" data-section="others">
           <h3 className="card-heading">{t("orders.everyoneElse")}</h3>
@@ -80,13 +83,16 @@ function OrdersList({ onOpen, onOpenProduction, scenario, session }: OrdersProps
   );
 }
 
-function SendOrders(): JSX.Element {
+function SendOrders({ sent }: { readonly sent: boolean }): JSX.Element | null {
   const t = useT();
   const dispatch = useAppDispatch();
-  return <ActionRow row={{ icon: "send", id: "send", label: t("orders.sendOrders"), main: true, onPress: () => dispatch(endTurn()) }} />;
+  const canChange = useCanChangeOrders();
+  if (sent && !canChange) return null;
+  if (sent) return <ActionRow row={{ icon: "send", id: "change", label: t("orders.change"), main: true, onPress: () => { dispatch(reopenOrders()); } }} />;
+  return <ActionRow row={{ icon: "send", id: "send", label: t("orders.sendOrders"), main: true, onPress: () => { record("turn-sent"); dispatch(endTurn()); } }} />;
 }
 
 /** The Orders card for the card host (U-18: End turn opens it; Send orders is its last button). */
 export function ordersCard(props: OrdersProps, title: string): CardContent {
-  return { body: <OrdersList {...props} />, footer: <SendOrders />, tall: true, title };
+  return { body: <OrdersList {...props} />, footer: <SendOrders sent={props.session.game.ready.includes(props.session.factionId)} />, tall: true, title };
 }

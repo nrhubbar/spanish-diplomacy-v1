@@ -11,7 +11,10 @@ import type {
   WeatherId,
   WeatherZoneId
 } from "../ids";
+import type { ChatState } from "./chat";
+import type { DiplomacyState } from "./diplomacy";
 import type { Resources } from "./economy";
+import type { ManifestState } from "./manifest";
 import type { LinkModifier } from "./links";
 import type { TerritoryControl, UnitDefinition } from "./scenario";
 
@@ -165,11 +168,34 @@ export interface GameState {
    * battles that cost them. Replenish never lowers it. Absent: none lost yet.
    */
   readonly casualties?: Readonly<Record<FactionId, number>>;
+  /**
+   * Talk: channels, messages and what the computers stated (`engine/chat/`). PRIVATE BY DEFAULT: a
+   * view lists the channels a seat is in, its own mutes and reports. Absent without a `voices` block, and until someone speaks.
+   */
+  readonly chat?: ChatState;
   readonly cityControl: Readonly<Record<CityId, FactionId>>;
   readonly control: Readonly<Record<TerritoryId, TerritoryControl>>;
   /** Dug-in territories. A territory with no entry has no works. */
   readonly fortification: Readonly<Record<TerritoryId, Fortification>>;
+  /**
+   * Treaty drafts, their marks and the treaties in force (`engine/diplomacy/`). Private by
+   * default: a view lists what a seat may see. Absent without a `diplomacy` block, and until
+   * a first draft is made.
+   */
+  readonly diplomacy?: DiplomacyState;
+  /**
+   * Pairs of sides that have fought a battle against each other this game, each pair once, in
+   * scenario order. Public, like the battles' reports. Manifest setback items read it (a hostile
+   * side). Absent: no battle yet.
+   */
+  readonly fought?: readonly (readonly [FactionId, FactionId])[];
   readonly generals: Readonly<Record<FactionId, GeneralsState>>;
+  /**
+   * Manifesting: each faction's finished items, progress and slots, and the contested items
+   * taken. PRIVATE BY DEFAULT: a view shows a seat its own entry whole and the others' finished
+   * items only (`game/projection.ts`). Absent without a `manifest` block.
+   */
+  readonly manifest?: ManifestState;
   readonly raidCuts: readonly RaidCut[];
   readonly raised: Readonly<Record<UnitId, RaisedUnitDefinition>>;
   readonly reveals: readonly ReconReveal[];

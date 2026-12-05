@@ -1,0 +1,96 @@
+import { addMessages } from "../index";
+
+/**
+ * The Manifest screen's words: the tree and its list, the slots, the detail panel and its action.
+ * What an item needs, gives and is refused for are worded by `manifest.ts` (the engine's words).
+ */
+export const manifestScreen = addMessages({
+  "manifestScreen.title": "Manifest",
+  "manifestScreen.noSide": "Choose a side to see its projects.",
+  "manifestScreen.nothing": "This side has no projects.",
+
+  "manifestScreen.viewLabel": "Show items as",
+  "manifestScreen.viewTree": "Tree",
+  "manifestScreen.viewList": "List",
+  "manifestScreen.treeLabel": "Manifest tree. Arrow keys move the view, plus and minus zoom, Home fits.",
+  "manifestScreen.listLabel": "Manifest items",
+  "manifestScreen.loading": "Drawing the tree.",
+  "manifestScreen.hint": "Tap an item to see its price and what it needs.",
+  "manifestScreen.hintList": "Tap an item to see its price and what it needs.",
+
+  "manifestScreen.zoomIn": "Zoom in",
+  "manifestScreen.zoomOut": "Zoom out",
+  "manifestScreen.fit": "Fit",
+  "manifestScreen.fitLabel": "Fit the screen to your next options",
+  "manifestScreen.all": "All",
+  "manifestScreen.allLabel": "Show the whole tree",
+
+  "manifestScreen.slotsLabel": "Manifest slots",
+  "manifestScreen.slot": "Slot {number}",
+  "manifestScreen.slotEmpty": "Empty",
+  "manifestScreen.slotWork": "{done} of {turns} turns",
+  "manifestScreen.slotPlanned": "Starts this turn",
+  "manifestScreen.slotOpen": "{slot}: {item}, {status}. Show details.",
+  "manifestScreen.slotEmptyLabel": "{slot}: empty",
+  "manifestScreen.secondSlot": "The {building} gives a second slot.",
+
+  "manifestScreen.mark.done": "Done",
+  "manifestScreen.mark.active": "In progress",
+  "manifestScreen.mark.planned": "Starts this turn",
+  "manifestScreen.mark.paused": "Paused",
+  "manifestScreen.mark.open": "Available",
+  "manifestScreen.mark.locked": "Locked",
+  "manifestScreen.mark.closed": "Closed",
+  "manifestScreen.mark.taken": "Taken",
+
+  "manifestScreen.spoken.done": "{name}, done",
+  "manifestScreen.spoken.active": "{name}, in progress, {done} of {turns} turns",
+  "manifestScreen.spoken.planned": "{name}, starts this turn, ready on turn {turn}",
+  "manifestScreen.spoken.paused": "{name}, paused, {done} of {turns} turns",
+  "manifestScreen.spoken.open": "{name}, available, {turns, plural, one {# turn} other {# turns}}",
+  "manifestScreen.spoken.locked": "{name}, locked",
+  "manifestScreen.spoken.closed": "{name}, closed",
+  "manifestScreen.spoken.taken": "{name}, taken by {side}",
+
+  "manifestScreen.progress": "{done} of {turns} turns",
+  "manifestScreen.turns": "{count, plural, one {# turn} other {# turns}}",
+  "manifestScreen.taken": "Taken by {side}",
+  "manifestScreen.nodeReady": "ready turn {turn}",
+
+  "manifestScreen.panelLabel": "Item details",
+  "manifestScreen.more": "Details",
+  "manifestScreen.less": "Less",
+  "manifestScreen.close": "Close details",
+  "manifestScreen.price": "{amount}",
+  "manifestScreen.priceNothing": "Free",
+  "manifestScreen.paid": "Paid already",
+  "manifestScreen.takes": "{turns, plural, one {# turn} other {# turns}}",
+  "manifestScreen.left": "{turns, plural, one {# turn} other {# turns}} left",
+  "manifestScreen.ready": "ready on turn {turn}",
+  "manifestScreen.needs": "Needs",
+  "manifestScreen.needsNone": "Nothing else.",
+  "manifestScreen.metYes": "Done",
+  "manifestScreen.metNo": "Not yet",
+  "manifestScreen.gives": "Gives",
+  "manifestScreen.closes": "Closes",
+  "manifestScreen.opens": "Opens",
+  "manifestScreen.setback": "Only while an enemy stands next to your seat.",
+  "manifestScreen.contested": "Contested: the first side to finish it holds it.",
+  "manifestScreen.repeatable": "Can be done again.",
+
+  "manifestScreen.start": "Start",
+  "manifestScreen.resume": "Resume",
+  "manifestScreen.switch": "Switch to this",
+  "manifestScreen.switchWith": "Switch with {item}",
+  "manifestScreen.pausesOne": "{item} pauses and keeps its progress.",
+  "manifestScreen.pausesPick": "The item you switch with pauses and keeps its progress.",
+  "manifestScreen.planned": "Starts this turn in slot {number}. It is in your orders.",
+  "manifestScreen.takeBack": "Take back",
+  "manifestScreen.takeBackLabel": "Take back this order",
+  "manifestScreen.working": "In slot {number}, {done} of {turns} turns.",
+  "manifestScreen.pausedByOrder": "Paused by this turn's order. Take that order back to keep it going.",
+  "manifestScreen.doneNote": "Finished. Its gifts stand.",
+  "manifestScreen.readOnly": "You can start items when you plan orders.",
+
+  "manifestScreen.openInManifest": "Show in Manifest"
+});

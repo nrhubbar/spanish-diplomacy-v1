@@ -17,17 +17,35 @@ A browser strategy game inspired by Diplomacy: every player plans orders in secr
 
 ## Running
 
-Tools are pinned in `mise.toml` (Node, Git LFS, AWS CLI), and images, map sources, and visual baselines live in Git LFS.
+Tools are pinned in `mise.toml` (Node, Java for DynamoDB Local, Git LFS, AWS CLI), and images, map sources, and visual baselines live in Git LFS.
 
 ```
-mise install         # once: the pinned toolchain
-mise run setup       # once per clone: LFS hooks and files, npm ci for the game and infra/
+mise install         # once: the pinned toolchain (Java runs the DynamoDB Local tests)
+mise run setup       # once per clone: LFS hooks and files, npm ci for the game and infra/, the pinned DynamoDB Local jar, Playwright's Chromium
 npm run dev          # http://127.0.0.1:5173/assets/
-npm run verify       # lint, types, unit tests with coverage, build, and Playwright (desktop Chromium)
+npm run verify       # lint, types, infra types and tests, unit tests with coverage, API suite, build, and Playwright (desktop Chromium)
 npm run verify:linux # the same in CI's Linux container, visual baselines included (needs Docker)
 ```
 
 `scripts/linux/run.sh <command>` runs any command in that container, which is built from Playwright's image for the locked version, the Node version in `mise.toml` and the locked npm packages. On a Mac, [colima](https://github.com/abiosoft/colima) provides Docker: `brew install colima docker`, then `colima start --cpu 4 --memory 8`. CI uses an arm64 runner, so on Apple silicon the architecture, image, fonts and browser are the same in both places. CPU speed is not: a local pass of the timing budgets (`e2e/performance.spec.ts`) doesn't prove a pass on CI's runner.
+
+## Running locally
+
+Three commands, for three jobs. None needs AWS credentials.
+
+- `npm run dev`: the game in the browser with in-process local games, as before (`http://127.0.0.1:5173/assets/`).
+- `npm run dev:server`: the real application (`src/server/app`, the same code the Lambdas run) on `http://127.0.0.1:8787`, for playing online against it. The ready line also prints the socket address: the same port, `ws://127.0.0.1:8787`, speaking the real socket protocol (`?token=<name>`). `DEV_SERVER_PORT` picks another port. Requests are signed in by a fake token: send `Authorization: Dev <name>` and you are `dev-<name>`; without it you get `401`. This sign-in lives only in `src/server/platform/local`, which no Lambda bundle reaches. Games are in memory by default and are lost when it stops. `DEV_STORE=dynamo` keeps them in DynamoDB Local instead: it needs Java and the pinned jar (downloaded once to `build/dynamodb-local-1x`, as the store tests do) and creates a fresh table on each start. Deadlines are swept every 5 seconds, the socket tells watchers when a game changes, and web pushes are recorded rather than sent (`VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are read if set). It refuses to start with `NODE_ENV=production`. `src/server/README.md` explains how the server is put together.
+- `npm run dev:remote`: the Vite dev server pointed at the deployed dev stage. It reads `.env.development.remote`, which is git-ignored: copy `.env.development.remote.example` to it and fill in `VITE_API_URL`, `VITE_SOCKET_URL`, `VITE_AUTH_DOMAIN` and `VITE_AUTH_CLIENT_ID` from the dev stage's outputs. Until the dev stage is deployed there are no values, and the command says so and exits.
+
+To play online against `npm run dev:server`, run it in one terminal, copy `.env.development.local.example` to `.env.development.local`, and run `npm run dev` in another. Vite reads `VITE_API_URL`, `VITE_SOCKET_URL` and `VITE_AUTH_MODE=dev` from that file, so the UI calls the local API, listens on its socket and signs in as `dev-<name>`. Delete the file to go back to the in-process games.
+
+`src/test/server/devServer.test.ts` starts the script on a free port and plays a turn over plain HTTP, watches it over the socket and moves the clock: `npx vitest run src/test/server/devServer.test.ts`.
+
+The script also takes two options for the headless API suite: `DEV_CLOCK_SCALE` (a number: the server's clock runs that many times faster, so a 10-minute turn timer lasts seconds) and `DEV_SWEEP_MS` (how often deadlines are swept; default 5000).
+
+### API integration tests
+
+`npm run test:api` plays whole games, every action and every refusal over real HTTP against the local API (it starts `scripts/dev-server.ts` itself, twice, on free ports) in well under a minute, with no browser. `INTEGRATION_STORE=dynamo npm run test:api` does the same over DynamoDB Local. It is part of `npm run verify` and of CI, and not of `test:unit` or the coverage gate. `npm run test:api:dev` runs the same suites against the deployed dev stage after each dev deploy; it needs `INTEGRATION_API_URL` and test users and, until those exist, skips with one line. What each suite covers, how to add a scenario, and what the owner must approve before the dev target can sign in are in [`integration/README.md`](integration/README.md).
 
 ## Deploying
 

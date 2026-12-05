@@ -1,0 +1,103 @@
+[
+  {
+    "id": "B1",
+    "idea": "rule",
+    "text": "Which attackers count as \"at war\" with each other, so they split the defence instead of combining?",
+    "options": [
+      { "label": "Formally at war, or rivals in the scenario", "rationale": "In Spain the Republic never combines with either insurgent command, but the two commands do combine. In Europe the 1805 quarrels split. Matches history without anyone declaring war on turn 1.", "recommended": true },
+      { "label": "Only sides formally at war", "rationale": "Nobody starts at war, so on turn 1 the Republic and a Nationalist command attacking the same place would combine as one side." }
+    ]
+  },
+  {
+    "id": "B2",
+    "idea": "rule",
+    "text": "What counts as a military access treaty?",
+    "options": [
+      { "label": "A new Military Access clause: each side's armies may stand and fight in the other's ground, and share a place it takes together", "rationale": "Says what you mean. One new clause, with its treaty-builder row, its words and the computer players' use of it.", "recommended": true },
+      { "label": "The existing Passage clause counts", "rationale": "No new clause, but Passage only lets armies march through, which isn't the same thing." }
+    ]
+  },
+  {
+    "id": "B3",
+    "idea": "rule",
+    "text": "A combined operation wins, and the attackers have military access. Who holds the place?",
+    "options": [
+      { "label": "The side that brought the most attack holds it; the others' armies stay there as guests", "rationale": "One holder, so income and victory counts stay simple. Guests may stay because of the access treaty.", "recommended": true },
+      { "label": "They share it: it's split between them by attack brought, as sub-territories", "rationale": "Fairer on paper, but the split needs districts to hand out, and small places have one." },
+      { "label": "The side that brought the most attack holds it; the others go home", "rationale": "Simplest, but access then means little." }
+    ]
+  },
+  {
+    "id": "B4",
+    "idea": "rule",
+    "text": "Losses in a combined operation",
+    "options": [
+      { "label": "Shared in proportion to the attack each side brought", "rationale": "Whoever brings more risks more.", "recommended": true },
+      { "label": "Each side takes the whole result on its own armies", "rationale": "Harsher, and joining an attack becomes costly." }
+    ]
+  },
+  {
+    "id": "B5",
+    "idea": "rule",
+    "text": "Attackers at war split the defence, and two or more of them win their share. Who holds the place?",
+    "options": [
+      { "label": "The winner with the most attack left holds it; the other winners stay, and the place is contested between them (they fight on as a standing battle)", "rationale": "Nobody is sent home after winning. It's consistent with contested places.", "recommended": true },
+      { "label": "Today's rule: the winner with the most attack left holds it, and the others go home", "rationale": "Familiar. The report has to say clearly why your winning army went home." }
+    ]
+  },
+  {
+    "id": "C1",
+    "idea": "crisis",
+    "text": "How long do the two sides have to settle a crisis?",
+    "options": [
+      { "label": "Until the end of the next turn, as scenario data", "rationale": "One turn to talk or leave. A scenario can set more.", "recommended": true },
+      { "label": "Two turns", "rationale": "More room for talks, especially online." },
+      { "label": "No time: war at once unless they already have a treaty", "rationale": "Harsh, and leaves no room for diplomacy." }
+    ]
+  },
+  {
+    "id": "C2",
+    "idea": "crisis",
+    "text": "Which treaty ends a crisis?",
+    "options": [
+      { "label": "One with a Military Access clause between the two sides (either way round), or a non-aggression pact", "rationale": "Either they agree to share, or they agree not to fight.", "recommended": true },
+      { "label": "Only Military Access", "rationale": "Stricter: the crisis is about sharing ground." },
+      { "label": "Any treaty between them", "rationale": "Easiest, even a trade deal." }
+    ]
+  },
+  {
+    "id": "C3",
+    "idea": "crisis",
+    "text": "What happens while the crisis runs, and if it isn't settled?",
+    "options": [
+      { "label": "The place stays contested with no fighting between them, and both are warned. Unsettled at the deadline, they are at war: trust drops as for a declaration, and they fight a standing battle there next turn", "rationale": "It uses the war and trust rules that exist today.", "recommended": true },
+      { "label": "Same, but unsettled means both go home and the place reverts to the defender's last holder", "rationale": "No war is forced, but the attack is wasted." }
+    ]
+  },
+  {
+    "id": "C4",
+    "idea": "crisis",
+    "text": "\"One of them withdraws\": what counts?",
+    "options": [
+      { "label": "All of one side's armies leave the place by a move order, before the deadline", "rationale": "A normal move, shown as \"leaving to end the crisis\".", "recommended": true },
+      { "label": "A new Withdraw order that sends them home at once", "rationale": "Clearer button, but a new order kind (with its computer-player path)." }
+    ]
+  },
+  {
+    "id": "E1",
+    "idea": "explain",
+    "text": "What should the report and map show for a battle with several sides? (pick any)",
+    "multi": true,
+    "options": [
+      { "label": "One card per battle telling it as a story: each side, whether it fought alone, combined or split, its share of the defence, its roll and losses, and where its army ended up", "rationale": "Answers \"what happened to my army\" directly.", "recommended": true },
+      { "label": "A map line for every army that went home or was pushed back, from the battle to where it ended", "rationale": "You see on the map where your army went.", "recommended": true },
+      { "label": "An info button on the card explaining the rule with that battle's numbers", "rationale": "Answers \"why\" without a rules page.", "recommended": true },
+      { "label": "A banner on the turn results when you have a crisis, with what you must do and by when", "rationale": "Crises are new, and easy to miss.", "recommended": true }
+    ]
+  },
+  {
+    "id": "E2",
+    "idea": "explain",
+    "text": "Anything else about these battles? (optional)"
+  }
+]

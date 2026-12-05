@@ -9,7 +9,6 @@
   "Albacete is not yours.",
   "Alicante is not yours.",
   "Almería is not yours.",
-  "Already being built.",
   "Already built.",
   "Andalucía is contested. No new units can be recruited there.",
   "Andalucía is contested. Units replenish only in uncontested ground.",
@@ -23,9 +22,14 @@
   "Bizkaia is not yours.",
   "Bomber squadron units cannot replenish.",
   "Burgos is not yours.",
+  "Can't be built in A Coruña.",
   "Can't be built in Albacete.",
   "Can't be built in Badajoz.",
+  "Can't be built in Barcelona.",
+  "Can't be built in Bizkaia.",
   "Can't be built in Burgos.",
+  "Can't be built in Cantabria.",
+  "Can't be built in Ceuta.",
   "Can't be built in Ciudad Real.",
   "Can't be built in Cuenca.",
   "Can't be built in Cáceres.",
@@ -38,6 +42,9 @@
   "Can't be built in León.",
   "Can't be built in Lleida.",
   "Can't be built in Madrid.",
+  "Can't be built in Mallorca.",
+  "Can't be built in Melilla.",
+  "Can't be built in Murcia.",
   "Can't be built in Navarra.",
   "Can't be built in Ourense.",
   "Can't be built in Oviedo.",
@@ -48,6 +55,7 @@
   "Can't be built in Soria.",
   "Can't be built in Teruel.",
   "Can't be built in Toledo.",
+  "Can't be built in Valencia.",
   "Can't be built in Valladolid.",
   "Can't be built in Zamora.",
   "Can't be built in Zaragoza.",
@@ -56,8 +64,6 @@
   "Cantabria is not yours.",
   "Capital district only.",
   "Castellón is not yours.",
-  "Castilla-La Mancha is contested. No new units can be recruited there.",
-  "Castilla-La Mancha is contested. Units replenish only in uncontested ground.",
   "Ceuta is not yours.",
   "Choose a different territory as the destination.",
   "Ciudad Real is not yours.",
@@ -90,6 +96,8 @@
   "León is not yours.",
   "Lleida is not yours.",
   "Lugo is not yours.",
+  "Madrid is contested. No new units can be recruited there.",
+  "Madrid is contested. Units replenish only in uncontested ground.",
   "Madrid is not yours.",
   "Mallorca is not yours.",
   "Max level is 1.",
@@ -101,13 +109,11 @@
   "Málaga is not yours.",
   "Navarra is not yours.",
   "Needs 1 more Funds.",
-  "Needs 1 more Manpower.",
+  "Needs 2 more Funds.",
   "Needs 2 more Manpower.",
-  "Needs 3 more Manpower.",
+  "Needs 3 more Funds.",
   "Needs 4 more Funds.",
-  "Needs 4 more Manpower.",
   "Needs 5 more Funds.",
-  "Needs 6 more Manpower.",
   "Needs Airfield first.",
   "Needs Airfield in Badajoz.",
   "Needs Airfield in Bizkaia.",
@@ -119,6 +125,7 @@
   "Needs Airfield in Navarra.",
   "Needs Airfield in Oviedo.",
   "Needs Airfield in Toledo.",
+  "Needs Barracks in A Coruña.",
   "Needs Barracks in La Rioja and Factory in La Rioja.",
   "Needs Barracks in La Rioja.",
   "Needs Depot in Badajoz and Factory in Extremadura.",
@@ -208,157 +215,157 @@
  "games": {
   "11": [
    {
-    "board": "c45781710c31ac25",
-    "lines": "a73686508351d512",
-    "refusals": "62863a0b2f7f15a8"
+    "board": "f456f3e99b5b3857",
+    "lines": "3fe950558e03c472",
+    "refusals": "4d21ae95d1da282a"
    },
    {
-    "board": "62734b3c3894e3b4",
-    "lines": "0962cb2e8d7f90ac",
+    "board": "2ad9f8b9e7ccf857",
+    "lines": "f93a91ae2ecb1075",
     "refusals": ""
    },
    {
-    "board": "85a81ed821a92ff6",
-    "lines": "afd5c6f25c9cd5aa",
+    "board": "155b66368627a8a1",
+    "lines": "bcbdffb0f691ca9b",
     "refusals": ""
    },
    {
-    "board": "4148f9fbe81efe4f",
-    "lines": "a0ce8d6c1c988bcf",
+    "board": "456ab6ae35b43e91",
+    "lines": "ac0ce4eda89314a0",
     "refusals": ""
    },
    {
-    "board": "9849250150f16fc6",
-    "lines": "2d5d74bf71ad35e9",
-    "refusals": "7e3a32e3092bdd48"
+    "board": "5c6653d7fee8763d",
+    "lines": "2b8f7eaed712a509",
+    "refusals": "1e8cf301379e8b64"
    },
    {
-    "board": "9e71150f944e3b56",
-    "lines": "4df8714476ff9dfc",
+    "board": "f20e94ea13324164",
+    "lines": "5954dde1673a25be",
     "refusals": ""
    },
    {
-    "board": "fec55c272cd9a444",
-    "lines": "e06bb9f13523b5e5",
+    "board": "203fe08e5b254198",
+    "lines": "98024adc3c844448",
     "refusals": ""
    },
    {
-    "board": "a11a4ccc68b98edf",
-    "lines": "4f69fbfc07280aa2",
+    "board": "bf0de26f3c84c39e",
+    "lines": "5192c32986dbeb55",
     "refusals": ""
    },
    {
-    "board": "961b82f102924798",
-    "lines": "077d944a2c42421e",
-    "refusals": "56fc546662502814"
+    "board": "76ec52648f966362",
+    "lines": "261c4a5f1af2ef09",
+    "refusals": "d9967cd03f79a3ff"
    },
    {
-    "board": "835258f4f7a359e4",
-    "lines": "72d7740344ad9dc7",
+    "board": "c6dc8371d20ea43b",
+    "lines": "dfd7c4aaa525062b",
     "refusals": ""
    }
   ],
   "1001": [
    {
-    "board": "1eb6261695b3872a",
-    "lines": "4afafbac6235faaf",
-    "refusals": "e163d5ebcf1d0819"
+    "board": "82d77b9faea46e82",
+    "lines": "2270523d4598d9c5",
+    "refusals": "45a7b849981e116a"
    },
    {
-    "board": "5097f35992460e9f",
-    "lines": "c15a49e173532b7a",
+    "board": "30b40b8634a2acc9",
+    "lines": "d10cb58ce96d2f57",
     "refusals": ""
    },
    {
-    "board": "4412b5c4146ef69f",
-    "lines": "eebdd2de8a3f6ed8",
+    "board": "3bb9dda0f824fef0",
+    "lines": "61d0d3216120f1fb",
     "refusals": ""
    },
    {
-    "board": "afdf9f8f5ca59434",
-    "lines": "df700504fd58115e",
+    "board": "025581a805fdc074",
+    "lines": "0111bbd704b6b59e",
     "refusals": ""
    },
    {
-    "board": "26433b15c5003251",
-    "lines": "220a938d2e048c4e",
-    "refusals": "f7d82db6c0c1b8f7"
+    "board": "105ad5de47f2a2e0",
+    "lines": "27376231a1cef0b2",
+    "refusals": "9a8baace246ad6eb"
    },
    {
-    "board": "13851390c6672879",
-    "lines": "76d86c042979f3a7",
+    "board": "129ead33db7fec72",
+    "lines": "589a58b53365fdd0",
     "refusals": ""
    },
    {
-    "board": "bea567fc1e9b1edb",
-    "lines": "72c1bcdca2c344d6",
+    "board": "03784d08176f4580",
+    "lines": "c780e41fa041d684",
     "refusals": ""
    },
    {
-    "board": "20f7a5e7ec20aff4",
-    "lines": "519e1f5d1d0fad87",
+    "board": "0f8de944d87a1c63",
+    "lines": "d29e3b495a702cfd",
     "refusals": ""
    },
    {
-    "board": "1c57b19314176dc5",
-    "lines": "f0bc4e6a5386b9a6",
-    "refusals": "e08aea66345ea482"
+    "board": "b7c4401faca61b84",
+    "lines": "e0e1054d4dd1b845",
+    "refusals": "7ca1dcd9b0eb5e1c"
    },
    {
-    "board": "b0b9068902e661b5",
-    "lines": "9663505dd6c4eca7",
+    "board": "8eadec84b01075ad",
+    "lines": "f3e6149d7e486b4b",
     "refusals": ""
    }
   ],
   "1234": [
    {
-    "board": "6f763137a40511f8",
-    "lines": "c20350a63ddaa8db",
-    "refusals": "f8ceb3046ac7468f"
+    "board": "755dd9f57bb22dd6",
+    "lines": "ea60ba9ed461effe",
+    "refusals": "a6b5b02b145b7ec1"
    },
    {
-    "board": "a23729dc50f2dc86",
-    "lines": "26a60cba5125bbff",
+    "board": "3745dd45054b9f53",
+    "lines": "8a6723192fe8be47",
     "refusals": ""
    },
    {
-    "board": "cc7bfe41fab7e957",
-    "lines": "9e96ba3b4509935b",
+    "board": "98a9dc38814308e0",
+    "lines": "bd87b15409062e9d",
     "refusals": ""
    },
    {
-    "board": "16ad2ee793c452f0",
-    "lines": "f433e1a0c5b5e1f9",
+    "board": "1f936699d3d63288",
+    "lines": "234cedd96ffd6422",
     "refusals": ""
    },
    {
-    "board": "e74ffcac93d887cc",
-    "lines": "683c3dac0e1519f9",
-    "refusals": "dafb5d1c86f4a3dd"
+    "board": "d0e4469dd569c081",
+    "lines": "bfd5d2ac486b2bf7",
+    "refusals": "f4474d7fc4389ff4"
    },
    {
-    "board": "a5d23f96eec5d175",
-    "lines": "0f950cffd81ea16c",
+    "board": "3bbcaa70af775d1d",
+    "lines": "c3d11f4a79835fb6",
     "refusals": ""
    },
    {
-    "board": "13cf945479dd38cc",
-    "lines": "07210753ed94280d",
+    "board": "f3beac9915cb8a6c",
+    "lines": "0c6eff4f4188e5ab",
     "refusals": ""
    },
    {
-    "board": "a5c1c05bc9653a8a",
-    "lines": "9cfca9d99b321e05",
+    "board": "caf8aa5d7f82daf1",
+    "lines": "7bdbf8d0101d6880",
     "refusals": ""
    },
    {
-    "board": "181480902ca5dd82",
-    "lines": "9ed5a0d0bc717349",
-    "refusals": "558e70643c8c896a"
+    "board": "99eaf0127636daab",
+    "lines": "43214d6772b13af1",
+    "refusals": "95bb5a5efd150fb6"
    },
    {
-    "board": "0d33d47d741d82a8",
-    "lines": "880a27fe80fcca14",
+    "board": "b44f2c3b695da5aa",
+    "lines": "942b72111b327b15",
     "refusals": ""
    }
   ]

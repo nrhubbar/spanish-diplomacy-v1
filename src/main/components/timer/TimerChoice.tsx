@@ -1,15 +1,14 @@
 import { type JSX, useId } from "react";
 import { useAppDispatch, useAppSelector } from "../../hooks";
-import { glyphs } from "../../presentation/glyphs";
-import { chooseTimer, onlineTimerChoices, timerChoices } from "../../state/timerSlice";
+import { chooseTimer, timerChoices } from "../../state/timerSlice";
 import "../../i18n/en/app";
 import { useT } from "../../i18n/useT";
 
 const label = (minutes: number): string => (minutes === 0 ? "Off" : minutes >= 60 ? `${String(minutes / 60)} h` : `${String(minutes)} min`);
 
 /**
- * T5 (Q-TIMER-1, Q-UX-11): the setup screen's turn timer. Off, 1, 5 or 10 minutes; 30 minutes
- * and 1 hour are shown disabled, as online play coming later.
+ * T5 (Q-TIMER-1, Q-UX-11): the setup screen's turn timer for a game on this device: Off, 1, 5 or 10 minutes.
+ * Online games choose their own time in New game.
  */
 export function TimerChoice(): JSX.Element {
   const t = useT();
@@ -25,12 +24,6 @@ export function TimerChoice(): JSX.Element {
           <label className="timer-option" key={choice}>
             <input checked={minutes === choice} name={name} onChange={() => dispatch(chooseTimer(choice))} type="radio" value={choice} />
             <span>{label(choice)}</span>
-          </label>
-        ))}
-        {onlineTimerChoices.map((choice) => (
-          <label className="timer-option" data-online="true" key={choice}>
-            <input disabled name={name} type="radio" value={choice} />
-            <span>{t("app.timer.online", { dot: glyphs.dot, time: label(choice) })}</span>
           </label>
         ))}
       </div>

@@ -4,7 +4,10 @@ import { requireFaction } from "../engine/lookup";
 import type { FactionId, GameState, Scenario } from "../engine/types";
 import { cssVariables } from "../components/style";
 import { selectVictoryStanding, type VictoryMeasure } from "../state/selectors";
+import { goalLines, playsForShare } from "../presentation/goals";
 import "../i18n/en/app";
+import "../i18n/en/goals";
+import "../i18n/en/home";
 import { useT } from "../i18n/useT";
 
 interface BriefingViewProps {
@@ -22,6 +25,7 @@ export function BriefingView({ factionId, scenario, state }: BriefingViewProps):
   const ids = useId();
   const faction = requireFaction(scenario, factionId);
   const standing = selectVictoryStanding(scenario, state, factionId);
+  const share = playsForShare(scenario, factionId);
   return (
     <>
       <section aria-labelledby={`${ids}-objective`} className="pane-section">
@@ -30,9 +34,11 @@ export function BriefingView({ factionId, scenario, state }: BriefingViewProps):
       </section>
       <section aria-labelledby={`${ids}-progress`} className="pane-section">
         <h3 id={`${ids}-progress`}>{t("app.briefing.progress")}</h3>
+        {share ? null : <GoalList factionId={factionId} scenario={scenario} state={state} />}
         <div className="briefing-progress" style={cssVariables({ "--faction-color": faction.color })}>
           <StandingMeter label={t("app.briefing.territories")} measure={standing.territories} />
-          <StandingMeter label={t("app.briefing.cities")} measure={standing.cities} />
+          {/* Cities win only under the share rule; a side with a goal of its own sees the goal's parts instead. */}
+          {share ? <StandingMeter label={t("app.briefing.cities")} measure={standing.cities} /> : null}
         </div>
       </section>
       {state.turnNumber === 1 ? (
@@ -44,10 +50,27 @@ export function BriefingView({ factionId, scenario, state }: BriefingViewProps):
         </section>
       ) : null}
       <section aria-labelledby={`${ids}-controls`} className="pane-section">
-        <h3 id={`${ids}-controls`}>{t("app.settingsScreen.mapControls")}</h3>
+        <h3 id={`${ids}-controls`}>{t("home.settingsScreen.mapControls")}</h3>
         <MapControlsHelp />
       </section>
     </>
+  );
+}
+
+/** The side's goal, condition by condition, each with a tick when it holds (the Briefing, the turn card). */
+export function GoalList({ factionId, scenario, state }: BriefingViewProps): JSX.Element {
+  const t = useT();
+  return (
+    <ul className="goal-list">
+      {goalLines(scenario, state, factionId).map((line, index) => (
+        // Keyed by place in the goal's fixed order: two conditions may read the same.
+        <li data-held={line.holds} key={index}>
+          <span aria-hidden="true" className="goal-tick">{line.holds ? "\u2713" : "\u25cb"}</span>
+          <span className="visually-hidden">{t(line.holds ? "goals.held" : "goals.notHeld")}: </span>
+          {line.text}
+        </li>
+      ))}
+    </ul>
   );
 }
 

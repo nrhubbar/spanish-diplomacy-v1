@@ -143,6 +143,25 @@ describe("situational modifiers (M14, M22, M24, C7, C17)", () => {
       { factionId: "blue", kind: "faction", modifierId: "both-ways", name: "Both ways", role: "defence", roll: -1 }
     ]);
   });
+  it("gives a combined operation its best member's faction modifiers, never both members' stacked", () => {
+    const harbor = territory("harbor");
+    const fort = { ...(scenario.index.citiesByTerritory.get(harbor)?.[0] as NonNullable<ReturnType<typeof scenario.index.citiesByTerritory.get>>[number]), id: city("red-fort") };
+    const shared: Scenario = {
+      ...scenario,
+      d20: {
+        ...scenario.d20,
+        factionModifiers: [
+          { attack: 2, defence: 0, factionId: faction("blue"), id: "blue-guns", name: "Blue guns", when: "holds-controlled-city" },
+          { attack: 3, defence: 0, factionId: faction("red"), id: "red-guns", name: "Red guns", when: "holds-controlled-city" }
+        ]
+      },
+      index: { ...scenario.index, citiesByTerritory: new Map([...scenario.index.citiesByTerritory, [harbor, [...(scenario.index.citiesByTerritory.get(harbor) ?? []), fort]]]) }
+    };
+    const held: GameState = { ...start, cityControl: { ...start.cityControl, [city("red-fort")]: faction("red") } };
+    expect(modifiersOf(shared, held, { attackerFactionIds: [faction("blue"), faction("red")], defenderFactionIds: [faction("green")] })).toEqual([
+      { factionId: "red", kind: "faction", modifierId: "red-guns", name: "Red guns", role: "attack", roll: 3 }
+    ]);
+  });
 });
 
 describe("attack estimates (C15)", () => {

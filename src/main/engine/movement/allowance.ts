@@ -10,7 +10,7 @@ import { unitTypeOf } from "./network";
  */
 
 /** The base allowance before any hook (M1). */
-const baseAllowance = 1;
+export const baseAllowance = 1;
 
 /** M1: the territories an army moves further when its transport carries every unit that needs it. */
 export const transportBonus = 1;

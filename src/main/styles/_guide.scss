@@ -1,0 +1,104 @@
+// The first prompt (m5r1 first-prompt): a ring round a place and one short line. The layer lets
+// every tap through to the map; only the line and its Close take presses.
+.guide-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.guide-ring {
+  position: absolute;
+  box-sizing: border-box;
+  border: 4px solid hsla(36, 100%, 50%, 0.95);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px hsla(0, 0%, 0%, 0.45), 0 0 14px 2px hsla(36, 100%, 50%, 0.6);
+  animation: guide-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes guide-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.guide-line {
+  position: absolute;
+  box-sizing: border-box;
+  min-height: 78px;
+  padding: 6px 4px 6px 12px;
+  border: 2px solid hsla(36, 100%, 50%, 0.95);
+  border-radius: 10px;
+  background: var(--paper, hsla(40, 40%, 96%, 1));
+  box-shadow: 0 2px 8px hsla(0, 0%, 0%, 0.4);
+  color: var(--ink, hsla(0, 0%, 10%, 1));
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.guide-words {
+  flex: 1;
+  min-width: 0;
+}
+
+.guide-title {
+  margin: 0;
+  font: 800 var(--text-body, 16px) / 1.25 var(--sans);
+}
+
+.guide-detail {
+  margin: 2px 0 0;
+  font: 500 var(--text-small, 14px) / 1.3 var(--sans);
+}
+
+.guide-close {
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  flex: none;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 var(--text-small, 14px) var(--sans);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// The guided first turn (m5r1 tutorial): its line is one sentence, so the box is short; the step
+// count is a quiet figure beside Skip, and Skip is the only control (underlined, no frame).
+.guide-line[data-short] {
+  min-height: 0;
+  padding: 2px 4px 2px 12px;
+}
+
+.guide-count {
+  flex: none;
+  color: hsla(0, 0%, 10%, 0.65);
+  font: 700 var(--text-small, 14px) var(--sans);
+}
+
+// A ring round a control in a card or the bar: fixed to the screen, an outline only, so the
+// control stays in plain sight; the line goes along the map's top, never over a card.
+.tutorial-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.tutorial-ring {
+  border-radius: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-ring {
+    animation: none;
+  }
+}

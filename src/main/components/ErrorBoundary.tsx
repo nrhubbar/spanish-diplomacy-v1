@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 // A class component cannot use hooks: it reads the words when it renders.
 import { t } from "../i18n";
-import "../i18n/en/app";
+import "../i18n/en/home";
 
 interface ErrorBoundaryProps {
   readonly children: ReactNode;
@@ -30,9 +30,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (!this.state.failed) return this.props.children;
     return (
       <main className="screen card-screen" aria-labelledby="error-title">
-        <p className="screen-kicker">{t("app.error.kicker")}</p>
-        <h1 id="error-title">{t("app.error.title")}</h1>
-        <p className="screen-copy">{t("app.error.copy")}</p>
+        <p className="screen-kicker">{t("home.error.kicker")}</p>
+        <h1 id="error-title">{t("home.error.title")}</h1>
+        <p className="screen-copy">{t("home.error.copy")}</p>
         <button
           onClick={() => {
             this.setState({ failed: false });
@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           }}
           type="button"
         >
-          {t("app.error.home")}
+          {t("home.error.home")}
         </button>
       </main>
     );

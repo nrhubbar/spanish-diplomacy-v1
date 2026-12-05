@@ -1,0 +1,39 @@
+// World's tab strip (world-tabs): three buttons, icon over word, one button high; touch keeps
+// 56/64, a fine pointer 44/52 (the size tokens).
+.world-tab-strip {
+  display: flex;
+  gap: var(--tap-gap, 4px);
+  margin-bottom: 4px;
+}
+
+.world-tab {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  align-content: center;
+  gap: 0;
+  min-width: 0;
+  min-height: var(--tap, 56px);
+  padding: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: 700 var(--text-small, 14px) var(--sans);
+  white-space: nowrap;
+
+  .shell-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  &[aria-selected="true"] {
+    background: var(--paper-deep);
+    box-shadow: inset 0 -3px 0 var(--accent);
+    color: var(--accent-dark);
+  }
+}
+
+.world-slot-note {
+  margin: 12px 4px;
+}

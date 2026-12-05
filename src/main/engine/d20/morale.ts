@@ -1,3 +1,4 @@
+import { onGroundBoard } from "../air/pieces";
 import { freshlyDemoralized } from "./grades";
 import { type Armies, replaceArmies } from "../board";
 import type { Phase, TurnDraft } from "../phases/draft";
@@ -23,7 +24,7 @@ function contestedAtEnd(scenario: Scenario, draft: TurnDraft): ReadonlySet<Terri
   }
   const factions = new Map<TerritoryId, Set<FactionId>>();
   const note = (territoryId: TerritoryId, factionId: FactionId) => factions.set(territoryId, (factions.get(territoryId) ?? new Set()).add(factionId));
-  for (const unit of Object.values(draft.armies)) note(unit.territoryId, unit.factionId);
+  for (const unit of Object.values(draft.armies)) if (onGroundBoard(scenario, draft.input.start.raised, unit.id)) note(unit.territoryId, unit.factionId);
   for (const [territoryId, held] of factions) if (held.size > 1) contested.add(territoryId);
   return contested;
 }

@@ -57,6 +57,8 @@ export const measureColumns = {
   recruitsRefused: "unitTypes",
   /** Buildings and levels in the sub-territories the side holds. */
   standing: "sites",
+  /** Net money treaties moved this turn: paid in (transfers, subsidies, trade gains, released payments) less paid out. */
+  treaties: "resources",
   /** Units in training, paused ones not included. */
   training: "unitTypes",
   /** Upkeep the side could not pay this turn. */
@@ -76,7 +78,7 @@ export function byMeasure<Value>(read: (measure: Measure) => Value): Record<Meas
 }
 
 /** The measures that happen during a turn; the others are read at its end. */
-export const flows: readonly Measure[] = ["buildsOrdered", "buildsRefused", "income", "recruitsOrdered", "recruitsRefused", "unpaid", "upkeep"];
+export const flows: readonly Measure[] = ["buildsOrdered", "buildsRefused", "income", "recruitsOrdered", "recruitsRefused", "treaties", "unpaid", "upkeep"];
 export const stocks: readonly Measure[] = measures.filter((measure) => !flows.includes(measure));
 
 /** One side at one turn: for each measure, a number for each of its columns. */
@@ -170,7 +172,7 @@ export function ordersOf(columns: InventoryColumns, orders: readonly Order[], ou
   };
 }
 
-type Account = Pick<SideTurn, "income" | "unpaid" | "upkeep">;
+type Account = Pick<SideTurn, "income" | "treaties" | "unpaid" | "upkeep">;
 
 /**
  * What the engine paid and charged a side this turn. Read from the turn's outcomes and not from
@@ -180,8 +182,15 @@ export function accountOf(columns: InventoryColumns, outcomes: readonly TurnOutc
   const row = (amount: Resources | undefined) => amounts(columns.resources, amount ?? {});
   const income = outcomes.find((outcome) => outcome.kind === "income" && outcome.factionId === factionId);
   const upkeep = outcomes.find((outcome) => outcome.kind === "upkeep" && outcome.factionId === factionId);
+  const moved: Record<string, number> = {};
+  for (const outcome of outcomes) {
+    if (outcome.kind !== "treaty-payment") continue;
+    if (outcome.to === factionId) moved[outcome.resourceId] = (moved[outcome.resourceId] ?? 0) + outcome.amount;
+    if (outcome.from === factionId) moved[outcome.resourceId] = (moved[outcome.resourceId] ?? 0) - outcome.amount;
+  }
   return {
     income: row(income?.kind === "income" ? income.paid : undefined),
+    treaties: row(moved),
     unpaid: row(upkeep?.kind === "upkeep" ? upkeep.short : undefined),
     upkeep: row(upkeep?.kind === "upkeep" ? upkeep.due : undefined)
   };
@@ -193,6 +202,7 @@ export function openingOf(scenario: Scenario, columns: InventoryColumns, state: 
     ...stocksOf(scenario, columns, state, factionId),
     ...ordersOf(columns, [], [], factionId),
     income: amounts(columns.resources, boardIncome(scenario, state, factionId).paid),
+    treaties: amounts(columns.resources, {}),
     unpaid: amounts(columns.resources, {}),
     upkeep: amounts(columns.resources, boardUpkeep(scenario, state, factionId))
   };

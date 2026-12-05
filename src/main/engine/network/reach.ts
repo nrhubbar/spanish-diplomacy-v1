@@ -64,7 +64,7 @@ function unreachable(scenario: Scenario, state: GameState, factionId: FactionId,
   const add = (code: UnreachableCode, refusal: Refusal): void => {
     reasons.push({ code, refusal });
   };
-  if (unitIds.some((unitId) => state.units[unitId]?.morale.demoralized === true) && enemyArmyIn(state, factionId, to)) add("enemy-ground", { code: "demoralized-attack" });
+  if (unitIds.some((unitId) => state.units[unitId]?.morale.demoralized === true) && enemyArmyIn(scenario, state, factionId, to)) add("enemy-ground", { code: "demoralized-attack" });
   const movement = armyMovement(scenario, state, factionId, from, unitIds);
   const check = (legs: readonly MoveLeg[]): RouteCheck => describeRoute(scenario, state, factionId, from, legs, movement.allMobile, undefined, unitIds);
   const first = (checks: readonly RouteCheck[]): void => {

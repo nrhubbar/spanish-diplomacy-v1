@@ -270,73 +270,7 @@ describe("M16 results (C2a)", () => {
   });
 });
 
-describe("M17 and M18: several attackers against one snapshot (section 1.6)", () => {
-  // North holds La Rioja with one regiment (defence 6, no cities, so no faction modifiers).
-  // The Republic attacks from the Pais Vasco and the South from Castilla y Leon; battles are
-  // indexed by attacking faction id: the Republic's is 0, the South's 1.
-  const three = (republic: number, south: number) => battlefield(spainM2(), [
-    a("n1", "north", "la-rioja", { type: "infantry-regiment" }),
-    ...Array.from({ length: republic }, (_, index) => a(`r${String(index + 1)}`, "republic", "pais-vasco", { type: "infantry-regiment" })),
-    ...Array.from({ length: south }, (_, index) => a(`s${String(index + 1)}`, "south", "castilla-y-leon", { type: "infantry-regiment" }))
-  ]);
-  const orders = (republic: number, south: number) => [
-    ...Array.from({ length: republic }, (_, index) => move("republic", `r${String(index + 1)}`, "pais-vasco", "la-rioja")),
-    ...Array.from({ length: south }, (_, index) => move("south", `s${String(index + 1)}`, "castilla-y-leon", "la-rioja"))
-  ];
-
-  it("fights each attacker separately; the claimant with the greatest attack left moves in, the other returns", () => {
-    const { scenario, state } = three(2, 3);
-    const result = play(scenario, state, orders(2, 3), loadedDice([17, 17]));
-    const [republic, south] = battlesOf(result);
-    // Republic 8 against 6 (1:1): a costly victory; South 12 against 6 (2:1) destroys.
-    expect([republic?.attackerFactionId, republic?.grade, south?.attackerFactionId, south?.grade]).toEqual(["republic", "costly-victory", "south", "defender-destroyed"]);
-    expect([republic?.defender.value, south?.defender.value]).toEqual([6, 6]);
-    expect(republic?.losses).toEqual([{ destroyed: false, men: 20, unitId: "r1" }, { destroyed: false, men: 20, unitId: "r2" }, { destroyed: true, men: 100, unitId: "n1" }]);
-    expect(south?.losses).toEqual([]);
-    for (const battle of [republic, south]) expect(battle?.site).toEqual({ kind: "assault", occupation: { factionId: "south", kind: "taken" }, territoryId: "la-rioja" });
-    // The Republic's survivor returns home without further loss.
-    expect(armyOf(result, "r2")).toMatchObject({ strength: 80, territoryId: "pais-vasco" });
-    expect(["s1", "s2", "s3"].map((id) => at(result, id))).toEqual(["la-rioja", "la-rioja", "la-rioja"]);
-    expect(result.finalState.control[territory("la-rioja")]).toEqual({ factionId: "south", kind: "controlled" });
-  });
-
-  it("sends every claimant home and leaves the territory empty when the greatest attacks tie", () => {
-    const { scenario, state } = three(3, 3);
-    const result = play(scenario, state, orders(3, 3), loadedDice([17, 17]));
-    expect(battlesOf(result).map((battle) => [battle.grade, battle.site])).toEqual([
-      ["defender-destroyed", { kind: "assault", occupation: { kind: "left-empty" }, territoryId: "la-rioja" }],
-      ["defender-destroyed", { kind: "assault", occupation: { kind: "left-empty" }, territoryId: "la-rioja" }]
-    ]);
-    expect(battlesOf(result)[1]?.losses).toEqual([]);
-    expect([at(result, "r1"), at(result, "s1"), armyOf(result, "n1")]).toEqual(["pais-vasco", "castilla-y-leon", undefined]);
-    expect(result.finalState.control[territory("la-rioja")]).toEqual({ factionId: "north", kind: "controlled" });
-  });
-
-  it("gives the defenders every result they receive, each battle reporting its own", () => {
-    const { scenario, state } = three(3, 3);
-    // Republic stalemate, South driven-out: the defender is demoralized by the
-    // first and driven out by the second, to Navarra (empty, and first in scenario order).
-    const result = play(scenario, state, orders(3, 3), loadedDice([8, 11]));
-    const [republic, south] = battlesOf(result);
-    expect([republic?.grade, south?.grade]).toEqual(["stalemate", "driven-out"]);
-    expect(republic?.demoralizedUnitIds).toEqual(["r1", "r2", "n1"]);
-    expect(south?.demoralizedUnitIds).toEqual(["n1"]);
-    expect([republic?.retreats, south?.retreats]).toEqual([[], [{ from: "la-rioja", to: "navarra", unitId: "n1" }]]);
-    expect(south?.defender.value).toBe(6);
-    expect(armyOf(result, "n1")).toMatchObject({ morale: { demoralized: true }, territoryId: "navarra" });
-    expect(at(result, "s1")).toBe("la-rioja");
-  });
-
-  it("lets the defenders hold when no attack succeeds", () => {
-    const { scenario, state } = three(1, 1);
-    const result = play(scenario, state, orders(1, 1), loadedDice([2, 5]));
-    expect(battlesOf(result).map((battle) => battle.site)).toEqual([
-      { kind: "assault", occupation: { kind: "held" }, territoryId: "la-rioja" },
-      { kind: "assault", occupation: { kind: "held" }, territoryId: "la-rioja" }
-    ]);
-    expect(at(result, "n1")).toBe("la-rioja");
-  });
-});
+// Several attackers at one place (M17, M18) follow the rule of battles with several sides: `battleSides.test.ts`.
 
 describe("M19 entry battles in empty territory (section 1.6 step 3)", () => {
   it("makes the greatest entrant stand, defending with its attack and no works", () => {
@@ -364,23 +298,25 @@ describe("M19 entry battles in empty territory (section 1.6 step 3)", () => {
     expect([at(result, "r1"), at(result, "b1")]).toEqual(["westfold", "harbor"]);
   });
 
-  it("fights each other entrant separately against the territory's holder, which stands (C3), three factions at once", () => {
+  it("makes the territory's holder stand (C3), three sides at once at war, the others splitting its attack as its defence", () => {
     const control = { ...initialControl(spainM2()), [territory("la-rioja")]: { factionIds: [faction("north"), faction("republic")], kind: "contested" as const } };
+    const wars = [[faction("north"), faction("republic")], [faction("north"), faction("south")], [faction("republic"), faction("south")]] as const;
     const { scenario, state } = battlefield(spainM2(), [
       a("n1", "north", "navarra", { type: "infantry-regiment" }),
       a("r1", "republic", "pais-vasco", { type: "infantry-regiment" }),
       a("s1", "south", "castilla-y-leon", { type: "infantry-regiment" }),
       a("s2", "south", "castilla-y-leon", { type: "infantry-regiment" })
-    ], { state: { control } });
+    ], { state: { control, diplomacy: { drafts: [], next: {}, treaties: [], wars } } });
     const result = play(scenario, state, [
       move("north", "n1", "navarra", "la-rioja"),
       move("republic", "r1", "pais-vasco", "la-rioja"),
       move("south", "s1", "castilla-y-leon", "la-rioja"),
       move("south", "s2", "castilla-y-leon", "la-rioja")
     ], loadedDice([2, 2]));
-    expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defender.value, battle.grade])).toEqual([
-      ["republic", 4, "attack-checked"],
-      ["south", 4, "attacker-repulsed"]
+    // North's attack of 4 stands as its defence: South (8) faces 3 of it, the Republic (4) faces 2, the stronger group first.
+    expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defender.value, battle.defenceShare, battle.grade])).toEqual([
+      ["south", 4, 3, "attacker-repulsed"],
+      ["republic", 4, 2, "attacker-repulsed"]
     ]);
     expect(result.finalState.control[territory("la-rioja")]).toEqual({ factionId: "north", kind: "controlled" });
   });

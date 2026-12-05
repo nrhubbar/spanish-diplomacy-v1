@@ -1,15 +1,18 @@
 import type { ZodError } from "zod";
 import { builtInModuleRegistry, type ModuleRegistry } from "../engine/modules";
+import { startDiplomacy, type StartProblem } from "../engine/diplomacy/start";
 import { initialGameState } from "../engine/resolution";
 import type { CityId, Scenario, SubTerritoryId, TerritoryId, UnitTypeId } from "../engine/types";
-import { victoryProgress } from "../engine/victory";
+import { goalEnds, goalHolds, goalOf, victoryProgress } from "../engine/victory";
 import { checkCore } from "./loader/coreChecks";
 import { indexScenario } from "./loader/indexScenario";
 import { createIssues } from "./loader/issues";
+import { checkManifest } from "./loader/manifestChecks";
 import { checkMap, indexMap } from "./loader/map";
 import { checkModular } from "./loader/modularChecks";
 import { checkPersonas } from "./loader/personas";
 import { checkSystems } from "./loader/systemChecks";
+import { checkGoals } from "./loader/victoryChecks";
 import { mapSchema } from "./schema/mapSchema";
 import { type ScenarioDocument, scenarioSchema } from "./schema/scenarioSchema";
 import type { MapRiver, WaterLabel } from "./water";
@@ -151,13 +154,41 @@ function checkScenario(document: ScenarioDocument, modules: ModuleRegistry): rea
   checkModular(document, issues, modules);
   checkPersonas(document, issues);
   checkSystems(document, issues);
+  checkManifest(document, issues);
+  checkGoals(document, issues);
   return issues.list;
 }
 
 function checkStartingPosition(scenario: Scenario): readonly string[] {
-  return victoryProgress(scenario, initialGameState(scenario)).flatMap((entry) =>
-    entry.territoriesControlled >= entry.territoryThreshold || entry.citiesControlled >= entry.cityThreshold
-      ? [`victory: faction "${entry.factionId}" starts at or above a victory threshold (L9)`]
-      : []
-  );
+  const refused = startProblems(scenario).map(startIssue);
+  if (refused.length > 0) return refused;
+  // L9 reads the board with the starting wars and treaties: a goal they meet at once would end the game on turn 1.
+  const start = initialGameState(scenario);
+  const progress = victoryProgress(scenario, start);
+  return scenario.factions.flatMap(({ id }) => {
+    if (!goalEnds(scenario, id) || !goalHolds(scenario, start, id, progress)) return [];
+    return [goalOf(scenario, id) === undefined
+      ? `victory: faction "${id}" starts at or above a victory threshold (L9)`
+      : `victory.goals.${id}: the goal holds at the start, so the game would end on turn 1 (L9)`];
+  });
+}
+
+/** Note 7: the starting treaties the engine's own clause rules and limits leave out, judged on the board without them. */
+function startProblems(scenario: Scenario): readonly StartProblem[] {
+  const rules = scenario.diplomacy;
+  if (rules?.start === undefined) return [];
+  const bare = initialGameState({ ...scenario, diplomacy: { ...rules, start: { treaties: [], wars: [] } } });
+  return startDiplomacy(scenario, bare).problems;
+}
+
+function startIssue({ refusal, treatyId }: StartProblem): string {
+  const path = `diplomacy.start.treaties: "${treatyId}"`;
+  switch (refusal.code) {
+    case "parties-at-war":
+      return `${path}: "${refusal.between[0]}" and "${refusal.between[1]}" start at war, so they cannot start in a treaty together (a pact between sides at war is the peace between them)`;
+    case "too-many-treaties":
+      return `${path}: "${refusal.factionId}" would be party to more treaties, or treaty bytes, than the diplomacy limits allow`;
+    default:
+      return `${path}: refused by the diplomacy rules (${refusal.code}${"max" in refusal ? `, at most ${String(refusal.max)}` : ""})`;
+  }
 }

@@ -41,8 +41,13 @@ export function validateSubmission(
   }
 
   const seen = new Set<UnitId>();
+  const manifestSlots = new Set<number>();
   for (const order of submission.orders) {
     if (order.factionId !== factionId) return { ok: false, refusal: { code: "order-of-another-faction" } };
+    if (order.kind === "manifest") {
+      if (manifestSlots.has(order.slot)) return { ok: false, refusal: { code: "manifest-slot-used" } };
+      manifestSlots.add(order.slot);
+    }
     if ("unitId" in order) {
       if (seen.has(order.unitId)) {
         return { ok: false, refusal: { code: "one-order-per-unit" } };

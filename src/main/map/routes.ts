@@ -4,7 +4,7 @@ import { affectedFaction } from "../presentation/battle";
 import { battleTitle, isBattle, resultKeyOf } from "../presentation/grades";
 import type { MapPoint } from "../scenarios/loader";
 
-export type RouteKind = "planned" | "moved" | "bounced" | "disbanded" | "battle";
+export type RouteKind = "planned" | "moved" | "bounced" | "disbanded" | "battle" | "retreat";
 
 /** A battle fought at the end of a route: its result and the faction the result fell on. */
 export interface RouteBattle {
@@ -28,6 +28,8 @@ export interface RouteGroup {
   /** U8: the sub-territories along the links the move uses (`orderLine`); empty when unknown, which draws it straight. */
   readonly line: readonly SubTerritoryId[];
   readonly to: TerritoryId;
+  /** The units drawn by this route, in order (notes 1 and 6: a planned attack's box shows their attack). */
+  readonly unitIds: readonly UnitId[];
 }
 
 interface RouteEntry {
@@ -52,6 +54,19 @@ export function battleRoutes(battle: BattleOutcome, scenario?: Scenario): readon
   return armies.flatMap((army) => {
     const to = site.kind === "meeting" ? site.between.find((id) => id !== army.from) : site.territoryId;
     return to === undefined || to === army.from ? [] : [{ battle: mark, factionId: army.factionId, from: army.from, kind: "battle", to, unitId: army.unitId }];
+  });
+}
+
+/**
+ * The units a battle with several sides sent home or pushed back, from the battle to where each
+ * ended up. A unit that stayed, was destroyed or surrendered draws nothing.
+ */
+export function retreatRoutes(outcome: TurnOutcome): readonly RouteEntry[] {
+  if (outcome.kind !== "battle-story") return [];
+  return outcome.armies.flatMap((army): RouteEntry[] => {
+    const { ending } = army;
+    if ((ending.kind !== "home" && ending.kind !== "pushed-back") || ending.to === outcome.territoryId) return [];
+    return [{ factionId: army.factionId, from: outcome.territoryId, kind: "retreat", to: ending.to, unitId: army.unitId }];
   });
 }
 
@@ -116,13 +131,14 @@ export function groupRoutes(planned: readonly MoveOrder[], outcomes: readonly Tu
   };
   const entries: readonly RouteEntry[] = [
     ...planned.map((order) => fromOrder("planned", order)),
+    ...outcomes.flatMap(retreatRoutes),
     ...outcomes.flatMap(fromOutcome).filter((entry) => !inBattle.has(`${entry.unitId}:${entry.from}:${entry.to}`)),
     ...fought
   ];
   const groups = new Map<string, RouteGroup>();
   const lanes = new Map<string, number>();
   for (const entry of entries) {
-    const { battle, factionId, from, kind, to } = entry;
+    const { battle, factionId, from, kind, to, unitId } = entry;
     const line = scenario === undefined || state === undefined ? [] : routeLine(scenario, state, entry);
     const key = `${kind}:${battle?.title ?? ""}:${factionId}:${from}:${to}:${line.join(">")}`;
     const existing = groups.get(key);
@@ -130,9 +146,9 @@ export function groupRoutes(planned: readonly MoveOrder[], outcomes: readonly Tu
       const pair = `${from}:${to}`;
       const lane = lanes.get(pair) ?? 0;
       lanes.set(pair, lane + 1);
-      groups.set(key, { ...(battle === undefined ? {} : { battle }), count: 1, factionId, from, key, kind, lane, line, to });
+      groups.set(key, { ...(battle === undefined ? {} : { battle }), count: 1, factionId, from, key, kind, lane, line, to, unitIds: [unitId] });
     } else {
-      groups.set(key, { ...existing, count: existing.count + 1 });
+      groups.set(key, { ...existing, count: existing.count + 1, unitIds: [...existing.unitIds, unitId] });
     }
   }
   return [...groups.values()];
@@ -250,9 +266,8 @@ export function laneOffset(lane: number): number {
   return 2.5 + 5 * lane;
 }
 
-/** A route as drawn: the trimmed, offset polyline, its arrowhead, and where its medallion and count badge sit. */
+/** A route as drawn: the trimmed, offset polyline, its arrowhead, and where its medallion sits. */
 export interface RouteDrawing {
-  readonly badge: MapPoint;
   readonly head: string;
   readonly length: number;
   readonly middle: MapPoint;
@@ -264,7 +279,6 @@ export interface RouteDrawing {
 export function routeShape(route: Pick<RouteGroup, "from" | "lane" | "line" | "to">, points: RoutePoints, unit: number): RouteDrawing {
   const line = trimPolyline(offsetPolyline(routePoints(route, points), laneOffset(route.lane) * unit), 6 * unit, 10 * unit);
   return {
-    badge: pointAlong(line, 0.8),
     head: polylineHead(line, 9 * unit),
     length: polylineLength(line),
     middle: pointAlong(line, 0.5),

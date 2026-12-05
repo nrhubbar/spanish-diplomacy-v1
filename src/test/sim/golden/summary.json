@@ -6,8 +6,9 @@
         "battles": {
           "byColumn": {
             "1": {
-              "battles": 2,
+              "battles": 3,
               "results": {
+                "costly-victory": 1,
                 "driven-out": 1,
                 "stalemate": 1
               },
@@ -16,16 +17,17 @@
           },
           "byTurn": [
             1,
-            0
+            0,
+            1
           ],
-          "perTurn": 0.6667,
-          "total": 2
+          "perTurn": 0.6,
+          "total": 3
         },
-        "decided": 2,
+        "decided": 1,
         "decidedRate": {
-          "high": 1,
-          "low": 0.3424,
-          "value": 1
+          "high": 0.9055,
+          "low": 0.0945,
+          "value": 0.5
         },
         "firstTurn": {
           "red": {
@@ -50,41 +52,41 @@
           }
         },
         "freezeRate": {
-          "high": 0.6576,
-          "low": 0,
-          "value": 0
+          "high": 0.9055,
+          "low": 0.0945,
+          "value": 0.5
         },
-        "freezes": 0,
+        "freezes": 1,
         "games": 2,
         "length": {
           "decided": {
             "max": 2,
-            "mean": 1.5,
-            "median": 1.5,
-            "min": 1,
-            "p10": 1.1,
-            "p25": 1.25,
-            "p75": 1.75,
-            "p90": 1.9
+            "mean": 2,
+            "median": 2,
+            "min": 2,
+            "p10": 2,
+            "p25": 2,
+            "p75": 2,
+            "p90": 2
           },
           "histogram": [
             {
               "from": 1,
-              "games": 2,
+              "games": 1,
               "to": 3
             }
           ]
         },
         "losses": {
           "red": {
-            "men": 30,
-            "menPerGame": 15,
-            "units": 0,
-            "unitsPerGame": 0
+            "men": 350,
+            "menPerGame": 175,
+            "units": 1,
+            "unitsPerGame": 0.5
           },
           "blue": {
-            "men": 40,
-            "menPerGame": 20,
+            "men": 112,
+            "menPerGame": 56,
             "units": 0,
             "unitsPerGame": 0
           }
@@ -92,22 +94,22 @@
         "sanity": {
           "abandonments": 0,
           "earlyWinRate": {
-            "high": 1,
-            "low": 0.3424,
-            "value": 1
+            "high": 0.9055,
+            "low": 0.0945,
+            "value": 0.5
           },
-          "earlyWins": 2,
+          "earlyWins": 1,
           "longestQuiet": {
-            "max": 0,
-            "mean": 0,
-            "median": 0,
+            "max": 2,
+            "mean": 1,
+            "median": 1,
             "min": 0,
-            "p10": 0,
-            "p25": 0,
-            "p75": 0,
-            "p90": 0
+            "p10": 0.2,
+            "p25": 0.5,
+            "p75": 1.5,
+            "p90": 1.8
           },
-          "objectiveChecks": 1
+          "objectiveChecks": 3
         },
         "sharedVictories": 0,
         "stalled": 0,
@@ -120,19 +122,19 @@
           "red": {
             "shareOfDecided": {
               "high": 1,
-              "low": 0.3424,
+              "low": 0.2065,
               "value": 1
             },
             "shareOfGames": {
-              "high": 1,
-              "low": 0.3424,
-              "value": 1
+              "high": 0.9055,
+              "low": 0.0945,
+              "value": 0.5
             },
-            "wins": 2
+            "wins": 1
           },
           "blue": {
             "shareOfDecided": {
-              "high": 0.6576,
+              "high": 0.7935,
               "low": 0,
               "value": 0
             },

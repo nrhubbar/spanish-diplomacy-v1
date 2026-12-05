@@ -144,7 +144,7 @@ export const outcomeText: Readonly<Record<OutcomeKey, OutcomeTextEntry>> = {
   ])
 };
 
-/** Lines for a place the attackers broke into and all left, too evenly matched for one to stay (section 1.6). */
+/** Lines for a place cleared of its defenders where no attacker was left to hold it. */
 export const leftEmptyLines: readonly DispatchKey[] = ["dispatch.leftEmpty.1", "dispatch.leftEmpty.2", "dispatch.leftEmpty.3", "dispatch.leftEmpty.4"];
 
 function isPlaceholder(name: string): name is OutcomePlaceholder {

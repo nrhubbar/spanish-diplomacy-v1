@@ -13,7 +13,8 @@ import { isMoveOrder } from "../main/engine/types/orders";
 import { linkWorks } from "../main/engine/types/state";
 import { builtInSources } from "../main/scenarios/builtInSources";
 import { createScenarioRegistry, normalizeSourcePath, type PackageSources } from "../main/scenarios/registry";
-import { applyCommand, createGame } from "../main/game/service";
+import { applyCommand, createGame, drawEntropy } from "../main/game/service";
+import { seededEntropy } from "./entropy";
 import type { GameId, PlayerId } from "../main/game/types";
 
 export type { FactionId, GameState, Order, PackageSources, Resources, Scenario, TurnOutcome, TurnResolutionResult, UnitId };
@@ -84,10 +85,11 @@ export interface PlayedTurn {
  */
 export function playComputerGame(scenario: Scenario, seed: number, turnLimit: number, onTurn: (turn: PlayedTurn) => void): void {
   const seats = Object.fromEntries(scenario.factions.map((faction) => [faction.id, { kind: "computer" as const }]));
+  const entropy = seededEntropy(seed);
   let before = initialGameState(scenario);
-  let record = createGame(scenario, { gameId: "sim" as GameId, rollScheme: "numeric-1", scenarioVersion: "", seats, seed: String(seed), seedChosen: true, timerMinutes: 0 }, 0);
+  let record = createGame(scenario, { gameId: "sim" as GameId, scenarioVersion: "", seats, timerMinutes: 0 }, 0, entropy());
   for (let turn = 1; turn <= turnLimit; turn += 1) {
-    const next = applyCommand(scenario, record, "sim" as PlayerId, { kind: "advance", turnNumber: record.state.turnNumber }, 0);
+    const next = applyCommand(scenario, record, "sim" as PlayerId, { kind: "advance", turnNumber: record.state.turnNumber }, 0, drawEntropy(entropy));
     if (!next.ok || next.record.report === undefined) throw new Error("The turn did not resolve.");
     record = next.record;
     const { report } = next.record;

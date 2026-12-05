@@ -1,0 +1,39 @@
+<!-- section:intro -->
+<p class="eyebrow">Spanish Diplomacy · Milestone 5 Revision 1, attempt 2</p>
+<h1>Your seven playtest notes from Milestone 4</h1>
+<p>You asked for these in this attempt. Three of them are clear enough to build as written: the pre-ticked invasion units (2), Ground Support as the default with a bomb icon (4), and plainer disabled buttons (5). The questions below are about the other four, plus when to put it all on dev. Pick an option for each, add a note where you like, then press <b>Copy my answers</b> and paste them into the chat.</p>
+<h3>How it works today</h3>
+<div class="table-wrap"><table class="decided"><thead><tr><th>Note</th><th>Today</th></tr></thead><tbody>
+<tr><td>1. Strength box and odds on the order line</td><td>The place card's forecast shows the odds and the chance to take the territory for the units you've ticked. Nothing appears on the map line.</td></tr>
+<tr><td>2. Invasion units pre-ticked</td><td>The Invade section opens with nothing ticked, even for units already ordered to that place.</td></tr>
+<tr><td>3. Hard to see why units can't join a move</td><td>Rail places are checked per station each turn. A unit that doesn't fit is refused with a line such as "Rail has only 2 places left at Madrid this turn, and 3 units would board". The refusal shows after you try, not before.</td></tr>
+<tr><td>4. Ground Support</td><td>Aircraft show their missions as order rows. The mission list comes from the scenario's data, so the default can be data too (the first mission listed).</td></tr>
+<tr><td>5. Disabled buttons</td><td>A disabled button is the normal button at half opacity. Against the parchment background it reads as nearly the same.</td></tr>
+<tr><td>6. Order line colours</td><td>Planned lines are one colour per side.</td></tr>
+<tr><td>7. Battles with three or more sides</td><td>This is the rule you approved on 18 November. Each attacker fights the defender separately from the same starting numbers, so the order never matters. The defender takes every result, so two weak attacks can still wear it down. Of the attackers that win, the one with the most attack left moves in; the rest go home, and a tie sends all of them home. In an empty place, the strongest entrant stands as defender. Contested places keep standing roles: the capital holder defends, and every other side attacks.</td></tr>
+</tbody></table></div>
+
+<!-- section:map -->
+<h2>On the map: the strength box, odds and line colours (notes 1 and 6)</h2>
+<p>The idea: zoomed in far enough, each planned attack line carries a small box partway along it. It shows the attack of the units on that line against the defence at the target, and the chance to take the place. The chance counts everything you've planned against that place (every line into it, your Ground Support, and the defender's works), so it is the invasion's outcome, not one line's share. The line's colour follows the same chance.</p>
+<div class="questions" data-idea="map"></div>
+
+<!-- section:invade -->
+<h2>Moving units: pre-ticked invasions and rail places (notes 2 and 3)</h2>
+<p>Note 2 is built as written. Units already ordered into an enemy place open the Invade section ticked, and unticking one takes it out of the move. The question here is note 3: how to show, before you try, that rail places (or anything else) stop a unit from joining.</p>
+<div class="questions" data-idea="invade"></div>
+
+<!-- section:air -->
+<h2>Ground Support (note 4)</h2>
+<p>Built as written: in the Spanish scenario, fighters and bombers default to Ground Support, the data lists it first, and its icon becomes a plane dropping a bomb. A playtester read "Ground Support" as landing or grounding the planes, so the name is in question.</p>
+<div class="questions" data-idea="air"></div>
+
+<!-- section:battles -->
+<h2>Battles with three or more sides (note 7)</h2>
+<p>This is the one rule change in the list, so it needs your reading of what felt wrong. The table at the top describes today's rule. The options below are the alternatives I can see. Each would come with a clearer battle card and report for many-sided battles.</p>
+<div class="questions" data-idea="battles"></div>
+
+<!-- section:ship -->
+<h2>Getting it onto dev</h2>
+<p>Everything else in attempt 2 is close: online chat, the per-side goals, Europe's goals and computer players' lies are merged, and the chat screen, CI and the end-to-end tests are finishing. These seven notes add four or five cards. Pushing to <code>main</code> deploys dev. The Milestone 5 work is meant to land as one commit, so a second push after the first would add a commit on top rather than fold into it (rewriting <code>main</code> would need a force push).</p>
+<div class="questions" data-idea="ship"></div>

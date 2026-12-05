@@ -7,6 +7,8 @@ import { ResourceChips } from "../../components/header/ResourceChips";
 import { ShellIcon } from "../../components/header/ShellIcon";
 import { TimerChip } from "../../components/header/TimerChip";
 import { turnLabel } from "../../presentation/turn";
+import { OnlineChip } from "../online/GameChip";
+import { useOnlineGame } from "../online/OnlineContext";
 import "../../i18n/en/shell";
 import { useT } from "../../i18n/useT";
 import { turnChipLabel } from "./turnChip";
@@ -41,6 +43,7 @@ interface TopBarProps {
  */
 export function TopBar({ menuOpen, onMenu, onOpen, onOpenPlace, scenario, shown, state, viewer }: TopBarProps): JSX.Element {
   const t = useT();
+  const online = useOnlineGame();
   const faction = viewer === undefined ? undefined : requireFaction(scenario, viewer);
   const turn = turnLabel(scenario, state.turnNumber);
   return (
@@ -56,7 +59,8 @@ export function TopBar({ menuOpen, onMenu, onOpen, onOpenPlace, scenario, shown,
         {faction === undefined ? null : <><strong className="top-side-name"><Flag faction={faction} />{faction.abbreviation}</strong>{" "}</>}
         <span className="top-side-turn">{turnChipLabel(scenario, state.turnNumber)}</span>
       </button>
-      <TimerChip scenario={scenario} state={state} />
+      {/* An online game's deadline is the server's: its chip takes the turn timer's place. */}
+      {online === undefined ? <TimerChip scenario={scenario} state={state} /> : <OnlineChip />}
       <div className="top-stats">
         <ResourceChips onOpenPlace={onOpenPlace} scenario={scenario} state={state} {...(viewer === undefined ? {} : { viewer })} />
         <button aria-pressed={shown === "world"} className="top-chip top-button top-world" onClick={() => { onOpen("world"); }} type="button">

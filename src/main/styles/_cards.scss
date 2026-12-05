@@ -103,11 +103,6 @@
   padding: 0 12px;
   white-space: nowrap;
 
-  &[aria-disabled="true"] {
-    color: var(--ink-soft);
-    cursor: not-allowed;
-  }
-
   &[aria-pressed="true"] {
     border-color: var(--accent-dark);
   }
@@ -152,10 +147,6 @@
 
 button.pick-row {
   cursor: pointer;
-
-  &[aria-disabled="true"] {
-    cursor: not-allowed;
-  }
 }
 
 .pick-row > .line-icon {
@@ -239,11 +230,6 @@ button.pick-row {
 
 .step-button {
   font-size: var(--text-title, 22px);
-
-  &[aria-disabled="true"] {
-    color: var(--ink-soft);
-    cursor: not-allowed;
-  }
 }
 
 .step-count {
@@ -295,16 +281,26 @@ button.pick-row {
   box-shadow: 0 1px 4px hsla(0, 0%, 0%, 0.45);
 }
 
-// The bottom bar's End turn, at the main size. It wraps to two lines rather than overflow the bar
-// on a phone at the Large size, where the other four buttons leave it about 100 px.
+// The bottom bar's End turn, at the main size. It never wraps: where the other buttons leave it
+// about 100 px (Large text, or a 320 px screen) the gap and padding are tight and the label takes
+// the small text size, never smaller; the tap height is kept.
 .bar-main > .end-turn-button {
   min-width: 0;
   min-height: var(--tap-main, 64px);
-  padding: 4px 8px;
+  gap: 4px;
+  padding: 4px 6px;
   font-size: var(--text-body, 16px);
   line-height: 1.15;
   text-align: center;
-  white-space: normal;
+  white-space: nowrap;
+
+  @media (max-width: 340px) {
+    font-size: var(--text-small, 14px);
+  }
+
+  :root[data-size="large"] & {
+    font-size: var(--text-small, 14px);
+  }
 
   &[aria-pressed="true"] {
     background: var(--end-turn-dark);
@@ -390,6 +386,38 @@ button.pick-row {
   > .icon-button:last-of-type {
     margin-right: 2px;
   }
+}
+
+// Milestone 5 (rail-reasons): a unit that can't join the move being planned is greyed, with the
+// reason's icon (red, a slash through the thing that stops it) at the end of its words.
+.unit-row[data-blocked] {
+  background: var(--paper-deep);
+
+  .unit-pick {
+    color: var(--ink-soft);
+    opacity: 0.8;
+  }
+
+  .unit-tick {
+    border-color: var(--rule);
+    cursor: not-allowed;
+  }
+}
+
+.unit-block {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0 14px;
+}
+
+.unit-block,
+.unit-block-icon {
+  color: var(--disband);
+}
+
+.unit-block-icon {
+  display: inline-flex;
 }
 
 .unit-pick {
@@ -489,32 +517,14 @@ button.pick-row {
   padding: 0 8px 8px;
 }
 
-// Compact pass: the Units section's own heading, one slim line (not a tap target): its title, and
-// how many units and orders on the right.
+// Milestone 5 (units-fold): the Units section is one fold, headed by the infantry marker and
+// "Units"; its body holds the order groups Revision 4 built.
+.units-fold > .fold-summary > .nato-marker {
+  width: 1.75rem;
+}
+
 .units-section {
-  display: grid;
   gap: 2px;
-  padding-bottom: 8px;
-  border-top: 1px solid var(--rule);
-}
-
-.units-heading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 4px 0 2px;
-  font: 700 var(--text-small, 14px) var(--sans);
-  line-height: 1.3;
-}
-
-.units-title {
-  flex: 1;
-}
-
-.units-count {
-  color: var(--ink-soft);
-  white-space: nowrap;
 }
 
 // Revision 4 (item 4): the Units section's order groups: No order yet first, a slim heading each.

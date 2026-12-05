@@ -1,0 +1,736 @@
+{
+  "factionId": "batavian-republic",
+  "branches": [
+    {
+      "id": "batavian-republic-fleet",
+      "name": "The Fleet"
+    },
+    {
+      "id": "batavian-republic-army",
+      "name": "The Army"
+    },
+    {
+      "id": "batavian-republic-finance",
+      "name": "Finance"
+    },
+    {
+      "id": "batavian-republic-france",
+      "name": "France"
+    },
+    {
+      "id": "batavian-republic-waters",
+      "name": "Dikes and Waters"
+    }
+  ],
+  "items": [
+    {
+      "id": "batavian-republic-boulogne-flotilla",
+      "branch": "batavian-republic-fleet",
+      "name": "Flotilla for Boulogne",
+      "description": "+2 on the die when you attack, and +1 in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 2,
+      "excludedBy": [
+        "batavian-republic-fleet-at-texel"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 2
+          }
+        },
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-batavian-republic"
+        }
+      ],
+      "note": "design note: Batavian ships and flatboats joined France's invasion flotilla at Boulogne. Closes keeping the fleet at home. Price 6 (suggested 6)."
+    },
+    {
+      "id": "batavian-republic-fleet-at-texel",
+      "branch": "batavian-republic-fleet",
+      "name": "Fleet at the Texel",
+      "description": "+3 defence in Holland, and replacing losses costs 15% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "excludedBy": [
+        "batavian-republic-boulogne-flotilla"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "holland"
+            ]
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.15
+          }
+        }
+      ],
+      "note": "design note: The Dutch fleet lay in the Texel under British blockade after Camperdown (1797), commanded in 1805 by officers such as Verhuell. Price 6 (suggested 6)."
+    },
+    {
+      "id": "batavian-republic-den-helder",
+      "branch": "batavian-republic-fleet",
+      "name": "Den Helder Yards",
+      "description": "Foot artillery costs 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "any-of",
+          "@data": {
+            "of": [
+              {
+                "@type": "item-done",
+                "@data": {
+                  "itemId": "batavian-republic-boulogne-flotilla"
+                }
+              },
+              {
+                "@type": "item-done",
+                "@data": {
+                  "itemId": "batavian-republic-fleet-at-texel"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "note": "design note: Den Helder and Hellevoetsluis were the main naval bases and cast guns. Price 5 (suggested 5)."
+    },
+    {
+      "id": "batavian-republic-gunnery-drill",
+      "branch": "batavian-republic-fleet",
+      "name": "Gunnery Drill",
+      "description": "+1 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "batavian-republic-fleet-at-texel"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "design note: Constant blockade duty trained Dutch gun crews. Price 2 (suggested 2)."
+    },
+    {
+      "id": "batavian-republic-strong-executive",
+      "branch": "batavian-republic-france",
+      "name": "Strong Executive",
+      "description": "Beaten units recover their morale.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "batavian-republic-provincial-rights"
+      ],
+      "effects": [
+        {
+          "@type": "rally"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-batavian-republic"
+        }
+      ],
+      "note": "design note: Schimmelpenninck became Grand Pensionary in 1805 with a more centralised constitution. Price 5 (suggested 5)."
+    },
+    {
+      "id": "batavian-republic-provincial-rights",
+      "branch": "batavian-republic-france",
+      "name": "Provincial Rights",
+      "description": "+1 Recruit order a turn in Holland.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "batavian-republic-strong-executive"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The old regent tradition resisted a strong centre. Price 5 (suggested 5)."
+    },
+    {
+      "id": "batavian-republic-gogel-taxes",
+      "branch": "batavian-republic-finance",
+      "name": "Unified Taxes",
+      "description": "Replacing losses costs 25% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "excludedBy": [
+        "batavian-republic-regents-loans"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "note": "design note: Isaac Gogel reformed the Republic's finances into one national system. Price 7 (suggested 7)."
+    },
+    {
+      "id": "batavian-republic-regents-loans",
+      "branch": "batavian-republic-finance",
+      "name": "Regents' Loans",
+      "description": "Fortresses cost 4 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "batavian-republic-gogel-taxes"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "fortress",
+            "resource": "funds",
+            "amount": 4
+          }
+        }
+      ],
+      "note": "design note: Amsterdam's merchant houses lent for works on the water line. Closes national tax reform. Price 5 (suggested 5)."
+    },
+    {
+      "id": "batavian-republic-bankers-terms",
+      "branch": "batavian-republic-finance",
+      "name": "Bankers' Terms",
+      "description": "Supply depots cost 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "any-of",
+          "@data": {
+            "of": [
+              {
+                "@type": "item-done",
+                "@data": {
+                  "itemId": "batavian-republic-gogel-taxes"
+                }
+              },
+              {
+                "@type": "item-done",
+                "@data": {
+                  "itemId": "batavian-republic-regents-loans"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "depot",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "note": "design note: Credit for state works. Price 3 (suggested 3)."
+    },
+    {
+      "id": "batavian-republic-amsterdam-exchange",
+      "branch": "batavian-republic-finance",
+      "name": "Amsterdam Exchange",
+      "description": "Replacing losses costs 30% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "holds-city",
+          "@data": {
+            "cityId": "amsterdam"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.3
+          }
+        }
+      ],
+      "note": "design note: Amsterdam's exchange was Europe's money market. Price 8 (suggested 8)."
+    },
+    {
+      "id": "batavian-republic-dutch-contingent",
+      "branch": "batavian-republic-army",
+      "name": "Dutch Contingent",
+      "description": "A Line infantry division joins you in Holland.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-jean-baptiste-dumonceau"
+        }
+      ],
+      "note": "design note: A Dutch division served in Marmont's corps in 1805. Price 16 (suggested 16)."
+    },
+    {
+      "id": "batavian-republic-army-reform",
+      "branch": "batavian-republic-army",
+      "name": "Army Reform",
+      "description": "Line infantry divisions cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "batavian-republic-dutch-contingent"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "note": "design note: The Republic's army was being remodelled on French lines. Price 5 (suggested 5)."
+    },
+    {
+      "id": "batavian-republic-dutch-hussars",
+      "branch": "batavian-republic-army",
+      "name": "Dutch Hussars",
+      "description": "A Light cavalry brigade joins you in Holland.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 9,
+        "manpower": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Dutch light cavalry were a small but good arm. Price 11 (suggested 11)."
+    },
+    {
+      "id": "batavian-republic-artillery-park",
+      "branch": "batavian-republic-army",
+      "name": "Artillery Park",
+      "description": "A Foot artillery unit joins you in Holland.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "territoryId": "holland"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Amsterdam's foundry cast guns for the army. Price 15 (suggested 15)."
+    },
+    {
+      "id": "batavian-republic-marine-battalions",
+      "branch": "batavian-republic-fleet",
+      "name": "Marine Battalions",
+      "description": "A Light infantry brigade joins you in Holland.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 3
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Marines served with the fleet and the flotilla. Price 11 (suggested 11)."
+    },
+    {
+      "id": "batavian-republic-open-sluices",
+      "branch": "batavian-republic-waters",
+      "name": "Open the Sluices",
+      "description": "+3 defence in Holland, and when you defend and are pushed back you lose 10% of your men instead of 20%.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 12
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "holland"
+            ]
+          }
+        },
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-pushed-back",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "note": "design note: Flooding the land was the old Dutch defence; open from turn 4 and only with an enemy next to Amsterdam. Price 12 (suggested 12)."
+    },
+    {
+      "id": "batavian-republic-polder-fortress",
+      "branch": "batavian-republic-waters",
+      "name": "Polder Fortress",
+      "description": "A Fortress at Amsterdam.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The water line was held by fortified towns. Price 17 (suggested 17)."
+    },
+    {
+      "id": "batavian-republic-polder-magazines",
+      "branch": "batavian-republic-waters",
+      "name": "Dutch Magazines",
+      "description": "A Supply depot at Amsterdam.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Magazines in the capital supplied the army. Price 10 (suggested 10)."
+    },
+    {
+      "id": "batavian-republic-seamen-ashore",
+      "branch": "batavian-republic-army",
+      "name": "Seamen Ashore",
+      "description": "A Militia and landwehr unit joins you in Holland.",
+      "kind": "repeatable",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Blockaded fleets left many crews idle; priced at the unit's own recruit price. Price 8 (suggested 8)."
+    },
+    {
+      "id": "batavian-republic-french-aid",
+      "branch": "batavian-republic-france",
+      "name": "French Reinforcements",
+      "description": "Two Line infantry divisions arrive from France, give or take one.",
+      "kind": "unique",
+      "factions": [
+        "batavian-republic"
+      ],
+      "cost": {
+        "funds": 20,
+        "manpower": 12
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "batavian-republic-boulogne-flotilla"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 2,
+            "at": [
+              "holland"
+            ]
+          }
+        }
+      ],
+      "aid": {
+        "table": [
+          {
+            "upTo": 5,
+            "change": -1
+          },
+          {
+            "upTo": 15,
+            "change": 0
+          },
+          {
+            "upTo": 20,
+            "change": 1
+          }
+        ]
+      },
+      "sources": [
+        {
+          "sourceId": "enwiki-batavian-republic"
+        }
+      ],
+      "note": "design note: France kept troops in the Republic; the aid roll reflects its changing priorities. Price 32 (suggested 32)."
+    }
+  ],
+  "plan": {
+    "id": "batavian-republic-plan",
+    "items": [
+      "batavian-republic-fleet-at-texel",
+      "batavian-republic-gunnery-drill",
+      "batavian-republic-gogel-taxes",
+      "batavian-republic-bankers-terms",
+      "batavian-republic-dutch-contingent",
+      "batavian-republic-army-reform",
+      "batavian-republic-polder-fortress",
+      "batavian-republic-provincial-rights",
+      "batavian-republic-dutch-hussars",
+      "batavian-republic-seamen-ashore",
+      "batavian-republic-den-helder",
+      "batavian-republic-polder-magazines",
+      "batavian-republic-artillery-park",
+      "rivalry-french-grenadiers"
+    ]
+  },
+  "sources": []
+}

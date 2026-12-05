@@ -46,7 +46,7 @@ export interface InterceptionOutcome {
   readonly territoryId: TerritoryId;
 }
 
-/** R11: an aircraft flew Ground Support; the battle names the bonus as an `air-support` modifier. */
+/** R11: an aircraft flew Air Support; the battle names the bonus as an `air-support` modifier. */
 export interface SupportFlownOutcome {
   /** R11: with `battleIndex`, whether it counted for its side (false: its side did not win the air battle, or others took the places). */
   readonly applied?: boolean;
@@ -91,12 +91,12 @@ export interface AirBattleAircraft {
   readonly airRoll: number;
   readonly factionId: FactionId;
   readonly mission: "patrol" | "support";
-  /** What it adds for its side when its side's Ground Support applies (`battle-support`); 0 on Patrol. */
+  /** What it adds for its side when its side's Air Support applies (`battle-support`); 0 on Patrol. */
   readonly supportRoll: number;
   readonly unitId: UnitId;
 }
 
-/** R11: one side of an air battle: the aircraft over the battle on Ground Support or Patrol. */
+/** R11: one side of an air battle: the aircraft over the battle on Air Support or Patrol. */
 export interface AirBattleSide {
   readonly aircraft: readonly AirBattleAircraft[];
   /** Anti-air the side counts with, as a plus (the best `raid-defence` there, negated); only the defender has it. */
@@ -108,7 +108,7 @@ export interface AirBattleSide {
 export interface AirBattleInput {
   readonly attacker: AirBattleSide;
   readonly defender: AirBattleSide;
-  /** The most aircraft whose Ground Support counts for one side (the scenario's `air.supportMax`); absent means no cap. */
+  /** The most aircraft whose Air Support counts for one side (the scenario's `air.supportMax`); absent means no cap. */
   readonly supportMax?: number;
 }
 
@@ -117,7 +117,7 @@ export interface AirBattleRow {
   /** How many aircraft over the battle each side loses, at most as many as it has there. */
   readonly aircraftLost: { readonly attacker: number; readonly defender: number };
   readonly name: string;
-  /** Whose Ground Support applies. The winner's counts in full, the other side's not at all. */
+  /** Whose Air Support applies. The winner's counts in full, the other side's not at all. */
   readonly support: "attacker" | "defender" | "none";
   readonly upTo: number;
 }
@@ -132,7 +132,7 @@ export interface AirBattleResult {
   readonly score: number;
 }
 
-/** R11: the Ground Support that counted for each side: the aircraft and the roll they add (0, and none, when nothing counted). */
+/** R11: the Air Support that counted for each side: the aircraft and the roll they add (0, and none, when nothing counted). */
 export interface GroundSupportApplied {
   readonly attacker: { readonly roll: number; readonly unitIds: readonly UnitId[] };
   readonly defender: { readonly roll: number; readonly unitIds: readonly UnitId[] };
@@ -147,7 +147,7 @@ export interface AirBattleOutcome {
   readonly input: AirBattleInput;
   readonly kind: "air-battle";
   readonly result: AirBattleResult;
-  /** What each side's Ground Support added. */
+  /** What each side's Air Support added. */
   readonly support: GroundSupportApplied;
   readonly territoryId: TerritoryId;
 }

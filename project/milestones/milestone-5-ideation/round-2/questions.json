@@ -1,0 +1,39 @@
+[
+{"id":"R2-1","idea":"content","text":"How much Manifest content does Europe 1805 get in Revision 1?","options":[
+{"label":"A. Great powers get their own trees; the rest share","rationale":"France, Britain, Austria, Russia, Prussia, the Ottomans and Spain each get a tree of about 16 items; the 15 minor sides share one \"minor power\" tree of about 10 items plus the common technology branch. About 130 items.","recommended":true},
+{"label":"B. A full tree for every side","rationale":"About 24 items for each of 22 sides: over 500 items. The most history, by far the most writing and balancing, and likely thin in places."},
+{"label":"C. Common technology and a short national branch each","rationale":"Every side shares one common branch and gets 4 to 6 national items. About 110 items; less character for the great powers."}]},
+{"id":"R2-2","idea":"content","text":"How many chat voices and personas for 1805's 22 computer sides?","options":[
+{"label":"A. Six voices shared by temperament","rationale":"Imperial, mercantile, cautious court, zealous, opportunist, rebel; each side is assigned one, with its own names and aims filled in from data.","recommended":true},
+{"label":"B. A voice per great power, one shared by the minors","rationale":"Seven written voices plus a generic one. More flavour, more lines to write."}]},
+{"id":"R2-3","idea":"nav","text":"The bottom bar?","options":[
+{"label":"A. Fixed bar; Standing, Diplomacy, Manifest as tabs in World","rationale":"As you answered in round 1. Nothing is ever off-screen.","recommended":true},
+{"label":"B. A bar that scrolls left and right","rationale":"Every area gets a button; some start off-screen."},
+{"label":"C. Five fixed buttons: Diplomacy joins the bar","rationale":"Diplomacy one tap away; Manifest and Standing under World."}]},
+{"id":"R2-4","idea":"tree","text":"How is the Manifest tree drawn?","options":[
+{"label":"A. Our own SVG, using the map's pan and zoom","rationale":"No new library: the map already has tested pinch, wheel, drag and keyboard panning. Trees this small need only a simple layered layout. Smallest download.","recommended":true},
+{"label":"B. React Flow (a tree and graph library)","rationale":"Ready-made nodes, edges, pan and zoom; about 50 kB more to download (loaded only when Manifest opens) and its own look to restyle."},
+{"label":"C. A layout library (d3-hierarchy or ELK) with our own drawing","rationale":"Automatic layout if trees grow large or tangled; our own nodes and gestures."}]},
+{"id":"R2-5","idea":"ops","text":"How restricted is the dev stage?","options":[
+{"label":"A. The whole dev site sits behind your Google sign-in, with its own short list","rationale":"Nobody but you and named testers can even load it; its allow-list is separate from production's.","recommended":true},
+{"label":"B. Dev site loads for anyone with the address; only listed accounts can sign in and play online","rationale":"Simpler; a stranger could play a local game on a half-built build."},
+{"label":"C. Only you","rationale":"A single account. Friends test on production only."}]},
+{"id":"R2-6","idea":"ops","text":"When the month's AWS spend reaches $50?","options":[
+{"label":"A. Alarm at $25 and $40; at $50 no new online games can be created","rationale":"Games in progress continue; local play is unaffected; you can lift the stop.","recommended":true},
+{"label":"B. Alarms only","rationale":"Nothing is ever switched off automatically."}]},
+{"id":"R2-7","idea":"last","text":"App name under the icon, and any wishes for the icon? (about 12 characters)","context":"If left blank I'll use \"Sp. Diplomacy\" and an icon from the game's own art: the compass rose on the paper colour."},
+{"id":"R2-8","idea":"ops","text":"Where do the agents' work journals and command logs live?","options":[
+{"label":"A. Journals in the repo under project/milestones/m5-logs/; command output under build/logs/ (not committed)","rationale":"You can read how each card went later; bulky output stays out of git.","recommended":true},
+{"label":"B. Everything under build/logs/, nothing committed","rationale":"Keeps the repo clean; the journals are lost with the folder."},
+{"label":"C. Everything committed","rationale":"A full record; the repo grows by megabytes of test output."}]},
+{"id":"R2-9","idea":"ops","text":"What do the server-side game logs keep?","options":[
+{"label":"A. Every action as one structured line (who, what, game, turn, result, how long), no chat text, kept 30 days","rationale":"Enough to trace any game and any bug; nothing private.","recommended":true},
+{"label":"B. As A, plus chat text","rationale":"Lets you investigate a report of abusive chat from the logs; stores what friends say to each other."},
+{"label":"C. As A, kept 90 days","rationale":"Matches how long games are kept; a little more cost."}]},
+{"id":"R2-10","idea":"ops","text":"Where should alarms and the monitor's reports go? (notes)","context":"An email address is enough; say if you also want SMS or a Discord or Slack channel."},
+{"id":"R2-11","idea":"last","text":"About how many friends will play in the first months? (notes)","context":"It sets rate limits and the size of the allow-list. If blank I'll assume up to 20 people and 10 games at once."},
+{"id":"R2-12","idea":"last","text":"When the plan is final, how does Revision 1 start?","options":[
+{"label":"A. You say go, then I run all four stages and report at each stage tag","rationale":"One go-ahead; a short report as each stage lands on dev, without waiting for a reply.","recommended":true},
+{"label":"B. A go-ahead per stage","rationale":"Four check-ins."},
+{"label":"C. Start as soon as these answers are in","rationale":"No separate go-ahead."}]}
+]

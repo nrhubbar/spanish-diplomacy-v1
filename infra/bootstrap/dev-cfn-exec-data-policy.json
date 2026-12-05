@@ -1,0 +1,207 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DevEventRules",
+      "Effect": "Allow",
+      "Action": [
+        "events:PutRule",
+        "events:DeleteRule",
+        "events:DescribeRule",
+        "events:EnableRule",
+        "events:DisableRule",
+        "events:PutTargets",
+        "events:RemoveTargets",
+        "events:ListTargetsByRule",
+        "events:TagResource",
+        "events:UntagResource",
+        "events:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:events:us-east-1:756988898359:rule/SpanishDiplomacyDev*"
+    },
+    {
+      "Sid": "DevQueues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:CreateQueue",
+        "sqs:DeleteQueue",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:SetQueueAttributes",
+        "sqs:TagQueue",
+        "sqs:UntagQueue",
+        "sqs:ListQueueTags"
+      ],
+      "Resource": "arn:aws:sqs:us-east-1:756988898359:SpanishDiplomacyDev*"
+    },
+    {
+      "Sid": "DevTables",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeTable",
+        "dynamodb:UpdateTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:UpdateTimeToLive",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:UpdateContinuousBackups",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource",
+        "dynamodb:DescribeStream"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:756988898359:table/SpanishDiplomacyDev*",
+        "arn:aws:dynamodb:us-east-1:756988898359:table/SpanishDiplomacyDev*/stream/*"
+      ]
+    },
+    {
+      "Sid": "DevHttpApiCreate",
+      "Effect": "Allow",
+      "Action": "apigateway:POST",
+      "Resource": "arn:aws:apigateway:us-east-1::/apis",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/stage": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "DevHttpApis",
+      "Effect": "Allow",
+      "Action": [
+        "apigateway:GET",
+        "apigateway:POST",
+        "apigateway:PUT",
+        "apigateway:PATCH",
+        "apigateway:DELETE"
+      ],
+      "Resource": [
+        "arn:aws:apigateway:us-east-1::/apis/*",
+        "arn:aws:apigateway:us-east-1::/tags/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/stage": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "DevEventSourceMappings",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:CreateEventSourceMapping",
+        "lambda:DeleteEventSourceMapping",
+        "lambda:UpdateEventSourceMapping",
+        "lambda:GetEventSourceMapping",
+        "lambda:ListEventSourceMappings"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnLike": {
+          "lambda:FunctionArn": "arn:aws:lambda:us-east-1:756988898359:function:SpanishDiplomacyDev*"
+        }
+      }
+    },
+    {
+      "Sid": "DevCognitoCreate",
+      "Effect": "Allow",
+      "Action": "cognito-idp:CreateUserPool",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/stage": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "DevCognitoManage",
+      "Effect": "Allow",
+      "Action": [
+        "cognito-idp:DescribeUserPool",
+        "cognito-idp:UpdateUserPool",
+        "cognito-idp:DeleteUserPool",
+        "cognito-idp:CreateUserPoolClient",
+        "cognito-idp:DescribeUserPoolClient",
+        "cognito-idp:UpdateUserPoolClient",
+        "cognito-idp:DeleteUserPoolClient",
+        "cognito-idp:CreateIdentityProvider",
+        "cognito-idp:DescribeIdentityProvider",
+        "cognito-idp:UpdateIdentityProvider",
+        "cognito-idp:DeleteIdentityProvider",
+        "cognito-idp:CreateUserPoolDomain",
+        "cognito-idp:UpdateUserPoolDomain",
+        "cognito-idp:DeleteUserPoolDomain",
+        "cognito-idp:GetUserPoolMfaConfig",
+        "cognito-idp:SetUserPoolMfaConfig",
+        "cognito-idp:TagResource",
+        "cognito-idp:UntagResource",
+        "cognito-idp:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:cognito-idp:us-east-1:756988898359:userpool/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/stage": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "DevCognitoReadDomain",
+      "Effect": "Allow",
+      "Action": "cognito-idp:DescribeUserPoolDomain",
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadDevGoogleSecret",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:us-east-1:756988898359:secret:spanish-diplomacy/dev/cognito-google-client-secret-*"
+    },
+    {
+      "Sid": "DevRum",
+      "Effect": "Allow",
+      "Action": [
+        "rum:CreateAppMonitor",
+        "rum:UpdateAppMonitor",
+        "rum:DeleteAppMonitor",
+        "rum:GetAppMonitor",
+        "rum:TagResource",
+        "rum:UntagResource",
+        "rum:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:rum:us-east-1:756988898359:appmonitor/SpanishDiplomacyDev*"
+    },
+    {
+      "Sid": "DevIdentityPoolCreate",
+      "Effect": "Allow",
+      "Action": "cognito-identity:CreateIdentityPool",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/stage": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "DevIdentityPools",
+      "Effect": "Allow",
+      "Action": [
+        "cognito-identity:DescribeIdentityPool",
+        "cognito-identity:UpdateIdentityPool",
+        "cognito-identity:DeleteIdentityPool",
+        "cognito-identity:SetIdentityPoolRoles",
+        "cognito-identity:GetIdentityPoolRoles",
+        "cognito-identity:TagResource",
+        "cognito-identity:UntagResource",
+        "cognito-identity:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:cognito-identity:us-east-1:756988898359:identitypool/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/stage": "dev"
+        }
+      }
+    }
+  ]
+}

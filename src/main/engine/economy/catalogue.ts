@@ -19,6 +19,9 @@ import type {
   SubTerritoryState,
   ValidationResult
 } from "../types";
+import { buildingPrice, recruitPrice } from "../manifest/effects";
+import { itemOf } from "../manifest/items";
+import { priceToStart } from "../manifest/status";
 import { linkBetween, linkKey, linkModifiers, stationCap, workMisfit } from "../network/links";
 import { isContested } from "./holdings";
 import { sumResources, canAfford, shortfall, subtractResources } from "./resources";
@@ -30,7 +33,7 @@ import { sumResources, canAfford, shortfall, subtractResources } from "./resourc
  */
 
 /** The part of the state a Build order is judged against: the sites, the balances and the links built in play (R7). */
-export type EconomyState = Pick<GameState, "builtLinks" | "subTerritories" | "treasuries">;
+export type EconomyState = Pick<GameState, "builtLinks" | "manifest" | "subTerritories" | "treasuries">;
 
 /** A stable key for comparing projects. */
 export function projectKey(project: BuildProject): string {
@@ -76,6 +79,13 @@ export function projectCost(scenario: Scenario, project: BuildProject): BuildCos
     case "link":
       return scenario.linkProjects?.[project.work];
   }
+}
+
+/** What the faction pays for the project now: the catalogue's price less its finished Manifest items' discounts. */
+export function projectPrice(scenario: Scenario, state: Pick<GameState, "manifest">, factionId: FactionId, project: BuildProject): Resources | undefined {
+  const cost = projectCost(scenario, project);
+  if (cost === undefined) return undefined;
+  return project.kind === "building" ? buildingPrice(scenario, state, factionId, project.buildingId, cost.cost) : cost.cost;
 }
 
 /** The level a levelled project has now (development, rail, port); 0 or 1 for a building. */
@@ -209,9 +219,9 @@ export function siteRefusal(scenario: Scenario, state: EconomyState, factionId: 
 export function buildRefusal(scenario: Scenario, state: EconomyState, order: BuildOrder): BuildRefusal | undefined {
   const site = siteRefusal(scenario, state, order.factionId, order.subTerritoryId, order.project);
   if (site !== undefined) return site;
-  const cost = projectCost(scenario, order.project);
+  const price = projectPrice(scenario, state, order.factionId, order.project);
   const balance = state.treasuries[order.factionId] ?? {};
-  return cost === undefined || canAfford(balance, cost.cost) ? undefined : shortfallRefusal(balance, cost.cost);
+  return price === undefined || canAfford(balance, price) ? undefined : shortfallRefusal(balance, price);
 }
 
 /** M1, $5: a Build order against the start-of-turn state, on its own. The engine's validation gateway calls this. */
@@ -231,12 +241,13 @@ export function applyBuildOrder<S extends EconomyState>(scenario: Scenario, stat
   const cost = projectCost(scenario, order.project);
   const site = state.subTerritories[order.subTerritoryId];
   if (refusal !== undefined || cost === undefined || site === undefined) return { ok: false, refusal: refusal ?? { code: "project-unavailable" } };
-  const item: QueueItem = { factionId: order.factionId, paid: cost.cost, progress: 0, project: order.project };
+  const price = projectPrice(scenario, state, order.factionId, order.project) ?? cost.cost;
+  const item: QueueItem = { factionId: order.factionId, paid: price, progress: 0, project: order.project };
   const balance = state.treasuries[order.factionId] ?? {};
-  const treasuries = { ...state.treasuries, [order.factionId]: subtractResources(balance, cost.cost) };
+  const treasuries = { ...state.treasuries, [order.factionId]: subtractResources(balance, price) };
   return {
     ok: true,
-    paid: cost.cost,
+    paid: price,
     position: site.queue.length,
     state: { ...state, subTerritories: { ...state.subTerritories, [order.subTerritoryId]: { ...site, queue: [...site.queue, item] } }, treasuries }
   };
@@ -251,15 +262,19 @@ export function withBuildOrders<S extends EconomyState>(scenario: Scenario, stat
 }
 
 /** What a list of planned orders costs at step 1: Build orders and Recruit orders (R2). */
-export function plannedSpend(scenario: Scenario, orders: readonly Order[]): Resources {
+export function plannedSpend(scenario: Scenario, orders: readonly Order[], state?: GameState): Resources {
   return sumResources(...orders.flatMap((order): Resources[] => {
     if (order.kind === "build") {
-      const cost = projectCost(scenario, order.project);
-      return cost === undefined ? [] : [cost.cost];
+      const cost = state === undefined ? projectCost(scenario, order.project)?.cost : projectPrice(scenario, state, order.factionId, order.project);
+      return cost === undefined ? [] : [cost];
     }
     if (order.kind === "recruit") {
-      const cost = scenario.index.unitTypes.get(order.unitTypeId)?.recruit?.cost;
+      const cost = state === undefined ? scenario.index.unitTypes.get(order.unitTypeId)?.recruit?.cost : recruitPrice(scenario, state, order.factionId, order.unitTypeId);
       return cost === undefined ? [] : [cost];
+    }
+    if (order.kind === "manifest" && state !== undefined) {
+      const item = itemOf(scenario, order.itemId);
+      return item === undefined ? [] : [priceToStart(state, order.factionId, item)];
     }
     return [];
   }));

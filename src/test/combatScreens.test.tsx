@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
@@ -169,7 +169,10 @@ describe("planning with strength and morale (C5, C6)", () => {
     const { user } = renderSession(planning(), "/orders");
     await screen.findByRole("application", { name: /map/ });
     const marker = document.querySelector<HTMLElement>('.map-marker[data-territory-id="madrid"]')!;
-    expect(marker.querySelector(".map-marker-row")?.textContent).toMatch(/^\u00d7\d+ \d+-\d+$/u);
+    // Zoomed in far enough, the marker reads attack-defence with no count of units (map-levels).
+    const surface = document.querySelector<HTMLElement>(".map-surface")!;
+    for (let press = 0; press < 40 && marker.querySelector(".map-marker-row") === null; press += 1) fireEvent.keyDown(surface, { key: "+" });
+    expect(marker.querySelector(".map-marker-row")?.textContent).toMatch(/^\d+-\d+$/u);
     expect(marker).toHaveAccessibleName(/^Madrid\. Republican Government: \d+ units, attack \d+, defence \d+$/u);
     // A tap on the marker opens its place's card (U-10).
     await user.click(marker);

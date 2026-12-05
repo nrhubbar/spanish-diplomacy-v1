@@ -104,16 +104,21 @@ describe("what the screens ask of the game's host", () => {
   it("asks for each turn of a game nobody here plays, to its end, and stops there", () => {
     const { inGame, session, store } = start({}, "1234");
     expect(session().phase).toBe("resolution");
-    for (let turn = 0; turn < 20 && session().phase === "resolution"; turn += 1) store.dispatch(startNextTurn());
+    // However long the shipped game lasts (a victory ends it, and the data decides when), the cap only
+    // stops a game that never ends: the loop leaves on the turn the game is over.
+    let turns = 0;
+    for (; turns < 200 && session().phase === "resolution"; turns += 1) store.dispatch(startNextTurn());
     expect(session().phase).toBe("game-over");
-    expect(store.getState().game.view).toMatchObject({ seed: "1234", seedChosen: false, status: "ended" });
+    expect(turns).toBeGreaterThan(0);
+    expect(store.getState().game.view).toMatchObject({ status: "ended" });
+    expect(Object.keys(store.getState().game.view ?? {})).not.toContain("seed");
     const asked = inGame().length;
     store.dispatch(startNextTurn());
     expect(inGame()).toHaveLength(asked);
-  });
+  }, 180_000);
 
   it("starts, pauses and resumes the host's clock, and lets it decide when time is up", () => {
-    const { host, inGame, session, store } = playing();
+    const { host, inGame, sent, session, store } = playing();
     store.dispatch(openSetup());
     for (const id of ["republic", "north", "south"] as const) store.dispatch(setActorKind({ factionId: faction(id), kind: id === "republic" ? "local-human" : "computer" }));
     store.dispatch(chooseTimer(1));
@@ -124,7 +129,9 @@ describe("what the screens ask of the game's host", () => {
     store.dispatch(pauseClock({ now: Date.now() }));
     store.dispatch(resumeClock({ now: Date.now() }));
     store.dispatch(timeRanOut());
-    expect(inGame().map((command) => command.kind)).toEqual(["open", "pause", "resume", "expire"]);
+    expect(inGame().map((command) => command.kind)).toEqual(["open", "pause", "resume"]);
+    // Time running out only asks the host to look at its own clock.
+    expect(sent.filter((command) => command.kind === "expire")).toHaveLength(1);
     // The host's own clock has nearly two minutes left.
     expect(session().phase).toBe("planning");
     expect(store.getState().timer.clock).toMatchObject({ budgetMs: 120_000, warned: [] });
@@ -157,6 +164,27 @@ describe("what the screens ask of the game's host", () => {
     expect(session()).not.toMatchObject({ draft: { feedback: expect.anything() as unknown } });
     store.dispatch(commandRefused({ refusal: { code: "bad-orders", refusal: { code: "one-order-per-unit" } }, turnNumber: 1 }));
     expect(session()).toMatchObject({ draft: { feedback: { code: "refused", refusals: [{ code: "one-order-per-unit" }] } } });
+  });
+
+  const draftOf = (session: ReturnType<ReturnType<typeof playing>["session"]>) => {
+    if (session.phase !== "planning") throw new Error("Not planning.");
+    return session.draft;
+  };
+
+  it("tells the player in words when the host refuses for a reason they should read, and puts the saved orders back after a stale save", () => {
+    const { host, session, store } = start({ republic: "local-human" });
+    const messages = () => store.getState().notifications.notifications.map((entry) => entry.message);
+    for (const code of ["stale-revision", "version-mismatch", "turn-ended", "wrong-turn", "cannot-pause"] as const) store.dispatch(commandRefused({ refusal: { code } }));
+    expect(messages()).toHaveLength(5);
+    expect(messages().join(" ")).toMatch(/cannot be continued in this version/);
+    store.dispatch(commandRefused({ refusal: { code: "not-your-seat" } }));
+    expect(messages()).toHaveLength(5);
+    // The plan on screen is replaced by what the host holds.
+    const unit = Object.values(host.record()!.state.units).find((candidate) => candidate.factionId === faction("republic"))!;
+    disband({ host, inGame: () => [], sent: [], session, store }, unit);
+    expect(submittedDraftOrders(draftOf(session()))).toHaveLength(1);
+    store.dispatch(commandRefused({ refusal: { code: "stale-revision" } }));
+    expect(submittedDraftOrders(draftOf(session()))).toEqual(store.getState().game.view?.saved?.orders ?? []);
   });
 
   it("ignores a view that another overtook, and takes up the orders last saved when a seat is opened afresh", () => {

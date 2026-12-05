@@ -5,6 +5,7 @@ import type { FactionId, GameState, Scenario, SubTerritoryDefinition, TerritoryI
 import { glyphs } from "../../presentation/glyphs";
 import type { MapPackage } from "../../scenarios/loader";
 import type { MapLayerProps } from "./slots";
+import { starId } from "../ornaments";
 import { type SubTerritoryPaths, useSubTerritoryPaths } from "./subTerritoryGeometry";
 import { cachedClear, nameShows } from "./subTerritoryNames";
 
@@ -27,6 +28,8 @@ interface SubTerritoryLayerProps extends MapLayerProps {
 
 /** The names' layer also needs their size and how far the map can zoom. */
 interface SubTerritoryLabelProps extends SubTerritoryLayerProps {
+  /** Capital stars that give way (`chooseDetail`'s `hiddenOrnaments`). */
+  readonly hiddenOrnaments?: ReadonlySet<string>;
   /** The names' text size in pixels (`--text-small`), for how wide each one is. */
   readonly labelPx: number;
   /** Screen pixels per map unit at the deepest zoom: every name shows there. */
@@ -143,7 +146,7 @@ export function SubTerritoryLayer(props: SubTerritoryLabelProps): JSX.Element | 
         return (
           <g data-sub-territory-label={sub.id} key={sub.id}>
             {shows(sub) ? <text className="sub-territory-name" x={label.x} y={label.y}>{sub.name}</text> : null}
-            {capital ? <text className="sub-territory-star" x={star.x} y={star.y - (hasCity ? 7 : 0)}>{glyphs.star}</text> : null}
+            {capital && props.hiddenOrnaments?.has(starId(sub.id)) !== true ? <text className="sub-territory-star" x={star.x} y={star.y - (hasCity ? 7 : 0)}>{glyphs.star}</text> : null}
           </g>
         );
       })}

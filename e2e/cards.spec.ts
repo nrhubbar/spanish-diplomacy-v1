@@ -34,7 +34,12 @@ test("draws aircraft on their side's marker, every marker clear of the others, a
     const level = await surface.getAttribute("data-semantic-level") ?? "";
     levels.add(level);
     expect(await badMarkers(page)).toEqual([]);
-    await expect(madrid).toContainText("\u2708\ufe0e2");
+    // The aircraft are in words at every level; in print, a count at level 1 and none at level 2 (figures only).
+    await expect(madrid).toHaveAttribute("aria-label", /2 aircraft/);
+    const drawn = await madrid.getAttribute("data-level");
+    if (drawn === "1") await expect(madrid).toContainText("\u2708\ufe0e2");
+    else if (drawn === "2") await expect(madrid).not.toContainText("\u2708\ufe0e");
+    await expect(madrid).not.toContainText("\u00d7");
     if (level === "detail") break;
     // The wheel zooms about the pointer: over Madrid's marker, it stays on the screen.
     const box = await madrid.boundingBox();

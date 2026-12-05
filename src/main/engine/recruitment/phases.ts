@@ -18,6 +18,7 @@ import type {
   UnitState
 } from "../types";
 import { validDisbands } from "./disband";
+import { recruitPrice } from "../manifest/effects";
 import { capitalOf, chargeReplenish, nextRaisedSerial, raisedDefinition, raisedUnitId, recruitSlots, replenishQuote, trainingUnitId, trainsOn, uncharge } from "./rules";
 
 /** A Replenish order paid at step 1, settled at step 9. */
@@ -87,12 +88,13 @@ export const payForRecruits: Phase = (draft) => {
         // RR-5, m1: nothing was taken, so nothing comes back (like `build-refunded` at step 1).
         events.push({ factionId: order.factionId, kind: "training-refunded", refusal, refund: {}, territoryId: order.territoryId, typeId: order.unitTypeId });
       };
+      const price = recruitPrice(scenario, start, order.factionId, order.unitTypeId);
       const slots = recruitSlots(scenario, start, order.territoryId);
       if (count >= slots) {
         refund({ code: "recruit-slots-full", slots });
         continue;
       }
-      if (!canAfford(balance, recruit.cost)) {
+      if (!canAfford(balance, price)) {
         refund(notEnough);
         continue;
       }
@@ -103,11 +105,11 @@ export const payForRecruits: Phase = (draft) => {
       }
       granted.push(order);
       used.set(slotKey, count + 1);
-      treasuries = adjustTreasury(treasuries, order.factionId, subtractResources({}, recruit.cost));
+      treasuries = adjustTreasury(treasuries, order.factionId, subtractResources({}, price));
       const unitId = trainingUnitId(training, order.factionId, order.unitTypeId, order.territoryId);
-      const item: TrainingItem = { factionId: order.factionId, paid: recruit.cost, paused: false, territoryId: order.territoryId, turnsLeft: recruit.trainingTurns, typeId: order.unitTypeId, unitId };
+      const item: TrainingItem = { factionId: order.factionId, paid: price, paused: false, territoryId: order.territoryId, turnsLeft: recruit.trainingTurns, typeId: order.unitTypeId, unitId };
       training = [...training, item];
-      events.push({ kind: "training-started", order, paid: recruit.cost, turnsLeft: recruit.trainingTurns, unitId });
+      events.push({ kind: "training-started", order, paid: price, turnsLeft: recruit.trainingTurns, unitId });
     } else {
       const unit = start.units[order.unitId];
       const quote = unit === undefined ? undefined : replenishQuote(scenario, start, unit);

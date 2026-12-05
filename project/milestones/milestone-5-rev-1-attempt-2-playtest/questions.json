@@ -1,0 +1,255 @@
+[
+  {
+    "id": "1.1",
+    "idea": "map",
+    "text": "What the box on the line shows",
+    "options": [
+      {
+        "label": "Attack and defence, plus the chance to take it: \"42 vs 81 · 35%\"",
+        "rationale": "Your note, in one line. The chance covers the whole invasion.",
+        "recommended": true
+      },
+      {
+        "label": "Only attack and defence: \"42 vs 81\"",
+        "rationale": "Shorter. The chance lives in the place card and the line colour."
+      },
+      {
+        "label": "Only the chance: \"35%\"",
+        "rationale": "Shortest. The sums are in the place card."
+      }
+    ]
+  },
+  {
+    "id": "1.2",
+    "idea": "map",
+    "text": "When several of your lines go into the same place",
+    "options": [
+      {
+        "label": "Each line shows its own attack; all of them show the same combined chance",
+        "rationale": "You see who brings what, and the chance always means the whole invasion.",
+        "recommended": true
+      },
+      {
+        "label": "One box for the whole invasion, near the target",
+        "rationale": "Less clutter, but you lose each line's share."
+      }
+    ]
+  },
+  {
+    "id": "1.3",
+    "idea": "map",
+    "text": "Which lines get a box",
+    "options": [
+      {
+        "label": "Attacks only: moves into an enemy or contested place",
+        "rationale": "Moves into your own or an empty place have nothing to forecast. An empty place that another side may also enter is shown as \"unopposed if nobody else enters\" in the card, not on the map.",
+        "recommended": true
+      },
+      {
+        "label": "Attacks, and moves into empty places",
+        "rationale": "Every line gets a box. Empty places would show only your attack."
+      }
+    ]
+  },
+  {
+    "id": "1.4",
+    "idea": "map",
+    "text": "The zoom level where the boxes appear",
+    "options": [
+      {
+        "label": "Where district names appear (the threshold you set in Milestone 4 for Europe)",
+        "rationale": "One zoom rule for small print on the map. On a phone you'd zoom in on the front you're planning.",
+        "recommended": true
+      },
+      {
+        "label": "Always, at every zoom",
+        "rationale": "Busy on Europe's map when zoomed out."
+      },
+      {
+        "label": "Only on the line you're working on (the place card that's open), at any zoom",
+        "rationale": "Quietest. Other lines show only their colour."
+      }
+    ]
+  },
+  {
+    "id": "6.1",
+    "idea": "map",
+    "text": "Colouring order lines by outcome",
+    "options": [
+      {
+        "label": "Three bands by chance to take: likely (70% or more), even (30 to 70%), unlikely (below 30%). Other moves stay in your side's colour",
+        "rationale": "The bands are plain to read, and the thresholds are scenario data you can change. Each band also gets a different dash pattern, so it doesn't rely on colour alone.",
+        "recommended": true
+      },
+      {
+        "label": "A smooth scale from red to green by the chance",
+        "rationale": "More precise, but harder to tell apart at a glance and for colour-blind players."
+      },
+      {
+        "label": "Two bands: likely or not (50%)",
+        "rationale": "Simplest."
+      }
+    ]
+  },
+  {
+    "id": "6.2",
+    "idea": "map",
+    "text": "Which colours for the bands",
+    "options": [
+      {
+        "label": "Green, amber and red, muted to suit the map's paper style",
+        "rationale": "The usual reading. The side's colour moves to the line's outline or arrowhead, so you can still tell whose order it is.",
+        "recommended": true
+      },
+      {
+        "label": "Your side's colour at three strengths (solid, dashed, dotted)",
+        "rationale": "Keeps the side colours; outcome by pattern only."
+      }
+    ]
+  },
+  {
+    "id": "6.3",
+    "idea": "map",
+    "text": "Anything else about the box or the colours? (optional)",
+    "context": "For example the format, where along the line, or whether the computer players' lines (if you can see them) get colours."
+  },
+  {
+    "id": "3.1",
+    "idea": "invade",
+    "text": "Showing rail places before you try (pick any)",
+    "multi": true,
+    "options": [
+      {
+        "label": "A rail meter in the Units section at a station: \"Rail: 3 of 5 places left at Madrid\"",
+        "rationale": "You see the limit before you tick.",
+        "recommended": true
+      },
+      {
+        "label": "A unit that can't join is greyed, with the reason under its name (\"No rail place left\", \"Already moved\", \"Out of reach\")",
+        "rationale": "The reason sits on the unit itself, for rail and every other cause.",
+        "recommended": true
+      },
+      {
+        "label": "Ticking past the limit is refused at once with a short note by the meter, instead of after you press Move",
+        "rationale": "No surprise at the end.",
+        "recommended": true
+      },
+      {
+        "label": "The map shows a station's places left next to its rail icon while you plan",
+        "rationale": "Useful for planning several moves, but more map clutter."
+      }
+    ]
+  },
+  {
+    "id": "3.2",
+    "idea": "invade",
+    "text": "Other limits worth the same treatment? (optional)",
+    "context": "For example sea transport, the Ground Support cap per battle, or recruits per place. I'll apply the same pattern wherever a limit stops a unit, unless you say otherwise."
+  },
+  {
+    "id": "4.1",
+    "idea": "air",
+    "text": "The name of the mission",
+    "options": [
+      {
+        "label": "Air Support",
+        "rationale": "Keeps the idea, and \"Air\" first avoids reading it as grounding.",
+        "recommended": true
+      },
+      {
+        "label": "Close Air Support",
+        "rationale": "The military term. Longer on a phone row."
+      },
+      {
+        "label": "Bombing Run",
+        "rationale": "Plain about what the planes do, but fighters also fly it."
+      },
+      {
+        "label": "Keep \"Ground Support\"; the bomb icon is enough",
+        "rationale": "No renaming; the icon carries the meaning."
+      }
+    ]
+  },
+  {
+    "id": "7.1",
+    "idea": "battles",
+    "text": "What felt confusing or unfair? (short answer)",
+    "context": "A game and turn, or what you expected against what happened, helps most. For example: the defender was hit twice; a third side walked in after two others fought; a winner bounced; the report didn't say why."
+  },
+  {
+    "id": "7.2",
+    "idea": "battles",
+    "text": "Which rule should battles with three or more sides follow?",
+    "options": [
+      {
+        "label": "Strongest first, in order: the attackers attack one after another, strongest first, each against what's left of the defender (or of the previous winner, who now holds it)",
+        "rationale": "Easy to tell as a story, and only one side holds the place at each step. The order is by attack, so no hidden order. It's harder for weaker attackers.",
+        "recommended": true
+      },
+      {
+        "label": "Split the defence: the defender spreads its defence across the attackers in proportion to their attack, and each attacker fights its share",
+        "rationale": "The defender is no longer at full strength against everyone and hit by everyone. Fair arithmetic, but less intuitive to read."
+      },
+      {
+        "label": "Keep today's rule, but explain it far better on the battle card, the map and the report",
+        "rationale": "No rule change. Clarity only."
+      },
+      {
+        "label": "Attackers fight each other first, then the survivor attacks (your original suggestion from November)",
+        "rationale": "Two rounds of dice, but it never pools enemies."
+      }
+    ]
+  },
+  {
+    "id": "7.3",
+    "idea": "battles",
+    "text": "Contested places with three or more sides (standing battles)",
+    "options": [
+      {
+        "label": "The same rule as 7.2",
+        "rationale": "One rule for every battle with several sides.",
+        "recommended": true
+      },
+      {
+        "label": "Leave standing battles as they are",
+        "rationale": "Change only assaults and entries this turn."
+      }
+    ]
+  },
+  {
+    "id": "8.1",
+    "idea": "ship",
+    "text": "When to put attempt 2 on dev",
+    "options": [
+      {
+        "label": "Push what's done once CI is green, so you can start playtesting; these seven notes follow as a second commit on main",
+        "rationale": "You playtest sooner. Milestone 5 ends up as two commits on main, not one.",
+        "recommended": true
+      },
+      {
+        "label": "Wait and ship everything as one Milestone 5 commit",
+        "rationale": "One commit as planned, but dev waits for these notes."
+      },
+      {
+        "label": "Push now, and later fold everything into one commit with a force push to main",
+        "rationale": "One commit in the end, but rewriting main's history."
+      }
+    ]
+  },
+  {
+    "id": "8.2",
+    "idea": "ship",
+    "text": "Battle rule change and the computer players",
+    "options": [
+      {
+        "label": "The computer players learn the new rule in the same card, and the battle goldens are regenerated",
+        "rationale": "The project rule: whatever a human can do, the computer must be able to use. No sims unless you ask.",
+        "recommended": true
+      },
+      {
+        "label": "Rule first; computer players in a later card",
+        "rationale": "Faster to a playable rule, but they'll misjudge many-sided battles for a while."
+      }
+    ]
+  }
+]

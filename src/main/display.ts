@@ -1,8 +1,8 @@
 import type { ScenarioTheme } from "./engine/types";
-import { themeVariableNames, themeVariables } from "./presentation/theme";
+import { themeVariableNames, themeVariables } from "./theme";
 import type { ScenarioRegistry } from "./scenarios/registry";
 import { type DisplayState, type DisplayStorage, keepDisplay } from "./state/displaySlice";
-import { isInGame } from "./state/session";
+import { isInGame } from "./state/inGame";
 import type { RootState } from "./state/store";
 
 /** The parts of the document root the display settings write. */

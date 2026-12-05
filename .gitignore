@@ -186,6 +186,7 @@ web_modules/
 # dotenv environment variable files
 .env
 .env.development.local
+.env.development.remote
 .env.test.local
 .env.production.local
 .env.local
@@ -296,3 +297,7 @@ $RECYCLE.BIN/
 # Claude Code local state
 /.claude/worktrees/
 /.claude/settings.local.json
+
+# Owner question pages built by scripts/build-questions.mjs (published as artifacts)
+project/milestones/**/questions.html
+project/milestones/**/m4r4-questions.html

@@ -5,7 +5,8 @@ import type { FactionId, GameState, SubTerritoryId, TurnOutcome, TurnResolutionR
 import { playerView } from "../main/game/projection";
 import { createGame, outcomesSeen, turnRecord } from "../main/game/service";
 import type { GameRecord, Seat } from "../main/game/types";
-import { commanded, endedWith, faction, spainWithAir, territory, testGame, testPlayer } from "./support";
+import { commanded, endedWith, faction, spainWithAir, territory, testEntropy, testGame, testPlayer } from "./support";
+import { seededEntropy } from "../sim/entropy";
 
 // A spy on the last planner: it receives the computer player's whole planning context.
 const contexts: PlanningContext[] = [];
@@ -64,11 +65,11 @@ const computer: Seat = { kind: "computer" };
 
 function game(seatOf: (factionId: FactionId) => Seat): GameRecord {
   const seats = Object.fromEntries(scenario.factions.map((entry): [FactionId, Seat] => [entry.id, seatOf(entry.id)]));
-  return createGame(scenario, { gameId: testGame, rollScheme: "numeric-1", scenarioVersion: "test", seats, seed: "5", seedChosen: true, timerMinutes: 0 }, 0);
+  return createGame(scenario, { gameId: testGame, scenarioVersion: "test", seats, timerMinutes: 0 }, 0, seededEntropy(5)());
 }
 
 /** Turn 2, written on a board with no reveals. */
-const turnTwo = () => turnRecord(scenario, { ...initialGameState(scenario), turnNumber: 2 }, privateOutcomes());
+const turnTwo = () => turnRecord(scenario, { ...initialGameState(scenario), turnNumber: 2 }, privateOutcomes(), testEntropy);
 
 describe("a computer player's memory (CT-37, CT-38, M1)", () => {
   it("plans on its own treasury, queues and training, and remembers only what it saw on each turn", () => {
@@ -115,7 +116,7 @@ describe("a computer player's memory (CT-37, CT-38, M1)", () => {
     for (const key of ["orders", "seats", "turns", "seed"]) expect((view as unknown as Record<string, unknown>)[key]).toEqual(key === "seats" ? [republic] : undefined);
     expect(outcomesSeen(turnTwo(), undefined)).toEqual([]);
     // With the reveal written on turn 2's own board, turn 2 shows North's Aragon training and income, never its recon.
-    const scouted = turnRecord(scenario, { ...initialGameState(scenario), reveals: [{ territoryId: territory("aragon"), untilTurn: 3, viewerFactionId: republic }], turnNumber: 2 }, privateOutcomes());
+    const scouted = turnRecord(scenario, { ...initialGameState(scenario), reveals: [{ territoryId: territory("aragon"), untilTurn: 3, viewerFactionId: republic }], turnNumber: 2 }, privateOutcomes(), testEntropy);
     expect(outcomesSeen(scouted, republic).filter((outcome) => ownerOf(outcome) === north).map((outcome) => outcome.kind)).toEqual(["income", "training-started"]);
     expect(outcomesSeen(scouted, south).every((outcome) => ownerOf(outcome) === south)).toBe(true);
   });

@@ -1,3 +1,4 @@
+import { initialManifest } from "./manifest/items";
 import type { FactionId, GameState, GeneralsState, Resources, Scenario, SubTerritoryId, SubTerritoryState } from "./types";
 
 type SystemState = Omit<GameState, "cityControl" | "control" | "fortification" | "turnNumber" | "units">;
@@ -25,5 +26,6 @@ export function initialSystems(scenario: Scenario): SystemState {
     if (faction.startingStock !== undefined) treasuries[faction.id] = faction.startingStock;
     if (scenario.generals.length > 0) generals[faction.id] = { nextIndex: 0, pending: [] };
   }
-  return { generals, raidCuts: [], raised: {}, reveals: [], subTerritories, training: [], treasuries };
+  const manifest = initialManifest(scenario);
+  return { generals, ...(manifest === undefined ? {} : { manifest }), raidCuts: [], raised: {}, reveals: [], subTerritories, training: [], treasuries };
 }

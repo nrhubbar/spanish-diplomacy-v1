@@ -1,7 +1,10 @@
-import { createAction, createReducer } from "@reduxjs/toolkit";
-import type { ActionKind, TargetRef } from "../engine/actions";
-import type { ActorKind, BuildOrder, FactionId, Scenario, ScenarioId, TerritoryId, UnitId, UnitTypeId } from "../engine/types";
-import type { GameRefusal, PlayerView } from "../game/types";
+import { createReducer } from "@reduxjs/toolkit";
+import {
+  cancelProposal, changeRecruitQuantity, chooseAllUnitChoices, chooseProposalRoute, chooseProposalTarget, chooseScenario, clickMapTerritory, commandRefused, confirmBreach, dismissBreach, digInUnits, exitGame, giveProposal, joinOnlineGame, openSetup, openSubject, proposeAction, queueBuildOrder, queueManifestOrder, removeFromPlan, replenishUnits, restoreDraft, returnHome, setActorKind, startGame, startNextTurn, takeBackUnitOrders, toggleProposalForce, toggleUnitChoice, undoDrop, viewReceived
+} from "./gameActions";
+
+import type { ActorKind, FactionId, Scenario, ScenarioId } from "../engine/types";
+import type { GameId, PlayerView } from "../game/types";
 import { refusedFeedback } from "../presentation/feedback";
 import type { ScenarioRegistry } from "../scenarios/registry";
 import {
@@ -14,24 +17,29 @@ import {
   giveOrder,
   openSubject as openSubjectOf,
   planBuild,
-  type PlanKey,
+  planManifestOrder,
   type PlanningSession,
   propose,
   removeEntries,
   replenishHere,
   setRecruitQuantity,
-  type Subject,
   tapTerritory,
   toggleForce,
   toggleUnit
 } from "./planning";
-import { type DropUndo, restoreDraft as restoreDraftOf, undoDrop as undoDropOf } from "./planning/dropUndo";
-import type { Draft } from "./planning/plan";
+import { dropHeldOrder, giveHeldOrder, guardBreaches } from "./planning/breach";
+import { draftFrom } from "./planning/submitted";
+import { restoreDraft as restoreDraftOf, undoDrop as undoDropOf } from "./planning/dropUndo";
 import { takeBackOrders } from "./planning/takeBack";
 import type { Assignments, Session } from "./session";
 import { sessionFromView } from "./sessionView";
 
+// The actions live in `gameActions.ts`; this file stays their old address for the screens that load with the game.
+export * from "./gameActions";
+
 export interface GameState {
+  /** An online game the player is opening from its lobby: its views are taken although no game is on screen yet. */
+  readonly joining?: GameId;
   /** The turn whose report the player has read and moved on from. */
   readonly readTurn?: number;
   readonly session: Session;
@@ -42,61 +50,6 @@ export interface GameState {
 export interface GameReducerDependencies {
   readonly registry: Pick<ScenarioRegistry, "list" | "require">;
 }
-
-export const openSetup = createAction("game/openSetup");
-export const chooseScenario = createAction<ScenarioId>("game/chooseScenario");
-export const setActorKind = createAction<{ readonly factionId: FactionId; readonly kind: ActorKind }>("game/setActorKind");
-export const returnHome = createAction("game/returnHome");
-export const exitGame = createAction("game/exitGame");
-/** Asks the host for a game, on a fresh random seed (`clientMiddleware`). */
-export const startGame = createAction("game/startGame");
-/** A view from the game's host. */
-export const viewReceived = createAction<PlayerView>("game/viewReceived");
-/** The host refused a command, and why. */
-export const commandRefused = createAction<{ readonly refusal: GameRefusal; readonly turnNumber?: number }>("game/commandRefused");
-export const beginPlanning = createAction("game/beginPlanning");
-/** U-10: a tap on the map. It opens the place's card, or picks a target or a force of the open list (`tapTerritory`). */
-export const clickMapTerritory = createAction<TerritoryId>("game/clickMapTerritory");
-/** U-10: opens a place's card, or an aircraft's or general's from it; undefined closes it. */
-export const openSubject = createAction<Subject | undefined>("game/openSubject");
-/** U-20: Choose units: a unit of the place, or of a force while Invade or Reinforce is open. */
-export const toggleUnitChoice = createAction<UnitId>("game/toggleUnitChoice");
-/** Revision 3 (item 11): Tick all (true) or untick all (false) of the open place's units. */
-export const chooseAllUnitChoices = createAction<boolean>("game/chooseAllUnitChoices");
-/** Starts an action from the open card (contract 2.2's kinds). */
-export const proposeAction = createAction<ActionKind>("game/proposeAction");
-/** A row of a target list: Revision 3 (item 13), the order is given at once, by the route chosen (`routeIndex`) or the best. */
-export const chooseProposalTarget = createAction("game/chooseProposalTarget", (target: TargetRef, routeIndex?: number) => ({
-  payload: { routeIndex, target }
-}));
-/** U-21: Change route. */
-export const chooseProposalRoute = createAction<number>("game/chooseProposalRoute");
-/** U-5: Add or Remove a force of Invade or Reinforce, by where it stands. */
-export const toggleProposalForce = createAction<TerritoryId>("game/toggleProposalForce");
-/** U-15: Give the order. */
-export const giveProposal = createAction("game/giveProposal");
-/** Back one step of the open proposal; from its first step, back to the card. */
-export const cancelProposal = createAction("game/cancelProposal");
-/** O1, U-16: Dig in, one tap, for these units of the open place. No order is recorded. */
-/** Revision 4 (item 4): Change order: these units' orders are taken back and they are ticked for another. */
-export const takeBackUnitOrders = createAction<readonly UnitId[]>("game/takeBackUnitOrders");
-
-export const digInUnits = createAction<{ readonly unitIds: readonly UnitId[] }>("game/digInUnits");
-/** R5: Replenish, one tap, for the open place's units. */
-export const replenishUnits = createAction("game/replenishUnits");
-/** Contract 2.1, U-15: Remove. Takes orders of any kind out of the plan by their keys; the one way to cancel an order. */
-export const removeFromPlan = createAction<readonly PlanKey[]>("game/removeFromPlan");
-/** Revision 3 (item 1): Undo after a drop, while the plan still holds what it gave (`planning/dropUndo`). */
-export const undoDrop = createAction<DropUndo>("game/undoDrop");
-/** Revision 3 (item 1): a drop that could not be given whole puts the draft back as it was. */
-export const restoreDraft = createAction<Draft>("game/restoreDraft");
-/** U-18: Send orders, the last button of the Orders list. */
-export const endTurn = createAction("game/endTurn");
-/** X4: how many units of a type the draft recruits at a territory. */
-export const changeRecruitQuantity = createAction<{ readonly quantity: number; readonly territoryId: TerritoryId; readonly unitTypeId: UnitTypeId }>("game/changeRecruitQuantity");
-export const startNextTurn = createAction("game/startNextTurn");
-/** $5: plan a Build order for this turn. */
-export const queueBuildOrder = createAction<BuildOrder>("game/queueBuildOrder");
 
 function setupFor(scenario: Scenario): Session {
   const assignments: Record<FactionId, ActorKind> = {};
@@ -112,14 +65,23 @@ export function createGameReducer(dependencies: GameReducerDependencies) {
   const scenarioOf = (id: ScenarioId): Scenario => dependencies.registry.require(id).scenario;
   const inPlanning = (session: Session, transition: (scenario: Scenario, planning: PlanningSession) => Session): Session => {
     if (session.phase !== "planning") return session;
+    // Orders that have been sent are the host's: no edit changes what the screen shows until they are taken back.
+    if (session.game.ready.includes(session.factionId)) return session;
     const scenario = scenarioOf(session.game.scenarioId);
     const after = transition(scenario, session);
-    return after.phase === "planning" ? cancelIdleSupport(scenario, session, after) : after;
+    return after.phase === "planning" ? guardBreaches(scenario, session, cancelIdleSupport(scenario, session, after)) : after;
   };
   const set = (session: Session): GameState => ({ session });
   const planned = (state: GameState, transition: (scenario: Scenario, planning: PlanningSession) => Session): GameState => {
     const session = inPlanning(state.session, transition);
     return session === state.session ? state : { ...state, session };
+  };
+  // Looking at a place is allowed after Send: the transition runs, and the plan comes back as it was.
+  const viewed = (state: GameState, transition: (scenario: Scenario, planning: PlanningSession) => Session): GameState => {
+    const { session } = state;
+    if (session.phase !== "planning" || !session.game.ready.includes(session.factionId)) return planned(state, transition);
+    const after = transition(scenarioOf(session.game.scenarioId), session);
+    return after.phase === "planning" ? { ...state, session: { ...after, draft: { ...after.draft, plan: session.draft.plan } } } : state;
   };
   const initialState: GameState = { session: { phase: "idle" } };
 
@@ -139,6 +101,7 @@ export function createGameReducer(dependencies: GameReducerDependencies) {
         return set({ assignments, phase: "setup", scenarioId: session.scenarioId });
       })
       .addCase(returnHome, () => set({ phase: "idle" }))
+      .addCase(joinOnlineGame, (state, { payload }) => (state.session.phase === "idle" ? { session: state.session, joining: payload } : state))
       .addCase(exitGame, () => set({ phase: "idle" }))
       .addCase(startGame, (state) => {
         const session = state.session;
@@ -154,9 +117,9 @@ export function createGameReducer(dependencies: GameReducerDependencies) {
         return { ...state, session: { assignments: session.assignments, phase: "setup", scenarioId: session.scenarioId } };
       })
       .addCase(clickMapTerritory, (state, { payload }) =>
-        planned(state, (scenario, planning) => tapTerritory(scenario, planning, payload)))
+        viewed(state, (scenario, planning) => tapTerritory(scenario, planning, payload)))
       .addCase(openSubject, (state, { payload }) =>
-        planned(state, (_scenario, planning) => openSubjectOf(planning, payload)))
+        viewed(state, (_scenario, planning) => openSubjectOf(planning, payload)))
       .addCase(toggleUnitChoice, (state, { payload }) =>
         planned(state, (scenario, planning) => toggleUnit(scenario, planning, payload)))
       .addCase(chooseAllUnitChoices, (state, { payload }) =>
@@ -181,6 +144,10 @@ export function createGameReducer(dependencies: GameReducerDependencies) {
         planned(state, (scenario, planning) => replenishHere(scenario, planning)))
       .addCase(queueBuildOrder, (state, { payload }) =>
         planned(state, (scenario, planning) => planBuild(scenario, planning, payload)))
+      .addCase(queueManifestOrder, (state, { payload }) =>
+        planned(state, (scenario, planning) => planManifestOrder(scenario, planning, payload)))
+      .addCase(confirmBreach, (state) => (state.session.phase === "planning" && !state.session.game.ready.includes(state.session.factionId) ? { ...state, session: giveHeldOrder(state.session) } : state))
+      .addCase(dismissBreach, (state) => (state.session.phase === "planning" ? { ...state, session: dropHeldOrder(state.session) } : state))
       .addCase(removeFromPlan, (state, { payload }) =>
         planned(state, (scenario, planning) => removeEntries(scenario, planning, payload)))
       .addCase(undoDrop, (state, { payload }) =>
@@ -196,15 +163,19 @@ export function createGameReducer(dependencies: GameReducerDependencies) {
         return { ...read, session: sessionFromView(read, view) };
       })
       .addCase(viewReceived, (state, { payload: view }) => {
-        // The player left while the host was answering.
-        if (state.session.phase === "idle") return state;
+        // The player left while the host was answering (an online lobby that is opening its game is not leaving).
+        if (state.session.phase === "idle" && state.joining !== view.gameId) return state;
         const same = state.view?.gameId === view.gameId;
         // Answers can overtake each other; an older one never undoes a newer.
         if (same && (state.view?.version ?? 0) > view.version) return state;
         const next: GameState = { session: state.session, view, ...(same && state.readTurn !== undefined ? { readTurn: state.readTurn } : {}) };
-        return { ...next, session: sessionFromView(next, view) };
+        const session = sessionFromView(next, view);
+        // A game opened with every seat of the player's already sent: the planning screen, showing what was sent.
+        if (session.phase === "idle" && view.viewer !== undefined) return { ...next, session: { draft: draftFrom(view.saved?.orders ?? []), factionId: view.viewer, game: view, phase: "planning" } };
+        return { ...next, session };
       })
       .addCase(commandRefused, (state, { payload: { refusal, turnNumber } }) => planned(state, (_scenario, planning) =>
-        (refusal.code === "bad-orders" && (turnNumber ?? planning.game.state.turnNumber) === planning.game.state.turnNumber ? { ...planning, draft: { ...planning.draft, feedback: refusedFeedback(refusal.refusal) } } : planning)));
+        // The host sent the saved orders back first: what the screen shows is what will stand.
+        refusal.code === "stale-revision" && state.view?.saved !== undefined ? { ...planning, draft: draftFrom(state.view.saved.orders) } : (refusal.code === "bad-orders" && (turnNumber ?? planning.game.state.turnNumber) === planning.game.state.turnNumber ? { ...planning, draft: { ...planning.draft, feedback: refusedFeedback(refusal.refusal) } } : planning)));
   });
 }

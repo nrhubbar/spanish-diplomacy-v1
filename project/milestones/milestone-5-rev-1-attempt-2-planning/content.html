@@ -1,0 +1,69 @@
+<!-- section:intro -->
+<p class="eyebrow">Spanish Diplomacy · Milestone 5 Revision 1, attempt 2</p>
+<h1>Wrapping up Revision 1: getting it onto dev</h1>
+<p>The goal is Revision 1 on the dev stage, ready for you to playtest, within about four hours. Planning stays under 1M tokens. Most of the code is done and sits in one commit on <code>m5r1</code>. Three things stand between it and dev: <b>CI is red</b>, <b>the AWS and Google setup hasn't been done</b> (only you can do it), and <b>a few rules files need your leave</b>. Pick an option for each question, add a note where you like, then press <b>Copy my answers</b> and paste them into the chat.</p>
+<p><b>Suggested order:</b> start the setup procedure in section 2 now, since it takes 45 to 60 minutes of your time. I'll get CI green in parallel. When both are done, <code>m5r1</code> goes to <code>main</code>, and that push deploys dev (not production; the workflow on <code>m5r1</code> deploys production only from a <code>v*</code> tag).</p>
+<h3>Already done or already decided</h3>
+<div class="table-wrap"><table class="decided"><thead><tr><th>Item</th><th>What happens</th></tr></thead><tbody>
+<tr><td>New rule: no made-up performance targets</td><td>Added to <code>CLAUDE.md</code> and to the Milestone 5 tenets: no SLO, time, latency, speed or size target without your approval, and no test measures wall-clock time (a fake clock where time matters).</td></tr>
+<tr><td>Timing tests removed</td><td>The 22-side diplomacy timing test (CI's failure), two chat timing tests, and the Milestone 2 timed budgets in <code>e2e/performance.spec.ts</code> (P2, P3, both pan tests). Kept there: the memory-leak check (P5) and the element-count ceilings from Milestone 4 (U-36), which count elements and don't time anything. Object in the notes if you want any of them back.</td></tr>
+<tr><td>CI's infrastructure failure</td><td>Fixed: a type error in the chat rules that only infra's stricter settings catch. The infra typecheck and its 96 tests pass locally.</td></tr>
+<tr><td>Timeout tests on the real clock</td><td>Five server tests (notifications, live updates) check that a timeout fires by timing it on the real clock. They'll move to fake timers, which also removes two of the load flakes.</td></tr>
+<tr><td>Pushing <code>main</code> is safe for production</td><td>Checked in the workflow file: on <code>m5r1</code>, a push to <code>main</code> deploys dev only. But until the GitHub environments exist (setup step 4), that push would create a <code>dev</code> environment with no rules, so the setup must come first.</td></tr>
+<tr><td>Where this comes from</td><td>The procedure below comes from the repository's <code>infra/README.md</code>. The AWS documentation tools failed to connect this session, and this machine has no AWS credentials, so none of it has been checked against AWS. Nothing has been deployed yet: GitHub has no <code>dev</code> or <code>production</code> environment.</td></tr>
+</tbody></table></div>
+<div class="questions" data-idea="intro"></div>
+
+<!-- section:setup -->
+<h2>Signing in with Google, and what you set up</h2>
+<p><b>Why this is more work than Firebase.</b> Firebase Auth was three things in one box: it talked to Google, kept the list of users, and handed your app a token, all set up with one click in the console. Here those parts are separate, and the code already wires them together. <b>Google</b> only proves who someone is. <b>Cognito</b> (AWS's user directory, the Firebase Auth equivalent) takes Google's word, checks the email against your allow-list, and gives the game a token its API trusts. Cognito can't create a Google sign-in on its own: you make a Google "OAuth client" by hand and give Cognito its id and secret. That is the part Firebase did for you.</p>
+<p><b>The second gate.</b> The dev website itself is private, so strangers can't even load it. A small separate sign-in check sits in front of the whole dev site (CloudFront signed cookies set by a tiny Lambda after a Google sign-in, with its own allow-list). So on dev a player signs in with Google <b>twice</b>: once to open the site, once to play online. Production has no site gate. Everything else (tables, servers, permissions) is built by the pipeline from code. Your part is the keys and the lists, which must never sit in the repository, plus a one-time AWS bootstrap that needs admin rights.</p>
+<h3>Procedure: the first deploy to dev (about 45 to 60 minutes)</h3>
+<ol class="sop">
+<li><b>Before you start.</b> In a terminal at the repository root: AWS admin credentials for account 756988898359 in us-east-1 (<code>aws sts get-caller-identity</code> should answer), <code>mise install</code>, <code>npm ci --prefix infra</code>, and <code>gh auth status</code>. Type secrets at a prompt (<code>read -rs S</code>, then use <code>"$S"</code>) so they don't land in your shell history.</li>
+<li><b>Google OAuth client</b> (Google Cloud Console, APIs and Services, Credentials, Create OAuth client, Web application). Add these authorized redirect URIs:
+<br><code>https://dev.spanish-diplomacy.nicholas-hubbard.com/_auth/callback</code> (the site gate)
+<br><code>https://spanish-diplomacy-dev.auth.us-east-1.amazoncognito.com/oauth2/idpresponse</code> (Cognito)
+<br>On the OAuth consent screen, while it is in "Testing", add yourself and each playtester as test users. Keep the client id and secret. (Question 2.1 asks whether one client should serve both; the README describes two.)</li>
+<li><b>The site gate's keys.</b> In a scratch folder: <code>openssl genrsa -out dev-gate.pem 2048</code>, then <code>openssl rsa -in dev-gate.pem -pubout -out dev-gate.pub</code>. Store two values in SSM:
+<br><code>aws ssm put-parameter --region us-east-1 --type SecureString --name /spanish-diplomacy/dev/gate/google-client-secret --value "$S"</code>
+<br><code>aws ssm put-parameter --region us-east-1 --type SecureString --name /spanish-diplomacy/dev/gate/cookie-private-key --value file://dev-gate.pem</code></li>
+<li><b>Cognito's Google secret</b>, in Secrets Manager before the first deploy:
+<br><code>aws secretsmanager create-secret --region us-east-1 --name spanish-diplomacy/dev/cognito-google-client-secret --secret-string "$S"</code></li>
+<li><b>GitHub environments, with their rules, before any push to <code>main</code>.</b> Run the four <code>gh api</code> commands in <code>infra/README.md</code>, "One-time bootstrap", step 4: <code>dev</code> deploys from <code>main</code> only; <code>production</code> deploys from <code>v*</code> tags only, with you as required reviewer. Then set the <code>dev</code> secrets with <code>gh secret set NAME --env dev</code>:
+<br><code>DEV_GATE_ALLOWED_EMAILS</code>, <code>API_ALLOWED_EMAILS</code> (comma-separated Google emails; the same people on both is fine)
+<br><code>DEV_GATE_GOOGLE_CLIENT_ID</code>, <code>API_GOOGLE_CLIENT_ID</code> (the client id; not secret)
+<br><code>DEV_GATE_PUBLIC_KEY</code> (<code>&lt; dev-gate.pub</code>), <code>DEV_GATE_PRIVATE_KEY</code> (<code>&lt; dev-gate.pem</code>)
+<br><code>ALARM_EMAIL</code> (optional; without it there are no alarm emails)
+<br>Run the four check commands in that step and compare them with what it says to expect. Then delete <code>dev-gate.pem</code> and <code>dev-gate.pub</code>.</li>
+<li><b>Dev's AWS bootstrap</b> (admin, from the repository root): the three <code>aws iam create-policy</code> commands and the <code>cdk bootstrap ... --qualifier sddev</code> command in the README's step 6, copied exactly.</li>
+<li><b>The two deploy roles</b> (admin): <code>(cd infra &amp;&amp; STAGE=dev npx cdk deploy SpanishDiplomacyDevGithubDeploy)</code> and <code>(cd infra &amp;&amp; STAGE=prod npx cdk deploy SpanishDiplomacyGithubDeploy)</code>. From the second one on, a push to <code>main</code> can no longer deploy production; production deploys only from a release tag you approve.</li>
+<li><b>Tell me it's done.</b> Once CI is green I merge <code>m5r1</code> into <code>main</code> and push it (question 3.4), and the pipeline deploys dev, then dye-tests and smoke-tests it. If it stops with AccessDenied, the fix is to widen just the named permission in <code>infra/bootstrap/*.json</code> and re-run <code>aws iam create-policy-version --set-as-default</code>. I can do that with you.</li>
+<li><b>First visit.</b> Signed out, the dev site should show a sign-in page, not a bare error. Sign in, open Play online, and sign in with Google once more. If you set <code>ALARM_EMAIL</code>, confirm the subscription email from AWS.</li>
+</ol>
+<p class="note">Left out of this minimal path, and safe to add later: the web-push key (<code>VAPID_PUBLIC_KEY</code>; without it the notifications button stays hidden and the pipeline still passes), everything for <code>production</code> except its environment and rules, and the dev test users for the headless API suite (it skips itself without them).</p>
+<div class="questions" data-idea="setup"></div>
+
+<!-- section:ship -->
+<h2>Scope for the four hours</h2>
+<p>What's done is listed in <code>milestone-5-handoff.md</code>. What isn't: the chat screen (unfinished branch, about 2,100 lines), online chat (unfinished branch, about 200 lines), end-to-end tests and screenshots for the new screens, the stage 5.3 and 5.4 reports, and the computer's treaty advice in online games. Online games already show a quiet note where chat and advice would be.</p>
+<div class="questions" data-idea="ship"></div>
+
+<!-- section:ci -->
+<h2>CI and tests</h2>
+<p>The last CI run on <code>m5r1</code> took 26 minutes, and stopped at the unit tests, so the build and Playwright never ran. Milestone 4's whole CI took 13. One test file, the diplomacy harness, took about 15 minutes of that. Its Europe test checks that computers break 10% to 40% of their pacts by playing whole games, and it takes 2 minutes 15 seconds alone on this Mac without coverage.</p>
+<div class="questions" data-idea="ci"></div>
+
+<!-- section:decisions -->
+<h2>Decisions made while you were away</h2>
+<p>From <code>milestone-5-decisions.md</code>; these are the ones the handoff says need you. Keep is the default: undoing one costs a card.</p>
+<div class="questions" data-idea="decisions"></div>
+
+<!-- section:balance -->
+<h2>Balance</h2>
+<p>From <code>project/specs/balance-report-m5r1.md</code>. This is a static audit only; nothing has been simulated. None of these block the dev playtest.</p>
+<div class="questions" data-idea="balance"></div>
+
+<!-- section:other -->
+<h2>Questions I have, picking this up</h2>
+<div class="questions" data-idea="other"></div>

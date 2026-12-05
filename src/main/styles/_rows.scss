@@ -35,13 +35,6 @@
     color: hsla(35, 100%, 97%, 1);
   }
 
-  &[aria-disabled="true"] {
-    border-color: var(--rule);
-    background: var(--paper-deep);
-    color: var(--ink-soft);
-    cursor: not-allowed;
-  }
-
   .action-reason {
     grid-column: 2;
   }
@@ -58,8 +51,9 @@
 .fold {
   border-top: 1px solid var(--rule);
 
+  // Closed, the chevron points right; open, it points down (a quarter turn on from 45deg, not 90deg, which draws a corner).
   &[open] > .fold-summary::after {
-    transform: rotate(90deg);
+    transform: rotate(135deg);
   }
 }
 
@@ -149,14 +143,18 @@
 }
 
 .icon-tip-note {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: -6px;
-  z-index: 20;
+  // In the top layer (the native popover) at a place the component computes: `position: fixed`
+  // in the viewport, never inside a card's scroll, so nothing clips or covers it.
+  position: fixed;
+  inset: auto;
+  z-index: 1000;
   width: max-content;
-  max-width: 16rem;
+  max-width: min(16rem, calc(100vw - 16px));
+  margin: 0;
   padding: 6px 10px;
+  border: 0;
   border-radius: 6px;
+  overflow: visible;
   color: var(--paper);
   background: var(--ink);
   font-size: var(--text-small, 14px);

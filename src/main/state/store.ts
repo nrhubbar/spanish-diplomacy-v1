@@ -1,34 +1,38 @@
-import { combineReducers, configureStore } from "@reduxjs/toolkit";
-import type { ScenarioRegistry } from "../scenarios/registry";
+import { combineReducers } from "@reduxjs/toolkit";
 import type { GameClient } from "../game/client";
-import { createAudioMiddleware } from "./audioMiddleware";
-import { audioSlice } from "./audioSlice";
+import type { ScenarioRegistry } from "../scenarios/registry";
 import { briefingSlice } from "./briefingSlice";
-import { createClientMiddleware } from "./clientMiddleware";
-import { displaySlice } from "./displaySlice";
-import { commandRefused, createGameReducer, viewReceived } from "./gameSlice";
-import { mapAssetsSlice } from "./mapAssetsSlice";
+import { commandsFor } from "./commands";
+import { hostRefusalText } from "../presentation/hostRefusals";
+import { unexpectedError } from "../presentation/notifications";
+import { createGameReducer } from "./gameSlice";
 import { mapLayersSlice } from "./mapLayersSlice";
-import { notificationMiddleware } from "./notificationMiddleware";
-import { notificationReducer } from "./notificationSlice";
+import { listenForNotices } from "./notificationMiddleware";
 import { standingSlice } from "./standingSlice";
-import { timerSlice } from "./timerSlice";
+import { createShellStore, type GameParts, shellReducers } from "./shellStore";
 
+/**
+ * The whole store, game included. The app starts from the skeleton (`shellStore.ts`) and adds
+ * these when the game loads (`runtime/`); tests and tools that want everything at once use
+ * `createAppStore` below. Nothing in the first load imports this file as a value.
+ */
 export function createRootReducer(registry: ScenarioRegistry) {
   return combineReducers({
-    audio: audioSlice.reducer,
+    ...shellReducers,
     briefing: briefingSlice.reducer,
-    display: displaySlice.reducer,
     game: createGameReducer({ registry }),
-    mapAssets: mapAssetsSlice.reducer,
     mapLayers: mapLayersSlice.reducer,
-    notifications: notificationReducer,
-    standing: standingSlice.reducer,
-    timer: timerSlice.reducer
+    standing: standingSlice.reducer
   });
 }
 
 export type RootState = ReturnType<ReturnType<typeof createRootReducer>>;
+
+/** What loading the game gives a store: the registry, the whole reducer, the commands it asks of the host. */
+export function gamePartsFor(registry: ScenarioRegistry): GameParts {
+  listenForNotices({ hostRefusalText, unexpectedError });
+  return { commandsFor, reducer: createRootReducer(registry), registry };
+}
 
 export interface AppStoreOptions {
   /** Whoever runs the games. Without one (a screen drawn on its own) commands go nowhere. */
@@ -37,20 +41,9 @@ export interface AppStoreOptions {
   readonly registry: ScenarioRegistry;
 }
 
-/** Store factory; the scenario registry is injected so tests and fixtures can swap packages. */
+/** Store factory with the game already loaded; the scenario registry is injected so tests and fixtures can swap packages. */
 export function createAppStore({ client, preloadedState, registry }: AppStoreOptions) {
-  const audio = createAudioMiddleware();
-  const store = configureStore({
-    // m4: in hot-seat play the extension would show one player's plans to the next.
-    devTools: import.meta.env.DEV,
-    reducer: createRootReducer(registry),
-    middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware({ thunk: { extraArgument: { registry } } }).prepend(notificationMiddleware.middleware, audio.middleware).concat(createClientMiddleware(client)),
-    ...(preloadedState === undefined ? {} : { preloadedState })
-  });
-  client?.subscribe((event) => { store.dispatch(event.kind === "view" ? viewReceived(event.view) : commandRefused({ refusal: event.refusal, ...(event.turnNumber === undefined ? {} : { turnNumber: event.turnNumber }) })); });
-  return Object.assign(store, { listenToActions: audio.listen });
+  return createShellStore({ ...(client === undefined ? {} : { client }), game: gamePartsFor(registry), ...(preloadedState === undefined ? {} : { preloadedState }) });
 }
 
-export type AppStore = ReturnType<typeof createAppStore>;
-export type AppDispatch = AppStore["dispatch"];
+export type { AppDispatch, AppStore } from "./shellStore";

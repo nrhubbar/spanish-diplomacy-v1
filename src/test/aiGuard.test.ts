@@ -30,7 +30,9 @@ import {
   type SubTerritoryId,
   type UnitId
 } from "../main/engine/types";
+import { planManifest } from "../main/ai/manifest/plan";
 import { holdWhole } from "./air/holdWhole";
+import { load as loadManifest } from "./manifest/fixture";
 import { faction, move, spainWithAir, territory, unit, withUnits } from "./support";
 import { pinned } from "./pinned";
 
@@ -102,10 +104,14 @@ function spread(others: Readonly<Record<string, string>> = {}): GameState {
   return withTruck(republicBut(withUnits(scenario, held.map((entry, index) => [regiments[index]?.id ?? "", "republic", entry.id] as const)), others), "madrid");
 }
 
+const manifestScenario = loadManifest();
+const manifestSide = faction("red");
+
 const orderCases: Record<Order["kind"], () => readonly Order[]> = {
   "air-mission": () => planAirMissions(context(start, republic)),
   build: () => planBuilds(context(start, republic)),
   disband: () => planDisbands(context({ ...start, treasuries: { ...start.treasuries, [republic]: {} }, subTerritories: {} }, republic)),
+  manifest: () => planManifest({ factionId: manifestSide, memory: {}, planned: [], random: () => 0.5, scenario: manifestScenario, state: initialGameState(manifestScenario) }),
   move: () => submission(start, republic),
   recruit: () => submission(start, republic),
   replenish: () => {

@@ -1,0 +1,669 @@
+{
+  "factionId": "switzerland",
+  "branches": [
+    {
+      "id": "switzerland-mediation",
+      "name": "Mediation"
+    },
+    {
+      "id": "switzerland-militia",
+      "name": "Militia"
+    },
+    {
+      "id": "switzerland-regiments",
+      "name": "Regiments Abroad"
+    },
+    {
+      "id": "switzerland-neutrality",
+      "name": "Armed Neutrality"
+    },
+    {
+      "id": "switzerland-economy",
+      "name": "Economy"
+    }
+  ],
+  "items": [
+    {
+      "id": "switzerland-mediation",
+      "branch": "switzerland-mediation",
+      "name": "Act of Mediation",
+      "description": "One more Recruit order a turn in Switzerland, under Napoleon's constitution.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-act-of-mediation"
+        }
+      ],
+      "note": "Design note: Napoleon's Act of Mediation of 19 February 1803 restored the cantons as a loose federation. Priced 5 by the table."
+    },
+    {
+      "id": "switzerland-diet",
+      "branch": "switzerland-mediation",
+      "name": "Federal Diet",
+      "description": "Replenishing costs 20% less Funds, as the Diet shares the burden.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "switzerland-mediation"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.2
+          }
+        }
+      ],
+      "note": "Design note: The Diet met each year in the leading canton; the 20 percent is a play estimate. Priced 5 by the table."
+    },
+    {
+      "id": "switzerland-federal-staff",
+      "branch": "switzerland-mediation",
+      "name": "Federal Staff",
+      "description": "+1 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "switzerland-mediation"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-niklaus-rudolf-von-wattenwyl"
+        }
+      ],
+      "note": "Design note: In 1805 the Diet named a commander for the border force; Wattenwyl commanded. Priced 2 by the table."
+    },
+    {
+      "id": "switzerland-cantonal-militia",
+      "branch": "switzerland-militia",
+      "name": "Cantonal Militia",
+      "description": "Two militia and landwehr units are raised in the cantons.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Each canton kept its own militia under the Mediation. Priced 16 by the table."
+    },
+    {
+      "id": "switzerland-grisons-riflemen",
+      "branch": "switzerland-militia",
+      "name": "Grisons Riflemen",
+      "description": "A light infantry brigade from the mountain valleys of Chur.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 11
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "switzerland-diet"
+          }
+        },
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "switzerland"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The Grisons became a canton in 1803. Priced 11 by the table."
+    },
+    {
+      "id": "switzerland-call-up",
+      "branch": "switzerland-militia",
+      "name": "Call Up Militia",
+      "description": "A militia and landwehr unit; raise as many as you like.",
+      "kind": "repeatable",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: A Swiss militia was cheap in coin and quick to assemble. Priced 8 by the table."
+    },
+    {
+      "id": "switzerland-sharpshooters",
+      "branch": "switzerland-militia",
+      "name": "Alpine Sharpshooters",
+      "description": "+1 on the die when you defend, against marksmen of the Alps.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Swiss marksmanship was celebrated; the effect is a play estimate. Priced 2 by the table."
+    },
+    {
+      "id": "switzerland-capitulation",
+      "branch": "switzerland-regiments",
+      "name": "Capitulation Regiments",
+      "description": "Send regiments abroad: pay 10 Manpower, take 14 Funds after three turns.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "manpower": 10
+      },
+      "turns": 3,
+      "excludedBy": [
+        "switzerland-keep-sons-home"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 14
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-act-of-mediation"
+        }
+      ],
+      "note": "Design note: The 1803 capitulation with France sent Swiss regiments to French service for pay. Priced 14 by the table, set at 10: the table gives 14; the men are the price."
+    },
+    {
+      "id": "switzerland-keep-sons-home",
+      "branch": "switzerland-regiments",
+      "name": "Keep Sons at Home",
+      "description": "Beaten units recover their morale, fighting near home.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "switzerland-capitulation"
+      ],
+      "effects": [
+        {
+          "@type": "rally"
+        }
+      ],
+      "note": "Design note: The cantons disliked foreign service; this is the other choice. Priced 5 by the table."
+    },
+    {
+      "id": "switzerland-returned-veterans",
+      "branch": "switzerland-regiments",
+      "name": "Returned Veterans",
+      "description": "+1 on the die when you attack, with men back from foreign service.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "switzerland-capitulation"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Swiss veterans of foreign service came home with experience. Priced 2 by the table."
+    },
+    {
+      "id": "switzerland-neutrality",
+      "branch": "switzerland-neutrality",
+      "name": "Armed Neutrality",
+      "description": "Pushed back while defending, you lose 10% of men, not 20%.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "excludedBy": [
+        "switzerland-french-protection"
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-pushed-back",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "note": "Design note: The Diet declared neutrality in 1805 and mobilised the border. Priced 10 by the table."
+    },
+    {
+      "id": "switzerland-french-protection",
+      "branch": "switzerland-neutrality",
+      "name": "French Protection",
+      "description": "A line infantry division, trained in the French style, at Bern.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "switzerland"
+          }
+        }
+      ],
+      "excludedBy": [
+        "switzerland-neutrality"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Napoleon was the Mediator and the Confederation's guarantor. Priced 16 by the table."
+    },
+    {
+      "id": "switzerland-passes",
+      "branch": "switzerland-neutrality",
+      "name": "Alpine Works",
+      "description": "A fortress at Bern, standing in for the works at the passes.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The alpine passes had no permanent fortress; the game puts it in the capital district. Priced 17 by the table."
+    },
+    {
+      "id": "switzerland-alarm",
+      "branch": "switzerland-neutrality",
+      "name": "Sound the Alarm",
+      "description": "+3 defence in Switzerland and one militia unit, while the enemy is near.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 3,
+        "manpower": 7
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "switzerland"
+            ]
+          }
+        },
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Alarm beacons were prepared on the border in 1805. Priced 10 by the table."
+    },
+    {
+      "id": "switzerland-arsenal",
+      "branch": "switzerland-economy",
+      "name": "Bern Arsenal",
+      "description": "A gun foundry at Bern.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 16
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "switzerland"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Bern kept the largest arsenal of the old Confederation. Priced 16 by the table."
+    },
+    {
+      "id": "switzerland-warehouses",
+      "branch": "switzerland-economy",
+      "name": "Bern Warehouses",
+      "description": "A supply depot at Bern.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The Confederation's goods moved through its capital canton. Priced 10 by the table."
+    },
+    {
+      "id": "switzerland-bern-treasury",
+      "branch": "switzerland-economy",
+      "name": "Bern Treasury",
+      "description": "Draw on the canton: pay 6 Funds, take 8 after one turn.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "excludedBy": [
+        "switzerland-zurich-merchants"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 8
+            }
+          }
+        }
+      ],
+      "note": "Design note: The cantons' state treasuries were modest after 1798. Priced 8 by the table, set at 6: the table gives 8; the money must first be raised."
+    },
+    {
+      "id": "switzerland-zurich-merchants",
+      "branch": "switzerland-economy",
+      "name": "Zürich Merchants",
+      "description": "Borrow from the trading houses: pay 12 Funds, take 16 after three turns.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 12
+      },
+      "turns": 3,
+      "excludedBy": [
+        "switzerland-bern-treasury"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 16
+            }
+          }
+        }
+      ],
+      "note": "Design note: Zürich was the Confederation's trading and banking centre. Priced 16 by the table, set at 12: the table gives 16; the loan takes time to arrange."
+    },
+    {
+      "id": "switzerland-hospitals",
+      "branch": "switzerland-economy",
+      "name": "Bern Hospital",
+      "description": "A military hospital at Bern.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "hospital",
+            "at": [
+              "switzerland"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The cantons kept hospitals. Priced 8 by the table."
+    },
+    {
+      "id": "switzerland-alpine-roads",
+      "branch": "switzerland-economy",
+      "name": "Alpine Roads",
+      "description": "Fortresses cost 3 Funds less to build.",
+      "kind": "unique",
+      "factions": [
+        "switzerland"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "fortress",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "note": "Design note: Road works through the passes were under way; the figure is a play estimate. Priced 3 by the table."
+    }
+  ],
+  "plan": {
+    "id": "switzerland-plan",
+    "items": [
+      "switzerland-mediation",
+      "switzerland-diet",
+      "switzerland-federal-staff",
+      "switzerland-neutrality",
+      "switzerland-cantonal-militia",
+      "switzerland-sharpshooters",
+      "switzerland-grisons-riflemen",
+      "switzerland-alpine-roads",
+      "switzerland-passes",
+      "switzerland-warehouses",
+      "switzerland-bern-treasury",
+      "switzerland-capitulation",
+      "switzerland-returned-veterans",
+      "switzerland-arsenal"
+    ]
+  },
+  "sources": []
+}

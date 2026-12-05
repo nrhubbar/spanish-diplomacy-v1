@@ -27,7 +27,7 @@ function session(outcomes: readonly TurnOutcome[], phase: "game-over" | "resolut
     progress: victoryProgress(scenario, state),
     submittedOrders: [],
     turnNumber: state.turnNumber,
-    ...(phase === "game-over" ? { victory: { condition: "territories" as const, factionIds: [faction("south")] } } : {})
+    ...(phase === "game-over" ? { victory: { ended: "goal" as const, factionIds: [faction("south")] } } : {})
   };
   return {
     game: {
@@ -173,7 +173,10 @@ describe("turn report focus (F1, U-23)", () => {
     const turn = screen.getByRole("complementary", { name: /^Turn \d+ \u00b7 /u });
     expect(within(turn).getByRole("heading", { name: "Casualties since turn 1" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "World" }));
-    expect(within(screen.getByRole("complementary", { name: "World" })).getByRole("heading", { name: "Score" })).toBeVisible();
+    const world = screen.getByRole("complementary", { name: "World" });
+    expect(within(world).getByRole("tab", { name: "Manifest" })).toHaveAttribute("aria-selected", "true");
+    await user.click(within(world).getByRole("tab", { name: "Standing" }));
+    expect(within(world).getByRole("heading", { name: "Score" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "World" }));
     expect(screen.queryByRole("complementary")).toBeNull();
   });

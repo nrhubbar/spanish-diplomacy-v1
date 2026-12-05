@@ -8,7 +8,8 @@ import { territoryAnchor } from "./anchors";
 import type { SemanticLevel } from "./camera";
 import type { PreparedGeometry } from "./markup";
 import { contextLabelType } from "./placement";
-import { RouteLayer } from "./RouteLayer";
+import { RouteLayer, type RouteForecast } from "./RouteLayer";
+import { cityId } from "./ornaments";
 import { routeCurve } from "./routes";
 import { highlightedTerritoryId, type MapView } from "./view";
 import { RiverLayer, WaterLabelLayer } from "./WaterLayer";
@@ -19,8 +20,14 @@ import "../i18n/en/shell";
 interface VectorLayerProps {
   /** The neutral labels to draw, already checked against the screen edges and counters. */
   readonly contextLabels: MapPackage["contextLabels"];
+  /** Notes 1 and 6: the planned attack lines' forecast, for their colours and names. */
+  readonly forecast?: RouteForecast;
   readonly game: GameState;
   readonly geometry: PreparedGeometry;
+  /** Names that would cover a marker or another name (`chooseDetail`): not drawn. */
+  readonly hiddenNames: ReadonlySet<TerritoryId>;
+  /** City dots that give way (`chooseDetail`'s `hiddenOrnaments`). */
+  readonly hiddenOrnaments: ReadonlySet<string>;
   readonly level: SemanticLevel;
   readonly map: MapPackage;
   /** U13: the order lines layer is on; off, the route layer is not mounted. */
@@ -52,7 +59,7 @@ const Borders = memo(function Borders({ outlines }: { readonly outlines: Prepare
   return <g aria-hidden="true" className="map-borders" dangerouslySetInnerHTML={{ __html: [...outlines.values()].join("") }} />;
 });
 
-export function VectorLayer({ contextLabels, game, geometry, labelPx, level, map, orderLines, scenario, underlay, unit, view, visible, water }: VectorLayerProps): JSX.Element {
+export function VectorLayer({ contextLabels, forecast, game, geometry, hiddenNames, hiddenOrnaments, labelPx, level, map, orderLines, scenario, underlay, unit, view, visible, water }: VectorLayerProps): JSX.Element {
   const factionColor = (id: FactionId): string => requireFaction(scenario, id).color;
   const anchor = (id: TerritoryId) => territoryAnchor(map, id);
   const showDetail = level !== "overview";
@@ -130,7 +137,7 @@ export function VectorLayer({ contextLabels, game, geometry, labelPx, level, map
       </g>
       <g className="map-territory-labels" aria-hidden="true">
         {[...map.territories].map(([territoryId, entry]) => {
-          if (entry.label.tier === "detail" && !showDetail) return null;
+          if ((entry.label.tier === "detail" && !showDetail) || hiddenNames.has(territoryId)) return null;
           const name = territoryName(scenario, territoryId);
           return (
             <text fontSize={labelPx * unit} key={territoryId} strokeWidth={3.5 * unit} textAnchor="middle" x={entry.label.x} y={entry.label.y}>{name}</text>
@@ -140,9 +147,10 @@ export function VectorLayer({ contextLabels, game, geometry, labelPx, level, map
       <g className="map-cities" aria-hidden="true">
         {scenario.cities.map((city) => {
           const position = map.cities.get(city.id);
-          if (position === undefined) return null;
+          if (position === undefined || hiddenOrnaments.has(cityId(city.id))) return null;
           const controller = game.cityControl[city.id];
-          const labelled = position.tier === "overview" || showDetail;
+          // Milestone 5: a city is named only at the closest zoom, after the district names (from the operational zoom).
+          const labelled = level === "detail";
           return (
             <g key={city.id}>
               <circle cx={position.x} cy={position.y} fill={controller === undefined ? "hsla(41, 43%, 73%, 1)" : factionColor(controller)} r={3.4 * unit} stroke="hsla(25, 20%, 12%, 1)" strokeWidth={1.1 * unit} />
@@ -153,7 +161,7 @@ export function VectorLayer({ contextLabels, game, geometry, labelPx, level, map
           );
         })}
       </g>
-      {orderLines ? <RouteLayer anchor={anchor} factionColor={factionColor} game={game} scenario={scenario} subPoint={(id) => map.subTerritories?.entries.get(id)?.capital} unit={unit} view={view} /> : null}
+      {orderLines ? <RouteLayer anchor={anchor} factionColor={factionColor} {...(forecast === undefined ? {} : { forecast })} game={game} scenario={scenario} subPoint={(id) => map.subTerritories?.entries.get(id)?.capital} unit={unit} view={view} /> : null}
     </svg>
   );
 }
@@ -188,12 +196,13 @@ function Highlight({ geometry, kind, map, territoryId }: { readonly geometry: Pr
 }
 
 /** Generated per-territory CSS: control wash and contested hatch. */
-function territoryStyles(scenario: Scenario, map: MapPackage, game: GameState, view: MapView, factionColor: (id: FactionId) => string): string {
+export function territoryStyles(scenario: Scenario, map: MapPackage, game: GameState, view: MapView, factionColor: (id: FactionId) => string): string {
   const rules: string[] = [];
   const partitioned = hasSubTerritories(scenario) && map.subTerritories !== undefined;
   for (const territory of scenario.territories) {
     const control = game.control[territory.id];
-    const selector = `[data-territory-id="${territory.id}"]`;
+    // Only the region itself: a marker sharing the id would inherit the fill and its opacity, and hide its flags.
+    const selector = `.map-region[data-territory-id="${territory.id}"]`;
     if (control?.kind === "controlled") {
       rules.push(`${selector}{fill:${factionColor(control.factionId)};}`);
     } else if (control?.kind === "contested" && partitioned) {

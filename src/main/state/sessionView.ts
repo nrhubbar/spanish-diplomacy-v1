@@ -16,8 +16,13 @@ export function sessionFromView({ readTurn, session: previous }: GameState, view
     return { game, phase: view.status === "ended" ? "game-over" : "resolution", result: report };
   }
   const next = view.seats.find((seat) => !view.ready.includes(seat));
-  if (next === undefined) return previous.phase === "planning" ? { ...previous, game: view } : previous;
+  if (next === undefined) {
+    // Sent orders are the host's: the screen shows what it holds, never an edit it did not take.
+    if (previous.phase !== "planning") return previous;
+    return { ...previous, ...(view.saved === undefined ? {} : { draft: draftFrom(view.saved.orders) }), game: view };
+  }
   const planning = previous.phase === "planning" && previous.game.gameId === view.gameId && previous.game.state.turnNumber === view.state.turnNumber ? previous : undefined;
   if (view.viewer === next) return planning?.factionId === next ? { ...planning, game: view } : { draft: draftFrom(view.saved?.orders ?? []), factionId: next, game: view, phase: "planning" };
   return { factionId: next, game: view, phase: "handoff", ...(planning === undefined ? {} : { fromFactionId: planning.factionId }) };
 }
+

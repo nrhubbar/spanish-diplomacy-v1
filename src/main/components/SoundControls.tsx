@@ -2,7 +2,7 @@ import { type JSX, useId } from "react";
 import { type Channel, channels, levelStep } from "../state/soundLevels";
 import { useAppDispatch, useAppSelector } from "../hooks";
 import { previewSound, selectSoundLevels, setLevel, setMuted } from "../state/audioSlice";
-import "../i18n/en/app";
+import "../i18n/en/home";
 import { useT } from "../i18n/useT";
 
 const channelNames: Readonly<Record<Channel, string>> = { effects: "Effects", master: "Master", music: "Music" };
@@ -41,12 +41,12 @@ function SoundRow({ channel }: { readonly channel: Channel }): JSX.Element {
       />
       <output htmlFor={id}>{`${String(level)}%`}</output>
       <button
-        aria-label={t(muted ? "app.sound.unmuteChannel" : "app.sound.muteChannel", { channel: name.toLocaleLowerCase() })}
+        aria-label={t(muted ? "home.sound.unmuteChannel" : "home.sound.muteChannel", { channel: name.toLocaleLowerCase() })}
         className="secondary-button"
         onClick={() => { dispatch(setMuted({ channel, muted: !muted })); }}
         type="button"
       >
-        {t(muted ? "app.sound.unmute" : "app.sound.mute")}
+        {t(muted ? "home.sound.unmute" : "home.sound.mute")}
       </button>
     </div>
   );

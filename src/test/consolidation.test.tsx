@@ -188,7 +188,7 @@ describe("friendly consolidation (engine)", () => {
     ], loadedDice([2, 11, 2, 11, 11, 11, 11, 11]));
     expect([resultOf(result, "rep-wad-ras-1"), resultOf(result, "rep-covadonga-4")]).toEqual(["reinforced", "reinforced"]);
     const attacks = battlesOf(result).filter((battle) => battle.site.kind === "assault");
-    expect(attacks.map((battle) => battle.attackerFactionId)).toEqual(["north", "south"]);
+    expect(attacks.map((battle) => battle.attackerFactionId)).toEqual(["south", "north"]); // strongest first
     for (const battle of attacks) {
       expect(battle.defender.armies.map((army) => [army.unitId, army.from])).toEqual([["rep-wad-ras-1", "madrid"], ["rep-covadonga-4", "madrid"]]);
     }

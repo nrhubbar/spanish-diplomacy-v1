@@ -1,4 +1,6 @@
 import { operationOn } from "../engine/actions";
+import { recruitPrice } from "../engine/manifest/effects";
+import { entryOf, itemOf } from "../engine/manifest/items";
 import { balanceAfter } from "../engine/actions/plan";
 import { flightProblem } from "../engine/air/validation";
 import { unitKindIn } from "../engine/air/pieces";
@@ -22,7 +24,7 @@ import { territoryName, unitName } from "./text";
  * the orders by kind, a group move as one row, then what everyone else will do.
  */
 
-export type OrderGroupKind = "moves" | "withdrawals" | "replenish" | "disband" | "air" | "recruits" | "builds";
+export type OrderGroupKind = "moves" | "withdrawals" | "replenish" | "disband" | "air" | "recruits" | "builds" | "manifest";
 
 /** One row of the list: what it says, and every plan key its Remove takes out. */
 export interface OrderRow<K extends string> {
@@ -45,13 +47,14 @@ const groupKeys = {
   air: "orders.groupAir",
   builds: "orders.groupBuilds",
   disband: "orders.groupDisband",
+  manifest: "orders.groupManifest",
   moves: "orders.groupMoves",
   recruits: "orders.groupRecruits",
   replenish: "orders.groupReplenish",
   withdrawals: "orders.groupWithdrawals"
 } as const satisfies Readonly<Record<OrderGroupKind, MessageKey>>;
 
-const groupOrder: readonly OrderGroupKind[] = ["moves", "withdrawals", "air", "replenish", "disband", "recruits", "builds"];
+const groupOrder: readonly OrderGroupKind[] = ["moves", "withdrawals", "air", "replenish", "disband", "recruits", "builds", "manifest"];
 
 interface Keyed<K extends string> {
   readonly key: K;
@@ -92,6 +95,10 @@ export function orderGroups<K extends string>(scenario: Scenario, view: GameStat
       return { detail: districtName(scenario, order.subTerritoryId), places: place === undefined ? [] : [place], title: count(orders.length, projectBaseName(scenario, order.project)) };
     }),
     disband: inPlace(scenario, entries, "disband", at),
+    manifest: rowsBy(entries, (order) => (order.kind === "manifest" ? `manifest:${String(order.slot)}` : undefined), ([order]) => {
+      if (order?.kind !== "manifest") return { detail: "", places: [], title: "" };
+      return manifestRow(scenario, view, order);
+    }),
     moves: moveRows(scenario, view, factionId, entries, planned, "move"),
     recruits: rowsBy(entries, (order) => (order.kind === "recruit" ? `recruit:${order.territoryId}:${order.unitTypeId}` : undefined), (orders) => {
       const [order] = orders;
@@ -102,6 +109,22 @@ export function orderGroups<K extends string>(scenario: Scenario, view: GameStat
     withdrawals: moveRows(scenario, view, factionId, entries, planned, "withdraw")
   };
   return groupOrder.flatMap((kind) => (rows[kind].length === 0 ? [] : [{ kind, label: t(groupKeys[kind]), rows: rows[kind] }]));
+}
+
+/** One Manifest order as a row: the item, then its price (or that it resumes), what it pauses and the turn it is ready. */
+function manifestRow<K extends string>(scenario: Scenario, view: GameState, order: Extract<Order, { readonly kind: "manifest" }>): Omit<OrderRow<K>, "id" | "keys"> {
+  const item = itemOf(scenario, order.itemId);
+  const progress = entryOf(view, order.factionId).progress[order.itemId];
+  const held = entryOf(view, order.factionId).slots[order.slot];
+  const paused = held === null || held === undefined || held === order.itemId ? undefined : itemOf(scenario, held)?.name;
+  // A paused item was paid for when it started.
+  const price = item === undefined || progress !== undefined ? {} : item.cost;
+  const parts = [
+    progress === undefined ? amountText(scenario, price, ", ") : t("orders.manifestResumes"),
+    ...(paused === undefined ? [] : [t("orders.manifestPauses", { item: paused })]),
+    t("orders.manifestReady", { turn: view.turnNumber - 1 + (item?.turns ?? 1) - (progress ?? 0) })
+  ];
+  return { detail: parts.join(` ${glyphs.dot} `), places: [], title: item?.name ?? order.itemId };
 }
 
 /** "2 × Infantry regiment", or the name alone for one. */
@@ -149,7 +172,7 @@ function orderedUnits(planned: readonly Order[]): ReadonlySet<UnitId> {
 }
 
 /** The faction's ground units (no aircraft, no generals) without an order, in the scenario's territory order. */
-function idleUnits(scenario: Scenario, view: GameState, factionId: FactionId, planned: readonly Order[]): readonly UnitState[] {
+export function idleUnits(scenario: Scenario, view: GameState, factionId: FactionId, planned: readonly Order[]): readonly UnitState[] {
   const ordered = orderedUnits(planned);
   const place = (unit: UnitState): number => scenario.territories.findIndex((territory) => territory.id === unit.territoryId);
   return Object.values(view.units)
@@ -166,7 +189,7 @@ function placesOf(units: readonly UnitState[]): readonly TerritoryId[] {
 function unspent(scenario: Scenario, view: GameState, factionId: FactionId, planned: readonly Order[]): Resources | undefined {
   const left = balanceAfter(scenario, view, factionId, planned);
   if (left === undefined || scenario.recruitment === undefined) return undefined;
-  const buys = scenario.unitTypes.some((type) => type.recruit !== undefined && (type.recruit.factionIds === undefined || type.recruit.factionIds.includes(factionId)) && canAfford(left, type.recruit.cost));
+  const buys = scenario.unitTypes.some((type) => type.recruit !== undefined && (type.recruit.factionIds === undefined || type.recruit.factionIds.includes(factionId)) && canAfford(left, recruitPrice(scenario, view, factionId, type.id)));
   return buys ? left : undefined;
 }
 
@@ -180,6 +203,10 @@ function recruitSite(scenario: Scenario, view: GameState, factionId: FactionId, 
 export function stillToDo(scenario: Scenario, view: GameState, factionId: FactionId, planned: readonly Order[], dugIn: ReadonlySet<UnitId>): readonly TodoRow[] {
   const short = upkeepShortfall(scenario, view, factionId, planned);
   const shortage: readonly TodoRow[] = scenario.resources.some((resource) => (short[resource.id] ?? 0) > 0) ? [{ id: "shortage", text: t("orders.shortage", { amount: amountText(scenario, short, ", ") }) }] : [];
+  // Orders that cost more than the treasury holds (a Manifest item is paid after Build and Recruit orders) say so before they are sent.
+  const after = balanceAfter(scenario, view, factionId, planned);
+  const over = Object.fromEntries(Object.entries(after ?? {}).filter(([, value]) => value < 0).map(([id, value]) => [id, -value]));
+  const overspent: readonly TodoRow[] = Object.keys(over).length === 0 ? [] : [{ id: "overspent", text: t("orders.overspent", { amount: amountText(scenario, over, ", ") }) }];
   const idle = idleUnits(scenario, view, factionId, planned).filter((unit) => !dugIn.has(unit.id) && !contestedHere(scenario, view, unit.territoryId));
   const forces = placesOf(idle).map((territoryId): TodoRow => ({
     id: `idle:${territoryId}`,
@@ -194,7 +221,7 @@ export function stillToDo(scenario: Scenario, view: GameState, factionId: Factio
   const site = left === undefined ? undefined : recruitSite(scenario, view, factionId, planned);
   const positive = left === undefined ? {} : Object.fromEntries(Object.entries(left).filter(([, value]) => value > 0));
   const money: readonly TodoRow[] = left === undefined ? [] : [{ id: "money", ...(site === undefined ? {} : { open: { kind: "place", territoryId: site } as const }), text: t("orders.unspent", { amount: amountText(scenario, positive, ", ") }) }];
-  return [...shortage, ...forces, ...money, ...aircraft];
+  return [...overspent, ...shortage, ...forces, ...money, ...aircraft];
 }
 
 /** U-16, U-17: what every unit without an order will do, one line for each standing order. */

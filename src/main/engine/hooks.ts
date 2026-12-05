@@ -1,3 +1,4 @@
+import { manifestHooks } from "./manifest/hooks";
 import type { MoveRoute } from "./movement/routes";
 import type { TurnScratch } from "./phases/draft";
 import type {
@@ -33,6 +34,8 @@ export interface HookContext {
 /** D3-D7: a battle about to be fought, or estimated. */
 export interface CombatHookContext extends HookContext {
   readonly attackerFactionId: FactionId;
+  /** A combined operation's sides, the lead first: each one's Air Support over the place counts toward the one roll. */
+  readonly attackerFactionIds?: readonly FactionId[];
   readonly attackerUnitIds?: readonly UnitId[];
   /** R11: the battle's index in the turn while it resolves; its air battle rolls on the `air-battle` stream of that index. */
   readonly battleIndex?: number;
@@ -151,7 +154,11 @@ export interface RuleHooks {
   readonly retreatAllowed?: (context: RetreatContext) => boolean;
 }
 
-const hooksOf = (scenario: Scenario): readonly RuleHooks[] => scenario.modules.flatMap((module) => (module.hooks === undefined ? [] : [module.hooks]));
+const hooksOf = (scenario: Scenario): readonly RuleHooks[] => [
+  ...scenario.modules.flatMap((module) => (module.hooks === undefined ? [] : [module.hooks])),
+  // Manifesting is not a rule area: a scenario with a `manifest` block has its hooks, last.
+  ...(scenario.manifest === undefined ? [] : [manifestHooks])
+];
 
 export function hookedCombatModifiers(context: CombatHookContext): readonly CombatModifier[] {
   return hooksOf(context.scenario).flatMap((hooks) => hooks.combatModifiers?.(context) ?? []);

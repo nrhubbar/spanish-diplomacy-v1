@@ -1,0 +1,663 @@
+{
+  "factionId": "spain",
+  "branches": [
+    {
+      "id": "spain-fleet",
+      "name": "The Fleet"
+    },
+    {
+      "id": "spain-army",
+      "name": "The Army"
+    },
+    {
+      "id": "spain-silver",
+      "name": "Silver and Crown"
+    },
+    {
+      "id": "spain-france",
+      "name": "France"
+    },
+    {
+      "id": "spain-coast",
+      "name": "Coast and Colonies"
+    }
+  ],
+  "items": [
+    {
+      "id": "spain-seville-foundry",
+      "branch": "spain-fleet",
+      "name": "Seville Foundry",
+      "description": "A Gun foundry at Seville, for the fleet and the army.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 16
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "andalusia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Guns and ship's ordnance came from the royal foundries of Andalusia. Price 16 (suggested 16)."
+    },
+    {
+      "id": "spain-naval-stores",
+      "branch": "spain-fleet",
+      "name": "Naval Stores",
+      "description": "Replacing losses costs 20% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-city",
+          "@data": {
+            "cityId": "cadiz"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.2
+          }
+        }
+      ],
+      "note": "design note: Stores at Cadiz and La Carraca kept the ships supplied; the blockade made them scarce. Price 5 (suggested 5)."
+    },
+    {
+      "id": "spain-combined-fleet",
+      "branch": "spain-fleet",
+      "name": "Combined Fleet",
+      "description": "+2 on the die when you attack.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "turn-at-most",
+          "@data": {
+            "turn": 3
+          }
+        }
+      ],
+      "excludedBy": [
+        "spain-fleet-in-port"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-manuel-godoy"
+        }
+      ],
+      "note": "design note: Spain joined France's fleets in 1805; Trafalgar was fought on 21 October, so this opens only in the first turns. Closes keeping the fleet in port. Price 4 (suggested 4)."
+    },
+    {
+      "id": "spain-fleet-in-port",
+      "branch": "spain-fleet",
+      "name": "Fleet in Port",
+      "description": "+2 defence in Andalusia, Valencia, Catalonia and the Balearics.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 1,
+      "excludedBy": [
+        "spain-combined-fleet"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "andalusia",
+              "valencia",
+              "aragon-catalonia",
+              "balearics"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Gravina and others argued against putting to sea; a fleet in being protected the coast. Price 4 (suggested 4)."
+    },
+    {
+      "id": "spain-rebuild-fleet",
+      "branch": "spain-fleet",
+      "name": "Rebuild the Fleet",
+      "description": "+1 Recruit order a turn in Andalusia.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-naval-stores"
+          }
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 5
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "andalusia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: After Trafalgar (21 October 1805) Spain slowly rebuilt; open from turn 5. Price 5 (suggested 5)."
+    },
+    {
+      "id": "spain-american-silver",
+      "branch": "spain-silver",
+      "name": "American Silver",
+      "description": "Replacing losses costs 30% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "holds-city",
+          "@data": {
+            "cityId": "cadiz"
+          }
+        }
+      ],
+      "excludedBy": [
+        "spain-royal-bonds"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.3
+          }
+        }
+      ],
+      "note": "design note: American silver paid France's subsidy and the army; British frigates seized the Mercedes convoy in 1804. Slow and rich; closes royal bonds. Price 8 (suggested 8)."
+    },
+    {
+      "id": "spain-royal-bonds",
+      "branch": "spain-silver",
+      "name": "Royal Bonds",
+      "description": "+1 Recruit order a turn in Castile.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "spain-american-silver"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "castile"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The crown financed itself with vales reales; quick and small; closes the silver gamble. Price 5 (suggested 5)."
+    },
+    {
+      "id": "spain-french-alliance",
+      "branch": "spain-france",
+      "name": "French Alliance",
+      "description": "+1 on the die in battles with a general, and beaten units recover their morale.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "excludedBy": [
+        "spain-london-feelers"
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "rally"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-manuel-godoy"
+        }
+      ],
+      "note": "design note: Godoy kept the 1796 alliance with France and paid its subsidy. Price 7 (suggested 7)."
+    },
+    {
+      "id": "spain-london-feelers",
+      "branch": "spain-france",
+      "name": "Talk to London",
+      "description": "+1 defence on the four coasts; a checked attack costs you 5% of your men, not 10%.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "excludedBy": [
+        "spain-french-alliance"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "andalusia",
+              "valencia",
+              "aragon-catalonia",
+              "balearics"
+            ]
+          }
+        },
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attack-checked",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "note": "design note: Godoy had secret contacts with Britain even while allied to France. Price 7 (suggested 7)."
+    },
+    {
+      "id": "spain-army-reform",
+      "branch": "spain-army",
+      "name": "Army Reform",
+      "description": "Line infantry divisions cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-spanish-army-peninsular-war"
+        }
+      ],
+      "note": "design note: The Spanish army was large on paper and poorly paid in 1805. Price 5 (suggested 5)."
+    },
+    {
+      "id": "spain-artillery-college",
+      "branch": "spain-army",
+      "name": "Artillery College",
+      "description": "Foot artillery costs 4 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 9
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-army-reform"
+          }
+        },
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "territoryId": "castile"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 4
+          }
+        }
+      ],
+      "note": "design note: The Royal Artillery College at Segovia (founded 1764) was among Europe's best. Price 9 (suggested 9)."
+    },
+    {
+      "id": "spain-provincial-militia",
+      "branch": "spain-army",
+      "name": "Provincial Militia",
+      "description": "A Militia and landwehr unit joins you in Andalusia.",
+      "kind": "repeatable",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "andalusia",
+              "castile",
+              "valencia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-spanish-army-peninsular-war"
+        }
+      ],
+      "note": "design note: Spain kept provincial militias for home defence; priced at the unit's own recruit price. Price 8 (suggested 8)."
+    },
+    {
+      "id": "spain-royal-guards",
+      "branch": "spain-army",
+      "name": "Royal Guards",
+      "description": "A Grenadier division joins you at Madrid.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "depot",
+            "territoryId": "castile"
+          }
+        },
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "territoryId": "castile"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "grenadiers",
+            "count": 1,
+            "at": [
+              "castile"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Spanish and Walloon Guards were the court's elite regiments. Price 21 (suggested 21)."
+    },
+    {
+      "id": "spain-tuscan-garrison",
+      "branch": "spain-coast",
+      "name": "Tuscan Garrison",
+      "description": "A Militia and landwehr unit joins you in Tuscany.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "tuscany"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "tuscany"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Spanish troops held Etruria for its Bourbon queen after 1801. Price 8 (suggested 8)."
+    },
+    {
+      "id": "spain-coast-batteries",
+      "branch": "spain-coast",
+      "name": "Coast Batteries",
+      "description": "+3 defence in Andalusia, Valencia, Catalonia, Galicia and the Balearics.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "andalusia",
+              "valencia",
+              "aragon-catalonia",
+              "balearics",
+              "spanish-galicia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Coastal batteries guarded Spanish ports against British raids. Price 6 (suggested 6)."
+    },
+    {
+      "id": "spain-levante-fortress",
+      "branch": "spain-coast",
+      "name": "Valencia Fortress",
+      "description": "A Fortress at Valencia.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "valencia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Valencia and Cartagena covered the Mediterranean coast. Price 17 (suggested 17)."
+    },
+    {
+      "id": "spain-call-up-reserves",
+      "branch": "spain-coast",
+      "name": "Call Up Reserves",
+      "description": "+2 Recruit orders a turn in Castile.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 9
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 2,
+            "territoryIds": [
+              "castile"
+            ]
+          }
+        }
+      ],
+      "note": "design note: An emergency call-up when the enemy is at Madrid's door; open from turn 4. Price 9 (suggested 9)."
+    },
+    {
+      "id": "spain-seville-hospital",
+      "branch": "spain-coast",
+      "name": "Seville Hospital",
+      "description": "A Military hospital at Seville.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "hospital",
+            "at": [
+              "andalusia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Yellow fever struck Cadiz and Andalusia in 1804. Price 8 (suggested 8)."
+    }
+  ],
+  "plan": {
+    "id": "spain-plan",
+    "items": [
+      "spain-seville-foundry",
+      "spain-naval-stores",
+      "spain-combined-fleet",
+      "spain-french-alliance",
+      "spain-american-silver",
+      "spain-army-reform",
+      "spain-artillery-college",
+      "spain-provincial-militia",
+      "spain-royal-guards",
+      "spain-coast-batteries",
+      "spain-levante-fortress",
+      "spain-tuscan-garrison",
+      "rivalry-frontier-forts",
+      "rivalry-french-grenadiers"
+    ]
+  },
+  "sources": []
+}

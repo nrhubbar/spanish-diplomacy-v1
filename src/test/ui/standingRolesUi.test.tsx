@@ -32,8 +32,8 @@ describe("a contested place's marker reads attacker to defender", () => {
   });
 
   it("draws an arrow onto the defender's row", () => {
-    const placements = [{ box: { height: 56, width: 120, x: 0, y: 0 }, inside: true, territoryId: serbia }];
-    render(<MarkerLayer describe={mapWords(europe).marker} describeFold={() => ""} folds={new Map()} markers={new Map([[serbia, marker]])} metrics={markerMetrics(14)} placements={placements} selectedTerritoryId={undefined} toScreen={(point) => point} viewport={{ height: 400, width: 400 }} />);
+    const placements = [{ box: { height: 56, width: 120, x: 0, y: 0 }, level: 1 as const, territoryId: serbia }];
+    render(<MarkerLayer describe={mapWords(europe).marker} markers={new Map([[serbia, marker]])} metrics={markerMetrics(14)} placements={placements} selectedTerritoryId={undefined} strongest={50} toScreen={(point) => point} viewport={{ height: 400, width: 400 }} />);
     const rows = document.querySelectorAll(".map-marker-row");
     expect([...rows].map((row) => row.getAttribute("data-role"))).toEqual(["attacker", "defender"]);
     expect(rows[0]!.querySelector(".map-marker-arrow")).toBeNull();

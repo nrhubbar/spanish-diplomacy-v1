@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { activeTheme, applyDisplay, startDisplay } from "../main/display";
 import { moveModes } from "../main/engine/network/reach";
 import type { ScenarioId, ScenarioTheme, ThemeColour } from "../main/engine/types";
-import { themeVariableNames, themeVariables } from "../main/presentation/theme";
+import { themeVariableNames, themeVariables } from "../main/theme";
+import { loadRules } from "../main/scenarios/loader";
 import { themeColourNames, themeSchema } from "../main/scenarios/schema/coreSchema";
 import { moveModeSchema, movementSchema } from "../main/scenarios/schema/modularSchema";
 import { defaultDisplay, displayStorageKey, setDisplaySize } from "../main/state/displaySlice";
@@ -124,6 +125,27 @@ describe("the theme block", () => {
         for (const ground of [ui.paper, ui.paperDeep]) expect(contrast(accent, ground), `${id} accent`).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  it("keeps every attack line band 3:1 against the paper its halo is, and the canvas", () => {
+    for (const id of [spainId, europeId]) {
+      const theme = requireTheme(id);
+      const colours = theme.forecastBands?.colours;
+      expect(colours, id).toBeDefined();
+      for (const [band, colour] of Object.entries(colours ?? {})) {
+        for (const ground of [theme.ui.paper, theme.ui.canvas]) expect(contrast(colour, ground), `${id} ${band}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("loads a theme without attack line bands, which keep the route colour", () => {
+    const path = "src/scenarios/spanish-civil-war-1936/scenario.json";
+    const document = JSON.parse(readFileSync(path, "utf8")) as { theme: { forecastBands?: unknown; ui: unknown } };
+    const { forecastBands, ...plain } = document.theme;
+    expect(forecastBands).toBeDefined();
+    const { scenario } = loadRules({ scenarioDocument: { ...document, theme: plain }, scenarioPath: path });
+    expect(scenario.theme).toEqual({ ui: requireTheme(spainId).ui });
+    expect(scenario.theme && "forecastBands" in scenario.theme).toBe(false);
   });
 
   it("names a variable for each colour", () => {

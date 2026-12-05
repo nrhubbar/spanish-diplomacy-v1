@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { UnitId } from "../engine/types";
-import { beginPlanning, digInUnits, endTurn, exitGame, removeFromPlan, startGame, startNextTurn } from "./gameSlice";
+import { beginPlanning, digInUnits, endTurn, exitGame, removeFromPlan, startGame, startNextTurn } from "./gameActions";
 import { timeRanOut } from "./timeout";
 
 /**

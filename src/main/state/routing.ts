@@ -5,6 +5,7 @@ export const paths = {
   gameOver: "/game-over",
   handoff: "/handoff",
   home: "/",
+  online: "/online",
   orders: "/orders",
   resolution: "/resolution",
   settings: "/settings",
@@ -27,5 +28,7 @@ export function routeForSession(session: Session): string {
 
 /** Settings and Credits are reachable at any time (U1: Settings from the game's menu too); every other path must match the session. */
 export function isPathAllowed(session: Session, pathname: string): boolean {
+  // Online play's own screens (sign in, the games, the lobby) are outside any game: only while none is on screen.
+  if (pathname === paths.online || pathname.startsWith(`${paths.online}/`)) return session.phase === "idle";
   return pathname === paths.settings || pathname === paths.credits || pathname === routeForSession(session);
 }

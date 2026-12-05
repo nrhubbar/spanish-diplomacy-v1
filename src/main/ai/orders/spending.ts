@@ -1,5 +1,8 @@
-import { projectCost } from "../../engine/economy/catalogue";
+import { projectPrice } from "../../engine/economy/catalogue";
 import { upkeepShortfall } from "../../engine/economy/upkeep";
+import { recruitPrice } from "../../engine/manifest/effects";
+import { itemOf } from "../../engine/manifest/items";
+import { priceToStart } from "../../engine/manifest/status";
 import { requireAiProfile } from "../../engine/lookup";
 import { priceReplenishments, replenishQuote } from "../../engine/recruitment/rules";
 import { addResources, subtractResources, treasuryOf } from "../../engine/resources";
@@ -11,8 +14,12 @@ import type { PlanningContext } from "./planner";
  * only what is left. Recruit, Replenish and Build orders are priced here.
  */
 export function orderPrice(context: Pick<PlanningContext, "scenario" | "state">, order: Order): Resources {
-  if (order.kind === "build") return projectCost(context.scenario, order.project)?.cost ?? {};
-  if (order.kind === "recruit") return context.scenario.index.unitTypes.get(order.unitTypeId)?.recruit?.cost ?? {};
+  if (order.kind === "build") return projectPrice(context.scenario, context.state, order.factionId, order.project) ?? {};
+  if (order.kind === "manifest") {
+    const item = itemOf(context.scenario, order.itemId);
+    return item === undefined ? {} : priceToStart(context.state, order.factionId, item);
+  }
+  if (order.kind === "recruit") return recruitPrice(context.scenario, context.state, order.factionId, order.unitTypeId);
   if (order.kind === "replenish") {
     const unit = context.state.units[order.unitId];
     return unit === undefined ? {} : replenishQuote(context.scenario, context.state, unit)?.cost ?? {};

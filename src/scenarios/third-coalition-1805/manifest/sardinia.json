@@ -1,0 +1,717 @@
+{
+  "factionId": "sardinia",
+  "branches": [
+    {
+      "id": "sardinia-crown",
+      "name": "The Crown"
+    },
+    {
+      "id": "sardinia-hopes",
+      "name": "Hopes for Piedmont"
+    },
+    {
+      "id": "sardinia-island",
+      "name": "Island Defence"
+    },
+    {
+      "id": "sardinia-coasts",
+      "name": "Coasts and Works"
+    }
+  ],
+  "items": [
+    {
+      "id": "sardinia-kings-guard",
+      "branch": "sardinia-crown",
+      "name": "King's Guard",
+      "description": "One Light infantry brigade joins you at Cagliari.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 8,
+        "manpower": 3
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-victor-emmanuel-i"
+        },
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the king's household troops at Cagliari. Price: suggested 11, chosen 11."
+    },
+    {
+      "id": "sardinia-piedmont-hopes",
+      "branch": "sardinia-hopes",
+      "name": "Hopes for Piedmont",
+      "description": "+1 on the die when you attack; Light infantry brigades cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "excludedBy": [
+        "sardinia-island-fortress"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-victor-emmanuel-i"
+        },
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the house of Savoy never gave up Piedmont. The quick, small choice against holding the island. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "sardinia-piedmont-exiles",
+      "branch": "sardinia-hopes",
+      "name": "Piedmont Exiles",
+      "description": "+2 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "sardinia-piedmont-hopes"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-victor-emmanuel-i"
+        },
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: Piedmontese officers followed the court. Price: suggested 4, chosen 4."
+    },
+    {
+      "id": "sardinia-veteran-cadres",
+      "branch": "sardinia-hopes",
+      "name": "Veteran Cadres",
+      "description": "Replenishing costs 50% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 14
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "sardinia-piedmont-exiles"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: trained cadres make replacement cheaper. Price: suggested 14, chosen 14."
+    },
+    {
+      "id": "sardinia-island-fortress",
+      "branch": "sardinia-island",
+      "name": "Island Fortress",
+      "description": "A fortress at Cagliari.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 17
+      },
+      "turns": 3,
+      "excludedBy": [
+        "sardinia-piedmont-hopes"
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the slow, large choice: hold the island. Price: suggested 17, chosen 17."
+    },
+    {
+      "id": "sardinia-maddalena-anchorage",
+      "branch": "sardinia-coasts",
+      "name": "Maddalena Anchorage",
+      "description": "A supply depot at Cagliari.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the British fleet used the Maddalena anchorage in these years. Price: suggested 10, chosen 10."
+    },
+    {
+      "id": "sardinia-gifts-to-algiers",
+      "branch": "sardinia-coasts",
+      "name": "Gifts to Algiers",
+      "description": "+1 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "excludedBy": [
+        "sardinia-coast-garrisons"
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: small states sent gifts to the Barbary rulers for safe seas; the cheap, quick choice. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "sardinia-coast-garrisons",
+      "branch": "sardinia-coasts",
+      "name": "Coast Garrisons",
+      "description": "Two Militia and landwehr units join you in Sardinia.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 2,
+      "excludedBy": [
+        "sardinia-gifts-to-algiers"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the slow, large choice: watch the coast with men. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "sardinia-rural-watch",
+      "branch": "sardinia-island",
+      "name": "Rural Watch",
+      "description": "Militia and landwehr cost 1 Fund less.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "funds",
+            "amount": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: Sardinia kept the barracelli, a rural police drawn from the villages. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "sardinia-island-horse",
+      "branch": "sardinia-island",
+      "name": "Island Horse",
+      "description": "One Light cavalry brigade joins you at Cagliari.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 9,
+        "manpower": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the island kept a light cavalry corps. Price: suggested 11, chosen 11."
+    },
+    {
+      "id": "sardinia-sassari-recruits",
+      "branch": "sardinia-island",
+      "name": "Sassari Recruits",
+      "description": "+1 Recruit order a turn in Sardinia.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the northern town of Sassari. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "sardinia-coast-alarm",
+      "branch": "sardinia-coasts",
+      "name": "Coast Alarm",
+      "description": "Beacons call in the villages: +2 defence in Sardinia and 3 Manpower now.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 4
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "sardinia"
+            ]
+          }
+        },
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "manpower": 3
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: Barbary raiders had struck the island's coast, as at Carloforte in 1798. Price: suggested 4, chosen 4."
+    },
+    {
+      "id": "sardinia-piedmont-volunteers",
+      "branch": "sardinia-hopes",
+      "name": "Piedmont Volunteers",
+      "description": "One Line infantry division joins you at Cagliari.",
+      "kind": "repeatable",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-victor-emmanuel-i"
+        }
+      ],
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Piedmontese came to the king's side. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "sardinia-savoy-grenadiers",
+      "branch": "sardinia-hopes",
+      "name": "Savoy Grenadiers",
+      "description": "Grenadier divisions cost 4 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 9
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "sardinia-maddalena-anchorage"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "grenadiers",
+            "resource": "funds",
+            "amount": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: needs the depot that grenadiers already require. Price: suggested 9, chosen 9."
+    },
+    {
+      "id": "sardinia-viceroys-counsel",
+      "branch": "sardinia-crown",
+      "name": "Viceroy's Counsel",
+      "description": "+2 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-charles-felix-of-sardinia"
+        }
+      ],
+      "note": "design note: Charles Felix governed the island as viceroy. Price: suggested 4, chosen 4."
+    },
+    {
+      "id": "sardinia-cagliari-guns",
+      "branch": "sardinia-island",
+      "name": "Cagliari Guns",
+      "description": "One Foot artillery joins you at Cagliari.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 14,
+        "manpower": 1
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the guns of the island's forts. Price: suggested 15, chosen 15."
+    },
+    {
+      "id": "sardinia-cagliari-foundry",
+      "branch": "sardinia-coasts",
+      "name": "Cagliari Foundry",
+      "description": "An arsenal at Cagliari.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 16
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "sardinia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: a gun foundry for the island. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "sardinia-island-skirmishers",
+      "branch": "sardinia-island",
+      "name": "Island Skirmishers",
+      "description": "When you defend and the result is Stalemate, you lose 5% of your men.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "stalemate",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the island's irregulars wear the enemy down. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "sardinia-signal-posts",
+      "branch": "sardinia-coasts",
+      "name": "Signal Posts",
+      "description": "Units recover their morale.",
+      "kind": "unique",
+      "factions": [
+        "sardinia"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "rally"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
+        }
+      ],
+      "note": "design note: the coast's watch posts. Price: suggested 5, chosen 5."
+    }
+  ],
+  "plan": {
+    "id": "sardinia-plan",
+    "items": [
+      "sardinia-kings-guard",
+      "sardinia-gifts-to-algiers",
+      "sardinia-maddalena-anchorage",
+      "sardinia-savoy-grenadiers",
+      "sardinia-rural-watch",
+      "sardinia-sassari-recruits",
+      "sardinia-piedmont-hopes",
+      "sardinia-piedmont-exiles",
+      "sardinia-veteran-cadres",
+      "sardinia-island-horse",
+      "sardinia-viceroys-counsel",
+      "sardinia-signal-posts",
+      "rivalry-british-squadron",
+      "sardinia-island-skirmishers",
+      "sardinia-cagliari-foundry"
+    ]
+  },
+  "sources": []
+}

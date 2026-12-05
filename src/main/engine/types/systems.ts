@@ -1,4 +1,4 @@
-import type { FactionId, GeneralId, GradeId, SeasonId, TraitId, WeatherId, WeatherZoneId } from "../ids";
+import type { FactionId, GeneralId, GradeId, SeasonId, TerritoryId, TraitId, WeatherId, WeatherZoneId } from "../ids";
 import type { TraitEffect, WeatherEffect } from "./effects";
 import type { AirBattleRow } from "./outcomes/air";
 import type { FactionModifier, SourceCitation } from "./scenario";
@@ -121,7 +121,7 @@ export interface AirRules {
   readonly raidTable: readonly { readonly outcome: RaidOutcome; readonly upTo: number }[];
   /** U4, D7: turns a recon reveal lasts. */
   readonly reconTurns: number;
-  /** R11: the most aircraft whose Ground Support counts for one side; absent means no cap. */
+  /** R11: the most aircraft whose Air Support counts for one side; absent means no cap. */
   readonly supportMax?: number | undefined;
 }
 
@@ -195,7 +195,7 @@ export interface AiProfile {
     readonly thrift?: number | undefined;
   };
   readonly air: {
-    /** R11: the least chance that an attack's Ground Support applies after the air battle, for aircraft to fly it. */
+    /** R11: the least chance that an attack's Air Support applies after the air battle, for aircraft to fly it. */
     readonly supportChance: number;
   };
   readonly recruits: {
@@ -256,4 +256,132 @@ export interface AiRules {
   readonly profiles: Readonly<Record<FactionId, AiProfile>>;
   /** The persona each faction plays, for the simulation harness to report; absent where none is given. */
   readonly seats?: Readonly<Record<FactionId, string>>;
+  /** M5 Diplomacy: how the computer players weigh treaties, draft them and keep or break their word. Absent: they make no treaties of their own and mark by the plain stand-in rule. */
+  readonly diplomacy?: AiDiplomacyRules;
+}
+
+/** What one faction wants and fears in treaties (`ai.diplomacy.factions`): numbers and ids from the scenario, a plain line for screens. */
+export interface AiMotives {
+  /** How much it fears each side: 0 (not at all) to 1 (a great deal). */
+  readonly fears: readonly { readonly faction: FactionId; readonly weight: number }[];
+  /** A plain one-line outlook for screens, with no ids. */
+  readonly outlook: string;
+  /** How hard it marks down treaties that help the leader, 0 to 1. */
+  readonly opposeLeader: number;
+  /** A side it leans on: it values pacts and trade with it more. */
+  readonly patron?: FactionId | undefined;
+  /** How short of money it is, 0 to 1: money it gives costs more, money it gets is worth more. */
+  readonly treasuryNeed: number;
+  readonly temperament: {
+    /** How readily it hedges or lies about its plans, 0 to 1 (read by the chat engine). */
+    readonly deception: number;
+    /** How truthfully it explains what it has already done, 0 to 1 (read by the chat engine). */
+    readonly candour: number;
+    /** The profit, in Funds, it asks before it signs. */
+    readonly margin: number;
+    /** What it must gain, beyond the trust it loses, before it breaks its word. */
+    readonly breakThreshold: number;
+    /** How much it values a promise made to it against a gain it can count: 0.5 to 1.5. */
+    readonly promises: number;
+  };
+  /** Ground it covets, and what each is worth to it in Funds. Its objectives not listed here count at `ai.diplomacy.scorer.objectiveWant`. */
+  readonly wants: readonly { readonly territory: TerritoryId; readonly value: number }[];
+}
+
+/** M5 Diplomacy, the computer players' data: shared numbers, then each faction's motives. */
+export interface AiDiplomacyRules {
+  readonly breaks: {
+    /** Turns before the first break at which a break costs extra; `earlyBonus` is added to what a break must gain. */
+    readonly earlyBonus: number;
+    readonly earlyTurns: number;
+    /** Turns of trust loss counted against a break. */
+    readonly horizon: number;
+    /** Staying is given notice for (a clean way out) when its score is this low or lower. */
+    readonly noticeBelow: number;
+    /** The least chance a battle is won that a break counts on: the odds of a break's gain are the attackers' share of strength, never below this. */
+    readonly oddsFloor: number;
+    /** Funds one point of trust is worth for each turn of the horizon. */
+    readonly trustPrice: number;
+  };
+  readonly drafting: {
+    /** Turns a refused proposal to the same side is not made again. */
+    readonly cooldown: number;
+    /** Turns a treaty it drafts stays in force. */
+    readonly lifetime: number;
+    /** How many of the most promising sides it weighs a treaty with each turn: friends and neighbours first. */
+    readonly partners: number;
+    /** The least score every computer party must give a draft for it to be sent (above the close-call band). */
+    readonly minScore: number;
+    /** New drafts one computer side makes in a turn, at most. */
+    readonly perTurn: number;
+    /** Funds a turn it offers as a subsidy when it draws a friend close. */
+    readonly subsidy: number;
+  };
+  readonly factions: Readonly<Record<FactionId, AiMotives>>;
+  readonly leader: {
+    /** Extra coldness added to a side that is the aim of a draft, as a bonus to pacts against the leader. */
+    readonly aimed: number;
+    /** Points off any treaty with the leader as a party, at full strength. */
+    readonly coldness: number;
+    /** Share of the leader's gain from a treaty that is marked down, at full strength. */
+    readonly gain: number;
+    /** The lead over second place, as a share of the victory threshold, at which the brake is at full strength. */
+    readonly full: number;
+    /** The lead over second place, as a share of the victory threshold, at which the brake begins. */
+    readonly margin: number;
+  };
+  readonly scorer: {
+    /** Treaty money it gives costs this much more at full need. */
+    readonly needBoost: number;
+    /** The price table's promise weight (a share of the threat a promise covers a turn at full trust), for this scenario. */
+    readonly promiseWeight: number;
+    /** Added to a treaty that has its patron as a party. */
+    readonly patronBonus: number;
+    /** Funds a turn one promise of an army to a pact is worth per other member. */
+    readonly pactValue: number;
+    /** A treaty with a side at war with it is marked down by this. */
+    readonly warPenalty: number;
+    /** What a passage to it is worth a turn. */
+    readonly passageUse: number;
+    /** A coalition's shared sight, per turn. */
+    readonly visionValue: number;
+    /** What carrying out a promised attack costs it. */
+    readonly jointCost: number;
+    /** What the value of a want is for an objective the faction does not list. */
+    readonly objectiveWant: number;
+    /** Funds a turn a unit next to ground threatens. */
+    readonly unitThreat: number;
+    /** The share of a neighbour's income a turn it gives up by promising not to attack. */
+    readonly temptation: number;
+    /** Added to the score of a veto (a promise to a side it will not trust, a treaty that would fail). */
+    readonly veto: number;
+    /** Turns that count when valuing flows: a treaty's turns are capped at this. */
+    readonly horizon: number;
+    /** A score this close to zero is decided by a seeded roll. */
+    readonly closeCall: number;
+    /** Cost of an attack it is paid to make, per unit of strength it must beat. */
+    readonly actionCost: number;
+    /** A promiser's breaks in the public ledger each take this share of its promises' worth, up to `riskCap`. */
+    readonly riskPerBreak: number;
+    readonly riskCap: number;
+  };
+  readonly ultimatum: {
+    /** Funds a war costs it before anything is at stake. */
+    readonly warBase: number;
+    /** Turns of ledger memory: each ultimatum from the same side in these turns that it yielded to raises the price of yielding. */
+    readonly repeatTurns: number;
+    /** Funds added for each ultimatum it already yielded to. */
+    readonly repeatPenalty: number;
+    /** Turns between ultimatums it sends, and the first turn it may. */
+    readonly every: number;
+    readonly firstTurn: number;
+    /** The least strength ratio of its force near the target to the target's, to send an ultimatum. */
+    readonly minRatio: number;
+    /** The most a threat is ever believed, 0 to 1, however strong the force. */
+    readonly credibilityCap: number;
+    /** Force ratio on the named ground (its force against what stands there, in thousands of men, at least 1) at which a threat is half as believed as the cap. */
+    readonly forceScale: number;
+    /** After this many yes answers to the same side in the window, it refuses its demands outright. */
+    readonly refuseAfter: number;
+  };
 }

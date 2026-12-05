@@ -8,6 +8,9 @@ export const orders = addMessages({
   "orders.everyoneElse": "Everyone else",
   "orders.none": "No orders yet. Tap a place.",
   "orders.sendOrders": "Send orders",
+  "orders.sentTitle": "Orders sent",
+  "orders.change": "Change orders",
+  "orders.sentPlace": "Orders sent. Change orders to give new orders.",
 
   "orders.groupMoves": "Moves",
   "orders.groupWithdrawals": "Falling back",
@@ -16,6 +19,7 @@ export const orders = addMessages({
   "orders.groupDisband": "Disband",
   "orders.groupRecruits": "Recruits",
   "orders.groupBuilds": "Builds",
+  "orders.groupManifest": "Manifest",
 
   "orders.route": "{from} to {to}",
   "orders.units": "{count, plural, one {# unit} other {# units}}",
@@ -23,8 +27,12 @@ export const orders = addMessages({
   "orders.replenishing": "{count, plural, one {# unit replenishes} other {# units replenish}}",
   "orders.disbanding": "{count, plural, one {# unit disbands} other {# units disband}}",
   "orders.flies": "{mission} over {place}",
+  "orders.manifestResumes": "Resumes, paid already",
+  "orders.manifestPauses": "pauses {item}",
+  "orders.manifestReady": "ready on turn {turn}",
   "orders.sacked": "Sacked at the end of the turn",
 
+  "orders.overspent": "These orders cost {amount} more than you have. Remove one.",
   "orders.shortage": "{amount} short next turn. Units will lose men.",
   "orders.idle": "{place}: {count, plural, one {# unit} other {# units}}, no orders",
   "orders.unspent": "{amount} unspent",

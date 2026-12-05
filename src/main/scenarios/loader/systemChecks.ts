@@ -1,6 +1,7 @@
 import type { ScenarioDocument } from "../schema/scenarioSchema";
 import { bandsCoverD20, idSet, type Issues } from "./issues";
 import { rosterSize } from "../schema/systemsSchema";
+import { checkStart } from "./startChecks";
 
 /** Rules L20-L22 and L25: weather, generals, the d20 table, and the raid and air battle tables. */
 export function checkSystems(document: ScenarioDocument, issues: Issues): void {
@@ -8,6 +9,7 @@ export function checkSystems(document: ScenarioDocument, issues: Issues): void {
   checkGenerals(document, issues);
   checkGeneralUnits(document, issues);
   checkD20(document, issues);
+  checkDiplomacy(document, issues);
   if (document.air !== undefined && !bandsCoverD20(document.air.raidTable)) {
     issues.add("air.raidTable: bands must rise and end at 20 (L25)");
   }
@@ -111,4 +113,18 @@ function checkD20(document: ScenarioDocument, issues: Issues): void {
   });
   if (d20.fatigue.fatiguedLevel >= d20.fatigue.demoralizedLevel) issues.add("d20.fatigue: fatiguedLevel must be below demoralizedLevel (L22)");
   if (d20.modifiers.worksPerTurn > d20.modifiers.worksMax) issues.add("d20.modifiers: worksPerTurn cannot exceed worksMax (L22)");
+}
+
+/** Phase B1: a diplomacy block names a resource the scenario has, lists each clause type once, and holds together. */
+function checkDiplomacy(document: ScenarioDocument, issues: Issues): void {
+  const { diplomacy } = document;
+  if (diplomacy === undefined) return;
+  issues.ref("diplomacy.trade.resourceId", diplomacy.trade.resourceId, idSet(document.resources), "resource");
+  if (new Set(diplomacy.clauses).size !== diplomacy.clauses.length) issues.add("diplomacy.clauses: a clause type is listed twice");
+  const factionIds = idSet(document.factions);
+  diplomacy.trust.rivals.forEach((pair, index) => pair.forEach((id) => issues.ref(`diplomacy.trust.rivals.${index}`, id, factionIds, "faction")));
+  diplomacy.trust.start.forEach((entry, index) => [entry.from, entry.to].forEach((id) => issues.ref(`diplomacy.trust.start.${index}`, id, factionIds, "faction")));
+  if (diplomacy.trust.kept.cap < diplomacy.trust.base) issues.add("diplomacy.trust.kept.cap: below the base trust");
+  if (diplomacy.limits.maxParties > document.factions.length) issues.add("diplomacy.limits.maxParties: more than the scenario has factions");
+  checkStart(document, issues);
 }

@@ -1,0 +1,187 @@
+[
+{"id":"S-1","idea":"scope","text":"Is the four-stage order right?","context":"5.1 clear the table, 5.2 online, 5.3 Manifesting and Diplomacy, 5.4 teach and tune.","options":[
+{"label":"A. Yes, as drawn","rationale":"Fixes and the quieter map first, so everything after is built on screens you like; online before the big systems, so they are built server-ready.","recommended":true},
+{"label":"B. Systems before online","rationale":"5.3 before 5.2: Manifesting and Diplomacy on one device first, the server afterwards. Delays friends playing online."},
+{"label":"C. All at once","rationale":"As the proposal said: three workstreams in parallel from day one. Fastest on paper, hardest to keep coherent."}]},
+{"id":"S-2","idea":"scope","text":"What does \"one shot\" mean for this milestone?","options":[
+{"label":"A. One shot per stage","rationale":"Each stage is built in one pass to production quality, you playtest it, and small fixes fold into the next stage.","recommended":true},
+{"label":"B. One shot for the whole milestone","rationale":"All four stages built before you see anything. Longest wait and the most rework risk."},
+{"label":"C. Revisions as before","rationale":"Expect Revision 2 and 3 per stage after playtests."}]},
+{"id":"S-3","idea":"scope","text":"Does each stage ship to production when it passes, or does Milestone 5 ship as one release?","options":[
+{"label":"A. Ship each stage","rationale":"Friends get the quieter map and install button early, online play next. Each stage is one commit on main.","recommended":true},
+{"label":"B. Dev stage only until the end","rationale":"Stages deploy to the dev stage; production changes once, at the end."}]},
+{"id":"S-4","idea":"scope","text":"With a ground-up rewrite planned for Milestone 7, how much should Milestone 5 invest in screens?","options":[
+{"label":"A. Rules and server built to last; screens plain but good","rationale":"Engine, data, server and tests are written to survive the rewrite. Screens meet the tenets and the phone rules but avoid elaborate polish.","recommended":true},
+{"label":"B. Full polish now","rationale":"Treat these screens as final. Some of that work is thrown away in Milestone 7."},
+{"label":"C. Start the rewrite's UI foundations now","rationale":"Build the new screens on a fresh, simpler shell that Milestone 7 extends. Larger risk inside this milestone."}]},
+{"id":"S-5","idea":"scope","text":"Anything in the Dec 2 proposal you now want cut, delayed or changed? (notes)","context":"For example: ultimatums with attached orders, group chats, contested foreign aid, trade agreements, Europe 1805 trees."},
+{"id":"S-6","idea":"scope","text":"Which scenarios get Manifest trees and diplomacy data in this milestone?","options":[
+{"label":"A. Spain 1936 only","rationale":"As the proposal says. Europe 1805 plays without Manifesting, with treaties on default numbers.","recommended":true},
+{"label":"B. Both scenarios","rationale":"Also write 1805 trees and motives for its 22 sides. Much more content to write and balance."},
+{"label":"C. Spain fully; 1805 diplomacy only","rationale":"1805 gets treaties, trust and chat voices (it is the scenario where coalitions matter most), but no Manifest trees yet."}]},
+
+{"id":"M-1","idea":"map","text":"Are four detail levels, chosen by a territory's size on screen, right?","options":[
+{"label":"A. Yes, as drawn","rationale":"Level 4 nothing, 3 pips, 2 attack-defence boxes, 1 full detail. Each territory picks its own level, so big ones show more than small ones at the same zoom.","recommended":true},
+{"label":"B. One level for the whole map at a time","rationale":"Simpler to read: every territory changes together as you zoom."},
+{"label":"C. Three levels","rationale":"Drop the pips: nothing, boxes, full detail."}]},
+{"id":"M-2","idea":"map","text":"What replaces \"×5 12-23\" at level 2?","options":[
+{"label":"A. Attack-defence only: 12-23","rationale":"The two numbers that decide a battle. Unit count is in the card.","recommended":true},
+{"label":"B. A strength bar and no numbers","rationale":"Even quieter; exact values only in the card."},
+{"label":"C. Men: 31k","rationale":"What a new player expects an army's size to be; hides attack and defence until tapped."}]},
+{"id":"M-3","idea":"map","text":"At level 3, what does a pip show?","options":[
+{"label":"A. Side colour, two sizes","rationale":"Small or large by relative strength. No numbers.","recommended":true},
+{"label":"B. Side colour, one size","rationale":"Presence only."},
+{"label":"C. The side's flag","rationale":"More character, harder to read when small."}]},
+{"id":"M-4","idea":"map","text":"When a battle outcome icon and a unit box want the same spot?","options":[
+{"label":"A. The icon wins; the box moves aside or drops a level","rationale":"Results are what you came to the report for.","recommended":true},
+{"label":"B. During the report, hide unit boxes entirely","rationale":"The results map shows only outcomes and routes; boxes return when you start planning."},
+{"label":"C. Icons sit on a ring outside the territory with a leader line","rationale":"Nothing ever overlaps, at the cost of more lines on the map."}]},
+{"id":"M-5","idea":"map","text":"Anything else that crowds the map for you? (notes)","context":"Roads and rail, rivers, weather, routes of planned moves, district borders, labels."},
+
+{"id":"F-1","idea":"first","text":"How should a turn open?","options":[
+{"label":"A. Quiet map, one prompt","rationale":"A ring on the place that most needs orders and one line. The rest waits.","recommended":true},
+{"label":"B. A \"Your turn\" list","rationale":"The still-to-do list opens by itself each turn."},
+{"label":"A on turns 1 to 3, then nothing","rationale":"Guide only at the start; experienced players get the bare map."}]},
+{"id":"F-2","idea":"first","text":"What form should the tutorial take?","options":[
+{"label":"A. A guided first turn of the real 1936 game","rationale":"Six pointed steps on the real map, then you keep playing that game. Nothing separate to build or maintain.","recommended":true},
+{"label":"B. A small training scenario","rationale":"Three or four territories, one enemy, a scripted win in about five turns. Gentler, but a second scenario to write."},
+{"label":"C. Both","rationale":"The training scenario from \"How to play\", plus pointed hints in a first real game."}]},
+{"id":"F-3","idea":"first","text":"What should a first-time player NOT see on turn 1?","context":"Choose all to hide until later turns or until asked for.","multi":true,"options":[
+{"label":"Aircraft and air missions","rationale":"Shown from the turn the guide introduces them.","recommended":true},
+{"label":"Build and districts","rationale":"Recruit first; Build appears once Funds allow.","recommended":true},
+{"label":"Manifest and treaties","rationale":"Introduced by the guide around turn 2 or 3.","recommended":true},
+{"label":"Die modifiers in the facts grid","rationale":"Shown when an attack is being planned, not on every card."},
+{"label":"Nothing hidden: guide only","rationale":"Everything stays; the guide just points."}]},
+{"id":"F-4","idea":"first","text":"What did your friends say, as closely as you remember? What did they try to do first? (notes)","context":"Their own words steer the simplification pass better than my guesses."},
+
+{"id":"C-1","idea":"card","text":"The turn report on a phone?","options":[
+{"label":"A. Full screen","rationale":"The die, modifiers and the whole 0 to 20 strip, with the result marked. Close returns to the map.","recommended":true},
+{"label":"B. Tall sheet (92%)","rationale":"A strip of map stays visible; the table is grouped into outcome bands."}]},
+{"id":"C-2","idea":"card","text":"How should the 0 to 20 odds table read?","options":[
+{"label":"A. A strip of 21 cells, coloured by outcome, your score marked","rationale":"The whole table in one line, readable at a glance.","recommended":true},
+{"label":"B. Rows by outcome band (0–5, 6–12, 13–20)","rationale":"Fewer cells, words beside each band."},
+{"label":"C. Both: strip on top, band words under it","rationale":"Most complete; a little taller."}]},
+{"id":"C-3","idea":"card","text":"Aircraft never hold or contest ground. When the ground under their airfield is taken?","options":[
+{"label":"A. They fly to their side's nearest airfield in range; destroyed if none","rationale":"What a player expects, and it reuses the rebase rule.","recommended":true},
+{"label":"B. They are destroyed on the ground","rationale":"Harsh and simple."},
+{"label":"C. They are captured","rationale":"The taker gains them. A new rule with balance effects."}]},
+{"id":"C-4","idea":"card","text":"Units as one closed section: what should its heading say?","options":[
+{"label":"A. \"Units · 7 · 2 orders · 4 waiting\"","rationale":"Count, orders given, and how many still wait.","recommended":true},
+{"label":"B. \"Units · 4 waiting\"","rationale":"Only what needs you."},
+{"label":"C. \"Units · 12-23\"","rationale":"Strength, matching the map."}]},
+
+{"id":"P-1","idea":"pwa","text":"Should the installed app work offline?","options":[
+{"label":"A. Yes for local games","rationale":"The app and scenario data are cached; a single-device game plays with no connection. Online games say they need one.","recommended":true},
+{"label":"B. No, install only","rationale":"Installable and full screen, but needs a connection to load."}]},
+{"id":"P-2","idea":"pwa","text":"How do updates reach an installed app?","options":[
+{"label":"A. Quietly on next launch, with a \"New version\" note","rationale":"Never interrupts a turn.","recommended":true},
+{"label":"B. A \"Reload to update\" banner as soon as one is ready","rationale":"Fastest fixes; can appear mid-turn."}]},
+{"id":"P-3","idea":"pwa","text":"Notifications from the installed app?","options":[
+{"label":"A. Yes: \"Your turn\" and \"Report ready\"","rationale":"Web push; on iPhone it works only once installed. Asked for at the first online game, never at launch.","recommended":true},
+{"label":"B. Email only","rationale":"Works everywhere, slower to notice."},
+{"label":"C. Both, player chooses","rationale":"Most reach; two channels to build and test."},
+{"label":"D. None in this milestone","rationale":"Players check back by themselves."}]},
+{"id":"P-4","idea":"pwa","text":"App name under the icon, and any wishes for the icon? (notes)","context":"The name must be about 12 characters to fit under a phone icon: \"Diplomacy 36\"? \"Sp. Diplomacy\"?"},
+
+{"id":"O-1","idea":"online","text":"How do players sign in?","options":[
+{"label":"A. Google, open to anyone","rationale":"One tap, no passwords for us to hold.","recommended":true},
+{"label":"B. Google, only emails on your list","rationale":"As the parked design: a private game for friends. Strangers cannot create cost."},
+{"label":"C. Email link (no Google needed)","rationale":"Works for everyone; needs email sending set up."},
+{"label":"D. Google and Apple","rationale":"Apple sign-in for iPhone friends; needs a paid Apple developer account."}]},
+{"id":"O-2","idea":"online","text":"Turn timers offered when creating a game?","context":"Choose all to offer.","multi":true,"options":[
+{"label":"No timer","rationale":"Resolves when everyone has sent.","recommended":true},
+{"label":"10 and 30 minutes","rationale":"For an evening played together.","recommended":true},
+{"label":"24 hours","rationale":"A turn a day.","recommended":true},
+{"label":"3 days","rationale":"For busy groups."}]},
+{"id":"O-3","idea":"online","text":"A player misses the deadline. What happens?","options":[
+{"label":"A. Their last saved orders stand; units without orders dig in","rationale":"As the parked design. Nobody is punished beyond a passive turn.","recommended":true},
+{"label":"B. The computer plays that turn for them","rationale":"Keeps the side competitive; the player may dislike its choices."},
+{"label":"C. After three missed turns the computer takes the seat until they return","rationale":"A plus a safety net, so one absent player doesn't spoil a game."}]},
+{"id":"O-4","idea":"online","text":"May a player join or rejoin a game after it starts?","options":[
+{"label":"A. Take over a computer seat, if the host allows","rationale":"Friends can drop in; the host approves.","recommended":true},
+{"label":"B. No: seats are fixed at the start","rationale":"Simplest."}]},
+{"id":"O-5","idea":"online","text":"Human-to-human chat: any limits?","options":[
+{"label":"A. Free text between friends, with report and mute","rationale":"Stored with the game, visible only to its channel. A mute and a report button; no automated filtering.","recommended":true},
+{"label":"B. Free text, nothing else","rationale":"Private games among friends need no tools."},
+{"label":"C. Canned phrases only","rationale":"No moderation needed; loses the table talk that makes Diplomacy."}]},
+{"id":"O-6","idea":"online","text":"How many friends do you expect to play in the first months, and how many games at once? (notes)","context":"It sets rate limits, cost alarms and whether sign-in needs an allow-list."},
+
+{"id":"Y-1","idea":"systems","text":"Where do Manifest and Diplomacy live in the interface?","options":[
+{"label":"A. Under World, as tabs: Standing, Diplomacy, Manifest","rationale":"No new top-bar button; World becomes the place for everything beyond the map.","recommended":true},
+{"label":"B. Two new bottom-bar buttons","rationale":"One tap away, but the bar grows from four to six."},
+{"label":"C. Diplomacy from tapping a side's flag; Manifest under Funds","rationale":"Each lives where its subject already is. Harder to discover."}]},
+{"id":"Y-2","idea":"systems","text":"The Manifest tree on a phone?","options":[
+{"label":"A. Branches as folds, items as cards (as drawn)","rationale":"Reads top to bottom, fits the 4.5-row pane, states why an item is closed.","recommended":true},
+{"label":"B. A drawn tree you pan and zoom","rationale":"Shows the shape of the tree, like Hearts of Iron; small targets on a phone."},
+{"label":"C. Folds on phones, drawn tree on desktop","rationale":"Best of each; two layouts to build."}]},
+{"id":"Y-3","idea":"systems","text":"Should a language model word the computer players' chat in this milestone?","context":"The proposal ships a stock-line chat engine with no model. Decisions always stay in the engine.","options":[
+{"label":"A. No model: stock lines only","rationale":"Free, testable, cannot be manipulated. May feel repetitive.","recommended":true},
+{"label":"B. Optional model for wording, online games only","rationale":"Claude Haiku on Bedrock rewords the engine's chosen line and reads free text into intents; a per-game cost and a switch to turn it off."},
+{"label":"C. Decide after playing the stock version","rationale":"Build the adapter seam, wire no model yet."}]},
+{"id":"Y-4","idea":"systems","text":"How visible is a computer player's treaty score?","options":[
+{"label":"A. Always shown with its reasons","rationale":"The proposal's choice: no hidden acceptance rules.","recommended":true},
+{"label":"B. Shown as \"would sign / close / would refuse\" with reasons, no numbers","rationale":"Less arithmetic on screen, in line with the new tenet."},
+{"label":"C. A setting: detailed or simple","rationale":"Both; simple by default."}]},
+{"id":"Y-5","idea":"systems","text":"In an online game, can humans see each other's trust numbers and treaty marks before results?","options":[
+{"label":"A. Trust ledger is public; marks are hidden until results","rationale":"As the proposal: everyone sees the same ledger, nobody sees a mark early.","recommended":true},
+{"label":"B. Trust is private to each pair","rationale":"More intrigue, less to read."}]},
+
+{"id":"A-1","idea":"arch","text":"How does the browser learn that a game changed?","options":[
+{"label":"A. WebSocket push, with a check on reconnect","rationale":"As the parked design: instant, and a lost socket costs nothing.","recommended":true},
+{"label":"B. Polling every 15 to 30 seconds while a game is open","rationale":"No WebSocket API to build; chat feels slow."},
+{"label":"C. Polling now, WebSocket when chat arrives in 5.3","rationale":"Smallest 5.2; adds the socket only when live talk needs it."}]},
+{"id":"A-2","idea":"arch","text":"Do local single-device games change?","options":[
+{"label":"A. Stay fully in the browser, same game service, per-turn random from the device","rationale":"Works offline; one code path shared with the server.","recommended":true},
+{"label":"B. Local games also run on the server when signed in","rationale":"Saved across devices; needs a connection."}]},
+{"id":"A-3","idea":"arch","text":"Should games be saved so a player can continue on another device?","options":[
+{"label":"A. Online games yes (they live on the server); local games on this device only","rationale":"Local saves in the browser's storage, with an export file.","recommended":true},
+{"label":"B. Also sync local games to the account","rationale":"Continue a solo game on your phone. More server use."}]},
+{"id":"A-4","idea":"arch","text":"How long are finished online games kept?","options":[
+{"label":"A. 90 days after the last turn, then deleted","rationale":"Bounded storage and cost.","recommended":true},
+{"label":"B. A year","rationale":"Room for a hall of fame later."},
+{"label":"C. Forever","rationale":"History as a feature; storage grows without limit."}]},
+{"id":"A-5","idea":"arch","text":"Monthly AWS budget you are comfortable with, and should the game stop accepting new online games past it? (notes)","context":"I'll set a budget alarm at half and at the full figure."},
+{"id":"A-6","idea":"arch","text":"The stored per-turn dice bytes: who may see them?","options":[
+{"label":"A. Nobody during the game; the host can export a finished game with them","rationale":"Lets a disputed game be replayed and checked afterwards.","recommended":true},
+{"label":"B. Never exposed","rationale":"Kept only for our debugging."},
+{"label":"C. Not stored at all","rationale":"Purest randomness; a turn can never be replayed or audited."}]},
+
+{"id":"D-1","idea":"devops","text":"Which stages?","options":[
+{"label":"A. dev and prod, in the same AWS account","rationale":"Two copies of every stack, named by stage. Cheapest and simplest.","recommended":true},
+{"label":"B. dev and prod in separate AWS accounts","rationale":"Stronger isolation (a dev mistake cannot touch production data); needs a second account and cross-account deploy roles."},
+{"label":"C. dev, staging and prod","rationale":"A rehearsal stage before production. More to run for a small team."}]},
+{"id":"D-2","idea":"devops","text":"How does a change reach production?","options":[
+{"label":"A. Push to main deploys dev; its checks pass; prod deploys after you approve in GitHub","rationale":"One button for you; nothing reaches players unreviewed.","recommended":true},
+{"label":"B. Push to main deploys dev then prod automatically when checks pass","rationale":"As today, with dev as a gate. No human step."},
+{"label":"C. dev from main; prod from a release tag","rationale":"You cut a version when you choose."}]},
+{"id":"D-3","idea":"devops","text":"The local commands?","options":[
+{"label":"A. dev (in-process), dev:server (local API), dev:remote (dev stage)","rationale":"`npm run dev` as today; `npm run dev:server` runs the Lambda handlers locally with a local DynamoDB; `npm run dev:remote` points the local UI at the dev stage.","recommended":true},
+{"label":"B. Only dev and dev:remote","rationale":"No local API: test server changes by deploying to dev. Slower loop for server work."}]},
+{"id":"D-4","idea":"devops","text":"What should monitoring cover?","context":"Choose all that apply.","multi":true,"options":[
+{"label":"Alarms: API errors, Lambda failures, stuck turns","rationale":"Email to you when a turn fails to resolve or errors spike.","recommended":true},
+{"label":"A cost alarm","rationale":"At half and at the full monthly budget.","recommended":true},
+{"label":"A dashboard","rationale":"Games in play, turns resolved, sign-ins, errors, latency.","recommended":true},
+{"label":"Client error reports","rationale":"Browser crashes sent to CloudWatch, with the game and turn but no personal data.","recommended":true},
+{"label":"A daily synthetic game","rationale":"A scheduled run plays a computer-only online game on prod and alarms if it fails."},
+{"label":"Product analytics","rationale":"Which screens are used, where the tutorial is abandoned. Needs a privacy note."}]},
+{"id":"D-5","idea":"devops","text":"Where do alarms go, and is there an on-call expectation? (notes)","context":"Email, SMS, a Slack or Discord channel."},
+{"id":"D-6","idea":"devops","text":"Does the dev stage need sign-in protection?","options":[
+{"label":"A. Yes: only allow-listed accounts","rationale":"Friends never land on a half-built build; strangers cannot create cost.","recommended":true},
+{"label":"B. Open, on an unlisted address","rationale":"Easier to share a test link."}]},
+{"id":"D-7","idea":"devops","text":"Other dev practices you want made standard? (notes)","context":"For example: feature flags, a changelog shown in the app, database migrations, load tests, preview stages per branch, a privacy page."},
+
+{"id":"X-1","idea":"process","text":"Which models for sub-agents?","options":[
+{"label":"A. As tabled: Sonnet developers, Opus reviewers, Haiku for mechanical cards","rationale":"Lower-model builders, higher-model review, per your note.","recommended":true},
+{"label":"B. Haiku developers wherever a card allows","rationale":"Cheapest; needs smaller cards and more review loops."},
+{"label":"C. Opus developers on the engine and server; Sonnet elsewhere","rationale":"Stronger builders where mistakes cost most."}]},
+{"id":"X-2","idea":"process","text":"Simulator runs in this milestone?","options":[
+{"label":"A. Allowed in stage 5.4 for balance, and at named checkpoints in 5.3","rationale":"The proposal's exit tests need them (treaties form, win rates). Each run is listed in the tasks doc beforehand.","recommended":true},
+{"label":"B. Only when you say so each time","rationale":"As now."},
+{"label":"C. Freely, within a budget","rationale":"Developers may run small sims to check their own balance work."}]},
+{"id":"X-3","idea":"process","text":"Token budget for the milestone, or per stage? (notes)","context":"Milestone 4 ran about 3M per revision. With review loops, a first guess is 4 to 6M per stage."},
+{"id":"X-4","idea":"process","text":"How often do you want to be asked things while a stage is being built?","options":[
+{"label":"A. Only for decisions that change what players see or what it costs","rationale":"Everything else I decide and record in a decisions log you can read afterwards.","recommended":true},
+{"label":"B. A daily summary with open questions","rationale":"One message a day, batched."},
+{"label":"C. Ask freely","rationale":"More interruptions, fewer surprises."}]},
+{"id":"X-5","idea":"process","text":"Anything else you want this plan to cover? (notes)"}
+]

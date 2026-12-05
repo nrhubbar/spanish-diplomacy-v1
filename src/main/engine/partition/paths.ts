@@ -1,3 +1,4 @@
+import { onGroundBoard } from "../air/pieces";
 import { neighborsOf, requireSubTerritory } from "../lookup";
 import type { ConnectionDefinition, FactionId, GameState, Scenario, SubTerritoryId, TerritoryId, UnitId } from "../types";
 import { isSeaConnectionClosed } from "../weather";
@@ -55,7 +56,7 @@ function crossingOpen(scenario: Scenario, state: GameState, from: SubTerritoryId
 export function exitGround(scenario: Scenario, state: GameState, factionId: FactionId, from: TerritoryId, unitIds: readonly UnitId[] = []): readonly SubTerritoryId[] {
   const there = (ids: Iterable<UnitId>) => [...ids].flatMap((id) => {
     const unit = state.units[id];
-    return unit !== undefined && unit.territoryId === from && unit.factionId === factionId ? [unit] : [];
+    return unit !== undefined && unit.territoryId === from && unit.factionId === factionId && onGroundBoard(scenario, state.raised, unit.id) ? [unit] : [];
   });
   const given = there(unitIds);
   const held = heldBy(scenario, state.subTerritories, from, factionId);

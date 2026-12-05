@@ -1,0 +1,293 @@
+{
+  "branches": [
+    {
+      "id": "common",
+      "name": "Common"
+    }
+  ],
+  "items": [
+    {
+      "id": "common-semaphore-telegraph",
+      "branch": "common",
+      "name": "Semaphore Telegraph",
+      "description": "Signal towers carry orders at once: +1 on the die in battles with a general.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "tradeable": true,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "note": "design note: Chappe's optical telegraph linked Paris to the frontiers from 1794 and the Admiralty's shutter telegraph joined London to the ports from 1796. Closed to Serbia, Morocco and the Barbary Regencies, which had no such lines. Price 2 (suggested 2)."
+    },
+    {
+      "id": "common-conscription-rolls",
+      "branch": "common",
+      "name": "Conscription Rolls",
+      "description": "Registers of young men make Line infantry divisions cost 1 less Manpower.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia",
+        "barbary-regencies",
+        "morocco",
+        "serbia"
+      ],
+      "tradeable": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "manpower",
+            "amount": 1
+          }
+        }
+      ],
+      "note": "design note: Registers of men of military age (the French law of 1798, Prussian cantons, Austrian conscription lists) let a state find its recruits quickly. The United Kingdom raised its army by bounty, not by lists, so it cannot take this. Price 2 (suggested 2)."
+    },
+    {
+      "id": "common-corps-organisation",
+      "branch": "common",
+      "name": "Corps Organisation",
+      "description": "Armies split into corps: when your attack is checked you lose 5% of your men, not 10%.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "tradeable": true,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attack-checked",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-grande-armee"
+        },
+        {
+          "sourceId": "chandler-campaigns-napoleon-1966"
+        }
+      ],
+      "note": "design note: The corps d'armee, a small army that can fight alone for a day, was the French system of 1805 and was being copied elsewhere. Closed to Serbia, Morocco and the Barbary Regencies. Price 5 (suggested 5)."
+    },
+    {
+      "id": "common-horse-artillery",
+      "branch": "common",
+      "name": "Horse Artillery Troops",
+      "description": "Horse artillery costs a quarter less Funds to raise.",
+      "kind": "common",
+      "tradeable": true,
+      "cost": {
+        "funds": 9
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "remount-depot"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "horse-artillery",
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "note": "design note: Mounted batteries, introduced by Frederick the Great and spread by the French wars, were in every large army by 1805. Price 9 (suggested 9)."
+    },
+    {
+      "id": "common-vaccination",
+      "branch": "common",
+      "name": "Vaccination",
+      "description": "Fewer soldiers are lost to smallpox: replacing losses costs 15% less Manpower.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "tradeable": true,
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "manpower",
+            "share": 0.15
+          }
+        }
+      ],
+      "note": "design note: Jenner's cowpox vaccine (1796) was spreading through Europe by 1805 and military doctors were urging it on their armies. Closed to Serbia, Morocco and the Barbary Regencies. Price 4 (suggested 4)."
+    },
+    {
+      "id": "common-skirmisher-training",
+      "branch": "common",
+      "name": "Skirmisher Training",
+      "description": "Light infantry brigades cost 2 less Funds to raise.",
+      "kind": "common",
+      "tradeable": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "note": "design note: Every army was raising and training light companies and rifle units in 1805 (Austrian Jager, British Rifles, French voltigeurs, Russian Jagers). Price 5 (suggested 5)."
+    }
+  ],
+  "slots": {
+    "base": 1,
+    "max": 2
+  },
+  "sources": [
+    {
+      "id": "chandler-campaigns-napoleon-1966",
+      "title": "David G. Chandler, The Campaigns of Napoleon (1966)"
+    },
+    {
+      "id": "rothenberg-art-of-warfare-1978",
+      "title": "Gunther E. Rothenberg, The Art of Warfare in the Age of Napoleon (1978)"
+    },
+    {
+      "id": "rothenberg-great-adversaries-1982",
+      "title": "Gunther E. Rothenberg, Napoleon's Great Adversaries: Archduke Charles and the Austrian Army, 1792-1814 (1982)"
+    },
+    {
+      "id": "duffy-austerlitz-1977",
+      "title": "Christopher Duffy, Austerlitz 1805 (1977)"
+    },
+    {
+      "id": "duffy-russias-military-way-1981",
+      "title": "Christopher Duffy, Russia's Military Way to the West (1981)"
+    },
+    {
+      "id": "glover-britain-at-bay-1973",
+      "title": "Richard Glover, Britain at Bay: Defence against Bonaparte, 1803-14 (1973)"
+    },
+    {
+      "id": "duffy-frederick-army-1974",
+      "title": "Christopher Duffy, The Army of Frederick the Great (1974)"
+    }
+  ],
+  "note": "design note: common items every side may take (some sides are left out where the thing did not exist for them). The slot building is war-ministry; contested items are in the rivalry files."
+}

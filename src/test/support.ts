@@ -27,8 +27,9 @@ import { createScenarioRegistry, type ScenarioRegistry } from "../main/scenarios
 import { createLocalHost, type LocalHost } from "../main/game/localHost";
 import { openingClocks } from "../main/game/clock";
 import { playerView } from "../main/game/projection";
-import { applyCommand, createGame } from "../main/game/service";
-import type { GameCommand, GameId, GameRecord, PlayerId, PlayerView, Seat } from "../main/game/types";
+import { applyCommand, createGame, drawEntropy } from "../main/game/service";
+import type { EntropyPort, ResolveEntropy, GameCommand, GameId, GameRecord, PlayerId, PlayerView, Seat, TurnEntropy } from "../main/game/types";
+import { seededEntropy } from "../sim/entropy";
 import { type Feedback, feedbackText } from "../main/presentation/feedback";
 import { refusalText } from "../main/presentation/refusals";
 import { type InGameSession, isInGame } from "../main/state/session";
@@ -76,6 +77,29 @@ export function spain(): Scenario {
 /** Spain as shipped, with its starting aircraft and generals. */
 export function spainWithAir(): Scenario {
   return shippedRegistry().require(spainId).scenario;
+}
+
+/** Spain with its Manifest block taken out: a game that has none, whatever the shipped data holds. */
+export function spainWithoutManifest(): Scenario {
+  return withoutManifest(spain());
+}
+
+/** A scenario with its Manifest block taken out. */
+export function withoutManifest(scenario: Scenario): Scenario {
+  const copy: { -readonly [K in keyof Scenario]: Scenario[K] } = { ...scenario };
+  delete copy.manifest;
+  return copy;
+}
+
+/**
+ * A scenario whose sides play for the share rule (a share of the territories or cities), its own
+ * goals taken out: for tests of the share rule on a shipped board (decision 31 kept it as the goal
+ * of a side with none).
+ */
+export function withoutGoals(scenario: Scenario): Scenario {
+  const victory: { -readonly [K in keyof Scenario["victory"]]: Scenario["victory"][K] } = { ...scenario.victory };
+  delete victory.goals;
+  return { ...scenario, victory };
 }
 
 let unpartitioned: Scenario | undefined;
@@ -253,25 +277,38 @@ export function withoutUpkeep(scenario: Scenario): Scenario {
   return { ...scenario, unitTypes: scenario.unitTypes.map((type) => ({ ...type, upkeep: {} })) };
 }
 
+/** Bytes recorded with test turns that were not resolved by the service. */
+export const testEntropy: TurnEntropy = { planning: "00".repeat(32), resolution: "11".repeat(32) };
+
 /** The id test games carry. */
 export const testGame = "test-game" as GameId;
 export const testPlayer = "this-device" as PlayerId;
 
 let nextSeed = "1";
+/** A seed was named and no draw has used it yet. */
+let seedWaiting = false;
 
 /** The seed the next test game is made with (then "1" again): players never choose one, tests do. */
 export function seedNextGame(seed: string): void {
   nextSeed = seed;
+  seedWaiting = true;
 }
 
-/** An in-process host on the numeric dice, so a test's numeric seed plays the same game every time. */
+/** An in-process host on a fixed entropy sequence, so a test's numeric seed plays the same game every time. */
 export function testHost(registry: ScenarioRegistry = testRegistry()): LocalHost {
-  const randomSeed = (): string => {
-    const seed = nextSeed;
-    nextSeed = "1";
-    return seed;
+  // A named seed starts a new sequence at the host's next draw (a game's creation), so a test may
+  // name it after making the host, and for a second game on the same host.
+  let sequence: EntropyPort | undefined;
+  const entropy: EntropyPort = () => {
+    if (sequence === undefined || seedWaiting) {
+      sequence = seededEntropy(Number(nextSeed));
+      nextSeed = "1";
+      seedWaiting = false;
+    }
+    return sequence();
   };
-  return createLocalHost({ randomSeed, rollScheme: "numeric-1", scenario: (id) => registry.require(id) });
+  // Records made by `recordOf` carry the version "test", so the host answers for that version.
+  return createLocalHost({ entropy, scenario: (id) => ({ ...registry.require(id), version: "test" }) });
 }
 
 /**
@@ -284,13 +321,13 @@ export function recordOf(session: InGameSession, scenario: Scenario, timerMinute
   const seats = Object.fromEntries(scenario.factions.map((entry): [FactionId, Seat] =>
     // Whoever is planning has the seat, however little of the setup a test gives.
     [entry.id, entry.id !== planner && (game.assignments[entry.id] ?? "computer") === "computer" ? { kind: "computer" } : { kind: "human", playerId: testPlayer }]));
-  const fresh = createGame(scenario, { gameId: game.gameId, rollScheme: "numeric-1", scenarioVersion: "test", seats, seed, seedChosen: true, timerMinutes }, Date.now());
+  const fresh = createGame(scenario, { gameId: game.gameId, scenarioVersion: "test", seats, timerMinutes }, Date.now(), seededEntropy(Number(seed))());
   return {
     ...fresh,
     clocks: openingClocks({ seats, timerMinutes }, game.state.turnNumber, Date.now()),
     orders: Object.fromEntries(scenario.factions.map((entry) => [entry.id, { ended: seats[entry.id]?.kind === "computer" || game.ready.includes(entry.id), orders: [], revision: 0 }])),
     state: game.state,
-    turns: game.history.map((turn) => ({ outcomes: turn.outcomes, seen: { byFaction: {}, shared: turn.outcomes.map((_outcome, index) => index) }, turnNumber: turn.turnNumber }))
+    turns: game.history.map((turn) => ({ entropy: testEntropy, outcomes: turn.outcomes, seen: { byFaction: {}, shared: turn.outcomes.map((_outcome, index) => index) }, turnNumber: turn.turnNumber }))
   };
 }
 
@@ -309,8 +346,8 @@ export function projected<S extends InGameSession>(scenario: Scenario, session: 
 }
 
 /** The record after a command, which must be accepted. */
-export function commanded(scenario: Scenario, record: GameRecord, command: GameCommand, now = 0): GameRecord {
-  const result = applyCommand(scenario, record, testPlayer, command, now);
+export function commanded(scenario: Scenario, record: GameRecord, command: GameCommand, now = 0, entropy: ResolveEntropy = drawEntropy(seededEntropy(record.state.turnNumber))): GameRecord {
+  const result = applyCommand(scenario, record, testPlayer, command, now, entropy);
   if (!result.ok) throw new Error(`Refused: ${JSON.stringify(result.refusal)}`);
   return result.record;
 }

@@ -1,0 +1,727 @@
+{
+  "factionId": "barbary-regencies",
+  "branches": [
+    {
+      "id": "barbary-regencies-sea",
+      "name": "Ships and Trade"
+    },
+    {
+      "id": "barbary-regencies-odjak",
+      "name": "Janissaries and Army"
+    },
+    {
+      "id": "barbary-regencies-porte",
+      "name": "Ties to Istanbul"
+    },
+    {
+      "id": "barbary-regencies-ports",
+      "name": "Ports and Forts"
+    },
+    {
+      "id": "barbary-regencies-desert",
+      "name": "Desert Roads"
+    }
+  ],
+  "items": [
+    {
+      "id": "barbary-regencies-prize-cargoes",
+      "branch": "barbary-regencies-sea",
+      "name": "Prize Cargoes",
+      "description": "Ships taken at sea bring in 8 Funds now.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 8
+      },
+      "turns": 1,
+      "excludedBy": [
+        "barbary-regencies-open-trade"
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 8
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        },
+        {
+          "sourceId": "enwiki-barbary-coast"
+        }
+      ],
+      "note": "design note: prizes taken at sea were a revenue of the regencies. The quick choice against open trade; cash at full worth. Price: suggested 8, chosen 8."
+    },
+    {
+      "id": "barbary-regencies-open-trade",
+      "branch": "barbary-regencies-sea",
+      "name": "Open Trade",
+      "description": "Merchants' ports raise more men: +2 Recruit orders a turn in Algiers and Tunis.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 18
+      },
+      "turns": 3,
+      "excludedBy": [
+        "barbary-regencies-prize-cargoes"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 2,
+            "territoryIds": [
+              "algiers",
+              "tunis"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the regencies sold grain, oil and hides to Europe. The slow, better choice. Price: suggested 18, chosen 18."
+    },
+    {
+      "id": "barbary-regencies-harbour-alarm",
+      "branch": "barbary-regencies-ports",
+      "name": "Harbour Alarm",
+      "description": "The harbour guns are manned: +2 defence in Algiers, Tunis and Tripolitania, and 4 Manpower now.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "algiers",
+              "tunis",
+              "tripolitania"
+            ]
+          }
+        },
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "manpower": 4
+            }
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the harbours had been bombarded or blockaded in earlier wars. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "barbary-regencies-janissary-pay",
+      "branch": "barbary-regencies-odjak",
+      "name": "Janissary Pay",
+      "description": "Janissaries cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "janissaries",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the janissary corps, the odjak, held the military power of Algiers. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "barbary-regencies-agha-council",
+      "branch": "barbary-regencies-odjak",
+      "name": "Agha's Council",
+      "description": "+1 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "barbary-regencies-janissary-pay"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the council of the corps advised the dey. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "barbary-regencies-tunis-regulars",
+      "branch": "barbary-regencies-odjak",
+      "name": "Tunis Regulars",
+      "description": "Line infantry divisions cost 3 Manpower less.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "manpower",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-hammuda-ibn-ali"
+        }
+      ],
+      "note": "design note: the beys of Tunis kept a regular force beside the levies; this is a design choice. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "barbary-regencies-istanbul-recruiters",
+      "branch": "barbary-regencies-porte",
+      "name": "Istanbul Recruiters",
+      "description": "Janissaries cost 2 Manpower less.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "barbary-regencies-independent-course"
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "janissaries",
+            "resource": "manpower",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the regencies drew soldiers from the sultan's lands, though his rule was loose and mostly by title. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "barbary-regencies-independent-course",
+      "branch": "barbary-regencies-porte",
+      "name": "Independent Course",
+      "description": "+1 Recruit order a turn in Algiers; +1 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "excludedBy": [
+        "barbary-regencies-istanbul-recruiters"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "algiers"
+            ]
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the deys, beys and pashas ruled for themselves. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "barbary-regencies-anatolian-recruits",
+      "branch": "barbary-regencies-porte",
+      "name": "Anatolian Recruits",
+      "description": "One Janissaries unit joins you at Algiers.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 9,
+        "manpower": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "barbary-regencies-janissary-pay"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "janissaries",
+            "count": 1,
+            "at": [
+              "algiers"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: recruits came from Anatolia and the Levant. Price: suggested 14, chosen 14."
+    },
+    {
+      "id": "barbary-regencies-tunis-foundry",
+      "branch": "barbary-regencies-ports",
+      "name": "Tunis Foundry",
+      "description": "A gun foundry at Tunis.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 16
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "tunis"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-hammuda-ibn-ali"
+        }
+      ],
+      "note": "design note: Hammuda Pasha's Tunis; a design choice. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "barbary-regencies-tripoli-fortress",
+      "branch": "barbary-regencies-ports",
+      "name": "Tripoli Fortress",
+      "description": "A fortress at Tripoli.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 17
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "tripolitania"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-yusuf-karamanli"
+        }
+      ],
+      "note": "design note: Tripoli's war with the United States ended in June 1805. Price: suggested 17, chosen 17."
+    },
+    {
+      "id": "barbary-regencies-harbour-works",
+      "branch": "barbary-regencies-ports",
+      "name": "Harbour Works",
+      "description": "Fortresses cost 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "fortress",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the lessons of earlier bombardments. Price: suggested 3, chosen 3."
+    },
+    {
+      "id": "barbary-regencies-karamanli-court",
+      "branch": "barbary-regencies-ports",
+      "name": "Karamanli Court",
+      "description": "+1 on the die when you attack.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "tripolitania"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-yusuf-karamanli"
+        }
+      ],
+      "note": "design note: Yusuf Karamanli, pasha of Tripoli. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "barbary-regencies-caravan-routes",
+      "branch": "barbary-regencies-desert",
+      "name": "Caravan Routes",
+      "description": "+1 Recruit order a turn in Tripolitania.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "tripolitania"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the desert caravans reached Tripoli. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "barbary-regencies-country-horse",
+      "branch": "barbary-regencies-desert",
+      "name": "Country Horse",
+      "description": "Light cavalry brigades cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-cavalry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: Arab and Berber horsemen served the beys and deys. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "barbary-regencies-janissary-draft",
+      "branch": "barbary-regencies-odjak",
+      "name": "Janissary Draft",
+      "description": "One Janissaries unit joins you at Tunis.",
+      "kind": "repeatable",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 9,
+        "manpower": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "janissaries",
+            "count": 1,
+            "at": [
+              "tunis"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 14, chosen 14."
+    },
+    {
+      "id": "barbary-regencies-desert-approaches",
+      "branch": "barbary-regencies-desert",
+      "name": "Desert Approaches",
+      "description": "+2 defence in Tripolitania and Tunis.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "tripolitania",
+              "tunis"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: the desert edge. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "barbary-regencies-algiers-depot",
+      "branch": "barbary-regencies-ports",
+      "name": "Algiers Depot",
+      "description": "A supply depot at Algiers.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "algiers"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: stores for the corps. Price: suggested 10, chosen 10."
+    },
+    {
+      "id": "barbary-regencies-shore-drill",
+      "branch": "barbary-regencies-ports",
+      "name": "Shore Battery Drill",
+      "description": "When you defend and the result is Defender gives ground, you lose 5% of your men.",
+      "kind": "unique",
+      "factions": [
+        "barbary-regencies"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-gives-ground",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "abun-nasr-1987"
+        }
+      ],
+      "note": "design note: practised gun crews. Price: suggested 5, chosen 5."
+    }
+  ],
+  "plan": {
+    "id": "barbary-regencies-plan",
+    "items": [
+      "barbary-regencies-janissary-pay",
+      "barbary-regencies-agha-council",
+      "barbary-regencies-tunis-regulars",
+      "barbary-regencies-open-trade",
+      "barbary-regencies-country-horse",
+      "barbary-regencies-istanbul-recruiters",
+      "barbary-regencies-anatolian-recruits",
+      "rivalry-tribute-treaties",
+      "barbary-regencies-tunis-foundry",
+      "barbary-regencies-tripoli-fortress",
+      "barbary-regencies-harbour-works",
+      "barbary-regencies-caravan-routes",
+      "barbary-regencies-karamanli-court",
+      "barbary-regencies-desert-approaches",
+      "barbary-regencies-shore-drill"
+    ]
+  },
+  "sources": [
+    {
+      "id": "abun-nasr-1987",
+      "title": "Jamil M. Abun-Nasr, A History of the Maghrib in the Islamic Period (Cambridge University Press, 1987)"
+    }
+  ]
+}

@@ -86,7 +86,8 @@ export const buildingEffectSchema = z.discriminatedUnion("@type", [
   typedEntry("rail-capacity", { units: positiveWholeSchema.meta({ description: "M3, D5: more units that may board at the capital by rail per turn." }) }),
   markerEntry("airbase"),
   markerEntry("all-weather-airbase"),
-  typedEntry("defence-roll", { roll: positiveWholeSchema })
+  typedEntry("defence-roll", { roll: positiveWholeSchema }),
+  typedEntry("manifest-slots", { slots: positiveWholeSchema.max(2).meta({ description: "Manifesting: Manifest slots a faction holding this building gains (the Foreign Office: 1)." }) })
 ]);
 
 const developmentEffectSchema = z.discriminatedUnion("@type", [
@@ -127,7 +128,7 @@ export const modularUnitTypeSchema = z.strictObject({
   air: z
     .strictObject({ range: positiveWholeSchema, missions: z.array(airMissionSchema).min(1) })
     .optional()
-    .meta({ description: "Range in territories and missions. Required for air types, absent otherwise (L17)." }),
+    .meta({ description: "Range in territories and missions. The first mission listed is the type's default: its order rows and the cards list it first. Required for air types, absent otherwise (L17)." }),
   ...basisShape
 });
 

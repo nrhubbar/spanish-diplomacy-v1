@@ -1,4 +1,5 @@
 import { neighborsOf, requireAiProfile, requireUnitType } from "../../engine/lookup";
+import { recruitPrice } from "../../engine/manifest/effects";
 import { fightingValue } from "../../engine/d20/rules";
 import { recruitSiteProblem, recruitSlots, recruitableTypes, typeLock, unitBasics } from "../../engine/recruitment/rules";
 import { compareIds } from "../../engine/board";
@@ -137,12 +138,12 @@ export const planRecruits: OrderPlanner<RecruitOrder> = (context) => {
   const open = (type: UnitTypeDefinition, territoryId: TerritoryId): boolean => typeLock(scenario, state, factionId, territoryId, type).refusals.length === 0;
   // D1: never into a shortage: next turn's stock must cover its price, and its upkeep once it is trained.
   const spendable = (type: UnitTypeDefinition, territoryId: TerritoryId): boolean =>
-    type.recruit !== undefined && fighters < (profile.recruits.maxUnits ?? Number.POSITIVE_INFINITY) && canAfford(subtractResources(balance, floor), type.recruit.cost)
-    && ![...Object.keys(type.recruit.cost), ...Object.keys(type.upkeep)].some((id) => saved.has(id))
+    type.recruit !== undefined && fighters < (profile.recruits.maxUnits ?? Number.POSITIVE_INFINITY) && canAfford(subtractResources(balance, floor), recruitPrice(scenario, state, factionId, type.id))
+    && ![...Object.keys(recruitPrice(scenario, state, factionId, type.id)), ...Object.keys(type.upkeep)].some((id) => saved.has(id))
     && upkeepProblem(scenario, state, factionId, [...context.planned, ...orders, order(type, territoryId)]) === undefined
     && !starves(context, [...context.planned, ...orders], order(type, territoryId));
   const take = (type: UnitTypeDefinition, territoryId: TerritoryId): void => {
-    balance = subtractResources(balance, type.recruit?.cost ?? {});
+    balance = subtractResources(balance, recruitPrice(scenario, state, factionId, type.id));
     orders.push(order(type, territoryId));
     if (isSupport(type)) support += 1;
     if (typeCanFight(type)) fighters += 1;

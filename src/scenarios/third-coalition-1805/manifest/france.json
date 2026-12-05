@@ -1,0 +1,617 @@
+{
+  "factionId": "france",
+  "branches": [
+    {
+      "id": "france-army",
+      "name": "Grande Armee"
+    },
+    {
+      "id": "france-staff",
+      "name": "Staff and Guard"
+    },
+    {
+      "id": "france-empire",
+      "name": "Empire"
+    },
+    {
+      "id": "france-supply",
+      "name": "Supply and Defence"
+    },
+    {
+      "id": "france-manpower",
+      "name": "Men"
+    }
+  ],
+  "items": [
+    {
+      "id": "france-camp-of-boulogne",
+      "branch": "france-army",
+      "name": "Camp of Boulogne",
+      "description": "The training camp raises 1 more Recruit order a turn in Picardy.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "picardy"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-grande-armee"
+        },
+        {
+          "sourceId": "chandler-campaigns-napoleon-1966"
+        }
+      ],
+      "note": "design note: From 1803 the army gathered for the invasion of England was drilled and enlarged at Boulogne and the other camps. Price 5 (suggested 5)."
+    },
+    {
+      "id": "france-reserve-cavalry",
+      "branch": "france-army",
+      "name": "Reserve Cavalry",
+      "description": "Heavy cavalry divisions cost a quarter less Funds to raise.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 9
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-camp-of-boulogne"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "heavy-cavalry",
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "chandler-campaigns-napoleon-1966"
+        }
+      ],
+      "note": "design note: Napoleon grouped his cuirassiers and dragoons into one Reserve Cavalry under Murat for 1805. Price 9 (suggested 9)."
+    },
+    {
+      "id": "france-grand-battery",
+      "branch": "france-army",
+      "name": "Grand Battery",
+      "description": "Guns massed under one command: Foot artillery costs 3 less Funds.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-camp-of-boulogne"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "chandler-campaigns-napoleon-1966"
+        }
+      ],
+      "note": "design note: Massing guns in a grand battery was a mark of Napoleonic battle. Price 7 (suggested 7)."
+    },
+    {
+      "id": "france-coastal-batteries",
+      "branch": "france-army",
+      "name": "Coastal Batteries",
+      "description": "Shore guns give +1 defence in Picardy, Brittany and Provence.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "picardy",
+              "brittany",
+              "provence"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Batteries covered Boulogne and the ports against the Royal Navy's raids. Price 2 (suggested 2)."
+    },
+    {
+      "id": "france-berthier-staff",
+      "branch": "france-staff",
+      "name": "Berthier's Staff",
+      "description": "Orders arrive on time: when you attack and it is a bloody stalemate, you lose 10% of your men, not 20%.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "bloody-stalemate",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "chandler-campaigns-napoleon-1966"
+        }
+      ],
+      "note": "design note: Marshal Berthier, chief of staff, was the machinery of Napoleon's orders. Price 10 (suggested 10)."
+    },
+    {
+      "id": "france-central-command",
+      "branch": "france-staff",
+      "name": "Napoleon in Command",
+      "description": "The Emperor directs every move: +2 on the die in battles with a general.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-berthier-staff"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-napoleon"
+        }
+      ],
+      "note": "design note: Napoleon planned and directed his campaigns himself. Price 4 (suggested 4).",
+      "excludedBy": [
+        "france-marshals-latitude"
+      ]
+    },
+    {
+      "id": "france-marshals-latitude",
+      "branch": "france-staff",
+      "name": "Marshals' Latitude",
+      "description": "Marshals act on their own judgement: +1 on the die when you attack and +1 when you defend.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "chandler-campaigns-napoleon-1966"
+        }
+      ],
+      "note": "design note: Corps commanders were trusted to march to the sound of the guns, the opposite choice to centralised command. Price 4 (suggested 4).",
+      "excludedBy": [
+        "france-central-command"
+      ]
+    },
+    {
+      "id": "france-imperial-guard",
+      "branch": "france-staff",
+      "name": "Imperial Guard",
+      "description": "One more Guard infantry unit joins the Emperor at Paris.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 24,
+        "manpower": 4
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-berthier-staff"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "guard-infantry",
+            "count": 1,
+            "at": [
+              "ile-de-france"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-grande-armee"
+        }
+      ],
+      "note": "design note: The Guard was the Emperor's reserve and was enlarged in the Empire's first years. Price 28 (suggested 28)."
+    },
+    {
+      "id": "france-rhine-departments",
+      "branch": "france-empire",
+      "name": "Rhine Departments",
+      "description": "The annexed departments raise 2 Light infantry brigades at Mainz or Brussels.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "rhineland"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 2,
+            "at": [
+              "rhineland",
+              "belgium"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Belgium and the left bank of the Rhine were French departments from 1795 and 1801, and conscripts were drawn from them. Price 22 (suggested 22)."
+    },
+    {
+      "id": "france-army-of-italy",
+      "branch": "france-empire",
+      "name": "Army of Italy",
+      "description": "One Line infantry division is raised in Lombardy for the war against Austria.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "lombardy"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "lombardy",
+              "piedmont"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-andre-massena"
+        }
+      ],
+      "note": "design note: Massena commanded the French army in northern Italy against Archduke Charles in 1805. Price 16 (suggested 16)."
+    },
+    {
+      "id": "france-mainz-arsenal",
+      "branch": "france-empire",
+      "name": "Mainz Arsenal",
+      "description": "A Gun foundry is built at Mainz to arm the army on the Rhine.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 16
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "rhineland"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "rhineland"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Mainz was a main artillery depot on the Rhine. Price 16 (suggested 16)."
+    },
+    {
+      "id": "france-requisitions",
+      "branch": "france-supply",
+      "name": "Live off the Land",
+      "description": "Armies feed on the country they cross: 10 Funds now.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 10
+            }
+          }
+        }
+      ],
+      "note": "design note: The Grande Armee left its supply trains behind and took what it needed from the land. The quick, small half of a choice: it costs what it gives, so it only pays for the speed. Price 10 (suggested 10).",
+      "excludedBy": [
+        "france-paid-magazines"
+      ]
+    },
+    {
+      "id": "france-paid-magazines",
+      "branch": "france-supply",
+      "name": "Paid Magazines",
+      "description": "A Supply depot at Brussels, and replacing losses costs 15% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 14
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "belgium"
+            ]
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.15
+          }
+        }
+      ],
+      "note": "design note: Stores bought and stocked in advance, the slower and larger way to feed an army. Price 14 (suggested 14).",
+      "excludedBy": [
+        "france-requisitions"
+      ]
+    },
+    {
+      "id": "france-levee-en-masse",
+      "branch": "france-supply",
+      "name": "Levee en Masse",
+      "description": "With the enemy at the frontier the nation rises: +2 defence in four home territories.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 4
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 3
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "ile-de-france",
+              "picardy",
+              "burgundy",
+              "alsace-lorraine"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The levee en masse of 1793 saved the Republic and could be called again. Price 4 (suggested 4)."
+    },
+    {
+      "id": "france-class-of-1806",
+      "branch": "france-manpower",
+      "name": "Class of 1806",
+      "description": "The next year's conscripts are called early: 1 more Recruit order a turn at Paris.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 2
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "ile-de-france"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Napoleon had the conscripts of the year 1806 called up early in the autumn of 1805. Price 5 (suggested 5)."
+    },
+    {
+      "id": "france-chasseur-depots",
+      "branch": "france-manpower",
+      "name": "Chasseur Depots",
+      "description": "A depot squadron of chasseurs: 1 Light cavalry brigade at Paris, as often as you wish.",
+      "kind": "repeatable",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 9,
+        "manpower": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "ile-de-france"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Regimental depots turned out new squadrons again and again. Price 11 (suggested 11)."
+    }
+  ],
+  "plan": {
+    "id": "france-grande-armee",
+    "items": [
+      "france-camp-of-boulogne",
+      "france-berthier-staff",
+      "france-central-command",
+      "france-reserve-cavalry",
+      "france-grand-battery",
+      "france-army-of-italy",
+      "france-rhine-departments",
+      "france-imperial-guard",
+      "france-mainz-arsenal",
+      "france-class-of-1806",
+      "france-requisitions",
+      "common-corps-organisation",
+      "rivalry-hanoverian-levies",
+      "common-semaphore-telegraph",
+      "france-coastal-batteries",
+      "france-chasseur-depots"
+    ]
+  }
+}

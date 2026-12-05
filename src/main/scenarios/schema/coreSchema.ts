@@ -34,8 +34,28 @@ export const themeColourNames = [
   "gold", "goldBright", "goldGlint", "goldWash", "route", "routeHalo", "bounce", "disband", "success", "wood"
 ] as const;
 
+/** Milestone 5 Revision 1 (notes 1 and 6): the four bands of an attack's chance to take a place, from worst to best. */
+export const forecastBandIds = ["impossible", "unlikely", "even", "likely"] as const;
+
+/**
+ * Notes 1 and 6: how planned attack lines are coloured by the whole invasion's chance to take
+ * the place. A chance that reads 0% is impossible; below `evenFrom` unlikely; below `likelyFrom`
+ * even; from `likelyFrom` likely. Each band has its colour here; the map adds its own dash.
+ */
+export const forecastBandsSchema = z
+  .strictObject({
+    evenFrom: shareSchema.meta({ description: "The least chance to take that reads as even, as a share (0.3 is 30%). Below it, unlikely." }),
+    likelyFrom: shareSchema.meta({ description: "The least chance to take that reads as likely, as a share (0.7 is 70%). Must be above evenFrom." }),
+    colours: z
+      .strictObject(Object.fromEntries(forecastBandIds.map((band) => [band, colorSchema])) as Record<(typeof forecastBandIds)[number], typeof colorSchema>)
+      .meta({ description: "Each band's line colour. Lines are drawn over a halo of routeHalo on the map's canvas, so each needs 3:1 against paper and canvas." })
+  })
+  .refine((bands) => bands.evenFrom > 0 && bands.evenFrom < bands.likelyFrom, { message: "evenFrom must be above 0 and below likelyFrom." })
+  .meta({ description: "Planned attack lines coloured by the invasion's chance to take the place. Absent: attack lines keep the route colour." });
+
 export const themeSchema = z
   .strictObject({
+    forecastBands: forecastBandsSchema.optional(),
     ui: z
       .strictObject(Object.fromEntries(themeColourNames.map((name) => [name, colorSchema])) as Record<(typeof themeColourNames)[number], typeof colorSchema>)
       .meta({
@@ -116,14 +136,15 @@ export const combatSchema = z
   })
   .meta({ description: "Digging in and demoralization." });
 
-export const victorySchema = z.strictObject({
-  territoryShare: z.number().gt(0).lte(1),
-  cityShare: z.number().gt(0).lte(1),
+/** The share rule: the goal of a side with no goal of its own. `scenarioSchema.ts` adds the goals. */
+export const victoryShareShape = {
+  territoryShare: z.number().gt(0).lte(1).meta({ description: "A side with no goal of its own wins by holding this share of the territories that count for victory, whole." }),
+  cityShare: z.number().gt(0).lte(1).meta({ description: "Or by holding this share of the cities that count for victory." }),
   tieBreak: z
     .array(z.enum(["cities", "territories"]))
     .min(1)
-    .meta({ description: "Order in which qualifying factions are compared. A remaining tie is a shared victory." })
-});
+    .meta({ description: "The order winners are listed in: those with more of the first, then of the next. It no longer picks one winner: every side whose goal holds when the game ends wins." })
+};
 
 export const factionShape = {
   id: slugSchema,

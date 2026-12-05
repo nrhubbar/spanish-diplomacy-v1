@@ -1,3 +1,4 @@
+import { itemAirRoll } from "../manifest/effects";
 import { dieFaces, pick } from "../dice";
 import { type CombatHookContext, hookedGrounded } from "../hooks";
 import type {
@@ -20,14 +21,14 @@ import { unitTypeIn } from "./pieces";
 import type { AirScratch } from "./scratch";
 
 /**
- * R10, R11: who gets Ground Support in a battle. The aircraft over the battle (Ground Support or
+ * R10, R11: who gets Air Support in a battle. The aircraft over the battle (Air Support or
  * Patrol over its territory) and the defenders' AA make the air battle's input; the air battle,
- * when one is fought, gives Ground Support to one side or nobody, and may cost either side
+ * when one is fought, gives Air Support to one side or nobody, and may cost either side
  * aircraft. Resolution reads the turn's flights from the air scratch; planning estimates pass the
  * planned flights.
  */
 
-/** An aircraft type's numbers in the air battle and on Ground Support, from its effects. */
+/** An aircraft type's numbers in the air battle and on Air Support, from its effects. */
 export function flightRolls(type: Pick<UnitTypeDefinition, "effects"> | undefined, mission: AirBattleAircraft["mission"]): Pick<AirBattleAircraft, "airRoll" | "supportRoll"> {
   let airRoll = 0;
   let supportRoll = 0;
@@ -38,11 +39,15 @@ export function flightRolls(type: Pick<UnitTypeDefinition, "effects"> | undefine
   return { airRoll, supportRoll };
 }
 
-/** An aircraft's numbers in the air battle and on Ground Support, from its type's effects. */
-export function airBattleAircraft(scenario: Scenario, raised: GameState["raised"], order: AirMissionOrder): AirBattleAircraft | undefined {
+/** An aircraft's numbers in the air battle and on Air Support, from its type's effects. */
+export function airBattleAircraft(scenario: Scenario, raised: GameState["raised"], order: AirMissionOrder, state?: Pick<GameState, "manifest">): AirBattleAircraft | undefined {
   const { mission } = order;
   if (mission.kind !== "support" && mission.kind !== "patrol") return undefined;
-  return { ...flightRolls(unitTypeIn(scenario, raised, order.unitId), mission.kind), factionId: order.factionId, mission: mission.kind, unitId: order.unitId };
+  const type = unitTypeIn(scenario, raised, order.unitId);
+  const rolls = flightRolls(type, mission.kind);
+  // Manifesting: a finished item adds to the air roll of the faction's fighters.
+  const bonus = state === undefined ? 0 : itemAirRoll(scenario, state, order.factionId, type);
+  return { ...rolls, airRoll: rolls.airRoll + bonus, factionId: order.factionId, mission: mission.kind, unitId: order.unitId };
 }
 
 /** U3, R11: a type's AA: its best `raid-defence`, as a plus; 0 for a type with none. */
@@ -58,6 +63,8 @@ export function antiAirOf(scenario: Scenario, raised: GameState["raised"], unitI
 /** Where and between whom a battle is fought, as its air battle sees it. */
 export interface AirBattleSetting {
   readonly attackerFactionId: FactionId;
+  /** A combined operation's sides: every one's Air Support and Patrol over the place flies for the attack. */
+  readonly attackerFactionIds?: readonly FactionId[];
   readonly defenderFactionIds: readonly FactionId[];
   /** The defending units, whose AA counts; their order is kept. */
   readonly defenderUnitIds: readonly UnitId[];
@@ -65,18 +72,18 @@ export interface AirBattleSetting {
 }
 
 /**
- * R11: the air battle's input over a battle: each side's Ground Support and Patrol flights over
- * the battle's territory, the defenders' AA, and the scenario's cap on Ground Support. Recon and
+ * R11: the air battle's input over a battle: each side's Air Support and Patrol flights over
+ * the battle's territory, the defenders' AA, and the scenario's cap on Air Support. Recon and
  * raids take no part. The defender side is named for the first defending faction.
  */
-export function airBattleInput(scenario: Scenario, state: Pick<GameState, "raised">, setting: AirBattleSetting, flights: readonly AirMissionOrder[]): AirBattleInput {
+export function airBattleInput(scenario: Scenario, state: Pick<GameState, "manifest" | "raised">, setting: AirBattleSetting, flights: readonly AirMissionOrder[]): AirBattleInput {
   const over = (factionIds: readonly FactionId[]): readonly AirBattleAircraft[] =>
     flights
       .filter((order) => factionIds.includes(order.factionId) && (order.mission.kind === "support" || order.mission.kind === "patrol") && order.mission.territoryId === setting.territoryId)
-      .flatMap((order) => airBattleAircraft(scenario, state.raised, order) ?? []);
+      .flatMap((order) => airBattleAircraft(scenario, state.raised, order, state) ?? []);
   const supportMax = scenario.air?.supportMax;
   return {
-    attacker: { aircraft: over([setting.attackerFactionId]), antiAir: 0, factionId: setting.attackerFactionId },
+    attacker: { aircraft: over(setting.attackerFactionIds ?? [setting.attackerFactionId]), antiAir: 0, factionId: setting.attackerFactionId },
     defender: {
       aircraft: over(setting.defenderFactionIds),
       antiAir: antiAirOf(scenario, state.raised, setting.defenderUnitIds),
@@ -86,7 +93,7 @@ export function airBattleInput(scenario: Scenario, state: Pick<GameState, "raise
   };
 }
 
-/** R11: the air over one battle: the input, the air battle when one is fought, the aircraft it cost, and the Ground Support each side gets. */
+/** R11: the air over one battle: the input, the air battle when one is fought, the aircraft it cost, and the Air Support each side gets. */
 export interface AirOverBattle {
   readonly aircraftLost: readonly UnitId[];
   readonly input: AirBattleInput;
@@ -101,7 +108,7 @@ function foughtOn(scenario: Scenario, input: AirBattleInput): readonly AirBattle
 
 /**
  * R11: settles the air over a battle. With no aircraft over it, there is nothing to settle. When
- * an air battle is fought, `roll` gives its one d20; otherwise every side's Ground Support applies.
+ * an air battle is fought, `roll` gives its one d20; otherwise every side's Air Support applies.
  */
 export function airOverBattle(scenario: Scenario, input: AirBattleInput, roll: () => number): AirOverBattle | undefined {
   if (input.attacker.aircraft.length === 0 && input.defender.aircraft.length === 0) return undefined;
@@ -138,7 +145,7 @@ export function airOverHookedBattle(context: CombatHookContext, scratch: AirScra
   return airOverBattle(context.scenario, input, () => airBattleDie(scratch, context.battleIndex ?? 0));
 }
 
-/** R11: Ground Support that applies, as the battle's `air-support` modifiers, the attacker's first, each named for its first aircraft's faction. */
+/** R11: Air Support that applies, as the battle's `air-support` modifiers, the attacker's first, each named for its first aircraft's faction. */
 export function supportModifiersOf(air: AirOverBattle | undefined): readonly CombatModifier[] {
   if (air === undefined) return [];
   const sides = [["attacker", "attack", 1], ["defender", "defence", -1]] as const;
@@ -155,17 +162,17 @@ export interface PlannedAirResult {
   readonly aircraftLost: number;
   readonly chance: number;
   readonly name: string;
-  /** What the attack's Ground Support would add: all of it, or 0. */
+  /** What the attack's Air Support would add: all of it, or 0. */
   readonly roll: number;
-  /** Whose Ground Support would apply. */
+  /** Whose Air Support would apply. */
   readonly support: AirBattleRow["support"];
 }
 
-/** R11 for planning: an attack's planned Ground Support, and what the air battle is likely to make of it. */
+/** R11 for planning: an attack's planned Air Support, and what the air battle is likely to make of it. */
 export interface PlannedAir {
   /** The roll the support adds on average over the air battle; all of it when nothing opposes it. */
   readonly average: number;
-  /** The air battle as the planner can see it: its own Ground Support against the defenders' AA. */
+  /** The air battle as the planner can see it: its own Air Support against the defenders' AA. */
   readonly input: AirBattleInput;
   /** The chance that the air battle costs the attack aircraft, 0 to 1; 0 when nothing opposes it. */
   readonly lossChance: number;
@@ -184,7 +191,7 @@ function chanceOf(results: readonly PlannedAirResult[], test: (result: PlannedAi
 }
 
 /**
- * R11: what an attack's planned Ground Support (`supportIds`, the faction's aircraft) would add,
+ * R11: what an attack's planned Air Support (`supportIds`, the faction's aircraft) would add,
  * as the planner sees it: enemy aircraft are unknown, so only the defenders' AA can fight its air
  * battle; aircraft the weather grounds are left out. Undefined when no planned aircraft would add support.
  */
@@ -204,7 +211,7 @@ export function plannedAir(scenario: Scenario, state: GameState, setting: AirBat
 }
 
 /**
- * R11 for planning: what the attacker's Ground Support in an air battle's input adds on average,
+ * R11 for planning: what the attacker's Air Support in an air battle's input adds on average,
  * and the chances that it applies and that it costs aircraft. The computer player's recruiting
  * reads the same odds for aircraft it does not have yet.
  */

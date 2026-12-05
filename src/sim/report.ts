@@ -40,7 +40,7 @@ export interface CellReport {
   readonly milliseconds: { readonly perGame: Distribution | null; readonly perTurn: Distribution | null };
   /** The personas its factions play, where any is given one. */
   readonly seats?: Seats;
-  readonly outcomes: Pick<RunMetrics, "decided" | "decidedRate" | "freezeRate" | "freezes" | "games" | "length" | "sharedVictories" | "stalled" | "stalledRate" | "wins"> & {
+  readonly outcomes: Pick<RunMetrics, "decided" | "decidedRate" | "draws" | "freezeRate" | "freezes" | "games" | "length" | "sharedVictories" | "stalled" | "stalledRate" | "wins"> & {
     readonly earlyWinRate: RunMetrics["sanity"]["earlyWinRate"];
     readonly earlyWins: number;
     /** Turns played, freezes included. */
@@ -154,6 +154,7 @@ export function buildReport(run: RecordedRun): Report {
           games: metrics.games,
           decided: metrics.decided,
           decidedRate: metrics.decidedRate,
+          ...(metrics.draws === undefined ? {} : { draws: metrics.draws }),
           freezes: metrics.freezes,
           freezeRate: metrics.freezeRate,
           stalled: metrics.stalled,

@@ -1,11 +1,10 @@
 import { armyValue, oddsForValues } from "../engine/combat";
 import { territoryIncome } from "../engine/economy/income";
 import { citiesIn, requireAiProfile, requireFaction, requireTerritory } from "../engine/lookup";
-import { holdsWhole } from "../engine/partition/holders";
-import type { AiProfile, FactionId, GameState, Scenario, TerritoryId, UnitId, UnitState, VictoryProgress } from "../engine/types";
+import type { AiProfile, FactionId, GameState, Scenario, TerritoryId, UnitId, UnitState } from "../engine/types";
+import { hostOf } from "../engine/d20/sides";
 import { canFight } from "../engine/units/fighting";
-import { victoryProgress } from "../engine/victory";
-import { alarmAt, stepsShort } from "./alarm";
+import { alarmAt, type GoalStanding, goalStandings, namedGround, reachesWith } from "./alarm";
 import { threatReach } from "./reach";
 
 /**
@@ -35,9 +34,9 @@ export interface Assessment {
   readonly relief: (territoryId: TerritoryId) => Relief | undefined;
   /**
    * D23: whether the territory is victory-critical. The faction holds ground there, and a rival
-   * that can reach it this turn would meet a victory threshold by taking it whole. Stakes are
+   * that can reach it this turn would reach its goal (decision 31) by taking it whole. Stakes are
    * raised more widely (`stake`): ground of any holder that would win a rival the game, alone or
-   * with one other, and the ground of a rival near victory.
+   * with one other, the ground of a rival near victory, and the ground a rival's goal names.
    */
   readonly isCritical: (territoryId: TerritoryId) => boolean;
   /** Own territories that, left empty together with this one of its own, would let a rival two steps short or nearer win by the two. */
@@ -83,7 +82,9 @@ export function assess(scenario: Scenario, state: GameState, factionId: FactionI
   const objectives = new Set<TerritoryId>(requireFaction(scenario, factionId).objectiveTerritoryIds);
   const profile = requireAiProfile(scenario, factionId);
   // D27.1: only units that can fight take ground, so only they threaten it or relieve it.
-  const hostile = Object.values(state.units).filter((unit) => unit.factionId !== factionId && canFight(scenario, state.raised, unit.id));
+  // Military Access: a side's guests in its own ground stand there without a battle; they threaten nothing of it from there.
+  const hostile = Object.values(state.units).filter((unit) => unit.factionId !== factionId && canFight(scenario, state.raised, unit.id)
+    && hostOf(scenario, state, unit.factionId, unit.territoryId) !== factionId);
   const attackValues = new Map<UnitId, number>();
   const defenceValues = new Map<UnitId, number>();
   const stakes = new Map<TerritoryId, number>();
@@ -131,10 +132,13 @@ export function assess(scenario: Scenario, state: GameState, factionId: FactionI
     return worst;
   });
 
-  const progress = victoryProgress(scenario, state);
-  const rivals = progress.filter((entry) => entry.factionId !== factionId);
+  const standings = goalStandings(scenario, state);
+  const rivals = standings.filter((entry) => entry.factionId !== factionId);
   // The alarm raises a rival's own ground as it nears victory, so the faction attacks the leader.
-  const alarms = new Map(rivals.map((entry) => [entry.factionId, alarmAt(profile, stepsShort(entry))] as const));
+  const alarms = new Map(rivals.map((entry) => [entry.factionId, alarmAt(profile, entry.stepsShort)] as const));
+  // Decision 31: the ground a rival's goal names is raised as it nears its goal, whoever holds it, so the faction guards it or takes it first.
+  const named = rivals.map((entry) => ({ alarm: alarms.get(entry.factionId) ?? 0, ground: namedGround(scenario, entry.factionId) }));
+  const namedAlarm = (territoryId: TerritoryId): number => Math.max(0, ...named.filter((entry) => entry.ground.has(territoryId)).map((entry) => entry.alarm));
   const holdersOf = (territoryId: TerritoryId): readonly FactionId[] => {
     const control = state.control[territoryId];
     return control?.kind === "controlled" ? [control.factionId] : control?.kind === "contested" ? control.factionIds : [];
@@ -142,15 +146,10 @@ export function assess(scenario: Scenario, state: GameState, factionId: FactionI
   /** The alarm of the rival nearest victory with ground there, whole or contested. */
   const leaderAlarm = (territoryId: TerritoryId): number =>
     Math.max(0, ...holdersOf(territoryId).map((holder) => alarms.get(holder) ?? 0));
-  /** Whether taking these territories whole, together, would carry a faction to a victory threshold. */
-  const meetsWith = (entry: VictoryProgress, taken: readonly TerritoryId[]): boolean => {
-    const territories = taken.filter((id) => requireTerritory(scenario, id).countsForVictory && !holdsWhole(scenario, state, id, entry.factionId)).length;
-    const cities = taken.flatMap((id) => citiesIn(scenario, id)).filter((city) => city.countsForVictory && state.cityControl[city.id] !== entry.factionId).length;
-    const short = (held: number, threshold: number, gain: number): boolean => held < threshold && held + gain >= threshold;
-    return short(entry.territoriesControlled, entry.territoryThreshold, territories) || short(entry.citiesControlled, entry.cityThreshold, cities);
-  };
+  /** Whether taking these territories whole, together, would carry a faction to its goal. */
+  const meetsWith = (entry: GoalStanding, taken: readonly TerritoryId[]): boolean => reachesWith(scenario, state, entry, taken);
   // D23: a territory whose change of hands alone would decide the game for the faction itself.
-  const own = progress.find((entry) => entry.factionId === factionId);
+  const own = standings.find((entry) => entry.factionId === factionId);
   const wins = (territoryId: TerritoryId): boolean => own !== undefined && meetsWith(own, [territoryId]);
   const reachersOf = (territoryId: TerritoryId, rival: FactionId): ReadonlySet<UnitId> => pressureOn(territoryId).get(rival)?.units ?? new Set();
   /** D23: the rivals that can reach the territory this turn and would meet a victory threshold by taking it whole. */
@@ -161,10 +160,10 @@ export function assess(scenario: Scenario, state: GameState, factionId: FactionI
    * The alarm of a rival two steps short or nearer that could take the territory and one other in
    * the same turn, with an army for each, and win by the two together though by neither alone.
    */
-  const pairAlarm = (territoryId: TerritoryId): number => Math.max(0, ...pairRivals(territoryId).map((entry) => alarmAt(profile, stepsShort(entry))));
-  const nearRivals = rivals.filter((entry) => stepsShort(entry) <= 2);
+  const pairAlarm = (territoryId: TerritoryId): number => Math.max(0, ...pairRivals(territoryId).map((entry) => alarmAt(profile, entry.stepsShort)));
+  const nearRivals = rivals.filter((entry) => entry.stepsShort <= 2);
   /** Whether a rival could take both territories this turn, an army for each, and win by the two together though by neither alone. */
-  const winsWith = (entry: VictoryProgress, territoryId: TerritoryId, other: TerritoryId): boolean => {
+  const winsWith = (entry: GoalStanding, territoryId: TerritoryId, other: TerritoryId): boolean => {
     if (other === territoryId) return false;
     const here = reachersOf(territoryId, entry.factionId);
     const there = reachersOf(other, entry.factionId);
@@ -173,10 +172,10 @@ export function assess(scenario: Scenario, state: GameState, factionId: FactionI
     return meetsWith(entry, [territoryId, other]) && !meetsWith(entry, [territoryId]) && !meetsWith(entry, [other]);
   };
   /** The territories a rival two steps short or nearer could pair with this one to win. */
-  const partnersOf = (entry: VictoryProgress, territoryId: TerritoryId): readonly TerritoryId[] => cached(partners, `${entry.factionId}|${territoryId}`, () => scenario.territories
+  const partnersOf = (entry: GoalStanding, territoryId: TerritoryId): readonly TerritoryId[] => cached(partners, `${entry.factionId}|${territoryId}`, () => scenario.territories
     .map(({ id }) => id)
     .filter((id) => winsWith(entry, territoryId, id)));
-  const pairRivals = (territoryId: TerritoryId): readonly VictoryProgress[] => nearRivals.filter((entry) => partnersOf(entry, territoryId).length > 0);
+  const pairRivals = (territoryId: TerritoryId): readonly GoalStanding[] => nearRivals.filter((entry) => partnersOf(entry, territoryId).length > 0);
   /** Own ground that, left empty together with this territory of its own, would let a rival two steps short or nearer win by the two. */
   const criticalWith = (territoryId: TerritoryId): readonly TerritoryId[] => holdersOf(territoryId).includes(factionId)
     ? [...new Set(nearRivals.flatMap((entry) => partnersOf(entry, territoryId)))].filter((id) => holdersOf(id).includes(factionId))
@@ -184,7 +183,7 @@ export function assess(scenario: Scenario, state: GameState, factionId: FactionI
   const isCritical = (territoryId: TerritoryId): boolean => holdersOf(territoryId).includes(factionId) && winnersOf(territoryId).length > 0;
   const alarmFor = (territoryId: TerritoryId): number => {
     if (wins(territoryId) || winnersOf(territoryId).length > 0) return profile.victoryAlarm.critical;
-    return Math.max(leaderAlarm(territoryId), pairAlarm(territoryId));
+    return Math.max(leaderAlarm(territoryId), pairAlarm(territoryId), namedAlarm(territoryId));
   };
 
   /** What holding the territory is worth for itself, before any alarm. */

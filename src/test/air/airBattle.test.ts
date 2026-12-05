@@ -33,7 +33,7 @@ import type {
 import { estimateAttack } from "../../main/engine/combat";
 import { faction, move, spainWithAir, territory, unit } from "../support";
 
-/** R10, R11: the air battle before a battle, and whose Ground Support applies. */
+/** R10, R11: the air battle before a battle, and whose Air Support applies. */
 
 const north = faction("north");
 const republic = faction("republic");
@@ -71,7 +71,7 @@ describe("the air battle (R11, pure)", () => {
     expect(airBattleOdds(table, input([bomber], [])).map(({ chance }) => chance)).toEqual([2 / 20, 5 / 20, 4 / 20, 5 / 20, 4 / 20]);
   });
 
-  it("is fought when both sides have aircraft over the battle, or the attacker's Ground Support faces AA", () => {
+  it("is fought when both sides have aircraft over the battle, or the attacker's Air Support faces AA", () => {
     expect(airBattleFought(input([fighter], [fighter]))).toBe(true);
     expect(airBattleFought(input([bomber], [], 3))).toBe(true);
     expect(airBattleFought(input([bomber], []))).toBe(false);
@@ -80,7 +80,7 @@ describe("the air battle (R11, pure)", () => {
     expect(airBattleFought(input([], [bomber], 3))).toBe(false);
   });
 
-  it("gives Ground Support to the side the row names, whole, to nobody in a contested sky, and to both with no air battle", () => {
+  it("gives Air Support to the side the row names, whole, to nobody in a contested sky, and to both with no air battle", () => {
     const sides = input([bomber, plane("c", "support", 1, 4)], [plane("d", "support", 1, 3, republic), plane("e", "patrol", 2, 0, republic)]);
     const roll = (row: AirBattleRow | undefined) => { const { attacker, defender } = groundSupport(sides, row); return [attacker.roll, defender.roll]; };
     expect(table.map(roll)).toEqual([[0, 3], [0, 3], [0, 0], [7, 0], [7, 0]]);
@@ -104,7 +104,7 @@ describe("the air battle (R11, pure)", () => {
     expect(aircraftLost(input([bomber], [], 3), table[4]!)).toEqual([]);
   });
 
-  it("takes the weakest in the air first, then the greatest Ground Support, then id order, whatever the mission", () => {
+  it("takes the weakest in the air first, then the greatest Air Support, then id order, whatever the mission", () => {
     const row = (attacker: number, defender = 0): AirBattleRow => ({ aircraftLost: { attacker, defender }, name: "Row", support: "attacker", upTo: 20 });
     const sides = input([fighter, plane("d", "support", 1, 3), plane("c", "support", 1, 3), plane("a", "support", 1, 2), plane("p", "patrol", 1)], [plane("z", "patrol", 2, 0, republic)]);
     expect(aircraftLost(sides, row(9))).toEqual(["c", "d", "a", "p", "f"].map(unit));
@@ -126,7 +126,7 @@ describe("the air over a battle, from the scenario (R10, R11)", () => {
   const state = initialGameState(scenario);
   const madrid = territory("madrid");
 
-  it("reads each aircraft's numbers from its type: 2 a fighter and 1 a bomber in the air, +3 on Ground Support", () => {
+  it("reads each aircraft's numbers from its type: 2 a fighter and 1 a bomber in the air, +3 on Air Support", () => {
     const raised = state.raised;
     expect(airBattleAircraft(scenario, raised, mission("republic", "rep-ni52-fighters", { kind: "patrol", territoryId: madrid })))
       .toEqual({ airRoll: 2, factionId: republic, mission: "patrol", supportRoll: 0, unitId: unit("rep-ni52-fighters") });
@@ -212,14 +212,14 @@ describe("the air over a battle, from the scenario (R10, R11)", () => {
 
 describe("the air battle in a turn (R11)", () => {
   const scenario = spainWithAir();
-  // A Republican attack on Castilla y León with two aircraft on Ground Support, against the North's AA battery there.
+  // A Republican attack on Castilla y León with two aircraft on Air Support, against the North's AA battery there.
   const state = raise(initialGameState(scenario), "r_north_anti-air-battery_1", "north", "anti-air-battery", "castilla-y-leon");
   const target = territory("castilla-y-leon");
   const attack = ["rep-wad-ras-1", "rep-covadonga-4", "rep-madrid-security"].map((id) => move("republic", id, "madrid", "castilla-y-leon"));
   const support = [mission("republic", "rep-breguet-bombers", { kind: "support", territoryId: target }), mission("republic", "rep-ni52-fighters", { kind: "support", territoryId: target })];
   const of = <Kind extends TurnOutcome["kind"]>(outcomes: readonly TurnOutcome[], kind: Kind) => outcomes.filter((outcome): outcome is Extract<TurnOutcome, { kind: Kind }> => outcome.kind === kind);
 
-  it("fights it on its own stream with one d20, reports it, and gives Ground Support and loses aircraft as its row says", () => {
+  it("fights it on its own stream with one d20, reports it, and gives Air Support and loses aircraft as its row says", () => {
     const seen = new Map<string, readonly unknown[]>();
     for (let seed = 1; seed <= 60; seed += 1) {
       const result = resolveTurn(scenario, state, [{ factionId: republic, orders: [...attack, ...support] }], seed);
@@ -283,6 +283,8 @@ describe("the air battle in a turn (R11)", () => {
     let board = raise(initialGameState(scenario), "n-infantry", "north", "infantry-regiment", "castilla-y-leon");
     board = raise(board, "s-infantry", "south", "infantry-regiment", "castilla-la-mancha");
     board = raise(board, "n-bomber", "north", "bomber-squadron", "castilla-y-leon");
+    // At war with each other, they fight apart: two battles, each against its share of the defence.
+    board = { ...board, diplomacy: { drafts: [], next: {}, treaties: [], ...board.diplomacy, wars: [[north, faction("south")]] } };
     const madrid = territory("madrid");
     const defender = mission("republic", "rep-ni52-fighters", { kind: "patrol", territoryId: madrid });
     const submissions = [
@@ -304,6 +306,31 @@ describe("the air battle in a turn (R11)", () => {
     expect(shot.finalState.units[defender.unitId]).toBeUndefined();
   });
 
+  it("counts every member's Air Support toward a combined operation's one roll, each facing the air battle", () => {
+    // At peace, the North and the South attack Madrid as one; each sends a bomber over it, against the Republic's one fighter.
+    let board = raise(initialGameState(scenario), "n-infantry", "north", "infantry-regiment", "castilla-y-leon");
+    board = raise(board, "s-infantry", "south", "infantry-regiment", "castilla-la-mancha");
+    board = raise(board, "n-bomber", "north", "bomber-squadron", "castilla-y-leon");
+    board = { ...board, diplomacy: { drafts: [], next: {}, treaties: [], wars: [[north, republic], [republic, faction("south")]] } };
+    const madrid = territory("madrid");
+    const submissions = [
+      { factionId: north, orders: [move("north", "n-infantry", "castilla-y-leon", "madrid"), mission("north", "n-bomber", { kind: "support", territoryId: madrid })] },
+      { factionId: republic, orders: [mission("republic", "rep-ni52-fighters", { kind: "patrol", territoryId: madrid })] },
+      { factionId: faction("south"), orders: [move("south", "s-infantry", "castilla-la-mancha", "madrid"), mission("south", "south-ju52-bombers", { kind: "support", territoryId: madrid })] }
+    ];
+    const result = resolveTurn(withRow({ aircraftLost: { attacker: 0, defender: 0 }, support: "attacker" }), board, submissions, 3);
+    const battles = of(result.outcomes, "battle").filter(({ site }) => site.kind !== "meeting" && site.territoryId === madrid);
+    expect(battles).toHaveLength(1);
+    expect(battles[0]?.combined).toEqual(expect.arrayContaining(["north", "south"]));
+    // One air battle, with both sides' bombers on the attack's side.
+    const [air] = of(result.outcomes, "air-battle");
+    expect(air?.input.attacker.aircraft.map(({ unitId }) => unitId).sort()).toEqual(["n-bomber", "south-ju52-bombers"]);
+    const supported = battles[0]?.modifiers.filter(({ kind }) => kind === "air-support") ?? [];
+    // The one roll's support counts each member's aircraft that gives support, up to the scenario's cap.
+    const giving = (air?.input.attacker.aircraft ?? []).filter((aircraft) => aircraft.mission === "support" && aircraft.supportRoll > 0).map(({ unitId }) => unitId).sort();
+    expect(supported.flatMap((modifier) => ("unitIds" in modifier ? modifier.unitIds : [])).sort()).toEqual(giving);
+  });
+
   it("has no air battle, and full support, with no enemy aircraft or AA over the battle", () => {
     const result = resolveTurn(scenario, initialGameState(scenario), [{ factionId: republic, orders: [...attack, ...support] }], 5);
     expect(of(result.outcomes, "air-battle")).toEqual([]);
@@ -311,7 +338,7 @@ describe("the air battle in a turn (R11)", () => {
   });
 });
 
-describe("the odds with planned Ground Support (R11)", () => {
+describe("the odds with planned Air Support (R11)", () => {
   const attackers = [unit("rep-wad-ras-1"), unit("rep-covadonga-4")];
   const aircraft = [unit("rep-breguet-bombers"), unit("rep-ni52-fighters")];
   const target = territory("castilla-y-leon");

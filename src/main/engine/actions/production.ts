@@ -1,4 +1,5 @@
 import { allProjects, buildableId, buildRefusal, isCapital, projectCost, validateBuildOrder, withBuildOrders } from "../economy/catalogue";
+import { recruitPrice } from "../manifest/effects";
 import { shortfall } from "../economy/resources";
 import { upkeepProblem } from "../economy/upkeep";
 import { requireBuilding, requireDevelopment } from "../lookup";
@@ -41,7 +42,7 @@ export function recruitChoices(scenario: Scenario, view: GameState, factionId: F
   const used = planned.filter((order) => order.kind === "recruit" && order.factionId === factionId && order.territoryId === territoryId).length;
   const left = balanceAfter(scenario, view, factionId, planned);
   return scenario.unitTypes
-    .flatMap((type) => (type.recruit !== undefined && (type.recruit.factionIds === undefined || type.recruit.factionIds.includes(factionId)) ? [{ cost: type.recruit.cost, type }] : []))
+    .flatMap((type) => (type.recruit !== undefined && (type.recruit.factionIds === undefined || type.recruit.factionIds.includes(factionId)) ? [{ cost: recruitPrice(scenario, view, factionId, type.id), type }] : []))
     .map(({ cost, type }): RecruitChoice => {
       const choice = (availability: Availability): RecruitChoice => ({ availability, unitTypeId: type.id });
       if (site !== undefined) return choice(refused(site));

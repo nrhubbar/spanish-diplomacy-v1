@@ -1,4 +1,5 @@
 import { updateMorale } from "../d20/morale";
+import { treatySteps } from "../diplomacy/steps";
 import { fightBattles, fightMeetings, fightStandingBattles, settleRolesAfterControl } from "../d20/phases";
 import { turnSteps } from "../modules";
 import type { Scenario } from "../types";
@@ -8,6 +9,7 @@ import { airStep } from "./02-air";
 import { trainingStep } from "./10-training";
 import { incomeStep } from "./11-income";
 import { checkVictory } from "./12-victory";
+import { manifestMorale, manifestReveal, manifestTraining } from "../manifest/phases";
 import type { Phase, TurnDraft } from "./draft";
 
 /**
@@ -28,6 +30,9 @@ const core: Partial<Record<(typeof turnSteps)[number], Phase>> = {
   weather: weatherStep
 };
 
+/** Manifesting is not a rule area: a scenario with a `manifest` block runs these after the modules' parts of the step. */
+const manifestParts: Partial<Record<(typeof turnSteps)[number], Phase>> = { morale: manifestMorale, reveal: manifestReveal, training: manifestTraining };
+
 /**
  * Section 2: runs the turn's steps in order. Each step runs the engine's own part first, then
  * each selected module's part in `ruleAreas` order (economy, recruitment, weather,
@@ -44,6 +49,11 @@ export function runTurnSteps(scenario: Scenario, start: TurnDraft): TurnDraft {
       const part = module.steps[step];
       if (part !== undefined) draft = part(draft);
     }
+    const manifestPart = scenario.manifest === undefined ? undefined : manifestParts[step];
+    if (manifestPart !== undefined) draft = manifestPart(draft);
+    // Treaties run after the Manifest's part, last in a step: they read what the modules paid and settled (`engine/diplomacy/`).
+    const treaty = treatySteps[step];
+    if (treaty !== undefined) draft = treaty(draft);
   }
   return draft;
 }

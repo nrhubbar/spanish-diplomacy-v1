@@ -82,7 +82,7 @@ export function projectName(scenario: Scenario, site: SubTerritoryState | undefi
 }
 
 /** What a development track's level does beyond its yield, in a few words. */
-function developmentEffectText(effect: DevelopmentEffect): string {
+export function developmentEffectText(effect: DevelopmentEffect): string {
   return t("common.effect.recruitOrders", { count: effect.extra });
 }
 
@@ -101,12 +101,19 @@ export function buildingEffectText(scenario: Scenario, effect: BuildingEffect): 
       return t("common.effect.allWeather");
     case "defence-roll":
       return t("common.effect.defence", { roll: String(effect.roll) });
+    case "manifest-slots":
+      return t("common.effect.manifestSlots", { count: effect.slots });
   }
+}
+
+/** The names of the unit types whose recruitment needs the project (a building, or a development track's first level). */
+export function unlockedTypes(scenario: Scenario, project: RecruitRequirement): readonly string[] {
+  return scenario.unitTypes.filter((type) => type.recruit?.requires.some((requirement) => sameProject(requirement, project)) === true).map((type) => type.name);
 }
 
 /** The unit types whose recruitment needs the project, as "recruits Infantry, Cavalry". */
 function unlocksText(scenario: Scenario, project: RecruitRequirement): string | undefined {
-  const types = scenario.unitTypes.filter((type) => type.recruit?.requires.some((requirement) => sameProject(requirement, project)) === true).map((type) => type.name);
+  const types = unlockedTypes(scenario, project);
   return types.length === 0 ? undefined : t("common.effect.recruits", { types: `${types.slice(0, 3).join(", ")}${types.length > 3 ? glyphs.ellipsis : ""}` });
 }
 

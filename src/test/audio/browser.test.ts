@@ -276,7 +276,7 @@ describe("the browser's own controls", () => {
     vi.stubGlobal("MediaMetadata", class { readonly title: string; constructor({ title }: { title: string }) { this.title = title; } });
     const store = testStore();
     const stop = startBrowserSound(store, testRegistry());
-    expect(mediaSession.metadata).toMatchObject({ title: "Spanish Diplomacy" });
+    expect(mediaSession.metadata).toMatchObject({ title: "Spirit of Hegemony" });
     handlers.get("pause")?.();
     expect(store.getState().audio.levels.music.muted).toBe(true);
     handlers.get("play")?.();

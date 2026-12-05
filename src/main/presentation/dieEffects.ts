@@ -33,6 +33,7 @@ const kinds: Readonly<Record<CombatModifier["kind"], readonly [DieKind, MessageK
   faction: ["resistance", "card.note.resistance"],
   fatigue: ["fatigue", "card.note.fatigue"],
   general: ["general", "card.note.general"],
+  item: ["arms", "card.note.item"],
   "odds-halving": ["odds", "card.note.odds"],
   "odds-overflow": ["odds", "card.note.odds"],
   pass: ["pass", "card.note.pass"],

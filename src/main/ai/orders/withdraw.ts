@@ -4,6 +4,7 @@ import { armyValue, oddsForValues } from "../../engine/combat";
 import { groundSides, loneSide } from "../../engine/control";
 import { requireAiProfile, requireFaction } from "../../engine/lookup";
 import { isContested, isPartitioned } from "../../engine/partition/holders";
+import { onGroundBoard } from "../../engine/air/pieces";
 import { canWithdraw } from "../../engine/partition/orders";
 import { withdrawRoutes } from "../../engine/partition/paths";
 import type { FactionId, TerritoryId, UnitId, UnitState, WithdrawOrder } from "../../engine/types";
@@ -40,7 +41,8 @@ export const planWithdrawals: OrderPlanner<WithdrawOrder> = (context) => {
   return scenario.territories.flatMap((territory): WithdrawOrder[] => {
     if (!isContested(scenario, state, territory.id)) return [];
     const own = units.filter((unit) => unit.territoryId === territory.id && unit.factionId === factionId && !ordered.has(unit.id) && canWithdraw(scenario, state, unit.id));
-    const enemies = units.filter((unit) => unit.territoryId === territory.id && unit.factionId !== factionId);
+    // D17: aircraft hold and contest no ground, so they are no enemy to withdraw from.
+    const enemies = units.filter((unit) => unit.territoryId === territory.id && unit.factionId !== factionId && onGroundBoard(scenario, state.raised, unit.id));
     if (own.length === 0 || enemies.length === 0) return [];
     const to = bestRoute(context, territory.id, []);
     if (to === undefined) return [];
@@ -130,7 +132,7 @@ function lastStandsOf({ factionId, scenario, state }: PlanningContext): LastStan
 function handsOver({ factionId, scenario, state }: PlanningContext, territoryId: TerritoryId, leaving: readonly UnitState[]): boolean {
   const gone = new Set(leaving.map((unit) => unit.id));
   const staying = Object.values(state.units).filter((unit) => unit.territoryId === territoryId && !gone.has(unit.id) && (unit.factionId !== factionId || canFight(scenario, state.raised, unit.id)));
-  const alone = loneSide(groundSides(scenario, state.raised, Object.fromEntries(staying.map((unit) => [unit.id, unit]))), territoryId);
+  const alone = loneSide(groundSides(scenario, state.raised, Object.fromEntries(staying.map((unit) => [unit.id, unit])), state), territoryId);
   return alone !== undefined && alone !== factionId;
 }
 
@@ -154,7 +156,7 @@ function leavingDemoralized(own: readonly UnitState[]): readonly UnitState[] {
 }
 
 function bestRoute({ factionId, scenario, state }: PlanningContext, from: TerritoryId, unitIds: readonly UnitId[]): TerritoryId | undefined {
-  const friends = (id: TerritoryId): number => Object.values(state.units).filter((unit) => unit.territoryId === id && unit.factionId === factionId).length;
+  const friends = (id: TerritoryId): number => Object.values(state.units).filter((unit) => unit.territoryId === id && unit.factionId === factionId && onGroundBoard(scenario, state.raised, unit.id)).length;
   const rank = (id: TerritoryId): number => scenario.territories.findIndex((territory) => territory.id === id);
   return withdrawRoutes(scenario, state, factionId, from, unitIds)
     .map((route) => route.to)

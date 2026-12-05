@@ -201,11 +201,6 @@
     outline-offset: 2px;
   }
 
-  &[data-online="true"] span {
-    border-style: dashed;
-    color: var(--ink-soft);
-  }
-
   input:disabled {
     cursor: not-allowed;
   }

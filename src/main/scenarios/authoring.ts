@@ -19,7 +19,8 @@ export function citationProblems(document: ScenarioDocument): readonly string[] 
     ...document.units.filter((unit) => unit.sources.length === 0).map((unit) => `units: "${unit.id}" needs a source`),
     ...(document.generals?.roster ?? []).filter((general) => general.sources.length === 0).map((general) => `generals.roster: "${general.id}" needs a source`),
     ...document.subTerritories.filter(unfounded).map((sub) => `subTerritories: "${sub.id}" needs sources or a note (L18)`),
-    ...document.links.filter(unfounded).map((link) => `links: ${link.a} - ${link.b} needs sources or a note (L28)`)
+    ...document.links.filter(unfounded).map((link) => `links: ${link.a} - ${link.b} needs sources or a note (L28)`),
+    ...(document.manifest?.items ?? []).filter(unfounded).map((item) => `manifest.items: "${item.id}" needs sources or a note (M2)`)
   ];
 }
 

@@ -18,6 +18,19 @@ describe("the card's row pieces (Revision 2)", () => {
     expect(Array.from(container.querySelectorAll("svg")).map((icon) => icon.getAttribute("data-icon"))).toEqual(["move", "order", "order"]);
   });
 
+  it("draws Air Support as a plane with a bomb falling from it, apart from the plane of Fly and the arrow of Move", () => {
+    const { container } = render(<><OrderIcon kind="support" /><OrderIcon kind="fly" /><OrderIcon kind="move" /></>);
+    const [support, fly, move] = Array.from(container.querySelectorAll("svg"));
+    expect(support).toHaveAttribute("data-icon", "support");
+    expect(support).toHaveAttribute("aria-hidden", "true");
+    expect(support).toHaveAttribute("viewBox", "0 0 24 24");
+    // The plane (body, wings, tail), the bomb and its fins: five strokes, not Fly's one or Move's arrow.
+    const drawing = (icon: Element | undefined): string => icon?.querySelector("path")?.getAttribute("d") ?? "";
+    expect(drawing(support).match(/M/gu)).toHaveLength(5);
+    expect(drawing(support)).not.toBe(drawing(fly));
+    expect(drawing(support)).not.toBe(drawing(move));
+  });
+
   it("speaks a fact's icon by its name, the weather's own icon included", () => {
     render(<><FactIcon kind="attack" label="Attack" /><FactIcon kind="weather" label="Weather" weatherId={"rain" as WeatherId} /><FactIcon kind="weather" label="Sky" /></>);
     expect(screen.getByRole("img", { name: "Attack" })).toHaveAttribute("data-icon", "attack");

@@ -1,0 +1,792 @@
+{
+  "factionId": "naples",
+  "branches": [
+    {
+      "id": "naples-court",
+      "name": "The Court"
+    },
+    {
+      "id": "naples-army",
+      "name": "Army"
+    },
+    {
+      "id": "naples-hills",
+      "name": "Hill Country"
+    },
+    {
+      "id": "naples-coast",
+      "name": "Coasts and Works"
+    },
+    {
+      "id": "naples-treasury",
+      "name": "Treasury"
+    }
+  ],
+  "items": [
+    {
+      "id": "naples-neutrality-pledge",
+      "branch": "naples-court",
+      "name": "Neutrality Pledge",
+      "description": "Naples drills in peace: +1 Recruit order a turn in Naples.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "naples-allied-landing"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "naples"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: Naples signed a neutrality convention with France in September 1805. It is the quick, small choice against the allied landing. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "naples-allied-landing",
+      "branch": "naples-court",
+      "name": "Allied Landing",
+      "description": "Russian and British troops land: 2 Line infantry divisions at Naples, give or take one.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 15,
+        "manpower": 9
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 4
+          }
+        }
+      ],
+      "excludedBy": [
+        "naples-neutrality-pledge"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 2,
+            "at": [
+              "naples"
+            ]
+          }
+        }
+      ],
+      "aid": {
+        "table": [
+          {
+            "upTo": 5,
+            "change": -1
+          },
+          {
+            "upTo": 15,
+            "change": 0
+          },
+          {
+            "upTo": 20,
+            "change": 1
+          }
+        ]
+      },
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        },
+        {
+          "sourceId": "enwiki-kingdom-of-naples"
+        }
+      ],
+      "note": "design note: a Russian and British force landed at Naples in November 1805. Price lowered 25% because the aid roll can send a unit short. Price: suggested 32, chosen 24. Hand adjustment: -25%."
+    },
+    {
+      "id": "naples-flight-to-sicily",
+      "branch": "naples-court",
+      "name": "Flight to Sicily",
+      "description": "The court moves to Palermo: +1 defence in Sicily and +1 Recruit order a turn there.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 6
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "excludedBy": [
+        "naples-gaeta-stand"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "sicily"
+            ]
+          }
+        },
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "sicily"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        },
+        {
+          "sourceId": "enwiki-ferdinand-i-of-the-two-sicilies"
+        }
+      ],
+      "note": "design note: Ferdinand and Maria Carolina left for Palermo in January 1806 as the French advanced; it opens only late and in real danger. Price: suggested 6, chosen 6."
+    },
+    {
+      "id": "naples-gaeta-stand",
+      "branch": "naples-court",
+      "name": "Gaeta Stand",
+      "description": "The fortress holds out: +2 defence in Naples and units recover their morale.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 6
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "excludedBy": [
+        "naples-flight-to-sicily"
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "naples"
+            ]
+          }
+        },
+        {
+          "@type": "rally"
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: Gaeta held out against the French until July 1806. Price: suggested 6, chosen 6."
+    },
+    {
+      "id": "naples-provincial-regiments",
+      "branch": "naples-army",
+      "name": "Provincial Regiments",
+      "description": "Line infantry divisions cost 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: the army drew its regiments from the provinces. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "naples-staff-reform",
+      "branch": "naples-army",
+      "name": "Staff Reform",
+      "description": "+1 on the die in battles with a general; replenishing costs 25% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 9
+      },
+      "turns": 2,
+      "excludedBy": [
+        "naples-calabrian-bands"
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: regular officers and better supply, against irregular bands. Price: suggested 9, chosen 9."
+    },
+    {
+      "id": "naples-calabrian-bands",
+      "branch": "naples-hills",
+      "name": "Calabrian Bands",
+      "description": "One Militia and landwehr unit joins you in Naples, and +1 defence there.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3,
+        "manpower": 6
+      },
+      "turns": 2,
+      "excludedBy": [
+        "naples-staff-reform"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "naples"
+            ]
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "naples"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: Calabrian irregulars fought the French in 1806; they are bands of local men, not regular troops. Price: suggested 9, chosen 9."
+    },
+    {
+      "id": "naples-remount-stud",
+      "branch": "naples-army",
+      "name": "Royal Stud",
+      "description": "A remount depot at Naples.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 12
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "remount-depot",
+            "at": [
+              "naples"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: the Bourbon royal stud farms supplied the cavalry. Price: suggested 12, chosen 12."
+    },
+    {
+      "id": "naples-royal-cavalry",
+      "branch": "naples-army",
+      "name": "Royal Cavalry",
+      "description": "Heavy cavalry divisions cost 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "naples-remount-stud"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "heavy-cavalry",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: needs the remount depot that the heavy cavalry already requires. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "naples-allied-staff",
+      "branch": "naples-army",
+      "name": "Allied Staff Officers",
+      "description": "+1 on the die when you attack.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "naples-allied-landing"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: follows the allied landing, so the neutral road never reaches it. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "naples-royal-foundry",
+      "branch": "naples-coast",
+      "name": "Royal Foundry",
+      "description": "Foot artillery costs 3 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "arsenal"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: the foundry at Naples is the starting arsenal. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "naples-castle",
+      "branch": "naples-coast",
+      "name": "Castle of Naples",
+      "description": "A fortress at Naples.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 17
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "naples"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        },
+        {
+          "sourceId": "enwiki-kingdom-of-naples"
+        }
+      ],
+      "note": "design note: the city's old castles. Price: suggested 17, chosen 17."
+    },
+    {
+      "id": "naples-palermo-foundry",
+      "branch": "naples-coast",
+      "name": "Palermo Foundry",
+      "description": "An arsenal at Palermo.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 16
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "sicily"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: an arsenal on the island for the court's refuge. Price: suggested 16, chosen 16."
+    },
+    {
+      "id": "naples-sicilian-levy",
+      "branch": "naples-coast",
+      "name": "Sicilian Levy",
+      "description": "+1 Recruit order a turn in Sicily.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "sicily"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: Palermo has its own barracks. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "naples-village-bands",
+      "branch": "naples-hills",
+      "name": "Village Bands",
+      "description": "One Militia and landwehr unit joins you in Naples or Sicily.",
+      "kind": "repeatable",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "naples",
+              "sicily"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 8, chosen 8."
+    },
+    {
+      "id": "naples-customs-duties",
+      "branch": "naples-treasury",
+      "name": "Customs Duties",
+      "description": "Replenishing costs 25% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-kingdom-of-naples"
+        }
+      ],
+      "note": "design note: port dues and the Naples trade. Price: suggested 7, chosen 7."
+    },
+    {
+      "id": "naples-lazzaroni-muster",
+      "branch": "naples-hills",
+      "name": "Lazzaroni Muster",
+      "description": "Militia and landwehr cost 2 Manpower less.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "manpower",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: the poor of Naples, the lazzaroni, had armed in defence of the city before. Price: suggested 5, chosen 5."
+    },
+    {
+      "id": "naples-vienna-letters",
+      "branch": "naples-court",
+      "name": "Letters to Vienna",
+      "description": "+1 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: Queen Maria Carolina's family ties to the Austrian court. Price: suggested 2, chosen 2."
+    },
+    {
+      "id": "naples-royal-hospital",
+      "branch": "naples-treasury",
+      "name": "Royal Hospital",
+      "description": "A military hospital at Naples.",
+      "kind": "unique",
+      "factions": [
+        "naples"
+      ],
+      "setback": false,
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "hospital",
+            "at": [
+              "naples"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "acton-bourbons-1956"
+        }
+      ],
+      "note": "design note: a hospital for the army. Price: suggested 8, chosen 8."
+    }
+  ],
+  "plan": {
+    "id": "naples-plan",
+    "items": [
+      "naples-neutrality-pledge",
+      "naples-provincial-regiments",
+      "naples-staff-reform",
+      "naples-customs-duties",
+      "naples-remount-stud",
+      "naples-royal-cavalry",
+      "naples-royal-foundry",
+      "naples-lazzaroni-muster",
+      "naples-castle",
+      "naples-sicilian-levy",
+      "naples-vienna-letters",
+      "naples-village-bands",
+      "naples-palermo-foundry",
+      "naples-royal-hospital",
+      "rivalry-british-squadron"
+    ]
+  },
+  "sources": [
+    {
+      "id": "acton-bourbons-1956",
+      "title": "Harold Acton, The Bourbons of Naples (1734-1825) (Methuen, 1956)"
+    }
+  ]
+}

@@ -94,11 +94,11 @@ describe("the timer chip (T5, T6)", () => {
 });
 
 describe("the setup choice and readiness (T5, T6)", () => {
-  it("offers Off, 1, 5 and 10 minutes, with the online choices disabled", async () => {
+  it("offers Off, 1, 5 and 10 minutes for a game on this device", async () => {
     const store = planningStore(0);
     renderWith(store, <TimerChoice />);
     expect(screen.getAllByRole("radio").map((radio) => [radio.parentElement?.textContent, (radio as HTMLInputElement).disabled]))
-      .toEqual([["Off", false], ["1 min", false], ["5 min", false], ["10 min", false], ["30 min \u00b7 online", true], ["1 h \u00b7 online", true]]);
+      .toEqual([["Off", false], ["1 min", false], ["5 min", false], ["10 min", false]]);
     await userEvent.click(screen.getByRole("radio", { name: "10 min" }));
     expect(store.getState().timer.minutes).toBe(10);
   });
@@ -113,6 +113,13 @@ describe("weather in the report (T3)", () => {
     expect(screen.getByLabelText("Weather this turn")).toHaveTextContent("Meseta: Severe cold");
     expect(screen.getByText(/^Militia column No\. 1 lost 5 men to frostbite in Castilla-La Mancha/)).toBeInTheDocument();
     expect(result.finalState.units[unit("r_republic_militia-column_1")]?.strength).toBe(95);
+  });
+
+  it("tells the reader who did not send, in their own words", () => {
+    const state = withUnits(spain(), [["r_republic_militia-column_1", "republic", "madrid"], ["r_republic_militia-column_2", "republic", "madrid"]]);
+    const result: TurnResolutionResult = resolveTurn(spain(), state, [{ factionId: faction("republic"), orders: [move("republic", "r_republic_militia-column_1", "madrid", "castilla-la-mancha")], timedOut: true }], 1);
+    render(<TurnConditions result={result} scenario={spain()} viewer={faction("republic")} />);
+    expect(screen.getByText("You did not send orders in time. Your saved orders were used. 1 unit without orders held.")).toBeInTheDocument();
   });
 });
 
@@ -149,7 +156,7 @@ describe("a host that has not ended the turn when the player's clock reaches zer
     const sent: string[] = [];
     const base = planningStore(1).getState();
     const store = createAppStore({
-      client: { send: (command) => { if (command.kind === "game") sent.push(command.command.kind); }, subscribe: () => () => undefined },
+      client: { send: (command) => { if (command.kind === "game") sent.push(command.command.kind); else if (command.kind === "expire") sent.push("expire"); }, subscribe: () => () => undefined },
       preloadedState: { game: base.game, timer: { minutes: 1 } },
       registry: testRegistry()
     });

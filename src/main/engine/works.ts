@@ -1,3 +1,4 @@
+import { onGroundBoard } from "./air/pieces";
 import type { Armies } from "./board";
 import { hookedCanDigIn } from "./hooks";
 import { standingOrder } from "./orders";
@@ -39,13 +40,13 @@ export function digIn(
   const { max, perTurn } = scenario.combat.diggingIn;
   const fortification: Record<TerritoryId, Fortification> = {};
   for (const { id } of scenario.territories) {
-    const holder = holderOf(end.control, end.armies, id);
+    const holder = holderOf(scenario, start.raised, end.control, end.armies, id);
     if (holder === undefined) {
       continue;
     }
     const works = start.fortification[id];
     const level = works?.factionId === holder ? works.level : 0;
-    const quiet = holder === holderOf(start.control, start.units, id) && !foughtIn.has(id)
+    const quiet = holder === holderOf(scenario, start.raised, start.control, start.units, id) && !foughtIn.has(id)
       && Object.values(start.units).some((unit) => unit.territoryId === id && unit.factionId === holder
         && !moved.has(unit.id) && standingOrder(unit) === "entrench" && end.armies[unit.id]?.territoryId === id)
       && hookedCanDigIn({ factionId: holder, scenario, state: start, territoryId: id });
@@ -57,13 +58,13 @@ export function digIn(
   return fortification;
 }
 
-/** The faction that controls a territory and has an army in it, if any. */
-function holderOf(control: GameState["control"], armies: Armies, territoryId: TerritoryId): FactionId | undefined {
+/** The faction that controls a territory and has a ground army in it, if any (aircraft hold nothing, D17). */
+function holderOf(scenario: Scenario, raised: GameState["raised"], control: GameState["control"], armies: Armies, territoryId: TerritoryId): FactionId | undefined {
   const current = control[territoryId];
   if (current?.kind !== "controlled") {
     return undefined;
   }
-  return Object.values(armies).some((unit) => unit.territoryId === territoryId && unit.factionId === current.factionId)
+  return Object.values(armies).some((unit) => unit.territoryId === territoryId && unit.factionId === current.factionId && onGroundBoard(scenario, raised, unit.id))
     ? current.factionId
     : undefined;
 }

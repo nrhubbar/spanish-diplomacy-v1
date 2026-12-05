@@ -15,6 +15,16 @@
   },
   "map": "./map.json",
   "theme": {
+    "forecastBands": {
+      "evenFrom": 0.3,
+      "likelyFrom": 0.7,
+      "colours": {
+        "impossible": "hsla(25, 14%, 30%, 1)",
+        "unlikely": "hsla(4, 58%, 38%, 1)",
+        "even": "hsla(34, 80%, 34%, 1)",
+        "likely": "hsla(140, 38%, 28%, 1)"
+      }
+    },
     "ui": {
       "canvas": "hsla(43, 33%, 85%, 1)",
       "paper": "hsla(42, 68%, 95%, 1)",
@@ -43,7 +53,30 @@
     "tieBreak": [
       "cities",
       "territories"
-    ]
+    ],
+    "goals": {
+      "republic": {
+        "requires": [
+          { "@type": "holds-count", "@data": { "count": 10 } },
+          { "@type": "holds-count", "@data": { "count": 1, "of": ["madrid"] } }
+        ],
+        "ends": true
+      },
+      "north": {
+        "requires": [
+          { "@type": "holds-count", "@data": { "count": 10 } },
+          { "@type": "holds-count", "@data": { "count": 1, "of": ["madrid"] } }
+        ],
+        "ends": true
+      },
+      "south": {
+        "requires": [
+          { "@type": "holds-count", "@data": { "count": 10 } },
+          { "@type": "holds-count", "@data": { "count": 1, "of": ["madrid"] } }
+        ],
+        "ends": true
+      }
+    }
   },
   "combat": {
     "diggingIn": {
@@ -53,6 +86,186 @@
     "demoralizationFactor": 0.5
   },
   "ai": {
+    "diplomacy": {
+      "scorer": {
+        "closeCall": 1,
+        "needBoost": 0.5,
+        "promiseWeight": 0.3,
+        "patronBonus": 2,
+        "objectiveWant": 6,
+        "passageUse": 0.8,
+        "unitThreat": 0.05,
+        "temptation": 0.2,
+        "pactValue": 1,
+        "visionValue": 0.6,
+        "warPenalty": 5,
+        "jointCost": 2,
+        "actionCost": 0.8,
+        "riskPerBreak": 0.15,
+        "riskCap": 0.6,
+        "veto": 100,
+        "horizon": 8
+      },
+      "leader": {
+        "margin": 0.12,
+        "full": 0.35,
+        "gain": 1,
+        "coldness": 8,
+        "aimed": 4
+      },
+      "breaks": {
+        "trustPrice": 0.018,
+        "horizon": 5,
+        "earlyTurns": 6,
+        "earlyBonus": 10,
+        "noticeBelow": -2,
+        "oddsFloor": 0.2
+      },
+      "drafting": {
+        "perTurn": 1,
+        "cooldown": 4,
+        "partners": 6,
+        "lifetime": 6,
+        "minScore": 1.5,
+        "subsidy": 2
+      },
+      "ultimatum": {
+        "warBase": 8,
+        "repeatTurns": 10,
+        "repeatPenalty": 6,
+        "every": 6,
+        "firstTurn": 3,
+        "minRatio": 1.5,
+        "credibilityCap": 0.9,
+        "forceScale": 2,
+        "refuseAfter": 3
+      },
+      "factions": {
+        "republic": {
+          "outlook": "Wary of both insurgent commands, hungry for the north coast and the south",
+          "wants": [
+            {
+              "territory": "pais-vasco",
+              "value": 8
+            },
+            {
+              "territory": "extremadura",
+              "value": 8
+            },
+            {
+              "territory": "andalucia",
+              "value": 8
+            },
+            {
+              "territory": "aragon",
+              "value": 6
+            }
+          ],
+          "fears": [
+            {
+              "faction": "north",
+              "weight": 0.7
+            },
+            {
+              "faction": "south",
+              "weight": 0.5
+            }
+          ],
+          "opposeLeader": 0.7,
+          "treasuryNeed": 0.3,
+          "temperament": {
+            "promises": 1,
+            "margin": 1,
+            "breakThreshold": 6,
+            "deception": 0.3,
+            "candour": 0.7
+          }
+        },
+        "north": {
+          "outlook": "Leaning on the south, wary of the Republic, hungry for Madrid",
+          "wants": [
+            {
+              "territory": "madrid",
+              "value": 12
+            },
+            {
+              "territory": "asturias",
+              "value": 8
+            },
+            {
+              "territory": "pais-vasco",
+              "value": 8
+            },
+            {
+              "territory": "aragon",
+              "value": 7
+            }
+          ],
+          "fears": [
+            {
+              "faction": "republic",
+              "weight": 0.5
+            },
+            {
+              "faction": "south",
+              "weight": 0.1
+            }
+          ],
+          "patron": "south",
+          "opposeLeader": 0.6,
+          "treasuryNeed": 0.5,
+          "temperament": {
+            "promises": 0.9,
+            "margin": 2,
+            "breakThreshold": 5,
+            "deception": 0.5,
+            "candour": 0.5
+          }
+        },
+        "south": {
+          "outlook": "Cut off in the south, needs the north's money, hungry for Extremadura and Andalucia",
+          "wants": [
+            {
+              "territory": "andalucia",
+              "value": 9
+            },
+            {
+              "territory": "extremadura",
+              "value": 9
+            },
+            {
+              "territory": "madrid",
+              "value": 10
+            },
+            {
+              "territory": "castilla-la-mancha",
+              "value": 7
+            }
+          ],
+          "fears": [
+            {
+              "faction": "republic",
+              "weight": 0.6
+            },
+            {
+              "faction": "north",
+              "weight": 0.2
+            }
+          ],
+          "patron": "north",
+          "opposeLeader": 0.6,
+          "treasuryNeed": 0.8,
+          "temperament": {
+            "promises": 1,
+            "margin": 1,
+            "breakThreshold": 7,
+            "deception": 0.6,
+            "candour": 0.4
+          }
+        }
+      },
+      "note": "Design note: see project/specs/ai-diplomacy.md. Every number is PROPOSED except where that file cites the proposal (the leader brake, the treaty score, the 15 to 30 percent break target). Motives follow project/specs/diplomacy-data.md: the Republic against both insurgent commands, the commands allied in the rising."
+    },
     "profiles": {
       "republic": {
         "computer": {
@@ -849,8 +1062,8 @@
       "air": {
         "range": 3,
         "missions": [
-          "patrol",
-          "support"
+          "support",
+          "patrol"
         ]
       },
       "recruit": {
@@ -864,7 +1077,7 @@
           "airfield"
         ]
       },
-      "note": "U2, U3. R10, R11: flies Patrol or Ground Support; +3 on Ground Support, less what the air battle takes, and +2 a fighter in the air battle (closeout, Air). Values from the owner's Rev 3 unit table (D2)."
+      "note": "U2, U3. R10, R11: flies Patrol or Air Support; +3 on Air Support, less what the air battle takes, and +2 a fighter in the air battle (closeout, Air). Values from the owner's Rev 3 unit table (D2)."
     },
     {
       "id": "bomber-squadron",
@@ -904,8 +1117,8 @@
       "air": {
         "range": 4,
         "missions": [
-          "raid",
-          "support"
+          "support",
+          "raid"
         ]
       },
       "recruit": {
@@ -919,7 +1132,7 @@
           "airfield"
         ]
       },
-      "note": "U2, U3, R11: +3 on Ground Support, less what the air battle takes, and +1 a bomber in the air battle (closeout, Air). Values from the owner's Rev 3 unit table (D2)."
+      "note": "U2, U3, R11: +3 on Air Support, less what the air battle takes, and +1 a bomber in the air battle (closeout, Air). Values from the owner's Rev 3 unit table (D2)."
     },
     {
       "id": "general",
@@ -964,7 +1177,7 @@
               "colours": [
                 "hsla(354, 75%, 42%, 1)",
                 "hsla(47, 95%, 52%, 1)",
-                "hsla(285, 42%, 36%, 1)"
+                "hsla(285, 50%, 20%, 1)"
               ]
             }
           }
@@ -978,7 +1191,7 @@
         "pais-vasco"
       ],
       "briefing": {
-        "objective": "Hold the Republic together. You keep Madrid, Barcelona, Valencia, and the northern coast, but the rising has split the country in two. Win by holding 10 of 18 territories or 19 of 25 cities.",
+        "objective": "Hold the Republic together. You keep Madrid, Barcelona, Valencia, and the northern coast, but the rising has split the country in two. Win by holding 10 of the 18 territories, Madrid among them.",
         "firstTurnHint": "Reports from Toledo say columns are moving north out of Andaluc\u00eda, and the northern command is gathering beyond the Sierra de Guadarrama. Madrid has two regiments, its guards, and the militia columns holding the passes. Do we keep them all in the capital, or send some forward to meet the southern columns before they arrive?"
       },
       "startingStock": {
@@ -1016,11 +1229,11 @@
             "@type": "burgundy-cross",
             "@data": {
               "colour": "hsla(354, 75%, 42%, 1)",
-              "width": 0.07,
-              "x": 0.36,
-              "y": 0.3,
-              "w": 0.28,
-              "h": 0.4
+              "width": 0.13,
+              "x": 0.34,
+              "y": 0.26,
+              "w": 0.32,
+              "h": 0.48
             }
           }
         ],
@@ -1033,7 +1246,7 @@
         "aragon"
       ],
       "briefing": {
-        "objective": "Link the insurgent zone and take Madrid. You hold Castilla y Le\u00f3n, Navarra, Galicia, and Zaragoza, and your garrison in Oviedo is besieged; the Basque coast and Santander sit behind your lines.",
+        "objective": "Link the insurgent zone and take Madrid. You hold Castilla y Le\u00f3n, Navarra, Galicia, and Zaragoza, and your garrison in Oviedo is besieged; the Basque coast and Santander sit behind your lines. Win by holding 10 of the 18 territories, Madrid among them.",
         "firstTurnHint": "Zaragoza's garrison reports militia columns leaving Barcelona for Arag\u00f3n, and in Asturias the miners have Oviedo surrounded. Do we hold Arag\u00f3n and relieve Oviedo, or send the requet\u00e9s and the Sierra columns south toward Madrid while the Republic is still organizing?"
       },
       "startingStock": {
@@ -1077,7 +1290,7 @@
         "andalucia"
       ],
       "briefing": {
-        "objective": "Bring the Army of Africa across the Strait and march on Madrid. You hold Sevilla, C\u00f3rdoba, C\u00e1diz, and Granada, and the first of the Army of Africa has landed at Sevilla; most of the Legion and the Regulares still wait in Ceuta and Melilla.",
+        "objective": "Bring the Army of Africa across the Strait and march on Madrid. You hold Sevilla, C\u00f3rdoba, C\u00e1diz, and Granada, and the first of the Army of Africa has landed at Sevilla; most of the Legion and the Regulares still wait in Ceuta and Melilla. Win by holding 10 of the 18 territories, Madrid among them.",
         "firstTurnHint": "The vanguard flown into Sevilla is ready to march, but most of the Legion and the Regulares are still in Africa, and every day they stay there gives the Republic time to organize. Do we bring them across now, or push north with the vanguard and the regiments in Andaluc\u00eda and let Africa follow?"
       },
       "startingStock": {
@@ -3558,7 +3771,8 @@
         "farms",
         "mines",
         "factory",
-        "rail"
+        "rail",
+        "foreign-office"
       ],
       "port": 0,
       "sources": [
@@ -3654,7 +3868,8 @@
         "farms",
         "mines",
         "factory",
-        "rail"
+        "rail",
+        "foreign-office"
       ],
       "port": 0,
       "sources": [
@@ -4378,7 +4593,8 @@
         "mines",
         "factory",
         "rail",
-        "port"
+        "port",
+        "foreign-office"
       ],
       "port": 1,
       "sources": [
@@ -8087,6 +8303,25 @@
         }
       ],
       "note": "M3, D5: two more units by rail a turn from its capital. Price and time from the owner's Rev 3 building table (D4)."
+    },
+    {
+      "id": "foreign-office",
+      "name": "Foreign Office",
+      "icon": "trade",
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "capitalOnly": true,
+      "effects": [
+        {
+          "@type": "manifest-slots",
+          "@data": {
+            "slots": 1
+          }
+        }
+      ],
+      "note": "Design note: Manifesting's second slot, built only at a faction's seat. About 10 Funds by the price table (one slot worth 2.2 Funds a turn over 4.5 turns). The seats are the capital parts of Madrid, Burgos and Sevilla."
     }
   ],
   "improvements": {
@@ -8945,7 +9180,7 @@
     "reconTurns": 1,
     "supportMax": 2,
     "generalDeathRoll": 4,
-    "note": "U3, U4 and declog D7. The raid table is the owner's Rev 3 one (D5): 1-3 the raiders are lost, 4-7 nothing, 8-14 income cut, 15-20 a building hit. R11: supportMax 2, at most two aircraft count for Ground Support on one side (closeout, Air); battleTable is the Milestone 3 Rev 4 table (N11, P1): one d20 for both sides, the attacker's air rolls less the defender's and its anti-air; Ground Support goes to one side or nobody, and commanding the air shoots down one enemy aircraft. R10: Rain grounds aircraft like Mud and Snow; a paved airfield still flies. generalDeathRoll 4 (a 1 in 5 chance that a general dies when his army is destroyed or routed) is a design note for the harness to tune (U5, Q-MR-28)."
+    "note": "U3, U4 and declog D7. The raid table is the owner's Rev 3 one (D5): 1-3 the raiders are lost, 4-7 nothing, 8-14 income cut, 15-20 a building hit. R11: supportMax 2, at most two aircraft count for Air Support on one side (closeout, Air); battleTable is the Milestone 3 Rev 4 table (N11, P1): one d20 for both sides, the attacker's air rolls less the defender's and its anti-air; Air Support goes to one side or nobody, and commanding the air shoots down one enemy aircraft. R10: Rain grounds aircraft like Mud and Snow; a paved airfield still flies. generalDeathRoll 4 (a 1 in 5 chance that a general dies when his army is destroyed or routed) is a design note for the harness to tune (U5, Q-MR-28)."
   },
   "generals": {
     "traits": [
@@ -9115,6 +9350,3494 @@
     ],
     "replacementTurns": 1,
     "note": "Rosters of real 1936-1939 commanders in the order they could take command (U5, Q-MR-28). Each trait is a design note, a nudge to keep or sack him, not a historical verdict. A general who dies or is sacked is replaced by the next on the roster in the side's capital the next turn (owner, Revision 2)."
+  },
+  "manifest": {
+    "branches": [
+      {
+        "id": "rep-army",
+        "name": "People's Army"
+      },
+      {
+        "id": "rep-madrid",
+        "name": "Defence of Madrid"
+      },
+      {
+        "id": "rep-state",
+        "name": "Government and industry"
+      },
+      {
+        "id": "rep-aid",
+        "name": "Soviet aid"
+      },
+      {
+        "id": "north-army",
+        "name": "Northern army"
+      },
+      {
+        "id": "north-home",
+        "name": "Burgos and Navarre"
+      },
+      {
+        "id": "south-army",
+        "name": "Army of Africa"
+      },
+      {
+        "id": "south-home",
+        "name": "Seville and C\u00e1diz"
+      },
+      {
+        "id": "command",
+        "name": "Command and levies"
+      },
+      {
+        "id": "axis",
+        "name": "German and Italian aid"
+      },
+      {
+        "id": "common",
+        "name": "Common technology"
+      }
+    ],
+    "items": [
+      {
+        "id": "militarise-militias",
+        "branch": "rep-army",
+        "name": "Militarise the militias",
+        "description": "Militia columns cost 1 less Manpower to raise and defend with +1 on the die.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 4
+            }
+          }
+        ],
+        "excludedBy": [
+          "revolutionary-columns"
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "militia-column",
+              "resource": "manpower",
+              "amount": 1
+            }
+          },
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "defence",
+              "roll": 1
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: From autumn 1936 the party and union columns were put under army officers and regular rules. The proposal's upkeep cut is not an effect the schema has, so it is a cheaper raise. The quick, small choice against Revolutionary columns. Price 4 equals the table's 4, with grants at full worth."
+      },
+      {
+        "id": "revolutionary-columns",
+        "branch": "rep-army",
+        "name": "Revolutionary columns",
+        "description": "Militia columns cost 1 less Funds, and Barcelona raises one more unit a turn.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 4,
+          "manpower": 3
+        },
+        "turns": 3,
+        "excludedBy": [
+          "militarise-militias"
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "militia-column",
+              "resource": "funds",
+              "amount": 1
+            }
+          },
+          {
+            "@type": "recruit-slots",
+            "@data": {
+              "extra": 1,
+              "territoryIds": [
+                "catalunya"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "eswiki-barcelona-1936"
+          },
+          {
+            "sourceId": "eswiki-sierra-1936",
+            "reference": "Columna Durruti"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Barcelona's union columns marched on Aragon in July and August 1936. The slow, larger choice against Militarise the militias. The proposal priced it at 2 Manpower; the table gives 7. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "mixed-brigades",
+        "branch": "rep-army",
+        "name": "Mixed brigades",
+        "description": "Beaten units recover their morale at once.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 5
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "item-done",
+                  "@data": {
+                    "itemId": "militarise-militias"
+                  }
+                },
+                {
+                  "@type": "item-done",
+                  "@data": {
+                    "itemId": "revolutionary-columns"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "rally"
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "enwiki-vicente-rojo"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The mixed brigades were formed from October 1936 to give the militias a lasting structure; either army path leads here. Price 5 equals the table's 5, with grants at full worth."
+      },
+      {
+        "id": "central-staff",
+        "branch": "rep-army",
+        "name": "Central staff",
+        "description": "Generals lead better: +1 on the die in battles with a general, and infantry regiments cost 1 less Funds.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "mixed-brigades"
+            }
+          }
+        ],
+        "excludedBy": [
+          "regional-armies"
+        ],
+        "effects": [
+          {
+            "@type": "command-bonus",
+            "@data": {
+              "roll": 1
+            }
+          },
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "infantry-regiment",
+              "resource": "funds",
+              "amount": 1
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "enwiki-vicente-rojo"
+          },
+          {
+            "sourceId": "thomas-1961"
+          }
+        ],
+        "note": "Design note: Rojo's general staff in Madrid ran the war as one. The quick, small choice against leaving Catalonia and the north their own armies. Price 4 equals the table's 4, with grants at full worth."
+      },
+      {
+        "id": "regional-armies",
+        "branch": "rep-army",
+        "name": "Regional armies",
+        "description": "Catalonia and the Basque Country each raise one more unit a turn.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 7,
+          "manpower": 3
+        },
+        "turns": 3,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "mixed-brigades"
+            }
+          }
+        ],
+        "excludedBy": [
+          "central-staff"
+        ],
+        "effects": [
+          {
+            "@type": "recruit-slots",
+            "@data": {
+              "extra": 1,
+              "territoryIds": [
+                "catalunya",
+                "pais-vasco"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The Generalitat and the Basque government ran their own forces and recruiting. The slow, larger choice against a single central staff. Price 10 against the table's 9 (within 30%), paid as 7 Funds and 3 Manpower."
+      },
+      {
+        "id": "assault-guards",
+        "branch": "rep-army",
+        "name": "Assault Guards",
+        "description": "Security forces cost 1 less Funds to raise.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "security-forces",
+              "resource": "funds",
+              "amount": 1
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          }
+        ],
+        "note": "Design note: The Assault Guards were the Republic's loyal urban police and a core of its early defence. Price 2 equals the table's 2, with grants at full worth."
+      },
+      {
+        "id": "militia-levy",
+        "branch": "rep-army",
+        "name": "Militia levy",
+        "description": "A militia column joins at once, with no Recruit order or training; it can be repeated.",
+        "kind": "repeatable",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 4,
+          "manpower": 3
+        },
+        "turns": 1,
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "militia-column",
+              "count": 1,
+              "at": [
+                "madrid",
+                "valencia",
+                "catalunya",
+                "murcia"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "asensio-milicias-valencianas"
+          }
+        ],
+        "note": "Design note: Union and party offices enrolled volunteers by the thousand in the summer of 1936. The price is the unit's own Recruit price; the gain is tempo, not a discount. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "madrid-defence-junta",
+        "branch": "rep-madrid",
+        "name": "Madrid Defence Junta",
+        "description": "Fortifications go up in the heart of Madrid.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "setback": true,
+        "cost": {
+          "funds": 3,
+          "manpower": 2
+        },
+        "turns": 1,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 8
+            }
+          },
+          {
+            "@type": "enemy-next-to-seat"
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-building",
+            "@data": {
+              "buildingId": "fortifications",
+              "at": [
+                "madrid"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "enwiki-jose-miaja"
+          },
+          {
+            "sourceId": "eswiki-madrid-1936"
+          },
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Setback item. Miaja's Junta de Defensa took over the city on 7 November 1936 (turn 8). One fortification, priced at its building cost (3 Funds and 2 Manpower). Price 5 equals the table's 5, with grants at full worth."
+      },
+      {
+        "id": "fifth-regiment",
+        "branch": "rep-madrid",
+        "name": "Fifth Regiment",
+        "description": "Madrid raises one more unit a turn.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 5
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-territory",
+            "@data": {
+              "territoryId": "madrid"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "recruit-slots",
+            "@data": {
+              "extra": 1,
+              "territoryIds": [
+                "madrid"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "eswiki-madrid-1936"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The Communist Party's Fifth Regiment drilled thousands of volunteers in Madrid from July 1936. Price 5 equals the table's 5, with grants at full worth."
+      },
+      {
+        "id": "madrid-trenches",
+        "branch": "rep-madrid",
+        "name": "Trenches of Madrid",
+        "description": "Your defenders in Madrid gain +3 on the die.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 2
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "fifth-regiment"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "defence-roll",
+            "@data": {
+              "roll": 3,
+              "territoryIds": [
+                "madrid"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Volunteers dug the lines of the Casa de Campo and University City in the autumn of 1936. Price 2 equals the table's 2, with grants at full worth."
+      },
+      {
+        "id": "catalan-war-industry",
+        "branch": "rep-state",
+        "name": "Catalan war industry",
+        "description": "Artillery groups cost 2 less Funds to raise.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 5
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-territory",
+            "@data": {
+              "territoryId": "catalunya"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "artillery-group",
+              "resource": "funds",
+              "amount": 2
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Barcelona's metal works were converted to war production from August 1936. Price 5 equals the table's 5, with grants at full worth."
+      },
+      {
+        "id": "workers-control",
+        "branch": "rep-state",
+        "name": "Workers' control",
+        "description": "Replenishing costs a quarter less Funds.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 7
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "catalan-war-industry"
+            }
+          }
+        ],
+        "excludedBy": [
+          "state-control"
+        ],
+        "effects": [
+          {
+            "@type": "replenish-discount",
+            "@data": {
+              "resource": "funds",
+              "share": 0.25
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Unions ran many factories and warehouses after July 1936. Equal in price to State control, a different kind of gain. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "state-control",
+        "branch": "rep-state",
+        "name": "State control",
+        "description": "Infantry regiments cost 1 less Funds and tank companies 2 less.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 7
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "catalan-war-industry"
+            }
+          }
+        ],
+        "excludedBy": [
+          "workers-control"
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "infantry-regiment",
+              "resource": "funds",
+              "amount": 1
+            }
+          },
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "tank-company",
+              "resource": "funds",
+              "amount": 2
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The government took war industry under ministry orders from late 1936. Equal in price to Workers' control, a different kind of gain. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "blood-service",
+        "branch": "rep-state",
+        "name": "Army medical service",
+        "description": "Replenishing costs 15% less Funds, and hospitals cost 2 less Funds to build.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 6
+        },
+        "turns": 2,
+        "effects": [
+          {
+            "@type": "replenish-discount",
+            "@data": {
+              "resource": "funds",
+              "share": 0.15
+            }
+          },
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "building",
+              "id": "hospital",
+              "resource": "funds",
+              "amount": 2
+            }
+          }
+        ],
+        "note": "Design note: Barcelona's blood transfusion service and the front hospitals cut losses in the first months. Price 6 equals the table's 6, with grants at full worth."
+      },
+      {
+        "id": "t26-tanks",
+        "branch": "rep-aid",
+        "name": "T-26 tanks",
+        "description": "A tank company arrives from the Soviet Union.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 8,
+          "manpower": 3
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 6
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "holds-territory",
+                  "@data": {
+                    "territoryId": "murcia"
+                  }
+                },
+                {
+                  "@type": "holds-territory",
+                  "@data": {
+                    "territoryId": "valencia"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "tank-company",
+              "count": 1,
+              "at": [
+                "murcia",
+                "valencia",
+                "madrid"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The first Soviet T-26s were unloaded at Cartagena in October 1936. Price 11 equals the table's 11, with grants at full worth."
+      },
+      {
+        "id": "i16-fighters",
+        "branch": "rep-aid",
+        "name": "I-16 fighters",
+        "description": "A fighter squadron arrives from the Soviet Union.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 7,
+          "manpower": 2
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 6
+            }
+          },
+          {
+            "@type": "holds-airfield",
+            "@data": {}
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "fighter-squadron",
+              "count": 1,
+              "at": [
+                "madrid",
+                "valencia",
+                "catalunya"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "enwiki-republican-air-force"
+          },
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Soviet I-16 fighters first flew over Madrid in November 1936. Price 9 equals the table's 9, with grants at full worth."
+      },
+      {
+        "id": "international-brigades",
+        "branch": "rep-aid",
+        "name": "International Brigades",
+        "description": "Volunteers from abroad arrive: two infantry regiments, give or take one.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 10,
+          "manpower": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "t26-tanks"
+            }
+          },
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "i16-fighters"
+            }
+          },
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "holds-city",
+                  "@data": {
+                    "cityId": "valencia"
+                  }
+                },
+                {
+                  "@type": "holds-city",
+                  "@data": {
+                    "cityId": "cartagena"
+                  }
+                },
+                {
+                  "@type": "holds-city",
+                  "@data": {
+                    "cityId": "barcelona"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "infantry-regiment",
+              "count": 2,
+              "at": [
+                "valencia",
+                "murcia",
+                "catalunya"
+              ]
+            }
+          }
+        ],
+        "aid": {
+          "table": [
+            {
+              "upTo": 5,
+              "change": -1
+            },
+            {
+              "upTo": 15,
+              "change": 0
+            },
+            {
+              "upTo": 20,
+              "change": 1
+            }
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The first brigades reached Albacete in October 1936. The aid roll gives one more or one fewer. The proposal's 6 is replaced by the table's 14 now that grants count at full worth. Price 14 equals the table's 14, with grants at full worth."
+      },
+      {
+        "id": "soviet-advisers",
+        "branch": "rep-aid",
+        "name": "Soviet advisers",
+        "description": "+1 on the die when you attack, and tank companies cost 1 less Funds.",
+        "kind": "unique",
+        "factions": [
+          "republic"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "t26-tanks"
+            }
+          },
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 7
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "attack",
+              "roll": 1
+            }
+          },
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "tank-company",
+              "resource": "funds",
+              "amount": 1
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Soviet officers served with the Republican staff from autumn 1936. Price 4 equals the table's 4, with grants at full worth."
+      },
+      {
+        "id": "requetes-tercios",
+        "branch": "north-army",
+        "name": "Requet\u00e9s of Navarre",
+        "description": "Navarre raises one more unit a turn, and its defenders gain +2 on the die.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 6
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-territory",
+            "@data": {
+              "territoryId": "navarra"
+            }
+          }
+        ],
+        "excludedBy": [
+          "falange-militias"
+        ],
+        "effects": [
+          {
+            "@type": "recruit-slots",
+            "@data": {
+              "extra": 1,
+              "territoryIds": [
+                "navarra"
+              ]
+            }
+          },
+          {
+            "@type": "defence-roll",
+            "@data": {
+              "roll": 2,
+              "territoryIds": [
+                "navarra"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "aportes-2025"
+          },
+          {
+            "sourceId": "thomas-1961"
+          }
+        ],
+        "note": "Design note: Carlist volunteers filled the tercios of Navarre within days of the rising. Chosen against the Falange militias. Price 6 equals the table's 6, with grants at full worth."
+      },
+      {
+        "id": "falange-militias",
+        "branch": "north-army",
+        "name": "Falange militias",
+        "description": "Militia columns cost 1 less Funds, and beaten units recover their morale.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 7
+        },
+        "turns": 2,
+        "excludedBy": [
+          "requetes-tercios"
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "militia-column",
+              "resource": "funds",
+              "amount": 1
+            }
+          },
+          {
+            "@type": "rally"
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          }
+        ],
+        "note": "Design note: Falange volunteers marched alongside the army from the first days. Chosen against the Requet\u00e9s. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "sierra-columns",
+        "branch": "north-army",
+        "name": "Sierra columns",
+        "description": "+2 on the die when you attack.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-territory",
+            "@data": {
+              "territoryId": "castilla-y-leon"
+            }
+          }
+        ],
+        "excludedBy": [
+          "hold-the-sierra"
+        ],
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "attack",
+              "roll": 2
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "enwiki-emilio-mola"
+          },
+          {
+            "sourceId": "eswiki-sierra-1936"
+          },
+          {
+            "sourceId": "thomas-1961"
+          }
+        ],
+        "note": "Design note: Mola's small columns crossed the Guadarrama in July 1936. The attacking choice against holding the passes. Price 4 equals the table's 4, with grants at full worth."
+      },
+      {
+        "id": "hold-the-sierra",
+        "branch": "north-army",
+        "name": "Hold the passes",
+        "description": "Your defenders in Castilla y Le\u00f3n, Navarre and La Rioja gain +3 on the die.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 5
+        },
+        "turns": 2,
+        "excludedBy": [
+          "sierra-columns"
+        ],
+        "effects": [
+          {
+            "@type": "defence-roll",
+            "@data": {
+              "roll": 3,
+              "territoryIds": [
+                "castilla-y-leon",
+                "navarra",
+                "la-rioja"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "eswiki-sierra-1936"
+          }
+        ],
+        "note": "Design note: After the first rush stalled, Mola's forces dug in on the Sierra. The defensive choice against the attacking columns. Price 5 equals the table's 5, with grants at full worth."
+      },
+      {
+        "id": "artillery-park",
+        "branch": "north-army",
+        "name": "Burgos artillery park",
+        "description": "An artillery group joins you at Burgos.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 9
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "has-building",
+            "@data": {
+              "buildingId": "barracks"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "artillery-group",
+              "count": 1,
+              "at": [
+                "castilla-y-leon"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: The northern command gathered the guns of its garrisons at Burgos. Price 9 equals the table's 9, with grants at full worth."
+      },
+      {
+        "id": "galician-columns",
+        "branch": "north-army",
+        "name": "Galician columns",
+        "description": "An infantry regiment forms in Galicia.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 6,
+          "manpower": 1
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "burgos-junta"
+            }
+          },
+          {
+            "@type": "holds-territory",
+            "@data": {
+              "territoryId": "galicia"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "infantry-regiment",
+              "count": 1,
+              "at": [
+                "galicia"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Galicia fell to the rising in days and sent columns east. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "burgos-junta",
+        "branch": "north-home",
+        "name": "Burgos junta",
+        "description": "Replenishing costs a fifth less Funds.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 5
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-city",
+            "@data": {
+              "cityId": "burgos"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "replenish-discount",
+            "@data": {
+              "resource": "funds",
+              "share": 0.2
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The Junta de Defensa Nacional met at Burgos in late July 1936. Price 5 equals the table's 5, with grants at full worth."
+      },
+      {
+        "id": "northern-railways",
+        "branch": "north-home",
+        "name": "Northern railways",
+        "description": "Rail yards cost 3 less Funds to build.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 3
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "burgos-junta"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "building",
+              "id": "rail-yard",
+              "resource": "funds",
+              "amount": 3
+            }
+          }
+        ],
+        "note": "Design note: the northern rail lines ran through insurgent territory from the start. Price 3 equals the table's 3, with grants at full worth."
+      },
+      {
+        "id": "defence-of-navarre",
+        "branch": "north-home",
+        "name": "Defence of Navarre",
+        "description": "A fortification goes up in Navarre, and its defenders gain +2 on the die.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "setback": true,
+        "cost": {
+          "funds": 4,
+          "manpower": 2
+        },
+        "turns": 1,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 5
+            }
+          },
+          {
+            "@type": "enemy-next-to-seat"
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-building",
+            "@data": {
+              "buildingId": "fortifications",
+              "at": [
+                "navarra"
+              ]
+            }
+          },
+          {
+            "@type": "defence-roll",
+            "@data": {
+              "roll": 2,
+              "territoryIds": [
+                "navarra"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: Setback item: the Carlist heartland was held at all costs. Price 6 equals the table's 6, with grants at full worth."
+      },
+      {
+        "id": "airfield-works",
+        "branch": "north-home",
+        "name": "Airfield works",
+        "description": "Airfields and paved airfields cost 2 less Funds to build.",
+        "kind": "unique",
+        "factions": [
+          "north"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "burgos-junta"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "building",
+              "id": "airfield",
+              "resource": "funds",
+              "amount": 2
+            }
+          },
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "building",
+              "id": "paved-airfield",
+              "resource": "funds",
+              "amount": 2
+            }
+          }
+        ],
+        "note": "Design note: Burgos, Le\u00f3n and Zaragoza needed landing strips for the German aircraft. Price 4 equals the table's 4, with grants at full worth."
+      },
+      {
+        "id": "airlift-strait",
+        "branch": "south-army",
+        "name": "Airlift across the Strait",
+        "description": "Two colonial veteran units fly to Sevilla.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 16,
+          "manpower": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-airfield",
+            "@data": {
+              "territoryId": "andalucia"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "colonial-veterans",
+              "count": 2,
+              "at": [
+                "andalucia"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "enwiki-airlift-1936"
+          },
+          {
+            "sourceId": "eswiki-ejercito-africa"
+          },
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: German transport aircraft flew the first Army of Africa units to Sevilla from late July 1936. The proposal priced it at 5; two units at full worth are 20. Price 20 equals the table's 20, with grants at full worth."
+      },
+      {
+        "id": "convoy-strait",
+        "branch": "south-army",
+        "name": "Convoy of the Strait",
+        "description": "A sea convoy brings a colonial veteran unit and an artillery group to Andaluc\u00eda.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 15,
+          "manpower": 4
+        },
+        "turns": 3,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "airlift-strait"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "colonial-veterans",
+              "count": 1,
+              "at": [
+                "andalucia"
+              ]
+            }
+          },
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "artillery-group",
+              "count": 1,
+              "at": [
+                "andalucia"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "eswiki-ejercito-africa"
+          },
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The convoy of 5 August 1936 carried the bulk of the Army of Africa across. Price 19 equals the table's 19, with grants at full worth."
+      },
+      {
+        "id": "regulares-tabors",
+        "branch": "south-army",
+        "name": "Regulares tabors",
+        "description": "Colonial veterans cost 2 less Funds to raise.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 5
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "any-of",
+            "@data": {
+              "of": [
+                {
+                  "@type": "holds-territory",
+                  "@data": {
+                    "territoryId": "ceuta"
+                  }
+                },
+                {
+                  "@type": "holds-territory",
+                  "@data": {
+                    "territoryId": "melilla"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "excludedBy": [
+          "andalusian-volunteers"
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "colonial-veterans",
+              "resource": "funds",
+              "amount": 2
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "eswiki-ejercito-africa"
+          }
+        ],
+        "note": "Design note: Moroccan Regulares were recruited from Ceuta and Melilla. The quick, small choice against local Andalusian levies. Price 5 equals the table's 5, with grants at full worth."
+      },
+      {
+        "id": "andalusian-volunteers",
+        "branch": "south-army",
+        "name": "Andalusian volunteers",
+        "description": "Militia columns cost 1 less Manpower, and Andaluc\u00eda raises one more unit a turn.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 5,
+          "manpower": 2
+        },
+        "turns": 3,
+        "excludedBy": [
+          "regulares-tabors"
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "militia-column",
+              "resource": "manpower",
+              "amount": 1
+            }
+          },
+          {
+            "@type": "recruit-slots",
+            "@data": {
+              "extra": 1,
+              "territoryIds": [
+                "andalucia"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: Landowners and Falange recruits filled the columns of the south. The slow, larger choice against the Regulares. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "motorised-columns",
+        "branch": "south-army",
+        "name": "Motorised columns",
+        "description": "+2 on the die when you attack, and truck columns cost 1 less Funds.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 6
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "airlift-strait"
+            }
+          }
+        ],
+        "excludedBy": [
+          "southern-command"
+        ],
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "attack",
+              "roll": 2
+            }
+          },
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "truck-column",
+              "resource": "funds",
+              "amount": 1
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "enwiki-juan-yague"
+          },
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Yag\u00fce's motorised columns moved north through Extremadura in August 1936. The attacking choice against Southern Command. Price 6 equals the table's 6, with grants at full worth."
+      },
+      {
+        "id": "seville-arsenal",
+        "branch": "south-army",
+        "name": "Sevilla arsenal",
+        "description": "Artillery groups cost 1 less Funds, and replenishing costs 15% less Funds.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 6
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-city",
+            "@data": {
+              "cityId": "seville"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "artillery-group",
+              "resource": "funds",
+              "amount": 1
+            }
+          },
+          {
+            "@type": "replenish-discount",
+            "@data": {
+              "resource": "funds",
+              "share": 0.15
+            }
+          }
+        ],
+        "note": "Design note: Sevilla held an artillery factory, which the rising seized. Price 6 equals the table's 6, with grants at full worth."
+      },
+      {
+        "id": "southern-command",
+        "branch": "south-home",
+        "name": "Southern Command",
+        "description": "Andaluc\u00eda and Extremadura defenders gain +2 on the die, and replenishing costs a fifth less Funds.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 7
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-city",
+            "@data": {
+              "cityId": "seville"
+            }
+          }
+        ],
+        "excludedBy": [
+          "motorised-columns"
+        ],
+        "effects": [
+          {
+            "@type": "defence-roll",
+            "@data": {
+              "roll": 2,
+              "territoryIds": [
+                "andalucia",
+                "extremadura"
+              ]
+            }
+          },
+          {
+            "@type": "replenish-discount",
+            "@data": {
+              "resource": "funds",
+              "share": 0.2
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "eswiki-sevilla-1936"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: From Sevilla the southern command ran its own region and supply. The defensive choice against the Motorised columns. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "fortress-cadiz",
+        "branch": "south-home",
+        "name": "Fortress C\u00e1diz",
+        "description": "Your defenders in Andaluc\u00eda gain +3 on the die.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "setback": true,
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 6
+            }
+          },
+          {
+            "@type": "enemy-next-to-seat"
+          }
+        ],
+        "effects": [
+          {
+            "@type": "defence-roll",
+            "@data": {
+              "roll": 3,
+              "territoryIds": [
+                "andalucia"
+              ]
+            }
+          }
+        ],
+        "note": "Design note: setback item; the Strait crossing and the ports of C\u00e1diz had to hold. Price 2 equals the table's 2, with grants at full worth."
+      },
+      {
+        "id": "mallorca-air-base",
+        "branch": "south-home",
+        "name": "Mallorca air base",
+        "description": "Airfields cost 3 less Funds to build, and a reconnaissance flight is based on Mallorca.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 10
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-airfield",
+            "@data": {
+              "territoryId": "islas-baleares"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "building",
+              "id": "airfield",
+              "resource": "funds",
+              "amount": 3
+            }
+          },
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "recon-flight",
+              "count": 1,
+              "at": [
+                "islas-baleares"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Italian aircraft used Mallorca from August 1936. Price 10 equals the table's 10, with grants at full worth."
+      },
+      {
+        "id": "southern-rail",
+        "branch": "south-home",
+        "name": "Southern railways",
+        "description": "Rail yards and depots cost 2 less Funds to build.",
+        "kind": "unique",
+        "factions": [
+          "south"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-city",
+            "@data": {
+              "cityId": "cordoba"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "building",
+              "id": "rail-yard",
+              "resource": "funds",
+              "amount": 2
+            }
+          },
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "building",
+              "id": "depot",
+              "resource": "funds",
+              "amount": 2
+            }
+          }
+        ],
+        "note": "Design note: the line through C\u00f3rdoba linked Sevilla to the northern advance. Price 4 equals the table's 4, with grants at full worth."
+      },
+      {
+        "id": "unified-command",
+        "branch": "command",
+        "name": "Unified command",
+        "description": "Generals lead better: +1 on the die in battles with a general, and beaten units recover their morale.",
+        "kind": "contested",
+        "factions": [
+          "north",
+          "south"
+        ],
+        "cost": {
+          "funds": 7
+        },
+        "turns": 3,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 4
+            }
+          }
+        ],
+        "excludedBy": [
+          "generalisimo"
+        ],
+        "effects": [
+          {
+            "@type": "command-bonus",
+            "@data": {
+              "roll": 1
+            }
+          },
+          {
+            "@type": "rally"
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Both commands claimed the lead in September 1936. The first to finish holds it. The slow, larger choice against the General\u00edsimo; the table price (7) is above the 4 asked in review because a rally is priced at 5. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "generalisimo",
+        "branch": "command",
+        "name": "General\u00edsimo",
+        "description": "Generals lead better: +1 on the die in battles with a general, and +1 on the die when you attack.",
+        "kind": "contested",
+        "factions": [
+          "north",
+          "south"
+        ],
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 6
+            }
+          }
+        ],
+        "excludedBy": [
+          "unified-command"
+        ],
+        "effects": [
+          {
+            "@type": "command-bonus",
+            "@data": {
+              "roll": 1
+            }
+          },
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "attack",
+              "roll": 1
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Franco was named General\u00edsimo on 1 October 1936. The first to finish holds it. The quick, small choice against Unified command. Price 4 equals the table's 4, with grants at full worth."
+      },
+      {
+        "id": "volunteer-levy",
+        "branch": "command",
+        "name": "Volunteer levy",
+        "description": "A militia column joins at once, with no Recruit order or training; it can be repeated.",
+        "kind": "repeatable",
+        "factions": [
+          "north",
+          "south"
+        ],
+        "cost": {
+          "funds": 4,
+          "manpower": 3
+        },
+        "turns": 1,
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "militia-column",
+              "count": 1,
+              "at": [
+                "castilla-y-leon",
+                "navarra",
+                "galicia",
+                "andalucia",
+                "extremadura"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          }
+        ],
+        "note": "Design note: Falangists, Requet\u00e9s and landowners kept enrolling volunteers. The price is the unit's own Recruit price; the gain is tempo. Price 7 equals the table's 7, with grants at full worth."
+      },
+      {
+        "id": "german-aircraft",
+        "branch": "axis",
+        "name": "German aircraft",
+        "description": "A fighter squadron arrives from Germany.",
+        "kind": "common",
+        "factions": [
+          "north",
+          "south"
+        ],
+        "cost": {
+          "funds": 7,
+          "manpower": 2
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-airfield",
+            "@data": {}
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "fighter-squadron",
+              "count": 1,
+              "at": [
+                "castilla-y-leon",
+                "andalucia",
+                "navarra",
+                "galicia",
+                "extremadura"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "enwiki-airlift-1936"
+          },
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Germany sent Ju 52 transports and He 51 fighters from late July 1936. Price 9 equals the table's 9, with grants at full worth."
+      },
+      {
+        "id": "condor-legion",
+        "branch": "axis",
+        "name": "Condor Legion",
+        "description": "A German fighter and bomber squadron arrive, give or take one.",
+        "kind": "contested",
+        "factions": [
+          "north",
+          "south"
+        ],
+        "cost": {
+          "funds": 16,
+          "manpower": 3
+        },
+        "turns": 3,
+        "requires": [
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 6
+            }
+          },
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "german-aircraft"
+            }
+          },
+          {
+            "@type": "holds-airfield",
+            "@data": {}
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "fighter-squadron",
+              "count": 1,
+              "at": [
+                "castilla-y-leon",
+                "andalucia",
+                "navarra",
+                "galicia",
+                "extremadura"
+              ]
+            }
+          },
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "bomber-squadron",
+              "count": 1,
+              "at": [
+                "castilla-y-leon",
+                "andalucia",
+                "navarra",
+                "galicia",
+                "extremadura"
+              ]
+            }
+          }
+        ],
+        "aid": {
+          "table": [
+            {
+              "upTo": 5,
+              "change": -1
+            },
+            {
+              "upTo": 15,
+              "change": 0
+            },
+            {
+              "upTo": 20,
+              "change": 1
+            }
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The Condor Legion formed in November 1936, so it opens on turn 6 and lands about turn 9. Only one command holds it. The proposal's +1 for fighters in air battles has no effect type, so it is left out. Price 19 equals the table's 19, with grants at full worth."
+      },
+      {
+        "id": "italian-aircraft",
+        "branch": "axis",
+        "name": "Italian aircraft",
+        "description": "A bomber squadron arrives from Italy.",
+        "kind": "common",
+        "factions": [
+          "north",
+          "south"
+        ],
+        "cost": {
+          "funds": 8,
+          "manpower": 2
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "holds-airfield",
+            "@data": {}
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "bomber-squadron",
+              "count": 1,
+              "at": [
+                "castilla-y-leon",
+                "andalucia",
+                "navarra",
+                "galicia",
+                "extremadura"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: Savoia bombers reached the insurgents in late July and August 1936. Price 10 equals the table's 10, with grants at full worth."
+      },
+      {
+        "id": "italian-corps",
+        "branch": "axis",
+        "name": "Italian volunteer corps",
+        "description": "Italian volunteers arrive: two infantry regiments, give or take one.",
+        "kind": "contested",
+        "factions": [
+          "north",
+          "south"
+        ],
+        "cost": {
+          "funds": 10,
+          "manpower": 4
+        },
+        "turns": 3,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "italian-aircraft"
+            }
+          },
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 11
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "infantry-regiment",
+              "count": 2,
+              "at": [
+                "castilla-y-leon",
+                "andalucia",
+                "navarra",
+                "galicia",
+                "extremadura"
+              ]
+            }
+          }
+        ],
+        "aid": {
+          "table": [
+            {
+              "upTo": 5,
+              "change": -1
+            },
+            {
+              "upTo": 15,
+              "change": 0
+            },
+            {
+              "upTo": 20,
+              "change": 1
+            }
+          ]
+        },
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: The Italian volunteer corps landed from December 1936. Only one command holds it. Price 14 equals the table's 14, with grants at full worth."
+      },
+      {
+        "id": "german-tanks",
+        "branch": "axis",
+        "name": "German tanks",
+        "description": "A tank company arrives from Germany.",
+        "kind": "common",
+        "factions": [
+          "north",
+          "south"
+        ],
+        "cost": {
+          "funds": 8,
+          "manpower": 3
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "german-aircraft"
+            }
+          },
+          {
+            "@type": "turn-at-least",
+            "@data": {
+              "turn": 6
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "grant-units",
+            "@data": {
+              "unitTypeId": "tank-company",
+              "count": 1,
+              "at": [
+                "castilla-y-leon",
+                "andalucia",
+                "navarra",
+                "galicia",
+                "extremadura"
+              ]
+            }
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "thomas-1961"
+          },
+          {
+            "sourceId": "beevor-2006"
+          }
+        ],
+        "note": "Design note: German Panzer I tanks arrived from October 1936. Price 11 equals the table's 11, with grants at full worth."
+      },
+      {
+        "id": "field-radios",
+        "branch": "common",
+        "name": "Field radios",
+        "description": "+1 on the die when you defend.",
+        "kind": "common",
+        "tradeable": true,
+        "cost": {
+          "funds": 2
+        },
+        "turns": 1,
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "defence",
+              "roll": 1
+            }
+          }
+        ],
+        "note": "Design note: radio sets reached battalion level in a few units in 1936. Price 2 equals the table's 2, with grants at full worth."
+      },
+      {
+        "id": "infiltration-tactics",
+        "branch": "common",
+        "name": "Infiltration tactics",
+        "description": "When your attack is checked, you lose 5% of your men, not 10%.",
+        "kind": "common",
+        "tradeable": true,
+        "cost": {
+          "funds": 5
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "has-building",
+            "@data": {
+              "buildingId": "barracks"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "battle-grade-modifier",
+            "@data": {
+              "side": "attacker",
+              "gradeId": "attack-checked",
+              "lossPercent": 5
+            }
+          }
+        ],
+        "note": "Design note: small assault parties that probe weak points were taught in the new army schools. Price 5 equals the table's 5, with grants at full worth."
+      },
+      {
+        "id": "anti-tank-guns",
+        "branch": "common",
+        "name": "Anti-tank guns",
+        "description": "Anti-tank guns cover a retreat: you lose 10% of your men, not 20%, when pushed back.",
+        "kind": "common",
+        "tradeable": true,
+        "cost": {
+          "funds": 10
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "infiltration-tactics"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "battle-grade-modifier",
+            "@data": {
+              "side": "defender",
+              "gradeId": "defender-pushed-back",
+              "lossPercent": 10
+            }
+          }
+        ],
+        "note": "Design note: The proposal priced it at 6; the table gives 10. The proposal's alternative of tanks unlocked needs unlocks-recruit on a unit anyone can raise, so only the first path is kept. Price 10 equals the table's 10, with grants at full worth."
+      },
+      {
+        "id": "motor-pool",
+        "branch": "common",
+        "name": "Motor pool",
+        "description": "Truck columns cost 1 less Funds, and tank companies cost 1 less.",
+        "kind": "common",
+        "tradeable": true,
+        "cost": {
+          "funds": 4
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "has-building",
+            "@data": {
+              "buildingId": "depot"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "truck-column",
+              "resource": "funds",
+              "amount": 1
+            }
+          },
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "unit",
+              "id": "tank-company",
+              "resource": "funds",
+              "amount": 1
+            }
+          }
+        ],
+        "note": "Design note: both sides requisitioned trucks and built up their transport. Price 4 equals the table's 4, with grants at full worth."
+      },
+      {
+        "id": "air-raid-shelters",
+        "branch": "common",
+        "name": "Air-raid shelters",
+        "description": "Fortifications cost 1 less Manpower to build.",
+        "kind": "common",
+        "tradeable": true,
+        "cost": {
+          "funds": 1
+        },
+        "turns": 1,
+        "effects": [
+          {
+            "@type": "cost-modifier",
+            "@data": {
+              "target": "building",
+              "id": "fortifications",
+              "resource": "manpower",
+              "amount": 1
+            }
+          }
+        ],
+        "note": "Design note: cities dug shelters after the first air raids. The raid defence itself is not an item effect, so it is a cheaper dig. Price 1 equals the table's 1, with grants at full worth."
+      },
+      {
+        "id": "wireless-intercepts",
+        "branch": "common",
+        "name": "Wireless intercepts",
+        "description": "+1 on the die when you attack.",
+        "kind": "common",
+        "tradeable": true,
+        "cost": {
+          "funds": 2
+        },
+        "turns": 2,
+        "requires": [
+          {
+            "@type": "item-done",
+            "@data": {
+              "itemId": "field-radios"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "@type": "roll-modifier",
+            "@data": {
+              "role": "attack",
+              "roll": 1
+            }
+          }
+        ],
+        "note": "Design note: both sides listened to each other's radio traffic from the first weeks. Price 2 equals the table's 2, with grants at full worth."
+      }
+    ],
+    "plans": [
+      {
+        "id": "republic-army-path",
+        "factionId": "republic",
+        "items": [
+          "militarise-militias",
+          "blood-service",
+          "catalan-war-industry",
+          "field-radios",
+          "mixed-brigades",
+          "state-control",
+          "t26-tanks",
+          "i16-fighters",
+          "international-brigades",
+          "infiltration-tactics",
+          "central-staff",
+          "fifth-regiment",
+          "anti-tank-guns",
+          "soviet-advisers",
+          "motor-pool"
+        ]
+      },
+      {
+        "id": "republic-columns-path",
+        "factionId": "republic",
+        "items": [
+          "revolutionary-columns",
+          "fifth-regiment",
+          "madrid-trenches",
+          "assault-guards",
+          "mixed-brigades",
+          "regional-armies",
+          "catalan-war-industry",
+          "workers-control",
+          "t26-tanks",
+          "i16-fighters",
+          "international-brigades",
+          "field-radios",
+          "wireless-intercepts",
+          "infiltration-tactics",
+          "militia-levy"
+        ]
+      },
+      {
+        "id": "north-tercios-path",
+        "factionId": "north",
+        "items": [
+          "requetes-tercios",
+          "burgos-junta",
+          "artillery-park",
+          "sierra-columns",
+          "german-aircraft",
+          "condor-legion",
+          "field-radios",
+          "infiltration-tactics",
+          "northern-railways",
+          "unified-command",
+          "galician-columns",
+          "anti-tank-guns",
+          "volunteer-levy",
+          "airfield-works",
+          "wireless-intercepts"
+        ]
+      },
+      {
+        "id": "north-falange-path",
+        "factionId": "north",
+        "items": [
+          "falange-militias",
+          "hold-the-sierra",
+          "burgos-junta",
+          "airfield-works",
+          "italian-aircraft",
+          "italian-corps",
+          "generalisimo",
+          "motor-pool",
+          "field-radios",
+          "infiltration-tactics",
+          "anti-tank-guns",
+          "artillery-park",
+          "northern-railways",
+          "air-raid-shelters"
+        ]
+      },
+      {
+        "id": "south-africa-path",
+        "factionId": "south",
+        "items": [
+          "airlift-strait",
+          "regulares-tabors",
+          "motorised-columns",
+          "convoy-strait",
+          "german-aircraft",
+          "condor-legion",
+          "unified-command",
+          "field-radios",
+          "infiltration-tactics",
+          "seville-arsenal",
+          "motor-pool",
+          "anti-tank-guns",
+          "southern-rail",
+          "volunteer-levy"
+        ]
+      },
+      {
+        "id": "south-local-path",
+        "factionId": "south",
+        "items": [
+          "andalusian-volunteers",
+          "southern-command",
+          "italian-aircraft",
+          "mallorca-air-base",
+          "italian-corps",
+          "generalisimo",
+          "airlift-strait",
+          "convoy-strait",
+          "field-radios",
+          "wireless-intercepts",
+          "infiltration-tactics",
+          "air-raid-shelters",
+          "seville-arsenal",
+          "motor-pool"
+        ]
+      }
+    ],
+    "slots": {
+      "base": 1,
+      "max": 2
+    },
+    "note": "Design note: the 1936 trees follow the Milestone 5 proposal's section The 1936 trees; prices come from the price table's suggestedPrice (grants at full worth) and stay within 30% of it."
+  },
+  "diplomacy": {
+    "clauses": [
+      "transfer",
+      "hand-ground",
+      "give-item",
+      "passage",
+      "trade-agreement",
+      "subsidy",
+      "non-aggression",
+      "joint-attack",
+      "act-for-me",
+      "leave-pact",
+      "open-books"
+    ],
+    "crisisTurns": 1,
+    "giftCap": {
+      "turnsOfIncome": 1
+    },
+    "limits": {
+      "maxAmount": 30,
+      "maxAttachedOrders": 3,
+      "maxClauses": 5,
+      "maxLifetime": 10,
+      "maxDraftBytes": 1200,
+      "maxDraftsNamingSide": 3,
+      "maxOpenDrafts": 2,
+      "maxPacts": 2,
+      "maxParties": 3,
+      "maxPassageTerritories": 3,
+      "maxTreatiesPerSide": 3,
+      "maxTreatyBytes": 2500
+    },
+    "trust": {
+      "base": 50,
+      "broke": {
+        "others": 15,
+        "victim": 40
+      },
+      "carriedOut": 10,
+      "defenceTurns": 2,
+      "drift": 1,
+      "keepEntries": 40,
+      "kept": {
+        "amount": 2,
+        "cap": 90
+      },
+      "notice": 5,
+      "noticeTurns": 1,
+      "rivals": [
+        [
+          "republic",
+          "north"
+        ],
+        [
+          "republic",
+          "south"
+        ]
+      ],
+      "start": [
+        {
+          "from": "north",
+          "to": "south",
+          "value": 60
+        },
+        {
+          "from": "south",
+          "to": "north",
+          "value": 60
+        },
+        {
+          "from": "republic",
+          "to": "north",
+          "value": 35
+        },
+        {
+          "from": "north",
+          "to": "republic",
+          "value": 35
+        },
+        {
+          "from": "republic",
+          "to": "south",
+          "value": 35
+        },
+        {
+          "from": "south",
+          "to": "republic",
+          "value": 35
+        }
+      ],
+      "ultimatum": 10,
+      "wary": 20
+    },
+    "trade": {
+      "link": "border-or-port",
+      "maxPerFaction": 2,
+      "percent": 15,
+      "resourceId": "funds"
+    },
+    "start": {
+      "wars": [
+        { "between": ["republic", "north"], "sources": [{ "sourceId": "thomas-1961" }, { "sourceId": "beevor-2006" }] },
+        { "between": ["republic", "south"], "sources": [{ "sourceId": "thomas-1961" }, { "sourceId": "beevor-2006" }] },
+        {
+          "between": ["north", "south"],
+          "note": "Not history: the two insurgent commands fought on the same side. The owner's rule for this game (Milestone 5 Revision 1, note 7) is that every pair of sides starts formally at war, so the commands fight as separate armies (each takes its own share of a defence) until they sign a pact, which is the peace between them."
+        }
+      ],
+      "treaties": []
+    },
+    "note": "Design note: see project/specs/diplomacy-data.md. Trust starts and the rivals are history (the Republic against both insurgent commands; the commands allied in the rising). Every pair of sides starts at war (start.wars), the commands included, by the owner's rule for this game; a pact between two of them ends their war. The trust, gift and trade numbers are the proposal's; limits, lifetimes and amounts are sized for three sides."
+  },
+  "voices": {
+    "assign": {
+      "republic": "republican",
+      "north": "northern-command",
+      "south": "southern-command"
+    },
+    "bands": {
+      "hostile": 20,
+      "wary": 40,
+      "neutral": 65
+    },
+    "choice": {
+      "lieFrom": 0.5,
+      "lies": true,
+      "bluffShare": 0.25,
+      "refuseShare": 0.6
+    },
+    "keywordConfidence": 0.7,
+    "limits": {
+      "channelPerSeat": 5,
+      "channelTurns": 12,
+      "groupMax": 3,
+      "groupMin": 3,
+      "groupsPerTurn": 1,
+      "groupsPerWindow": 1,
+      "keepTurns": 6,
+      "logPerSeat": 3,
+      "maxMutes": 3,
+      "openPerWindow": 3,
+      "reportsPerSeat": 3,
+      "reportsPerTurn": 3,
+      "ringGroup": 2,
+      "ringPair": 2,
+      "ringTable": 3,
+      "saidPerTurn": 10,
+      "tablePerTurn": 2,
+      "textMax": 120,
+      "tonePerSeat": 12,
+      "windowTurns": 12
+    },
+    "lines": {
+      "attack": {
+        "no-pact": [
+          "No. Our pact with {side} runs to turn {turn}, and our trust stands at {number}.",
+          "I will not attack {side}. We share a pact until turn {turn}, trust {number}.",
+          "A pact binds me to {side} until turn {turn}. Trust stands at {number}, and I keep faith."
+        ],
+        "no-trust": [
+          "I do not plan to attack {side}. Our trust stands at {number}.",
+          "No attack on {side} from me this turn; trust between us stands at {number}.",
+          "I mean {side} no harm for now. I hold our trust at {number}.",
+          "My orders do not name {side}. Trust stands at {number}."
+        ],
+        "yes": [
+          "Yes. I am sending about {number} thousand men against {side}.",
+          "I will attack {side} this turn, with some {number} thousand men.",
+          "This turn {side} will meet {number} thousand of my men.",
+          "My army marches on {side} this turn: {number} thousand men."
+        ],
+        "hedge": [
+          "I am considering my position, and say nothing of my marches to {side}.",
+          "My plans are not yet settled, and I will not name them to {side}.",
+          "Where I march is for my commanders to settle, not for {side} to hear.",
+          "Let us speak of other things with {side}; my moves are undecided."
+        ],
+        "refuse": [
+          "I will not answer that for {side}.",
+          "That is not a question I answer for {side}.",
+          "I have nothing to say of it to {side}."
+        ]
+      },
+      "pact": {
+        "yes": [
+          "Yes. I would sign a pact with {side}; our trust stands at {number}.",
+          "A pact with {side} suits me. Trust between us stands at {number}.",
+          "Draft it, and I will sign a pact with {side}. Trust stands at {number}.",
+          "I would sign. My trust in {side} stands at {number}, enough for a pact."
+        ],
+        "no-wary": [
+          "No pact. My trust in {side} stands at {number}, too low for promises.",
+          "I cannot sign with {side} yet; trust stands at {number}.",
+          "Trust must grow first. With {side} it stands at {number}.",
+          "Not while my trust in {side} is only {number}."
+        ],
+        "no-price": [
+          "Not on these terms. A pact with {side} falls short for me by {number} in Funds.",
+          "A pact with {side} must be worth {number} more in Funds to me before I sign.",
+          "The terms with {side} are too thin for me by {number} in Funds.",
+          "I would sign with {side} if it paid me {number} more in Funds."
+        ],
+        "hedge": [
+          "I will consider a pact with {side}, but I promise nothing now.",
+          "A pact with {side} is not yet decided; my position is still forming.",
+          "Ask me again about a pact with {side} when the turn has settled."
+        ],
+        "refuse": [
+          "I will not discuss a pact with {side}.",
+          "On pacts I have nothing to say to {side}.",
+          "That question I decline to answer for {side}."
+        ]
+      },
+      "keep": {
+        "yes": [
+          "I keep faith with {side}, and trust in my word there stands at {number}.",
+          "My promise to {side} stands. Trust in me stands at {number}, and I mean to earn it.",
+          "Yes. I will keep my word to {side}; trust in me there stands at {number}."
+        ],
+        "no": [
+          "No. {Place} is worth {number} in Funds to me, more than my word to {side}.",
+          "I will break my word to {side}. {Place} is worth {number} in Funds to me.",
+          "My promise to {side} will not hold. The prize, {place}, is worth {number} in Funds."
+        ],
+        "none": [
+          "I have made no promise to {side}.",
+          "There is no promise between me and {side} to keep.",
+          "No agreement binds me to {side} just now."
+        ],
+        "hedge": [
+          "I will not say what I shall do about my promises to {side} just yet.",
+          "My promises are my own concern for now, and I will say nothing of them to {side}.",
+          "Judge my word by what I do, not by what I tell {side}."
+        ],
+        "refuse": [
+          "I will not answer that for {side}.",
+          "My word is not for {side} to question.",
+          "I decline to speak of my promises with {side}."
+        ]
+      },
+      "join": {
+        "yes": [
+          "Yes. I regard {side} as an obstacle, and the gain is {number} in Funds to me.",
+          "I will join you against {side}; I count a gain of {number} in Funds.",
+          "Count me in against {side}. I value the prize at {number} in Funds."
+        ],
+        "no-friend": [
+          "No. I count {side} a friend; our trust stands at {number}.",
+          "I will not stand against {side}. We are too close, trust {number}.",
+          "Not against {side}. Our trust stands at {number}, and I keep it."
+        ],
+        "no-gain": [
+          "A war on {side} would bring me only {number} in Funds. I will not join.",
+          "There is too little in it. I count {number} in Funds against {side}.",
+          "No. I see {number} in Funds to gain against {side}, and that is not enough."
+        ],
+        "hedge": [
+          "I will weigh a war on {side} before I promise anything.",
+          "Whether I join against {side} is not yet decided.",
+          "I will not commit against {side} today; my position is unsettled."
+        ],
+        "refuse": [
+          "I will not say whether I would stand against {side}.",
+          "That is not for me to answer about {side}.",
+          "I decline to speak of war on {side}."
+        ]
+      },
+      "fear": {
+        "named": [
+          "I fear {side}, with {number} thousand men under arms.",
+          "My greatest worry is {side}: {number} thousand men under arms.",
+          "I watch {side} closely, with {number} thousand men in the field."
+        ],
+        "none": [
+          "I fear no one now; my own strength is {number} thousand men.",
+          "No rival frightens me today. I stand at {number} thousand men.",
+          "I see no one to fear; I command {number} thousand men myself."
+        ],
+        "hedge": [
+          "My fears are my own, and I will not list them for {side} yet.",
+          "I will not name my fears to {side} just yet.",
+          "What I fear, I keep for now from {side}."
+        ],
+        "refuse": [
+          "I will not tell {side} what I fear.",
+          "That is a question I do not answer for {side}.",
+          "That is not a question I answer."
+        ]
+      },
+      "want": {
+        "named": [
+          "I want {place}. Holding it would be worth {number} in Funds to me.",
+          "My eyes are on {place}, which I value at {number} in Funds.",
+          "I seek {place}; it is worth {number} in Funds to me."
+        ],
+        "none": [
+          "I want only to hold what I have, an income of {number} in Funds.",
+          "I seek nothing new now; I live on an income of {number} in Funds.",
+          "No new ground tempts me; my income stands at {number} in Funds."
+        ],
+        "hedge": [
+          "My aims are my own for now, and not yet for {side}.",
+          "I will tell {side} what I want when it is settled.",
+          "I am still deciding what I want, and will tell {side} later."
+        ],
+        "refuse": [
+          "I will not tell {side} my aims.",
+          "That is a question I do not answer for {side}.",
+          "My aims are not for {side} to hear."
+        ]
+      },
+      "friend": {
+        "named": [
+          "My closest friend is {side}; trust between us stands at {number}.",
+          "I trust {side} most, at {number}.",
+          "No one stands closer to me than {side}. Trust: {number}."
+        ],
+        "none": [
+          "I have no friend to name; the most I trust anyone is {number}.",
+          "Friends I have none; my highest trust is only {number}.",
+          "No one has earned the name yet. My best trust stands at {number}."
+        ],
+        "hedge": [
+          "I will not name my friends to {side} just yet.",
+          "Friendship is not for me to list in front of {side}.",
+          "That I leave unsaid for the moment, even to {side}."
+        ],
+        "refuse": [
+          "I will not name my friends to {side}.",
+          "That is a question I do not answer for {side}.",
+          "My friends are my own affair, not for {side}."
+        ]
+      },
+      "take": {
+        "price": [
+          "Any pact with {side} must leave me ahead by at least {number} in Funds.",
+          "I ask a profit of {number} in Funds before I sign anything with {side}.",
+          "My price is plain: a gain of {number} in Funds, and then we talk with {side}."
+        ],
+        "short": [
+          "Your terms with me fall short by {number} in Funds; improve them.",
+          "Those terms are short of what I need by {number} in Funds. Mend them.",
+          "I need {number} more in Funds in this draft before I sign."
+        ],
+        "signs": [
+          "I would sign your draft; it leaves me ahead by {number} in Funds.",
+          "Those terms already suit me, by {number} in Funds.",
+          "Your draft gives me a margin of {number} in Funds, and I will sign."
+        ],
+        "hedge": [
+          "I cannot name a price to {side} yet; my position is unsettled.",
+          "My price is not fixed yet, and I will not guess it for {side}.",
+          "Bring me terms, and then I will say what they lack."
+        ],
+        "refuse": [
+          "I will not name my price to {side}.",
+          "That is a question I do not answer for {side}.",
+          "My price is not for {side} to learn."
+        ]
+      },
+      "why": {
+        "margin": [
+          "The terms left me short of my margin by {number} in Funds.",
+          "I refused because the profit fell below my price by {number} in Funds.",
+          "It did not pay me enough: short of what I ask by {number} in Funds."
+        ],
+        "wary": [
+          "I do not trust {side} enough to promise anything. Trust stands at {number}.",
+          "Trust was the trouble: mine in {side} stands at {number}.",
+          "A promise needs trust, and mine in {side} is only {number}."
+        ],
+        "war": [
+          "A war with {side} weighed {number} in Funds against the treaty.",
+          "I will not sign terms while at war with {side}; it cost {number} in Funds.",
+          "The quarrel with {side} counted {number} in Funds against it."
+        ],
+        "leader": [
+          "I will not add to the lead of {side}; that weighed {number} in Funds against it.",
+          "It would have lifted {side} too high. That cost {number} in Funds in my count.",
+          "No treaty may lift {side} further; that cost {number} in Funds in my count."
+        ],
+        "cap": [
+          "The gift was larger than its giver's income allows, by {number} in Funds.",
+          "It asked for a gift above the allowed limit, over by {number} in Funds.",
+          "The sum asked was {number} in Funds above what the rules allow."
+        ],
+        "other": [
+          "On the whole the terms cost me {number} in Funds more than they gave.",
+          "I counted it up, and the draft lost {number} in Funds for me.",
+          "After weighing it all, it was {number} in Funds against me."
+        ],
+        "none": [
+          "I have refused nothing from {side}.",
+          "I have no refusal of {side} to explain.",
+          "There is nothing I have turned down from {side}."
+        ],
+        "hedge": [
+          "My reasons are weighed, but I will not recite them to {side} yet.",
+          "I will explain to {side} when my position is settled.",
+          "I would rather not give {side} my reasons today."
+        ],
+        "refuse": [
+          "I will not explain myself to {side}.",
+          "That is a question I do not answer for {side}.",
+          "My reasons are not for {side}."
+        ]
+      },
+      "talk": {
+        "friendly": [
+          "Warm words from {side} are noted, and welcome.",
+          "I thank {side} for the kind words.",
+          "Kind words from {side} do not go unnoticed."
+        ],
+        "hostile": [
+          "Sharp words from {side} are noted; mind your tone.",
+          "I have heard {side}, and will remember the tone.",
+          "Hard words from {side} are noted."
+        ]
+      },
+      "any": {
+        "hedge": [
+          "I am considering my position, and will say no more to {side} yet.",
+          "That is not settled, and I will not guess aloud before {side}.",
+          "Let it rest. I will speak plainly to {side} when my mind is made up."
+        ],
+        "refuse": [
+          "I will not answer that for {side}.",
+          "That is a question I do not answer, not even for {side}.",
+          "I decline to speak of it with {side}."
+        ]
+      }
+    },
+    "tone": {
+      "fade": [
+        1,
+        0.6667,
+        0.3333
+      ],
+      "perTurn": 1,
+      "step": 0.5
+    },
+    "understand": {
+      "keywords": {
+        "attack": {
+          "strong": [
+            "will you attack",
+            "going to attack",
+            "plan to attack",
+            "attack me",
+            "attack us",
+            "invade me",
+            "invade us",
+            "march on me",
+            "march on us"
+          ],
+          "weak": [
+            "attack",
+            "invade",
+            "march",
+            "invasion"
+          ]
+        },
+        "fear": {
+          "strong": [
+            "who do you fear",
+            "who do you dread",
+            "afraid of",
+            "who frightens you"
+          ],
+          "weak": [
+            "fear",
+            "afraid",
+            "dread",
+            "threat",
+            "worried"
+          ]
+        },
+        "friend": {
+          "strong": [
+            "who is your friend",
+            "who are your friends",
+            "who do you trust",
+            "your closest friend"
+          ],
+          "weak": [
+            "friend",
+            "friends",
+            "trust",
+            "ally"
+          ]
+        },
+        "join": {
+          "strong": [
+            "join us",
+            "would you join",
+            "join me",
+            "fight with us",
+            "side with us",
+            "stand with us"
+          ],
+          "weak": [
+            "join",
+            "together",
+            "against",
+            "alongside"
+          ]
+        },
+        "keep": {
+          "strong": [
+            "keep your promise",
+            "keep your word",
+            "honour your word",
+            "honor your word",
+            "keep our agreement",
+            "break your promise"
+          ],
+          "weak": [
+            "promise",
+            "word",
+            "honour",
+            "honor",
+            "keep"
+          ]
+        },
+        "pact": {
+          "strong": [
+            "sign a pact",
+            "make a pact",
+            "pact with me",
+            "pact with us",
+            "alliance with me",
+            "alliance with us",
+            "ally with me",
+            "ally with us"
+          ],
+          "weak": [
+            "pact",
+            "alliance",
+            "treaty",
+            "ally"
+          ]
+        },
+        "take": {
+          "strong": [
+            "what would it take",
+            "what will it take",
+            "what would you need",
+            "what do you need",
+            "your price",
+            "what would you ask"
+          ],
+          "weak": [
+            "price",
+            "need",
+            "cost",
+            "terms",
+            "take"
+          ]
+        },
+        "want": {
+          "strong": [
+            "what do you want",
+            "what are your aims",
+            "what is your aim",
+            "what are you after",
+            "what do you seek"
+          ],
+          "weak": [
+            "want",
+            "aims",
+            "aim",
+            "goal",
+            "wish",
+            "seek"
+          ]
+        },
+        "why": {
+          "strong": [
+            "why did you refuse",
+            "why did you say no",
+            "why did you decline",
+            "why refuse",
+            "why did you turn"
+          ],
+          "weak": [
+            "why",
+            "refuse",
+            "refused",
+            "declined",
+            "reason"
+          ]
+        }
+      },
+      "friendly": [
+        "friend",
+        "friends",
+        "ally",
+        "allies",
+        "thanks",
+        "thank",
+        "please",
+        "peace",
+        "trust",
+        "respect",
+        "honour",
+        "honor",
+        "welcome",
+        "together",
+        "grateful",
+        "admire",
+        "glad",
+        "gladly",
+        "kind",
+        "alliance",
+        "greetings",
+        "hello",
+        "cooperate",
+        "cooperation",
+        "partner",
+        "partners",
+        "good",
+        "great",
+        "wise",
+        "noble",
+        "generous"
+      ],
+      "hostile": [
+        "fool",
+        "fools",
+        "coward",
+        "cowards",
+        "liar",
+        "liars",
+        "traitor",
+        "traitors",
+        "destroy",
+        "destroyed",
+        "crush",
+        "crushed",
+        "threaten",
+        "regret",
+        "stupid",
+        "worthless",
+        "pathetic",
+        "hate",
+        "despise",
+        "scum",
+        "filth",
+        "damn",
+        "cursed",
+        "wretch",
+        "villain",
+        "villains",
+        "dog",
+        "dogs"
+      ],
+      "negations": [
+        "not",
+        "no",
+        "never",
+        "hardly"
+      ],
+      "self": [
+        "me",
+        "us",
+        "my",
+        "our",
+        "i",
+        "we"
+      ]
+    },
+    "names": {
+      "republic": "the Republic",
+      "north": "the Northern Command",
+      "south": "the Southern Command"
+    },
+    "voices": {
+      "republican": {
+        "name": "Republican Government",
+        "character": "Civil and earnest: speaks as a government with a duty to law and order, in measured official sentences. No slogans, no party language, no contempt for the other side.",
+        "leads": {
+          "hostile": [
+            "You go too far.",
+            "Choose your words.",
+            "Be careful.",
+            "I will be blunt."
+          ],
+          "wary": [
+            "I will be plain:",
+            "Let me be clear:",
+            "To be frank:",
+            "Understand this:"
+          ],
+          "neutral": [
+            "",
+            "In short:",
+            "Let me say:",
+            "The position is this:"
+          ],
+          "warm": [
+            "Between friends:",
+            "Frankly:",
+            "As a colleague:",
+            "In good faith:"
+          ]
+        },
+        "tails": [
+          "The government has spoken.",
+          "That is the government's position.",
+          "That is where we stand.",
+          "So I answer."
+        ],
+        "lines": {
+          "attack": {
+            "no-trust": [
+              "The government has ordered no attack on {side}; trust stands at {number}.",
+              "I plan no move against {side} this turn. Trust is {number}.",
+              "We hold our positions against {side}; trust stands at {number}."
+            ],
+            "yes": [
+              "I have ordered {number} thousand men forward against {side}.",
+              "This turn {number} thousand of my men advance on {side}.",
+              "{number} thousand soldiers of the government march against {side}."
+            ]
+          }
+        },
+        "tableLeads": {
+          "hostile": [
+            "You go too far.",
+            "Choose your words.",
+            "Be careful.",
+            "I will be blunt."
+          ],
+          "wary": [
+            "I will be plain:",
+            "Let me be clear:",
+            "To be frank:",
+            "Understand this:"
+          ],
+          "neutral": [
+            "",
+            "In short:",
+            "Let me say:",
+            "The position is this:"
+          ],
+          "warm": [
+            "Frankly:",
+            "In good faith:",
+            "Openly:"
+          ]
+        }
+      },
+      "northern-command": {
+        "name": "Northern Command",
+        "character": "Terse and soldierly: short sentences, a commander's plain report. Firm, never theatrical, no political slogans and no contempt for opponents.",
+        "leads": {
+          "hostile": [
+            "State your business.",
+            "Be brief.",
+            "Mind your tone.",
+            "Enough."
+          ],
+          "wary": [
+            "Listen:",
+            "Short answer:",
+            "I will be direct:",
+            "Hear me:"
+          ],
+          "neutral": [
+            "",
+            "Straight:",
+            "Here it is:",
+            "As it stands:"
+          ],
+          "warm": [
+            "Between soldiers:",
+            "Frankly:",
+            "Friend:",
+            "In confidence:"
+          ]
+        },
+        "tails": [
+          "That is the position.",
+          "So it stands.",
+          "I do not repeat myself.",
+          "Command has decided."
+        ],
+        "lines": {
+          "attack": {
+            "no-trust": [
+              "No orders against {side}. Trust stands at {number}.",
+              "I am not attacking {side} this turn; trust is {number}.",
+              "My columns hold still against {side}. Trust: {number}."
+            ],
+            "yes": [
+              "{number} thousand men move on {side} this turn.",
+              "I attack {side} with {number} thousand men.",
+              "My columns, {number} thousand men, advance on {side}."
+            ]
+          }
+        },
+        "tableLeads": {
+          "hostile": [
+            "State your business.",
+            "Be brief.",
+            "Mind your tone.",
+            "Enough."
+          ],
+          "wary": [
+            "Listen:",
+            "Short answer:",
+            "I will be direct:",
+            "Hear me:"
+          ],
+          "neutral": [
+            "",
+            "Straight:",
+            "Here it is:",
+            "As it stands:"
+          ],
+          "warm": [
+            "Frankly:",
+            "Openly:",
+            "Plainly:"
+          ]
+        }
+      },
+      "southern-command": {
+        "name": "Southern Command",
+        "character": "Guarded and practical: a command far from its friends that counts supply and distance before it speaks. Cautious, plain, never bitter, no slogans.",
+        "leads": {
+          "hostile": [
+            "That is not your concern.",
+            "Careful now.",
+            "You ask too much.",
+            "Watch yourself."
+          ],
+          "wary": [
+            "I will say little:",
+            "Guardedly:",
+            "Carefully put:",
+            "For now:"
+          ],
+          "neutral": [
+            "",
+            "As things stand:",
+            "Practically speaking:",
+            "Here is the position:"
+          ],
+          "warm": [
+            "Between us:",
+            "As a friend:",
+            "Candidly:",
+            "In confidence:"
+          ]
+        },
+        "tails": [
+          "Supplies decide much.",
+          "Distance counts for much.",
+          "That is for now.",
+          "Nothing is fixed."
+        ],
+        "lines": {
+          "attack": {
+            "no-trust": [
+              "I move nothing against {side} this turn. Trust stands at {number}.",
+              "No attack on {side}; my supply could not bear it. Trust is {number}.",
+              "I stay put against {side}; trust stands at {number}."
+            ],
+            "yes": [
+              "{number} thousand of my men go against {side} this turn.",
+              "I will strike {side} with {number} thousand men; the supply allows it.",
+              "I have sent {number} thousand men at {side}."
+            ]
+          }
+        },
+        "tableLeads": {
+          "hostile": [
+            "That is not your concern.",
+            "Careful now.",
+            "You ask too much.",
+            "Watch yourself."
+          ],
+          "wary": [
+            "I will say little:",
+            "Guardedly:",
+            "Carefully put:",
+            "For now:"
+          ],
+          "neutral": [
+            "",
+            "As things stand:",
+            "Practically speaking:",
+            "Here is the position:"
+          ],
+          "warm": [
+            "Candidly:",
+            "Openly:",
+            "Frankly:"
+          ]
+        }
+      }
+    },
+    "sources": [],
+    "note": "Design note: see project/specs/chat-voices.md. Three voices, one for each command. Every number is PROPOSED: the bands sit around the scenario's trust base of 50 and wary line of 20, the tone numbers make 2 the most talk can ever move a treaty score, and the limits keep the chat of a game small (see the spec for the bound)."
   },
   "sources": [
     {
@@ -9307,6 +13030,14 @@
       "id": "eswiki-eibar",
       "title": "Spanish Wikipedia, \u00c9ibar",
       "url": "https://es.wikipedia.org/wiki/%C3%89ibar"
+    },
+    {
+      "id": "thomas-1961",
+      "title": "Hugh Thomas, The Spanish Civil War (first edition 1961, later revised editions)"
+    },
+    {
+      "id": "beevor-2006",
+      "title": "Antony Beevor, The Battle for Spain: The Spanish Civil War 1936-1939 (2006)"
     }
   ]
 }

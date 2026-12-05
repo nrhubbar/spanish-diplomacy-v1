@@ -7,7 +7,8 @@ import type { BuildingId, GameState, Scenario, SubTerritoryId, WeatherId, Weathe
 import { beforePlanning, forecast, isSeaRouteClosed, rollWeather, weatherIn } from "../main/engine/weather";
 import { modifierName } from "../main/presentation/odds";
 import { turnLabel } from "../main/presentation/turn";
-import { createGame } from "../main/game/service";
+import { createGame, rollsFrom } from "../main/game/service";
+import { seededEntropy } from "../sim/entropy";
 import { playerView } from "../main/game/projection";
 import { faction, move, spain, territory, tiny, unit, withUnits, testGame, testPlayer } from "./support";
 import { unfortified } from "./pinned";
@@ -71,9 +72,11 @@ describe("the weather roll (T2)", () => {
     const ready = beforePlanning(spain(), start, 7);
     expect(ready.weather).toEqual(rollWeather(spain(), 7, 1));
     expect(beforePlanning(spain(), ready, 7)).toBe(ready);
-    const game = createGame(spain(), { gameId: testGame, rollScheme: "numeric-1", scenarioVersion: "test", seats: { [faction("republic")]: { kind: "human", playerId: testPlayer }, [faction("north")]: { kind: "computer" }, [faction("south")]: { kind: "computer" } }, seed: "7", seedChosen: true, timerMinutes: 0 }, 0);
+    const game = createGame(spain(), { gameId: testGame, scenarioVersion: "test", seats: { [faction("republic")]: { kind: "human", playerId: testPlayer }, [faction("north")]: { kind: "computer" }, [faction("south")]: { kind: "computer" } }, timerMinutes: 0 }, 0, seededEntropy(7)());
     expect(game.status).toBe("planning");
-    expect(playerView(spain(), game, testPlayer).state.weather).toEqual(ready.weather);
+    // The turn's weather is rolled from the bytes recorded for the turn's opening.
+    expect(game.state.weather).toEqual(beforePlanning(spain(), start, rollsFrom(game.planningEntropy)).weather);
+    expect(playerView(spain(), game, testPlayer).state.weather).toEqual(game.state.weather);
   });
 
   it("forecasts a turn from its season's table, most likely first (T3)", () => {
@@ -171,6 +174,16 @@ describe("time running out (T5, T6)", () => {
     expect(result.outcomes).toContainEqual({ factionId: "republic", heldUnitCount: 2, kind: "time-ran-out" });
     const tinyResult = resolveTurn(tiny(), initialGameState(tiny()), [{ factionId: faction("red"), orders: [], timedOut: true }], 1);
     expect(tinyResult.outcomes.filter((outcome) => outcome.kind === "time-ran-out")).toHaveLength(1);
+  });
+});
+
+describe("time running out, said to the reader", () => {
+  it("tells the player who did not send what stood in their place, and the others who did not send", async () => {
+    const { describeTimeRanOutFor } = await import("../main/presentation/weatherText");
+    const outcome = { factionId: faction("republic"), heldUnitCount: 2, kind: "time-ran-out" } as const;
+    expect(describeTimeRanOutFor(spain(), outcome, faction("republic"), 3)).toBe("You did not send orders in time. Your saved orders were used. 2 units without orders held.");
+    expect(describeTimeRanOutFor(spain(), { ...outcome, heldUnitCount: 0 }, faction("republic"), 0)).toBe("You did not send orders in time, and no orders were saved.");
+    expect(describeTimeRanOutFor(spain(), { ...outcome, heldUnitCount: 1 }, faction("north"), 0)).toBe("Republican Government did not send orders in time. 1 unit without orders held.");
   });
 });
 

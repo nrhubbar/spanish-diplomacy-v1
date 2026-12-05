@@ -3,7 +3,8 @@ import { unitKindIn } from "../air/pieces";
 import type { BattleContext } from "../combat/odds";
 import { requireUnitState } from "../lookup";
 import type { MoveRoute } from "../movement/routes";
-import type { BattleSide, CombatModifier, FactionId, GameState, GradeId, Scenario, TerritoryId, UnitId } from "../types";
+import type { BattleSide, CombatModifier, FactionId, GameState, GradeDefinition, GradeId, Scenario, TerritoryId, UnitId } from "../types";
+import { changedGrade } from "../manifest/effects";
 import { cannotAttackAlone } from "./front";
 import { battleModifiers, fightingSide } from "./modifiers";
 import { type BattleOdds, battleOdds } from "./odds";
@@ -11,7 +12,7 @@ import { type BattleOdds, battleOdds } from "./odds";
 /** C15 on the d20: what an attack into a defended territory would meet. */
 export type BattleEstimate = BattleOdds & {
   /**
-   * R11: the planned Ground Support and what the air battle may leave of it. The chances above
+   * R11: the planned Air Support and what the air battle may leave of it. The chances above
    * are then weighed over the air battle's results; `modifiers` and `rollModifier` leave the
    * support out when an air battle decides it (`air.results`).
    */
@@ -28,7 +29,7 @@ export type BattleEstimate = BattleOdds & {
  * defenders there stay and nobody else joins. Every modifier the battle would take is counted
  * from the start-of-turn state: works, faction modifiers, barricades, generals, unit bonuses,
  * fatigue and the hooks (weather, amphibious). R11: `support` names the faction's aircraft
- * planned on Ground Support there; their support counts as the air battle against the defenders'
+ * planned on Air Support there; their support counts as the air battle against the defenders'
  * AA may leave it. `plannedRoutes` names the way each attacker takes, where it is already
  * chosen, so passes and landings are judged on it; the others' is inferred from where they stand.
  */
@@ -56,9 +57,15 @@ export function estimateBattle(
     territoryId: target
   }, { role: "attack", side: attacker, units: attackers }, { role: "defence", side: defender, units: present });
   const rules = scenario.d20;
-  const plain = battleOdds(rules, attacker.value, defender.value, modifiers);
+  // Manifesting: the rows a finished item changes, as the battle will change them.
+  const rowOf = (grade: GradeDefinition): GradeDefinition => ({
+    ...grade,
+    attacker: { ...grade.attacker, ...changedGrade(scenario, state, [factionId], "attacker", grade.id, grade.attacker)?.effect },
+    defender: { ...grade.defender, ...changedGrade(scenario, state, defenderFactionIds, "defender", grade.id, grade.defender)?.effect }
+  });
+  const plain = battleOdds(rules, attacker.value, defender.value, modifiers, rowOf);
   const air = plannedAir(scenario, state, { attackerFactionId: factionId, defenderFactionIds, defenderUnitIds: present.map((unit) => unit.id), territoryId: target }, support);
-  const supported = (extra: CombatModifier): BattleOdds => battleOdds(rules, attacker.value, defender.value, [...modifiers, extra]);
+  const supported = (extra: CombatModifier): BattleOdds => battleOdds(rules, attacker.value, defender.value, [...modifiers, extra], rowOf);
   const odds = air === undefined ? plain : air.results === undefined ? supported(air.modifier) : weighOdds(plain, air.results.map(({ chance, roll }) => ({ chance, odds: supported({ ...air.modifier, roll }) })));
   return {
     ...odds,
@@ -88,7 +95,7 @@ interface WeighedOdds {
 
 /**
  * R11: the odds over the air battle's results. The chances of each grade, the ground and the
- * expected losses are weighed; the rest is `plain`'s, the battle without Ground Support.
+ * expected losses are weighed; the rest is `plain`'s, the battle without Air Support.
  */
 function weighOdds(plain: BattleOdds, results: readonly WeighedOdds[]): BattleOdds {
   const possible = results.filter((result) => result.chance > 0);

@@ -1,4 +1,5 @@
-import { allProjects, applyBuildOrder, isCapital, projectCost, projectKey, queuedLevel, sameProject, siteRefusal, validateBuildOrder } from "../../engine/economy/catalogue";
+import { allProjects, applyBuildOrder, isCapital, projectCost, projectKey, projectPrice, queuedLevel, sameProject, siteRefusal, validateBuildOrder } from "../../engine/economy/catalogue";
+
 import { holdersIn, subTerritoriesOf, territoriesHeldWhole } from "../../engine/economy/holdings";
 import { amountOf, treasuryOf } from "../../engine/economy/resources";
 import { requireAiProfile } from "../../engine/lookup";
@@ -113,7 +114,7 @@ export function developmentTarget(context: Where): { readonly order: BuildOrder;
   for (const candidate of candidatesFor(context, undefined)) {
     if (candidate.order.project.kind === "development" && (best === undefined || candidate.score > best.score)) best = candidate;
   }
-  const price = best === undefined ? undefined : projectCost(scenario, best.order.project)?.cost;
+  const price = best === undefined ? undefined : projectPrice(scenario, state, factionId, best.order.project);
   return best === undefined || price === undefined ? undefined : { order: best.order, price };
 }
 

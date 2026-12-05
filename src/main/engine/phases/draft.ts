@@ -1,4 +1,5 @@
 import type { PendingBattle } from "../d20/battle";
+import type { PendingStory } from "../d20/story";
 import { withoutRoles } from "../d20/roles";
 import type { Armies } from "../board";
 import type { BattleDice, RollStreams } from "../dice";
@@ -72,6 +73,8 @@ export interface TurnDraft {
   readonly settled: readonly Settled[];
   /** Step 7's standing battles (M27). */
   readonly standing: readonly PendingBattle[];
+  /** Step 7's battles with several sides, to be told in the report. */
+  readonly standingStories: readonly PendingStory[];
   readonly subTerritoryChanges: readonly SubTerritoryChange[];
   readonly systems: SystemState;
   readonly victory: { readonly progress: readonly VictoryProgress[]; readonly result?: VictoryResult };
@@ -94,7 +97,9 @@ export function startDraft(input: TurnInput): TurnDraft {
   const { cityControl, control, fortification, units } = start;
   const { generals, raidCuts, raised, reveals, subTerritories, training, treasuries } = start;
   const systems: SystemState = {
+    ...(start.manifest === undefined ? {} : { manifest: start.manifest }),
     generals, raidCuts, raised, reveals, subTerritories, training, treasuries,
+    ...(start.diplomacy === undefined ? {} : { diplomacy: start.diplomacy }),
     ...(start.carry === undefined ? {} : { carry: start.carry }),
     ...(start.builtLinks === undefined ? {} : { builtLinks: start.builtLinks }),
     ...(start.standingRoles === undefined ? {} : { standingRoles: start.standingRoles }),
@@ -105,7 +110,7 @@ export function startDraft(input: TurnInput): TurnDraft {
     control: { cityControl, control },
     events: [],
     fortification,
-    front: { armies: units, arrivals: [], battles: [], leaving: [] },
+    front: { armies: units, arrivals: [], battles: [], crises: [], leaving: [], stories: [] },
     input,
     meetings: { armies: units, battles: [], bounced: [], continuing: [] },
     orders: { advances: [], invalid: [], origins: new Map(), reinforcements: [], rejected: [], valid: [] },
@@ -113,6 +118,7 @@ export function startDraft(input: TurnInput): TurnDraft {
     scratch: {},
     settled: [],
     standing: [],
+    standingStories: [],
     subTerritoryChanges: [],
     systems,
     victory: { progress: [] }

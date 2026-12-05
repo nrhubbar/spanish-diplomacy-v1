@@ -20,7 +20,7 @@ import { turnRecord } from "../main/game/service";
 import { emptyDraft, type InGameSession } from "../main/state/session";
 import { sessionViewer } from "../main/state/viewer";
 import { modularMap, modularScenario } from "./modularFixture";
-import { faction, move, projected, territory, testGame, tiny, unit, withUnits } from "./support";
+import { faction, move, projected, territory, testEntropy, testGame, tiny, unit, withUnits } from "./support";
 
 type PlanningSession = Extract<InGameSession, { readonly phase: "planning" }>;
 type ReportSession = Extract<InGameSession, { readonly phase: "resolution" }>;
@@ -156,7 +156,7 @@ describe("what each viewer may see ($6, U4)", () => {
     };
     const planning: PlanningSession = { draft: emptyDraft, factionId: faction("red"), game, phase: "planning" };
     const secret = { ended: true, orders: [move("blue", "blue-marines", "harbor", "lowlands")], revision: 1 };
-    const turns = [turnRecord(scenario, state, all)];
+    const turns = [turnRecord(scenario, state, all, testEntropy)];
     const seen = projected(scenario, planning, { orders: { [faction("blue")]: secret, [faction("red")]: { ended: false, orders: [], revision: 0 } }, turns });
     expect([seen.session.game.ready, Object.keys(seen.session.game.state.treasuries), seen.session.game.history[0]?.outcomes.length])
       .toEqual([["blue"], ["red"], 2]);

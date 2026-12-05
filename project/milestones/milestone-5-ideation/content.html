@@ -1,0 +1,108 @@
+<!-- section:intro -->
+<p class="eyebrow">Spanish Diplomacy · Milestone 5 plan · draft 1</p>
+<h1>Milestone 5: Multiplayer, Diplomacy, Manifestation</h1>
+<p>This is the first pass of the plan. Each section shows what I propose, then asks what I can't decide for you. Pick options, write in the notes box under any question (some questions are notes only), then press <b>Copy my answers</b> and paste them into the chat. Answers stay in this browser between visits. I then revise this page, <code>milestone-5-objectives.md</code> and <code>milestone-5-tasks.md</code>, and we go round again.</p>
+<h3>Decided so far</h3>
+<div class="table-wrap"><table class="decided"><thead><tr><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td>Backend</td><td>AWS only: Cognito, API Gateway, Lambda, DynamoDB, built with the existing CDK app.</td></tr>
+<tr><td>Dice</td><td>Truly random. When a turn resolves, the server fetches fresh bytes from <b>KMS GenerateRandom</b> and uses them for that turn only. No game-long seed exists, so nobody can work out future dice. The bytes are stored with the turn so a disputed turn can be replayed. The engine stays deterministic for tests.</td></tr>
+<tr><td>In scope</td><td>Multiplayer, Diplomacy, Manifesting, the app install (PWA) with a button, your six playtest fixes, a guided tutorial, and a "less shown at once" pass.</td></tr>
+<tr><td>Design</td><td>The Dec 2 proposal's 18 answers stand (treaties, trust, chat engine without a language model, Manifest trees).</td></tr>
+<tr><td>Later</td><td>Milestone 7 is a ground-up rewrite. Milestone 5's rules, data, server and tests are built to survive it; its screens are built to be replaced.</td></tr>
+</tbody></table></div>
+<h3>The new tenet</h3>
+<p><b>Show less; let players intuit.</b> A new player should read the first screen in five seconds: where am I, what is mine, what do I do next. Detail appears when asked for (zoom in, tap, open). Every new screen in this milestone is held to it, and the tutorial guides by pointing, not by paragraphs.</p>
+
+<!-- section:scope -->
+<h2>Scope and order</h2>
+<p>This is the largest milestone yet: three systems, a server, an installable app, a tutorial and a playtest list. The proposal already warns that scope is the main risk. I propose four stages inside the milestone, each ending in something you can play, so a problem in one doesn't hold the rest.</p>
+<div class="table-wrap"><table><thead><tr><th>Stage</th><th>What you can play at its end</th></tr></thead><tbody>
+<tr><td><b>5.1 Clear the table</b></td><td>The six playtest fixes, map detail levels, the quieter first screen, the app install. Server authority fixes from the audit (forged orders, hidden state).</td></tr>
+<tr><td><b>5.2 Online</b></td><td>Sign in, create a game, invite friends, play asynchronous turns with real dice from AWS, on a dev stage then production.</td></tr>
+<tr><td><b>5.3 Manifesting and Diplomacy</b></td><td>The Manifest trees, treaties, trust, the chat engine, and their screens, playable locally and online.</td></tr>
+<tr><td><b>5.4 Teach and tune</b></td><td>The tutorial, then balance (sims only when you say), then your playtest.</td></tr>
+</tbody></table></div>
+<div class="questions" data-idea="scope"></div>
+
+<!-- section:map -->
+<h2>The map: less at a distance</h2>
+<p>Your note 5: drop the "×5", and show less when zoomed out. The four levels below are picked by how big a territory is on screen at the current zoom, not by device, so a phone at full zoom-out and an ultrawide monitor each get what fits. City names appear only at the closest zoom, after district names.</p>
+{{mock:mapLevels}}
+<p>Battle outcome icons (your note 1) get first claim on their spot: a unit box that would cover one moves aside or drops a level.</p>
+<div class="questions" data-idea="map"></div>
+
+<!-- section:first -->
+<h2>The first screen and the tutorial</h2>
+<p>Your friends found turn 1 incomprehensible. Two ways to open a game, and a guide that points instead of explaining.</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">A · Quiet map, one prompt</div>{{mock:firstA}}<figcaption><b>The map at level 3 with one thing to do.</b> A ring on the place that most needs orders and a short prompt. Everything else waits until asked.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">B · A "Your turn" list</div>{{mock:firstB}}<figcaption><b>A short list of what needs you,</b> open at the start of each turn. More to read, but nothing to hunt for.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">Tutorial · pointed steps</div>{{mock:tutorial}}<figcaption><b>A ring and one line per step.</b> About six steps: open a place, tick units, attack, recruit, end the turn, read a battle. Skippable at any time.</figcaption></figure>
+</div>
+<div class="questions" data-idea="first"></div>
+
+<!-- section:card -->
+<h2>The place card and the turn report</h2>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">Units and orders, one closed section</div>{{mock:unitsFold}}<figcaption><b>Your note 3.</b> One section, closed on opening, with what's waiting in its heading.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">Report A · full screen</div>{{mock:reportA}}<figcaption><b>Your second note 5.</b> A battle takes the whole phone screen: the die, the modifiers, and the full 0–20 strip with the result marked.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">Report B · tall sheet</div>{{mock:reportB}}<figcaption><b>A 92% sheet,</b> with the table grouped into outcome bands so it always fits; a strip of map stays visible.</figcaption></figure>
+</div>
+<p><b>Aircraft can't hold ground (your note 4, a bug).</b> A place "contested" only by aircraft blocks you from taking Andalucía. Fix: aircraft never contest or hold ground; the question below is what happens to them when the ground under their airfield is taken.</p>
+<div class="questions" data-idea="card"></div>
+
+<!-- section:pwa -->
+<h2>Install as an app</h2>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">Start screen with Install</div>{{mock:pwa}}<figcaption><b>Install the app</b> on the Start screen and in Menu. Android and desktop install in one tap. iPhone has no install prompt, so the button opens two-step instructions. Installed, the game runs full screen, which gives the phone back the browser bars' space.</figcaption></figure>
+</div>
+<div class="questions" data-idea="pwa"></div>
+
+<!-- section:online -->
+<h2>Playing online</h2>
+<p>The parked multiplayer design stands, with the dice change: games are asynchronous, everyone plans at once, and the turn resolves when all have sent or the deadline passes.</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">Lobby</div>{{mock:lobby}}<figcaption><b>Create, share a code or link, pick seats.</b> Open seats become computer players at the start.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">After sending orders</div>{{mock:waiting}}<figcaption><b>Who has sent, who is planning, how long is left.</b> Orders stay editable until the turn resolves.</figcaption></figure>
+</div>
+<div class="questions" data-idea="online"></div>
+
+<!-- section:systems -->
+<h2>Manifesting and Diplomacy on a phone</h2>
+<p>The proposal's mock-ups were desktop. These are the same designs under the new tenet and the phone's space: lists that fold, one thing open at a time.</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">Manifest</div>{{mock:manifest}}<figcaption><b>Branches as folds, items as cards:</b> done, under way with its arrival turn, available with price, closed with the reason.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">Treaty</div>{{mock:treaty}}<figcaption><b>You ask, you offer, their score with reasons,</b> "What would it take?", then your mark.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">Talk</div>{{mock:chat}}<figcaption><b>One place for a side:</b> Talk, Treaties and the Table chat as tabs. The persona and trust sit under the name.</figcaption></figure>
+</div>
+<div class="questions" data-idea="systems"></div>
+
+<!-- section:arch -->
+<h2>Architecture and hosting</h2>
+{{mock:arch}}
+<ul>
+<li><b>One game service, two homes.</b> The same code that runs a local game in the browser runs in the Game and Turn Lambdas. Local single-player keeps working offline.</li>
+<li><b>Dice.</b> The Turn Lambda calls KMS GenerateRandom once per turn (32 bytes), derives that turn's roll streams from it, and stores the bytes with the turn. Local games use the browser's secure random source the same way, per turn.</li>
+<li><b>Cost.</b> Everything is pay-per-use; refused and rate-limited requests are not billed. At ten games a week it should stay within a few dollars a month, with a budget alarm to prove it.</li>
+<li><b>Safety first.</b> The audit's four holes (forged orders, duplicate orders, malformed orders, predictable dice) are closed before anything goes online, each with a test that fails closed.</li>
+</ul>
+<div class="questions" data-idea="arch"></div>
+
+<!-- section:devops -->
+<h2>Stages, deployment and monitoring</h2>
+{{mock:stages}}
+<div class="questions" data-idea="devops"></div>
+
+<!-- section:process -->
+<h2>How we build it</h2>
+<p>You asked for a tasks doc that lower-model sub-agents can follow, with roles and loops, aiming at one shot. My proposal:</p>
+<div class="table-wrap"><table><thead><tr><th>Role</th><th>Model</th><th>Does</th></tr></thead><tbody>
+<tr><td>Coordinator</td><td>Fable (this session)</td><td>Owns the tasks doc, branches and merges; briefs developers; settles cross-stream questions; reports to you.</td></tr>
+<tr><td>Supervisor</td><td>Sonnet</td><td>Reads each hand-back against the tasks doc: continue, redirect or stop. Catches looping and scope drift early.</td></tr>
+<tr><td>Developer</td><td>Sonnet (Haiku for mechanical cards)</td><td>Builds one task card in its own worktree: tests first, then code, then the card's gates. Loops until the card's acceptance tests pass, at most three tries per failure.</td></tr>
+<tr><td>PE reviewer</td><td>Opus</td><td>Reviews each finished card's diff for correctness, security and the tenets; findings go back to the same developer until none remain.</td></tr>
+<tr><td>Principal engineer</td><td>Opus</td><td>Called when a developer fails the same gate three times, or two streams disagree on a design.</td></tr>
+<tr><td>Play-tester</td><td>Sonnet</td><td>Plays each stage's build in a browser (Playwright): phone density, the tutorial, a two-browser online game; files what a person would trip on.</td></tr>
+</tbody></table></div>
+<p>Each task card names its files, its acceptance tests and its gates, so a developer never has to guess scope. Stages merge only when their cards, reviews and stage play-test are clean.</p>
+<div class="questions" data-idea="process"></div>

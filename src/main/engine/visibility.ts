@@ -1,4 +1,6 @@
-import type { FactionId, GameState, Order, Scenario, SubTerritoryId, SubTerritoryState, TerritoryId, TurnOutcome } from "./types";
+import { chatView } from "./chat/view";
+import { diplomacyView, openBooksFor } from "./diplomacy/view";
+import type { BuildProject, FactionId, FactionManifest, GameState, GeneralsState, ManifestState, Order, QueueItem, RaisedUnitDefinition, Scenario, SubTerritoryId, SubTerritoryState, TerritoryId, TrainingItem, TurnOutcome, UnitId, UnitState } from "./types";
 
 /**
  * $6, U4: the game state as one faction may see it. Other factions' treasuries, build queue
@@ -12,13 +14,15 @@ export function viewFor(scenario: Scenario, state: GameState, viewer: FactionId 
   const reveals = activeReveals(state, viewer);
   const revealed = new Set<TerritoryId>(reveals.map((reveal) => reveal.territoryId));
   const territoryOf = (subTerritoryId: SubTerritoryId): TerritoryId | undefined => scenario.index.subTerritories.get(subTerritoryId)?.territoryId;
-  const visibleFactions = new Set<FactionId>([...(viewer === undefined ? [] : [viewer]), ...[...revealed].flatMap((territoryId) => holdersOf(scenario, state, territoryId))]);
+  // An open-books treaty shows the shown side's treasury, queues and units in training to its viewer.
+  const books = new Set<FactionId>(openBooksFor(state, viewer));
+  const visibleFactions = new Set<FactionId>([...(viewer === undefined ? [] : [viewer]), ...books, ...[...revealed].flatMap((territoryId) => holdersOf(scenario, state, territoryId))]);
 
   const subTerritories: Record<SubTerritoryId, SubTerritoryState> = {};
   for (const [id, site] of Object.entries(state.subTerritories) as [SubTerritoryId, SubTerritoryState][]) {
     const territoryId = territoryOf(id);
     const open = territoryId !== undefined && revealed.has(territoryId);
-    subTerritories[id] = open ? site : { ...site, queue: site.queue.filter((item) => item.factionId === viewer) };
+    subTerritories[id] = siteView(site, open ? site.queue : site.queue.filter((item) => item.factionId === viewer || books.has(item.factionId)));
   }
   const { carry } = state;
   const visible: VisibleFields = {
@@ -26,22 +30,104 @@ export function viewFor(scenario: Scenario, state: GameState, viewer: FactionId 
     // The carry is the viewer's own bookkeeping; nobody else's shows.
     carry: carry === undefined ? undefined : Object.fromEntries(Object.entries(carry).filter(([factionId]) => factionId === viewer)),
     casualties: state.casualties,
+    chat: chatView(state.chat, viewer),
     cityControl: state.cityControl,
     control: state.control,
+    diplomacy: diplomacyView(state.diplomacy, viewer),
     fortification: state.fortification,
-    generals: state.generals,
+    fought: state.fought,
+    generals: Object.fromEntries(Object.entries(state.generals).map(([id, general]) => [id, generalsView(general)])),
+    manifest: manifestView(state.manifest, viewer),
     raidCuts: state.raidCuts,
-    raised: state.raised,
+    raised: Object.fromEntries(Object.entries(state.raised).map(([id, definition]) => [id, raisedView(definition)])),
     reveals,
     standingRoles: state.standingRoles,
     subTerritories,
-    training: state.training.filter((item) => item.factionId === viewer || revealed.has(item.territoryId)),
+    training: state.training.filter((item) => item.factionId === viewer || books.has(item.factionId) || revealed.has(item.territoryId)).map(trainingView),
     treasuries: Object.fromEntries(Object.entries(state.treasuries).filter(([factionId]) => visibleFactions.has(factionId as FactionId))),
     turnNumber: state.turnNumber,
-    units: state.units,
+    units: Object.fromEntries((Object.entries(state.units) as [UnitId, UnitState][]).map(([id, unit]) => [id, unitView(unit)])),
     weather: state.weather
   };
   return Object.fromEntries(Object.entries(visible).filter(([, value]) => value !== undefined)) as unknown as GameState;
+}
+
+/*
+ * The pieces below are rebuilt field by field, never spread: a field added to one of them is
+ * private until it is named here.
+ */
+function unitView(unit: UnitState): UnitState {
+  return {
+    ...(unit.cityId === undefined ? {} : { cityId: unit.cityId }),
+    factionId: unit.factionId,
+    fatigue: unit.fatigue,
+    id: unit.id,
+    morale: { demoralized: unit.morale.demoralized, quietTurns: unit.morale.quietTurns },
+    strength: unit.strength,
+    ...(unit.subTerritoryId === undefined ? {} : { subTerritoryId: unit.subTerritoryId }),
+    territoryId: unit.territoryId
+  };
+}
+
+/**
+ * Manifesting is private by default: a seat sees its own tree whole (finished items, progress, its
+ * slots) and, of every other faction, only the items it has finished and the contested items
+ * taken. Slots and progress of a rival never leave the engine.
+ */
+function manifestView(manifest: ManifestState | undefined, viewer: FactionId | undefined): ManifestState | undefined {
+  if (manifest === undefined) return undefined;
+  // How a finished item came is the owner's: a treaty may be secret, so `traded` and `from` would tell of it.
+  const doneView = (entry: FactionManifest, own: boolean): FactionManifest["done"] => Object.fromEntries(Object.entries(entry.done).map(([id, done]) => [id, {
+    ...(done.bypassed === undefined ? {} : { bypassed: done.bypassed }),
+    count: done.count,
+    ...(!own || done.from === undefined ? {} : { from: done.from }),
+    ...(!own || done.traded === undefined ? {} : { traded: done.traded }),
+    turn: done.turn
+  }]));
+  const factions = Object.fromEntries((Object.entries(manifest.factions) as [FactionId, FactionManifest][]).map(([factionId, entry]) => [factionId, factionId === viewer
+    ? { done: doneView(entry, true), progress: { ...entry.progress }, slots: [...entry.slots] }
+    : { done: doneView(entry, false), progress: {}, slots: entry.slots.map(() => null) }]));
+  return { factions, held: { ...manifest.held } };
+}
+
+function generalsView(general: GeneralsState): GeneralsState {
+  return { nextIndex: general.nextIndex, pending: general.pending.map((entry) => ({ arrivesOnTurn: entry.arrivesOnTurn, factionId: entry.factionId, generalId: entry.generalId })) };
+}
+
+function raisedView(definition: RaisedUnitDefinition): RaisedUnitDefinition {
+  return {
+    factionId: definition.factionId,
+    fullStrength: definition.fullStrength,
+    ...(definition.generalId === undefined ? {} : { generalId: definition.generalId }),
+    id: definition.id,
+    ...(definition.serial === undefined ? {} : { serial: definition.serial }),
+    type: definition.type
+  };
+}
+
+function projectView(project: BuildProject): BuildProject {
+  switch (project.kind) {
+    case "building":
+      return { buildingId: project.buildingId, kind: "building" };
+    case "development":
+      return { developmentId: project.developmentId, kind: "development" };
+    case "improvement":
+      return { improvement: project.improvement, kind: "improvement" };
+    case "link":
+      return { a: project.a, b: project.b, kind: "link", work: project.work };
+  }
+}
+
+function queueView(item: QueueItem): QueueItem {
+  return { factionId: item.factionId, paid: { ...item.paid }, progress: item.progress, project: projectView(item.project) };
+}
+
+function siteView(site: SubTerritoryState, queue: readonly QueueItem[]): SubTerritoryState {
+  return { buildings: [...site.buildings], development: { ...site.development }, holder: site.holder, port: site.port, queue: queue.map(queueView), rail: site.rail };
+}
+
+function trainingView(item: TrainingItem): TrainingItem {
+  return { factionId: item.factionId, paid: { ...item.paid }, paused: item.paused, territoryId: item.territoryId, turnsLeft: item.turnsLeft, typeId: item.typeId, unitId: item.unitId };
 }
 
 /** Every part of the state, named one by one, so a new part cannot be added without deciding who sees it. */
@@ -56,10 +142,12 @@ function activeReveals(state: GameState, viewer: FactionId | undefined): GameSta
  * - `territory`: the viewer's recon of that territory opens it (queues, training, purchases);
  * - `holders`: recon of any territory the owner holds opens it (balances and income);
  * - `owner`: nothing opens it (recon and anything whose place is not known, such as a
- *   Replenish for a unit that died this turn).
+ *   Replenish for a unit that died this turn);
+ * - `outsiders`: everyone but the listed factions reads it (a treaty's public face, which its
+ *   parties read in full elsewhere).
  */
 type Privacy =
-  | { readonly factionIds: readonly FactionId[]; readonly scope: "holders" | "owner" }
+  | { readonly factionIds: readonly FactionId[]; readonly scope: "holders" | "owner" | "outsiders" }
   | { readonly factionIds: readonly FactionId[]; readonly scope: "territory"; readonly territoryId: TerritoryId };
 
 function located(factionIds: readonly FactionId[], territoryId: TerritoryId | undefined): Privacy {
@@ -70,9 +158,54 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
   const at = (subTerritoryId: SubTerritoryId): TerritoryId | undefined => scenario.index.subTerritories.get(subTerritoryId)?.territoryId;
   switch (outcome.kind) {
     case "upkeep":
+    case "manifest-started":
+    case "manifest-progressed":
+    case "manifest-waiting":
+    case "manifest-slot-lost":
+    case "manifest-lost":
+    case "manifest-closed":
+    case "manifest-aid":
+    case "manifest-granted":
       return { factionIds: [outcome.factionId], scope: "owner" };
+    case "manifest-refused":
+      return { factionIds: [outcome.order.factionId], scope: "owner" };
     case "income":
       return { factionIds: [outcome.factionId], scope: "holders" };
+    case "treaty-signed":
+    case "treaty-failed":
+    case "treaty-ended":
+      return { factionIds: outcome.parties, scope: "owner" };
+    case "treaty-announced":
+      return { factionIds: outcome.parties, scope: "outsiders" };
+    case "treaty-payment":
+      return { factionIds: outcome.from === undefined ? [outcome.to] : [outcome.from, outcome.to], scope: "owner" };
+    case "treaty-payment-missed":
+    case "treaty-item":
+      return { factionIds: [outcome.from, outcome.to], scope: "owner" };
+    case "treaty-action":
+      return { factionIds: [outcome.payer, outcome.actor], scope: "owner" };
+    // A secret pact or clause reaches only the sides in it; everything else about pacts, wars and breaches is public.
+    case "pact-formed":
+    case "pact-left":
+    case "pact-ended":
+      return outcome.secret === true ? { factionIds: outcome.members, scope: "owner" } : undefined;
+    case "notice-given":
+      return outcome.secret === true ? { factionIds: outcome.members, scope: "owner" } : undefined;
+    case "statement-broken":
+      return { factionIds: outcome.audience, scope: "owner" };
+    case "promise-broken":
+      return outcome.breach.secret === true ? { factionIds: [outcome.breach.breaker, ...outcome.breach.against], scope: "owner" } : undefined;
+    case "passage-revoked":
+      return { factionIds: [outcome.by, outcome.to], scope: "owner" };
+    case "ultimatum-orders":
+      return { factionIds: [outcome.author], scope: "owner" };
+    case "ultimatum-answered":
+      return { factionIds: outcome.parties, scope: "owner" };
+    case "war-declared":
+    case "war-ended":
+    case "crisis-started":
+    case "crisis-ended":
+      return undefined;
     case "build-queued":
       return located([outcome.order.factionId], at(outcome.order.subTerritoryId));
     case "build-progressed":
@@ -102,11 +235,15 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
     case "aircraft-lost":
     case "aircraft-rebased":
     case "battle":
+    case "battle-story":
     case "bounced-move":
     case "build-completed":
     case "disbanded-move":
     case "fatigue":
     case "frostbite":
+    case "manifest-completed":
+    case "manifest-rallied":
+    case "manifest-tie":
     case "general-died":
     case "general-sacked":
     case "invalid-order":
@@ -140,6 +277,7 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
 
 /** Whether a viewer may see data with this privacy, given the territories its recon reveals now. */
 function opens(scenario: Scenario, state: GameState, privacy: Privacy | undefined, viewer: FactionId | undefined, revealed: readonly TerritoryId[]): boolean {
+  if (privacy?.scope === "outsiders") return viewer === undefined || !privacy.factionIds.includes(viewer);
   if (privacy === undefined || (viewer !== undefined && privacy.factionIds.includes(viewer))) return true;
   switch (privacy.scope) {
     case "owner":
@@ -192,6 +330,8 @@ export function isPublicOrder(order: Order): boolean {
     case "build":
     case "replenish":
     case "disband":
+      return false;
+    case "manifest":
       return false;
     case "air-mission":
       return order.mission.kind !== "recon";

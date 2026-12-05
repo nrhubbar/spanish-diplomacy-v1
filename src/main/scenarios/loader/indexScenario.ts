@@ -10,8 +10,12 @@ import type {
   FlagLayer,
   FactionId,
   GeneralId,
+  ManifestRules,
+  VictoryRules,
+  VoicesRules,
   Neighbor,
   Scenario,
+  ScenarioTheme,
   ScenarioId,
   SourceId,
   SubTerritoryId,
@@ -117,16 +121,27 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
       units: new Map(units.map((unit) => [unit.id, unit]))
     },
     name: document.name,
+    ...(document.manifest === undefined ? {} : { manifest: document.manifest as unknown as ManifestRules }),
     modules: selectModules(modules, document.rules),
     rules: document.rules,
     ruleset: document.ruleset,
     snapshotLabel: document.snapshotLabel,
     sources: document.sources.map((source) => ({ id: source.id as SourceId, title: source.title, ...(source.url === undefined ? {} : { url: source.url }) })),
     territories,
-    ...(document.theme === undefined ? {} : { theme: document.theme }),
+    ...(document.theme === undefined ? {} : { theme: themeOf(document.theme) }),
     unitTypes,
+    ...(document.voices === undefined ? {} : { voices: document.voices as unknown as VoicesRules }),
     units,
-    victory: document.victory
+    victory: victoryRules(document.victory)
+  };
+}
+
+/** The victory block as the engine reads it: optional parts left out when the data has none. */
+function victoryRules({ endTurn, goals, ...shares }: ScenarioDocument["victory"]): VictoryRules {
+  return {
+    ...shares,
+    ...(endTurn === undefined ? {} : { endTurn }),
+    ...(goals === undefined ? {} : { goals: goals as unknown as NonNullable<VictoryRules["goals"]> })
   };
 }
 
@@ -136,11 +151,17 @@ function aiRules(ai: ScenarioDocument["ai"]): AiRules {
     const { builds, ...weights } = seatProfile(ai, id) as AiProfile;
     return [id, builds === undefined ? weights : { ...weights, builds }];
   }));
-  return { profiles, ...(Object.keys(ai.seats ?? {}).length === 0 ? {} : { seats: ai.seats as Readonly<Record<FactionId, string>> }) };
+  const diplomacy = ai.diplomacy as AiRules["diplomacy"];
+  return { profiles, ...(diplomacy === undefined ? {} : { diplomacy }), ...(Object.keys(ai.seats ?? {}).length === 0 ? {} : { seats: ai.seats as Readonly<Record<FactionId, string>> }) };
 }
 
 /** Item 4: the parsed flag without its note, optional fields the data left out dropped. */
 function flagOf(flag: NonNullable<ScenarioDocument["factions"][number]["flag"]>): FlagDefinition {
   const layers = flag.layers.map((layer) => Object.fromEntries(Object.entries(layer).filter(([, value]) => value !== undefined)) as FlagLayer);
   return flag.ratio === undefined ? { layers } : { layers, ratio: flag.ratio };
+}
+
+/** The scenario's look: its colours, and the attack lines' bands where it has them. */
+function themeOf(theme: NonNullable<ScenarioDocument["theme"]>): ScenarioTheme {
+  return { ...(theme.forecastBands === undefined ? {} : { forecastBands: theme.forecastBands }), ui: theme.ui };
 }

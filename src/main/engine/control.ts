@@ -1,16 +1,20 @@
 import { onGroundBoard } from "./air/pieces";
 import type { Armies } from "./board";
 import { citiesIn } from "./lookup";
+import { hostileGround, type SidesBoard } from "./d20/sides";
 import type { CityChange, CityId, ControlChange, FactionId, GameState, Scenario, TerritoryControl, TerritoryId } from "./types";
 
 /**
  * R2: the factions with ground armies in each territory, in id order. Aircraft never count
- * (`onGroundBoard`).
+ * (`onGroundBoard`), and with a `board`, neither do guests (Military Access from the side holding
+ * the place): they hold nothing and contest nothing.
  */
-export function groundSides(scenario: Scenario, raised: GameState["raised"], armies: Armies): ReadonlyMap<TerritoryId, readonly FactionId[]> {
+export function groundSides(scenario: Scenario, raised: GameState["raised"], armies: Armies, board?: SidesBoard): ReadonlyMap<TerritoryId, readonly FactionId[]> {
+  const units = board === undefined
+    ? Object.values(armies).filter((unit) => onGroundBoard(scenario, raised, unit.id))
+    : hostileGround(scenario, { ...board, raised }, Object.values(armies));
   const sides = new Map<TerritoryId, Set<FactionId>>();
-  for (const unit of Object.values(armies)) {
-    if (!onGroundBoard(scenario, raised, unit.id)) continue;
+  for (const unit of units) {
     sides.set(unit.territoryId, (sides.get(unit.territoryId) ?? new Set<FactionId>()).add(unit.factionId));
   }
   return new Map([...sides].map(([territoryId, factions]) => [territoryId, [...factions].sort()] as const));
@@ -28,10 +32,10 @@ export function loneSide(sides: ReadonlyMap<TerritoryId, readonly FactionId[]>, 
  * in. Where nobody (or several sides) has ground armies, control stays as it was. Aircraft never
  * count.
  */
-export function deriveControl(scenario: Scenario, start: GameState, armies: Armies): Pick<GameState, "cityControl" | "control"> {
+export function deriveControl(scenario: Scenario, start: GameState, armies: Armies, board: SidesBoard = start): Pick<GameState, "cityControl" | "control"> {
   const control: Record<TerritoryId, TerritoryControl> = { ...start.control };
   const cityControl: Record<CityId, FactionId> = { ...start.cityControl };
-  const sides = groundSides(scenario, start.raised, armies);
+  const sides = groundSides(scenario, start.raised, armies, board);
   for (const territory of scenario.territories) {
     const only = loneSide(sides, territory.id);
     if (only === undefined) continue;

@@ -1,0 +1,46 @@
+<!-- section:intro -->
+<p class="eyebrow">Spanish Diplomacy · Milestone 5 plan · round 2</p>
+<h1>Milestone 5 plan: round 2</h1>
+<p>Your 45 answers are folded into <code>milestone-5-objectives.md</code> and <code>milestone-5-tasks.md</code>. They opened a few new questions; these twelve are what's left before the plan is final. Same as before: pick, add notes, <b>Copy my answers</b>, paste into the chat.</p>
+<h3>What I took from round 1</h3>
+<div class="table-wrap"><table class="decided"><thead><tr><th>Topic</th><th>How it now reads</th></tr></thead><tbody>
+<tr><td>How it runs</td><td>Revision 1 attempts all four stages with almost no oversight; you are asked only when work is stuck. Dev stage only until you say it is ready; production deploys from a release tag. Full polish on screens. 20M tokens in all, 5M a stage. No simulator run without your say-so.</td></tr>
+<tr><td>Map</td><td>Four levels; pips sized by attack and defence strength; flags on boxes at levels 1 and 2, and flag-pips tried at level 3; battle icons keep their spot and unit boxes sit beside them, never overlapping.</td></tr>
+<tr><td>First turn</td><td>Turn 1 only opens with a prompt, which is also the tutorial's first step: a guided first turn of the real 1936 game. Nothing hidden.</td></tr>
+<tr><td>Card and report</td><td>Units: one closed section headed by the infantry marker and "Units". The report keeps its Milestone 4 look and table; only its box grows on a phone. Aircraft never hold ground; they fly to the nearest own airfield or are destroyed.</td></tr>
+<tr><td>App</td><td>Offline for local games, quiet updates, "Your turn" and "Report ready" notifications.</td></tr>
+<tr><td>Online</td><td>Google sign-in for listed emails; timers none, 10 and 30 minutes, 24 hours, 3 days; last saved orders stand; join a computer seat with the host's leave; chat with report and mute.</td></tr>
+<tr><td>Systems</td><td>Under World as tabs; the Manifest tree drawn, pan and zoom; no language model; the treaty score behind a drop-down; trust public, marks hidden. Both scenarios get content.</td></tr>
+<tr><td>Server</td><td>WebSocket push (also for chat and drafts); local games in the browser; 90-day retention; $50 a month; dice bytes never exposed.</td></tr>
+<tr><td>DevOps</td><td>dev and prod in one account; dev from <code>main</code>, prod from a release tag; three local commands; alarms, cost alarm, dashboard, and CloudWatch RUM for errors, performance and product analytics.</td></tr>
+<tr><td>Process</td><td>Sonnet developers, Opus reviewers, Haiku for mechanical cards; a frugality monitor checks progress every 30 minutes; journals, command logs and server-side game logs.</td></tr>
+</tbody></table></div>
+<p><b>One consequence to know:</b> today a push to <code>main</code> deploys production. The first card changes the pipeline so <code>main</code> deploys dev and only a release tag deploys production. That one change has to go out through today's pipeline (it changes no game code).</p>
+
+<!-- section:content -->
+<h2>Europe 1805 content</h2>
+<p>You chose trees and diplomacy for both scenarios. Spain has 3 sides; 1805 has 22. At about 24 items each that is over 500 items to write, source and price, against about 70 for Spain.</p>
+<div class="questions" data-idea="content"></div>
+
+<!-- section:nav -->
+<h2>The bottom bar</h2>
+<p>You asked about a bar that scrolls left and right. My view: for players of 55 and over, anything off-screen in a bar tends not to be found (the Milestone 4 research found hidden navigation cut use from 86% to 57%), and a sideways swipe at the screen's bottom edge fights the phone's own home gesture. But it is your call, so here are the three.</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">A · Fixed bar, tabs in World</div>{{mock:barFixed}}<figcaption><b>As you answered:</b> four buttons, always the same; Standing, Diplomacy and Manifest are tabs inside World.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">B · A bar that scrolls</div>{{mock:barScroll}}<figcaption><b>Every area one tap away</b> once you know to swipe; some buttons start off-screen.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">C · Five fixed buttons</div>{{mock:barFive}}<figcaption><b>Diplomacy gets its own button,</b> since it is used every turn; Manifest stays under World.</figcaption></figure>
+</div>
+<div class="questions" data-idea="nav"></div>
+
+<!-- section:tree -->
+<h2>Drawing the Manifest tree</h2>
+<div class="mock-row"><figure class="mk-fig"><div class="mk-tag">A drawn tree on a phone</div>{{mock:tree}}<figcaption><b>Items as nodes, requirements as lines,</b> coloured by state. The trees are small (five or six branches, at most three deep), so layout is simple.</figcaption></figure></div>
+<div class="questions" data-idea="tree"></div>
+
+<!-- section:ops -->
+<h2>Access, spend and logs</h2>
+<div class="questions" data-idea="ops"></div>
+
+<!-- section:last -->
+<h2>Last details</h2>
+<div class="questions" data-idea="last"></div>

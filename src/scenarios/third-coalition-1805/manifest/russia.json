@@ -1,0 +1,582 @@
+{
+  "factionId": "russia",
+  "branches": [
+    {
+      "id": "russia-cossacks",
+      "name": "Cossacks and Cavalry"
+    },
+    {
+      "id": "russia-depth",
+      "name": "Depth"
+    },
+    {
+      "id": "russia-command",
+      "name": "Kutuzov and the Tsar"
+    },
+    {
+      "id": "russia-army",
+      "name": "The Army"
+    },
+    {
+      "id": "russia-levies",
+      "name": "Reserves and Stores"
+    }
+  ],
+  "items": [
+    {
+      "id": "russia-cossack-hosts",
+      "branch": "russia-cossacks",
+      "name": "Cossack Hosts",
+      "description": "The Don and Kuban Hosts send 2 Cossacks.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 4
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "cossacks",
+            "count": 2,
+            "at": [
+              "don",
+              "kuban"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-russias-military-way-1981"
+        }
+      ],
+      "note": "design note: Cossack regiments were the irregular light cavalry of the Russian army. Price 12 (suggested 12)."
+    },
+    {
+      "id": "russia-ataman-levy",
+      "branch": "russia-cossacks",
+      "name": "Ataman's Levy",
+      "description": "The atamans call out another unit: 1 Cossacks at the Don, as often as you wish.",
+      "kind": "repeatable",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 4,
+        "manpower": 2
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "cossacks",
+            "count": 1,
+            "at": [
+              "don"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Hosts supplied regiments year after year. Price 6 (suggested 6)."
+    },
+    {
+      "id": "russia-cossack-screen",
+      "branch": "russia-cossacks",
+      "name": "Cossack Screen",
+      "description": "Cossack pickets watch every road: +1 on the die when you defend.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "russia-cossack-hosts"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "design note: Cossacks screened the Russian army and gave warning of the enemy. Price 2 (suggested 2).",
+      "excludedBy": [
+        "russia-jaeger-regiments"
+      ]
+    },
+    {
+      "id": "russia-guards-corps",
+      "branch": "russia-army",
+      "name": "Guards Corps",
+      "description": "The Guards regiments are the Tsar's pride: Guard infantry costs 15% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "guard-infantry",
+            "resource": "funds",
+            "share": 0.15
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-russias-military-way-1981"
+        }
+      ],
+      "note": "design note: The Guards regiments marched from Petersburg to join the army in 1805. Price 8 (suggested 8)."
+    },
+    {
+      "id": "russia-russian-distances",
+      "branch": "russia-depth",
+      "name": "Russian Distances",
+      "description": "Great distances tire any pursuer: +2 defence in Smolensk, White Russia, Volhynia and Little Russia.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "smolensk",
+              "white-russia",
+              "volhynia",
+              "little-russia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-russias-military-way-1981"
+        }
+      ],
+      "note": "design note: Distance and bad roads shaped every Russian campaign; the allies' own supply failed on the road to Moravia in 1805. Price 4 (suggested 4)."
+    },
+    {
+      "id": "russia-petersburg-garrison",
+      "branch": "russia-depth",
+      "name": "Petersburg Garrison",
+      "description": "The Guards fall back on the capital: when you defend and are driven out, you lose 10%, not 20%.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 6
+          }
+        },
+        {
+          "@type": "enemy-next-to-seat"
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-driven-out",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "note": "design note: A threat to the capital would bring the Guards and reserve into the city. Price 10 (suggested 10)."
+    },
+    {
+      "id": "russia-zhitomir-remounts",
+      "branch": "russia-depth",
+      "name": "Zhitomir Remounts",
+      "description": "A Remount depot is built at Zhitomir, where cavalry horses are bought.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 12
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "volhynia"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "remount-depot",
+            "at": [
+              "volhynia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Volhynia and the Ukraine were the horse country on the road west. Price 12 (suggested 12)."
+    },
+    {
+      "id": "russia-kutuzov-withdrawal",
+      "branch": "russia-command",
+      "name": "Kutuzov's Withdrawal",
+      "description": "Kutuzov trades ground for time: when you defend and are pushed back, you lose 10% of your men, not 20%.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-pushed-back",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-mikhail-kutuzov"
+        },
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: In October and November 1805 Kutuzov retreated from the Inn towards Olmutz, saving his army. Price 10 (suggested 10).",
+      "excludedBy": [
+        "russia-tsars-offensive"
+      ]
+    },
+    {
+      "id": "russia-tsars-offensive",
+      "branch": "russia-command",
+      "name": "Tsar's Offensive",
+      "description": "Alexander demands a battle: +1 on the die when you attack; a checked attack costs 5% of your men, not 10%.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attack-checked",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: Tsar Alexander and his young advisers urged an immediate battle against Kutuzov's wishes. Price 7 (suggested 7).",
+      "excludedBy": [
+        "russia-kutuzov-withdrawal"
+      ]
+    },
+    {
+      "id": "russia-bagration-rearguard",
+      "branch": "russia-command",
+      "name": "Bagration's Rearguard",
+      "description": "A strong rearguard: when you defend and give ground, you lose 5% of your men, not 10%.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "russia-kutuzov-withdrawal"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-gives-ground",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-pyotr-bagration"
+        }
+      ],
+      "note": "design note: Bagration's rearguard fought at Schongrabern to cover the retreat. Price 5 (suggested 5)."
+    },
+    {
+      "id": "russia-grenadier-regiments",
+      "branch": "russia-army",
+      "name": "Grenadier Regiments",
+      "description": "One Grenadier division is formed in Lithuania or White Russia.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 16,
+        "manpower": 5
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "grenadiers",
+            "count": 1,
+            "at": [
+              "lithuania",
+              "white-russia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Russian grenadier regiments were picked troops of the line. Price 21 (suggested 21)."
+    },
+    {
+      "id": "russia-artillery-park",
+      "branch": "russia-army",
+      "name": "Artillery Park",
+      "description": "Arakcheev's reformed batteries add 1 Foot artillery at Petersburg.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 1
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "ingria"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-russias-military-way-1981"
+        }
+      ],
+      "note": "design note: Arakcheev reorganised the Russian artillery from 1803. Price 15 (suggested 15)."
+    },
+    {
+      "id": "russia-jaeger-regiments",
+      "branch": "russia-army",
+      "name": "Jager Regiments",
+      "description": "Jager regiments add 1 Light infantry brigade in White Russia or Lithuania.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 3
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "white-russia",
+              "lithuania"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-russias-military-way-1981"
+        }
+      ],
+      "note": "design note: Jager regiments were Russia's light infantry. Price 11 (suggested 11).",
+      "excludedBy": [
+        "russia-cossack-screen"
+      ]
+    },
+    {
+      "id": "russia-corfu-garrison",
+      "branch": "russia-levies",
+      "name": "Corfu Garrison",
+      "description": "One Line infantry division reinforces the Ionian Islands.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "ionian-islands"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "ionian-islands"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Russia held the Ionian Islands from 1800 and had troops there in 1805. Price 16 (suggested 16)."
+    },
+    {
+      "id": "russia-recruit-levy",
+      "branch": "russia-levies",
+      "name": "Recruit Levy",
+      "description": "A levy of serfs fills the depots: 1 more Recruit order a turn in White Russia.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "white-russia"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Russia raised its soldiers by levies from the serfs. Price 5 (suggested 5)."
+    },
+    {
+      "id": "russia-tula-arms",
+      "branch": "russia-levies",
+      "name": "Tula Arms Works",
+      "description": "The arms works of Tula cut the price of a Gun foundry by a quarter.",
+      "kind": "unique",
+      "factions": [
+        "russia"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "arsenal",
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "note": "design note: Tula was Russia's old centre of arms making. Price 5 (suggested 5)."
+    }
+  ],
+  "plan": {
+    "id": "russia-kutuzov-plan",
+    "items": [
+      "russia-cossack-hosts",
+      "russia-cossack-screen",
+      "russia-kutuzov-withdrawal",
+      "russia-bagration-rearguard",
+      "russia-russian-distances",
+      "russia-grenadier-regiments",
+      "russia-artillery-park",
+      "russia-recruit-levy",
+      "russia-guards-corps",
+      "russia-zhitomir-remounts",
+      "russia-tula-arms",
+      "russia-corfu-garrison",
+      "rivalry-british-subsidy",
+      "rivalry-polish-lancers",
+      "common-corps-organisation",
+      "russia-ataman-levy"
+    ]
+  }
+}

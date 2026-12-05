@@ -4,6 +4,7 @@ import { viewFor } from "../engine/visibility";
 import { planAirMissions } from "./orders/air-mission";
 import { planBuilds } from "./orders/build";
 import { planGeneralMoves } from "./orders/general";
+import { planManifest } from "./manifest/plan";
 import { planMoves } from "./orders/move";
 import type { ComputerPlayerContext, OrderPlanner, PlanningContext } from "./orders/planner";
 import { planDisbands } from "./orders/disband";
@@ -30,7 +31,8 @@ const planners: readonly OrderPlanner<Order>[] = [
   planAirMissions,
   planSackings,
   planGeneralMoves,
-  planRebases
+  planRebases,
+  planManifest
 ];
 
 /**

@@ -1,5 +1,8 @@
 import { casualtiesAfter } from "../casualties";
+import { foughtAfter } from "../fought";
 import { battleOutcome, type PendingBattle } from "../d20/battle";
+import { tellStory } from "../d20/story";
+import { ordersWithUltimatums } from "../diplomacy/ultimatum";
 import { diffCities, diffControl } from "../control";
 import type { Settled } from "../retreat";
 import type {
@@ -28,6 +31,8 @@ export function turnResult(draft: TurnDraft): TurnResolutionResult {
     ...draft.meetings.battles,
     ...[...draft.front.battles, ...draft.standing].map((battle) => withDepartures(battle, settled))
   ];
+  // Battles with several sides, told once every retreat is known: after the battles.
+  const stories = [...draft.front.stories, ...draft.standingStories].map((story) => tellStory(story, battles, settled));
   const moveOutcomes = new Map<UnitId, TurnOutcome>([
     ...orders.reinforcements.map((order): [UnitId, TurnOutcome] => [order.unitId, { kind: "reinforcement-arrived", order }]),
     ...draft.meetings.bounced.map((outcome): [UnitId, TurnOutcome] => [outcome.order.unitId, outcome]),
@@ -41,6 +46,7 @@ export function turnResult(draft: TurnDraft): TurnResolutionResult {
   const outcomes: readonly TurnOutcome[] = [
     ...orders.valid.flatMap((order) => moveOutcomes.get(order.unitId) ?? []),
     ...battles,
+    ...stories,
     ...orders.invalid,
     ...orders.rejected,
     ...holdOutcomes(draft),
@@ -50,11 +56,12 @@ export function turnResult(draft: TurnDraft): TurnResolutionResult {
   return {
     cityChanges: diffCities(scenario, start.cityControl, draft.control.cityControl),
     controlChanges: diffControl(scenario, start.control, draft.control.control),
-    finalState: { ...draftState(draft), ...casualtiesAfter(scenario, start, outcomes) },
+    finalState: { ...draftState(draft), ...casualtiesAfter(scenario, start, outcomes), ...foughtAfter(scenario, start, outcomes) },
     outcomes,
     progress: draft.victory.progress,
     subTerritoryChanges: draft.subTerritoryChanges,
-    submittedOrders: submissions.flatMap((submission) => submission.orders),
+    // The orders that ran, an ultimatum's included: once run they are ordinary orders of their sender.
+    submittedOrders: ordersWithUltimatums(scenario, start, submissions),
     ...(victory === undefined ? {} : { victory })
   };
 }
@@ -98,10 +105,11 @@ function requireTaker(factionId: FactionId | undefined): FactionId {
 
 function holdOutcomes(draft: TurnDraft): readonly NoMoveOutcome[] {
   const { scenario, start, submissions } = draft.input;
+  const executed = ordersWithUltimatums(scenario, start, submissions);
   return scenario.factions.flatMap((faction): NoMoveOutcome[] => {
-    const submission = submissions.find((candidate) => candidate.factionId === faction.id);
     // $6: only public orders count, so a turn of hidden orders alone reads as one without orders.
-    if (submission !== undefined && submission.orders.some(isPublicOrder)) {
+    // The orders that ran count, an ultimatum's included, as orders of their sender.
+    if (executed.some((order) => order.factionId === faction.id && isPublicOrder(order))) {
       return [];
     }
     const units = Object.values(start.units).filter((unit) => unit.factionId === faction.id);

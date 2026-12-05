@@ -1,8 +1,9 @@
 import { buildChoices, recruitChoices } from "../engine/actions";
-import { currentLevel, isCapital, projectCost, projectKey, sameProject } from "../engine/economy/catalogue";
+import { recruitPrice } from "../engine/manifest/effects";
+import { currentLevel, isCapital, projectKey, projectPrice, sameProject } from "../engine/economy/catalogue";
 import { requireUnitType } from "../engine/lookup";
 import { recruitSiteProblem } from "../engine/recruitment/rules";
-import type { BuildingIcon, BuildProject, FactionId, GameState, Order, Refusal, Scenario, SubTerritoryId, TerritoryId, UnitSymbol, UnitTypeId } from "../engine/types";
+import type { BuildingIcon, BuildProject, FactionId, GameState, Order, Refusal, Resources, Scenario, SubTerritoryId, TerritoryId, UnitSymbol, UnitTypeId } from "../engine/types";
 import { formatNumber, t } from "../i18n";
 import "../i18n/en/buy";
 import "../i18n/en/card";
@@ -22,9 +23,9 @@ export function menText(men: number): string {
 }
 
 /** "Infantry regiment · 4-6", "6 Funds, 1k men · 2 turns". */
-export function recruitTerms(scenario: Scenario, unitTypeId: UnitTypeId): { readonly name: string; readonly terms: string; readonly values: string } {
+export function recruitTerms(scenario: Scenario, unitTypeId: UnitTypeId, price?: Resources): { readonly name: string; readonly terms: string; readonly values: string } {
   const type = requireUnitType(scenario, unitTypeId);
-  const cost = type.recruit === undefined ? "" : amountText(scenario, type.recruit.cost, ", ");
+  const cost = type.recruit === undefined ? "" : amountText(scenario, price ?? type.recruit.cost, ", ");
   return {
     name: type.name,
     terms: t("card.recruitTerms", { cost, men: menText(type.recruit?.establishment ?? 0), turns: type.recruit?.trainingTurns ?? 0 }),
@@ -33,9 +34,9 @@ export function recruitTerms(scenario: Scenario, unitTypeId: UnitTypeId): { read
 }
 
 /** "6 Funds · ready on turn 4": what a project costs and the turn it would stand. */
-function projectTerms(scenario: Scenario, project: BuildProject, turn: number): string {
-  const cost = projectCost(scenario, project);
-  return `${cost === undefined ? "" : `${amountText(scenario, cost.cost, ", ")} ${glyphs.dot} `}${t("card.readyOn", { turn })}`;
+function projectTerms(scenario: Scenario, view: GameState, factionId: FactionId, project: BuildProject, turn: number): string {
+  const price = projectPrice(scenario, view, factionId, project);
+  return `${price === undefined ? "" : `${amountText(scenario, price, ", ")} ${glyphs.dot} `}${t("card.readyOn", { turn })}`;
 }
 
 /** Refusals that say the project is simply not for this district now; such rows are left out. */
@@ -89,7 +90,7 @@ export function recruitView<K extends string>(scenario: Scenario, view: GameStat
   const rows = choices.map(({ availability, unitTypeId }): RecruitTypeRow => {
     const { symbol } = requireUnitType(scenario, unitTypeId);
     return {
-      ...recruitTerms(scenario, unitTypeId),
+      ...recruitTerms(scenario, unitTypeId, recruitPrice(scenario, view, factionId, unitTypeId)),
       quantity: byType.get(unitTypeId) ?? 0,
       ...(availability.ok ? {} : { reason: refusalText(scenario, availability.refusal) }),
       ...(symbol === undefined ? {} : { symbol }),
@@ -187,7 +188,7 @@ export function buildDistricts<K extends string>(scenario: Scenario, view: GameS
           project,
           ...(availability.ok ? {} : { reason: refusalText(scenario, availability.refusal) }),
           subTerritoryId: sub.id,
-          terms: projectTerms(scenario, project, finishesOnTurn)
+          terms: projectTerms(scenario, view, factionId, project, finishesOnTurn)
         };
       });
     return { capital: isCapital(scenario, sub), name: subTerritoryName(scenario, sub.id), rows, subTerritoryId: sub.id };

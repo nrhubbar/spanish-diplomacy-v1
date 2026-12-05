@@ -1,4 +1,4 @@
-import type { ScenarioTheme, ThemeColour } from "../engine/types";
+import type { ScenarioTheme, ThemeColour } from "./engine/types";
 
 /** `paperDeep` to `--paper-deep`. */
 const variableOf = (colour: ThemeColour): `--${string}` => `--${colour.replace(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}`;

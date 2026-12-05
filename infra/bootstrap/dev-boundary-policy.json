@@ -1,0 +1,98 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WhatDevRolesMayEverDo",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "ssm:GetParameter",
+        "sts:AssumeRole",
+        "sts:TagSession",
+        "s3:GetObject*",
+        "s3:GetBucket*",
+        "s3:List*",
+        "s3:PutObject",
+        "s3:Abort*",
+        "cloudfront:CreateInvalidation",
+        "cloudfront:GetInvalidation",
+        "kms:Decrypt"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "TurnServiceTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:Query",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:ConditionCheckItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:756988898359:table/SpanishDiplomacyDev*",
+        "arn:aws:dynamodb:us-east-1:756988898359:table/SpanishDiplomacyDev*/index/*"
+      ]
+    },
+    {
+      "Sid": "TurnServiceDeadLetters",
+      "Effect": "Allow",
+      "Action": "sqs:SendMessage",
+      "Resource": "arn:aws:sqs:us-east-1:756988898359:SpanishDiplomacyDev*"
+    },
+    {
+      "Sid": "TurnServiceRandom",
+      "Effect": "Allow",
+      "Action": "kms:GenerateRandom",
+      "Resource": "*"
+    },
+    {
+      "Sid": "TurnServicePushKey",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:us-east-1:756988898359:secret:spanish-diplomacy/dev/vapid-private-key-??????"
+    },
+    {
+      "Sid": "GameApiTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:BatchWriteItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:756988898359:table/SpanishDiplomacyDev*",
+        "arn:aws:dynamodb:us-east-1:756988898359:table/SpanishDiplomacyDev*/index/*"
+      ]
+    },
+    {
+      "Sid": "GameApiStream",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeStream",
+        "dynamodb:GetRecords",
+        "dynamodb:GetShardIterator"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:756988898359:table/SpanishDiplomacyDev*/stream/*"
+    },
+    {
+      "Sid": "GameApiListStreams",
+      "Effect": "Allow",
+      "Action": "dynamodb:ListStreams",
+      "Resource": "*"
+    },
+    {
+      "Sid": "RumGuestPutEvents",
+      "Effect": "Allow",
+      "Action": "rum:PutRumEvents",
+      "Resource": "arn:aws:rum:us-east-1:756988898359:appmonitor/SpanishDiplomacyDev*"
+    },
+    {
+      "Sid": "SocketPush",
+      "Effect": "Allow",
+      "Action": "execute-api:ManageConnections",
+      "Resource": "arn:aws:execute-api:us-east-1:756988898359:*/dev/POST/@connections/*"
+    }
+  ]
+}

@@ -166,10 +166,10 @@ describe("only the host holds the whole game (m3)", () => {
   };
   const matching = (pattern: RegExp) => sources().filter(({ text }) => pattern.test(text)).map(({ path }) => path).sort();
 
-  it("keeps the record and the service out of everything but the host, which main.tsx starts", () => {
+  it("keeps the record and the service out of everything but the host, which the game's install starts", () => {
     const outside = (paths: readonly string[]) => paths.filter((path) => !path.startsWith(join("src/main/game", "/")));
     expect(outside(matching(/\bGameRecord\b/))).toEqual([]);
-    expect(outside(matching(/(?:from|import\()\s*"[^"]*\/game\/(?:commandSchema|localHost|projection|service)"/))).toEqual([join("src/main", "main.tsx")]);
+    expect(outside(matching(/(?:from|import\()\s*"[^"]*\/game\/(?:commandSchema|localHost|projection|service)"/))).toEqual([join("src/main/runtime", "install.ts")]);
   });
 
   it("leaves every screen to read the session through useSession", () => {

@@ -53,7 +53,7 @@ describe("the battle ledger (D7)", () => {
       [{ kind: "barricades", roll: -1 }, "City held"],
       [{ factionId: faction("north"), kind: "fatigue", role: "attack", roll: -2 }, "Attackers fatigued"],
       [{ factionId: faction("republic"), kind: "fatigue", role: "defence", roll: 2 }, "Defenders fatigued"],
-      [{ factionId: faction("north"), kind: "air-support", role: "attack", roll: 3, unitIds: ["north-leon-recon" as UnitId] }, "Ground Support, 1 aircraft"],
+      [{ factionId: faction("north"), kind: "air-support", role: "attack", roll: 3, unitIds: ["north-leon-recon" as UnitId] }, "Air Support, 1 aircraft"],
       [{ buildingId: "fortifications" as BuildingId, kind: "building", roll: -1, subTerritoryId: "madrid" as SubTerritoryId }, "Fortifications"],
       [{ buildingId: "gone" as BuildingId, kind: "building", roll: -1, subTerritoryId: "madrid" as SubTerritoryId }, "Fortifications"]
     ];

@@ -171,7 +171,7 @@ describe("rule notes (section 1.6, C9, M27)", () => {
   it("explains several attackers with the real numbers", () => {
     const note = ruleNote(scenario, state, group(threeSidedAssault));
     expect(note?.title).toBe("How a battle with several attackers is decided");
-    expect(note?.steps[0]).toBe("Northern Insurgent Command and Southern Insurgent Command attacked Castilla-La Mancha at once. Each fought the defenders separately, all from the same starting values, so the order did not matter.");
+    expect(note?.steps[0]).toBe("Northern Insurgent Command and Southern Insurgent Command attacked Castilla-La Mancha at once. Sides not at war with each other attacked as one, adding their attack. Sides at war split the defence in proportion to their attack, and each fought its share. Each result hit only the share of the defence it fought.");
     expect(note?.steps[2]).toBe("Only Southern Insurgent Command succeeded, so it claimed Castilla-La Mancha alone.");
 
     const failed = threeSidedAssault.map((entry) => ({ ...entry, grade: "attacker-repulsed" as GradeId, ground: 0 as const, site: madridRepulsed.site }));
@@ -187,15 +187,15 @@ describe("rule notes (section 1.6, C9, M27)", () => {
     const gone = { ...state, units: Object.fromEntries(Object.entries(state.units).filter(([id]) => id !== "south-granada-6")) };
     expect(attackLeft(scenario, gone, south)).toBe(4);
     expect(ruleNote(scenario, state, group(both))?.steps[2]).toBe(
-      "Several attackers succeeded. The one with the most attack left after its own losses moves in. Attack left: Northern Insurgent Command 4 and Southern Insurgent Command 8. Southern Insurgent Command moved in. The others returned home without further loss."
+      "Several attackers succeeded. The one with the most attack left after its own losses holds the place. Attack left: Northern Insurgent Command 4 and Southern Insurgent Command 8. Southern Insurgent Command holds it. The other winners stay, and the place is contested."
     );
     const tied = both.map((entry) => ({ ...entry, site: { kind: "assault" as const, occupation: { kind: "left-empty" as const }, territoryId: territory("castilla-la-mancha") } }));
-    expect(ruleNote(scenario, state, group(tied))?.steps[2]).toContain("That was a tie, so every claimant returned home and Castilla-La Mancha was left empty.");
+    expect(ruleNote(scenario, state, group(tied))?.steps[2]).toContain("No winner was left to hold Castilla-La Mancha, so it was left empty.");
   });
 
   it("explains entries, meetings, and standing battles", () => {
     expect(ruleNote(scenario, state, group([contestedEntry]))?.steps[1]).toBe(
-      "Southern Insurgent Command had the greatest attack, so it stood as defender, with its attack of 4 as its defence and no dug-in bonus. Every other side fought it."
+      "Southern Insurgent Command had the greatest attack, so it stood as defender, with its attack of 4 as its defence and no dug-in bonus. The other sides fought it, splitting that defence in proportion to their attack."
     );
     const meeting = ruleNote(scenario, state, group([roadMeeting]));
     expect(meeting?.steps[1]).toBe("Northern Insurgent Command had the greater attack and attacked with 4 against a defence of 4. On the road neither side gets a dug-in or side bonus.");
@@ -261,7 +261,7 @@ describe("dispatch lines that agree with the headline", () => {
       }
     }
     expect(cardFlavor(scenario, { ...leftEmpty, grade: "costly-victory" as GradeId }, 4)).toBe(
-      "Madrid was left empty. The attackers who broke in were too evenly matched to hold it."
+      "Madrid was left empty. The defenders were driven out, but no attacker had a unit left to hold it."
     );
   });
 

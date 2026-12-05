@@ -1,0 +1,608 @@
+{
+  "factionId": "swabian-electorates",
+  "branches": [
+    {
+      "id": "swabian-electorates-crown",
+      "name": "Crown and Estates"
+    },
+    {
+      "id": "swabian-electorates-army",
+      "name": "Army"
+    },
+    {
+      "id": "swabian-electorates-france",
+      "name": "French Ties"
+    },
+    {
+      "id": "swabian-electorates-neutral",
+      "name": "The Quiet Road"
+    },
+    {
+      "id": "swabian-electorates-works",
+      "name": "Works"
+    }
+  ],
+  "items": [
+    {
+      "id": "swabian-electorates-electoral-dignity",
+      "branch": "swabian-electorates-crown",
+      "name": "Electoral Dignity",
+      "description": "+1 on the die when you defend, with the elector's title behind your troops.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Württemberg and Baden became electorates in 1803 through French influence. Priced 2 by the table."
+    },
+    {
+      "id": "swabian-electorates-royal-title",
+      "branch": "swabian-electorates-crown",
+      "name": "Royal Title",
+      "description": "+1 on the die when you attack, as troops fight for a king.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "swabian-electorates-electoral-dignity"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Frederick of Württemberg became king on 1 January 1806; the bonus is a play estimate. Priced 2 by the table."
+    },
+    {
+      "id": "swabian-electorates-abolish-estates",
+      "branch": "swabian-electorates-crown",
+      "name": "Abolish the Estates",
+      "description": "One more Recruit order a turn in Swabia, with no assembly to refuse levies.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "excludedBy": [
+        "swabian-electorates-keep-estates"
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Frederick dissolved the Württemberg estates in December 1805. Priced 5 by the table."
+    },
+    {
+      "id": "swabian-electorates-keep-estates",
+      "branch": "swabian-electorates-crown",
+      "name": "Keep the Estates",
+      "description": "Replenishing costs 25% less Funds, as the old assembly grants taxes.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 3,
+      "excludedBy": [
+        "swabian-electorates-abolish-estates"
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.25
+          }
+        }
+      ],
+      "note": "Design note: The Württemberg estates were a loud and ancient body; keeping them is the other road. Priced 7 by the table."
+    },
+    {
+      "id": "swabian-electorates-baden-reforms",
+      "branch": "swabian-electorates-crown",
+      "name": "Baden Reforms",
+      "description": "Defending, you lose 5% of men, not 10%, when you give ground.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-gives-ground",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "note": "Design note: Baden's administration and army were reorganised by Reitzenstein after 1803; the figure is a play estimate. Priced 5 by the table."
+    },
+    {
+      "id": "swabian-electorates-wurttemberg-regiments",
+      "branch": "swabian-electorates-army",
+      "name": "Württemberg Regiments",
+      "description": "A line infantry division is raised at Stuttgart.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 10,
+        "manpower": 6
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "swabia"
+          }
+        }
+      ],
+      "excludedBy": [
+        "swabian-electorates-baden-contingent"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Württemberg's army was the larger of the two, about 10,000 men in 1805. Priced 16 by the table."
+    },
+    {
+      "id": "swabian-electorates-baden-contingent",
+      "branch": "swabian-electorates-army",
+      "name": "Baden Contingent",
+      "description": "A light infantry brigade of Baden troops, ready at once.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 3
+      },
+      "turns": 1,
+      "excludedBy": [
+        "swabian-electorates-wurttemberg-regiments"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Baden's army was small, about 3,000 in 1805. Priced 11 by the table."
+    },
+    {
+      "id": "swabian-electorates-rangers",
+      "branch": "swabian-electorates-army",
+      "name": "Foresters",
+      "description": "Two militia and landwehr units of foresters from the Black Forest.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 6,
+        "manpower": 10
+      },
+      "turns": 2,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: The Black Forest supplied hunters and foresters for the militia. Priced 16 by the table."
+    },
+    {
+      "id": "swabian-electorates-stuttgart-fortress",
+      "branch": "swabian-electorates-army",
+      "name": "Stuttgart Fortress",
+      "description": "A fortress at Stuttgart, standing in for Hohenasperg.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 3
+      },
+      "turns": 3,
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Hohenasperg was Württemberg's state fortress. Priced 17 by the table."
+    },
+    {
+      "id": "swabian-electorates-stuttgart-arsenal",
+      "branch": "swabian-electorates-army",
+      "name": "Stuttgart Foundry",
+      "description": "A gun foundry at Stuttgart.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 16
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "has-building",
+          "@data": {
+            "buildingId": "barracks",
+            "territoryId": "swabia"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Guns were cast in Württemberg in this period; the site is a play choice. Priced 16 by the table."
+    },
+    {
+      "id": "swabian-electorates-forest-watch",
+      "branch": "swabian-electorates-army",
+      "name": "Black Forest Watch",
+      "description": "+3 defence in Swabia and +1 on the die when you defend, while the enemy is near.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "setback": true,
+      "cost": {
+        "funds": 4
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "enemy-next-to-seat"
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "swabia"
+            ]
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: The Black Forest roads carried Austrian and French columns alike in 1805. Priced 4 by the table."
+    },
+    {
+      "id": "swabian-electorates-french-alliance",
+      "branch": "swabian-electorates-france",
+      "name": "Alliance with France",
+      "description": "A light cavalry brigade from French stores joins you in Swabia.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 11
+      },
+      "turns": 2,
+      "excludedBy": [
+        "swabian-electorates-wait-and-see"
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Baden joined France in September 1805 and Württemberg in October. Priced 11 by the table."
+    },
+    {
+      "id": "swabian-electorates-french-drill",
+      "branch": "swabian-electorates-france",
+      "name": "French Drill",
+      "description": "+1 on the die in battles with a general, from French drill.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "swabian-electorates-french-alliance"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        }
+      ],
+      "note": "Design note: Both armies fought under Napoleon's marshals in 1805. Priced 2 by the table."
+    },
+    {
+      "id": "swabian-electorates-heilbronn-magazines",
+      "branch": "swabian-electorates-france",
+      "name": "Heilbronn Magazines",
+      "description": "Supply depots cost 3 Funds less to build.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "swabian-electorates-french-alliance"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "depot",
+            "resource": "funds",
+            "amount": 3
+          }
+        }
+      ],
+      "note": "Design note: Heilbronn passed to Württemberg in 1802-03 and became a magazine town for the French army. Priced 3 by the table."
+    },
+    {
+      "id": "swabian-electorates-wait-and-see",
+      "branch": "swabian-electorates-neutral",
+      "name": "Wait and See",
+      "description": "A supply depot at Stuttgart, stored for whoever pays.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "excludedBy": [
+        "swabian-electorates-french-alliance"
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Both states tried neutrality in the spring of 1805; here it is the road not taken. Priced 10 by the table."
+    },
+    {
+      "id": "swabian-electorates-timber",
+      "branch": "swabian-electorates-neutral",
+      "name": "Black Forest Timber",
+      "description": "Fortresses cost 4 Funds less to build, with timber from the Black Forest.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "swabian-electorates-wait-and-see"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "fortress",
+            "resource": "funds",
+            "amount": 4
+          }
+        }
+      ],
+      "note": "Design note: The Rhine timber trade was big business in Baden and Württemberg. Priced 5 by the table."
+    },
+    {
+      "id": "swabian-electorates-rhine-trade",
+      "branch": "swabian-electorates-neutral",
+      "name": "Rhine Trade",
+      "description": "Replenishing costs 15% less Funds, from trade on the Rhine.",
+      "kind": "unique",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "swabian-electorates-wait-and-see"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.15
+          }
+        }
+      ],
+      "note": "Design note: Trade on the upper Rhine kept Baden's treasury afloat; the figure is a play estimate. Priced 4 by the table."
+    },
+    {
+      "id": "swabian-electorates-forest-levy",
+      "branch": "swabian-electorates-army",
+      "name": "Forest Levy",
+      "description": "A militia and landwehr unit of foresters; raise as many as you like.",
+      "kind": "repeatable",
+      "factions": [
+        "swabian-electorates"
+      ],
+      "cost": {
+        "funds": 3,
+        "manpower": 5
+      },
+      "turns": 1,
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 1,
+            "at": [
+              "swabia"
+            ]
+          }
+        }
+      ],
+      "note": "Design note: Both states called out forest villages for the militia; this is the price of one more unit. Priced 8 by the table."
+    }
+  ],
+  "plan": {
+    "id": "swabian-electorates-plan",
+    "items": [
+      "swabian-electorates-electoral-dignity",
+      "swabian-electorates-royal-title",
+      "swabian-electorates-french-alliance",
+      "swabian-electorates-french-drill",
+      "swabian-electorates-heilbronn-magazines",
+      "swabian-electorates-keep-estates",
+      "swabian-electorates-wurttemberg-regiments",
+      "rivalry-knights-lands",
+      "rivalry-free-cities",
+      "swabian-electorates-rangers",
+      "swabian-electorates-stuttgart-arsenal",
+      "swabian-electorates-stuttgart-fortress",
+      "swabian-electorates-baden-reforms",
+      "swabian-electorates-forest-levy"
+    ]
+  },
+  "sources": []
+}

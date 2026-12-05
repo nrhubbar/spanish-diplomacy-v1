@@ -1,0 +1,678 @@
+// The Manifest screen (manifest-ui): the slots, a drawn tree to pan and zoom (React Flow, restyled
+// here to the game's look: flat, the app's fonts and colours, none of the library's chrome) or a
+// list of the same items, and the detail panel. Every item has an icon, an outline and a word, so
+// no state is told by colour alone. Touch targets keep 56/64 px, a fine pointer 44/52 (the size tokens).
+
+.manifest {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+}
+
+.manifest-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+
+.manifest-note,
+.manifest-hint {
+  margin: 0;
+  padding: 2px 4px;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+// The slots.
+.manifest-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tap-gap, 4px);
+}
+
+.manifest-slots {
+  display: flex;
+  flex: 1 1 140px;
+  gap: var(--tap-gap, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manifest-slot {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--tap, 56px);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+
+  &[data-empty] {
+    align-content: center;
+    padding: 4px 10px;
+    border-style: dashed;
+    color: var(--ink-soft);
+  }
+
+  &[data-planned="true"] {
+    border: 2px dashed var(--accent);
+  }
+}
+
+.manifest-slot-button {
+  display: grid;
+  gap: 0;
+  width: 100%;
+  min-height: var(--tap, 56px);
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+
+  &[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 3px var(--focus);
+  }
+}
+
+.manifest-slot-name,
+.manifest-slot-work {
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+}
+
+.manifest-slot-item {
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Tree or list.
+.manifest-views {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--tap-gap, 4px);
+
+  button {
+    min-width: 64px;
+    min-height: var(--tap, 56px);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 700 var(--text-body, 16px) var(--sans);
+
+    &[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--paper-deep);
+      box-shadow: inset 0 -3px 0 var(--accent);
+      color: var(--accent-dark);
+    }
+  }
+}
+
+// The tree: a box the drawing fills. It is tall enough to read names and leaves the card its room for the panel.
+.manifest-tree {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+}
+
+.manifest-canvas {
+  position: relative;
+  height: clamp(150px, 28dvh, 420px);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+
+// With details open the box is shorter, so the panel's first rows are in view; the open item stays in the box.
+.manifest[data-open="true"][data-view="tree"] .manifest-canvas {
+  height: clamp(130px, 18dvh, 240px);
+}
+
+.manifest-flow {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+
+  &:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+
+  // React Flow's own palette, replaced by the game's.
+  .react-flow {
+    --xy-background-color: transparent;
+    --xy-edge-stroke: var(--ink-soft);
+    --xy-edge-stroke-selected: var(--ink);
+    --xy-edge-stroke-width: 3;
+    --xy-handle-background-color: transparent;
+    --xy-handle-border-color: transparent;
+    --xy-node-background-color: transparent;
+    --xy-node-border: 0;
+    --xy-node-border-radius: 0;
+    --xy-node-boxshadow-selected: none;
+    --xy-node-color: var(--ink);
+    --xy-selection-background-color: transparent;
+    --xy-selection-border: 0;
+
+    color-scheme: light;
+    font-family: var(--sans);
+  }
+
+  .react-flow__node {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .react-flow__handle {
+    width: 1px;
+    min-width: 0;
+    height: 1px;
+    min-height: 0;
+    border: 0;
+    background: transparent;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .react-flow__pane {
+    cursor: grab;
+  }
+
+  .react-flow__edge-path {
+    fill: none;
+    stroke: var(--ink-soft);
+    stroke-dasharray: 8 7;
+    stroke-width: 3;
+  }
+
+  .manifest-edge-met .react-flow__edge-path {
+    stroke: var(--success);
+    stroke-dasharray: none;
+    stroke-width: 4;
+  }
+}
+
+// An item: font sizes are in the drawing's units, so they grow with the zoom.
+.manifest-node {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 17px/1.2 var(--sans);
+  text-align: left;
+  cursor: pointer;
+
+  .manifest-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  &[data-selected="true"] {
+    box-shadow: 0 0 0 5px var(--focus);
+  }
+
+  &:focus-visible {
+    outline: 4px solid var(--focus);
+    outline-offset: 3px;
+  }
+}
+
+.manifest-node-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.manifest-node-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 700 18px/1.15 var(--sans);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.manifest-node-state {
+  font-weight: 700;
+}
+
+.manifest-node-more {
+  align-self: end;
+  color: var(--ink-soft);
+}
+
+// The outlines, one for each mark: with the icon and the word they tell the marks apart without colour.
+.manifest-node,
+.manifest-row {
+  &[data-mark="done"] {
+    border: 4px solid var(--ink);
+    background: var(--paper-deep);
+  }
+
+  &[data-mark="active"] {
+    border: 6px double var(--accent);
+    background: var(--gold-wash);
+  }
+
+  &[data-mark="planned"] {
+    border: 4px dashed var(--accent);
+    background: var(--gold-wash);
+  }
+
+  &[data-mark="paused"] {
+    border: 4px dotted var(--ink);
+    background: var(--paper);
+  }
+
+  &[data-mark="open"] {
+    border: 3px solid var(--accent);
+    background: var(--paper);
+  }
+
+  &[data-mark="locked"] {
+    border: 3px dashed var(--ink-soft);
+    background: var(--canvas);
+    color: var(--ink-soft);
+  }
+
+  &[data-mark="closed"],
+  &[data-mark="taken"] {
+    border: 3px dotted var(--ink-soft);
+    background: var(--canvas);
+    color: var(--ink-soft);
+  }
+
+  &[data-mark="closed"] .manifest-node-name,
+  &[data-mark="closed"] .manifest-row-name {
+    text-decoration: line-through;
+  }
+}
+
+.manifest-lane-band {
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  background: hsla(42, 46%, 88%, 0.7);
+  pointer-events: none;
+
+  span {
+    display: block;
+    padding: 8px 14px;
+    font: 700 24px/1.2 var(--serif);
+    color: var(--ink-soft);
+  }
+}
+
+// Zoom reveals detail: far, shapes and icons; closer, names and words; closest, price and arrival.
+.manifest-flow[data-level="far"] {
+  .manifest-node-name,
+  .manifest-node-state,
+  .manifest-node-more {
+    display: none;
+  }
+
+  .manifest-node {
+    place-items: center;
+  }
+
+  .manifest-node-top .manifest-icon {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+.manifest-flow[data-level="mid"] .manifest-node-more {
+  display: none;
+}
+
+// A strip under the tree, never over it. Pinch zooms on a touch screen, so + and - are for a mouse and the keyboard.
+.manifest-controls {
+  display: flex;
+  gap: var(--tap-gap, 4px);
+
+  button {
+    flex: 1 1 0;
+    min-width: var(--tap, 56px);
+    min-height: var(--tap, 56px);
+    padding: 0 8px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 700 var(--text-body, 16px) var(--sans);
+  }
+}
+
+@media (pointer: coarse) {
+  .manifest-zoom {
+    display: none;
+  }
+}
+
+// The tree goes on past this edge: a fade and an arrow say so, so a cut item is not taken for the end.
+.manifest-cue {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  font-size: 22px;
+  font-weight: 700;
+  pointer-events: none;
+
+  &[data-edge="right"],
+  &[data-edge="left"] {
+    top: 0;
+    bottom: 0;
+    width: 28px;
+  }
+
+  &[data-edge="top"],
+  &[data-edge="bottom"] {
+    right: 0;
+    left: 0;
+    height: 28px;
+  }
+
+  &[data-edge="right"] {
+    right: 0;
+    background: linear-gradient(to right, hsla(43, 33%, 85%, 0), hsla(43, 33%, 85%, 0.95));
+
+    &::after { content: "\203A"; }
+  }
+
+  &[data-edge="left"] {
+    left: 0;
+    background: linear-gradient(to left, hsla(43, 33%, 85%, 0), hsla(43, 33%, 85%, 0.95));
+
+    &::after { content: "\2039"; }
+  }
+
+  &[data-edge="bottom"] {
+    bottom: 0;
+    background: linear-gradient(to bottom, hsla(43, 33%, 85%, 0), hsla(43, 33%, 85%, 0.95));
+
+    &::after { content: "\2304"; }
+  }
+
+  &[data-edge="top"] {
+    top: 0;
+    background: linear-gradient(to top, hsla(43, 33%, 85%, 0), hsla(43, 33%, 85%, 0.95));
+
+    &::after { content: "\2303"; }
+  }
+}
+
+// The list.
+.manifest-list {
+  display: grid;
+  gap: 8px;
+
+  h3 {
+    margin: 4px 2px;
+    font: 700 var(--text-body, 16px) var(--serif);
+  }
+
+  ul {
+    display: grid;
+    gap: var(--tap-gap, 4px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.manifest-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap, 56px);
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+
+  &[aria-expanded="true"] {
+    box-shadow: 0 0 0 3px var(--focus);
+  }
+}
+
+.manifest-row-text {
+  display: grid;
+}
+
+.manifest-row-name {
+  font-weight: 700;
+}
+
+.manifest-row-state,
+.manifest-row-price {
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+}
+
+// The detail panel.
+.manifest-panel {
+  display: grid;
+  gap: 4px;
+  padding: 2px 10px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--paper);
+
+  h3,
+  h4,
+  p {
+    margin: 0;
+  }
+
+  h4 {
+    font: 700 var(--text-small, 14px) var(--sans);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  ul {
+    margin: 2px 0 0;
+    padding-left: 1.1rem;
+  }
+}
+
+.manifest-panel-head {
+  display: flex;
+  gap: var(--tap-gap, 4px);
+  align-items: center;
+  justify-content: space-between;
+
+  h3 {
+    font: 700 var(--text-title, 22px) var(--serif);
+    line-height: 1.15;
+  }
+}
+
+.manifest-panel-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap, 56px);
+  height: var(--tap, 56px);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.manifest-state {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  line-height: 1.3;
+
+  .manifest-icon {
+    margin-top: 2px;
+  }
+}
+
+.manifest-facts {
+  font-weight: 700;
+}
+
+.manifest-actions {
+  display: grid;
+  gap: var(--tap-gap, 4px);
+}
+
+.manifest-go {
+  width: 100%;
+  min-height: var(--tap-main, 64px);
+}
+
+.manifest-refusal {
+  padding: 8px 10px;
+  border-left: 5px solid var(--disband);
+  border-radius: 6px;
+  background: var(--paper-deep);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.manifest-lists {
+  display: grid;
+  gap: 8px;
+}
+
+.manifest-needs {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    min-height: 28px;
+  }
+
+  li[data-met="false"] {
+    font-weight: 700;
+  }
+
+  li[data-met="true"] {
+    color: var(--ink-soft);
+  }
+}
+
+// A line of the turn report that opens its item.
+.report-link {
+  display: block;
+  width: 100%;
+  min-height: var(--tap, 56px);
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-dark);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+// A docked pane is as tall as the screen: the tree takes more of it.
+@media (min-width: 900px), (orientation: landscape) {
+  .manifest-canvas {
+    height: clamp(240px, 42dvh, 520px);
+  }
+
+  .manifest[data-open="true"][data-view="tree"] .manifest-canvas {
+    height: clamp(200px, 30dvh, 380px);
+  }
+}
+
+// With the panel open the strip is hidden to leave the box its room; a compact panel leaves it.
+.manifest[data-open="true"] .manifest-controls {
+  display: none;
+}
+
+.manifest[data-open="compact"][data-view="tree"] .manifest-canvas {
+  height: clamp(170px, 30dvh, 320px);
+}
+
+// The compact panel: one row, the item, its state and its action.
+.manifest-panel[data-compact="true"] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.manifest-compact-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    color: var(--ink-soft);
+    font-size: var(--text-small, 14px);
+  }
+}
+
+.manifest-compact-button {
+  min-width: var(--tap, 56px);
+  min-height: var(--tap, 56px);
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 var(--text-small, 14px) var(--sans);
+
+  &[data-primary] {
+    border-color: var(--accent-dark);
+    background: var(--accent);
+    color: var(--paper);
+  }
+}
+
+// A short screen: the second-slot note waits for List or a taller one, so the tree has room.
+@media (max-height: 700px) {
+  .manifest-slots-block > .manifest-note {
+    display: none;
+  }
+}
+
+:root[data-size="large"] .manifest-slots-block > .manifest-note {
+  display: none;
+}

@@ -1,8 +1,9 @@
-import { type JSX, useState } from "react";
+import { type JSX, useEffect, useMemo, useState } from "react";
 import type { TerritoryId } from "../engine/types";
 import { useAppDispatch, useRegistry, useSessionIn } from "../hooks";
+import { record } from "../telemetry";
 import type { MapView } from "../map/view";
-import { listNames, factionName } from "../presentation/text";
+import { victoryText } from "../presentation/goals";
 import { openSetup, startNextTurn } from "../state/gameSlice";
 import { selectRevealedOrders } from "../state/selectors";
 import type { Session } from "../state/session";
@@ -19,6 +20,13 @@ import { SubTerritoryChanges } from "./report/SubTerritoryChanges";
 import { TurnConditions } from "./report/TurnConditions";
 import { Treasury } from "./report/Treasury";
 import { useReportCard } from "./report/useReportCard";
+import { openManifestItem } from "./manifest/selection";
+import { openSide, openTalk } from "./diplomacy/nav";
+import { CrisisBanner } from "./CrisisBanner";
+import { endedCrises } from "../presentation/crisis";
+import { selectWorldTab } from "./shell/worldTab";
+import { TutorialLoader } from "../tutorial/Loader";
+import { battlesWorstFirst } from "../presentation/turnSummary";
 import { flavorKey } from "../presentation/battleText";
 import "../i18n/en/shell";
 import "../i18n/en/summary";
@@ -37,6 +45,7 @@ type Card = "none" | "report" | "orders" | TopBarCard;
 
 function Results({ session }: { readonly session: ResultSession }): JSX.Element {
   const dispatch = useAppDispatch();
+  useEffect(() => { record("report-opened", { turn: session.result.turnNumber }); }, [session.result.turnNumber]);
   const t = useT();
   const { scenario } = useRegistry().require(session.game.scenarioId);
   const { game, result } = session;
@@ -44,37 +53,32 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
   // F1: local UI state, never game state. Choosing the focused place again, or the sea, clears it.
   const [focused, setFocused] = useState<TerritoryId | undefined>(undefined);
   const victory = result.victory;
-  const winners = victory === undefined ? "" : listNames(victory.factionIds.map((id) => factionName(scenario, id)));
   const over = session.phase === "game-over";
-  const shared = victory !== undefined && victory.factionIds.length > 1;
-  const title = over && victory !== undefined
-    ? t(shared ? "summary.shareVictory" : "summary.wins", { winners })
-    : t("summary.resolution");
-  const victoryLine = victory === undefined ? "" : {
-    cities: t(shared ? "summary.sharedCities" : "summary.wonCities", { winners }),
-    shared: t("summary.sharedClaims", { winners }),
-    territories: t(shared ? "summary.sharedTerritories" : "summary.wonTerritories", { winners })
-  }[victory.condition];
+  const ending = over && victory !== undefined ? victoryText(scenario, victory) : undefined;
+  const title = ending?.title ?? t("summary.resolution");
   const viewer = sessionViewer(session);
   const report = useReportCard({
     controlChanges: result.controlChanges,
     extra: (
       <>
         <SubTerritoryChanges result={result} scenario={scenario} />
-        <TurnConditions result={result} scenario={scenario} />
+        <TurnConditions result={result} scenario={scenario} viewer={viewer} />
         <Treasury result={result} scenario={scenario} viewer={viewer} />
       </>
     ),
     focusedTerritoryId: focused,
-    ...(over && victory !== undefined
-      ? {
+    ...(ending === undefined
+      ? {}
+      : {
           lead: (
             <section className="pane-section victory-callout">
-              <p>{victoryLine}</p>
+              <p>{ending.line}</p>
             </section>
           )
-        }
-      : {}),
+        }),
+    onOpenItem: (itemId) => { openManifestItem(itemId); setCard("world"); },
+    onOpenSide: (side) => { openSide(side); selectWorldTab("diplomacy"); setCard("world"); },
+    onOpenTalk: (target) => { openTalk(target); selectWorldTab("diplomacy"); setCard("world"); },
     result,
     scenario,
     scoreState: result.finalState,
@@ -127,8 +131,26 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
     ? <button className="main-button" onClick={() => dispatch(openSetup())} type="button">{t("shell.bar.newCampaign")}</button>
     : <button className="main-button" onClick={() => dispatch(startNextTurn())} type="button">{t("shell.bar.planTurn")}</button>;
 
+  // The guided turn's last step: a battle of this report (Milestone 5, tutorial).
+  const battles = useMemo(() => battlesWorstFirst(result.outcomes, viewer).length, [result.outcomes, viewer]);
+  const observation = useMemo(() => ({ battles, card: card === "report" ? "report" as const : "other" as const, choosing: false, plan: [], scene: "results" as const, ticked: 0 }), [battles, card]);
+  // A crisis the viewer is in: its place opens on the map, and the other side's card on Diplomacy (treaties are drawn up while a turn is planned).
+  const banner = (
+    <CrisisBanner
+      ended={endedCrises(result.outcomes)}
+      onDraw={(notice) => { openSide(notice.counterpart); selectWorldTab("diplomacy"); setCard("world"); }}
+      onOpenPlace={openPlace}
+      open={result.finalState.diplomacy?.crises ?? []}
+      prefill={false}
+      scenario={scenario}
+      viewer={viewer}
+    />
+  );
   return (
+    <>
+    {viewer === undefined ? null : <TutorialLoader factionId={viewer} game={game} observation={observation} scenario={scenario} />}
     <MapScreenFrame
+      banner={banner}
       bottomBar={<BottomBar items={items} label={title} main={main} />}
       card={shownCard}
       game={game.state}
@@ -151,5 +173,6 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
       view={view}
       {...(viewer === undefined ? {} : { viewer })}
     />
+    </>
   );
 }
