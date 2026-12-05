@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { basisShape, positiveWholeSchema, slugSchema, wholeSchema } from "./coreSchema.ts";
+import { diplomacyStartSchema } from "./diplomacyStartSchema.ts";
 
 /**
  * Phase B1: the `diplomacy` block. What treaties may hold and how big they may be. Absent: the
@@ -73,6 +74,7 @@ export const diplomacySchema = z
       percent: positiveWholeSchema.max(100).meta({ description: "Whole percent of the smaller partner's income each partner gains a turn." }),
       resourceId: slugSchema
     }),
+    start: diplomacyStartSchema.optional(),
     ...basisShape
   })
   .meta({ description: "Phase B1: treaty drafts, marks and clauses." });

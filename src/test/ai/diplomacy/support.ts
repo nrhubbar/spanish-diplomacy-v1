@@ -10,7 +10,15 @@ export const f = (id: string): FactionId => id as FactionId;
 export const funds = "funds" as ResourceId;
 export const manpower = "manpower" as ResourceId;
 
-export const board = (scenario: Scenario): GameState => initialGameState(scenario);
+/**
+ * The scenario's first turn without its starting wars and treaties (note 7). The computer player's
+ * unit tests were written on a board at peace, and each sets up the wars and pacts it reads; the
+ * shipped start is tested in `startWars.test.ts` and `diplomacy/start.test.ts`.
+ */
+export const board = (scenario: Scenario): GameState => initialGameState(withoutStart(scenario));
+
+/** The scenario without its starting wars and treaties. */
+export const withoutStart = (scenario: Scenario): Scenario => (scenario.diplomacy === undefined ? scenario : { ...scenario, diplomacy: omitKey(scenario.diplomacy, "start") });
 export const viewOf = (scenario: Scenario, state: GameState, id: FactionId) => treatyViewFor(scenario, state, id);
 
 export const transfer = (from: FactionId, to: FactionId, amount: number, resourceId: ResourceId = funds): Clause => ({ amount, from, resourceId, to, type: "transfer" });

@@ -313,6 +313,27 @@ export interface DiplomacyState {
   readonly wars?: readonly (readonly [FactionId, FactionId])[];
 }
 
+/** A clause a scenario may start in force: one that stands for the treaty's turns, never one that acts once or names a pact of play. */
+export type StartClause = PassageClause | TradeAgreementClause | SubsidyClause | Omit<NonAggressionClause, "pactId"> | OpenBooksClause;
+
+/** A treaty in force on turn 1, as the scenario's data gives it. It counts as signed before turn 1. */
+export interface StartTreaty {
+  readonly clauses: readonly StartClause[];
+  /** The last turn it is in force. */
+  readonly endTurn: number;
+  /** The data's id, unique among the starting treaties; the treaty in play is `start-<id>`. */
+  readonly id: string;
+  /** The first party stands as its author. */
+  readonly parties: readonly FactionId[];
+}
+
+/** The wars and treaties a scenario starts with (note 7). */
+export interface DiplomacyStart {
+  readonly treaties: readonly StartTreaty[];
+  /** Pairs at war on turn 1, in any order. */
+  readonly wars: readonly (readonly [FactionId, FactionId])[];
+}
+
 /** The numbers a scenario's `diplomacy` block sets: what may be drafted, how big, and the guards. */
 export interface DiplomacyRules {
   /** The clause types a draft may use. */
@@ -347,6 +368,8 @@ export interface DiplomacyRules {
     /** Treaties in force a side may be party to at once. */
     readonly maxTreatiesPerSide: number;
   };
+  /** The wars and treaties in force on turn 1. Absent: none. */
+  readonly start?: DiplomacyStart;
   /** The trust ledger's numbers and what stance reads. */
   readonly trust: TrustRules;
   readonly trade: {

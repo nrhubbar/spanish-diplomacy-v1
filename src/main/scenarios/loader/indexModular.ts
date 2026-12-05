@@ -36,6 +36,7 @@ import type {
 } from "../../engine/types";
 import type { ScenarioDocument } from "../schema/scenarioSchema";
 import { citations, factionModifier } from "./convert";
+import { indexStart } from "./indexStart";
 
 type SystemFields =
   | "air" | "buildings" | "diplomacy" | "calendar" | "d20" | "development" | "generalRules" | "generalTraits" | "generals" | "improvements" | "links" | "linkModifiers"
@@ -253,6 +254,7 @@ function indexDiplomacy(diplomacy: NonNullable<ScenarioDocument["diplomacy"]>): 
     crisisTurns: diplomacy.crisisTurns,
     giftCap: diplomacy.giftCap,
     limits: diplomacy.limits,
+    ...(diplomacy.start === undefined ? {} : { start: indexStart(diplomacy.start) }),
     trade: { ...diplomacy.trade, resourceId: diplomacy.trade.resourceId as ResourceId },
     trust: {
       ...diplomacy.trust,

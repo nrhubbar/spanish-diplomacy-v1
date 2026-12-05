@@ -12,3 +12,16 @@
 - **C3** (no option chosen) Note: "If in turn 1 resolution 2 factions are contesting a territory; in turn 2 planning they either have to sign a treaty or one of them withdraw their troops. It is a contested territory, and there will be battle results in turn 2 resolution unless a treaty was signed or a withdrawal."
 - **C4** Withdrawing means all of one side's armies leave the place by a move order before the deadline.
 - **E1** All four: a story card per battle (each side, whether it fought alone, combined or split, its share of the defence, its roll and losses, where its army ended up); a map line for every army that went home or was pushed back; an info button explaining the rule with that battle's numbers; a crisis banner on the turn results saying what to do and by when.
+
+## Follow-up answers (2026-12-04, after card start-diplomacy)
+
+- Spain starts all at war; the computer commands may make peace with each other (they do on turn 1 in the goldens). Let them.
+- Europe 1805: Austria and Russia do not start at war with France (historical, 1 September 1805).
+- Sweden stays out of the starting coalition (accession date disputed).
+- Europe allows 3 trade agreements per side, so Britain's goal can be met.
+- Starting treaties are public: the scenario file ships to every client, so a "secret" starting clause can't stay secret (coordinator's call after review; Bogenhausen is public).
+
+## Follow-up answers (2026-12-04, after card battle-sides)
+
+- Split defence: each attacking group's result hits only the share of the defence it fought, so splitting never costs the defender more than one combined attack would.
+- Combined operation: every member's Air Support on the place counts toward the one combined roll, like their ground attack.

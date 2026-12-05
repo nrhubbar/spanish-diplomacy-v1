@@ -34,11 +34,13 @@ describe("both scenarios carry a diplomacy block", () => {
     expect(spain.clauses).toEqual(europe.clauses);
   });
 
-  it("uses the proposal's gift cap and trade rule, with at most two agreements", () => {
+  it("uses the proposal's gift cap and trade rule: two agreements a side in Spain, three in Europe, where Britain's goal needs three", () => {
     for (const rules of [spain, europe]) {
       expect(rules.giftCap).toEqual({ turnsOfIncome: 1 });
-      expect(rules.trade).toMatchObject({ link: "border-or-port", maxPerFaction: 2, resourceId: "funds" });
+      expect(rules.trade).toMatchObject({ link: "border-or-port", resourceId: "funds" });
     }
+    expect(spain.trade.maxPerFaction).toBe(2);
+    expect(europe.trade.maxPerFaction).toBe(3);
     expect(spain.trade.percent).toBe(15);
     expect(europe.trade.percent).toBeGreaterThanOrEqual(15);
   });
@@ -201,7 +203,8 @@ describe("the rules work on the real boards", () => {
     const result = turn(scenario, signed(scenario, board, france, body([france, spainId], [pact, gift], europe.limits.maxLifetime)));
     expect(outcomeKinds(result)).toContain("pact-formed");
     expect(treasuryOf(result.finalState, spainId)).toBeGreaterThan(treasuryOf(board, spainId) + 9);
-    expect(diplomacyOf(result.finalState).pacts).toHaveLength(1);
+    // Europe starts in four pacts (note 7); this treaty adds a fifth.
+    expect(diplomacyOf(result.finalState).pacts).toHaveLength((diplomacyOf(board).pacts ?? []).length + 1);
     const tooLong = drafted(scenario, board, france, body([france, spainId], [pact], 1));
     expect(tooLong.id).toBeDefined();
     expect(() => drafted(scenario, board, france, body([france, spainId], [pact], europe.limits.maxLifetime + 1))).toThrow(/lifetime-out-of-range/);

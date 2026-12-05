@@ -23,7 +23,8 @@ describe("the list of sides", () => {
   it("shows the other sides as quiet rows with a stance and a trust bar that has words", () => {
     show();
     expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
-    const row = screen.getByRole("button", { name: /^Northern Insurgent Command\. Rivals\. Trusts you 35 of 100\./u });
+    // Spain starts with every pair of sides at war (note 7).
+    const row = screen.getByRole("button", { name: /^Northern Insurgent Command\. At war\. Trusts you 35 of 100\./u });
     expect(within(row).getByRole("img", { name: "Trusts you 35 of 100" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Republican Government/u })).toBeNull();
   });
@@ -44,7 +45,8 @@ describe("the list of sides", () => {
 
   it("shows a pact you share, on the row", () => {
     const base = diplomacyOf(started());
-    const board = withDiplomacy(started(), { ...base, pacts: [{ endTurn: 9, id: "p1", members: [republic, south], signedTurn: 1, treatyId: "t1", type: "defensive" }] });
+    // A pact is the peace between its members, so the two are not at war.
+    const board = withDiplomacy(started(), { ...base, pacts: [{ endTurn: 9, id: "p1", members: [republic, south], signedTurn: 1, treatyId: "t1", type: "defensive" }], wars: (base.wars ?? []).filter((pair) => !pair.includes(south)) });
     show(board);
     expect(screen.getByRole("button", { name: /^Southern Insurgent Command\. Rivals\..*1 pact/u })).toBeInTheDocument();
   });

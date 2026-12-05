@@ -11,7 +11,7 @@ import { treatyViewFor } from "../../../main/ai/diplomacy/facts";
 import { legalMoves } from "../../../main/ai/orders/move";
 import { initialGameState } from "../../../main/engine/resolution";
 import type { AskBody, MoveOrder, StatedIntention } from "../../../main/engine/types";
-import { withPact, withTrust } from "../diplomacy/support";
+import { withoutStart, withPact, withTrust } from "../diplomacy/support";
 
 export { europeScenario, spainScenario };
 export const f = (id: string): FactionId => id as FactionId;
@@ -59,7 +59,8 @@ export const withState = (record: GameRecord, change: (state: GameState) => Game
 
 export { withPact, withTrust };
 
-export const board = (scenario: Scenario): GameState => initialGameState(scenario);
+/** The scenario's first turn without its starting wars and treaties: the chat tests were written on a board at peace. */
+export const board = (scenario: Scenario): GameState => initialGameState(withoutStart(scenario));
 
 /** A stream that gives these numbers in turn (then 0.5): first the refusal draw, then the choice, then the variant. */
 export function draws(...values: readonly number[]): () => number {

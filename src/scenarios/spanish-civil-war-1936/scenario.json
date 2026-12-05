@@ -15,6 +15,16 @@
   },
   "map": "./map.json",
   "theme": {
+    "forecastBands": {
+      "evenFrom": 0.3,
+      "likelyFrom": 0.7,
+      "colours": {
+        "impossible": "hsla(25, 14%, 30%, 1)",
+        "unlikely": "hsla(4, 58%, 38%, 1)",
+        "even": "hsla(34, 80%, 34%, 1)",
+        "likely": "hsla(140, 38%, 28%, 1)"
+      }
+    },
     "ui": {
       "canvas": "hsla(43, 33%, 85%, 1)",
       "paper": "hsla(42, 68%, 95%, 1)",
@@ -12022,7 +12032,18 @@
       "percent": 15,
       "resourceId": "funds"
     },
-    "note": "Design note: see project/specs/diplomacy-data.md. Trust starts and the rivals are history (the Republic against both insurgent commands; the commands allied in the rising). The trust, gift and trade numbers are the proposal's; limits, lifetimes and amounts are sized for three sides."
+    "start": {
+      "wars": [
+        { "between": ["republic", "north"], "sources": [{ "sourceId": "thomas-1961" }, { "sourceId": "beevor-2006" }] },
+        { "between": ["republic", "south"], "sources": [{ "sourceId": "thomas-1961" }, { "sourceId": "beevor-2006" }] },
+        {
+          "between": ["north", "south"],
+          "note": "Not history: the two insurgent commands fought on the same side. The owner's rule for this game (Milestone 5 Revision 1, note 7) is that every pair of sides starts formally at war, so the commands fight as separate armies (each takes its own share of a defence) until they sign a pact, which is the peace between them."
+        }
+      ],
+      "treaties": []
+    },
+    "note": "Design note: see project/specs/diplomacy-data.md. Trust starts and the rivals are history (the Republic against both insurgent commands; the commands allied in the rising). Every pair of sides starts at war (start.wars), the commands included, by the owner's rule for this game; a pact between two of them ends their war. The trust, gift and trade numbers are the proposal's; limits, lifetimes and amounts are sized for three sides."
   },
   "voices": {
     "assign": {
