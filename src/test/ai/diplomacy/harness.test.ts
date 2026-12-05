@@ -37,7 +37,7 @@ describe("the break rate of computer players", () => {
     let early = 0;
     let late = 0;
     // Played from peace, as the ultimatum test below is: from Spain's starting wars (note 7) these
-    // four short games form their pacts later and show no attack on a partner at all.
+    // four short games show no attack on a pact partner at all.
     const spain = withoutStart(spainScenario());
     for (const seed of seeds(4)) {
       playComputerGame(spain, seed, 12, ({ result, turn }) => {
