@@ -67,6 +67,11 @@ test("the treaty, talk and advice routes are throttled on their own, below the s
     assert.deepEqual(Object.keys(apiStage["Properties"].RouteSettings).sort(), treatyActions.map((a) => `POST /${a}`).sort());
     for (const settings of Object.values(apiStage["Properties"].RouteSettings) as Props[]) assert.deepEqual(settings, { ThrottlingBurstLimit: 10, ThrottlingRateLimit: 5 });
     assert.deepEqual(apiStage["Properties"].DefaultRouteSettings, { ThrottlingBurstLimit: 20, ThrottlingRateLimit: 10 });
+    // The settings name routes, so CloudFormation must create every route before the stage (a dev deploy failed without it).
+    const all = stack(stage).toJSON()["Resources"] as Record<string, Props>;
+    const routes = Object.keys(all).filter((id) => all[id]!["Type"] === "AWS::ApiGatewayV2::Route" && String(all[id]!["Properties"].RouteKey).startsWith("POST /"));
+    assert.equal(routes.length, gameActions.length);
+    for (const id of routes) assert.ok((apiStage["DependsOn"] as string[] | undefined)?.includes(id), `the stage waits for ${id}`);
   }
 });
 

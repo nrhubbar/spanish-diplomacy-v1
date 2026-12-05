@@ -88,6 +88,36 @@
       }
     },
     {
+      "Sid": "DevApiTagging",
+      "Effect": "Allow",
+      "Action": "apigateway:TagResource",
+      "Resource": [
+        "arn:aws:apigateway:us-east-1::/apis",
+        "arn:aws:apigateway:us-east-1::/apis/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/stage": "dev"
+        },
+        "StringEqualsIfExists": {
+          "aws:ResourceTag/stage": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "DevApiUntagging",
+      "Effect": "Allow",
+      "Action": "apigateway:UntagResource",
+      "Resource": [
+        "arn:aws:apigateway:us-east-1::/apis/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/stage": "dev"
+        }
+      }
+    },
+    {
       "Sid": "DevEventSourceMappings",
       "Effect": "Allow",
       "Action": [

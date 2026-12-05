@@ -187,6 +187,8 @@ export class GameApiStack extends Stack {
     const integration = new HttpLambdaIntegration("Game", game);
     for (const action of gameActions) this.api.addRoutes({ integration, methods: [apigwv2.HttpMethod.POST], path: `/${action}` });
     const apiStage = new apigwv2.HttpStage(this, "Stage", { autoDeploy: true, httpApi: this.api, throttle });
+    // The route settings name routes, so the stage waits for every route (the API's children) to exist.
+    apiStage.node.addDependency(this.api);
     (apiStage.node.defaultChild as apigwv2.CfnStage).addPropertyOverride("RouteSettings", Object.fromEntries(treatyActions.map((action) => [`POST /${action}`, { ThrottlingBurstLimit: treatyThrottle.burstLimit, ThrottlingRateLimit: treatyThrottle.rateLimit }])));
 
     // Purge: when DynamoDB deletes an expired game, remove everything else kept for it.

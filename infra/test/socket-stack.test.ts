@@ -48,6 +48,10 @@ for (const stage of ["dev", "prod"] as const) {
   test(`${stage}: $connect is throttled at 2 a second (burst 5); other routes keep the stage setting; nothing is logged or traced`, () => {
     const wsStage = all(stack(stage), "AWS::ApiGatewayV2::Stage").find((s) => JSON.stringify(s["Properties"].ApiId).includes("SocketApi"))!;
     assert.deepEqual(wsStage["Properties"].RouteSettings, { $connect: { ThrottlingBurstLimit: 5, ThrottlingRateLimit: 2 } });
+    // The settings name $connect, so CloudFormation must create the routes before the stage.
+    const resources = stack(stage).toJSON()["Resources"] as Record<string, { Type: string; Properties: { RouteKey?: string } }>;
+    const connect = Object.keys(resources).find((id) => resources[id]!.Type === "AWS::ApiGatewayV2::Route" && resources[id]!.Properties.RouteKey === "$connect")!;
+    assert.ok((wsStage["DependsOn"] as string[] | undefined)?.includes(connect), "the stage waits for $connect");
     assert.deepEqual(connectThrottle, { burstLimit: 5, rateLimit: 2 });
     assert.deepEqual(wsStage["Properties"].DefaultRouteSettings, { ThrottlingBurstLimit: socketThrottle.burstLimit, ThrottlingRateLimit: socketThrottle.rateLimit });
     // The token travels in the query string: no execution logs or data trace, on the stage or any route.

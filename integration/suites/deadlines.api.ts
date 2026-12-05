@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { codeOf, cast, expectShape, type Player } from "../support/driver";
-import { expectRefusal, spain, startTable, turnOf, untilGame, untilTurn, type Seat, type Table } from "../support/game";
+import { codeOf, cast, expectShape, type Player, type Reply } from "../support/driver";
+import { spain, startTable, turnOf, untilGame, untilTurn, type Seat, type Table } from "../support/game";
 import { findOrders } from "../support/orders";
 import { fastClockScale } from "../support/provided";
 import { gameReply, ordersReply } from "../support/schemas";
@@ -71,11 +71,14 @@ describe.skipIf(!runnable)(`deadlines (${fast ? `clock x${String(fastClockScale)
         // Still turn 1, and still bea's saved copy: refused orders changed nothing.
         const during = await turnOf(bea, table.gameId, "north", 1).catch(() => undefined);
         if (during !== undefined) expect(during.orders?.orders).toEqual(saved.orders);
-        expectRefusal(await bea.stopSeat({ factionId: "north", gameId: table.gameId, revision: revision - 1, turnNumber: 1 }), "deadline-passed");
-        expectRefusal(await bea.createOrders({ factionId: "north", gameId: table.gameId, orders: [], revision: revision + 5, turnNumber: 1 }), "deadline-passed");
+        // The sweep may resolve the turn between any two of these calls; after it the refusal is
+        // "wrong-turn". Either way nothing late is taken.
+        const late = (reply: Reply) => { expect(["deadline-passed", "wrong-turn"], "a late action").toContain(codeOf(reply)); };
+        late(await bea.stopSeat({ factionId: "north", gameId: table.gameId, revision: revision - 1, turnNumber: 1 }));
+        late(await bea.createOrders({ factionId: "north", gameId: table.gameId, orders: [], revision: revision + 5, turnNumber: 1 }));
         // Drafts and marks are refused after the deadline as orders are.
-        expectRefusal(await bea.createDraft({ factionId: "north", gameId: table.gameId, body: { clauses: [{ members: ["republic", "north"], type: "non-aggression" }], lifetime: 2, parties: ["republic", "north"] }, turnNumber: 1 }), "deadline-passed");
-        expectRefusal(await bea.markDraft({ draftId: "republic-1", factionId: "north", gameId: table.gameId, mark: "signed", revision: 1, turnNumber: 1 }), "deadline-passed");
+        late(await bea.createDraft({ factionId: "north", gameId: table.gameId, body: { clauses: [{ members: ["republic", "north"], type: "non-aggression" }], lifetime: 2, parties: ["republic", "north"] }, turnNumber: 1 }));
+        late(await bea.markDraft({ draftId: "republic-1", factionId: "north", gameId: table.gameId, mark: "signed", revision: 1, turnNumber: 1 }));
       }
       const next = await untilTurn(ana, table.gameId, 2, { timeoutMs: waitMs });
       expect(next.turnNumber).toBe(2);

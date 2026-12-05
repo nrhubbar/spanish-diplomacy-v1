@@ -107,6 +107,8 @@ export class SocketApi extends Construct {
     this.webSocketStage = new apigwv2.WebSocketStage(this, "Stage", { autoDeploy: true, stageName: props.stage, throttle: socketThrottle, webSocketApi: this.api });
     // Route-level override for $connect only; the other routes keep the stage's setting. No logging
     // level and no data trace are set on any route: they would write the query string, which carries the token.
+    // The route settings name $connect, so the stage waits for the routes (the API's children) to exist.
+    this.webSocketStage.node.addDependency(this.api);
     (this.webSocketStage.node.defaultChild as apigwv2.CfnStage).addPropertyOverride("RouteSettings", { $connect: { ThrottlingBurstLimit: connectThrottle.burstLimit, ThrottlingRateLimit: connectThrottle.rateLimit } });
     // The handler answers watch requests on this API only.
     this.grantPush(this.handler);
