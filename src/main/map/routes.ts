@@ -4,7 +4,7 @@ import { affectedFaction } from "../presentation/battle";
 import { battleTitle, isBattle, resultKeyOf } from "../presentation/grades";
 import type { MapPoint } from "../scenarios/loader";
 
-export type RouteKind = "planned" | "moved" | "bounced" | "disbanded" | "battle";
+export type RouteKind = "planned" | "moved" | "bounced" | "disbanded" | "battle" | "retreat";
 
 /** A battle fought at the end of a route: its result and the faction the result fell on. */
 export interface RouteBattle {
@@ -52,6 +52,19 @@ export function battleRoutes(battle: BattleOutcome, scenario?: Scenario): readon
   return armies.flatMap((army) => {
     const to = site.kind === "meeting" ? site.between.find((id) => id !== army.from) : site.territoryId;
     return to === undefined || to === army.from ? [] : [{ battle: mark, factionId: army.factionId, from: army.from, kind: "battle", to, unitId: army.unitId }];
+  });
+}
+
+/**
+ * The units a battle with several sides sent home or pushed back, from the battle to where each
+ * ended up. A unit that stayed, was destroyed or surrendered draws nothing.
+ */
+export function retreatRoutes(outcome: TurnOutcome): readonly RouteEntry[] {
+  if (outcome.kind !== "battle-story") return [];
+  return outcome.armies.flatMap((army): RouteEntry[] => {
+    const { ending } = army;
+    if ((ending.kind !== "home" && ending.kind !== "pushed-back") || ending.to === outcome.territoryId) return [];
+    return [{ factionId: army.factionId, from: outcome.territoryId, kind: "retreat", to: ending.to, unitId: army.unitId }];
   });
 }
 
@@ -116,6 +129,7 @@ export function groupRoutes(planned: readonly MoveOrder[], outcomes: readonly Tu
   };
   const entries: readonly RouteEntry[] = [
     ...planned.map((order) => fromOrder("planned", order)),
+    ...outcomes.flatMap(retreatRoutes),
     ...outcomes.flatMap(fromOutcome).filter((entry) => !inBattle.has(`${entry.unitId}:${entry.from}:${entry.to}`)),
     ...fought
   ];

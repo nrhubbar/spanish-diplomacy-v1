@@ -284,6 +284,11 @@
   --route-color: var(--disband);
 }
 
+// A unit sent home or pushed back after a battle: the line takes its side's colour (set inline).
+.map-route-retreat {
+  --route-color: var(--bounce);
+}
+
 .map-route-halo,
 .map-route-line {
   fill: none;
@@ -305,7 +310,8 @@
   paint-order: stroke;
 }
 
-.map-outcome-bounced .map-outcome-body {
+.map-outcome-bounced .map-outcome-body,
+.map-outcome-retreat .map-outcome-body {
   fill: var(--bounce);
 }
 

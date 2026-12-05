@@ -149,6 +149,7 @@
 .legend-planned,
 .legend-moved,
 .legend-bounced,
+.legend-retreat,
 .legend-disbanded {
   height: 0;
   border: 0;
@@ -159,7 +160,8 @@
   border-top-style: solid;
 }
 
-.legend-bounced {
+.legend-bounced,
+.legend-retreat {
   border-top-color: var(--bounce);
 }
 

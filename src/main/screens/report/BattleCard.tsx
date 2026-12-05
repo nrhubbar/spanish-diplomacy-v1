@@ -1,8 +1,8 @@
 import { Fragment, type JSX, useEffect, useRef } from "react";
-import type { FactionId, GameState, Scenario } from "../../engine/types";
+import type { BattleStoryOutcome, FactionId, GameState, Scenario } from "../../engine/types";
 import { RoleBadge } from "../../components/RoleBadge";
 import { type BattleGroup, type BattleKind, decisiveBattle, sideFactions } from "../../presentation/battle";
-import { factionName, listNames } from "../../presentation/text";
+import { factionName, listNames, territoryName } from "../../presentation/text";
 import { glyphs } from "../../presentation/glyphs";
 import { cardFlavor, flavorSeed, occupationLine, placeName } from "../../presentation/battleText";
 import { emblemMarkup } from "../../assets/outcomes/outcomeArt";
@@ -14,6 +14,7 @@ import { useT } from "../../i18n/useT";
 import { BattleAir } from "./BattleAir";
 import { BattleEngagement } from "./BattleEngagement";
 import { BattleRule } from "./BattleRule";
+import { BattleStory } from "./BattleStory";
 import { revealInPane } from "./focus";
 
 interface BattleCardProps {
@@ -32,6 +33,9 @@ interface BattleCardProps {
   readonly reveal?: number;
   readonly scenario: Scenario;
   readonly seed: number;
+  /** A battle with several sides is told as a story, the viewer's side first. */
+  readonly story?: BattleStoryOutcome;
+  readonly viewer?: FactionId | undefined;
 }
 
 export const kindLabels: Readonly<Record<BattleKind, string>> = {
@@ -41,7 +45,7 @@ export const kindLabels: Readonly<Record<BattleKind, string>> = {
   standing: "Standing battle in"
 };
 
-const markWords: Readonly<Record<BattleMark, MessageKey>> = {
+export const markWords: Readonly<Record<BattleMark, MessageKey>> = {
   destroyed: "summary.mark.destroyed",
   held: "summary.mark.held",
   "left-empty": "summary.mark.leftEmpty",
@@ -58,7 +62,7 @@ const markWords: Readonly<Record<BattleMark, MessageKey>> = {
  * word and the result, and the men the reader lost; it opens onto who holds it now, each attack's
  * sides, roll and effects, and the rule note when one applies. The body is built only while open.
  */
-export function BattleCard({ finalState, focused, group, loss, mark, onToggle, open, reveal, scenario, seed }: BattleCardProps): JSX.Element {
+export function BattleCard({ finalState, focused, group, loss, mark, onToggle, open, reveal, scenario, seed, story, viewer }: BattleCardProps): JSX.Element {
   const t = useT();
   const card = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -84,17 +88,22 @@ export function BattleCard({ finalState, focused, group, loss, mark, onToggle, o
       </span>
     </>
   );
-  const body = (
+  const engagements = group.battles.map((entry) => (
+    <Fragment key={entry.index}>
+      {entry.air === undefined ? null : <BattleAir air={entry.air} scenario={scenario} />}
+      <BattleEngagement battle={entry.battle} labelled={several} scenario={scenario} />
+    </Fragment>
+  ));
+  const body = story === undefined ? (
     <div className="battle-card-body">
       <p className="battle-occupation">{occupationLine(scenario, lead.battle)}</p>
       <p className="battle-flavor">{line}</p>
-      {group.battles.map((entry) => (
-        <Fragment key={entry.index}>
-          {entry.air === undefined ? null : <BattleAir air={entry.air} scenario={scenario} />}
-          <BattleEngagement battle={entry.battle} labelled={several} scenario={scenario} />
-        </Fragment>
-      ))}
+      {engagements}
       <BattleRule finalState={finalState} group={group} scenario={scenario} />
+    </div>
+  ) : (
+    <div className="battle-card-body">
+      <BattleStory scenario={scenario} story={story} viewer={viewer}>{engagements}</BattleStory>
     </div>
   );
   return (
@@ -106,7 +115,7 @@ export function BattleCard({ finalState, focused, group, loss, mark, onToggle, o
       data-mark={mark}
       data-places={placesOf(group).join(" ")}
       data-result={result}
-      data-sides={several ? group.battles.length + 1 : 2}
+      data-sides={story === undefined ? (several ? group.battles.length + 1 : 2) : story.sides.length}
       // Read the element, not a flipped flag: the event also fires when React sets `open`.
       onToggle={(event) => { onToggle(event.currentTarget.open); }}
       open={open}
@@ -129,4 +138,56 @@ export function placesOf(group: BattleGroup): readonly string[] {
   const site = group.battles[0]?.battle.site;
   if (site === undefined) return [];
   return site.kind === "meeting" ? site.between : [site.territoryId];
+}
+
+interface StoryCardProps {
+  readonly focused: boolean;
+  readonly keyOf: string;
+  readonly onToggle: (open: boolean) => void;
+  readonly open: boolean;
+  readonly reveal?: number;
+  readonly scenario: Scenario;
+  readonly story: BattleStoryOutcome;
+  readonly viewer: FactionId | undefined;
+}
+
+/**
+ * A battle with several sides that has no roll in any card: a combined group walked into an empty
+ * place. Its card is the story alone.
+ */
+export function StoryCard({ focused, keyOf, onToggle, open, reveal, scenario, story, viewer }: StoryCardProps): JSX.Element {
+  const t = useT();
+  const card = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (reveal !== undefined && card.current !== null) revealInPane(card.current);
+  }, [reveal]);
+  const mark: BattleMark = story.contested ? "still-fighting" : "taken";
+  const attackers = listNames(story.sides.filter((side) => side.role === "attacker").map((side) => factionName(scenario, side.factionId)));
+  const kind: BattleKind = story.site;
+  return (
+    <details
+      className="battle-card"
+      data-battle={keyOf}
+      data-battle-kind={kind}
+      data-focused={focused}
+      data-mark={mark}
+      data-places={story.territoryId}
+      data-sides={story.sides.length}
+      onToggle={(event) => { onToggle(event.currentTarget.open); }}
+      open={open}
+      ref={card}
+    >
+      <summary className="battle-card-summary">
+        <span aria-hidden="true" className="battle-emblem" dangerouslySetInnerHTML={{ __html: emblemMarkup(markArt[mark]) }} />
+        <span className="battle-card-heading">
+          <span className="battle-kicker">{`${kindLabels[kind]} ${territoryName(scenario, story.territoryId)}`}</span>
+          <span className="battle-title"><span className="battle-mark">{t(markWords[mark])}</span></span>
+          <span className="battle-roles">
+            <span className="battle-role"><RoleBadge role="attacker" />{attackers}</span>
+          </span>
+        </span>
+      </summary>
+      {open ? <div className="battle-card-body"><BattleStory scenario={scenario} story={story} viewer={viewer} /></div> : null}
+    </details>
+  );
 }

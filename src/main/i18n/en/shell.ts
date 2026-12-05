@@ -76,6 +76,7 @@ export const shell = addMessages({
   "shell.legend.destination": "Possible destination: its number is its row in the card",
   "shell.legend.disbanded": "Units lost or surrendered",
   "shell.legend.moved": "Completed move",
+  "shell.legend.retreat": "Sent home or pushed back after a battle",
   "shell.legend.planned": "Planned move",
   "shell.legend.sea": "Sea crossing",
   "shell.legend.demoralized": "Demoralized: half values, cannot attack",

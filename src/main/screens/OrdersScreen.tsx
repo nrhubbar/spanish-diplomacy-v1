@@ -36,6 +36,8 @@ import { useMore } from "./shell/useMore";
 import { useReportCard } from "./report/useReportCard";
 import { openManifestItem } from "./manifest/selection";
 import { openSide, openTalk } from "./diplomacy/nav";
+import { startAccess } from "./diplomacy/start";
+import { CrisisBanner } from "./CrisisBanner";
 import { selectWorldTab } from "./shell/worldTab";
 import { TopBar, type TopBarCard } from "./shell/TopBar";
 import { turnCard, worldCard } from "./shell/TopCards";
@@ -199,6 +201,15 @@ function Orders({ scenario, session }: { readonly scenario: Scenario; readonly s
   return (
     <OpenProductionContext value={openProduction}>
     <MapScreenFrame
+      banner={(
+        <CrisisBanner
+          onDraw={(notice) => { startAccess(scenario, factionId, notice.crisis); selectWorldTab("diplomacy"); setCard("world"); }}
+          onOpenPlace={openPlace}
+          open={game.state.diplomacy?.crises ?? []}
+          scenario={scenario}
+          viewer={factionId}
+        />
+      )}
       bottomBar={<BottomBar items={items} label={faction.name} main={<EndTurnButton onPress={() => { setCard("orders"); }} pressed={card === "orders"} sent={sent} />} />}
       card={shownCard}
       frameHome

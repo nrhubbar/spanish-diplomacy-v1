@@ -17,6 +17,11 @@ export function battleKeysAt(groups: readonly BattleGroup[], territoryId: Territ
   })).map((group) => group.key);
 }
 
+/** Keys of the story cards (battles with several sides that rolled nothing) at a territory. */
+export function storyKeysAt(stories: readonly { readonly key: string; readonly story: { readonly territoryId: TerritoryId } }[], territoryId: TerritoryId): readonly string[] {
+  return stories.filter(({ story }) => story.territoryId === territoryId).map(({ key }) => key);
+}
+
 /** The territory a sub-territory belongs to. */
 function parentOf(scenario: Scenario, id: SubTerritoryId): readonly TerritoryId[] {
   const territoryId = scenario.index.subTerritories.get(id)?.territoryId;
@@ -54,6 +59,9 @@ export function systemOutcomePlaces(scenario: Scenario, state: GameState, outcom
       return unitAt(state, outcome.unitId);
     case "build-queued":
       return parentOf(scenario, outcome.order.subTerritoryId);
+    case "crisis-started":
+    case "crisis-ended":
+      return [outcome.crisis.territoryId];
     case "income":
     case "upkeep":
     case "weather-rolled":

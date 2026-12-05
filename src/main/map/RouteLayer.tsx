@@ -5,6 +5,7 @@ import type { BattleOutcome, FactionId, GameState, Scenario, TerritoryId, TurnOu
 import { battleKind } from "../presentation/battle";
 import { isBattle } from "../presentation/grades";
 import { medallionMarkup } from "../assets/outcomes/outcomeArt";
+import { cssVariables } from "../components/style";
 import type { MapPoint } from "../scenarios/loader";
 import { groupRoutes, type RouteBattle, routeBattle, type RouteGroup, type RoutePoints, routeShape } from "./routes";
 import type { MapView } from "./view";
@@ -155,12 +156,12 @@ interface RouteProps {
 function Route({ battleAt, factionColor: colorOf, points, route, unit }: RouteProps): JSX.Element {
   const factionColor = colorOf(route.factionId);
   const { head, length, middle, path: d } = routeShape(route, points, unit);
-  const dashed = route.kind === "planned" || route.kind === "bounced" || route.kind === "disbanded";
+  const dashed = route.kind === "planned" || route.kind === "bounced" || route.kind === "disbanded" || route.kind === "retreat";
   // On a route shorter than a counter cluster the medallion can sit under counters, so the
   // arrowhead takes the faction color too.
   const short = length / unit < shortRoutePixels;
   return (
-    <g aria-label={t("shell.map.routeUnits", { units: route.count })} className={`map-route map-route-${route.kind}`} data-route-kind={route.kind} data-route-links={route.line.length > 0 ? route.line.join(" ") : undefined} role="img">
+    <g aria-label={t("shell.map.routeUnits", { units: route.count })} className={`map-route map-route-${route.kind}`} data-route-kind={route.kind} data-route-links={route.line.length > 0 ? route.line.join(" ") : undefined} role="img" style={route.kind === "retreat" ? cssVariables({ "--route-color": factionColor }) : undefined}>
       <path className="map-route-halo" d={d} strokeLinejoin="round" strokeWidth={6 * unit} />
       <path
         className="map-route-line"
@@ -210,7 +211,7 @@ function RouteMedallion({ center, factionColor, kind, unit }: { readonly center:
     <g className={`map-outcome map-outcome-${kind}`} data-faction-mark="" transform={transform}>
       <circle className="map-outcome-ring" fill={factionColor} r={11.5} stroke="hsla(25, 20%, 12%, 1)" strokeWidth={1.2} />
       <circle className="map-outcome-body" r={8.2} stroke="hsla(40, 100%, 97%, 1)" strokeWidth={1.4} />
-      {kind === "bounced"
+      {kind === "bounced" || kind === "retreat"
         ? <path d="M -1.4 -3.9 L -4.6 0 L -1.4 3.9 M 1.4 -3.9 L 4.6 0 L 1.4 3.9" fill="none" stroke="hsla(40, 100%, 97%, 1)" strokeLinecap="round" strokeWidth={1.8} />
         : <path d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5" fill="none" stroke="hsla(40, 100%, 97%, 1)" strokeLinecap="round" strokeWidth={2} />}
     </g>
