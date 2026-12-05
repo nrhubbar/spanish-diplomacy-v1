@@ -20,3 +20,8 @@
 - Sweden stays out of the starting coalition (accession date disputed).
 - Europe allows 3 trade agreements per side, so Britain's goal can be met.
 - Starting treaties are public: the scenario file ships to every client, so a "secret" starting clause can't stay secret (coordinator's call after review; Bogenhausen is public).
+
+## Follow-up answers (2026-12-04, after card battle-sides)
+
+- Split defence: each attacking group's result hits only the share of the defence it fought, so splitting never costs the defender more than one combined attack would.
+- Combined operation: every member's Air Support on the place counts toward the one combined roll, like their ground attack.
