@@ -19,13 +19,20 @@ describe("Spain 1936: two people and a computer seat", () => {
     const seats: Seat[] = [{ factionId: "republic", player: ana }, { factionId: "north", player: bea }];
     const table = await startTable(ana, spain, [seats[1] as Seat], "republic");
     const everything: Played[] = [];
+    // Spain's goals can end the game early (ten whole territories and Madrid): the dice decide, so a
+    // victory before turn 4 is a whole game too, and the checks below cover the turns it lasted.
+    let lastPlayed = 0;
+    let ended = false;
     for (let turn = 1; turn < turnsToPlay; turn += 1) {
       const before = await turnOf(ana, table.gameId, "republic", turn);
       expect(before.planning, `republic is planning turn ${String(turn)}`).toBe(true);
-      const played = await playTurn(table, seats, turn);
+      const played = await playTurn(table, seats, turn, { mayEnd: true });
       everything.push(...played);
+      lastPlayed = turn;
       // Each seat could find at least one legal move every turn: the order validation was exercised.
       for (const seat of played) expect(seat.moves, `${seat.factionId} had a move on turn ${String(turn)}`).toBeGreaterThan(0);
+      ended = expectShape(await ana.getGame({ gameId: table.gameId }), gameReply).game.status === "ENDED";
+      if (ended) break;
       // And the report of the turn just played is readable by each seat.
       for (const seat of seats) {
         const next = await turnOf(seat.player, table.gameId, seat.factionId, turn + 1);
@@ -36,17 +43,19 @@ describe("Spain 1936: two people and a computer seat", () => {
     }
     expect(everything.some((seat) => seat.attacks > 0), "some seat attacked a place it did not hold alone").toBe(true);
     const game = expectShape(await ana.getGame({ gameId: table.gameId }), gameReply).game;
-    expect(game).toMatchObject({ status: "PLAYING", turnNumber: turnsToPlay });
+    expect(game.status).toBe(ended ? "ENDED" : "PLAYING");
+    if (!ended) expect(game.turnNumber).toBe(turnsToPlay);
     expect(game.seats.map((seat) => seat.holder)).toEqual(["PERSON", "PERSON", "COMPUTER"]);
 
     // Past turns, one by one and as a list, from each seat's point of view.
     for (const seat of seats) {
       const listed = expectShape(await seat.player.listTurns({ factionId: seat.factionId, gameId: table.gameId }), turnsReply);
-      expect(listed.turns.map((turn) => turn.turnNumber)).toEqual([1, 2, 3]);
+      expect(listed.turns.map((turn) => turn.turnNumber)).toEqual(Array.from({ length: lastPlayed }, (_, i) => i + 1));
       for (const turn of listed.turns) expect(turn.outcomes.length).toBeGreaterThan(0);
-      const one = expectShape(await seat.player.getTurn({ factionId: seat.factionId, gameId: table.gameId, turnNumber: 2 }), pastTurnReply).turn;
-      expect(one.turnNumber).toBe(2);
-      expect(one.outcomes).toEqual(listed.turns[1]?.outcomes);
+      const pick = Math.min(2, lastPlayed);
+      const one = expectShape(await seat.player.getTurn({ factionId: seat.factionId, gameId: table.gameId, turnNumber: pick }), pastTurnReply).turn;
+      expect(one.turnNumber).toBe(pick);
+      expect(one.outcomes).toEqual(listed.turns[pick - 1]?.outcomes);
     }
   });
 });
