@@ -1,5 +1,6 @@
 import { type JSX, useId } from "react";
 import type { Scenario, UnitId, UnitState } from "../../engine/types";
+import { BlockIcon } from "../../components/icons/blockIcons";
 import { DieChip } from "../../components/DieChip";
 import { FactTip } from "../../components/icons/factIcons";
 import { NatoMarker } from "../../components/NatoMarker";
@@ -8,10 +9,13 @@ import { useAppDispatch } from "../../hooks";
 import { formatNumber } from "../../i18n";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/card";
+import "../../i18n/en/unitBlock";
+import type { BlockView } from "../../presentation/unitBlock";
 import { type DieEffect, unitDieEffects } from "../../presentation/dieEffects";
 import { smallUnitCards, unitEffects, unitStats } from "../../presentation/placeCard";
 import { openSubject } from "../../state/gameSlice";
 import type { PlanningSession } from "../../state/planning";
+import { InfoTable } from "./InfoPane";
 
 /** A die effect's name with its icon, as a table's row header. */
 function EffectName({ effect }: { readonly effect: DieEffect }): JSX.Element {
@@ -60,7 +64,7 @@ export function DieTable({ effects, title }: { readonly effects: readonly DieEff
  * a die chip: a second table, so its column headers are real ones. The same for
  * any side's unit (another side's reads only); then what else it does.
  */
-export function UnitDetails({ scenario, session, unitId }: { readonly scenario: Scenario; readonly session: PlanningSession; readonly unitId: UnitId }): JSX.Element {
+export function UnitDetails({ block, scenario, session, unitId }: { readonly block?: BlockView; readonly scenario: Scenario; readonly session: PlanningSession; readonly unitId: UnitId }): JSX.Element {
   const t = useT();
   const dieId = useId();
   const { state } = session.game;
@@ -76,20 +80,16 @@ export function UnitDetails({ scenario, session, unitId }: { readonly scenario: 
   return (
     <div className="unit-details">
       <div className="unit-frame">
-      <table className="data-table unit-table">
-        <caption>{t("card.unitTable")}</caption>
-        <tbody>
-          {unitStats(scenario, state, unitId).map((stat) => (
-            <tr data-stat={stat.kind} key={stat.label}>
-              <th scope="row"><span className="effect-name"><FactTip kind={stat.kind} label={stat.label} note={stat.note} /><span>{stat.label}</span></span></th>
-              <td>
-                <span className="fact-value">{stat.value}</span>
-                {stat.bar === undefined ? null : <meter aria-label={stat.label} className="strength-bar" max={stat.bar.max} min={0} value={stat.bar.value} />}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <InfoTable
+        before={block === undefined ? null : (
+          <tr data-stat="blocked">
+            <th scope="row"><span className="effect-name"><span className="unit-block-icon"><BlockIcon kind={block.kind} /></span><span>{t("unitBlock.rowTitle")}</span></span></th>
+            <td><span className="fact-value">{block.text}</span></td>
+          </tr>
+        )}
+        caption={t("card.unitTable")}
+        rows={unitStats(scenario, state, unitId)}
+      />
       <table aria-labelledby={dieId} className="data-table unit-table unit-die">
         <thead>
           <tr>

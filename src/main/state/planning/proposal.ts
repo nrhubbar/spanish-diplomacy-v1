@@ -165,7 +165,7 @@ export function proposalTargets(scenario: Scenario, session: PlanningSession): r
  */
 const answers = new WeakMap<Plan, { readonly found: Map<string, unknown>; readonly state: GameState }>();
 
-function remembered<T>(session: PlanningSession, key: string, ask: () => T): T {
+export function remembered<T>(session: PlanningSession, key: string, ask: () => T): T {
   const { plan } = session.draft;
   const { state } = session.game;
   let entry = answers.get(plan);

@@ -1,15 +1,18 @@
 import { type JSX, useId } from "react";
 import { requireFaction } from "../../engine/lookup";
-import type { FactionId, Scenario } from "../../engine/types";
+import type { FactionId, GameState, Scenario } from "../../engine/types";
 import { useAppDispatch } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/buy";
+import "../../i18n/en/info";
 import { ButtonGlyph, ProjectIcon } from "../../components/BuyIcons";
 import { Fold } from "../../components/Fold";
 import { type BuildDistrict, buildDistricts, type ProjectRow } from "../../presentation/production";
+import { projectStats, projectTitle } from "../../presentation/typeInfo";
 import { placeQueue } from "../../presentation/sideQueues";
 import { queueBuildOrder } from "../../state/gameSlice";
 import { placeOf, type PlanningSession } from "../../state/planning";
+import { InfoPane, InfoTable } from "./InfoPane";
 import { QueueList } from "./QueueList";
 
 /** What the place card gives its Recruit and Build sections. */
@@ -50,13 +53,22 @@ function Project({ factionId, row }: { readonly factionId: FactionId; readonly r
 }
 
 /** One district's projects. */
-function District({ district, factionId }: { readonly district: BuildDistrict; readonly factionId: FactionId }): JSX.Element {
+function District({ district, factionId, scenario, state }: { readonly district: BuildDistrict; readonly factionId: FactionId; readonly scenario: Scenario; readonly state: GameState }): JSX.Element {
   const t = useT();
   return (
     <div className="buy-district" data-district={district.subTerritoryId}>
       {district.rows.length === 0 ? <p className="card-note">{t("buy.nothingToBuild")}</p> : (
         <ul aria-label={t("buy.projectsLabel", { district: district.name })} className="buy-list plain-list">
-          {district.rows.map((row) => <li key={row.id}><Project factionId={factionId} row={row} /></li>)}
+          {district.rows.map((row) => (
+            <li className={row.project.kind === "link" ? undefined : "buy-item"} key={row.id}>
+              <Project factionId={factionId} row={row} />
+              {row.project.kind === "link" ? null : (
+                <InfoPane name={row.name} title={projectTitle(scenario, row.project)}>
+                  <div className="unit-frame"><InfoTable caption={row.name} rows={projectStats(scenario, state, factionId, row.project)} /></div>
+                </InfoPane>
+              )}
+            </li>
+          ))}
         </ul>
       )}
     </div>
@@ -83,13 +95,13 @@ export function BuildSection({ scenario, session }: SectionProps): JSX.Element |
     <div className="buy-section" data-section="build">
       <h3 className="buy-heading">{t("buy.buildsTitle")}</h3>
       {builds.length === 0 ? <p className="card-note">{t("buy.buildsNone")}</p> : <QueueList color={color} label={t("buy.buildsTitle")} rows={builds} />}
-      {first === undefined ? <p className="card-note">{t("buy.nothingToBuild")}</p> : districts.length === 1 ? <District district={first} factionId={factionId} /> : (
+      {first === undefined ? <p className="card-note">{t("buy.nothingToBuild")}</p> : districts.length === 1 ? <District district={first} factionId={factionId} scenario={scenario} state={state} /> : (
         <div className="buy-districts">
           {districts.map((district) => {
             const count = builds.filter((row) => row.subTerritoryId === district.subTerritoryId).length;
             return (
               <Fold key={district.subTerritoryId} section="district" title={district.name} {...(count === 0 ? {} : { count: t("buy.buildCount", { count }) })}>
-                <District district={district} factionId={factionId} />
+                <District district={district} factionId={factionId} scenario={scenario} state={state} />
               </Fold>
             );
           })}

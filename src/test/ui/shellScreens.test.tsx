@@ -11,6 +11,7 @@ import { RegistryContext } from "../../main/hooks";
 import { outcomesSeen, turnRecord } from "../../main/game/service";
 import { CardHost } from "../../main/screens/shell/CardHost";
 import { MenuDialog } from "../../main/screens/shell/MenuDialog";
+import { IconTip } from "../../main/components/IconTip";
 import { useEscape } from "../../main/screens/shell/useEscape";
 import { setReviewOrders } from "../../main/state/displaySlice";
 import type { Session } from "../../main/state/session";
@@ -395,6 +396,20 @@ describe("Escape (N6, U-7)", () => {
     expect(leave).toHaveBeenCalledTimes(1);
     // The game menu closes itself on Escape.
     screen.getByRole("button", { name: "Menu item" }).focus();
+    await userEvent.keyboard("{Escape}");
+    expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves an Escape that something already used (an open tooltip) alone", async () => {
+    const leave = vi.fn();
+    render(<IconTip name="Men" note="Soldiers.">M</IconTip>);
+    renderHook(() => { useEscape(true, leave); });
+    const icon = screen.getByRole("button", { name: "Men: what this means" });
+    await userEvent.click(icon);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(leave).not.toHaveBeenCalled();
+    // With no note open, the same key still leaves.
     await userEvent.keyboard("{Escape}");
     expect(leave).toHaveBeenCalledTimes(1);
   });

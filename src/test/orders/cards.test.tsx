@@ -100,7 +100,7 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
     expect(fact("Funds a turn")).toHaveTextContent(/^\+/u);
     expect(fact("Barricades")).toHaveTextContent("−2 on the die");
     await user.click(within(card()).getByRole("button", { name: "Barricades: what this means" }));
-    expect(within(card()).getByRole("tooltip")).toHaveTextContent(/Street fighting/u);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/Street fighting/u);
     // Revision 4 (item 4): one Units section, its units grouped by order; nothing is ticked.
     // Milestone 5 (units-fold): it is a fold, closed when the card opens; one tap opens it.
     expect(card().querySelector('details[data-section="orders"]')).toBeNull();

@@ -1,7 +1,7 @@
 // Revision 2: the place card's Recruit and Build sections on screen. Rows keep their size as
 // orders are given. Revision 3 (items 12, 15): each section leads with its queue, and Build's
 // districts all start closed.
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { JSX } from "react";
 import { Provider } from "react-redux";
@@ -199,5 +199,53 @@ describe("the Build section", () => {
   it("shows nothing without a place", () => {
     const { container } = renderSection(true, undefined);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("the info pane of a unit type and of a building (Milestone 5)", () => {
+  it("opens a unit type's table from its row, without moving the list, and closes with Close, Escape and the focus handed back", async () => {
+    const { user } = renderSection(false, territory("madrid"));
+    const list = screen.getByRole("list", { name: "Units to raise" });
+    const before = list.innerHTML;
+    const info = screen.getByRole("button", { name: "More about Infantry regiment" });
+    await user.click(info);
+    const pane = screen.getByRole("dialog", { name: "Infantry regiment" });
+    expect(within(pane).getByRole("table", { name: "Infantry regiment" })).toBeVisible();
+    expect(within(pane).getByRole("rowheader", { name: /Attack/u })).toBeVisible();
+    expect(within(pane).getByRole("button", { name: "Attack: what this means" })).toBeVisible();
+    // The pane is its own element, so nothing in the list is different with it open.
+    expect(list.innerHTML.replace(/<dialog.*?<\/dialog>/gsu, "")).toBe(before.replace(/<dialog.*?<\/dialog>/gsu, ""));
+    await user.click(within(pane).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("table", { name: "Infantry regiment" })).toBeNull();
+    await user.click(info);
+    expect(screen.getByRole("table", { name: "Infantry regiment" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("table", { name: "Infantry regiment" })).toBeNull();
+  });
+
+  it("opens a building's table from its row", async () => {
+    const { user } = renderSection(true, territory("madrid"));
+    await user.click(screen.getAllByRole("button", { name: "More about Rail yard" })[0] as HTMLElement);
+    const pane = screen.getByRole("dialog", { name: "Rail yard" });
+    expect(within(pane).getByRole("rowheader", { name: /Rail places/u })).toBeInTheDocument();
+    expect(pane).toHaveTextContent("+2 units a turn by rail");
+    await user.click(within(pane).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Rail yard" })).toBeNull();
+  });
+
+  it("closes its tooltip first on Escape, then itself, and closes on the dialog's own cancel", async () => {
+    const { user } = renderSection(false, territory("madrid"));
+    await user.click(screen.getByRole("button", { name: "More about Infantry regiment" }));
+    const pane = screen.getByRole("dialog", { name: "Infantry regiment" });
+    await user.click(within(pane).getByRole("button", { name: "Cost: what this means" }));
+    expect(screen.getByRole("tooltip")).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Infantry regiment" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Infantry regiment" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "More about Infantry regiment" }));
+    fireEvent(screen.getByRole("dialog", { name: "Infantry regiment" }), new Event("cancel", { cancelable: true }));
+    expect(screen.queryByRole("dialog", { name: "Infantry regiment" })).toBeNull();
   });
 });

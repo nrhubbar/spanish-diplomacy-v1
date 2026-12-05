@@ -21,4 +21,5 @@ export { actionsFor, groundOf } from "./units";
 export { targetsFor } from "./targets";
 export { forcesFor, operationOn } from "./forces";
 export { buildChoices, recruitChoices } from "./production";
-export { moveOrdersAlong, routeLegs } from "./plan";
+export { canMove, moveOrdersAlong, plannedMoves, routeLegs } from "./plan";
+export { destinations } from "./routes";
