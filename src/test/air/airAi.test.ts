@@ -34,6 +34,15 @@ describe("the computer player's air missions (H5)", () => {
     expect(byUnit.get("rep-catalan-recon")).toBe("recon");
   });
 
+  it("chooses missions on their merits, not by the order a type lists them", () => {
+    const attack = [move("republic", "rep-wad-ras-1", "madrid", "castilla-y-leon"), move("republic", "rep-covadonga-4", "madrid", "castilla-y-leon")];
+    for (const planned of [[], attack]) {
+      const listed = planAirMissions(context(state, "republic", planned, bombersFlying(["raid", "support"])));
+      const reversed = planAirMissions(context(state, "republic", planned, bombersFlying(["support", "raid"])));
+      expect(reversed).toEqual(listed);
+    }
+  });
+
   it("sends bombers to support the biggest attack the move planner chose in range", () => {
     const attack = [move("republic", "rep-wad-ras-1", "madrid", "castilla-y-leon"), move("republic", "rep-covadonga-4", "madrid", "castilla-y-leon")];
     const orders = planAirMissions(context(state, "republic", attack));

@@ -1,0 +1,22 @@
+// Playtest note 5: a disabled button must not pass for an enabled one. Flat grey-parchment ground,
+// no shadow, a dashed rule, and dark text that keeps 4.5:1 on it (tested for every scenario theme in
+// src/test/disabledButtons.test.ts). The three colours come from the scenario theme's own ink and
+// canvas (see `:root` in _base.scss), so each theme gets its own greys.
+
+@mixin look {
+  border-color: var(--disabled-rule);
+  border-style: dashed;
+  border-width: 1px;
+  background: var(--disabled-bg);
+  color: var(--disabled-ink);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+  transform: none;
+
+  // A selected button that is fixed: still reads as selected, by a solid rule.
+  &[aria-pressed="true"] {
+    border-style: solid;
+    border-color: var(--disabled-ink);
+  }
+}

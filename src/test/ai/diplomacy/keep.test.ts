@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { keepOrBreak, stayScore, trustCost } from "../../../main/ai/diplomacy/keep";
 import { treatyViewFor } from "../../../main/ai/diplomacy/facts";
 import { legalMoves } from "../../../main/ai/orders/move";
-import type { Breach, GameState, MoveOrder, Order, Scenario } from "../../../main/engine/types";
+import type { Breach, GameState, MoveOrder, Order, Scenario, UnitId } from "../../../main/engine/types";
+import { validateMoveOrder, validateSubmission } from "../../../main/engine/validation";
 import { board, f, spainScenario, territoryId, withMotives, withPact, withRules, omitKey } from "./support";
 
 const spain = spainScenario();
@@ -90,6 +91,27 @@ describe("keep or break", () => {
     // South has no army that can reach it.
     const cannot = keepOrBreak(spain, withTarget, south, [], always);
     expect(cannot.records[0]).toMatchObject({ kind: "broke", breach: "joint-attack-missed" });
+  });
+
+  it("never keeps a promise with a march the rules refuse, such as aircraft into ground without an airfield", () => {
+    // The north's only unit is an aircraft. Its raw ground routes reach ground where the north has
+    // no airfield, so a march there is refused (`move-needs-building`); it must not become the duty.
+    const base = board(spain);
+    const aircraft = base.units["north-leon-recon" as UnitId];
+    expect(aircraft?.factionId).toBe(north);
+    const alone: GameState = { ...base, turnNumber: 3, units: { [aircraft!.id]: aircraft! } };
+    const refused = legalMoves(spain, alone, aircraft!).find((move) => {
+      const verdict = validateMoveOrder(spain, alone, move);
+      return !verdict.ok && verdict.refusal.code === "move-needs-building";
+    });
+    expect(refused).toBeDefined();
+    const target = refused!.to;
+    const pact = { endTurn: 9, id: "ag", members: [north, south], signedTurn: 1, target: { territoryId: target, turn: 3 }, treatyId: "ag-t", type: "aggression" as const };
+    const owing: GameState = { ...alone, diplomacy: { drafts: [], next: {}, pacts: [pact], treaties: [{ author: north, clauses: [{ attackers: [north, south], territoryId: target, turn: 3, type: "joint-attack" as const }], endTurn: 9, id: "ag-t", parties: [north, south], signedTurn: 1 }] } };
+    const result = keepOrBreak(spain, owing, north, [], always);
+    expect(validateSubmission(spain, owing, north, { factionId: north, orders: result.orders })).toEqual({ ok: true });
+    expect(result.orders).toEqual([]);
+    expect(result.records[0]).toMatchObject({ breach: "joint-attack-missed", kind: "broke" });
   });
 
   it("answers a defensive pact's debt by attacking whoever attacked a member", () => {

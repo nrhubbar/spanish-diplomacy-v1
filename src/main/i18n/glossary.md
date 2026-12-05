@@ -25,7 +25,7 @@ One word for each thing, in every catalog. Taken from the text audit (`project/m
 | Military Access | passage, safe passage, right of way | The treaty clause. The side granted it may march through the giver's ground and stay there as a guest. |
 | guest | visitor, ally inside | Units standing in another side's ground under its Military Access: no battle, no contest. |
 | crisis | standoff, dispute | Two sides in one place without Military Access between them, after a combined attack. Settled by Military Access or by one side leaving; otherwise war. |
-| Ground Support, Patrol | support mission, CAP | Mission names, capitalised. |
+| Air Support, Patrol | support mission, CAP | Mission names, capitalised. |
 | recon | reconnaissance, scouting | |
 | turn | round, phase | |
 | Give the order, Send orders, End turn | Submit, Confirm, OK | The main buttons. |

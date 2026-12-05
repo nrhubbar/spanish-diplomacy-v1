@@ -275,7 +275,7 @@ export interface RaidChances {
   readonly fightersInReach: number;
 }
 
-/** U2-U4: a mission's forecast. Ground Support shows the odds of the attack it joins; a raid its chances. */
+/** U2-U4: a mission's forecast. Air Support shows the odds of the attack it joins; a raid its chances. */
 export function flyForecast(scenario: Scenario, view: GameState, factionId: FactionId, order: AirMissionOrder, planned: readonly Order[], raid?: RaidChances): ForecastView {
   const { mission } = order;
   const where = missionPlace(scenario, mission);
@@ -302,12 +302,9 @@ export function missionPlace(scenario: Scenario, mission: AirMission): string {
   return mission.kind === "raid" ? districtName(scenario, mission.subTerritoryId) : territoryName(scenario, mission.territoryId);
 }
 
-const missionOrder: readonly AirMissionKind[] = ["patrol", "support", "raid", "recon"];
-
-/** U2: the missions an aircraft's type flies, in the order the card lists them. */
+/** U2: the missions an aircraft's type flies, in the order its type lists them: the first is its default. */
 export function missionsOf(scenario: Scenario, view: GameState, unitId: UnitId): readonly AirMissionKind[] {
-  const flies = unitTypeIn(scenario, view.raised, unitId)?.air?.missions ?? [];
-  return missionOrder.filter((kind) => flies.includes(kind));
+  return unitTypeIn(scenario, view.raised, unitId)?.air?.missions ?? [];
 }
 
 /** U-21: a route's name in Change route: how it goes, or straight there for a plain step. */

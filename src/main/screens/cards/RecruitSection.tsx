@@ -4,14 +4,17 @@ import type { UnitSymbol, UnitTypeId } from "../../engine/types";
 import { useAppDispatch } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/buy";
+import "../../i18n/en/info";
 import { NatoMarker } from "../../components/NatoMarker";
 import { glyphs } from "../../presentation/glyphs";
 import { recruitView } from "../../presentation/production";
+import { recruitStats } from "../../presentation/typeInfo";
 import { placeQueue } from "../../presentation/sideQueues";
 import { changeRecruitQuantity } from "../../state/gameSlice";
 import { placeOf } from "../../state/planning";
 import type { SectionProps } from "./BuildSection";
 import { useHoldStill } from "./holdStill";
+import { InfoPane, InfoTable } from "./InfoPane";
 import { QueueList } from "./QueueList";
 
 /** A row's NATO marker in the side's colour. */
@@ -54,6 +57,9 @@ export function RecruitSection({ scenario, session }: SectionProps): JSX.Element
                 <span className="buy-title">{`${row.name} ${glyphs.dot} ${row.values}`}</span>
                 <span className="buy-detail">{row.terms}</span>
               </span>
+              <InfoPane name={row.name} title={row.name}>
+                <div className="unit-frame"><InfoTable caption={row.name} rows={recruitStats(scenario, state, factionId, row.unitTypeId)} /></div>
+              </InfoPane>
               <span aria-hidden={row.reason === undefined ? true : undefined} className="buy-reason">{row.reason ?? " "}</span>
               <span className="stepper">
                 <button aria-disabled={row.quantity === 0 ? true : undefined} aria-label={t("buy.fewerOf", { name: row.name })} className="step-button" onClick={row.quantity === 0 ? undefined : (event) => step(row.unitTypeId, row.quantity - 1, event.currentTarget)} type="button">{glyphs.minus}</button>

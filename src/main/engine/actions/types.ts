@@ -10,7 +10,7 @@ import { airMissionKinds, type AirMission, type AirMissionKind, type BuildProjec
 
 /**
  * The actions a place card or a unit card offers. An aircraft's missions are actions of their own
- * (Patrol, Ground Support, Raid, Recon), each going straight to its targets; an aircraft rebases
+ * (Patrol, Air Support, Raid, Recon), each going straight to its targets; an aircraft rebases
  * with Move, where its type's data allows it.
  */
 export type ActionKind =
@@ -81,7 +81,7 @@ export interface Operation {
   readonly target: TerritoryId;
   /** Every unit counted: ordered there already, or in `extra`. */
   readonly unitIds: readonly UnitId[];
-  /** The aircraft on Ground Support over the target. */
+  /** The aircraft on Air Support over the target. */
   readonly aircraftIds: readonly UnitId[];
   /** The battle, or a move that meets none (a reinforcement, or unopposed). */
   readonly estimate: AttackEstimate;

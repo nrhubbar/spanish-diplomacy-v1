@@ -13,7 +13,7 @@ interface BattleAirProps {
 /**
  * U10, R11: an engagement's air battle on the battle card, above its ground battle and drawn like
  * it: one die, everything that changed it, the score, the table with the row it hit, who got
- * Ground Support, who was driven off and who was lost.
+ * Air Support, who was driven off and who was lost.
  */
 export function BattleAir({ air, scenario }: BattleAirProps): JSX.Element {
   const t = useT();

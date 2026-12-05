@@ -17,13 +17,13 @@ A browser strategy game inspired by Diplomacy: every player plans orders in secr
 
 ## Running
 
-Tools are pinned in `mise.toml` (Node, Git LFS, AWS CLI), and images, map sources, and visual baselines live in Git LFS.
+Tools are pinned in `mise.toml` (Node, Java for DynamoDB Local, Git LFS, AWS CLI), and images, map sources, and visual baselines live in Git LFS.
 
 ```
-mise install         # once: the pinned toolchain
-mise run setup       # once per clone: LFS hooks and files, npm ci for the game and infra/
+mise install         # once: the pinned toolchain (Java runs the DynamoDB Local tests)
+mise run setup       # once per clone: LFS hooks and files, npm ci for the game and infra/, the pinned DynamoDB Local jar, Playwright's Chromium
 npm run dev          # http://127.0.0.1:5173/assets/
-npm run verify       # lint, types, unit tests with coverage, build, and Playwright (desktop Chromium)
+npm run verify       # lint, types, infra types and tests, unit tests with coverage, API suite, build, and Playwright (desktop Chromium)
 npm run verify:linux # the same in CI's Linux container, visual baselines included (needs Docker)
 ```
 

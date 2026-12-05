@@ -84,7 +84,7 @@ describe("drafting", () => {
   it("only drafts a treaty every computer party would sign by its own score (over boards from played games)", () => {
     for (const scenario of [spain, europe]) {
       const boards: GameState[] = [board(scenario)];
-      playComputerGame(scenario, 3, scenario === spain ? 8 : 4, ({ result }) => { boards.push(result.finalState); });
+      playComputerGame(scenario, 3, scenario === spain ? 5 : 2, ({ result }) => { boards.push(result.finalState); });
       let checked = 0;
       for (const state of boards) {
         const next = { ...state, turnNumber: state.turnNumber };

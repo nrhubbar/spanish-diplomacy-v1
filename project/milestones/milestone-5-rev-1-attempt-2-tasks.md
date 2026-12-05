@@ -98,3 +98,9 @@ Cards:
 - `battle-sides` (Opus): items 1 to 6 and 9, in the engine and AI. It freezes the battle outcome shape early for the UI card.
 - `start-diplomacy`: item 7.
 - `battle-story`: item 8. It starts once `battle-sides` freezes the outcome shape.
+
+## Open notes for the owner (from reviews)
+
+- A computer that promised a joint attack but has no unit that can legally make it (e.g. only an aircraft with no airfield in reach) records the promise as broken, with the usual trust cost. This was already the rule for a side with no route.
+- The deadline sweep records only the error's type, never its message, on purpose: a store error's message can hold secrets (`src/test/server/turn.test.ts`, "one failing game blocks no other"). A computer's refused orders are no longer an error at all: they are dropped and kept in the host-only `dropped` record.
+- `reachOf` in `src/main/ai/diplomacy/facts.ts` uses raw `legalMoves`, so a computer may count an aircraft's reach when proposing a joint attack. Passed to `battle-sides`.

@@ -2,6 +2,12 @@ import type { ReasonRecord, ReportReason } from "../engine/types";
 import type { Brand } from "../engine/ids";
 import type { ActorKind, ChatIntent, ChatRefusal, DiplomacyRefusal, DraftBody, FactionId, GameState, Mark, Order, Refusal, ScenarioId, TurnOutcome, TurnResolutionResult } from "../engine/types";
 
+/** A computer seat's order the rules refused when its turn opened, left out with the refusal: the host's own record, in no view. */
+export interface DroppedOrder {
+  readonly order: Order;
+  readonly refusal: Refusal;
+}
+
 /**
  * The game service's data: plain JSON, with no browser, store or screen in it, so a server and
  * this device hold the same record. `GameRecord` is private to whoever runs the game. Players
@@ -48,6 +54,8 @@ export interface FactionOrders {
   readonly revision: number;
   /** A computer seat's reason records for the turn, private to the host: why it kept or broke an agreement (`ai/diplomacy`). */
   readonly reasons?: readonly ReasonRecord[];
+  /** A computer seat's orders the rules refused when the turn opened, left out so the turn still opens. Private to the host. */
+  readonly dropped?: readonly DroppedOrder[];
   readonly timedOut?: true;
   /** How many times this turn the seat took its End Turn back (capped by `maxReopens`). Private to the host. */
   readonly reopens?: number;
@@ -75,6 +83,8 @@ export interface TurnRecord {
   readonly outcomes: readonly TurnOutcome[];
   /** Why each computer seat kept or broke an agreement this turn: the host's own record, in no view. Absent when there were none. */
   readonly reasons?: Readonly<Partial<Record<FactionId, readonly ReasonRecord[]>>>;
+  /** The computer seats' orders the rules refused when the turn opened, and why: the host's own record, in no view. Absent when there were none. */
+  readonly dropped?: Readonly<Partial<Record<FactionId, readonly DroppedOrder[]>>>;
   readonly seen: { readonly byFaction: Readonly<Partial<Record<FactionId, readonly number[]>>>; readonly shared: readonly number[] };
   readonly turnNumber: number;
 }

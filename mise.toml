@@ -1,7 +1,10 @@
-# Toolchain for the game and its infrastructure. `mise install` (or `mise run setup`) gets
-# everything; CI uses the same file through jdx/mise-action.
+# Toolchain for the game and its infrastructure. `mise install` gets the tools (Node, Java for
+# DynamoDB Local, Git LFS, the AWS CLI); `mise run setup` also gets the LFS files, npm packages,
+# the pinned DynamoDB Local jar and Playwright's Chromium. CI uses the same file through
+# jdx/mise-action (each job installs only the tools it names; the Linux container has its own Java).
 [tools]
 node = "24.17.0"
+java = "temurin-21.0.13+9.0.LTS"
 git-lfs = "3.8.1"
 aws-cli = "2.41.1"
 
@@ -12,7 +15,17 @@ run = [
   "git lfs pull",
   "npm ci",
   "npm ci --prefix infra",
+  "mise run dynamodb-local",
+  "mise run browsers",
 ]
+
+[tasks.dynamodb-local]
+description = "Download the pinned DynamoDB Local jar into build/ (sha256 checked) and prove it starts"
+run = "node scripts/fetch-dynamodb-local.ts"
+
+[tasks.browsers]
+description = "Install the Chromium that Playwright drives"
+run = "npx playwright install chromium"
 
 [tasks.dev]
 description = "Run the game at http://127.0.0.1:5173/assets/"

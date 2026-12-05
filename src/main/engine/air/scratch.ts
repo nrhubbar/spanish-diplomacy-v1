@@ -16,7 +16,7 @@ export interface AirScratch {
   readonly patrols: readonly AirMissionOrder[];
   /** R11: the turn's roll streams, set at step 2, so a battle's air battle rolls on the `air-battle` stream of its index. */
   readonly streams?: RollStreams;
-  /** R10: aircraft that flew Ground Support, set at step 2 and read by the battle hooks at step 5. */
+  /** R10: aircraft that flew Air Support, set at step 2 and read by the battle hooks at step 5. */
   readonly support: readonly AirMissionOrder[];
 }
 
