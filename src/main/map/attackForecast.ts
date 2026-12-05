@@ -7,6 +7,8 @@ import { groupFigures } from "../presentation/army";
 import { territoryName } from "../presentation/text";
 import type { MapPoint } from "../scenarios/loader";
 import type { SemanticLevel } from "./camera";
+import type { MarkerMetrics } from "./markers";
+import { intersects, type ScreenRect } from "./placement";
 import { pointAlong, type RouteGroup, type RoutePoints, routeShape } from "./routes";
 import type { MapView } from "./view";
 
@@ -134,19 +136,71 @@ export function laneShare(lane: number): number {
   return turn === 0 ? 0.5 : turn === 1 ? 0.35 : 0.65;
 }
 
-/** An attack box to draw: its line's forecast and where it sits, in map units. */
+/** An attack box to place: its line's forecast, the line as drawn (map units) and where along it the box would sit. */
 export interface AttackBoxSpot {
+  readonly forecast: LineForecast;
+  readonly key: string;
+  readonly line: readonly MapPoint[];
+  readonly share: number;
+}
+
+/** Each attack line as drawn (`routeShape`, `unit` map units to a pixel), with its box's first choice of place along it. */
+export function attackBoxSpots(routes: readonly RouteGroup[], lines: ReadonlyMap<string, LineForecast>, points: RoutePoints, unit: number): readonly AttackBoxSpot[] {
+  return routes.flatMap((route): AttackBoxSpot[] => {
+    const forecast = lines.get(route.key);
+    return forecast === undefined ? [] : [{ forecast, key: route.key, line: routeShape(route, points, unit).points, share: laneShare(route.lane) }];
+  });
+}
+
+/** A box's size on screen, from the marker's sizes: the flag and the longest figure, and a second row for the chance. */
+export function attackBoxSize(forecast: LineForecast, rows: AttackBoxRows, metrics: MarkerMetrics): { readonly height: number; readonly width: number } {
+  const longest = Math.max(String(forecast.attack).length, rows === "chance" ? 4 : 0);
+  const { compact } = metrics;
+  return { height: rows === "chance" ? 2 * compact.row + 2 : compact.row, width: Math.ceil(longest * metrics.glyph + compact.flag * 1.5 + 20) };
+}
+
+/** An attack box placed on screen: its centre, in screen pixels. */
+export interface PlacedAttackBox {
   readonly at: MapPoint;
   readonly forecast: LineForecast;
   readonly key: string;
 }
 
-/** Each attack line's box, partway along the line as drawn (`routeShape`, `unit` map units to a pixel). */
-export function attackBoxSpots(routes: readonly RouteGroup[], lines: ReadonlyMap<string, LineForecast>, points: RoutePoints, unit: number): readonly AttackBoxSpot[] {
-  return routes.flatMap((route): AttackBoxSpot[] => {
-    const forecast = lines.get(route.key);
-    if (forecast === undefined) return [];
-    return [{ at: pointAlong(routeShape(route, points, unit).points, laneShare(route.lane)), forecast, key: route.key }];
+/** The area two screen rectangles share. */
+function overlap(a: ScreenRect, b: ScreenRect): number {
+  const across = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const down = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return Math.max(0, across) * Math.max(0, down);
+}
+
+/** Where else along a line a box may go, nearest the middle first. */
+const fallbackShares = [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85] as const;
+
+/**
+ * Each box at its first choice along its line, or, where that would cover a marker (`obstacles`,
+ * on screen) or a box placed before it, the next place along the line that is clear. On a line
+ * with no clear place (a short one, under its own markers), the place it covers least.
+ */
+export function placeAttackBoxes(
+  spots: readonly AttackBoxSpot[],
+  toScreen: (point: MapPoint) => MapPoint,
+  size: (forecast: LineForecast) => { readonly height: number; readonly width: number },
+  obstacles: readonly ScreenRect[]
+): readonly PlacedAttackBox[] {
+  const taken: ScreenRect[] = [...obstacles];
+  return spots.map((spot) => {
+    const { height, width } = size(spot.forecast);
+    const rectAt = (share: number): ScreenRect => {
+      const at = toScreen(pointAlong(spot.line, share));
+      return { height, width, x: at.x - width / 2, y: at.y - height / 2 };
+    };
+    const shares = [spot.share, ...fallbackShares.filter((share) => share !== spot.share)];
+    const candidates = shares.map(rectAt);
+    const covered = (candidate: ScreenRect): number => taken.reduce((sum, other) => sum + overlap(candidate, other), 0);
+    const rect = candidates.find((candidate) => taken.every((other) => !intersects(candidate, other)))
+      ?? candidates.reduce((best, candidate) => (covered(candidate) < covered(best) ? candidate : best));
+    taken.push(rect);
+    return { at: { x: rect.x + width / 2, y: rect.y + height / 2 }, forecast: spot.forecast, key: spot.key };
   });
 }
 

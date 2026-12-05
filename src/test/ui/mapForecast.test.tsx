@@ -8,6 +8,7 @@ import type { AirMissionOrder, ForecastBands, MoveOrder, Order, ScenarioId, Unit
 import { AttackBoxLayer } from "../../main/map/AttackBoxLayer";
 import {
   attackBoxRows,
+  attackBoxSize,
   attackBoxSpots,
   bandDashes,
   bandLegend,
@@ -18,6 +19,7 @@ import {
   laneShare,
   type LineForecast,
   lineForecasts,
+  placeAttackBoxes,
   placeForecasts,
   placeKey,
   plannedOf
@@ -27,7 +29,7 @@ import { defaultLayers } from "../../main/map/layers/layerChoice";
 import { markerMetrics } from "../../main/map/markers";
 import { legendEntries, MapLegend } from "../../main/map/MapLegend";
 import { RouteLayer } from "../../main/map/RouteLayer";
-import { groupRoutes, type RouteGroup, routeShape } from "../../main/map/routes";
+import { groupRoutes, pointAlong, type RouteGroup, routeShape } from "../../main/map/routes";
 import { type MapView, staticMapView } from "../../main/map/view";
 import { groupFigures } from "../../main/presentation/army";
 import { moveForecast } from "../../main/presentation/forecast";
@@ -173,7 +175,35 @@ describe("where and when the boxes show", () => {
     const spots = attackBoxSpots(routes, lines, points, 1);
     expect(spots.map((spot) => spot.key)).toEqual([...lines.keys()]);
     const first = routes.find((route) => route.key === spots[0]?.key)!;
-    expect(spots[0]?.at).toEqual(routeShape(first, points, 1).middle);
+    expect(spots[0]?.line).toEqual(routeShape(first, points, 1).points);
+    expect(spots[0]?.share).toBe(laneShare(first.lane));
+    // Nothing in the way: each box sits at its first choice, halfway along.
+    const placed = placeAttackBoxes(spots, (point) => point, () => ({ height: 10, width: 10 }), []);
+    expect(placed[0]?.at).toEqual(pointAlong(spots[0]!.line, 0.5));
+  });
+
+  it("moves a box along its line off a marker or an earlier box, and keeps its place when nothing is clear", () => {
+    const line = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+    const spot = { forecast: forecast(), key: "a", line, share: 0.5 };
+    const size = () => ({ height: 10, width: 10 });
+    const identity = (point: { readonly x: number; readonly y: number }) => point;
+    // A marker over the middle: the box goes to the next clear place, 35% along.
+    expect(placeAttackBoxes([spot], identity, size, [{ height: 20, width: 20, x: 40, y: -10 }])[0]?.at).toEqual({ x: 35, y: 0 });
+    // Two boxes wanting the middle: the second gives way.
+    expect(placeAttackBoxes([spot, { ...spot, key: "b" }], identity, size, []).map((box) => box.at.x)).toEqual([50, 35]);
+    // The whole line covered evenly: it keeps its first choice; covered more at one end, it goes to the other.
+    expect(placeAttackBoxes([{ ...spot, share: 0.65 }], identity, size, [{ height: 40, width: 200, x: -50, y: -20 }])[0]?.at).toEqual({ x: 65, y: 0 });
+    expect(placeAttackBoxes([spot], identity, size, [{ height: 40, width: 200, x: -50, y: -20 }, { height: 40, width: 80, x: -10, y: -20 }])[0]?.at).toEqual({ x: 75, y: 0 });
+  });
+
+  it("sizes a box by its figure and flag, and adds the chance row at the deepest zoom", () => {
+    const metrics = markerMetrics(14);
+    const one = attackBoxSize(forecast({ attack: 4 }), "attack", metrics);
+    expect(one.height).toBe(metrics.compact.row);
+    expect(attackBoxSize(forecast({ attack: 123 }), "attack", metrics).width).toBeGreaterThan(one.width);
+    const both = attackBoxSize(forecast({ attack: 4 }), "chance", metrics);
+    expect(both.height).toBe(2 * metrics.compact.row + 2);
+    expect(both.width).toBeGreaterThan(one.width);
   });
 
   it("names the box and the line", () => {
@@ -188,12 +218,12 @@ describe("where and when the boxes show", () => {
 describe("the attack box", () => {
   const spot = { at: { x: 100, y: 100 }, forecast: forecast({ attack: 17, chance: 0.75, band: "likely" }), key: "a" };
   const far = { at: { x: 5000, y: 100 }, forecast: forecast(), key: "far" };
+  const above = { at: { x: 100, y: -500 }, forecast: forecast(), key: "above" };
   const props = {
     describe: (line: LineForecast) => describeAttackBox(scenario, line),
     faction: () => scenario.factions[0]!,
     metrics: markerMetrics(14),
-    spots: [spot, far],
-    toScreen: (point: { readonly x: number; readonly y: number }) => point,
+    boxes: [spot, far, above],
     viewport: { height: 400, width: 400 }
   };
 
@@ -201,7 +231,7 @@ describe("the attack box", () => {
     const { container } = render(<AttackBoxLayer {...props} rows="none" />);
     expect(container.innerHTML).toBe("");
     cleanup();
-    expect(render(<AttackBoxLayer {...props} rows="attack" spots={[]} />).container.innerHTML).toBe("");
+    expect(render(<AttackBoxLayer {...props} boxes={[]} rows="attack" />).container.innerHTML).toBe("");
   });
 
   it("prints the line's attack with its side's flag, and only boxes on screen", () => {

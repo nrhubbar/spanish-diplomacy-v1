@@ -1,10 +1,9 @@
 import type { JSX } from "react";
 import type { FactionDefinition, FactionId } from "../engine/types";
 import { formatNumber } from "../i18n";
-import type { MapPoint } from "../scenarios/loader";
 import { Flag } from "../components/Flag";
 import { cssVariables } from "../components/style";
-import type { AttackBoxRows, AttackBoxSpot, LineForecast } from "./attackForecast";
+import type { AttackBoxRows, LineForecast, PlacedAttackBox } from "./attackForecast";
 import type { MarkerMetrics } from "./markers";
 
 interface AttackBoxLayerProps {
@@ -14,9 +13,9 @@ interface AttackBoxLayerProps {
   /** Each band's colour, where the scenario has bands: the chance row's edge. */
   readonly bandColour?: (forecast: LineForecast) => string | undefined;
   readonly metrics: MarkerMetrics;
+  /** The boxes as placed on screen (`placeAttackBoxes`). */
+  readonly boxes: readonly PlacedAttackBox[];
   readonly rows: AttackBoxRows;
-  readonly spots: readonly AttackBoxSpot[];
-  readonly toScreen: (point: MapPoint) => MapPoint;
   readonly viewport: { readonly height: number; readonly width: number };
 }
 
@@ -26,18 +25,14 @@ interface AttackBoxLayerProps {
  * At the deepest zoom a second row gives the whole invasion's chance to take the place, edged in
  * its band's colour. Never a target: a tap goes through to the map.
  */
-export function AttackBoxLayer({ bandColour, describe, faction, metrics, rows, spots, toScreen, viewport }: AttackBoxLayerProps): JSX.Element | null {
-  if (rows === "none" || spots.length === 0) return null;
+export function AttackBoxLayer({ bandColour, boxes, describe, faction, metrics, rows, viewport }: AttackBoxLayerProps): JSX.Element | null {
+  if (rows === "none" || boxes.length === 0) return null;
   const margin = 60;
-  const shown = spots.flatMap((spot) => {
-    const at = toScreen(spot.at);
-    return at.x < -margin || at.y < -margin || at.x > viewport.width + margin || at.y > viewport.height + margin ? [] : [{ at, spot }];
-  });
+  const shown = boxes.filter(({ at }) => at.x >= -margin && at.y >= -margin && at.x <= viewport.width + margin && at.y <= viewport.height + margin);
   const sizes = cssVariables({ "--flag-height": `${String(metrics.compact.flag)}px`, "--marker-row": `${String(metrics.compact.row)}px` });
   return (
     <div className="attack-box-layer">
-      {shown.map(({ at, spot }) => {
-        const { forecast } = spot;
+      {shown.map(({ at, forecast, key }) => {
         const side = faction(forecast.factionId);
         const edge = bandColour?.(forecast);
         return (
@@ -45,8 +40,8 @@ export function AttackBoxLayer({ bandColour, describe, faction, metrics, rows, s
             aria-label={describe(forecast)}
             className="attack-box"
             data-forecast-band={forecast.band}
-            data-route-key={spot.key}
-            key={spot.key}
+            data-route-key={key}
+            key={key}
             role="img"
             style={{ ...sizes, left: at.x, top: at.y }}
           >

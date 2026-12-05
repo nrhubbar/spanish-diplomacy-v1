@@ -6,7 +6,7 @@ import type { MapAssets } from "../scenarios/registry";
 import { GuideRing } from "./GuideRing";
 import { requireFaction } from "../engine/lookup";
 import { AttackBoxLayer } from "./AttackBoxLayer";
-import { attackBoxRows, attackBoxSpots, describeAttackBox, describeAttackLine, lineForecasts, placeForecasts, plannedOf } from "./attackForecast";
+import { attackBoxRows, attackBoxSize, attackBoxSpots, describeAttackBox, describeAttackLine, lineForecasts, placeAttackBoxes, placeForecasts, plannedOf } from "./attackForecast";
 import { groupRoutes } from "./routes";
 import { DestinationPinLayer } from "./DestinationPinLayer";
 import { AirLayer } from "./layers/AirLayer";
@@ -134,6 +134,8 @@ export function MapLayers({ assets, bounds, camera, describeMarker, describeStac
   const drawn = placements.filter((placement) => placement.level < 4);
   const iconRects = battleIconRects(battleMarks, toScreen);
   const markerRects = [...drawn.map((placement) => screenBox(placement.box, toScreen)), ...iconRects];
+  // Notes 1 and 6: each attack box along its line, clear of the markers where the line leaves room.
+  const attackBoxes = placeAttackBoxes(boxSpots, toScreen, (line) => attackBoxSize(line, boxRows, markerMetrics), markerRects);
   const stacks = openStacks(scenario, game, view, viewer);
   const spotOf = useCallback((territoryId: TerritoryId) => fit.territories.get(territoryId)?.spot.point ?? mapTerritory(map, territoryId).unitAnchor, [fit, map]);
   const stackKey = stacks.map((stack) => `${stack.territoryId}:${String(stack.sides.reduce((sum, side) => sum + side.units.length, 0))}`).join(" ");
@@ -203,9 +205,8 @@ export function MapLayers({ assets, bounds, camera, describeMarker, describeStac
         describe={(line) => describeAttackBox(scenario, line)}
         faction={(id) => requireFaction(scenario, id)}
         metrics={markerMetrics}
+        boxes={attackBoxes}
         rows={boxRows}
-        spots={boxSpots}
-        toScreen={toScreen}
         viewport={viewport}
       />
       <MarkerLayer
