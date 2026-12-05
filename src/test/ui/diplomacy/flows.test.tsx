@@ -97,7 +97,7 @@ describe("clauses with places, items and pacts", () => {
   it("adds and takes out the places of a passage, up to the most the scenario allows", async () => {
     const { user } = await builderWith();
     await user.click(screen.getByRole("button", { name: "Add to what you offer" }));
-    await user.click(screen.getByRole("button", { name: "Safe passage" }));
+    await user.click(screen.getByRole("button", { name: "Military Access" }));
     const row = document.querySelector('[data-clause="passage"]') as HTMLElement;
     for (let count = 0; count < 4; count += 1) {
       const add = within(row).queryByRole("combobox", { name: "Add a place" });

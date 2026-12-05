@@ -4,12 +4,15 @@ import "../../i18n/en/diplomacy";
 import "../../i18n/en/chat";
 import { clausesText, failureText, itemName, markText } from "../diplomacy";
 import { amountText } from "../economy";
-import { factionLabel, type ReportLines } from "./lines";
+import { factionLabel, type ReportLines, territoryLabel } from "./lines";
 
 /**
  * Treaty outcomes as report sentences. What reaches a line is already the viewer's: a party reads
  * every clause, anyone else only the public ones, and refused treaties reach their parties alone.
  */
+
+/** The line for each way a crisis ends. */
+const crisisKeys = { access: "diplomacy.crisisAccess", settled: "diplomacy.crisisSettled", war: "diplomacy.crisisWar", withdrawn: "diplomacy.crisisWithdrawn" } as const;
 
 const names = (scenario: Scenario, ids: readonly FactionId[]): string => formatList(ids.map((id) => factionLabel(scenario, id)));
 
@@ -88,6 +91,10 @@ export const diplomacyLines: ReportLines<DiplomacyTurnOutcome> = {
       ? t("diplomacy.ultimatumSigned", { author: factionLabel(scenario, outcome.author) })
       : t("diplomacy.ultimatumRefused", { author: factionLabel(scenario, outcome.author), refused: names(scenario, outcome.refusedBy) }),
   "ultimatum-orders": (outcome) => t("diplomacy.ultimatumOrders", { dropped: outcome.ordersDropped, run: outcome.ordersRun }),
+  "crisis-started": ({ crisis }, { scenario }) =>
+    t("diplomacy.crisisStarted", { deadline: crisis.deadlineTurn, holder: factionLabel(scenario, crisis.holder), other: factionLabel(scenario, crisis.other), place: territoryLabel(scenario, crisis.territoryId) }),
+  "crisis-ended": ({ crisis, how }, { scenario }) =>
+    t(crisisKeys[how], { holder: factionLabel(scenario, crisis.holder), other: factionLabel(scenario, crisis.other), place: territoryLabel(scenario, crisis.territoryId) }),
   "war-declared": (outcome, { scenario }) => t("diplomacy.warDeclared", { a: factionLabel(scenario, outcome.between[0]), b: factionLabel(scenario, outcome.between[1]) }),
   "war-ended": (outcome, { scenario }) => t("diplomacy.warEnded", { a: factionLabel(scenario, outcome.between[0]), b: factionLabel(scenario, outcome.between[1]) })
 };

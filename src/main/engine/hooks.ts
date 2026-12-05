@@ -34,6 +34,8 @@ export interface HookContext {
 /** D3-D7: a battle about to be fought, or estimated. */
 export interface CombatHookContext extends HookContext {
   readonly attackerFactionId: FactionId;
+  /** A combined operation's sides, the lead first: each one's Air Support over the place counts toward the one roll. */
+  readonly attackerFactionIds?: readonly FactionId[];
   readonly attackerUnitIds?: readonly UnitId[];
   /** R11: the battle's index in the turn while it resolves; its air battle rolls on the `air-battle` stream of that index. */
   readonly battleIndex?: number;

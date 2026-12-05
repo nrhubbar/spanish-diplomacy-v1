@@ -251,6 +251,7 @@ export function indexUnitTypes(document: ScenarioDocument): UnitTypeDefinition[]
 function indexDiplomacy(diplomacy: NonNullable<ScenarioDocument["diplomacy"]>): DiplomacyRules {
   return {
     clauses: diplomacy.clauses,
+    crisisTurns: diplomacy.crisisTurns,
     giftCap: diplomacy.giftCap,
     limits: diplomacy.limits,
     ...(diplomacy.start === undefined ? {} : { start: indexStart(diplomacy.start) }),

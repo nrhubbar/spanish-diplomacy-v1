@@ -25,6 +25,7 @@ export const clauseTypeNames = [
 export const diplomacySchema = z
   .strictObject({
     clauses: z.array(z.enum(clauseTypeNames)).min(1).meta({ description: "The clause types a draft may use." }),
+    crisisTurns: positiveWholeSchema.max(9).default(1).meta({ description: "Turns two sides have to settle a crisis (the holder grants Military Access, or one side moves all its armies out) before they are at war in the place: 1 means by the end of the next turn." }),
     giftCap: z.strictObject({
       turnsOfIncome: positiveWholeSchema.meta({ description: "A one-sided transfer may not exceed this many turns of the giver's income." })
     }),

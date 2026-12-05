@@ -94,9 +94,12 @@ export function diplomacyView(diplomacy: DiplomacyState | undefined, viewer: Fac
   const intents = (diplomacy.intents ?? []).filter((intent) => viewer !== undefined && intent.by === viewer).map((intent) => ({ ...intent }));
   const trust = diplomacy.trust === undefined ? undefined : { entries: diplomacy.trust.entries.filter((entry) => entry.secret !== true || (viewer !== undefined && (entry.from === viewer || entry.to === viewer))).map((entry) => ({ ...entry })), values: { ...diplomacy.trust.values } };
   const wars = (diplomacy.wars ?? []).map(([a, b]) => [a, b] as const);
-  const empty = drafts.length === 0 && treaties.length === 0 && pacts.length === 0 && intents.length === 0 && trust === undefined && wars.length === 0;
+  // Crises are public: every side sees who must settle what, where and by when.
+  const crises = (diplomacy.crises ?? []).map((crisis) => ({ ...crisis }));
+  const empty = drafts.length === 0 && treaties.length === 0 && pacts.length === 0 && intents.length === 0 && trust === undefined && wars.length === 0 && crises.length === 0;
   if (empty) return undefined;
   return {
+    ...(crises.length === 0 ? {} : { crises }),
     drafts,
     ...(intents.length === 0 ? {} : { intents }),
     next: {},

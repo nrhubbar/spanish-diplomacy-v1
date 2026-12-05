@@ -63,6 +63,8 @@ export function antiAirOf(scenario: Scenario, raised: GameState["raised"], unitI
 /** Where and between whom a battle is fought, as its air battle sees it. */
 export interface AirBattleSetting {
   readonly attackerFactionId: FactionId;
+  /** A combined operation's sides: every one's Air Support and Patrol over the place flies for the attack. */
+  readonly attackerFactionIds?: readonly FactionId[];
   readonly defenderFactionIds: readonly FactionId[];
   /** The defending units, whose AA counts; their order is kept. */
   readonly defenderUnitIds: readonly UnitId[];
@@ -81,7 +83,7 @@ export function airBattleInput(scenario: Scenario, state: Pick<GameState, "manif
       .flatMap((order) => airBattleAircraft(scenario, state.raised, order, state) ?? []);
   const supportMax = scenario.air?.supportMax;
   return {
-    attacker: { aircraft: over([setting.attackerFactionId]), antiAir: 0, factionId: setting.attackerFactionId },
+    attacker: { aircraft: over(setting.attackerFactionIds ?? [setting.attackerFactionId]), antiAir: 0, factionId: setting.attackerFactionId },
     defender: {
       aircraft: over(setting.defenderFactionIds),
       antiAir: antiAirOf(scenario, state.raised, setting.defenderUnitIds),

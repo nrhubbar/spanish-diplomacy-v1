@@ -65,10 +65,10 @@ export const dispatch = addMessages({
   "dispatch.defenderEliminated.taken2": "The defences at {territory} were overrun. The attackers now hold the ground.",
   "dispatch.defenderEliminated.takenCity": "By nightfall the attackers held every road into {city}.",
 
-  "dispatch.leftEmpty.1": "{territory} was left empty. The attackers who broke in were too evenly matched to hold it.",
-  "dispatch.leftEmpty.2": "Several columns broke into {territory}, but none could hold it. All have withdrawn.",
-  "dispatch.leftEmpty.3": "No one holds {territory} tonight. The attackers who broke in fell back to their lines.",
-  "dispatch.leftEmpty.4": "{territory} was cleared of its defenders, then abandoned. No attacker was strong enough to stay.",
+  "dispatch.leftEmpty.1": "{territory} was left empty. The defenders were driven out, but no attacker had a unit left to hold it.",
+  "dispatch.leftEmpty.2": "Several columns broke into {territory}, but none had a unit left to hold it.",
+  "dispatch.leftEmpty.3": "No one holds {territory} tonight. The fighting left no one standing there.",
+  "dispatch.leftEmpty.4": "{territory} was cleared of its defenders, and no attacker was left to stay.",
 
   "dispatch.demoralized.title": "Demoralized",
   "dispatch.demoralized.1": "{unit} is badly shaken and needs rest.",

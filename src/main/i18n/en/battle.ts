@@ -34,18 +34,22 @@ export const battle = addMessages({
 
   "battle.entryTitle": "How several sides entering one territory are decided",
   "battle.entrySides": "No unit held {place} when {sides} entered it together.",
-  "battle.entryDefender": "{defender} had the greatest attack, so it stood as defender, with its attack of {defence} as its defence and no dug-in bonus. Every other side fought it.",
+  "battle.entryDefender": "{defender} had the greatest attack, so it stood as defender, with its attack of {defence} as its defence and no dug-in bonus. The other sides fought it, splitting that defence in proportion to their attack.",
 
   "battle.assaultTitle": "How a battle with several attackers is decided",
-  "battle.assaultSides": "{attackers} attacked {place} at once. Each fought the defenders separately, all from the same starting values, so the order did not matter.",
+  "battle.assaultSides": "{attackers} attacked {place} at once. Sides not at war with each other attacked as one, adding their attack. Sides at war split the defence in proportion to their attack, and each fought its share. Each result hit only the share of the defence it fought.",
   "battle.assaultResults": "The defenders took every result they received. Their losses added up, and any result that removed them removed them.",
 
   "battle.claimNone": "No attack succeeded, so the defenders held {place}.",
   "battle.claimOne": "Only {side} succeeded, so it claimed {place} alone.",
-  "battle.claimSeveral": "Several attackers succeeded. The one with the most attack left after its own losses moves in. Attack left: {left}.",
+  "battle.claimSeveral": "Several attackers succeeded. The one with the most attack left after its own losses holds the place. Attack left: {left}.",
   "battle.claimLeft": "{side} {attack}",
-  "battle.claimMovedIn": "{side} moved in. The others returned home without further loss.",
-  "battle.claimTie": "That was a tie, so every claimant returned home and {place} was left empty.",
+  "battle.claimMovedIn": "{side} holds it. The other winners stay, and the place is contested.",
+  "battle.claimTie": "No winner was left to hold {place}, so it was left empty.",
+
+  "battle.storyHeld": "{sides} fought for {place}. {holder} holds it.",
+  "battle.storyContested": "{sides} fought for {place}. {holder} holds it, and the place is contested.",
+  "battle.storyEmpty": "{sides} fought for {place}. Nobody holds it now.",
 
   "battle.airTitle": "Air battle",
   "battle.dieRoll": "Die roll {die}",

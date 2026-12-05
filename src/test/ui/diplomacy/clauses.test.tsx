@@ -39,7 +39,7 @@ describe("every clause of the menu", () => {
 
   it.each(["transfer", "subsidy", "passage", "hand-ground", "open-books", "joint-attack", "act-for-me"] as const)("asks for %s with its own controls", async (choice) => {
     const user = await open();
-    const names: Record<string, string> = { "act-for-me": "An action you pay for", "hand-ground": "Ground", "joint-attack": "An attack together", "open-books": "A look at the books", passage: "Safe passage", subsidy: "Regular payments", transfer: "A payment" };
+    const names: Record<string, string> = { "act-for-me": "An action you pay for", "hand-ground": "Ground", "joint-attack": "An attack together", "open-books": "A look at the books", passage: "Military Access", subsidy: "Regular payments", transfer: "A payment" };
     await user.click(screen.getByRole("button", { name: "Add to what you ask" }));
     await user.click(screen.getByRole("button", { name: names[choice] ?? "" }));
     const row = document.querySelector(`[data-clause="${choice}"]`) as HTMLElement;
@@ -56,7 +56,7 @@ describe("every clause of the menu", () => {
 
   it.each(["transfer", "subsidy", "passage", "hand-ground", "open-books", "trade-agreement", "non-aggression", "defensive", "coalition", "leave-pact"] as const)("offers %s", async (choice) => {
     const user = await open(pacted(started()));
-    const names: Record<string, string> = { coalition: "A coalition", defensive: "A defensive pact", "hand-ground": "Ground", "leave-pact": "Leave a pact", "non-aggression": "Peace", "open-books": "A look at the books", passage: "Safe passage", subsidy: "Regular payments", "trade-agreement": "Trade", transfer: "A payment" };
+    const names: Record<string, string> = { coalition: "A coalition", defensive: "A defensive pact", "hand-ground": "Ground", "leave-pact": "Leave a pact", "non-aggression": "Peace", "open-books": "A look at the books", passage: "Military Access", subsidy: "Regular payments", "trade-agreement": "Trade", transfer: "A payment" };
     await user.click(screen.getByRole("button", { name: "Add to what you offer" }));
     await user.click(screen.getByRole("button", { name: names[choice] ?? "" }));
     const row = document.querySelector(`[data-clause="${choice === "defensive" || choice === "coalition" ? "non-aggression" : choice}"]`) as HTMLElement;

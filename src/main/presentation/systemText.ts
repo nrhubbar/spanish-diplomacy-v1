@@ -1,5 +1,6 @@
 import type { DiplomacyTurnOutcome, ManifestTurnOutcome, SystemOutcome, TurnOutcome } from "../engine/types";
 import { airLines } from "./systemText/air";
+import { battleSidesLines } from "./systemText/battleSides";
 import { contestedLines } from "./systemText/contested";
 import { treatyLine } from "./diplomacyWords";
 import { economyLines } from "./systemText/economy";
@@ -25,6 +26,7 @@ const manifestDelegates = Object.fromEntries(manifestOutcomeKinds.map((kind) => 
 
 const systemLines = {
   ...airLines,
+  ...battleSidesLines,
   ...contestedLines,
   ...economyLines,
   ...generalsLines,
@@ -37,6 +39,8 @@ const systemLines = {
 
 /** Treaty outcomes are worded by lines that load on their own (`diplomacyWords.ts`). */
 const treatyKinds: Readonly<Record<DiplomacyTurnOutcome["kind"], true>> = {
+  "crisis-ended": true,
+  "crisis-started": true,
   "treaty-action": true,
   "treaty-announced": true,
   "treaty-ended": true,

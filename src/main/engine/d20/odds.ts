@@ -42,7 +42,7 @@ export interface BattleOdds {
 const demoralizedShare = { all: 1, half: 0.5, none: 0 } as const;
 
 /** D3: the odds' own modifiers on the d20: below 1:1 and above 6:1, each step x the d20 penalty. */
-function oddsModifiers(rules: D20Rules, attack: number, defence: number): readonly CombatModifier[] {
+export function oddsModifiers(rules: D20Rules, attack: number, defence: number): readonly CombatModifier[] {
   const odds = oddsFor(Math.max(1, attack), Math.max(1, defence));
   const step = rules.modifiers.belowOneToOnePenalty;
   const modifiers: CombatModifier[] = [];

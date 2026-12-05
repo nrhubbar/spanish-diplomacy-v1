@@ -2,6 +2,8 @@ import type { PendingBattle } from "../d20/battle";
 import { onGroundBoard } from "../air/pieces";
 import { type Armies, armiesIn, placeAt, removeArmies, replaceArmies, requireArmy, unitOrder } from "../board";
 import { groundSides, loneSide } from "../control";
+import { draftBoard } from "../d20/crisis";
+import type { SidesBoard } from "../d20/sides";
 import { neighborsOf } from "../lookup";
 import { settleOccupation } from "../phases/06-occupation";
 import type { Phase, TurnDraft } from "../phases/draft";
@@ -108,10 +110,10 @@ function fightsThere(scenario: Scenario, start: GameState, armies: Armies, terri
  * fight takes ground; another faction's general or truck there still keeps it from being alone.
  * Aircraft never count.
  */
-export function occupy(scenario: Scenario, start: GameState, armies: Armies, holdings: Holdings): { readonly changes: readonly SubTerritoryChange[]; readonly holdings: Holdings } {
+export function occupy(scenario: Scenario, start: GameState, armies: Armies, holdings: Holdings, board: SidesBoard = start): { readonly changes: readonly SubTerritoryChange[]; readonly holdings: Holdings } {
   let current = holdings;
   const changes: SubTerritoryChange[] = [];
-  const sides = groundSides(scenario, start.raised, armies);
+  const sides = groundSides(scenario, start.raised, armies, board);
   for (const territory of scenario.territories) {
     const only = loneSide(sides, territory.id);
     if (only === undefined) continue;
@@ -140,11 +142,11 @@ export interface WholeFlip {
  * never count. D27.1: the side alone needs a unit that can fight; another side's general or
  * truck there still keeps it from being alone.
  */
-export function flipWhole(scenario: Scenario, start: GameState, armies: Armies, holdings: Holdings): WholeFlip {
+export function flipWhole(scenario: Scenario, start: GameState, armies: Armies, holdings: Holdings, board: SidesBoard = start): WholeFlip {
   let current = holdings;
   const changes: SubTerritoryChange[] = [];
   const events: ContestedTurnOutcome[] = [];
-  const sides = groundSides(scenario, start.raised, armies);
+  const sides = groundSides(scenario, start.raised, armies, board);
   for (const territory of scenario.territories) {
     const only = loneSide(sides, territory.id);
     if (only === undefined || !fightsThere(scenario, start, armies, territory.id, only)) continue;
@@ -275,7 +277,7 @@ function validWithdrawals(draft: TurnDraft): readonly WithdrawOrder[] {
  * stood). Each goes to its destination unless another faction's army now stands there; then it
  * falls back like a retreat (M21, with the path rule), or surrenders.
  */
-export function withdraw(scenario: Scenario, start: GameState, armies: Armies, orders: readonly WithdrawOrder[]): { readonly armies: Armies; readonly events: readonly ContestedTurnOutcome[] } {
+export function withdraw(scenario: Scenario, start: GameState, armies: Armies, orders: readonly WithdrawOrder[], board: SidesBoard = start): { readonly armies: Armies; readonly events: readonly ContestedTurnOutcome[] } {
   const going = orders.filter((order) => armies[order.unitId]?.territoryId === order.from);
   const leavingIds = new Set<UnitId>(going.map((order) => order.unitId));
   const staying = Object.values(armies).filter((unit) => !leavingIds.has(unit.id));
@@ -285,7 +287,7 @@ export function withdraw(scenario: Scenario, start: GameState, armies: Armies, o
   for (const order of going) {
     const unit = requireArmy(armies, order.unitId);
     const blocked = staying.some((other) => other.territoryId === order.to && other.factionId !== unit.factionId && onGroundBoard(scenario, start.raised, other.id));
-    const to = blocked ? retreatDestination(scenario, start, staying, unit.factionId, order.from, unit.id) : order.to;
+    const to = blocked ? retreatDestination(scenario, start, staying, unit.factionId, order.from, unit.id, board) : order.to;
     if (to === undefined) {
       surrendered.push(unit.id);
       events.push({ factionId: unit.factionId, from: order.from, kind: "path-surrender", men: unit.strength, unitId: unit.id });
@@ -353,8 +355,8 @@ export const provincesOccupation: Phase = (draft) => {
   const front = stranded.length === 0 ? draft.front : { ...draft.front, leaving: [...draft.front.leaving, ...stranded] };
   const afterRetreats = settleOccupation(withHoldings({ ...draft, front }, ground.holdings, ground.changes));
   const surrenders = pathSurrenders(scenario, start, afterRetreats.armies, afterRetreats.settled.slice(settledBefore));
-  const withdrawn = withdraw(scenario, start, afterRetreats.armies, validWithdrawals(afterRetreats));
-  const occupied = occupy(scenario, start, withdrawn.armies, afterRetreats.systems.subTerritories);
+  const withdrawn = withdraw(scenario, start, afterRetreats.armies, validWithdrawals(afterRetreats), draftBoard(draft));
+  const occupied = occupy(scenario, start, withdrawn.armies, afterRetreats.systems.subTerritories, draftBoard(draft));
   return withHoldings(
     { ...afterRetreats, armies: withdrawn.armies, events: [...afterRetreats.events, ...surrenders, ...withdrawn.events] },
     occupied.holdings,
@@ -371,7 +373,7 @@ export const provincesStanding: Phase = (draft) => {
   const results = draft.standing.flatMap((pending) => groundOf(pending) ?? []);
   const ground = applyGround(scenario, draft.systems.subTerritories, results);
   const stranded = strandedDefenders(scenario, start, draft.armies, ground.holdings, results, []);
-  const departures = settleDepartures(scenario, start, draft.armies, stranded);
+  const departures = settleDepartures(scenario, start, draft.armies, stranded, draftBoard(draft));
   const settled = [...draft.settled, ...departures.settled];
   const standingIndexes = new Set(draft.standing.map((pending) => pending.battle.index));
   const fromStanding = settled.filter((entry) => "battleIndex" in entry.leaving.report && standingIndexes.has(entry.leaving.report.battleIndex));
@@ -387,7 +389,7 @@ export const provincesStanding: Phase = (draft) => {
  */
 export const provincesControl: Phase = (draft) => {
   const { scenario, start } = draft.input;
-  const flipped = flipWhole(scenario, start, draft.armies, draft.systems.subTerritories);
+  const flipped = flipWhole(scenario, start, draft.armies, draft.systems.subTerritories, draftBoard(draft));
   const pockets = settlePockets(scenario, start, draft.armies, flipped.holdings, draft.orders.origins);
   const next = withHoldings(draft, flipped.holdings, flipped.changes);
   return {

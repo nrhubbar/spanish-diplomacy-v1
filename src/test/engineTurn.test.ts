@@ -317,16 +317,20 @@ describe("M27 standing battles in shared territories (D29)", () => {
     }
   });
 
-  it("has each further attacker fight the same defender in its own battle, in id order", () => {
+  const allAtWar = { drafts: [], next: {}, treaties: [], wars: [[faction("north"), faction("republic")], [faction("north"), faction("south")], [faction("republic"), faction("south")]] as const };
+
+  it("has each further attacker at war fight the same defender for its share of the defence, the most attack first", () => {
     const { scenario, state } = battlefield(spainM2(), [regiment("r1", "republic", "la-rioja"), regiment("r2", "republic", "la-rioja"), regiment("n1", "north", "la-rioja"), regiment("s1", "south", "la-rioja")], {
       state: {
         control: { ...initialGameState(spainM2()).control, [territory("la-rioja")]: { factionIds: [faction("north"), faction("republic"), faction("south")], kind: "contested" } },
+        diplomacy: allAtWar,
         standingRoles: { [territory("la-rioja")]: { attacker: faction("south"), defender: faction("north"), extraAttackers: [faction("republic")] } },
         subTerritories: {}
       }
     });
-    const result = play(scenario, state, [], loadedDice([8, 8]));
-    expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defender.armies.map((army) => army.unitId)])).toEqual([["republic", ["n1"]], ["south", ["n1"]]]);
+    const result = play(scenario, state, [], loadedDice([2, 2]));
+    // Every side at war: the defence of 6 splits 8:4, rounded up for the defender.
+    expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defender.armies.map((army) => army.unitId), battle.defenceShare])).toEqual([["republic", ["n1"], 4], ["south", ["n1"], 2]]);
     expect(result.finalState.standingRoles?.[territory("la-rioja")]).toEqual({ attacker: "south", defender: "north", extraAttackers: ["republic"] });
   });
 

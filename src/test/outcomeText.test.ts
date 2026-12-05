@@ -126,7 +126,7 @@ describe("outcomeLine", () => {
 
   it("has lines of its own for a place left empty", () => {
     expect(new Set([0, 1, 2, 3].map((seed) => leftEmptyLine(battle, seed))).size).toBe(4);
-    expect(leftEmptyLine(battle, 0)).toBe("Aragón was left empty. The attackers who broke in were too evenly matched to hold it.");
+    expect(leftEmptyLine(battle, 0)).toBe("Aragón was left empty. The defenders were driven out, but no attacker had a unit left to hold it.");
     expect(() => leftEmptyLine({}, 0)).toThrow('Outcome "left-empty" has no line for the values given.');
   });
 

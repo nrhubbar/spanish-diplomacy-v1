@@ -1,9 +1,8 @@
 import { onGroundBoard } from "../air/pieces";
 import { removeArmies } from "../board";
 import { classifyMoves, partitionOrders } from "../orders";
-import { holdsWhole } from "../partition/holders";
-import type { Breach, FactionId, GameState, Intent, MoveOrder, Order, Owed, PactRecord, Scenario, SubTerritoryId, TerritoryId, Treaty } from "../types";
-import { diplomacyOf, isActive, opaque } from "./state";
+import type { Breach, FactionId, GameState, Intent, MoveOrder, Order, Owed, PactRecord, Scenario, SubTerritoryId, TerritoryId } from "../types";
+import { diplomacyOf, opaque } from "./state";
 
 /**
  * Breach detection (phase B1). A promise is broken by what a side did on the turn, read from the
@@ -110,18 +109,6 @@ export const maxDebts = 4;
 const activePact = (pact: PactRecord, turn: number): boolean => pact.signedTurn < turn && turn <= pact.endTurn;
 const secretOf = (flag: true | undefined): { readonly secret?: true } => (flag === true ? { secret: true } : {});
 
-function passageBreaches(scenario: Scenario, state: GameState, acts: Acts, treaties: readonly Treaty[], salt: string | undefined): readonly Breach[] {
-  const found: Breach[] = [];
-  for (const treaty of treaties.filter((candidate) => isActive(candidate, state.turnNumber))) {
-    for (const clause of treaty.clauses) {
-      if (clause.type !== "passage") continue;
-      const order = acts.advances.find((candidate) => candidate.factionId === clause.to && clause.territoryIds.includes(candidate.to) && holdsWhole(scenario, state, candidate.to, clause.from));
-      if (order !== undefined) found.push({ against: [clause.from], breaker: clause.to, kind: "passage-abused", ref: opaque(salt, treaty.id), ...secretOf(clause.secret), territoryId: order.to, turn: state.turnNumber });
-    }
-  }
-  return found;
-}
-
 /** Pact terms read against the turn's acts. `state` is the start-of-turn board with the diplomacy in force. */
 export function judge(scenario: Scenario, state: GameState, acts: Acts): Verdict {
   const rules = scenario.diplomacy;
@@ -165,7 +152,8 @@ export function judge(scenario: Scenario, state: GameState, acts: Acts): Verdict
       owed.set(pact.id, remaining);
     }
   }
-  return { breaches: [...breaches, ...passageBreaches(scenario, state, acts, diplomacy.treaties, diplomacy.salt)], carriedOut, owed };
+  // Military Access lets the grantee stand in the ground as a guest, so a move that ends there breaks nothing.
+  return { breaches, carriedOut, owed };
 }
 
 /** The breaches a queued intent carries: leaving a pact at once, or revoking passage, without notice. */

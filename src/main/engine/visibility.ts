@@ -203,6 +203,8 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
       return { factionIds: outcome.parties, scope: "owner" };
     case "war-declared":
     case "war-ended":
+    case "crisis-started":
+    case "crisis-ended":
       return undefined;
     case "build-queued":
       return located([outcome.order.factionId], at(outcome.order.subTerritoryId));
@@ -233,6 +235,7 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
     case "aircraft-lost":
     case "aircraft-rebased":
     case "battle":
+    case "battle-story":
     case "bounced-move":
     case "build-completed":
     case "disbanded-move":

@@ -11,6 +11,7 @@ import { faction, spain, spainWithAir, territory, tiny } from "../support";
 /** The fixture `diplomacy` block: every clause allowed, small limits so the tests reach them. */
 export const rules: DiplomacyRules = {
   clauses: ["transfer", "hand-ground", "give-item", "passage", "trade-agreement", "subsidy", "non-aggression", "joint-attack", "act-for-me", "leave-pact", "open-books"],
+  crisisTurns: 1,
   giftCap: { turnsOfIncome: 1 },
   limits: { maxAmount: 100, maxAttachedOrders: 3, maxClauses: 4, maxPacts: 3, maxUltimatums: 2, maxDraftBytes: 2000, maxDraftsNamingSide: 4, maxLifetime: 5, maxOpenDrafts: 2, maxParties: 3, maxPassageTerritories: 2, maxTreatiesPerSide: 2, maxTreatyBytes: 6000 },
   trade: { link: "border-or-port", maxPerFaction: 1, percent: 50, resourceId: "funds" as ResourceId },

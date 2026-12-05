@@ -6,6 +6,7 @@ import { neighborsOf } from "../../engine/lookup";
 import type { AiDiplomacyRules, AiMotives, FactionId, GameState, PactRecord, ResourceId, Scenario, SubTerritoryId, TerritoryId, UnitState } from "../../engine/types";
 import { victoryProgress, victoryThresholds } from "../../engine/victory";
 import { viewFor } from "../../engine/visibility";
+import { validateMoveOrder } from "../../engine/validation";
 import { legalMoves } from "../orders/move";
 
 /**
@@ -152,12 +153,18 @@ export const standing = (view: TreatyView, factionId: FactionId, territoryId: Te
 export const nearTo = (view: TreatyView, unit: UnitState, territoryId: TerritoryId): boolean =>
   unit.territoryId === territoryId || neighborsOf(view.scenario, territoryId).some((neighbor) => neighbor.territoryId === unit.territoryId);
 
-/** Where a unit may march now, kept for the board: the legal moves are costly to find and asked for again and again. */
+/**
+ * Where a unit may march now, kept for the board: the legal moves are costly to find and asked for
+ * again and again. Only moves the game would accept count: under `allowance` an aircraft's raw
+ * routes run no move rules, so its moves are checked (`validateMoveOrder`; one into ground without
+ * an airfield is no reach). Ground units' routes, and every `single-step` move, are legal already.
+ */
 export function reachOf(view: TreatyView, unit: UnitState): ReadonlySet<TerritoryId> {
   const facts = factsOf(view);
   const cached = facts.reach.get(unit.id);
   if (cached !== undefined) return cached;
-  const made = new Set(legalMoves(view.scenario, view.state, unit).map((order) => order.to));
+  const checked = view.scenario.rules.movement === "allowance" && !onGroundBoard(view.scenario, view.state.raised, unit.id);
+  const made = new Set(legalMoves(view.scenario, view.state, unit).filter((order) => !checked || validateMoveOrder(view.scenario, view.state, order).ok).map((order) => order.to));
   facts.reach.set(unit.id, made);
   return made;
 }

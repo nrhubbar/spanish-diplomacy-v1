@@ -3,6 +3,7 @@ import { diplomacyOf } from "../../engine/diplomacy/state";
 import type { RandomSource } from "../../engine/random";
 import type { AiDiplomacyRules, Clause, DraftBody, FactionId, GameState, ItemId, MoveOrder, Order, ResourceId, Scenario, TerritoryId, TurnOutcome, UnitId } from "../../engine/types";
 import { answerUltimatum } from "./answer";
+import { accessDrafted, crisisProposal, openCrisesFor } from "./crisis";
 import { bordering, exposure, fearOf, nearTo, reachOf, holderOfTerritory, motivesOf, strengthOf, treatyViewFor, trustIn, type TreatyView } from "./facts";
 import { estimateTreaty, scoreTreaty, verdictOf } from "./score";
 import { hostility } from "./value";
@@ -191,7 +192,7 @@ export function draftForComputers(input: DraftingInput): Drafted {
     const faction = entry.id;
     if (!computers.includes(faction)) return;
     const ordered = new Set<UnitId>((orders[faction] ?? []).flatMap((order) => ("unitId" in order ? [order.unitId] : [])));
-    const made = proposeFor(scenario, rules, input.state, state, faction, input.history[faction] ?? [], orders[faction] ?? [], ordered, input.random(index));
+    const made = proposeFor(scenario, rules, input.state, state, faction, input.history[faction] ?? [], orders[faction] ?? [], ordered, input.random(index), computers);
     for (const proposal of made) {
       // The orders an ultimatum carries are taken from the faction's own plan: it cannot order a unit twice.
       // One ultimatum a turn on any side, from any author, and none on a side that has one open already.
@@ -242,7 +243,7 @@ interface Proposal {
   readonly score: number;
 }
 
-function proposeFor(scenario: Scenario, rules: AiDiplomacyRules, base: GameState, board: GameState, faction: FactionId, history: readonly (readonly TurnOutcome[])[], planned: readonly Order[], ordered: ReadonlySet<UnitId>, random: RandomSource): readonly Proposal[] {
+function proposeFor(scenario: Scenario, rules: AiDiplomacyRules, base: GameState, board: GameState, faction: FactionId, history: readonly (readonly TurnOutcome[])[], planned: readonly Order[], ordered: ReadonlySet<UnitId>, random: RandomSource, computers: readonly FactionId[]): readonly Proposal[] {
   // Views are made on the board as the turn opened: drafts made since change nothing a score reads, and views are costly.
   const view = treatyViewFor(scenario, base, faction);
   const { drafting } = rules;
@@ -256,6 +257,15 @@ function proposeFor(scenario: Scenario, rules: AiDiplomacyRules, base: GameState
   const chosen: Proposal[] = [];
   const asked = new Set<FactionId>();
   const sure = (score: number): boolean => verdictOf(scenario, score) === "sign" && score >= drafting.minScore;
+  // A crisis first: the Military Access that settles it, before war comes at its deadline.
+  for (const crisis of openCrisesFor(base, faction)) {
+    const partner = crisis.holder === faction ? crisis.other : crisis.holder;
+    if (chosen.length >= room || asked.has(partner) || accessDrafted(board, crisis)) continue;
+    const body = crisisProposal(view, rules, faction, crisis, lifetime, computers);
+    if (body === undefined || checkDraftBody(scenario, board, faction, body, ordered) !== undefined) continue;
+    chosen.push({ body, score: scoreTreaty(view, faction, body).score });
+    asked.add(partner);
+  }
   const sent = ultimatumProposal(view, board, rules, faction, planned, history, ordered);
   if (sent !== undefined && random() < 0.35) chosen.push(sent);
   // Trading an item is rare: one turn in four it weighs one.

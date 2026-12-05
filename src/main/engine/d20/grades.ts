@@ -32,7 +32,8 @@ export function applyGradeSide(
   effect: GradeSideEffect & { readonly weakestDestroyed?: boolean },
   side: BattleSide,
   armies: Armies,
-  breakUpShare: number
+  breakUpShare: number,
+  share = 1
 ): Casualties {
   const rank = unitRank(scenario);
   const members = side.armies.flatMap((army): Member[] => {
@@ -48,11 +49,13 @@ export function applyGradeSide(
     losses.push({ destroyed: true, men: unit.strength, unitId: unit.id });
     after.delete(unit.id);
   };
-  const broken = effect.weakestDestroyed === true ? weakestFirst[0] : undefined;
+  // A split battle hits only its share (`share` < 1): the losses scale by it, demoralization takes that share of the
+  // value, and the weakest unit is broken only by a share above half, so at most one group of a split breaks one.
+  const broken = effect.weakestDestroyed === true && share > 0.5 ? weakestFirst[0] : undefined;
   if (broken !== undefined) destroy(broken.unit);
   for (const { unit } of fighting) {
     if (unit === broken?.unit) continue;
-    const men = Math.min(unit.strength, Math.round((unit.strength * effect.lossPercent) / 100));
+    const men = Math.min(unit.strength, Math.round((unit.strength * effect.lossPercent * share) / 100));
     const left = unit.strength - men;
     if (left <= 0 || left < breakUpShare * definitionOf(scenario, state.raised, unit.id).fullStrength) {
       destroy(unit);
@@ -64,7 +67,7 @@ export function applyGradeSide(
   // D27.6: demoralization takes combat units weakest first; units that cannot fight (trucks, anti-air) come last.
   const fights = (member: Member): boolean => canFight(scenario, state.raised, member.unit.id);
   const standing = weakestFirst.filter((member) => after.has(member.unit.id));
-  const demoralized = demoralizedIds(effect, side.value, [...standing.filter(fights), ...standing.filter((member) => !fights(member))]);
+  const demoralized = demoralizedIds(effect, side.value, [...standing.filter(fights), ...standing.filter((member) => !fights(member))], share);
   for (const id of demoralized) {
     const unit = after.get(id);
     if (unit !== undefined) after.set(id, { ...unit, morale: freshlyDemoralized });
@@ -82,23 +85,19 @@ interface Member {
   readonly unit: UnitState;
 }
 
-function demoralizedIds(effect: GradeSideEffect, sideValue: number, weakestFirst: readonly Member[]): readonly UnitId[] {
-  switch (effect.demoralized) {
-    case "none":
-      return [];
-    case "all":
-      return weakestFirst.map((member) => member.unit.id);
-    case "half": {
-      const ids: UnitId[] = [];
-      let carried = 0;
-      for (const { army } of weakestFirst) {
-        if (carried * 2 >= sideValue) break;
-        ids.push(army.unitId);
-        carried += army.value;
-      }
-      return ids;
-    }
+function demoralizedIds(effect: GradeSideEffect, sideValue: number, weakestFirst: readonly Member[], share = 1): readonly UnitId[] {
+  if (effect.demoralized === "none") return [];
+  // The share of the side's value the grade demoralizes, weakest first: all of it, or half; a split battle's share of that.
+  const part = (effect.demoralized === "all" ? 1 : 0.5) * share;
+  if (part >= 1) return weakestFirst.map((member) => member.unit.id);
+  const ids: UnitId[] = [];
+  let carried = 0;
+  for (const { army } of weakestFirst) {
+    if (carried >= part * sideValue) break;
+    ids.push(army.unitId);
+    carried += army.value;
   }
+  return ids;
 }
 
 /** Units still able to fight: survivors other than generals. */

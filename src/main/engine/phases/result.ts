@@ -1,6 +1,7 @@
 import { casualtiesAfter } from "../casualties";
 import { foughtAfter } from "../fought";
 import { battleOutcome, type PendingBattle } from "../d20/battle";
+import { tellStory } from "../d20/story";
 import { ordersWithUltimatums } from "../diplomacy/ultimatum";
 import { diffCities, diffControl } from "../control";
 import type { Settled } from "../retreat";
@@ -30,6 +31,8 @@ export function turnResult(draft: TurnDraft): TurnResolutionResult {
     ...draft.meetings.battles,
     ...[...draft.front.battles, ...draft.standing].map((battle) => withDepartures(battle, settled))
   ];
+  // Battles with several sides, told once every retreat is known: after the battles.
+  const stories = [...draft.front.stories, ...draft.standingStories].map((story) => tellStory(story, battles, settled));
   const moveOutcomes = new Map<UnitId, TurnOutcome>([
     ...orders.reinforcements.map((order): [UnitId, TurnOutcome] => [order.unitId, { kind: "reinforcement-arrived", order }]),
     ...draft.meetings.bounced.map((outcome): [UnitId, TurnOutcome] => [outcome.order.unitId, outcome]),
@@ -43,6 +46,7 @@ export function turnResult(draft: TurnDraft): TurnResolutionResult {
   const outcomes: readonly TurnOutcome[] = [
     ...orders.valid.flatMap((order) => moveOutcomes.get(order.unitId) ?? []),
     ...battles,
+    ...stories,
     ...orders.invalid,
     ...orders.rejected,
     ...holdOutcomes(draft),
