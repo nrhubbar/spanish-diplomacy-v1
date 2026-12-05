@@ -41,6 +41,9 @@ describe("the break rate of computer players", () => {
         for (const outcome of result.outcomes) if (outcome.kind === "promise-broken" && outcome.breach.kind === "attacked") { if (turn < 6) early += 1; else late += 1; }
       });
     }
+    console.info(`attacks on pact partners, Spain 1936: ${String(early)} before turn 6, ${String(late)} from turn 6`);
+    // Breaches must happen at all, or "early <= late" would pass on nothing.
+    expect(late).toBeGreaterThan(0);
     expect(early).toBeLessThanOrEqual(late);
   }, 300_000);
 });

@@ -43,8 +43,8 @@ describe("the Serbian Rising of 1805 (Revision 4, item 7)", () => {
     const wipedEarly = games.filter((trail) => trail.slice(0, 3).some((turn) => turn.men === 0)).length;
     const standing = games.filter((trail) => trail.at(-1)!.men > 0).length;
     // Seeds 2, 3 and 4 take Belgrade on turn 1; seed 1 holds the hills.
-    expect(took).toBeGreaterThanOrEqual(2);
+    expect(took).toBe(3);
     expect(wipedEarly).toBe(0);
-    expect(standing).toBeGreaterThanOrEqual(3);
+    expect(standing).toBe(4);
   });
 });
