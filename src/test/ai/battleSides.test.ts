@@ -12,7 +12,7 @@ import { diplomacyOf } from "../../main/engine/diplomacy/state";
 import { pairKey } from "../../main/engine/diplomacy/trust";
 import { seededRandom } from "../../main/engine/random";
 import { entropyRolls } from "../../main/engine/rolls";
-import type { Clause, Crisis, DiplomacyState, DraftBody, FactionId, GameState, MoveOrder, Scenario, TerritoryId } from "../../main/engine/types";
+import type { Clause, Crisis, DiplomacyState, DraftBody, FactionId, GameState, MoveOrder, Scenario, TerritoryId, UnitState } from "../../main/engine/types";
 import { seededEntropy } from "../../sim/entropy";
 import { type ArmySpec, battlefield, faction, loadedDice, move, play, spainM2, territory, unit } from "../support";
 
@@ -177,7 +177,7 @@ describe("a computer in a crisis", () => {
     expect(orders.map((order) => (order as MoveOrder).unitId)).toEqual([unit("r1"), unit("r2")]);
     for (const order of orders as readonly MoveOrder[]) expect(["reinforcement", "unopposed"]).toContain(estimateAttack(scenario, state, republic, [order.unitId], order.to).kind);
     // Played out, the crisis ends with the withdrawal.
-    const result = play(scenario, state, orders, loadedDice([]));
+    const result = play(scenario, state, orders as readonly MoveOrder[], loadedDice([]));
     expect(result.outcomes).toContainEqual(expect.objectContaining({ how: "withdrawn", kind: "crisis-ended" }));
   });
 
@@ -185,7 +185,7 @@ describe("a computer in a crisis", () => {
     const { crisis, scenario, state } = begun();
     // The Republic and the South are rivals in the data; the South's three regiments outweigh the Republic's two.
     expect(choosesWar(treatyViewFor(scenario, state, republic), crisis)).toBe(false);
-    const strong: GameState = { ...state, units: { ...state.units, [unit("r1")]: { ...(state.units[unit("r1")] as GameState["units"][string]), strength: 5000 } } };
+    const strong: GameState = { ...state, units: { ...state.units, [unit("r1")]: { ...(state.units[unit("r1")] as UnitState), strength: 5000 } } };
     expect(choosesWar(treatyViewFor(scenario, strong, republic), crisis)).toBe(true);
     // Not rivals, and trusted: it would rather leave, however strong.
     const rules = scenario.diplomacy as NonNullable<Scenario["diplomacy"]>;
