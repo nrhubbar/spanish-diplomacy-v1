@@ -406,10 +406,11 @@ describe("the review round", () => {
   });
 
   it("tells a defender that had nowhere to go as surrendered", () => {
-    const { scenario, state } = rioja3(2, 3);
+    const { scenario, state } = rioja3(3, 3, everyoneAtWar, [regiment("n2", "north", "la-rioja")]);
     const hemmed = withControl(state, Object.fromEntries(neighborsOf(scenario, rioja).map((neighbor) => [neighbor.territoryId, republic])));
-    const result = play(scenario, hemmed, orders(2, 3), loadedDice([17]));
-    expect(story(result).armies.find((army) => army.unitId === unit("n1"))?.ending.kind).toMatch(/surrendered|destroyed/u);
+    const result = play(scenario, hemmed, orders(3, 3), loadedDice([5, 11]));
+    expect(story(result).armies.filter((army) => army.factionId === north).map((army) => army.ending.kind)).toEqual(["surrendered", "surrendered"]);
+    expect(at(result, "n1")).toBeUndefined();
   });
 
   it("starts a crisis from a combined walk-in to empty ground", () => {
@@ -435,6 +436,25 @@ describe("the review round", () => {
     const result = play(scenario, state, [], loadedDice([2, 2]));
     expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defenceShare])).toEqual([["republic", 3], ["south", 3]]);
     expect(story(result)).toMatchObject({ site: "standing", split: true });
+  });
+
+  it("has guests defend beside their host in a standing battle, and leave with it when it is driven out", () => {
+    const { scenario, state } = battlefield(spainM2(), [
+      regiment("n1", "north", "la-rioja"), regiment("s1", "south", "la-rioja"),
+      ...["r1", "r2", "r3", "r4"].map((id) => regiment(id, "republic", "la-rioja"))
+    ], {
+      state: {
+        control: { ...state0Control(), [rioja]: { factionIds: [north, republic], kind: "contested" } },
+        diplomacy: { ...atWar([north, republic], [republic, south]), treaties: [access(north, south, [rioja])] },
+        standingRoles: { [rioja]: { attacker: republic, defender: north } },
+        subTerritories: {}
+      }
+    });
+    const result = play(scenario, state, [], loadedDice([20]));
+    expect(battlesOf(result)[0]?.defender.armies.map((army) => army.unitId)).toEqual(["n1", "s1"]);
+    expect(story(result).armies.filter((army) => army.factionId === south).map((army) => army.ending.kind)).not.toContain("guest");
+    expect(at(result, "s1")).not.toBe("la-rioja");
+    expect(at(result, "n1")).not.toBe("la-rioja");
   });
 
   it("sends a guest whose host is driven out to its own ground, else to ground a host grants it", () => {
