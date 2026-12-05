@@ -6,7 +6,7 @@ import type { MapAssets } from "../scenarios/registry";
 import { GuideRing } from "./GuideRing";
 import { requireFaction } from "../engine/lookup";
 import { AttackBoxLayer } from "./AttackBoxLayer";
-import { attackBoxRows, attackBoxSize, attackBoxSpots, describeAttackBox, describeAttackLine, lineForecasts, placeAttackBoxes, placeForecasts, plannedOf } from "./attackForecast";
+import { attackBoxRows, attackBoxSize, attackBoxSpots, describeAttackLine, lineForecasts, placeAttackBoxes, placeForecasts, plannedOf } from "./attackForecast";
 import { groupRoutes } from "./routes";
 import { DestinationPinLayer } from "./DestinationPinLayer";
 import { AirLayer } from "./layers/AirLayer";
@@ -202,7 +202,6 @@ export function MapLayers({ assets, bounds, camera, describeMarker, describeStac
       <BattleIconLayer marks={battleMarks} scenario={scenario} toScreen={toScreen} />
       <AttackBoxLayer
         {...(bands === undefined ? {} : { bandColour: (line) => (line.band === undefined ? undefined : bands.colours[line.band]) })}
-        describe={(line) => describeAttackBox(scenario, line)}
         faction={(id) => requireFaction(scenario, id)}
         metrics={markerMetrics}
         boxes={attackBoxes}

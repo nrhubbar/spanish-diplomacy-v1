@@ -68,12 +68,23 @@ export async function startGame(page: Page, scenario?: string): Promise<void> {
  * inside it, so by default it is opened here. `units: false` leaves it as the card opens it.
  */
 export async function selectTerritory(page: Page, territoryId: string, { units = true }: { readonly units?: boolean } = {}): Promise<void> {
-  await page.locator(`.map-region[data-territory-id="${territoryId}"]`).focus();
+  const region = page.locator(`.map-region[data-territory-id="${territoryId}"]`);
+  const name = await region.getAttribute("aria-label");
+  const card = async (): Promise<{ readonly html: string; readonly title: string | undefined }> => ({
+    html: (await cardHost(page).evaluateAll((hosts) => hosts.map((host) => host.outerHTML).join(""))),
+    title: (await cardHost(page).locator(".card-header h2").allTextContents())[0]
+  });
+  const before = await card();
+  await region.focus();
   await page.keyboard.press("Enter");
   if (!units) return;
-  // The place's own card has Units only when the side has units there; a destination pick or an enemy place has none.
-  const details = cardHost(page).locator(`details.fold[data-section="units"][data-place="${territoryId}"]`);
-  if (await details.waitFor({ state: "attached", timeout: 1000 }).then(() => true, () => false)) await openUnits(page);
+  // The press has landed once the card shows the place's own card (titled with its name) or has
+  // changed at all: another card, as when the press picks a destination, or the same card with a
+  // force added. No fixed wait: this follows the card on screen.
+  await expect.poll(async () => { const now = await card(); return now.title === name || now.html !== before.html; }).toBe(true);
+  // The place's own card has Units only when the side has units there (an enemy place has none);
+  // the section comes in the same render as the card.
+  if (await cardHost(page).locator(`details.fold[data-section="units"][data-place="${territoryId}"]`).count() > 0) await openUnits(page);
 }
 
 /** Opens the place card's Units section, if it is not open (it starts closed). */

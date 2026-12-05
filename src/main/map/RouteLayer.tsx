@@ -63,9 +63,9 @@ export function RouteLayer({ anchor, factionColor, forecast, game, scenario, sub
         />
       ))}
     </g>
-    {/* Notes 1 and 6: planned attacks, on top, coloured by the invasion's chance and named for assistive technology. */}
+    {/* Notes 1 and 6: planned attacks, on top, coloured by the invasion's chance and named for assistive technology, in one group a screen reader can skip. */}
     {attacks.length === 0 || forecast === undefined ? null : (
-      <g className="map-routes map-attack-routes">
+      <g aria-label={t("shell.map.plannedAttacks")} className="map-routes map-attack-routes" role="group">
         {attacks.map(({ line, route }) => (
           <Route
             attack={{ colour: line.band === undefined ? undefined : forecast.bands?.colours[line.band], label: forecast.describe(line), line }}

@@ -76,7 +76,9 @@ export function placeForecasts(scenario: Scenario, state: GameState, planned: re
   if (known?.key === key) return known.forecasts;
   const forecasts = new Map<string, PlaceForecast>();
   for (const order of planned) {
-    if (order.kind !== "move" && order.kind !== "withdraw") continue;
+    // Only moves can attack: a Withdraw goes only to a place the side holds whole (C1), which has
+    // no battle and no fight to join, and the map view draws it as a move anyway.
+    if (order.kind !== "move") continue;
     const at = placeKey(order.factionId, order.to);
     if (forecasts.has(at)) continue;
     const operation = operationOn(scenario, state, order.factionId, order.to, planned);
@@ -222,14 +224,6 @@ const bandNames: Readonly<Record<ForecastBand, MessageKey>> = {
   likely: "shell.forecast.likely",
   unlikely: "shell.forecast.unlikely"
 };
-
-/** A box's spoken name: "Attack 42. 35% chance to take Madrid", or "Attack 12. Joining the fight for Aragón". */
-export function describeAttackBox(scenario: Scenario, forecast: LineForecast): string {
-  const place = territoryName(scenario, forecast.to);
-  return forecast.chance === undefined
-    ? t("shell.map.joinBox", { attack: forecast.attack, place })
-    : t("shell.map.attackBox", { attack: forecast.attack, chance: formatNumber(forecast.chance, { style: "percent" }), place });
-}
 
 /** A line's spoken name: its units, their attack, the band (where the scenario has bands) and the chance. */
 export function describeAttackLine(scenario: Scenario, forecast: LineForecast): string {

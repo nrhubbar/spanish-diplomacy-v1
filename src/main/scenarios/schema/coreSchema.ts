@@ -48,7 +48,7 @@ export const forecastBandsSchema = z
     likelyFrom: shareSchema.meta({ description: "The least chance to take that reads as likely, as a share (0.7 is 70%). Must be above evenFrom." }),
     colours: z
       .strictObject(Object.fromEntries(forecastBandIds.map((band) => [band, colorSchema])) as Record<(typeof forecastBandIds)[number], typeof colorSchema>)
-      .meta({ description: "Each band's line colour. Lines are drawn over a halo of routeHalo, so each needs 3:1 against paper." })
+      .meta({ description: "Each band's line colour. Lines are drawn over a halo of routeHalo on the map's canvas, so each needs 3:1 against paper and canvas." })
   })
   .refine((bands) => bands.evenFrom > 0 && bands.evenFrom < bands.likelyFrom, { message: "evenFrom must be above 0 and below likelyFrom." })
   .meta({ description: "Planned attack lines coloured by the invasion's chance to take the place. Absent: attack lines keep the route colour." });

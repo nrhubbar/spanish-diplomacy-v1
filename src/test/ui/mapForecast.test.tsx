@@ -12,7 +12,6 @@ import {
   attackBoxSpots,
   bandDashes,
   bandLegend,
-  describeAttackBox,
   describeAttackLine,
   forecastBand,
   forecastBands,
@@ -146,7 +145,6 @@ describe("the whole invasion's chance", () => {
     expect(line?.attack).toBeGreaterThan(0);
     expect(line?.chance).toBeUndefined();
     expect(line?.band).toBeUndefined();
-    expect(describeAttackBox(scenario, line!)).toBe(`Attack ${String(line?.attack)}. Joining the fight for Aragón`);
     expect(describeAttackLine(scenario, line!)).toBe(`1 unit joining the fight for Aragón, attack ${String(line?.attack)}`);
     // No band to explain: the legend leaves the bands out.
     expect(legendEntries(scenario, start, { ...staticMapView, plannedOrders: [join] }).filter((entry) => entry.startsWith("forecast-"))).toEqual([]);
@@ -159,6 +157,26 @@ describe("the whole invasion's chance", () => {
     expect(placeForecasts(scenario, { ...start }, planned)).not.toBe(first);
   });
 
+  it("works out a new forecast when the plan changes, and serves the same plan from the cache", () => {
+    const board = { ...start };
+    const first = placeForecasts(scenario, board, planned);
+    expect(placeForecasts(scenario, board, planned)).toBe(first);
+    // The plan drops the line from Cantabria: a new forecast, without its unit and with a lower chance.
+    const edited = planned.filter((order) => order !== fromCantabria);
+    const second = placeForecasts(scenario, board, edited);
+    expect(second).not.toBe(first);
+    expect(second.get(placeKey(republic, castile))?.unitIds).not.toContain(unit("rep-santander-column"));
+    expect(second.get(placeKey(republic, castile))?.chance).toBeLessThan(first.get(placeKey(republic, castile))?.chance ?? 0);
+    expect(placeForecasts(scenario, board, edited)).toBe(second);
+  });
+
+  it("reads only moves: a Withdraw goes only to a place the side holds whole, which has no battle", () => {
+    const withdraw: Order = { factionId: republic, from: territory("madrid"), kind: "withdraw", to: territory("castilla-la-mancha"), unitId: unit("rep-madrid-security") };
+    expect(placeForecasts(scenario, start, [withdraw]).size).toBe(0);
+    // Drawn as the move it makes (as the planning map does), it still has none.
+    expect(placeForecasts(scenario, start, [{ ...withdraw, kind: "move" }]).size).toBe(0);
+  });
+
   it("leaves the band out without the scenario's bands, and skips routes it does not count", () => {
     const routes = groupRoutes(moves, [], scenario, start);
     const places = placeForecasts(scenario, start, planned);
@@ -169,6 +187,20 @@ describe("the whole invasion's chance", () => {
     const moved: RouteGroup = { ...madridRoute, key: "moved", kind: "moved" };
     const stranger: RouteGroup = { ...madridRoute, key: "stranger", unitIds: ["rep-otumba-9" as UnitId] };
     expect(lineForecasts(scenario, start, [moved, stranger], places, bands()).size).toBe(0);
+  });
+
+  it("skips a line whose units are off the ground board, and leaves them out of a shared line", () => {
+    const fighters = move("republic", "rep-ni52-fighters", "madrid", "castilla-y-leon");
+    const withFighters = [...fromMadrid, fighters];
+    const places = placeForecasts(scenario, start, withFighters);
+    expect(places.get(placeKey(republic, castile))?.unitIds).not.toContain(unit("rep-ni52-fighters"));
+    const madridRoute = groupRoutes(fromMadrid, [], scenario, start)[0]!;
+    const alone: RouteGroup = { ...madridRoute, key: "fighters", unitIds: [unit("rep-ni52-fighters")] };
+    const shared: RouteGroup = { ...madridRoute, key: "shared", unitIds: [...madridRoute.unitIds, unit("rep-ni52-fighters")] };
+    const lines = lineForecasts(scenario, start, [alone, shared], places, bands());
+    expect([...lines.keys()]).toEqual(["shared"]);
+    expect(lines.get("shared")?.count).toBe(2);
+    expect(lines.get("shared")?.attack).toBe(groupFigures(scenario, start, madridRoute.unitIds.map((id) => start.units[id]!)).attack);
   });
 
   it("reads the plan's moves and air missions", () => {
@@ -199,6 +231,13 @@ describe("where and when the boxes show", () => {
     // Nothing in the way: each box sits at its first choice, halfway along.
     const placed = placeAttackBoxes(spots, (point) => point, () => ({ height: 10, width: 10 }), []);
     expect(placed[0]?.at).toEqual(pointAlong(spots[0]!.line, 0.5));
+    // A second and third line between the same places sit a little before and after the middle.
+    // (Each lane's line is drawn a little to the side, so each box is measured along its own line.)
+    for (const [lane, share] of [[1, 0.35], [2, 0.65]] as const) {
+      const laned = attackBoxSpots([{ ...first, lane }], lines, points, 1);
+      expect(laned[0]?.share).toBe(share);
+      expect(placeAttackBoxes(laned, (point) => point, () => ({ height: 10, width: 10 }), [])[0]?.at).toEqual(pointAlong(laned[0]!.line, share));
+    }
   });
 
   it("moves a box along its line off a marker or an earlier box, and keeps its place when nothing is clear", () => {
@@ -228,8 +267,7 @@ describe("where and when the boxes show", () => {
     expect(attackBoxSize(join, "chance", metrics)).toEqual(one);
   });
 
-  it("names the box and the line", () => {
-    expect(describeAttackBox(scenario, forecast({ attack: 42, chance: 0.35 }))).toBe("Attack 42. 35% chance to take Castilla y León");
+  it("names the line", () => {
     expect(describeAttackLine(scenario, forecast())).toBe("2 units attacking Castilla y León, attack 42. Unlikely: 25% chance to take it");
     expect(describeAttackLine(scenario, forecast({ band: "impossible", chance: 0, count: 1 }))).toBe("1 unit attacking Castilla y León, attack 42. No chance: 0% chance to take it");
     const plain: LineForecast = { attack: 42, chance: 0.25, count: 2, factionId: republic, to: castile };
@@ -242,7 +280,6 @@ describe("the attack box", () => {
   const far = { at: { x: 5000, y: 100 }, forecast: forecast(), key: "far" };
   const above = { at: { x: 100, y: -500 }, forecast: forecast(), key: "above" };
   const props = {
-    describe: (line: LineForecast) => describeAttackBox(scenario, line),
     faction: () => scenario.factions[0]!,
     metrics: markerMetrics(14),
     boxes: [spot, far, above],
@@ -258,7 +295,7 @@ describe("the attack box", () => {
 
   it("prints the line's attack with its side's flag, and only boxes on screen", () => {
     render(<AttackBoxLayer {...props} rows="attack" />);
-    const box = screen.getByRole("img", { name: "Attack 17. 75% chance to take Castilla y León" });
+    const box = document.querySelector<HTMLElement>(".attack-box")!;
     expect(box).toHaveAttribute("data-forecast-band", "likely");
     expect(box.querySelectorAll(".attack-box-row")).toHaveLength(1);
     expect(box.textContent).toBe("17");
@@ -268,7 +305,7 @@ describe("the attack box", () => {
 
   it("adds the chance at the deepest zoom, edged in its band's colour", () => {
     render(<AttackBoxLayer {...props} bandColour={() => "hsla(140, 38%, 28%, 1)"} rows="chance" />);
-    const rows = screen.getByRole("img", { name: /^Attack 17/u }).querySelectorAll<HTMLElement>(".attack-box-row");
+    const rows = document.querySelectorAll<HTMLElement>(".attack-box .attack-box-row");
     expect([...rows].map((row) => row.textContent)).toEqual(["17", "75%"]);
     expect(rows[1]?.style.getPropertyValue("--faction-color")).toBe("hsla(140, 38%, 28%, 1)");
     cleanup();
@@ -277,7 +314,16 @@ describe("the attack box", () => {
     cleanup();
     // Joining a fight: the attack alone, even at the deepest zoom.
     render(<AttackBoxLayer {...props} boxes={[{ at: { x: 100, y: 100 }, forecast: { attack: 9, count: 1, factionId: republic, to: castile }, key: "join" }]} rows="chance" />);
-    expect(screen.getByRole("img", { name: "Attack 9. Joining the fight for Castilla y León" }).querySelectorAll(".attack-box-row")).toHaveLength(1);
+    expect(document.querySelectorAll(".attack-box .attack-box-row")).toHaveLength(1);
+  });
+
+  it("is hidden from assistive technology, since its line says the same", () => {
+    render(<AttackBoxLayer {...props} rows="chance" />);
+    expect(document.querySelector(".attack-box-layer")).toHaveAttribute("aria-hidden", "true");
+    const box = document.querySelector(".attack-box")!;
+    expect(box).not.toHaveAttribute("role");
+    expect(box).not.toHaveAttribute("aria-label");
+    expect(screen.queryAllByRole("img")).toEqual([]);
   });
 });
 
@@ -310,6 +356,9 @@ describe("attack lines", () => {
       expect(line.querySelector(".map-route-line")).toHaveAttribute("stroke-dasharray", bandDashes[band].join(" "));
       expect(line.querySelector(".map-route-head")).toHaveAttribute("data-faction-head", "");
     }
+    // Named once each, in one group a screen reader can skip.
+    const group = screen.getByRole("group", { name: "Planned attacks" });
+    expect(within(group).getAllByRole("img", { name: /attacking Castilla y León/u })).toHaveLength(2);
     expect(screen.getAllByRole("img", { name: /attacking Castilla y León/u })).toHaveLength(2);
     // The other moves keep the route colour and the plain dash, out of the spoken page.
     const others = document.querySelectorAll<SVGGElement>('.map-routes[aria-hidden="true"] .map-route');
@@ -378,6 +427,13 @@ describe("the bands in the scenario", () => {
     expect(forecastBandsSchema.safeParse(good).success).toBe(true);
     expect(forecastBandsSchema.safeParse({ ...good, evenFrom: 0.7 }).success).toBe(false);
     expect(forecastBandsSchema.safeParse({ ...good, evenFrom: 0 }).success).toBe(false);
+    // The order of the thresholds: even must start above 0 and below likely.
+    const refused = (bands: unknown): readonly string[] => forecastBandsSchema.safeParse(bands).error?.issues.map((issue) => issue.message) ?? [];
+    const order = ["evenFrom must be above 0 and below likelyFrom."];
+    expect(refused({ ...good, evenFrom: 0.7 })).toEqual(order);
+    expect(refused({ ...good, evenFrom: 0.8 })).toEqual(order);
+    expect(refused({ ...good, evenFrom: 0 })).toEqual(order);
+    expect(refused({ ...good, evenFrom: -0.1 })).not.toEqual([]);
     expect(forecastBandsSchema.safeParse({ ...good, likelyFrom: 1.2 }).success).toBe(false);
     expect(forecastBandsSchema.safeParse({ ...good, colours: { ...good.colours, likely: "green" } }).success).toBe(false);
     const three = { even: good.colours.even, likely: good.colours.likely, unlikely: good.colours.unlikely };
@@ -422,10 +478,12 @@ describe("on the map", () => {
     for (const box of boxes()) expect(box.querySelectorAll(".attack-box-row")).toHaveLength(1);
     for (let press = 0; press < 60; press += 1) fireEvent.keyDown(surface, { key: "+" });
     const chance = placeForecasts(scenario, start, planned).get(placeKey(republic, castile))!.chance!;
-    for (const box of boxes()) {
-      expect(box.querySelector(".attack-box-chance")?.textContent).toBe(`${String(Math.round(chance * 100))}%`);
-      expect(box).toHaveAccessibleName(new RegExp(`^Attack \\d+\\. ${String(Math.round(chance * 100))}% chance to take Castilla y León$`, "u"));
-    }
+    for (const box of boxes()) expect(box.querySelector(".attack-box-chance")?.textContent).toBe(`${String(Math.round(chance * 100))}%`);
+    // Each attack is said once, by its line in the "Planned attacks" group, never again by its box.
+    expect(document.querySelector(".attack-box-layer")).toHaveAttribute("aria-hidden", "true");
+    const said = new RegExp(`attacking Castilla y León, attack \\d+\\. Unlikely: ${String(Math.round(chance * 100))}% chance to take it$`, "u");
+    expect(within(screen.getByRole("group", { name: "Planned attacks" })).getAllByRole("img", { name: said })).toHaveLength(2);
+    expect(screen.getAllByRole("img", { name: /Castilla y León/u }).filter((element) => !element.closest(".map-attack-routes"))).toEqual([]);
   });
 
   it("draws no box and no attack line with nothing planned", async () => {

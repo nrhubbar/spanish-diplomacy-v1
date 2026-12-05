@@ -10142,7 +10142,7 @@
                 "likely"
               ],
               "additionalProperties": false,
-              "description": "Each band's line colour. Lines are drawn over a halo of routeHalo, so each needs 3:1 against paper."
+              "description": "Each band's line colour. Lines are drawn over a halo of routeHalo on the map's canvas, so each needs 3:1 against paper and canvas."
             }
           },
           "required": [
