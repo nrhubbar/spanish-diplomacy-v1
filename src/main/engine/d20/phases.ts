@@ -5,7 +5,7 @@ import { resolveFront } from "./front";
 import { resolveMeetings } from "./meeting";
 import { roleBattles, settleStandingRoles, type StandingRoles, withoutRoles } from "./roles";
 import { resolveStanding } from "./standing";
-import { draftBoard, openCrises, settleCrises } from "./crisis";
+import { draftBoard, openCrises, openUninvited, settleCrises } from "./crisis";
 
 /** The turn's weather as the battles read it: this turn's roll if step 0 made one, else the start's (CT-44). */
 function battleInput(draft: TurnDraft): BattleInput {
@@ -45,13 +45,13 @@ function withRoles(draft: TurnDraft): TurnDraft {
  * war at their deadline), then the roles are set from this turn's assaults.
  */
 export const fightStandingBattles: Phase = (draft) => {
-  const ready = withRoles(settleCrises(draft));
+  const ready = withRoles(openUninvited(settleCrises(draft)));
   const { dice, scenario, start } = ready.input;
   const firstIndex = ready.meetings.battles.length + ready.front.battles.length;
   const foughtIn = new Set(ready.front.battles.map((pending) => pending.site.territoryId));
   const roles: StandingRoles = ready.systems.standingRoles ?? {};
   const standing = resolveStanding(scenario, { ...battleInput(ready), board: draftBoard(ready) }, ready.armies, dice, firstIndex, foughtIn, roles);
-  const departures = settleDepartures(scenario, start, standing.armies, standing.leaving);
+  const departures = settleDepartures(scenario, start, standing.armies, standing.leaving, draftBoard(ready));
   const fought = { ...ready, armies: departures.armies, settled: [...ready.settled, ...departures.settled], standing: standing.battles, standingStories: standing.stories };
   return openCrises(fought, standing.crises);
 };

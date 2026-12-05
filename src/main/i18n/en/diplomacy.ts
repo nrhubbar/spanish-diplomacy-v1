@@ -84,6 +84,7 @@ export const diplomacy = addMessages({
   "diplomacy.warDeclared": "{a} and {b} are at war.",
   "diplomacy.crisisStarted": "Crisis in {place}: {other} stayed in ground {holder} holds without Military Access. By the end of turn {deadline}, {holder} must grant {other} Military Access there, or one of them must move all its units out. Otherwise they are at war and fight there.",
   "diplomacy.crisisAccess": "The crisis in {place} is over: {holder} granted {other} Military Access, so {other} stays as a guest.",
+  "diplomacy.crisisSettled": "The crisis in {place} is over: {holder} and {other} settled it.",
   "diplomacy.crisisWithdrawn": "The crisis in {place} is over: only one of {holder} and {other} still has units there.",
   "diplomacy.crisisWar": "The crisis in {place} was not settled in time: {holder} and {other} are at war and fight there.",
   "diplomacy.warEnded": "{a} and {b} have made peace.",

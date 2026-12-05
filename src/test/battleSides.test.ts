@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { groupSides, hasMilitaryAccess, hostile, hostOf, isGuest, splitDefence } from "../main/engine/d20/sides";
 import type { BattleOutcome, BattleStoryOutcome, Clause, CrisisEndedOutcome, DiplomacyState, FactionId, GameState, Scenario, TerritoryId, TurnResolutionResult } from "../main/engine/types";
+import { openCrises } from "../main/engine/d20/crisis";
+import { seededRollStreams } from "../main/engine/dice";
+import { neighborsOf } from "../main/engine/lookup";
+import { startDraft } from "../main/engine/phases/draft";
+import { retreatDestination } from "../main/engine/retreat";
 import { type ArmySpec, battlefield, battlesOf, faction, loadedDice, move, play, spainM2, territory, tiny, unit } from "./support";
 
 /**
@@ -29,6 +34,9 @@ const ended = (result: TurnResolutionResult): readonly CrisisEndedOutcome[] => r
 
 const pair = (a: FactionId, b: FactionId): readonly [FactionId, FactionId] => (a < b ? [a, b] : [b, a]);
 const atWar = (...pairs: readonly (readonly [FactionId, FactionId])[]): DiplomacyState => ({ drafts: [], next: {}, treaties: [], wars: pairs.map(([a, b]) => pair(a, b)) });
+const state0Control = (): GameState["control"] => spainM2().territories.reduce<GameState["control"]>((all, place) => ({ ...all, [place.id]: place.initialControl }), {});
+/** Spain starts with every pair at war; these battles are fought at peace unless a test says otherwise. */
+const peace: DiplomacyState = { drafts: [], next: {}, treaties: [] };
 const everyoneAtWar = atWar([north, republic], [north, south], [republic, south]);
 /** A treaty in force from `signedTurn`: `from` grants `to` Military Access to `places`. */
 const access = (from: FactionId, to: FactionId, places: readonly TerritoryId[], signedTurn = 0): DiplomacyState["treaties"][number] => ({
@@ -47,7 +55,7 @@ function rioja3(rep: number, sou: number, diplomacy?: DiplomacyState, extra: rea
     ...Array.from({ length: rep }, (_, index) => regiment(`r${String(index + 1)}`, "republic", "pais-vasco")),
     ...Array.from({ length: sou }, (_, index) => regiment(`s${String(index + 1)}`, "south", "castilla-y-leon")),
     ...extra
-  ], { state: diplomacy === undefined ? {} : { diplomacy } });
+  ], { state: { diplomacy: diplomacy ?? peace } });
 }
 const orders = (rep: number, sou: number) => [
   ...Array.from({ length: rep }, (_, index) => move("republic", `r${String(index + 1)}`, "pais-vasco", "la-rioja")),
@@ -163,7 +171,7 @@ describe("attackers not at war: the combined operation", () => {
     const { scenario, state } = rioja3(2, 3);
     const result = play(scenario, state, orders(2, 3), loadedDice([17]));
     const crisis = { deadlineTurn: 2, holder: south, other: republic, territoryId: rioja, turn: 1 };
-    expect(story(result)).toMatchObject({ contested: true, crisis });
+    expect(story(result)).toMatchObject({ contested: true, crises: [crisis] });
     expect(result.outcomes).toContainEqual({ crisis, kind: "crisis-started" });
     expect(result.finalState.diplomacy?.crises).toEqual([crisis]);
     expect(story(result).armies.find((army) => army.unitId === unit("r1"))?.ending).toEqual({ kind: "contested" });
@@ -176,7 +184,7 @@ describe("attackers not at war: the combined operation", () => {
     const { scenario, state } = rioja3(2, 3, { drafts: [], next: {}, treaties: [access(south, republic, [rioja])] });
     const result = play(scenario, state, orders(2, 3), loadedDice([17]));
     expect(story(result)).toMatchObject({ contested: false });
-    expect(story(result).crisis).toBeUndefined();
+    expect(story(result).crises).toBeUndefined();
     expect(story(result).armies.find((army) => army.unitId === unit("r1"))?.ending).toEqual({ kind: "guest" });
     expect(result.finalState.diplomacy?.crises).toBeUndefined();
     expect(result.finalState.standingRoles).toBeUndefined();
@@ -299,6 +307,142 @@ describe("standing battles under the rule", () => {
     expect(battles).toHaveLength(1);
     expect(battles[0]).toMatchObject({ attackerFactionId: "republic", combined: ["republic", "south"], site: { kind: "standing" } });
     expect(story(result)).toMatchObject({ site: "standing", split: false });
+  });
+});
+
+describe("the review round", () => {
+  const withControl = (state: GameState, places: Readonly<Record<string, FactionId>>): GameState => ({
+    ...state,
+    control: { ...state.control, ...Object.fromEntries(Object.entries(places).map(([id, side]) => [id, { factionId: side, kind: "controlled" as const }])) }
+  });
+  const secretAccess = (from: FactionId, to: FactionId, places: readonly TerritoryId[], signedTurn = 0): DiplomacyState["treaties"][number] => {
+    const open = access(from, to, places, signedTurn);
+    return { ...open, clauses: open.clauses.map((clause) => ({ ...clause, secret: true as const })) };
+  };
+
+  it("hits only the share of the defence a split group fought: never more than one combined attack", () => {
+    const { scenario, state } = rioja3(3, 3, everyoneAtWar, [regiment("n2", "north", "la-rioja")]);
+    const split = play(scenario, state, orders(3, 3), loadedDice([5, 5]));
+    expect(battlesOf(split).map((battle) => [battle.grade, battle.defenceShare, battle.defender.value])).toEqual([["stalemate", 6, 12], ["stalemate", 6, 12]]);
+    // A stalemate costs the defender 10% of its men; each group fought half the defence, so each roll costs it 5%.
+    const loss = scenario.d20.grades.find((grade) => grade.id === "stalemate")?.defender.lossPercent;
+    expect(loss).toBe(10);
+    expect(battlesOf(split).map((battle) => battle.losses.find((entry) => entry.unitId === unit("n1"))?.men)).toEqual([5, 5]);
+  });
+
+  it("lets a defender demoralized by one group's roll be driven out by the next", () => {
+    const { scenario, state } = rioja3(3, 3, everyoneAtWar, [regiment("n2", "north", "la-rioja")]);
+    const result = play(scenario, state, orders(3, 3), loadedDice([5, 11]));
+    const [first, second] = battlesOf(result);
+    expect(first?.demoralizedUnitIds).toContain(unit("n1"));
+    expect(second?.ground).toBe("all");
+    expect(at(result, "n1")).not.toBe("la-rioja");
+  });
+
+  it("takes the holder from this turn's battle when two sides grant each other access: the other is its guest", () => {
+    const both = { ...atWar([north, republic], [north, south]), treaties: [access(south, republic, [rioja]), { ...access(republic, south, [rioja]), id: "republic-t1" }] };
+    const { scenario, state } = rioja3(2, 3, both);
+    const result = play(scenario, state, orders(2, 3), loadedDice([17]));
+    expect(story(result)).toMatchObject({ holder: { factionId: "south" } });
+    expect(story(result).crises).toBeUndefined();
+    expect(story(result).armies.filter((army) => army.factionId === republic).map((army) => army.ending.kind)).toEqual(["guest", "guest"]);
+    expect(result.finalState.control[rioja]).toEqual({ factionId: "south", kind: "controlled" });
+    expect(result.finalState.standingRoles).toBeUndefined();
+    // Without partition the districts do not change hands; they follow control here, as they would with it.
+    const districts = new Set((scenario.index.subTerritoriesByTerritory.get(rioja) ?? []).map((sub): string => sub.id));
+    const after = next(result);
+    const synced: GameState = { ...after, subTerritories: Object.fromEntries(Object.entries(after.subTerritories).map(([id, sub]) => [id, districts.has(id) ? { ...sub, holder: south } : sub])) };
+    expect(battlesOf(play(scenario, synced, [], loadedDice([])))).toEqual([]);
+  });
+
+  it("starts a crisis when a guest's access runs out, or the host takes it back", () => {
+    const hosted = (treaty: DiplomacyState["treaties"][number], intents: DiplomacyState["intents"] = []) =>
+      battlefield(spainM2(), [regiment("n1", "north", "la-rioja"), regiment("s1", "south", "la-rioja")], { state: { diplomacy: { ...peace, intents, treaties: [treaty] } } });
+    // Ran out: the treaty's last turn has passed.
+    const expired = hosted({ ...access(north, south, [rioja]), endTurn: 0 });
+    const ran = play(expired.scenario, expired.state, [], loadedDice([]));
+    expect(ran.outcomes).toContainEqual({ crisis: expect.objectContaining({ holder: north, other: south, territoryId: rioja }), kind: "crisis-started" });
+    expect(battlesOf(ran)).toEqual([]);
+    // Taken back: the clause goes at the income step, and the next turn the guest is in a crisis.
+    const kept = hosted(access(north, south, [rioja]), [{ by: north, how: "now", id: `${north}-t1` }]);
+    const revoked = play(kept.scenario, kept.state, [], loadedDice([]));
+    expect(revoked.outcomes.some((outcome) => outcome.kind === "crisis-started")).toBe(false);
+    const after = play(kept.scenario, next(revoked), [], loadedDice([]));
+    expect(after.outcomes).toContainEqual({ crisis: expect.objectContaining({ holder: north, other: south }), kind: "crisis-started" });
+  });
+
+  it("ends a crisis settled by secret access as settled, and tells a secret guest as a defender", () => {
+    const { scenario, state } = rioja3(2, 3);
+    const begun = next(play(scenario, state, orders(2, 3), loadedDice([17])));
+    const granted: GameState = { ...begun, diplomacy: { ...(begun.diplomacy as DiplomacyState), treaties: [secretAccess(south, republic, [rioja], begun.turnNumber)] } };
+    expect(ended(play(scenario, granted, [], loadedDice([]))).map((outcome) => outcome.how)).toEqual(["settled"]);
+    const guarded = battlefield(spainM2(), [regiment("n1", "north", "la-rioja"), regiment("s1", "south", "la-rioja"), regiment("r1", "republic", "pais-vasco")], {
+      state: { diplomacy: { ...atWar([north, republic], [republic, south]), treaties: [secretAccess(north, south, [rioja])] } }
+    });
+    const attacked = play(guarded.scenario, guarded.state, [move("republic", "r1", "pais-vasco", "la-rioja")], loadedDice([2]));
+    // The guest defends beside its host, and no story names it a guest.
+    expect(battlesOf(attacked)[0]?.defender.armies.map((army) => army.unitId)).toEqual(["n1", "s1"]);
+    expect(storiesOf(attacked).flatMap((told) => told.sides.filter((side) => side.role === "guest"))).toEqual([]);
+  });
+
+  it("keeps a pair's first deadline when a crisis between them is found again", () => {
+    const { scenario, state } = rioja3(2, 3);
+    const first = { deadlineTurn: 5, holder: south, other: republic, territoryId: rioja, turn: 1 };
+    const draft = startDraft({ dice: loadedDice([]), scenario, start: { ...state, diplomacy: { ...peace, crises: [first] } }, streams: seededRollStreams(1, 1), submissions: [] });
+    const opened = openCrises(draft, [{ ...first, deadlineTurn: 9, holder: republic, other: south }]);
+    expect(opened.events).toEqual(draft.events);
+    expect(opened.systems.diplomacy?.crises).toEqual([first]);
+    expect(openCrises(draft, [])).toBe(draft);
+  });
+
+  it("charges the breach when a crisis between pact partners turns to war at its deadline", () => {
+    const { scenario, state } = rioja3(2, 3);
+    const begun = next(play(scenario, state, orders(2, 3), loadedDice([17])));
+    const pact = { endTurn: 20, id: "p1", members: [republic, south], signedTurn: 0, treatyId: "p-t", type: "non-aggression" as const };
+    const allied: GameState = { ...begun, diplomacy: { ...(begun.diplomacy as DiplomacyState), pacts: [pact] } };
+    const result = play(scenario, allied, [], loadedDice([2]));
+    expect(ended(result).map((outcome) => outcome.how)).toEqual(["war"]);
+    expect(result.outcomes).toContainEqual(expect.objectContaining({ breach: expect.objectContaining({ breaker: republic }), kind: "promise-broken" }));
+  });
+
+  it("tells a defender that had nowhere to go as surrendered", () => {
+    const { scenario, state } = rioja3(2, 3);
+    const hemmed = withControl(state, Object.fromEntries(neighborsOf(scenario, rioja).map((neighbor) => [neighbor.territoryId, republic])));
+    const result = play(scenario, hemmed, orders(2, 3), loadedDice([17]));
+    expect(story(result).armies.find((army) => army.unitId === unit("n1"))?.ending.kind).toMatch(/surrendered|destroyed/u);
+  });
+
+  it("starts a crisis from a combined walk-in to empty ground", () => {
+    const { scenario, state } = battlefield(spainM2(), [
+      ...["r1", "r2"].map((id) => regiment(id, "republic", "pais-vasco")),
+      ...["s1", "s2", "s3"].map((id) => regiment(id, "south", "castilla-y-leon"))
+    ], { state: { diplomacy: peace } });
+    const result = play(scenario, state, orders(2, 3), loadedDice([]));
+    expect(battlesOf(result)).toEqual([]);
+    expect(story(result)).toMatchObject({ holder: { factionId: "south" }, site: "entry" });
+    expect(result.outcomes).toContainEqual({ crisis: expect.objectContaining({ holder: south, other: republic }), kind: "crisis-started" });
+  });
+
+  it("splits a standing battle between groups at war, each against its share", () => {
+    const { scenario, state } = battlefield(spainM2(), [regiment("r1", "republic", "la-rioja"), regiment("n1", "north", "la-rioja"), regiment("s1", "south", "la-rioja")], {
+      state: {
+        control: { ...state0Control(), [rioja]: { factionIds: [north, republic, south], kind: "contested" } },
+        diplomacy: everyoneAtWar,
+        standingRoles: { [rioja]: { attacker: south, defender: north, extraAttackers: [republic] } },
+        subTerritories: {}
+      }
+    });
+    const result = play(scenario, state, [], loadedDice([2, 2]));
+    expect(battlesOf(result).map((battle) => [battle.attackerFactionId, battle.defenceShare])).toEqual([["republic", 3], ["south", 3]]);
+    expect(story(result)).toMatchObject({ site: "standing", split: true });
+  });
+
+  it("sends a guest whose host is driven out to its own ground, else to ground a host grants it", () => {
+    const { scenario, state } = rioja3(0, 0);
+    const start = withControl(state, { "castilla-y-leon": north });
+    const board = { ...start, diplomacy: { ...peace, treaties: [access(north, south, [territory("navarra")], start.turnNumber)] } };
+    expect(retreatDestination(scenario, start, [], south, rioja)).toBeUndefined();
+    expect(retreatDestination(scenario, start, [], south, rioja, undefined, board)).toBe("navarra");
   });
 });
 

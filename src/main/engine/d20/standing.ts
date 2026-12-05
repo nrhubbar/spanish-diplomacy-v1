@@ -6,7 +6,7 @@ import type { Crisis, FactionId, GameState, Occupation, Scenario, StandingRole, 
 import { type BattleInput, fight, type FoughtBattle, type PendingBattle, rollD20 } from "./battle";
 import { cannotAttackAlone, holderAmong } from "./front";
 import { fightingValue } from "./rules";
-import { groupSides, hostile, inCrisis, type SideAttack, type SideGroup, splitDefence } from "./sides";
+import { groupSides, hasMilitaryAccess, hostile, inCrisis, secretAccess, type SideAttack, type SideGroup, splitDefence } from "./sides";
 import { needsStory, type PendingStory, settleHoldingGroup } from "./story";
 import type { StandingRoles } from "./roles";
 import { fightingSurvivors } from "./grades";
@@ -58,8 +58,12 @@ export function resolveStanding(
   for (const [territoryId, role] of shared) {
     const { defender } = role;
     const present = armiesIn(current, territoryId).filter((unit) => onGroundBoard(scenario, start.raised, unit.id));
-    const defenders = present.filter((unit) => unit.factionId === defender);
-    if (defenders.length === 0) continue;
+    // The defender's guests (Military Access from it there) defend beside it, as in an assault, and leave with it if it is driven out.
+    const attacking = new Set([role.attacker, ...(role.extraAttackers ?? [])]);
+    const beside = (unit: UnitState): boolean => unit.factionId === defender
+      || (!attacking.has(unit.factionId) && hasMilitaryAccess(board, defender, unit.factionId, territoryId));
+    const defenders = present.filter(beside);
+    if (!defenders.some((unit) => unit.factionId === defender)) continue;
     // A crisis pair is not at war until its deadline: the other side does not attack before then.
     const waiting = (attacker: FactionId): boolean => {
       const crisis = inCrisis(board, territoryId, attacker, defender);
@@ -81,7 +85,7 @@ export function resolveStanding(
     for (const [place, group] of able.entries()) {
       const members = group.sides.map((side) => side.factionId);
       const lead = members[0] as FactionId;
-      const standingDefenders = armiesIn(current, territoryId).filter((unit) => unit.factionId === defender);
+      const standingDefenders = armiesIn(current, territoryId).filter((unit) => onGroundBoard(scenario, start.raised, unit.id) && beside(unit));
       const index = firstIndex + battles.length + rolls.length;
       const battle = fight(scenario, input, current, {
         attackerFactionId: lead,
@@ -114,7 +118,7 @@ export function resolveStanding(
     const holding = winners.find(({ group }) => group.sides[0]?.factionId === holder?.factionId);
     const inGroup = holder === undefined || holding === undefined ? undefined : settleHoldingGroup(scenario, board, territoryId, holder.factionId, holding.group.sides.map((side) => side.factionId));
     crises.push(...(inGroup?.crises ?? []));
-    const remaining = present.filter((unit) => unit.factionId !== defender && current[unit.id] !== undefined);
+    const remaining = present.filter((unit) => !beside(unit) && current[unit.id] !== undefined);
     const occupation: Occupation = !defenderGone ? { kind: "held" }
       : holder !== undefined ? { factionId: holder.factionId, kind: "taken" }
       : remaining.length > 0 ? { kind: "held" } : { kind: "left-empty" };
@@ -133,13 +137,20 @@ export function resolveStanding(
     const story: PendingStory = {
       armies: [...defenders, ...able.flatMap(unitsOf)].map((unit) => ({
         factionId: unit.factionId,
-        planned: unit.factionId === defender ? (defenderGone ? "leaving" : "held") : inGroup?.endings.get(unit.factionId) ?? "contested",
+        planned: unit.factionId === defender ? (defenderGone ? "leaving" : "held")
+          : beside(unit) ? (defenderGone ? "leaving" : "guest")
+            : inGroup?.endings.get(unit.factionId) ?? "contested",
         unitId: unit.id
       })),
       contested: !defenderGone || remaining.some((unit) => inGroup?.endings.get(unit.factionId) !== "held" && inGroup?.endings.get(unit.factionId) !== "guest"),
       crises: inGroup?.crises ?? [],
       defence,
-      defenders: [{ factionId: defender, guest: false, value: defence }],
+      defenders: factionsIn(defenders).map((factionId) => ({
+        factionId,
+        // A guest under secret access is told as a defender: others do not learn of the access.
+        guest: factionId !== defender && !secretAccess(board, defender, factionId, territoryId),
+        value: fightingSide(scenario, start, defenders.filter((unit) => unit.factionId === factionId).map((unit) => ({ from: territoryId, unit })), "defence").value
+      })),
       groups: able.map((group, place) => {
         const roll = rolls.find((entry) => entry.group === group);
         return {
@@ -158,6 +169,9 @@ export function resolveStanding(
   }
   return { armies: current, battles, crises, leaving, stories };
 }
+
+/** The sides of some units, in id order. */
+const factionsIn = (units: readonly UnitState[]): readonly FactionId[] => [...new Set(units.map((unit) => unit.factionId))].sort(compareIds);
 
 function standingAttack(scenario: Scenario, input: BattleInput, units: readonly UnitState[], territoryId: TerritoryId): number {
   return units.length === 0 ? 0 : fightingSide(scenario, input.start, units.map((unit) => ({ from: territoryId, unit })), "attack").value;

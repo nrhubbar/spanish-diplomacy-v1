@@ -155,14 +155,16 @@ export const nearTo = (view: TreatyView, unit: UnitState, territoryId: Territory
 
 /**
  * Where a unit may march now, kept for the board: the legal moves are costly to find and asked for
- * again and again. Only moves the game would accept count (`validateMoveOrder`): an aircraft's
- * route into ground without an airfield is no reach.
+ * again and again. Only moves the game would accept count: under `allowance` an aircraft's raw
+ * routes run no move rules, so its moves are checked (`validateMoveOrder`; one into ground without
+ * an airfield is no reach). Ground units' routes, and every `single-step` move, are legal already.
  */
 export function reachOf(view: TreatyView, unit: UnitState): ReadonlySet<TerritoryId> {
   const facts = factsOf(view);
   const cached = facts.reach.get(unit.id);
   if (cached !== undefined) return cached;
-  const made = new Set(legalMoves(view.scenario, view.state, unit).filter((order) => validateMoveOrder(view.scenario, view.state, order).ok).map((order) => order.to));
+  const checked = view.scenario.rules.movement === "allowance" && !onGroundBoard(view.scenario, view.state.raised, unit.id);
+  const made = new Set(legalMoves(view.scenario, view.state, unit).filter((order) => !checked || validateMoveOrder(view.scenario, view.state, order).ok).map((order) => order.to));
   facts.reach.set(unit.id, made);
   return made;
 }

@@ -9,7 +9,7 @@ import { fightingSurvivors } from "./grades";
 import { fightingSide } from "./modifiers";
 import { canFight, hasFighter } from "../units/fighting";
 import { fightingValue, isGeneralUnit, typeOf } from "./rules";
-import { groupSides, hostile, hostOf, isGuest, type SideAttack, type SideGroup, splitDefence, wholeHolder } from "./sides";
+import { groupSides, hostile, hostOf, isGuest, secretAccess, type SideAttack, type SideGroup, splitDefence, wholeHolder } from "./sides";
 import { needsStory, type PendingStory, type PlannedEnding, settleHoldingGroup } from "./story";
 
 /** The result of the territory-battle step (M17-M19). */
@@ -362,9 +362,14 @@ function settleSite(scenario: Scenario, front: Front, board: GameState, site: Si
     ...site.defenders.map(({ unit }) => unit.id).filter((id) => current[id] === undefined)
   ];
   const guestIds = new Set(site.defenders.filter(({ unit }) => isGuest(scenario, board, { factionId: unit.factionId, territoryId: site.territoryId })).map(({ unit }) => unit.factionId));
+  const secretGuest = (factionId: FactionId): boolean => {
+    const host = hostOf(scenario, board, factionId, site.territoryId);
+    return host !== undefined && secretAccess(board, host, factionId, site.territoryId);
+  };
   const defenderSides = factionsOf(site.defenders.map(({ unit }) => unit)).map((factionId) => ({
     factionId,
-    guest: site.kind === "assault" && guestIds.has(factionId),
+    // A guest under secret access is told as a defender: others do not learn of the access.
+    guest: site.kind === "assault" && guestIds.has(factionId) && !secretGuest(factionId),
     value: fightingSide(scenario, start, site.defenders.filter(({ unit }) => unit.factionId === factionId), defenderRole).value
   }));
   const all = [...site.defenders.map(({ unit }) => unit), ...site.attackers.map((order) => requireArmy(front.armies, order.unitId))];

@@ -38,7 +38,7 @@ function rioja3(rep: number, sou: number, state: Partial<GameState> = {}): { rea
     regiment("n1", "north", "la-rioja"),
     ...Array.from({ length: rep }, (_, index) => regiment(`r${String(index + 1)}`, "republic", "pais-vasco")),
     ...Array.from({ length: sou }, (_, index) => regiment(`s${String(index + 1)}`, "south", "castilla-y-leon"))
-  ], { state });
+  ], { state: { diplomacy: diplomacy(), ...state } });
 }
 
 const estimate = (scenario: Scenario, state: GameState, side: FactionId, ids: readonly string[]): BattleEstimate => {
@@ -68,6 +68,17 @@ describe("forecasting a battle with several sides", () => {
     const forecast = forecastSides(scenario, state, republic, own, [{ attack: 12, factionId: south }]);
     expect(forecast).toMatchObject({ attack: own.attack, defence: Math.ceil((own.defence * own.attack) / (own.attack + 12)), kind: "split" });
     expect(forecast.odds.defence).toBe(forecast.defence);
+  });
+
+  it("adds a combined partner's planned Air Support to the one roll, within the cap, and not a split partner's", () => {
+    const { scenario, state } = rioja3(2, 0);
+    const own = estimate(scenario, state, republic, ["r1", "r2"]);
+    const roll = (forecast: ReturnType<typeof forecastSides>): number => forecast.odds.modifiers.filter((modifier) => modifier.kind === "air-support").reduce((sum, modifier) => sum + modifier.roll, 0);
+    const cap = scenario.air?.supportMax ?? Number.POSITIVE_INFINITY;
+    expect(roll(forecastSides(scenario, state, republic, own, [{ attack: 12, factionId: south, support: 1 }]))).toBe(Math.min(cap, 1));
+    expect(roll(forecastSides(scenario, state, republic, own, [{ attack: 12, factionId: south, support: 99 }]))).toBe(Math.min(cap, 99));
+    const warred: GameState = { ...state, diplomacy: diplomacy({ wars: [pair(republic, south)] }) };
+    expect(roll(forecastSides(scenario, warred, republic, own, [{ attack: 12, factionId: south, support: 1 }]))).toBe(0);
   });
 
   it("judges whether joining an attack combines or splits", () => {
@@ -225,7 +236,7 @@ describe("a computer in a crisis with a friendly side", () => {
       regiment("n1", "north", "pais-vasco"),
       regiment("n2", "north", "pais-vasco"),
       ...["s1", "s2", "s3"].map((id) => regiment(id, "south", "castilla-y-leon"))
-    ]);
+    ], { state: { diplomacy: diplomacy() } });
     // Without partition the districts do not change hands, so they are set to follow the territory's control, as they would with it.
     const districts = new Set((scenario.index.subTerritoriesByTerritory.get(rioja) ?? []).map((sub): string => sub.id));
     const heldBy = (board: GameState, side: FactionId): GameState => ({

@@ -63,11 +63,13 @@ export function battleModifiers(
     if (context.diggingIn && works !== undefined && works.level > 0 && context.defenderFactionIds.includes(works.factionId)) {
       situational.push({ kind: "dug-in", level: works.level, roll: -worksRoll(scenario, works.level) });
     }
+    const attackers = context.attackerFactionIds ?? [context.attackerFactionId];
+    // A combined operation counts its best member's faction modifiers, as it does its items: they never stack across sides.
+    situational.push(...bestSide(attackers.map((factionId) => rules.factionModifiers
+      .filter((modifier) => modifier.factionId === factionId && modifier.attack > 0 && holdsCity(scenario, state, factionId, territoryId))
+      .map((modifier): CombatModifier => ({ factionId, kind: "faction", modifierId: modifier.id, name: modifier.name, role: "attack", roll: modifier.attack })))));
     for (const modifier of rules.factionModifiers) {
       if (!holdsCity(scenario, state, modifier.factionId, territoryId)) continue;
-      if (modifier.attack > 0 && (context.attackerFactionIds ?? [context.attackerFactionId]).includes(modifier.factionId)) {
-        situational.push({ factionId: modifier.factionId, kind: "faction", modifierId: modifier.id, name: modifier.name, role: "attack", roll: modifier.attack });
-      }
       if (modifier.defence > 0 && context.defenderFactionIds.includes(modifier.factionId)) {
         situational.push({ factionId: modifier.factionId, kind: "faction", modifierId: modifier.id, name: modifier.name, role: "defence", roll: -modifier.defence });
       }
@@ -90,6 +92,7 @@ export function battleModifiers(
   const hookTerritoryId = territoryId ?? context.weatherTerritoryId;
   const hooks = hookTerritoryId === undefined ? [] : hookedCombatModifiers({
     attackerFactionId: context.attackerFactionId,
+    ...(context.attackerFactionIds === undefined ? {} : { attackerFactionIds: context.attackerFactionIds }),
     attackerUnitIds: attacker.units.map((unit) => unit.id),
     ...(context.battleIndex === undefined ? {} : { battleIndex: context.battleIndex }),
     defenderFactionIds: context.defenderFactionIds,

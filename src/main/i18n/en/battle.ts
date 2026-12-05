@@ -37,7 +37,7 @@ export const battle = addMessages({
   "battle.entryDefender": "{defender} had the greatest attack, so it stood as defender, with its attack of {defence} as its defence and no dug-in bonus. The other sides fought it, splitting that defence in proportion to their attack.",
 
   "battle.assaultTitle": "How a battle with several attackers is decided",
-  "battle.assaultSides": "{attackers} attacked {place} at once. Sides not at war with each other attacked as one, adding their attack. Sides at war split the defence in proportion to their attack, and each fought its share.",
+  "battle.assaultSides": "{attackers} attacked {place} at once. Sides not at war with each other attacked as one, adding their attack. Sides at war split the defence in proportion to their attack, and each fought its share. Each result hit only the share of the defence it fought.",
   "battle.assaultResults": "The defenders took every result they received. Their losses added up, and any result that removed them removed them.",
 
   "battle.claimNone": "No attack succeeded, so the defenders held {place}.",

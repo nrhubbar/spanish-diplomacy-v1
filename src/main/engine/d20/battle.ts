@@ -103,7 +103,7 @@ export function fight(scenario: Scenario, input: BattleInput, armies: Armies, en
     attacker,
     attackerCasualties: applyGradeSide(scenario, start, { ...grade.attacker, ...attackerChange?.effect }, attacker, armies, rules.breakUpShare),
     defender,
-    defenderCasualties: applyGradeSide(scenario, start, { ...grade.defender, ...defenderChange?.effect }, defender, armies, rules.breakUpShare),
+    defenderCasualties: applyGradeSide(scenario, start, { ...grade.defender, ...defenderChange?.effect }, defender, armies, rules.breakUpShare, shareOf(engagement, defender.value)),
     die,
     engagement,
     grade,
@@ -113,6 +113,15 @@ export function fight(scenario: Scenario, input: BattleInput, armies: Armies, en
     score,
     ...(softened.length === 0 ? {} : { softened })
   };
+}
+
+/**
+ * A split battle's share of the defence, 0 to 1: its result hits only that share of the defender
+ * (`applyGradeSide`), so splitting never costs the defender more than one combined attack would.
+ */
+function shareOf(engagement: Engagement, defence: number): number {
+  if (engagement.defenceShare === undefined || defence <= 0) return 1;
+  return Math.min(1, engagement.defenceShare / defence);
 }
 
 /** R11: the air over a battle, with the same input and die the combat hook gave its roll. */

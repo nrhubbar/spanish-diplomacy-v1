@@ -15,7 +15,10 @@ import type { Crisis, FactionId, GameState, Scenario, TerritoryId, UnitState } f
  */
 
 /** The board the rule reads: who holds what, and the treaties and wars. */
-export type SidesBoard = Pick<GameState, "control" | "diplomacy" | "subTerritories" | "turnNumber">;
+export type SidesBoard = Pick<GameState, "control" | "diplomacy" | "subTerritories" | "turnNumber"> & {
+  /** While a turn resolves: the side each battle with several sides left holding its place, before control is recorded. */
+  readonly heldThisTurn?: Readonly<Partial<Record<TerritoryId, FactionId>>>;
+};
 
 /**
  * Whether two sides count as at war. In a scenario without diplomacy every pair does: there is no
@@ -81,6 +84,17 @@ export function hasMilitaryAccess(board: Pick<GameState, "diplomacy" | "turnNumb
     && treaty.clauses.some((clause) => clause.type === "passage" && clause.from === grantor && clause.to === grantee && clause.territoryIds.includes(territoryId)));
 }
 
+/**
+ * Whether the Military Access `grantor` gives `grantee` at the place is known only to the two: every
+ * clause in force that gives it is secret. Reports to other sides then say no more than that the
+ * guest stands there, or that a crisis ended, never that access was the reason.
+ */
+export function secretAccess(board: Pick<GameState, "diplomacy" | "turnNumber">, grantor: FactionId, grantee: FactionId, territoryId: TerritoryId): boolean {
+  const giving = (board.diplomacy?.treaties ?? []).filter((treaty) => treaty.signedTurn <= board.turnNumber && board.turnNumber <= treaty.endTurn)
+    .flatMap((treaty) => treaty.clauses.filter((clause) => clause.type === "passage" && clause.from === grantor && clause.to === grantee && clause.territoryIds.includes(territoryId)));
+  return giving.length > 0 && giving.every((clause) => clause.secret === true);
+}
+
 /** The side holding a territory whole, among `factionIds` (each side is tried in turn). */
 export function wholeHolder(scenario: Scenario, board: SidesBoard, territoryId: TerritoryId, factionIds: readonly FactionId[]): FactionId | undefined {
   return factionIds.find((id) => holdsWhole(scenario, board, territoryId, id));
@@ -102,16 +116,21 @@ export function isGuest(scenario: Scenario, board: SidesBoard, unit: Pick<UnitSt
 /**
  * The sides at a place that stand there as guests: a side whose host holds the place whole and
  * grants it Military Access there, or a side another side present grants Military Access there
- * (and not the other way round): this second case finds the guests of a side that took the place
- * this turn, before its holding is recorded.
+ * (and not the other way round), or a side this turn's holder (`heldThisTurn`) grants access there:
+ * these find the guests of a side that took the place this turn, before its holding is recorded.
  */
 export function guestSidesAt(scenario: Scenario, board: SidesBoard, territoryId: TerritoryId, present: readonly FactionId[]): ReadonlySet<FactionId> {
   // In a crisis the holder holds the place: the side that came in disputes it, but takes nothing while it runs.
   const disputing = crisesOf(board).filter((crisis) => crisis.territoryId === territoryId && present.includes(crisis.holder)).map((crisis) => crisis.other);
   if ((board.diplomacy?.treaties.length ?? 0) === 0) return new Set(disputing);
   const granted = (from: FactionId, to: FactionId): boolean => hasMilitaryAccess(board, from, to, territoryId);
-  return new Set(present.filter((side) => disputing.includes(side) || hostOf(scenario, board, side, territoryId) !== undefined
-    || present.some((other) => other !== side && granted(other, side) && !granted(side, other))));
+  // This turn's battle names the holder first: with access both ways, the treaties alone cannot say who hosts whom.
+  const held = board.heldThisTurn?.[territoryId];
+  const heldHere = held !== undefined && present.includes(held) ? held : undefined;
+  return new Set(present.filter((side) => side !== heldHere && (disputing.includes(side)
+    || (heldHere !== undefined && granted(heldHere, side))
+    || hostOf(scenario, board, side, territoryId) !== undefined
+    || present.some((other) => other !== side && granted(other, side) && !granted(side, other)))));
 }
 
 /**

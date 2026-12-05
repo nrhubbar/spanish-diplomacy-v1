@@ -211,7 +211,7 @@ export type ArmyEnding =
   | { readonly kind: "held" }
   /** It stays as the holder's guest under Military Access: no battle, no contest. */
   | { readonly kind: "guest" }
-  /** It stays and the place is contested: a standing battle next turn, or a crisis to settle (`crisis`). */
+  /** It stays and the place is contested: a standing battle next turn, or a crisis to settle (`crises`). */
   | { readonly kind: "contested" }
   /** It went back to where it came from (`to`). */
   | { readonly kind: "home"; readonly to: TerritoryId }
@@ -250,8 +250,8 @@ export interface BattleStoryOutcome {
   readonly armies: readonly ArmyStory[];
   /** The place is contested after the battle (winners at war stay, or a crisis began). */
   readonly contested: boolean;
-  /** The crisis this battle began. */
-  readonly crisis?: Crisis;
+  /** The crises this battle began, one for each side that stayed beside the holder without Military Access; absent when none. */
+  readonly crises?: readonly Crisis[];
   /** The defence before any split. On an entry: the leading group's attack, standing as its defence. */
   readonly defence: number;
   /** The groups of attacking sides, in the order they rolled. */

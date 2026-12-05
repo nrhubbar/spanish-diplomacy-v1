@@ -194,7 +194,11 @@ export interface CrisisStartedOutcome {
  */
 export interface CrisisEndedOutcome {
   readonly crisis: Crisis;
-  readonly how: "access" | "withdrawn" | "war";
+  /**
+   * How it ended. `settled`: by Military Access given in a secret clause; every side reads this
+   * outcome, so it says the two settled it without saying how.
+   */
+  readonly how: "access" | "settled" | "withdrawn" | "war";
   readonly kind: "crisis-ended";
 }
 

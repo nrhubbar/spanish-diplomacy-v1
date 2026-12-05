@@ -3,6 +3,7 @@ import { crisesOf, hasMilitaryAccess } from "../../engine/d20/sides";
 import { diplomacyOf } from "../../engine/diplomacy/state";
 import { atWar } from "../../engine/diplomacy/trust";
 import type { AiDiplomacyRules, Clause, Crisis, DraftBody, FactionId, GameState, MoveOrder, Order, ResourceId, Scenario, TreatyDraft } from "../../engine/types";
+import { fightingValue } from "../../engine/d20/rules";
 import { canFight } from "../../engine/units/fighting";
 import { legalMoves } from "../orders/move";
 import type { TreatyView } from "./facts";
@@ -17,8 +18,8 @@ import { hostility } from "./value";
  * would refuse: the alternative is war, so a close call is worth sending. At the deadline, with
  * no access in force or assured (`accessAssured`), the side that came in either withdraws (moves every unit out,
  * to its own ground where it can, else where no one defends) or stays and goes to war: it stays only against a side it is hostile to
- * (a rival, or one it distrusts) and only where its own units there are at least as strong as
- * the holder's. The holder never leaves its own ground; without access it is war.
+ * (a rival, or one it distrusts) and only where its units' attack there is at least the holder's
+ * defence there. The holder never leaves its own ground; without access it is war.
  */
 
 /** The crises a side is in that are still open: not settled by access, and not already a war. */
@@ -65,13 +66,14 @@ export function accessAssured(view: TreatyView, crisis: Crisis, computers: reado
     || (computers.includes(crisis.holder) && verdictOf(view.scenario, estimateTreaty(view, crisis.holder, draft).score) === "sign"));
 }
 
-/** At a crisis's deadline: whether the side that came in stays and goes to war. */
+/** At a crisis's deadline: whether the side that came in stays and goes to war: hostile to the holder, and its attack there at least the holder's defence. */
 export function choosesWar(view: TreatyView, crisis: Crisis): boolean {
   const { scenario, state } = view;
-  const strength = (side: FactionId): number => Object.values(state.units)
+  // What each would fight with there: the side that came in attacks, the holder defends.
+  const value = (side: FactionId, role: "attack" | "defence"): number => Object.values(state.units)
     .filter((unit) => unit.factionId === side && unit.territoryId === crisis.territoryId && canFight(scenario, state.raised, unit.id))
-    .reduce((sum, unit) => sum + unit.strength, 0);
-  return hostility(view, crisis.other, crisis.holder) >= 0.7 && strength(crisis.other) >= strength(crisis.holder);
+    .reduce((sum, unit) => sum + fightingValue(scenario, state.raised, unit, role), 0);
+  return hostility(view, crisis.other, crisis.holder) >= 0.7 && value(crisis.other, "attack") >= value(crisis.holder, "defence");
 }
 
 /** The moves that take every unit of the side out of the crisis's place, where no one defends, replacing their planned orders. */

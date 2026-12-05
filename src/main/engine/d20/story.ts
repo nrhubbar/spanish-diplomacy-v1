@@ -12,7 +12,7 @@ import type {
   TerritoryId,
   UnitId
 } from "../types";
-import { hasMilitaryAccess, type SideAttack, type SidesBoard } from "./sides";
+import { hasMilitaryAccess, secretAccess, type SideAttack, type SidesBoard } from "./sides";
 
 /** Where an army stands once its battle's sides are settled, before the turn's retreats are known. */
 export type PlannedEnding = "held" | "guest" | "contested" | "leaving";
@@ -65,7 +65,8 @@ export function settleHoldingGroup(
   for (const member of members) {
     if (member === holder) continue;
     if (hasMilitaryAccess(board, holder, member, territoryId)) {
-      endings.set(member, "guest");
+      // Under secret access the guest is told as having stayed with the place held, not as a guest: others do not learn of the access.
+      endings.set(member, secretAccess(board, holder, member, territoryId) ? "held" : "guest");
     } else {
       endings.set(member, "contested");
       crises.push({ deadlineTurn: board.turnNumber + (scenario.diplomacy?.crisisTurns ?? 1), holder, other: member, territoryId, turn: board.turnNumber });
@@ -124,7 +125,7 @@ export function tellStory(story: PendingStory, battles: readonly BattleOutcome[]
   return {
     armies: [...armies].sort((left, right) => (order.get(left.factionId) ?? 0) - (order.get(right.factionId) ?? 0)),
     contested: story.contested,
-    ...(story.crises[0] === undefined ? {} : { crisis: story.crises[0] }),
+    ...(story.crises.length === 0 ? {} : { crises: story.crises }),
     defence: story.defence,
     groups: story.groups.map((group) => {
       const battle = group.battleIndex === undefined ? undefined : battles[group.battleIndex];

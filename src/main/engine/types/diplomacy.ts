@@ -234,6 +234,8 @@ export interface PactRecord {
 export const breachKinds = [
   "attacked",
   "raided",
+  // No longer judged (a Military Access guest stands in the ground without a battle), but kept so a
+  // stored game's ledger that recorded one still reads and is told.
   "passage-abused",
   "passage-revoked",
   "joint-attack-missed",

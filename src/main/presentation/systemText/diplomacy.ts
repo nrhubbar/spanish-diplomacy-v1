@@ -11,6 +11,9 @@ import { factionLabel, type ReportLines, territoryLabel } from "./lines";
  * every clause, anyone else only the public ones, and refused treaties reach their parties alone.
  */
 
+/** The line for each way a crisis ends. */
+const crisisKeys = { access: "diplomacy.crisisAccess", settled: "diplomacy.crisisSettled", war: "diplomacy.crisisWar", withdrawn: "diplomacy.crisisWithdrawn" } as const;
+
 const names = (scenario: Scenario, ids: readonly FactionId[]): string => formatList(ids.map((id) => factionLabel(scenario, id)));
 
 const pactTypeKeys = {
@@ -91,7 +94,7 @@ export const diplomacyLines: ReportLines<DiplomacyTurnOutcome> = {
   "crisis-started": ({ crisis }, { scenario }) =>
     t("diplomacy.crisisStarted", { deadline: crisis.deadlineTurn, holder: factionLabel(scenario, crisis.holder), other: factionLabel(scenario, crisis.other), place: territoryLabel(scenario, crisis.territoryId) }),
   "crisis-ended": ({ crisis, how }, { scenario }) =>
-    t(how === "access" ? "diplomacy.crisisAccess" : how === "withdrawn" ? "diplomacy.crisisWithdrawn" : "diplomacy.crisisWar", { holder: factionLabel(scenario, crisis.holder), other: factionLabel(scenario, crisis.other), place: territoryLabel(scenario, crisis.territoryId) }),
+    t(crisisKeys[how], { holder: factionLabel(scenario, crisis.holder), other: factionLabel(scenario, crisis.other), place: territoryLabel(scenario, crisis.territoryId) }),
   "war-declared": (outcome, { scenario }) => t("diplomacy.warDeclared", { a: factionLabel(scenario, outcome.between[0]), b: factionLabel(scenario, outcome.between[1]) }),
   "war-ended": (outcome, { scenario }) => t("diplomacy.warEnded", { a: factionLabel(scenario, outcome.between[0]), b: factionLabel(scenario, outcome.between[1]) })
 };
