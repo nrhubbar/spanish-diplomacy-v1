@@ -25,7 +25,8 @@ const shapes: Readonly<Record<string, string>> = {
   sack: "M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9zM4 4l16 16",
   // The air missions, for when they are offered as orders of their own.
   patrol: "M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4",
-  support: "M12 3v11M7 9l5 5 5-5M4 20h16",
+  // Air Support: a plane with a bomb falling from it.
+  support: "M12 2v8M4 8l8-2 8 2M9.5 11l2.5-1 2.5 1M12 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM10.5 22l1.5-2.5 1.5 2.5",
   raid: "M10 8a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM14.5 9.5 17 7M18 3v2M21 6h-2M20 4l-1 1",
   recon: "M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z",
   rebase: "M3 20h18M7 20l3-14h4l3 14M12 9v2M12 14v2",

@@ -128,7 +128,7 @@ export const modularUnitTypeSchema = z.strictObject({
   air: z
     .strictObject({ range: positiveWholeSchema, missions: z.array(airMissionSchema).min(1) })
     .optional()
-    .meta({ description: "Range in territories and missions. Required for air types, absent otherwise (L17)." }),
+    .meta({ description: "Range in territories and missions. The first mission listed is the type's default: its order rows and the cards list it first. Required for air types, absent otherwise (L17)." }),
   ...basisShape
 });
 

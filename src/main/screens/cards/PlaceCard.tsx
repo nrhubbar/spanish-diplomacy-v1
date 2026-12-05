@@ -33,7 +33,7 @@ import { dieEffects } from "../../presentation/dieEffects";
 import { listNames, territoryName, unitName } from "../../presentation/text";
 import { digInUnits, proposeAction, removeFromPlan, reopenOrders } from "../../state/gameSlice";
 import { useCanChangeOrders } from "../online/OnlineContext";
-import { defenderReach, offersHere, type PlanKey, type PlanningSession, placeForces, unitKey, unitOrderOf, unitsOrdered } from "../../state/planning";
+import { defenderReach, invadeAdding, invadeTicked, offersHere, type PlanKey, type PlanningSession, placeForces, unitKey, unitOrderOf, unitsOrdered } from "../../state/planning";
 import { RoleBadge } from "../../components/RoleBadge";
 import { roleOf, standingBanner, type StandingRoleKind, standingSides, type StandingSides } from "../../presentation/standingRoles";
 import { ActionRows, offerButtons } from "./ActionRows";
@@ -186,16 +186,18 @@ function ProductionFold({ contested, kind, offer, ...props }: CardProps & {
  */
 function InvadeSection({ scenario, session, territoryId }: CardProps & { readonly territoryId: TerritoryId }): JSX.Element {
   const t = useT();
-  const { proposal } = session.draft.cursor;
   const view = invadeViewOf(scenario, session, territoryId);
-  const picked = new Set(proposal?.action === "invade" ? proposal.unitIds : []);
+  // Note 2: the units already ordered into the place show ticked with those ticked since; Give the order sends the latter.
+  const picked = invadeTicked(scenario, session, territoryId);
+  const adding = invadeAdding(scenario, session, territoryId).length;
   const die = view.die ?? dieEffects(scenario, placeModifiers(scenario, session.game.state, territoryId)).effects;
   const forces = placeForces(scenario, session, territoryId);
   const total = forces.reduce((sum, force) => sum + force.unitIds.length, 0);
+  const ticked = forces.reduce((sum, force) => sum + force.unitIds.filter((id) => picked.has(id)).length, 0);
   const dieTotal = die.reduce((sum, effect) => sum + effect.value, 0);
   // Revision 4 (item 8): a section of its own, open: the odds, the sending places set in under it, On the die, then Give the order.
   return (
-    <Fold count={t("card.invadeTicked", { count: picked.size, total })} icon={<OrderIcon kind="invade" />} key={territoryId} open section="invade" title={t("card.invadeTitle")}>
+    <Fold count={t("card.invadeTicked", { count: ticked, total })} icon={<OrderIcon kind="invade" />} key={territoryId} open section="invade" title={t("card.invadeTitle")}>
       <h3 className="visually-hidden">{view.title}</h3>
       <ForecastLines view={view} />
       <ForceFolds forces={forces} picked={picked} scenario={scenario} session={session} />
@@ -204,7 +206,7 @@ function InvadeSection({ scenario, session, territoryId }: CardProps & { readonl
           <DieTable effects={die} title={t("card.onTheDie")} />
         </Fold>
       </div>
-      <GiveButton ready={picked.size > 0} />
+      <GiveButton ordered={ticked > 0} ready={adding > 0} />
     </Fold>
   );
 }

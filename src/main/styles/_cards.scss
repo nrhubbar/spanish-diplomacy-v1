@@ -103,11 +103,6 @@
   padding: 0 12px;
   white-space: nowrap;
 
-  &[aria-disabled="true"] {
-    color: var(--ink-soft);
-    cursor: not-allowed;
-  }
-
   &[aria-pressed="true"] {
     border-color: var(--accent-dark);
   }
@@ -152,10 +147,6 @@
 
 button.pick-row {
   cursor: pointer;
-
-  &[aria-disabled="true"] {
-    cursor: not-allowed;
-  }
 }
 
 .pick-row > .line-icon {
@@ -239,11 +230,6 @@ button.pick-row {
 
 .step-button {
   font-size: var(--text-title, 22px);
-
-  &[aria-disabled="true"] {
-    color: var(--ink-soft);
-    cursor: not-allowed;
-  }
 }
 
 .step-count {

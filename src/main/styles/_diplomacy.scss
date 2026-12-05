@@ -232,11 +232,6 @@
     background: var(--gold-wash);
   }
 
-  &:disabled,
-  &[aria-disabled="true"] {
-    opacity: 0.55;
-  }
-
   &:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
@@ -350,10 +345,6 @@
     box-shadow: inset 0 0 0 2px var(--ink);
     background: var(--gold-wash);
   }
-
-  &:disabled {
-    opacity: 0.6;
-  }
 }
 
 .dip-clauses {
@@ -430,10 +421,6 @@
     color: var(--ink);
     background: var(--paper);
     font: 700 22px var(--sans);
-
-    &:disabled {
-      opacity: 0.4;
-    }
   }
 
   output {

@@ -144,7 +144,7 @@ export interface Proposal {
   readonly unitIds: readonly UnitId[];
 }
 
-/** U2: the mission a proposal flies: its action, when that is a mission (Patrol, Ground Support, Raid, Recon). */
+/** U2: the mission a proposal flies: its action, when that is a mission (Patrol, Air Support, Raid, Recon). */
 export function proposalMission(proposal: Pick<Proposal, "action"> | undefined): AirMissionKind | undefined {
   return proposal !== undefined && isMissionAction(proposal.action) ? proposal.action : undefined;
 }

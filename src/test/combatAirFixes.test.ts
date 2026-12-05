@@ -374,7 +374,7 @@ describe("D27.2: aircraft rebase whenever they lose their base", () => {
 describe("D27.3: fighters intercept any mission over their territory", () => {
   const intercept = mission("republic", "rep-ni52-fighters", { kind: "patrol", territoryId: territory("madrid") });
 
-  it("never intercepts Ground Support (R11): the air battle over its battle decides it, and nobody is lost", () => {
+  it("never intercepts Air Support (R11): the air battle over its battle decides it, and nobody is lost", () => {
     const support = mission("south", "south-ju52-bombers", { kind: "support", territoryId: territory("madrid") });
     for (let seed = 1; seed <= 10; seed += 1) {
       const result = resolveTurn(scenario, opening, submit(intercept, support), seed);

@@ -67,7 +67,7 @@ describe("Revision 4: a tap on a place reaches it (items 1 and 5)", () => {
       selectedTerritoryId: madrid,
       selectedUnitIds: new Set([unit("rep-madrid-security")])
     });
-    // The selected aircraft's range ring and its planned mission are drawn (Ground Support's target step).
+    // The selected aircraft's range ring and its planned mission are drawn (Air Support's target step).
     expect(document.querySelector(".air-range-ring")).not.toBeNull();
     expect(document.querySelector(".air-mission-line")).not.toBeNull();
     expect(tapThieves(surface)).toEqual([]);

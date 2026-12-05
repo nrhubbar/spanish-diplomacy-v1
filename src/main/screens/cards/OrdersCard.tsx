@@ -41,7 +41,7 @@ function OrdersList({ onOpen, onOpenProduction, scenario, session }: OrdersProps
   const others = everyoneElse(scenario, state, factionId, planned);
   return (
     <div className="orders-list">
-      {/* What Remove did beyond its row (N3: a Ground Support cancelled with its attack), or the host's refusal of the orders sent. */}
+      {/* What Remove did beyond its row (N3: an Air Support cancelled with its attack), or the host's refusal of the orders sent. */}
       <FeedbackLine only={["support-cancelled", "refused", "held-back"]} scenario={scenario} session={session} />
       {todo.length === 0 ? null : (
         <section className="card-section" data-section="todo">

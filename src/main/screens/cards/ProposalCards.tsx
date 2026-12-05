@@ -10,7 +10,7 @@ import { forcesText, unitRows } from "../../presentation/placeCard";
 import { refusalText } from "../../presentation/refusals";
 import { territoryName } from "../../presentation/text";
 import { chooseProposalTarget, giveProposal, toggleProposalForce, toggleUnitChoice } from "../../state/gameSlice";
-import { offerFor, type PlanningSession, proposalForces, proposalTargets, unitOrderOf } from "../../state/planning";
+import { offerFor, type PlanningSession, proposalForces, proposalMission, proposalTargets, unitOrderOf } from "../../state/planning";
 import { OrderIcon } from "../../components/icons/orderIcons";
 import { ActionRow, type RowButton } from "./ActionRows";
 import { FeedbackLine } from "./FeedbackLine";
@@ -43,6 +43,7 @@ export function TargetList({ label, rows, scenario, session }: CardProps & { rea
   const dispatch = useAppDispatch();
   const [routing, setRouting] = useState<string | undefined>(undefined);
   const offers = proposalTargets(scenario, session);
+  const mission = proposalMission(session.draft.cursor.proposal);
   return (
     <>
       <FeedbackLine scenario={scenario} session={session} />
@@ -76,7 +77,7 @@ export function TargetList({ label, rows, scenario, session }: CardProps & { rea
                   </>
                 )
               } : {}),
-              icon: relationIcons[row.relation],
+              icon: row.relation === "mission" ? mission ?? relationIcons.mission : relationIcons[row.relation],
               id,
               number: row.number,
               ...(row.odds === undefined ? {} : { odds: row.odds }),
@@ -117,11 +118,11 @@ export function Forecast({ scenario, session, view }: CardProps & { readonly vie
  * Revision 3 (item 6): Give the order, a normal-size button at the end of the card's scroll, not
  * a sticky footer; greyed with its reason until something is ticked.
  */
-export function GiveButton({ ready = true }: { readonly ready?: boolean }): JSX.Element {
+export function GiveButton({ ready = true, ordered = false }: { readonly ordered?: boolean; readonly ready?: boolean }): JSX.Element {
   const t = useT();
   const dispatch = useAppDispatch();
   const give: RowButton = { icon: "give", id: "give", label: t("card.giveOrder"), onPress: () => dispatch(giveProposal()) };
-  return <div className="forecast-actions"><ActionRow row={ready ? give : { ...give, reason: t("card.nothingAdded") }} /></div>;
+  return <div className="forecast-actions"><ActionRow row={ready ? give : { ...give, reason: t(ordered ? "card.nothingNew" : "card.nothingAdded") }} /></div>;
 }
 
 /**

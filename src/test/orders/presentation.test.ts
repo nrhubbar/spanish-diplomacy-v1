@@ -159,8 +159,8 @@ describe("the place card's facts (U-5, U-16, Revision 2)", () => {
   it("says what a unit does beyond its values when its details open", () => {
     expect(unitEffects(scenario, start, wadRas)).toEqual([expect.stringMatching(/^Upkeep .+ a turn\.$/u)]);
     expect(unitEffects(scenario, start, fighters)).toEqual([
-      "Range 3 territories. Flies Patrol and Ground Support.",
-      "+3 for its side on Ground Support when its side holds the air.",
+      "Range 3 territories. Flies Air Support and Patrol.",
+      "+3 for its side on Air Support when its side holds the air.",
       "+2 in the air battle over a fight.",
       expect.stringMatching(/^Upkeep /u)
     ]);
@@ -201,7 +201,7 @@ describe("the place card's facts (U-5, U-16, Revision 2)", () => {
     expect(rows[2]?.reason).toBe("This unit is at full strength and in good order.");
     expect(actionLabel("invade")).toBe("Invade");
     // Each air mission is an order of its own; a kind the card does not know reads as a plain order, after them.
-    expect(["patrol", "support", "raid", "recon", "salute"].map(actionLabel)).toEqual(["Patrol", "Ground Support", "Raid", "Recon", "Give an order"]);
+    expect(["patrol", "support", "raid", "recon", "salute"].map(actionLabel)).toEqual(["Patrol", "Air Support", "Raid", "Recon", "Give an order"]);
     const later = orderRows(scenario, [{ availability: { ok: true }, kind: "salute" as never, unitIds: [] }, { availability: { ok: true }, kind: "dig-in", unitIds: [] }, { availability: { ok: true }, kind: "patrol", unitIds: [] }]);
     expect(later.map((row) => row.kind)).toEqual(["patrol", "salute", "dig-in"]);
     const contested: readonly ActionOffer[] = [{ availability: { ok: false, refusal: { code: "move-in-contested-ground" } }, kind: "move", unitIds: [wadRas] }, { availability: { ok: true }, kind: "withdraw", unitIds: [wadRas] }];
@@ -210,6 +210,15 @@ describe("the place card's facts (U-5, U-16, Revision 2)", () => {
     // An aircraft's own card keeps its flights and Disband; a general's, Sack.
     expect(unitOrderRows(scenario, start, fighters, offers).map((row) => row.kind)).toEqual(["move", "patrol", "replenish", "disband"]);
     expect(unitOrderRows(scenario, start, miaja, offers).map((row) => row.kind)).toEqual(["sack"]);
+    // Playtest note 4: the mission its type lists first leads, as the main button; a rebase is the lesser order.
+    const flights: readonly ActionOffer[] = [
+      { availability: { ok: true }, kind: "move", unitIds: [fighters] },
+      { availability: { ok: true }, kind: "patrol", unitIds: [fighters] },
+      { availability: { ok: true }, kind: "support", unitIds: [fighters] }
+    ];
+    expect(unitOrderRows(scenario, start, fighters, flights).map((row) => [row.kind, row.main])).toEqual([["support", true], ["move", false], ["patrol", false]]);
+    // Missions keep the order the offers came in (the aircraft types' lists), ahead of what stays and what is lost.
+    expect(orderRows(scenario, [...flights, { availability: { ok: true as const }, kind: "dig-in" as const, unitIds: [] }].reverse()).map((row) => row.kind)).toEqual(["move", "support", "patrol", "dig-in"]);
     expect(pieceFacts(scenario, start, fighters, madrid)).toMatch(/ at Madrid$/u);
     // While an invasion is being assembled, every row waits for it.
     expect(orderRows(scenario, offers, [], false, true).map((row) => row.reason)).toEqual(Array(5).fill("Give the invasion's order first, or untick its units."));
@@ -282,7 +291,7 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
     const join = moveForecast(scenario, start, republic, "move", asturias, [], [move(unit("rep-santander-column"), cantabria, asturias)]);
     expect(join.title).toBe("Join the fight for Asturias");
     const support = moveForecast(scenario, start, republic, "move", castilla, [{ factionId: republic, kind: "air-mission", mission: { kind: "support", territoryId: castilla }, unitId: bombers }], sending);
-    expect(support.lines).toContain("1 aircraft on Ground Support");
+    expect(support.lines).toContain("1 aircraft on Air Support");
     const rail = targetsFor(scenario, start, republic, { from: madrid, kind: "move", unitIds: [wadRas] }, []).flatMap((offer) => offer.routes).find((choice) => choice.modeId === "rail")!;
     expect(moveForecast(scenario, start, republic, "move", rail.route.to, [], [move(wadRas, madrid, rail.route.to)], rail).lines[0]).toBe("1 unit from Madrid, by rail");
   });
@@ -311,11 +320,11 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
     expect(sackForecast(scenario, miaja)).toEqual({ lines: ["He goes at the end of the turn.", "A new general arrives the turn after."], title: `Sack ${unitName(scenario, miaja)}` });
   });
 
-  it("forecasts each mission: Ground Support with the attack's odds, a raid's chances, the rest their hint", () => {
+  it("forecasts each mission: Air Support with the attack's odds, a raid's chances, the rest their hint", () => {
     const support = { factionId: republic, kind: "air-mission", mission: { kind: "support", territoryId: castilla }, unitId: bombers } as const;
     expect(flyForecast(scenario, start, republic, support, []).lines).toEqual(["No attack ordered there yet."]);
     const joined = flyForecast(scenario, start, republic, support, [move(wadRas, madrid, castilla)]);
-    expect(joined.title).toBe("Ground Support over Castilla y León");
+    expect(joined.title).toBe("Air Support over Castilla y León");
     expect(joined.lines).toEqual(["Counts in the battle there."]);
     expect(joined.odds?.text).toMatch(/^≈/u);
     const raid = { factionId: republic, kind: "air-mission", mission: { kind: "raid", subTerritoryId: "burgos" as SubTerritoryId }, unitId: bombers } as const;
@@ -326,9 +335,9 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
     expect(flyForecast(scenario, start, republic, raid, [], { antiAir: 0, chances: { "air-eliminated": 0, "building-hit": 0.5, "income-cut": 0.5, "nothing-hit": 0 }, fightersInReach: 0 }).lines).toEqual(["Anti-air there: 0", "Building hit 50% · Income cut 1 turn 50%"]);
     const patrol = flyForecast(scenario, start, republic, { ...support, mission: { kind: "patrol", territoryId: madrid } }, []);
     expect(patrol).toEqual({ lines: [missionHint("patrol")], title: "Patrol over Madrid" });
-    expect(missionsOf(scenario, start, fighters).map(missionName)).toEqual(["Patrol", "Ground Support"].filter((name) => missionsOf(scenario, start, fighters).map(missionName).includes(name)));
+    expect(missionsOf(scenario, start, fighters).map(missionName)).toEqual(["Air Support", "Patrol"]);
     expect(missionsOf(scenario, start, wadRas)).toEqual([]);
-    expect(["patrol", "support", "raid", "recon"].map((kind) => missionName(kind as never))).toEqual(["Patrol", "Ground Support", "Raid", "Recon"]);
+    expect(["patrol", "support", "raid", "recon"].map((kind) => missionName(kind as never))).toEqual(["Patrol", "Air Support", "Raid", "Recon"]);
   });
 });
 

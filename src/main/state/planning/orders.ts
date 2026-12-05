@@ -33,8 +33,8 @@ function groundTargets(scenario: Scenario, { draft, game }: PlanningSession): Re
 }
 
 /**
- * N3: Ground Support goes with the attack it was planned for. When a change to the plan takes away
- * the last ground move into a territory where none of the player's units stand, the Ground Support
+ * N3: Air Support goes with the attack it was planned for. When a change to the plan takes away
+ * the last ground move into a territory where none of the player's units stand, the Air Support
  * planned over it is cancelled too, and the feedback says so. Every change to the plan passes
  * through here (`gameSlice`), so each way to cancel an order follows the same rule. Support planned
  * on its own, with no move there before or after, stays.

@@ -1252,7 +1252,7 @@
                     "type": "number",
                     "minimum": 0,
                     "maximum": 1,
-                    "description": "R11: the least chance that an attack's Ground Support applies after the air battle, for aircraft to fly it."
+                    "description": "R11: the least chance that an attack's Air Support applies after the air battle, for aircraft to fly it."
                   }
                 },
                 "required": [
@@ -1571,7 +1571,7 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1,
-                        "description": "R11: the least chance that an attack's Ground Support applies after the air battle, for aircraft to fly it."
+                        "description": "R11: the least chance that an attack's Air Support applies after the air battle, for aircraft to fly it."
                       }
                     },
                     "additionalProperties": false
@@ -2961,7 +2961,7 @@
             }
           },
           "air": {
-            "description": "Range in territories and missions. Required for air types, absent otherwise (L17).",
+            "description": "Range in territories and missions. The first mission listed is the type's default: its order rows and the cards list it first. Required for air types, absent otherwise (L17).",
             "type": "object",
             "properties": {
               "range": {
@@ -6030,7 +6030,7 @@
                   "defender",
                   "none"
                 ],
-                "description": "Whose Ground Support applies; the other side's does not."
+                "description": "Whose Air Support applies; the other side's does not."
               },
               "upTo": {
                 "type": "integer",
@@ -6046,7 +6046,7 @@
             ],
             "additionalProperties": false
           },
-          "description": "R11: what an air battle's score (0 to 20, higher better for the attacker) gives: whose Ground Support applies, and the aircraft each side loses."
+          "description": "R11: what an air battle's score (0 to 20, higher better for the attacker) gives: whose Air Support applies, and the aircraft each side loses."
         },
         "raidTable": {
           "minItems": 1,
@@ -6087,7 +6087,7 @@
           "maximum": 9007199254740991
         },
         "supportMax": {
-          "description": "R11: the most aircraft whose Ground Support counts for one side of a battle; absent means no cap.",
+          "description": "R11: the most aircraft whose Air Support counts for one side of a battle; absent means no cap.",
           "type": "integer",
           "exclusiveMinimum": 0,
           "maximum": 9007199254740991

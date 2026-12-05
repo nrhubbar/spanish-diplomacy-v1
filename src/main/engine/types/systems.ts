@@ -121,7 +121,7 @@ export interface AirRules {
   readonly raidTable: readonly { readonly outcome: RaidOutcome; readonly upTo: number }[];
   /** U4, D7: turns a recon reveal lasts. */
   readonly reconTurns: number;
-  /** R11: the most aircraft whose Ground Support counts for one side; absent means no cap. */
+  /** R11: the most aircraft whose Air Support counts for one side; absent means no cap. */
   readonly supportMax?: number | undefined;
 }
 
@@ -195,7 +195,7 @@ export interface AiProfile {
     readonly thrift?: number | undefined;
   };
   readonly air: {
-    /** R11: the least chance that an attack's Ground Support applies after the air battle, for aircraft to fly it. */
+    /** R11: the least chance that an attack's Air Support applies after the air battle, for aircraft to fly it. */
     readonly supportChance: number;
   };
   readonly recruits: {

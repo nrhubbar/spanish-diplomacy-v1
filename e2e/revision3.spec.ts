@@ -155,8 +155,8 @@ test("a tap on the map still opens a place's card once an air mission is planned
   await selectTerritory(page, "madrid");
   const card = cardHost(page);
   await noOrderYet(card).getByRole("checkbox", { name: /^Breguet XIX Light Bombers/ }).check();
-  await card.getByRole("button", { name: /^Ground Support/ }).click();
-  await card.getByRole("list", { name: "Ground Support" }).getByRole("button", { name: /^Castilla y Le\u00f3n/ }).click();
+  await card.getByRole("button", { name: /^Air Support/ }).click();
+  await card.getByRole("list", { name: "Air Support" }).getByRole("button", { name: /^Castilla y Le\u00f3n/ }).click();
   await expect(card.getByRole("status")).toContainText("Castilla y Le\u00f3n");
   await expect(page.locator(".air-mission-line")).toHaveCount(1);
   await card.getByRole("button", { exact: true, name: "Close" }).click();
