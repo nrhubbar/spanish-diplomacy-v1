@@ -27,8 +27,8 @@ export function legendEntries(scenario: Scenario, game: GameState, view: MapView
   const kinds = kindsOnBoard(scenario, game);
   const lines = layers.includes("order-lines");
   const roads = layers.includes("roads") ? roadKinds(scenario) : undefined;
-  // Notes 1 and 6: the four bands, while a planned attack's line is drawn in one.
-  const banded = lines && scenario.theme?.forecastBands !== undefined && placeForecasts(scenario, game, plannedOf(view)).size > 0;
+  // Notes 1 and 6: the four bands, while a planned attack's line is drawn in one (joining a fight has no chance, so no band).
+  const banded = lines && scenario.theme?.forecastBands !== undefined && [...placeForecasts(scenario, game, plannedOf(view)).values()].some((place) => place.chance !== undefined);
   return [
     ...(controls.some((control) => control.kind === "contested") ? ["contested"] : []),
     ...(scenario.connections.some((connection) => connection.kind === "sea") ? ["sea"] : []),

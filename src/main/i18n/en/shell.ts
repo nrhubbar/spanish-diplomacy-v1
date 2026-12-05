@@ -74,6 +74,8 @@ export const shell = addMessages({
   "shell.map.attackBox": "Attack {attack}. {chance} chance to take {place}",
   "shell.map.attackLine": "{units, plural, one {# unit} other {# units}} attacking {place}, attack {attack}. {band}: {chance} chance to take it",
   "shell.map.attackLinePlain": "{units, plural, one {# unit} other {# units}} attacking {place}, attack {attack}. {chance} chance to take it",
+  "shell.map.joinBox": "Attack {attack}. Joining the fight for {place}",
+  "shell.map.joinLine": "{units, plural, one {# unit} other {# units}} joining the fight for {place}, attack {attack}",
   "shell.forecast.impossible": "No chance",
   "shell.forecast.unlikely": "Unlikely",
   "shell.forecast.even": "Even chance",

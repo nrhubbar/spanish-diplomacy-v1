@@ -71,6 +71,10 @@ async function check(page: Page, name: string): Promise<void> {
   }
   // Every line into the place shows the whole invasion's chance: the same on both.
   expect(new Set(seen).size).toBe(1);
+  // Opening the place's card keeps the deepest zoom, and with it the chance.
+  await selectTerritory(page, "castilla-y-leon", { units: false });
+  await waitForCameraStill(page);
+  expect(await surface.getAttribute("data-zoom")).toBe(await surface.getAttribute("data-max-zoom"));
 }
 
 test.describe("planned attacks on the map @capture", () => {

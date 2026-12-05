@@ -121,7 +121,7 @@ describe("the whole invasion's chance", () => {
     for (const { line, route } of attacks) {
       expect(line.attack).toBe(groupFigures(scenario, start, route.unitIds.map((id) => start.units[id]!)).attack);
       expect(line.count).toBe(route.unitIds.length);
-      expect(line.band).toBe(forecastBand(line.chance, bands()));
+      expect(line.band).toBe(forecastBand(line.chance!, bands()));
     }
     expect(attacks[0]?.line.attack).not.toBe(attacks[1]?.line.attack);
   });
@@ -131,6 +131,25 @@ describe("the whole invasion's chance", () => {
     expect(places.size).toBe(0);
     const routes = groupRoutes([ownPlace, emptyPlace], [], scenario, start);
     expect(lineForecasts(scenario, start, routes, placeForecasts(scenario, start, planned), bands()).size).toBe(0);
+  });
+
+  it("gives a move into contested ground the side fights in its attack, but no chance, as the place card gives none", () => {
+    const aragon = territory("aragon");
+    const join = move("republic", "rep-durruti-column", "catalunya", "aragon");
+    expect(start.control[aragon]?.kind).toBe("contested");
+    expect(moveForecast(scenario, start, republic, "move", aragon, [], [join]).odds).toBeUndefined();
+    const place = placeForecasts(scenario, start, [join]).get(placeKey(republic, aragon));
+    expect(place?.unitIds).toEqual([unit("rep-durruti-column")]);
+    expect(place?.chance).toBeUndefined();
+    const routes = groupRoutes([join], [], scenario, start);
+    const [line] = [...lineForecasts(scenario, start, routes, placeForecasts(scenario, start, [join]), bands()).values()];
+    expect(line?.attack).toBeGreaterThan(0);
+    expect(line?.chance).toBeUndefined();
+    expect(line?.band).toBeUndefined();
+    expect(describeAttackBox(scenario, line!)).toBe(`Attack ${String(line?.attack)}. Joining the fight for Aragón`);
+    expect(describeAttackLine(scenario, line!)).toBe(`1 unit joining the fight for Aragón, attack ${String(line?.attack)}`);
+    // No band to explain: the legend leaves the bands out.
+    expect(legendEntries(scenario, start, { ...staticMapView, plannedOrders: [join] }).filter((entry) => entry.startsWith("forecast-"))).toEqual([]);
   });
 
   it("is worked out once per board and plan", () => {
@@ -204,6 +223,9 @@ describe("where and when the boxes show", () => {
     const both = attackBoxSize(forecast({ attack: 4 }), "chance", metrics);
     expect(both.height).toBe(2 * metrics.compact.row + 2);
     expect(both.width).toBeGreaterThan(one.width);
+    // A line that joins a fight has no chance row.
+    const join: LineForecast = { attack: 4, count: 1, factionId: republic, to: castile };
+    expect(attackBoxSize(join, "chance", metrics)).toEqual(one);
   });
 
   it("names the box and the line", () => {
@@ -252,6 +274,10 @@ describe("the attack box", () => {
     cleanup();
     render(<AttackBoxLayer {...props} bandColour={() => undefined} rows="chance" />);
     expect(document.querySelector<HTMLElement>(".attack-box-chance")?.style.getPropertyValue("--faction-color")).toBe("");
+    cleanup();
+    // Joining a fight: the attack alone, even at the deepest zoom.
+    render(<AttackBoxLayer {...props} boxes={[{ at: { x: 100, y: 100 }, forecast: { attack: 9, count: 1, factionId: republic, to: castile }, key: "join" }]} rows="chance" />);
+    expect(screen.getByRole("img", { name: "Attack 9. Joining the fight for Castilla y León" }).querySelectorAll(".attack-box-row")).toHaveLength(1);
   });
 });
 
@@ -277,7 +303,7 @@ describe("attack lines", () => {
     draw(true);
     const attacks = document.querySelectorAll<SVGGElement>(".map-attack-routes .map-route");
     expect(attacks).toHaveLength(2);
-    const band = forecastBand(lines.values().next().value!.chance, bands());
+    const band = forecastBand(lines.values().next().value!.chance!, bands());
     for (const line of attacks) {
       expect(line).toHaveAttribute("data-forecast-band", band);
       expect(line.style.getPropertyValue("--route-color")).toBe(bands().colours[band]);
@@ -395,7 +421,7 @@ describe("on the map", () => {
     expect(boxes().length).toBeGreaterThan(0);
     for (const box of boxes()) expect(box.querySelectorAll(".attack-box-row")).toHaveLength(1);
     for (let press = 0; press < 60; press += 1) fireEvent.keyDown(surface, { key: "+" });
-    const chance = placeForecasts(scenario, start, planned).get(placeKey(republic, castile))!.chance;
+    const chance = placeForecasts(scenario, start, planned).get(placeKey(republic, castile))!.chance!;
     for (const box of boxes()) {
       expect(box.querySelector(".attack-box-chance")?.textContent).toBe(`${String(Math.round(chance * 100))}%`);
       expect(box).toHaveAccessibleName(new RegExp(`^Attack \\d+\\. ${String(Math.round(chance * 100))}% chance to take Castilla y León$`, "u"));

@@ -42,9 +42,13 @@ export const bandDashes: Readonly<Record<ForecastBand, readonly number[]>> = {
   unlikely: [3, 3]
 };
 
-/** The whole invasion of one place by one side: its chance to take it and every unit counted. */
+/**
+ * The whole invasion of one place by one side: its chance to take it and every unit counted. A
+ * move into contested ground the side already fights in joins that fight: the engine gives it no
+ * chance (the place card shows none either), so it has none here.
+ */
 export interface PlaceForecast {
-  readonly chance: number;
+  readonly chance?: number;
   readonly factionId: FactionId;
   readonly target: TerritoryId;
   readonly unitIds: readonly UnitId[];
@@ -63,8 +67,8 @@ const placeCache = new WeakMap<GameState, { readonly key: string; readonly forec
 
 /**
  * The forecast of every place the plan attacks, by `placeKey`: one per side and place with a
- * battle to fight there. Moves into the side's own place, its units' place or an empty one have
- * none. Kept per board and plan.
+ * battle to fight there, or a contested place where it joins the fight. Moves into the side's own
+ * place or an empty one have none. Kept per board and plan.
  */
 export function placeForecasts(scenario: Scenario, state: GameState, planned: readonly Order[]): ReadonlyMap<string, PlaceForecast> {
   const key = `${scenario.id}|${JSON.stringify(planned)}`;
@@ -76,18 +80,20 @@ export function placeForecasts(scenario: Scenario, state: GameState, planned: re
     const at = placeKey(order.factionId, order.to);
     if (forecasts.has(at)) continue;
     const operation = operationOn(scenario, state, order.factionId, order.to, planned);
-    if (operation?.estimate.kind !== "battle") continue;
-    forecasts.set(at, { chance: operation.estimate.takeChance, factionId: order.factionId, target: order.to, unitIds: operation.unitIds });
+    if (operation === undefined) continue;
+    const place = { factionId: order.factionId, target: order.to, unitIds: operation.unitIds };
+    if (operation.estimate.kind === "battle") forecasts.set(at, { ...place, chance: operation.estimate.takeChance });
+    else if (operation.estimate.kind === "reinforcement" && state.control[order.to]?.kind === "contested") forecasts.set(at, place);
   }
   placeCache.set(state, { forecasts, key });
   return forecasts;
 }
 
-/** A planned attack line: its own units' attack and the invasion's chance, in its band where the scenario has bands. */
+/** A planned attack line: its own units' attack and the invasion's chance (none when it joins a fight), in its band where the scenario has bands. */
 export interface LineForecast {
   readonly attack: number;
   readonly band?: ForecastBand;
-  readonly chance: number;
+  readonly chance?: number;
   readonly count: number;
   readonly factionId: FactionId;
   readonly to: TerritoryId;
@@ -108,8 +114,8 @@ export function lineForecasts(scenario: Scenario, state: GameState, routes: read
     const { attack } = groupFigures(scenario, state, counted.map((unitId) => requireUnitState(state, unitId)));
     lines.set(route.key, {
       attack,
-      ...(bands === undefined ? {} : { band: forecastBand(place.chance, bands) }),
-      chance: place.chance,
+      ...(bands === undefined || place.chance === undefined ? {} : { band: forecastBand(place.chance, bands) }),
+      ...(place.chance === undefined ? {} : { chance: place.chance }),
       count: counted.length,
       factionId: route.factionId,
       to: route.to
@@ -152,11 +158,17 @@ export function attackBoxSpots(routes: readonly RouteGroup[], lines: ReadonlyMap
   });
 }
 
+/** Whether a box shows its chance row: at the deepest zoom, when the line has a chance. */
+export function showsChance(forecast: LineForecast, rows: AttackBoxRows): boolean {
+  return rows === "chance" && forecast.chance !== undefined;
+}
+
 /** A box's size on screen, from the marker's sizes: the flag and the longest figure, and a second row for the chance. */
 export function attackBoxSize(forecast: LineForecast, rows: AttackBoxRows, metrics: MarkerMetrics): { readonly height: number; readonly width: number } {
-  const longest = Math.max(String(forecast.attack).length, rows === "chance" ? 4 : 0);
+  const chance = showsChance(forecast, rows);
+  const longest = Math.max(String(forecast.attack).length, chance ? 4 : 0);
   const { compact } = metrics;
-  return { height: rows === "chance" ? 2 * compact.row + 2 : compact.row, width: Math.ceil(longest * metrics.glyph + compact.flag * 1.5 + 20) };
+  return { height: chance ? 2 * compact.row + 2 : compact.row, width: Math.ceil(longest * metrics.glyph + compact.flag * 1.5 + 20) };
 }
 
 /** An attack box placed on screen: its centre, in screen pixels. */
@@ -211,20 +223,20 @@ const bandNames: Readonly<Record<ForecastBand, MessageKey>> = {
   unlikely: "shell.forecast.unlikely"
 };
 
-/** A box's spoken name: "Attack 42. 35% chance to take Madrid". */
+/** A box's spoken name: "Attack 42. 35% chance to take Madrid", or "Attack 12. Joining the fight for Aragón". */
 export function describeAttackBox(scenario: Scenario, forecast: LineForecast): string {
-  return t("shell.map.attackBox", { attack: forecast.attack, chance: formatNumber(forecast.chance, { style: "percent" }), place: territoryName(scenario, forecast.to) });
+  const place = territoryName(scenario, forecast.to);
+  return forecast.chance === undefined
+    ? t("shell.map.joinBox", { attack: forecast.attack, place })
+    : t("shell.map.attackBox", { attack: forecast.attack, chance: formatNumber(forecast.chance, { style: "percent" }), place });
 }
 
 /** A line's spoken name: its units, their attack, the band (where the scenario has bands) and the chance. */
 export function describeAttackLine(scenario: Scenario, forecast: LineForecast): string {
-  const words = {
-    attack: forecast.attack,
-    chance: formatNumber(forecast.chance, { style: "percent" }),
-    place: territoryName(scenario, forecast.to),
-    units: forecast.count
-  };
-  return forecast.band === undefined ? t("shell.map.attackLinePlain", words) : t("shell.map.attackLine", { ...words, band: t(bandNames[forecast.band]) });
+  const words = { attack: forecast.attack, place: territoryName(scenario, forecast.to), units: forecast.count };
+  if (forecast.chance === undefined) return t("shell.map.joinLine", words);
+  const chance = formatNumber(forecast.chance, { style: "percent" });
+  return forecast.band === undefined ? t("shell.map.attackLinePlain", { ...words, chance }) : t("shell.map.attackLine", { ...words, band: t(bandNames[forecast.band]), chance });
 }
 
 /** The legend's words for a band, with the scenario's thresholds. */

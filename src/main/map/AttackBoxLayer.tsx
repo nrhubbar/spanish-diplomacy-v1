@@ -35,6 +35,8 @@ export function AttackBoxLayer({ bandColour, boxes, describe, faction, metrics, 
       {shown.map(({ at, forecast, key }) => {
         const side = faction(forecast.factionId);
         const edge = bandColour?.(forecast);
+        // A line that joins a fight has no chance, so no second row.
+        const chance = rows === "chance" ? forecast.chance : undefined;
         return (
           <div
             aria-label={describe(forecast)}
@@ -49,11 +51,11 @@ export function AttackBoxLayer({ bandColour, boxes, describe, faction, metrics, 
               <Flag faction={side} />
               <span className="attack-box-text">{forecast.attack}</span>
             </span>
-            {rows === "chance" ? (
+            {chance === undefined ? null : (
               <span className="attack-box-row attack-box-chance" style={edge === undefined ? undefined : cssVariables({ "--faction-color": edge })}>
-                <span className="attack-box-text">{formatNumber(forecast.chance, { style: "percent" })}</span>
+                <span className="attack-box-text">{formatNumber(chance, { style: "percent" })}</span>
               </span>
-            ) : null}
+            )}
           </div>
         );
       })}
