@@ -1,5 +1,8 @@
 import type { PlannedAir, PlannedAirResult } from "../engine/air/groundSupport";
 import type { CombatModifier, GeneralId, Scenario } from "../engine/types";
+import { t } from "../i18n";
+import "../i18n/en/air";
+import "../i18n/en/card";
 import { aircraftCount } from "./counts";
 import { glyphs } from "./glyphs";
 import { modifierName, percent, signed } from "./odds";
@@ -46,8 +49,8 @@ export function effectName(modifier: CombatModifier, scenario: Scenario): string
       return `${modifierName(modifier)}, crossed by every unit`;
     case "air-support": {
       const count = modifier.unitIds.length;
-      const aircraft = `Ground Support${count === 0 ? "" : `, ${String(count)} aircraft`}`;
-      return modifier.role === "attack" ? aircraft : `Defenders' ${aircraft}`;
+      const aircraft = count === 0 ? t("card.missionSupport") : t("air.ledgerSupportCount", { count });
+      return modifier.role === "attack" ? aircraft : t("air.ledgerDefenders", { name: aircraft });
     }
     default:
       return modifierName(modifier, scenario);
@@ -59,15 +62,15 @@ function toTenth(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** "Defender commands the air, 15%: the defenders' Ground Support; you lose one aircraft". */
+/** "Defender commands the air, 15%: the defenders' Air Support; you lose one aircraft". */
 function airResultLine({ aircraftLost, chance, name, roll, support }: PlannedAirResult): string {
-  const gives = roll > 0 ? `your Ground Support, ${signed(roll)}` : support === "defender" ? "the defenders' Ground Support" : "no Ground Support";
+  const gives = roll > 0 ? t("air.ledgerYours", { roll: signed(roll) }) : support === "defender" ? t("air.ledgerTheirs") : t("air.ledgerNone");
   const loses = aircraftLost === 0 ? "" : `; you lose ${aircraftCount(aircraftLost)}`;
   return `${name}, ${percent(chance)}: ${gives}${loses}`;
 }
 
 /**
- * R11: the ledger with planned Ground Support that an air battle decides: its average to tenths,
+ * R11: the ledger with planned Air Support that an air battle decides: its average to tenths,
  * and the table's results with their chances folded out. Unopposed support is among the battle's
  * modifiers already, so the ledger stays as it is.
  */

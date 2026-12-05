@@ -65,7 +65,7 @@ function best<Item>(items: readonly Item[], score: (item: Item) => number, key: 
 /**
  * H5: one mission for each aircraft that can fly (at an airbase, not grounded). Ties break by id,
  * never by the move planner's random source (CT-36).
- * - Ground Support (fighters and bombers, R10, R11): over the biggest attack the move planner
+ * - Air Support (fighters and bombers, R10, R11): over the biggest attack the move planner
  *   chose in range on defended ground, by the combination of free aircraft (at most the scenario's
  *   `air.supportMax`) that adds most on average, and only while its support applies, after the air
  *   battle against the defenders' AA, with at least the profile's `air.supportChance`. An unopposed
@@ -119,7 +119,7 @@ interface FreeAircraft {
 }
 
 /**
- * R11: the Ground Support each planned attack gets, the biggest attack first: the combination of
+ * R11: the Air Support each planned attack gets, the biggest attack first: the combination of
  * free aircraft in reach that adds most to its roll on average, of those whose support applies
  * with the profile's chance.
  */

@@ -86,7 +86,7 @@ export const refusals = addMessages({
   "refusals.seaClosed": "The sea is closed by winter storms this turn.",
   "refusals.siteCaptured": "The district changed hands before work began.",
   "refusals.submissionOfAnotherFaction": "These orders belong to another side.",
-  "refusals.supportFull": "At most {max} aircraft give Ground Support to one battle.",
+  "refusals.supportFull": "At most {max} aircraft give Air Support to one battle.",
   "refusals.targetOutOfRange": "The target is out of range.",
   "refusals.unitCannotMove": "This unit cannot move.",
   "refusals.unitCannotWithdraw": "This unit cannot withdraw.",

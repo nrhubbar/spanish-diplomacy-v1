@@ -43,9 +43,9 @@ const after = (before: PlanningSession, ...actions: readonly Parameters<typeof r
   return shapeOf(next);
 };
 
-describe("N3: Ground Support goes with the attack it was planned for", () => {
+describe("N3: Air Support goes with the attack it was planned for", () => {
   const attack = { airOrders: [support(fighters)], orders: marches("rep-wad-ras-1", "rep-madrid-security") };
-  const note = "Ground Support over Castilla y León is cancelled too. None of your units go there now.";
+  const note = "Air Support over Castilla y León is cancelled too. None of your units go there now.";
 
   it("stays while a unit still goes, and is cancelled with the last one, saying so", () => {
     const one = after(session(attack), removeFromPlan([unitKey(wadRas)]));

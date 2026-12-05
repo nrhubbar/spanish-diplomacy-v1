@@ -123,5 +123,5 @@ describe.skipIf(people < 2)("lifecycle", () => {
     const next = await untilTurn(ana, table.gameId, 5);
     expect(next.turnNumber).toBe(5);
     expect(next.status).toBe("PLAYING");
-  }, 120_000);
+  });
 });

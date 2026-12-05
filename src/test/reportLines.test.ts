@@ -107,9 +107,9 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
     expect(line({ factionId: republic, generalId: "vicente-rojo" as GeneralId, kind: "replacement-arrived", territoryId: territory("madrid"), unitId: unit("general-vicente-rojo") })).toBe("Vicente Rojo took command in Madrid.");
     expect(line({ factionId: south, interceptorIds: [], kind: "interception", lostUnitIds: [], raiderIds: [], territoryId: territory("andalucia") })).toBe("Fighters intercepted enemy aircraft over Andaluc\u00eda.");
     expect(line({ factionId: south, interceptorIds: [], kind: "interception", lostUnitIds: [unit("rep-breguet-bombers")], raiderIds: [], territoryId: territory("andalucia") })).toBe("Fighters shot down 1 enemy aircraft over Andaluc\u00eda.");
-    expect(line({ applied: true, battleIndex: 0, kind: "air-support", order: bomber, territoryId: territory("andalucia") })).toMatch(/ gave Ground Support in the battle for Andaluc\u00eda\.$/u);
-    expect(line({ applied: false, battleIndex: 0, kind: "air-support", order: bomber, territoryId: territory("andalucia") })).toMatch(/ flew Ground Support at Andaluc\u00eda\. It did not count\.$/u);
-    expect(line({ kind: "air-support", order: bomber, territoryId: territory("andalucia") })).toMatch(/ flew Ground Support over Andaluc\u00eda\. No battle was fought there\.$/u);
+    expect(line({ applied: true, battleIndex: 0, kind: "air-support", order: bomber, territoryId: territory("andalucia") })).toMatch(/ gave Air Support in the battle for Andaluc\u00eda\.$/u);
+    expect(line({ applied: false, battleIndex: 0, kind: "air-support", order: bomber, territoryId: territory("andalucia") })).toMatch(/ flew Air Support at Andaluc\u00eda\. It did not count\.$/u);
+    expect(line({ kind: "air-support", order: bomber, territoryId: territory("andalucia") })).toMatch(/ flew Air Support over Andaluc\u00eda\. No battle was fought there\.$/u);
     expect(line({ kind: "grounded", order: bomber, refusal: { code: "target-out-of-range" } })).toMatch(/ did not fly\. The target is out of range\.$/u);
     expect(line({ factionId: republic, from: territory("catalunya"), kind: "aircraft-rebased", to: territory("valencia"), unitId: unit("rep-breguet-bombers") })).toMatch(/ lost its airfield in Catalu\u00f1a and flew to Valencia\.$/u);
     expect(line({ factionId: republic, from: territory("catalunya"), kind: "aircraft-lost", unitId: unit("rep-breguet-bombers") })).toMatch(/ was destroyed on the ground\.$/u);

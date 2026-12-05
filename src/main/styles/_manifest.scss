@@ -664,10 +664,6 @@
     background: var(--accent);
     color: var(--paper);
   }
-
-  &[aria-disabled="true"] {
-    opacity: 0.6;
-  }
 }
 
 // A short screen: the second-slot note waits for List or a taller one, so the tree has room.

@@ -19,7 +19,7 @@ import { motorReach } from "./reach";
 /**
  * D6, N8: what a recruit is worth to the computer player: how much better one more unit of a type
  * makes the battles its site would fight, read from the odds table, for its price. Attack and roll
- * bonuses (guns, tanks, Ground Support) count in the attacks it could join, defence where enemies
+ * bonuses (guns, tanks, Air Support) count in the attacks it could join, defence where enemies
  * next door threaten the site. Aircraft and anti-air also count raids (`airWorth.ts`), and trucks the
  * battles they carry foot to, turn after turn. Price counts the upkeep of the turns ahead, and each resource by
  * how scarce it is. The same odds and weights judge the attacks themselves (`attacks.ts`).
@@ -39,9 +39,9 @@ export interface SiteBattle {
   readonly roll: number;
   /** What the ground is worth to the faction. */
   readonly stake: number;
-  /** The chance that the attacker's Ground Support flies to this battle: 1 for the faction's own attacks, which it chooses. */
+  /** The chance that the attacker's Air Support flies to this battle: 1 for the faction's own attacks, which it chooses. */
   readonly flown: number;
-  /** R11: that Ground Support after the air battle, with one more unit of the type at the site. */
+  /** R11: that Air Support after the air battle, with one more unit of the type at the site. */
   readonly support: (type?: UnitTypeDefinition) => SupportOdds;
   readonly territoryId: TerritoryId;
 }
@@ -166,7 +166,7 @@ function rollOf({ rolls, scenario, state }: RecruitBoard, attackerFactionId: Fac
   return roll;
 }
 
-/** The share of a faction's Ground Support a site can expect: these aircraft fly one mission a turn, over any of the faction's ground in their reach beside that faction's stacks, by its stake. */
+/** The share of a faction's Air Support a site can expect: these aircraft fly one mission a turn, over any of the faction's ground in their reach beside that faction's stacks, by its stake. */
 function frontShare({ assessment, scenario, stacks, state }: RecruitBoard, factionId: FactionId, fliers: readonly Placed[], site: TerritoryId): number {
   const fronts = scenario.territories.filter(({ id }) => {
     const control = state.control[id];
@@ -240,7 +240,7 @@ export function siteBattles(board: RecruitBoard, site: TerritoryId, ordered: rea
   };
 }
 
-/** Whether a type brings anything to a battle: it fights, or its Ground Support does. */
+/** Whether a type brings anything to a battle: it fights, or its Air Support does. */
 const joinsBattles = (type: UnitTypeDefinition): boolean => typeCanFight(type) || type.effects.some((effect) => effect.kind === "battle-support");
 
 /**
@@ -323,7 +323,7 @@ export function smoothOdds(rules: D20Rules, ratio: number, roll: number): Outcom
   };
 }
 
-/** The roll points the men of one more unit of the type add to a side in a role that has `count` of them, up to each effect's most. Ground Support is the battle's (`SiteBattle.support`). */
+/** The roll points the men of one more unit of the type add to a side in a role that has `count` of them, up to each effect's most. Air Support is the battle's (`SiteBattle.support`). */
 export function nextRollBonus(type: UnitTypeDefinition, count: number, role: CombatRole = "attack"): number {
   return type.effects.reduce((sum, effect) => {
     if (effect.kind !== "roll-bonus-per-points" || effect.role !== role) return sum;
@@ -334,7 +334,7 @@ export function nextRollBonus(type: UnitTypeDefinition, count: number, role: Com
 
 /**
  * What a battle is worth to the faction if it brought `value` more and `bonus` more on the roll, with
- * the attacker's Ground Support at its odds.
+ * the attacker's Air Support at its odds.
  */
 function battleWorth(board: RecruitBoard, battle: SiteBattle, value: number, bonus: number, support: SupportOdds): number {
   const sign = battle.role === "attack" ? 1 : -1;
@@ -398,7 +398,7 @@ function truckGain(board: RecruitBoard, type: UnitTypeDefinition, near: SiteBatt
  * The marginal gain of one more unit of the type at a site: in the attack it would help most, and in
  * the defence of the site against the faction that threatens it most, each less for the turns until
  * it can fight there, and the raids its AA spares the site. An aircraft flies one mission a turn, so
- * it counts the best of its missions: Ground Support, Patrol over the site, or raids.
+ * it counts the best of its missions: Air Support, Patrol over the site, or raids.
  */
 export function marginalGain(board: RecruitBoard, type: UnitTypeDefinition, near: SiteBattles): number {
   if (isTruckType(type)) return truckGain(board, type, near);
@@ -408,7 +408,7 @@ export function marginalGain(board: RecruitBoard, type: UnitTypeDefinition, near
     if (battle.role === "attack" && type.air === undefined && !near.led && !attacksAlone(type)) continue;
     const delay = (type.recruit?.trainingTurns ?? 0) + (type.air === undefined ? marching(battle.distance, paceOf(type)) : 0);
     const points = nextRollBonus(type, count, battle.role);
-    // Ground units count in an attack without Ground Support, which may fly elsewhere; an aircraft counts what it adds to it. A defence faces the enemy's.
+    // Ground units count in an attack without Air Support, which may fly elsewhere; an aircraft counts what it adds to it. A defence faces the enemy's.
     const [before, after] = battle.role === "attack" && type.air === undefined ? [noSupport, noSupport] : [battle.support(), battle.support(type)];
     const value = valueOf(type, battle.role);
     if (value === 0 && points === 0 && before === after) continue;

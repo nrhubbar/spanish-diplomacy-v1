@@ -100,7 +100,7 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
     expect(fact("Funds a turn")).toHaveTextContent(/^\+/u);
     expect(fact("Barricades")).toHaveTextContent("−2 on the die");
     await user.click(within(card()).getByRole("button", { name: "Barricades: what this means" }));
-    expect(within(card()).getByRole("tooltip")).toHaveTextContent(/Street fighting/u);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(/Street fighting/u);
     // Revision 4 (item 4): one Units section, its units grouped by order; nothing is ticked.
     // Milestone 5 (units-fold): it is a fold, closed when the card opens; one tap opens it.
     expect(card().querySelector('details[data-section="orders"]')).toBeNull();
@@ -443,6 +443,29 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     expect(within(card()).queryByRole("list", { name: "Orders" })).toBeNull();
   });
 
+  it("shows the units already ordered into the place ticked when its card opens, and unticking one takes its order out", async () => {
+    const { store, user } = renderOrders();
+    await openPlace(user, "castilla-y-leon");
+    const invade = (): HTMLElement => card().querySelector<HTMLElement>('details[data-section="invade"]')!;
+    await user.click(within(card()).getByText("From Cantabria").closest("details")!.querySelector("summary")!);
+    await user.click(within(card()).getByRole("button", { name: "Add Cantabria" }));
+    await user.click(within(card()).getByRole("button", { name: /^Give the order/u }));
+    expect(planned(store)).toHaveLength(1);
+    // Back on the card, the ordered unit is ticked, counted, and the forecast has it; there is nothing new to give.
+    await user.click(region("madrid"));
+    await user.click(region("castilla-y-leon"));
+    expect(invade().querySelector(".fold-count")).toHaveTextContent(/^1 of \d+ ticked$/u);
+    expect(within(card()).getByRole("list", { name: "From Cantabria" }).querySelector("input")).toBeChecked();
+    expect(within(invade()).getByRole("button", { name: /^Give the order/u })).toHaveTextContent("The ticked units are already ordered.");
+    // A unit with no order to this place stays unticked.
+    const [other] = within(card()).getAllByRole("list").filter((list) => list.getAttribute("aria-label") !== "From Cantabria" && list.querySelector("input") !== null);
+    expect(other?.querySelector("input")).not.toBeChecked();
+    // Unticking takes the order out of the plan.
+    await user.click(within(card()).getByRole("list", { name: "From Cantabria" }).querySelector("input")!);
+    expect(planned(store)).toEqual([]);
+    expect(invade().querySelector(".fold-count")).toHaveTextContent(/^0 of \d+ ticked$/u);
+  });
+
   it("holds a contested place's other orders while its invasion is assembled, and a tap elsewhere opens that place", async () => {
     const { store, user } = renderOrders();
     await openPlace(user, "asturias");
@@ -634,22 +657,22 @@ describe("the card host on the planning screen (U-7)", () => {
 });
 
 describe("what the cards say beyond their rows", () => {
-  it("says on the Orders list that removing an attack cancelled its Ground Support (N3)", async () => {
+  it("says on the Orders list that removing an attack cancelled its Air Support (N3)", async () => {
     const { store, user } = renderOrders();
     await openPlace(user, "madrid");
     await tickAll(user);
     await user.click(within(card()).getByRole("button", { name: "Move or attack" }));
     await user.click(within(within(card()).getByRole("list", { name: "Move from Madrid" })).getByRole("button", { name: /Castilla y León/u }));
     await user.click(within(card()).getByRole("checkbox", { name: /^Breguet/u }));
-    await user.click(within(card()).getByRole("button", { name: /^Ground Support/u }));
-    await user.click(within(within(card()).getByRole("list", { name: "Ground Support" })).getByRole("button", { name: /^Castilla y León/u }));
+    await user.click(within(card()).getByRole("button", { name: /^Air Support/u }));
+    await user.click(within(within(card()).getByRole("list", { name: "Air Support" })).getByRole("button", { name: /^Castilla y León/u }));
     expect(planned(store)).toHaveLength(6);
     const bar = screen.getByRole("navigation", { name: "Republican Government" });
     await user.click(within(bar).getByRole("button", { name: /^Orders/u }));
     // The order given before is old news here; only what Remove did beyond its row is said.
     expect(within(card()).queryByRole("status")).toBeNull();
     await user.click(within(card()).getByRole("button", { name: "Remove Madrid to Castilla y León" }));
-    expect(said()).toHaveTextContent("Ground Support over Castilla y León is cancelled too. None of your units go there now.");
+    expect(said()).toHaveTextContent("Air Support over Castilla y León is cancelled too. None of your units go there now.");
     expect(planned(store)).toEqual([]);
   });
 

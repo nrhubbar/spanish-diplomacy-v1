@@ -28,7 +28,7 @@ describe.skipIf(url === undefined || target.capabilities.maxActors < 3)("socket"
   beforeAll(async () => {
     [ana, bea, dan] = cast(target, "socket", ["ana", "bea", "dan"]) as [Player, Player, Player];
     table = await startTable(ana, spain, [{ factionId: "north", player: bea }], "republic");
-  }, 120_000);
+  });
   afterAll(() => { for (const watch of open) watch.close(); });
 
   it("refuses a connection with no token, or a token that is not one", async () => {

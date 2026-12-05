@@ -52,7 +52,7 @@ function forceFrom(scenario: Scenario, view: GameState, factionId: FactionId, fr
 /**
  * U-19, A1, R11: one estimate for everything the faction sends to `target`: every Move and
  * Withdraw order there in the plan with `extra` given (a unit `extra` orders elsewhere is not
- * counted), on the legs each carries, with the aircraft on Ground Support there. Undefined when
+ * counted), on the legs each carries, with the aircraft on Air Support there. Undefined when
  * no ground unit is sent.
  */
 export function operationOn(scenario: Scenario, view: GameState, factionId: FactionId, target: TerritoryId, planned: readonly Order[], extra: readonly Order[] = []): Operation | undefined {

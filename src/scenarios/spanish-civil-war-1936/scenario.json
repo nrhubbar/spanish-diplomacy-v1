@@ -1052,8 +1052,8 @@
       "air": {
         "range": 3,
         "missions": [
-          "patrol",
-          "support"
+          "support",
+          "patrol"
         ]
       },
       "recruit": {
@@ -1067,7 +1067,7 @@
           "airfield"
         ]
       },
-      "note": "U2, U3. R10, R11: flies Patrol or Ground Support; +3 on Ground Support, less what the air battle takes, and +2 a fighter in the air battle (closeout, Air). Values from the owner's Rev 3 unit table (D2)."
+      "note": "U2, U3. R10, R11: flies Patrol or Air Support; +3 on Air Support, less what the air battle takes, and +2 a fighter in the air battle (closeout, Air). Values from the owner's Rev 3 unit table (D2)."
     },
     {
       "id": "bomber-squadron",
@@ -1107,8 +1107,8 @@
       "air": {
         "range": 4,
         "missions": [
-          "raid",
-          "support"
+          "support",
+          "raid"
         ]
       },
       "recruit": {
@@ -1122,7 +1122,7 @@
           "airfield"
         ]
       },
-      "note": "U2, U3, R11: +3 on Ground Support, less what the air battle takes, and +1 a bomber in the air battle (closeout, Air). Values from the owner's Rev 3 unit table (D2)."
+      "note": "U2, U3, R11: +3 on Air Support, less what the air battle takes, and +1 a bomber in the air battle (closeout, Air). Values from the owner's Rev 3 unit table (D2)."
     },
     {
       "id": "general",
@@ -9170,7 +9170,7 @@
     "reconTurns": 1,
     "supportMax": 2,
     "generalDeathRoll": 4,
-    "note": "U3, U4 and declog D7. The raid table is the owner's Rev 3 one (D5): 1-3 the raiders are lost, 4-7 nothing, 8-14 income cut, 15-20 a building hit. R11: supportMax 2, at most two aircraft count for Ground Support on one side (closeout, Air); battleTable is the Milestone 3 Rev 4 table (N11, P1): one d20 for both sides, the attacker's air rolls less the defender's and its anti-air; Ground Support goes to one side or nobody, and commanding the air shoots down one enemy aircraft. R10: Rain grounds aircraft like Mud and Snow; a paved airfield still flies. generalDeathRoll 4 (a 1 in 5 chance that a general dies when his army is destroyed or routed) is a design note for the harness to tune (U5, Q-MR-28)."
+    "note": "U3, U4 and declog D7. The raid table is the owner's Rev 3 one (D5): 1-3 the raiders are lost, 4-7 nothing, 8-14 income cut, 15-20 a building hit. R11: supportMax 2, at most two aircraft count for Air Support on one side (closeout, Air); battleTable is the Milestone 3 Rev 4 table (N11, P1): one d20 for both sides, the attacker's air rolls less the defender's and its anti-air; Air Support goes to one side or nobody, and commanding the air shoots down one enemy aircraft. R10: Rain grounds aircraft like Mud and Snow; a paved airfield still flies. generalDeathRoll 4 (a 1 in 5 chance that a general dies when his army is destroyed or routed) is a design note for the harness to tune (U5, Q-MR-28)."
   },
   "generals": {
     "traits": [

@@ -56,9 +56,9 @@ Withdraw (contested ground) is the same: `button` "Withdraw", list "Withdraw fro
 ## 6. Fly (Spain only; Europe 1805 has no aircraft)
 
 1. Place card → the aircraft's row → its card ("Fighter squadron at Madrid") → `button` "Fly".
-2. `list` "Fly": `button`s "Patrol", "Ground Support", "Raid", "Recon" (those the type flies), each with a hint.
+2. `list` "Fly": `button`s "Patrol", "Air Support", "Raid", "Recon" (those the type flies), each with a hint.
 3. A mission → heading and `list` named after it ("Patrol"); rows by place, numbered as the pins. A raid's rows are territories ("… · 9 districts"); one with several districts opens heading "Which district?" and its district rows.
-4. Forecast "Patrol over Madrid" / "Ground Support over …" (with the attack's odds) / "Raid over Burgos, Castilla y León" (anti-air, fighters, the chances); `button` "Give the order".
+4. Forecast "Patrol over Madrid" / "Air Support over …" (with the attack's odds) / "Raid over Burgos, Castilla y León" (anti-air, fighters, the chances); `button` "Give the order".
 
 ## 7. The Orders list and ending the turn
 

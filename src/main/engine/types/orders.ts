@@ -69,7 +69,7 @@ export interface BuildOrder {
 
 /**
  * U2-U4, R10: what an aircraft flies this turn. Patrol (fighters) replaced Intercept and still
- * intercepts raids. Ground Support (`support`) may be flown by fighters or bombers: a type's
+ * intercepts raids. Air Support (`support`) may be flown by fighters or bombers: a type's
  * `air.missions` says which it flies.
  */
 export type AirMission =

@@ -44,7 +44,7 @@ describe("note 7: a bomber raid's order line ends at the target sub-territory", 
     expect([burgos?.label, burgos?.capital]).toContainEqual(end);
   });
 
-  it("still ends a territory mission (Ground Support) on the territory's label", () => {
+  it("still ends a territory mission (Air Support) on the territory's label", () => {
     const scenario = spainWithAir();
     const pkg = shippedRegistry().require(spainId);
     const start = initialGameState(scenario);

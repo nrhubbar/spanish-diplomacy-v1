@@ -15,7 +15,7 @@ export const feedback = addMessages({
   "feedback.withdrawGiven": "{count, plural, one {# unit falls} other {# units fall}} back to {place}.",
   "feedback.flyGiven": "{unit} flies over {place}.",
   "feedback.flyGivenMany": "{count} aircraft fly over {place}.",
-  "feedback.supportCapped": "At most {max} aircraft count on Ground Support there. The others stay.",
+  "feedback.supportCapped": "At most {max} aircraft count on Air Support there. The others stay.",
   "feedback.flyGivenNowhere": "{unit} flies this turn.",
   "feedback.sackGiven": "{unit} goes at the end of the turn.",
   "feedback.playerNeeded": "Choose a local or computer player for {side}. Online play is coming later.",
@@ -23,6 +23,6 @@ export const feedback = addMessages({
   "feedback.replenishPlanned": "{count, plural, one {# unit replenishes} other {# units replenish}}.",
   "feedback.dugIn": "{count, plural, one {# unit digs in} other {# units dig in}}.",
   "feedback.rest": "{count, plural, one {# unit rests} other {# units rest}}.",
-  "feedback.supportCancelled": "Ground Support over {places} is cancelled too. None of your units go there now.",
+  "feedback.supportCancelled": "Air Support over {places} is cancelled too. None of your units go there now.",
   "feedback.buildQueued": "Ordered. Paid when orders are revealed."
 } as const);

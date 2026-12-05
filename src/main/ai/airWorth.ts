@@ -10,7 +10,7 @@ import type { AirBattleAircraft, AirMission, FactionId, GameState, RaidOutcome, 
 import type { RecruitBoard, SiteBattles } from "./unitWorth";
 
 /**
- * What aircraft and anti-air change, for the Recruit planner (`unitWorth.ts`): the Ground Support
+ * What aircraft and anti-air change, for the Recruit planner (`unitWorth.ts`): the Air Support
  * a battle gets after its air battle, and what raids cost. The odds are the engine's own, the ones
  * the air mission planner reads.
  */
@@ -43,22 +43,22 @@ export function fliesOver(scenario: Scenario, type: UnitTypeDefinition, mission:
   return type.air?.missions.includes(mission) === true && within(scenario, from, type.air.range).has(to);
 }
 
-/** What stands against an attack's Ground Support: the defenders' AA, and their fighters on Patrol. */
+/** What stands against an attack's Air Support: the defenders' AA, and their fighters on Patrol. */
 export interface AirDefence {
   readonly antiAir: number;
   readonly patrols: readonly UnitTypeDefinition[];
 }
 
-/** The Ground Support an attack may get, each roll with its chance; the chances sum to 1. */
+/** The Air Support an attack may get, each roll with its chance; the chances sum to 1. */
 export type SupportOdds = readonly { readonly chance: number; readonly roll: number }[];
 
-/** No Ground Support. */
+/** No Air Support. */
 export const noSupport: SupportOdds = [{ chance: 1, roll: 0 }];
 
 const supportMemo = new WeakMap<Scenario, Map<string, SupportOdds>>();
 
 /**
- * R11: the Ground Support of the best of these aircraft in an attack, after the air battle, as the
+ * R11: the Air Support of the best of these aircraft in an attack, after the air battle, as the
  * air mission planner chooses them: at most `air.supportMax`, the most on average, and none where
  * it applies with less than the chance `least`. The same question gets the same answer object.
  */

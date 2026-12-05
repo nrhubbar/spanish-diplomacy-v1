@@ -18,7 +18,7 @@ const price = (item: PricedItem, constants: PriceConstants = DEFAULT_PRICE_CONST
 
 describe("price table: standing modifiers (worked examples)", () => {
   it.each<[string, PricedItem, number]>([
-    ["roll-modifier: fighter on Ground Support, +3", { type: "roll-modifier", points: 3, scope: 1 }, 6],
+    ["roll-modifier: fighter on Air Support, +3", { type: "roll-modifier", points: 3, scope: 1 }, 6],
     ["defence-roll: fortifications, 2 points", { type: "defence-roll", points: 2, scope: 1 }, 4],
     ["command-bonus: one point, all battles", { type: "command-bonus", points: 1, scope: 1 }, 2],
     ["rally: one Manpower restored a turn", { type: "rally", manpowerPerTurn: 1 }, 5],

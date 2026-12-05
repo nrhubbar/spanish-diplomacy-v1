@@ -29,10 +29,10 @@ const cases: readonly (readonly [Feedback, string])[] = [
   [{ code: "replenish-planned", units: 2 }, "2 units replenish."],
   [{ code: "stay-planned", order: "entrench", units: 3 }, "3 units dig in."],
   [{ code: "stay-planned", order: "rest", units: 1 }, "1 unit rests."],
-  [{ code: "support-cancelled", territoryIds: [madrid, galicia] }, "Ground Support over Madrid and Galicia is cancelled too. None of your units go there now."],
+  [{ code: "support-cancelled", territoryIds: [madrid, galicia] }, "Air Support over Madrid and Galicia is cancelled too. None of your units go there now."],
   [
     { before: { code: "build-queued" }, code: "support-cancelled", territoryIds: [madrid] },
-    "Ordered. Paid when orders are revealed. Ground Support over Madrid is cancelled too. None of your units go there now."
+    "Ordered. Paid when orders are revealed. Air Support over Madrid is cancelled too. None of your units go there now."
   ],
   [{ code: "build-queued" }, "Ordered. Paid when orders are revealed."]
 ];

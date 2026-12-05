@@ -25,8 +25,8 @@ describe("the roll ledger", () => {
     expect(named({ kind: "unit-bonus", points: 3, role: "attack", roll: 1, unitTypeId: "artillery-group" as never })).toBe("Artillery group · attackers");
     expect(named({ kind: "unit-bonus", points: 3, role: "defence", roll: -1, unitTypeId: "artillery-group" as never })).toBe("Artillery group · defenders");
     expect(named({ kind: "pass", name: "Pajares", roll: -2 })).toBe("Pajares pass, crossed by every unit");
-    expect(named({ factionId: north, kind: "air-support", role: "attack", roll: 6, unitIds: [unit("a"), unit("b")] })).toBe("Ground Support, 2 aircraft");
-    expect(named({ factionId: north, kind: "air-support", role: "defence", roll: -3, unitIds: [] })).toBe("Defenders' Ground Support");
+    expect(named({ factionId: north, kind: "air-support", role: "attack", roll: 6, unitIds: [unit("a"), unit("b")] })).toBe("Air Support, 2 aircraft");
+    expect(named({ factionId: north, kind: "air-support", role: "defence", roll: -3, unitIds: [] })).toBe("Defenders' Air Support");
     expect(named({ kind: "barricades", roll: -1 })).toBe("City held");
   });
 
@@ -37,7 +37,7 @@ describe("the roll ledger", () => {
     });
   });
 
-  it("adds planned Ground Support that an air battle decides as its average to tenths, with the results", () => {
+  it("adds planned Air Support that an air battle decides as its average to tenths, with the results", () => {
     const ledger = { rows: [{ label: "Barricades", value: -1 }], total: -1 };
     const air = {
       average: 3.75,
@@ -49,19 +49,19 @@ describe("the roll ledger", () => {
       ]
     } as unknown as PlannedAir;
     const shown = withPlannedAir(scenario, ledger, air);
-    expect(shown.rows[1]).toMatchObject({ label: "Ground Support, 2 aircraft", note: "average; air battle first", value: 3.8 });
+    expect(shown.rows[1]).toMatchObject({ label: "Air Support, 2 aircraft", note: "average; air battle first", value: 3.8 });
     expect(shown.total).toBe(2.8);
     expect(withPlannedAir(scenario, ledger, undefined)).toBe(ledger);
     expect(shown.rows[1]?.details?.lines).toEqual([
-      "Defender commands the air, 15%: the defenders' Ground Support; you lose one aircraft",
-      "Contested sky, 20%: no Ground Support; you lose 2 aircraft",
-      "Attacker holds the edge, 65%: your Ground Support, +6"
+      "Defender commands the air, 15%: the defenders' Air Support; you lose one aircraft",
+      "Contested sky, 20%: no Air Support; you lose 2 aircraft",
+      "Attacker holds the edge, 65%: your Air Support, +6"
     ]);
     const unopposed: PlannedAir = { average: 6, input: air.input, lossChance: 0, modifier: air.modifier, supportChance: 1 };
     expect(withPlannedAir(scenario, ledger, unopposed)).toBe(ledger);
     render(<RollLedger {...shown} />);
     expect(screen.getByText("(average; air battle first)")).toBeVisible();
-    expect(screen.getByText("The air battle's results").closest("details")).toHaveTextContent("Defender commands the air, 15%: the defenders' Ground Support");
+    expect(screen.getByText("The air battle's results").closest("details")).toHaveTextContent("Defender commands the air, 15%: the defenders' Air Support");
   });
 
   it("shows plus in green and minus in red, the total last, and says when nothing changes the roll", () => {
