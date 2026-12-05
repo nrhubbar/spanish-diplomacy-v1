@@ -141,7 +141,6 @@
   "Needs Depot in Melilla.",
   "Needs Depot in Murcia.",
   "Needs Depot in Oviedo.",
-  "Needs Depot in Sevilla.",
   "Needs Depot in Toledo.",
   "Needs Factory in Ceuta.",
   "Needs Factory in Extremadura.",
@@ -231,38 +230,38 @@
     "refusals": ""
    },
    {
-    "board": "b735fbc5724a4498",
-    "lines": "68373ba07c50d069",
+    "board": "456ab6ae35b43e91",
+    "lines": "ac0ce4eda89314a0",
     "refusals": ""
    },
    {
-    "board": "0119e1d8f691f5b9",
-    "lines": "a9b8d92954c7ec24",
-    "refusals": "83e1e0d0c5b5a941"
+    "board": "5c6653d7fee8763d",
+    "lines": "2b8f7eaed712a509",
+    "refusals": "1e8cf301379e8b64"
    },
    {
-    "board": "b61c0e0f969dcc5e",
-    "lines": "fa2f9402edce8e3d",
+    "board": "f20e94ea13324164",
+    "lines": "5954dde1673a25be",
     "refusals": ""
    },
    {
-    "board": "09d88f450ce5f704",
-    "lines": "c0e40bf26219663f",
+    "board": "203fe08e5b254198",
+    "lines": "98024adc3c844448",
     "refusals": ""
    },
    {
-    "board": "a250ac6d4b161ff8",
-    "lines": "9e42439e06d3b87d",
+    "board": "8de0e93a63e21764",
+    "lines": "5192c32986dbeb55",
     "refusals": ""
    },
    {
-    "board": "88603ca72a6aed78",
-    "lines": "f520e994cc3045fc",
-    "refusals": "4d50c9f0dcdf0937"
+    "board": "302c682b1733a06f",
+    "lines": "087f8fa2e2096246",
+    "refusals": "3e3df14f0d490cf1"
    },
    {
-    "board": "7fdfdfbfc680c06f",
-    "lines": "272cc4bd7b774c16",
+    "board": "c8766b17e1404702",
+    "lines": "2d0b7c473f9cd7cd",
     "refusals": ""
    }
   ],
@@ -360,13 +359,13 @@
     "refusals": ""
    },
    {
-    "board": "1d8e83ccd580d69b",
-    "lines": "63297b4cd8534706",
-    "refusals": "a0ff15251cb62165"
+    "board": "a572d19cb158f2c1",
+    "lines": "43214d6772b13af1",
+    "refusals": "24582f683b2647a7"
    },
    {
-    "board": "dc9d25f4a028d7d9",
-    "lines": "4a881046cce501b5",
+    "board": "ce6eabdbeae0d801",
+    "lines": "643b863ca5ac622e",
     "refusals": ""
    }
   ]
