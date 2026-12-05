@@ -6480,6 +6480,374 @@
           ],
           "additionalProperties": false
         },
+        "start": {
+          "type": "object",
+          "properties": {
+            "wars": {
+              "default": [],
+              "description": "Pairs of sides formally at war on turn 1.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "between": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                        "description": "A faction id."
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                        "description": "A faction id."
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "description": "The two sides at war, in any order."
+                  },
+                  "sources": {
+                    "default": [],
+                    "description": "Citations for the numbers.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "sourceId": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                          "description": "Stable kebab-case identifier. Never shown to players."
+                        },
+                        "reference": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "sourceId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "note": {
+                    "description": "Design note for numbers no source gives.",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "between"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "treaties": {
+              "description": "Treaties in force on turn 1, judged by the same clause rules and limits as a treaty signed in play.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                    "description": "Unique among the starting treaties."
+                  },
+                  "parties": {
+                    "minItems": 2,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                      "description": "A faction id."
+                    },
+                    "description": "The sides bound by it. None may be at war with another."
+                  },
+                  "clauses": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@type": {
+                              "type": "string",
+                              "const": "non-aggression"
+                            },
+                            "@data": {
+                              "type": "object",
+                              "properties": {
+                                "members": {
+                                  "minItems": 2,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                    "description": "A faction id."
+                                  },
+                                  "description": "The pact's members. Each is a party."
+                                },
+                                "pact": {
+                                  "description": "A coalition (no attacks on each other, shared sight) or a defensive pact (answer an attack on a member). Absent: plain non-aggression.",
+                                  "type": "string",
+                                  "enum": [
+                                    "coalition",
+                                    "defensive"
+                                  ]
+                                },
+                                "secret": {
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
+                                  "type": "boolean",
+                                  "const": true
+                                }
+                              },
+                              "required": [
+                                "members"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "@type",
+                            "@data"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@type": {
+                              "type": "string",
+                              "const": "subsidy"
+                            },
+                            "@data": {
+                              "type": "object",
+                              "properties": {
+                                "amount": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "description": "Paid at each income step while the treaty is in force."
+                                },
+                                "from": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "A faction id."
+                                },
+                                "resourceId": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "Stable kebab-case identifier. Never shown to players."
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "A faction id."
+                                },
+                                "secret": {
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
+                                  "type": "boolean",
+                                  "const": true
+                                }
+                              },
+                              "required": [
+                                "amount",
+                                "from",
+                                "resourceId",
+                                "to"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "@type",
+                            "@data"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@type": {
+                              "type": "string",
+                              "const": "passage"
+                            },
+                            "@data": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "The grantor, whose ground it is."
+                                },
+                                "to": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "The grantee."
+                                },
+                                "territoryIds": {
+                                  "minItems": 1,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                    "description": "Stable kebab-case identifier. Never shown to players."
+                                  },
+                                  "description": "Territories the grantor holds whole at the start."
+                                },
+                                "secret": {
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
+                                  "type": "boolean",
+                                  "const": true
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to",
+                                "territoryIds"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "@type",
+                            "@data"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@type": {
+                              "type": "string",
+                              "const": "trade-agreement"
+                            },
+                            "@data": {
+                              "type": "object",
+                              "properties": {
+                                "a": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "A faction id."
+                                },
+                                "b": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "A faction id."
+                                },
+                                "secret": {
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
+                                  "type": "boolean",
+                                  "const": true
+                                }
+                              },
+                              "required": [
+                                "a",
+                                "b"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "@type",
+                            "@data"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "@type": {
+                              "type": "string",
+                              "const": "open-books"
+                            },
+                            "@data": {
+                              "type": "object",
+                              "properties": {
+                                "shown": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "A faction id."
+                                },
+                                "viewer": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                  "description": "A faction id."
+                                },
+                                "secret": {
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
+                                  "type": "boolean",
+                                  "const": true
+                                }
+                              },
+                              "required": [
+                                "shown",
+                                "viewer"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "@type",
+                            "@data"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "description": "A clause in force from the start."
+                    }
+                  },
+                  "endTurn": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "The last turn it is in force. At most the diplomacy block's maxLifetime."
+                  },
+                  "sources": {
+                    "default": [],
+                    "description": "Citations for the numbers.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "sourceId": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                          "description": "Stable kebab-case identifier. Never shown to players."
+                        },
+                        "reference": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "sourceId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "note": {
+                    "description": "Design note for numbers no source gives.",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "parties",
+                  "clauses",
+                  "endTurn"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "The wars and treaties the scenario starts with. Absent: every side starts at peace and bound by nothing."
+        },
         "sources": {
           "default": [],
           "description": "Citations for the numbers.",

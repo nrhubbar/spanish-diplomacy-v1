@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { diplomacyOf } from "../../../main/engine/diplomacy/state";
 import { playComputerGame } from "../../../sim/engine";
 import { play } from "./harness";
-import { europeScenario, spainScenario, withRules } from "./support";
+import { europeScenario, spainScenario, withoutStart, withRules } from "./support";
 
 /**
  * The break rate, by fixture: all-computer games of a few turns with the diplomacy engine on. The
@@ -36,8 +36,11 @@ describe("the break rate of computer players", () => {
   it("rarely breaks a pact before turn 6", () => {
     let early = 0;
     let late = 0;
+    // Played from peace, as the ultimatum test below is: from Spain's starting wars (note 7) these
+    // four short games show no attack on a pact partner at all.
+    const spain = withoutStart(spainScenario());
     for (const seed of seeds(4)) {
-      playComputerGame(spainScenario(), seed, 12, ({ result, turn }) => {
+      playComputerGame(spain, seed, 12, ({ result, turn }) => {
         for (const outcome of result.outcomes) if (outcome.kind === "promise-broken" && outcome.breach.kind === "attacked") { if (turn < 6) early += 1; else late += 1; }
       });
     }
@@ -50,8 +53,9 @@ describe("the break rate of computer players", () => {
 
 describe("ultimatums between computers", () => {
   // The default games show no war: the data keeps ultimatums rare. Here they are sent every turn, so the path from sending to answering is walked.
+  // Spain starts with every pair at war (note 7), and no side sends an ultimatum to one it is already at war with: Spain is played here from peace.
   // Europe has 22 sides, so a game of it is shorter here: one game of four turns.
-  it.each([["Spain", spainScenario(), 2, 8], ["Europe", europeScenario(), 1, 4]] as const)("%s: a computer is the target of ultimatums, and answers by signing or by refusing, with war", (_name, scenario, games, turns) => {
+  it.each([["Spain", withoutStart(spainScenario()), 2, 8], ["Europe", europeScenario(), 1, 4]] as const)("%s: a computer is the target of ultimatums, and answers by signing or by refusing, with war", (_name, scenario, games, turns) => {
     const eager = withRules(scenario, (rules) => ({ ...rules, ultimatum: { ...rules.ultimatum, every: 1, firstTurn: 1, minRatio: 0.2 } }));
     let signed = 0;
     let refused = 0;

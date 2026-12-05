@@ -1,6 +1,7 @@
 import type { ScenarioDocument } from "../schema/scenarioSchema";
 import { bandsCoverD20, idSet, type Issues } from "./issues";
 import { rosterSize } from "../schema/systemsSchema";
+import { checkStart } from "./startChecks";
 
 /** Rules L20-L22 and L25: weather, generals, the d20 table, and the raid and air battle tables. */
 export function checkSystems(document: ScenarioDocument, issues: Issues): void {
@@ -125,4 +126,5 @@ function checkDiplomacy(document: ScenarioDocument, issues: Issues): void {
   diplomacy.trust.start.forEach((entry, index) => [entry.from, entry.to].forEach((id) => issues.ref(`diplomacy.trust.start.${index}`, id, factionIds, "faction")));
   if (diplomacy.trust.kept.cap < diplomacy.trust.base) issues.add("diplomacy.trust.kept.cap: below the base trust");
   if (diplomacy.limits.maxParties > document.factions.length) issues.add("diplomacy.limits.maxParties: more than the scenario has factions");
+  checkStart(document, issues);
 }

@@ -6,7 +6,7 @@ Milestone 5 Revision 1, card `diplomacy-data`. Files: the `diplomacy` block in `
 
 - **All eleven clauses are allowed in both.** The proposal's own examples for the three-faction game need `act-for-me` ("the Republic paying the South to hit the North's flank") and `leave-pact`; `open-books` costs nothing to keep. Nothing is switched off. `give-item` hands over a finished item of the Manifest: there is no list of tradeable ids in the `diplomacy` block (the field `tradeableItems` is gone), tradeable means `kind: "common"` with `tradeable: true` in the `manifest` block (Spain 1936: six items; Europe 1805: four of the six shared ones that are flagged), and the loader refuses a tradeable item that grants stock, units or buildings. The giver keeps the item; the receiver gets it finished (marked traded, with its giver) at the training step, so its effects stand from the next turn; requirements are not asked of the receiver, but an item it has or is closed from is refused.
 - **Gift cap: 1 turn of the giver's income** (proposal, "Guards for a three-player game"). `turnsOfIncome` is a whole number, so 1 is also the smallest.
-- **Trade:** link `border-or-port`, resource `funds`, at most 2 agreements per faction (proposal). Spain 15% of the smaller partner's Funds income (proposal). Europe **PROPOSED 20%**: with 15% a partner under 6.7 Funds income gains nothing after rounding down, and 14 of the 22 sides are below that; at 20% the gain starts at 5 Funds.
+- **Trade:** link `border-or-port`, resource `funds`, at most 2 agreements per faction in Spain (proposal); 3 in Europe (owner, Milestone 5 Revision 1), so Britain's goal of three agreements can be met. Spain 15% of the smaller partner's Funds income (proposal). Europe **PROPOSED 20%**: with 15% a partner under 6.7 Funds income gains nothing after rounding down, and 14 of the 22 sides are below that; at 20% the gain starts at 5 Funds.
 
 ## 2. Limits
 
@@ -46,7 +46,7 @@ The schema has no separate war number (a war adds a ledger line with change 0) a
 
 ## 4. Start values
 
-Symmetric both ways (the schema takes each direction as its own entry, so each pair is two entries). Anything not listed is 50. Drift moves every pair 1 a turn toward 50, so a start value fades over about 30 turns unless events renew it. The schema has no allies list, no starting wars and no starting pacts: allies show only as high trust, enemies as low trust and `rivals`.
+Symmetric both ways (the schema takes each direction as its own entry, so each pair is two entries). Anything not listed is 50. Drift moves every pair 1 a turn toward 50, so a start value fades over about 30 turns unless events renew it. Starting wars and treaties are scenario data too since Milestone 5 Revision 1 attempt 2 (`diplomacy.start`, see `start-diplomacy-1805.md`): allies now also start in their historical pacts, and enemies at war.
 
 ### Spain 1936
 | Pair | Value | Reason |
@@ -84,6 +84,6 @@ The content test builds the state at every limit: for 22 sides, 66 treaties fill
 
 ## 6. What the schema cannot say
 
-- Start pacts, starting wars and an allies list: none exist. The French-Spanish and Russo-Swedish alliances are high trust only; real pacts come from treaties in play.
+- Start pacts and starting wars: now in `diplomacy.start` (`start-diplomacy-1805.md`). The trust starts above were set before it and stay as they are.
 - A separate war trust number, and a bystander share (it is `broke.others`).
 - Asymmetric starts need two entries (none used).

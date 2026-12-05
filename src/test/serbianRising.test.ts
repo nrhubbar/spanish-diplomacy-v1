@@ -10,7 +10,11 @@ import type { FactionId, GameState, PlayerSubmission, ScenarioId, SubTerritoryId
 import { beforePlanning } from "../main/engine/weather";
 import { shippedRegistry } from "./support";
 
-const scenario = shippedRegistry().require("third-coalition-1805" as ScenarioId).scenario;
+const shipped = shippedRegistry().require("third-coalition-1805" as ScenarioId).scenario;
+// The starting wars stand (the Porte and the Rising start at war), but not the other sides' starting
+// treaties: they bind neither side here, yet the British subsidies change Russia's and Austria's
+// treasuries and so the draws the Rising's battles get, which moves these four fixed games.
+const scenario = { ...shipped, diplomacy: { ...shipped.diplomacy!, start: { ...shipped.diplomacy!.start!, treaties: [] } } };
 const serbia = "serbia" as FactionId;
 const players: readonly FactionId[] = [serbia, "ottoman-empire" as FactionId];
 
