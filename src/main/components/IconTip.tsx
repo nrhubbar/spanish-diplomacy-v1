@@ -25,7 +25,7 @@ export function placeNote(anchor: { readonly bottom: number; readonly left: numb
  * The one tooltip of the app: what an icon means. The icon is a button: a tap or click opens a
  * note by it (touch has no hover), a resting mouse or keyboard focus shows the same note, and
  * Escape, a second tap or a tap elsewhere closes it. The note is drawn in the page's top layer
- * (the native popover, in a portal on the body), placed in the viewport and flipped to stay on
+ * (the native popover, in a portal on the body, or in the dialog the icon is in), placed in the viewport and flipped to stay on
  * screen, so no scrolling or clipping container of the card can hide it and no sibling covers
  * it. The button names itself, and `aria-describedby` points at the note while it is open.
  * `name` is the icon's meaning in a word or two ("Barricades"); `note` says what it does; with
@@ -36,6 +36,8 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
   const id = useId();
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<{ readonly left: number; readonly top: number } | undefined>(undefined);
+  /** Where the note is drawn: the body, or the open dialog the icon is in (a modal one leaves everything outside it inert). */
+  const [host, setHost] = useState<Element | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const button = useRef<HTMLButtonElement>(null);
   const noteRef = useRef<HTMLSpanElement>(null);
@@ -85,6 +87,7 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
   }, [open]);
 
   const show = (): void => {
+    setHost(button.current?.closest("dialog") ?? undefined);
     window.dispatchEvent(new CustomEvent(openEvent, { detail: id }));
     setOpen(true);
   };
@@ -111,7 +114,11 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
           if (!pressing.current) show();
         }}
         onKeyDown={(event) => {
-          if (event.key === "Escape") hide();
+          // Escape closes the note and only the note: whatever holds the icon (a pane, a card) stays.
+          if (event.key === "Escape" && open) {
+            event.preventDefault();
+            hide();
+          }
         }}
         onPointerDown={() => {
           pressing.current = true;
@@ -131,7 +138,7 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
         <span className="icon-tip-note" id={id} {...(typeof HTMLElement.prototype.showPopover === "function" ? { popover: "manual" } : {})} ref={noteRef} role="tooltip" style={style}>
           {note === undefined ? name : <><strong>{name}</strong> {note}</>}
         </span>,
-        document.body
+        host ?? document.body
       ) : null}
     </span>
   );

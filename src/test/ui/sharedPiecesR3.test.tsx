@@ -101,6 +101,12 @@ describe("Revision 3 shared pieces", () => {
     delete (HTMLElement.prototype as { showPopover?: () => void }).showPopover;
   });
 
+  it("draws a note inside the dialog its icon is in, so a modal dialog leaves it readable", () => {
+    render(<dialog open><IconTip name="Men" note="Soldiers.">M</IconTip></dialog>);
+    fireEvent.click(screen.getByRole("button", { hidden: true }));
+    expect(screen.getByRole("tooltip", { hidden: true }).parentElement?.tagName).toBe("DIALOG");
+  });
+
   it("Escape anywhere and a tap elsewhere close an open note; a tap on its own icon does not", () => {
     render(<><IconTip label="Out of room" name="Rail is full">T</IconTip><p>Elsewhere</p></>);
     const button = screen.getByRole("button", { name: "Out of room" });
