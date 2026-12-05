@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { IconTip } from "../components/IconTip";
 import type { Scenario } from "../engine/types";
 import { territoryName } from "../presentation/text";
 import type { MapPoint } from "../scenarios/loader";
@@ -32,8 +33,9 @@ export function battleIconObstacles(marks: readonly BattleMarkPoint[], scale: nu
 
 /**
  * B5, D8: a mark over each battle medallion, naming the result. It is part of its territory's hit
- * area (U-10): a tap selects the territory, which opens its battle card in the report. No tooltip:
- * nothing on the map is told only on hover.
+ * area (U-10): a tap selects the territory, which opens its battle card in the report. The mark is
+ * the app's one tooltip (`IconTip`): a tap, a resting mouse or keyboard focus shows "Battle for
+ * Madrid" and the result by the medallion, so a phone and a screen reader reach it too.
  */
 export function BattleIconLayer({ marks, scenario, toScreen }: BattleIconLayerProps): JSX.Element | null {
   if (marks.length === 0) return null;
@@ -42,14 +44,15 @@ export function BattleIconLayer({ marks, scenario, toScreen }: BattleIconLayerPr
       {marks.map((mark) => {
         const at = toScreen(mark.at);
         return (
-          <div
-            aria-label={t("shell.map.battle", { place: territoryName(scenario, mark.territoryId), result: mark.title })}
-            className="battle-icon"
-            data-territory-id={mark.territoryId}
-            key={mark.key}
-            role="img"
-            style={{ left: at.x, top: at.y }}
-          />
+          <div className="battle-icon" data-territory-id={mark.territoryId} key={mark.key} style={{ left: at.x, top: at.y }}>
+            <IconTip
+              label={t("shell.map.battle", { place: territoryName(scenario, mark.territoryId), result: mark.title })}
+              name={t("shell.map.battlePlace", { place: territoryName(scenario, mark.territoryId) })}
+              note={mark.title}
+            >
+              <span className="battle-icon-face" />
+            </IconTip>
+          </div>
         );
       })}
     </div>

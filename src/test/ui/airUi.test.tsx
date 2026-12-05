@@ -50,12 +50,13 @@ describe("battle icons on the resolution map (B5, D8)", () => {
   const marks = [{ at: { x: 10, y: 20 }, key: "a|b", territoryId: territory("andalucia"), title: "Defender routed" }];
   const toScreen = (point: { readonly x: number; readonly y: number }) => point;
 
-  it("names the result and is part of its territory's hit area (U-10)", () => {
+  it("names the result in a tooltip button that is part of its territory's hit area (U-10)", () => {
     render(<BattleIconLayer marks={marks} scenario={scenario} toScreen={toScreen} />);
-    const icon = screen.getByRole("img", { name: "Battle for Andaluc\u00eda: Defender routed" });
+    const button = screen.getByRole("button", { name: "Battle for Andaluc\u00eda: Defender routed" });
+    const icon = button.closest<HTMLElement>(".battle-icon");
     expect(icon).toHaveAttribute("data-territory-id", "andalucia");
     expect(icon).toHaveStyle({ left: "10px", top: "20px" });
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("is absent without battles", () => {

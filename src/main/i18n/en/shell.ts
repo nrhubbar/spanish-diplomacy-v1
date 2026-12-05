@@ -71,6 +71,7 @@ export const shell = addMessages({
   "shell.map.legendUnits": "Units: attack-defence",
   "shell.map.routeUnits": "{units, plural, one {# unit} other {# units}} moving",
   "shell.map.battle": "Battle for {place}: {result}",
+  "shell.map.battlePlace": "Battle for {place}",
   "shell.map.attackBox": "Attack {attack}. {chance} chance to take {place}",
   "shell.map.attackLine": "{units, plural, one {# unit} other {# units}} attacking {place}, attack {attack}. {band}: {chance} chance to take it",
   "shell.map.attackLinePlain": "{units, plural, one {# unit} other {# units}} attacking {place}, attack {attack}. {chance} chance to take it",

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForCameraStill, zoomFullyIn } from "./mapCamera";
-import { cardHost, chooseMove, giveOrderTo, selectTerritory, startGame } from "./turn";
+import { cardHost, chooseMove, endTurn, giveOrderTo, selectTerritory, startGame } from "./turn";
 
 // Milestone 5 Revision 1 (notes 1 and 6): two planned attacks into one enemy place. From the
 // district names' zoom each line carries a box with its attack; at the deepest zoom a second row
@@ -83,5 +83,26 @@ test.describe("planned attacks on the map @capture", () => {
     const phone = testInfo.project.name.startsWith("mobile");
     if (phone) await page.setViewportSize({ height: 844, width: 390 });
     await check(page, `${testInfo.project.name}-60-attack-forecast`);
+  });
+});
+
+test.describe("battle icons on the results map @capture", () => {
+  test("a battle icon tells its result in a note on tap, and Escape closes it", async ({ page }, testInfo) => {
+    const phone = testInfo.project.name.startsWith("mobile");
+    if (phone) await page.setViewportSize({ height: 844, width: 390 });
+    await planTwoAttacks(page);
+    await endTurn(page);
+    // The report card covers the map on a phone: close it to see the map.
+    await cardHost(page).getByRole("button", { exact: true, name: "Close" }).click();
+    const button = page.locator(".battle-icon .icon-tip-button").first();
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAccessibleName(/^Battle for .+: \S/u);
+    await button.focus();
+    const note = page.getByRole("tooltip");
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("Battle for");
+    await page.screenshot({ path: `${shots}/${testInfo.project.name}-62-battle-icon-note.png` });
+    await page.keyboard.press("Escape");
+    await expect(note).toHaveCount(0);
   });
 });
