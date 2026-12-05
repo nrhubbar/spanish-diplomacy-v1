@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { bordering, fearOf, groundIncome, holderOfTerritory, incomeOf, motivesOf, neutralMotives, pactedTogether, reachOf, resourceIncome, strengthOf, wantOf, warBetween } from "../../../main/ai/diplomacy/facts";
 import { entriesFor, hostility } from "../../../main/ai/diplomacy/value";
-import type { Clause, FactionId } from "../../../main/engine/types";
+import { legalMoves } from "../../../main/ai/orders/move";
+import type { Clause, FactionId, GameState, UnitId } from "../../../main/engine/types";
+import { validateMoveOrder } from "../../../main/engine/validation";
 import { board, f, funds, giveGround, manpower, spainScenario, territoryId, viewOf, withPact } from "./support";
 
 const spain = spainScenario();
@@ -94,6 +96,20 @@ describe("public facts", () => {
     expect(pactedTogether(viewOf(spain, withPact(state, [north, south]), north), north, south)).toBe(true);
     const unit = Object.values(view.state.units).find((candidate) => candidate.factionId === republic)!;
     expect(reachOf(view, unit)).toBe(reachOf(view, unit));
+  });
+
+  it("counts as reach only the marches the rules accept, never an aircraft's into ground without an airfield", () => {
+    const aircraft = state.units["north-leon-recon" as UnitId];
+    if (aircraft === undefined) throw new Error("Expected the north's recon flight.");
+    const alone: GameState = { ...state, units: { [aircraft.id]: aircraft } };
+    const refused = legalMoves(spain, alone, aircraft).filter((move) => {
+      const verdict = validateMoveOrder(spain, alone, move);
+      return !verdict.ok && verdict.refusal.code === "move-needs-building";
+    }).map((move) => move.to);
+    expect(refused.length).toBeGreaterThan(0);
+    const reach = reachOf(viewOf(spain, alone, north), aircraft);
+    for (const to of refused) expect(reach.has(to)).toBe(false);
+    for (const to of reach) expect(legalMoves(spain, alone, aircraft).some((move) => move.to === to && validateMoveOrder(spain, alone, move).ok)).toBe(true);
   });
 
   it("reads wants from its list, else its objectives, else nothing, and fear from its list, else a little", () => {
