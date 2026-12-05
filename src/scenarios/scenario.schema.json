@@ -6599,7 +6599,7 @@
                                   ]
                                 },
                                 "secret": {
-                                  "description": "Only the parties see this clause. Absent: public.",
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
                                   "type": "boolean",
                                   "const": true
                                 }
@@ -6648,7 +6648,7 @@
                                   "description": "A faction id."
                                 },
                                 "secret": {
-                                  "description": "Only the parties see this clause. Absent: public.",
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
                                   "type": "boolean",
                                   "const": true
                                 }
@@ -6699,7 +6699,7 @@
                                   "description": "Territories the grantor holds whole at the start."
                                 },
                                 "secret": {
-                                  "description": "Only the parties see this clause. Absent: public.",
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
                                   "type": "boolean",
                                   "const": true
                                 }
@@ -6739,7 +6739,7 @@
                                   "description": "A faction id."
                                 },
                                 "secret": {
-                                  "description": "Only the parties see this clause. Absent: public.",
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
                                   "type": "boolean",
                                   "const": true
                                 }
@@ -6778,7 +6778,7 @@
                                   "description": "A faction id."
                                 },
                                 "secret": {
-                                  "description": "Only the parties see this clause. Absent: public.",
+                                  "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
                                   "type": "boolean",
                                   "const": true
                                 }

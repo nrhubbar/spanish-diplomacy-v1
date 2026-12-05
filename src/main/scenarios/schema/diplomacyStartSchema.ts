@@ -10,7 +10,7 @@ import { basisShape, positiveWholeSchema, slugSchema, typedEntry } from "./coreS
  * cannot.
  */
 
-const secret = z.literal(true).optional().meta({ description: "Only the parties see this clause. Absent: public." });
+const secret = z.literal(true).optional().meta({ description: "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why." });
 const side = slugSchema.meta({ description: "A faction id." });
 
 export const startClauseSchema = z

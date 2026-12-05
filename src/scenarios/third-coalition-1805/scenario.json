@@ -34281,7 +34281,7 @@
     },
     "trade": {
       "link": "border-or-port",
-      "maxPerFaction": 2,
+      "maxPerFaction": 3,
       "percent": 20,
       "resourceId": "funds"
     },
@@ -34557,8 +34557,7 @@
                   "france",
                   "bavaria"
                 ],
-                "pact": "defensive",
-                "secret": true
+                "pact": "defensive"
               }
             }
           ],
@@ -34571,7 +34570,7 @@
               "sourceId": "enwiki-electorate-of-bavaria"
             }
           ],
-          "note": "The secret treaty of Bogenhausen, 25 August 1805: Bavaria to support France in any war, France to protect Bavaria against Austria with 110,000 men. Austria invaded Bavaria on 7 or 8 September, after the start."
+          "note": "The treaty of Bogenhausen, 25 August 1805, secret at the time: Bavaria to support France in any war, France to protect Bavaria against Austria with 110,000 men. Austria invaded Bavaria on 7 or 8 September, after the start. Public here: the scenario file every player has holds the starting treaties."
         },
         {
           "id": "methuen-treaty",

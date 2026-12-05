@@ -158,11 +158,18 @@ export function proposals(view: TreatyView, rules: AiDiplomacyRules, faction: Fa
   return found;
 }
 
-/** Whether a draft makes peace between two sides: a new pact naming both, which ends their war when signed (joining a pact does not). */
-const makesPeace = (body: DraftBody, a: FactionId, b: FactionId): boolean => body.clauses.some((clause) => clause.type === "non-aggression" && clause.pactId === undefined && clause.members.includes(a) && clause.members.includes(b));
+/**
+ * Whether a draft is only peace between two sides: its one clause is a new pact naming both, which
+ * ends their war when signed (joining a pact does not), and it is not an ultimatum. Nothing rides
+ * along: no subsidy, payment or ground, which a side at war would read as a demand.
+ */
+const onlyPeace = (body: DraftBody, a: FactionId, b: FactionId): boolean => {
+  const [clause, ...rest] = body.clauses;
+  return body.ultimatum === undefined && rest.length === 0 && clause?.type === "non-aggression" && clause.pactId === undefined && clause.members.includes(a) && clause.members.includes(b);
+};
 
 /** Whether this side offers the draft to the other: anything to a side it is not at war with, only peace to one it is. */
-export const offerable = (view: TreatyView, faction: FactionId, other: FactionId, body: DraftBody): boolean => quiet(view, faction, other) || makesPeace(body, faction, other);
+export const offerable = (view: TreatyView, faction: FactionId, other: FactionId, body: DraftBody): boolean => quiet(view, faction, other) || onlyPeace(body, faction, other);
 
 /** The sides in order of most promising partner, so the cheap cases come first: friends and neighbours. A side at war is asked only for peace. */
 function partners(view: TreatyView, faction: FactionId): readonly FactionId[] {

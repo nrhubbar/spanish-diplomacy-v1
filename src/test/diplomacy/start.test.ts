@@ -3,15 +3,19 @@
 // starting treaties, and both shipped scenarios' starts.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { isActive } from "../../main/engine/diplomacy/state";
+import { checkClauses } from "../../main/engine/diplomacy/clauses";
+import { diplomacyOf, isActive } from "../../main/engine/diplomacy/state";
 import { startDiplomacy, startTreatyId } from "../../main/engine/diplomacy/start";
 import { atWar, stance } from "../../main/engine/diplomacy/trust";
 import { conditionMet } from "../../main/engine/manifest/conditions";
 import { initialGameState } from "../../main/engine/resolution";
-import type { DiplomacyStart, FactionId, Scenario, ScenarioId, StartClause } from "../../main/engine/types";
+import type { Clause, DiplomacyStart, FactionId, GameState, Scenario, ScenarioId, StartClause } from "../../main/engine/types";
+import { goalEnds, goalHolds, victoryProgress } from "../../main/engine/victory";
+import { outcomesFor, viewFor } from "../../main/engine/visibility";
 import { loadRules, PackageValidationError } from "../../main/scenarios/loader";
 import { scenarioSchema } from "../../main/scenarios/schema/scenarioSchema";
 import { shippedRegistry } from "../support";
+import { turn } from "./fixture";
 
 type Json = Record<string, unknown>;
 const spainPath = "src/scenarios/spanish-civil-war-1936/scenario.json";
@@ -83,7 +87,8 @@ describe("the loader's checks on the document", () => {
     ["two treaties with one id", { treaties: [treaty("t", ["north", "south"], [trade("north", "south")]), treaty("t", ["north", "republic"], [trade("north", "republic")])] }, 'diplomacy.start.treaties: duplicate id "t" (L2)'],
     ["an unknown party", { treaties: [treaty("t", ["north", "nobody"], [trade("north", "south")])] }, 'diplomacy.start.treaties[0].parties: unknown faction "nobody" (L3)'],
     ["an unknown side in a clause", { treaties: [treaty("t", ["north", "south"], [subsidy("north", "nobody", 1), passage("ghost", "south", ["navarra"]), trade("north", "phantom"), { "@type": "open-books", "@data": { shown: "spectre", viewer: "south" } }])] }, 'diplomacy.start.treaties[0].clauses[0]: unknown faction "nobody" (L3)'],
-    ["an unknown source on a treaty", { treaties: [treaty("t", ["north", "south"], [trade("north", "south")], 5, { sources: [{ sourceId: "no-such-book" }] })] }, 'diplomacy.start.treaties[0].sources: unknown source "no-such-book" (L3)']
+    ["an unknown source on a treaty", { treaties: [treaty("t", ["north", "south"], [trade("north", "south")], 5, { sources: [{ sourceId: "no-such-book" }] })] }, 'diplomacy.start.treaties[0].sources: unknown source "no-such-book" (L3)'],
+    ["a secret starting clause, since the scenario file every player has holds it", { treaties: [treaty("t", ["north", "south"], [trade("north", "south"), pact(["north", "south"], { secret: true })])] }, "diplomacy.start.treaties[0].clauses[1]: a starting clause cannot be secret: starting treaties are public, because the scenario file every player has holds them"]
   ])("refuses %s", (_name, start, issue) => {
     expect(issuesOf(spainWith(start))).toContain(issue);
   });
@@ -118,6 +123,12 @@ describe("the loader's checks on the board: the same clause rules and limits as 
     expect(issuesOf(spainWith(start, mutate))).toEqual([issue]);
   });
 
+  it("names a refusal that carries no limit by its code alone", () => {
+    const [issue] = issuesOf(spainWith({ ...peace, treaties: [treaty("t", ["north", "south"], [passage("north", "south", ["madrid"])])] }));
+    expect(issue).toBe('diplomacy.start.treaties: "t": refused by the diplomacy rules (passage-not-held)');
+    expect(issue).not.toContain("at most");
+  });
+
   it("judges each treaty on the board the ones before it left: a pact already formed counts", () => {
     const start = { treaties: [treaty("a", ["north", "south"], [pact(["north", "south"])]), treaty("b", ["north", "south"], [pact(["north", "south"], { pact: "defensive" })])], wars: [] };
     expect(issuesOf(spainWith(start, (document) => { ((document["diplomacy"] as Json)["limits"] as Json)["maxPacts"] = 1; }))).toEqual(['diplomacy.start.treaties: "b": refused by the diplomacy rules (too-many-pacts, at most 1)']);
@@ -128,7 +139,7 @@ describe("the board built from the data", () => {
   const start = {
     treaties: [
       treaty("nationalist-pact", ["north", "south"], [pact(["north", "south"], { pact: "coalition" }), subsidy("north", "south", 1), passage("north", "south", ["navarra"])], 6),
-      treaty("talks", ["republic", "south"], [{ "@type": "open-books", "@data": { shown: "south", viewer: "republic", secret: true } }], 3)
+      treaty("talks", ["republic", "south"], [{ "@type": "open-books", "@data": { shown: "south", viewer: "republic" } }], 3)
     ],
     wars: [{ between: ["north", "republic"] }]
   };
@@ -145,7 +156,7 @@ describe("the board built from the data", () => {
     const treaties = board.diplomacy?.treaties ?? [];
     expect(treaties.map((entry) => [entry.id, entry.author, entry.signedTurn, entry.endTurn])).toEqual([[startTreatyId("nationalist-pact"), north, 0, 6], [startTreatyId("talks"), republic, 0, 3]]);
     for (const entry of treaties) expect(isActive(entry, board.turnNumber)).toBe(true);
-    expect(treaties[1]?.clauses).toEqual([{ secret: true, shown: south, type: "open-books", viewer: republic }]);
+    expect(treaties[1]?.clauses).toEqual([{ shown: south, type: "open-books", viewer: republic }]);
   });
 
   it("forms the pacts the treaties name, signed on turn 0 and ending with the treaty", () => {
@@ -218,10 +229,12 @@ describe("Europe 1805 starts with the treaties and wars of 1 September 1805", ()
     expect(atWar(diplomacy, side("prussia"), side("france"))).toBe(false);
   });
 
-  it("has the Third Coalition, the French alliance, the secret Bogenhausen pact and the Russo-Ottoman alliance in force on turn 1", () => {
+  it("has the Third Coalition, the French alliance, the Bogenhausen pact (public, as every start is) and the Russo-Ottoman alliance in force on turn 1", () => {
     expect(pactOf("united-kingdom", "russia", "austria")?.type).toBe("coalition");
     expect(pactOf("france", "spain", "batavian-republic")?.type).toBe("coalition");
-    expect(pactOf("france", "bavaria")).toMatchObject({ secret: true, type: "defensive" });
+    expect(pactOf("france", "bavaria")?.type).toBe("defensive");
+    expect((diplomacy.pacts ?? []).filter((entry) => entry.secret === true)).toEqual([]);
+    expect(diplomacy.treaties.flatMap((entry) => entry.clauses).filter((clause) => clause.secret === true)).toEqual([]);
     expect(pactOf("russia", "ottoman-empire")?.type).toBe("non-aggression");
     for (const entry of diplomacy.pacts ?? []) expect(entry.signedTurn < board.turnNumber && board.turnNumber <= entry.endTurn).toBe(true);
     for (const entry of diplomacy.treaties) expect(isActive(entry, board.turnNumber)).toBe(true);
@@ -238,5 +251,46 @@ describe("Europe 1805 starts with the treaties and wars of 1 September 1805", ()
 
   it("leaves Prussia, Naples, and Württemberg and Baden bound by nothing", () => {
     for (const id of ["prussia", "naples", "swabian-electorates"]) expect(diplomacy.treaties.some((entry) => entry.parties.includes(side(id)))).toBe(false);
+  });
+
+  it("lets Britain meet its goal of three trade agreements: Russia and Austria beside Methuen, and Naples once Methuen lapses", () => {
+    const [uk, russia, austria, naples] = ["united-kingdom", "russia", "austria", "naples"].map(side) as [FactionId, FactionId, FactionId, FactionId];
+    const rules = scenario.diplomacy!;
+    const tradeWith = (other: FactionId): Clause => ({ a: uk, b: other, type: "trade-agreement" });
+    const check = (state: GameState, other: FactionId) => checkClauses({ lifetime: 10, parties: [uk, other], rules, scenario, state, viewer: uk }, [tradeWith(other)]);
+    const signed = (state: GameState, others: readonly FactionId[]): GameState => ({ ...state, diplomacy: { ...diplomacyOf(state), treaties: [...diplomacyOf(state).treaties, ...others.map((other) => ({ author: uk, clauses: [tradeWith(other)], endTurn: state.turnNumber + 10, id: `uk-${other}`, parties: [uk, other], signedTurn: state.turnNumber - 1 }))] } });
+    expect(rules.trade.maxPerFaction).toBe(3);
+    const two = signed(board, [russia, austria]);
+    expect(check(board, russia)).toBeUndefined();
+    expect(check(two, naples)).toEqual({ code: "too-many-trade-agreements", max: 3 });
+    const lapsed = signed({ ...board, turnNumber: 16 }, [russia, austria]);
+    expect(check(lapsed, naples)).toBeUndefined();
+    const met = signed(lapsed, [naples]);
+    for (const other of [russia, austria, naples]) expect(conditionMet(scenario, met, uk, { clause: "trade-agreement", kind: "treaty-in-force", with: other })).toBe(true);
+  });
+
+  it("meets no goal that ends the game at the start", () => {
+    const progress = victoryProgress(scenario, board);
+    expect(scenario.factions.filter(({ id }) => goalEnds(scenario, id) && goalHolds(scenario, board, id, progress))).toEqual([]);
+  });
+
+  it("shows every side the same public pacts, and turn 1's results keep the views whole", () => {
+    const viewers = [side("united-kingdom"), side("france"), side("bavaria"), undefined];
+    const pactsSeen = (state: GameState, viewer: FactionId | undefined) => (viewFor(scenario, state, viewer).diplomacy?.pacts ?? []).map((entry) => [entry.id, entry.type, [...entry.members].sort()]);
+    const all = (diplomacy.pacts ?? []).map((entry) => [entry.id, entry.type, [...entry.members].sort()]);
+    for (const viewer of viewers) expect(pactsSeen(board, viewer)).toEqual(all);
+    const outsider = viewFor(scenario, board, side("united-kingdom")).diplomacy!;
+    const bogenhausen = outsider.treaties.find((entry) => entry.id === startTreatyId("bogenhausen"));
+    expect(bogenhausen).toMatchObject({ clauses: [{ members: [side("france"), side("bavaria")], pact: "defensive", type: "non-aggression" }], parties: [side("france"), side("bavaria")] });
+    expect(outsider.treaties).toHaveLength(diplomacy.treaties.length);
+    expect(outsider.wars).toEqual(diplomacy.wars);
+    const result = turn(scenario, board);
+    expect(result.outcomes.filter((outcome) => outcome.kind === "pact-formed")).toEqual([]);
+    for (const viewer of viewers) {
+      const seen = new Set(pactsSeen(result.finalState, viewer).map(([id]) => id));
+      const named = outcomesFor(scenario, result.finalState, result.outcomes, viewer).flatMap((outcome) => ("pactId" in outcome && typeof outcome.pactId === "string" ? [outcome.pactId] : []));
+      for (const id of named) expect(seen.has(id)).toBe(true);
+      expect(pactsSeen(result.finalState, viewer)).toEqual(pactsSeen(result.finalState, undefined));
+    }
   });
 });

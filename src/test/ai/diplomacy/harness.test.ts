@@ -36,8 +36,11 @@ describe("the break rate of computer players", () => {
   it("rarely breaks a pact before turn 6", () => {
     let early = 0;
     let late = 0;
+    // Played from peace, as the ultimatum test below is: from Spain's starting wars (note 7) these
+    // four short games form their pacts later and show no attack on a partner at all.
+    const spain = withoutStart(spainScenario());
     for (const seed of seeds(4)) {
-      playComputerGame(spainScenario(), seed, 12, ({ result, turn }) => {
+      playComputerGame(spain, seed, 12, ({ result, turn }) => {
         for (const outcome of result.outcomes) if (outcome.kind === "promise-broken" && outcome.breach.kind === "attacked") { if (turn < 6) early += 1; else late += 1; }
       });
     }

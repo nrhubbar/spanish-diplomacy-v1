@@ -34,11 +34,13 @@ describe("both scenarios carry a diplomacy block", () => {
     expect(spain.clauses).toEqual(europe.clauses);
   });
 
-  it("uses the proposal's gift cap and trade rule, with at most two agreements", () => {
+  it("uses the proposal's gift cap and trade rule: two agreements a side in Spain, three in Europe, where Britain's goal needs three", () => {
     for (const rules of [spain, europe]) {
       expect(rules.giftCap).toEqual({ turnsOfIncome: 1 });
-      expect(rules.trade).toMatchObject({ link: "border-or-port", maxPerFaction: 2, resourceId: "funds" });
+      expect(rules.trade).toMatchObject({ link: "border-or-port", resourceId: "funds" });
     }
+    expect(spain.trade.maxPerFaction).toBe(2);
+    expect(europe.trade.maxPerFaction).toBe(3);
     expect(spain.trade.percent).toBe(15);
     expect(europe.trade.percent).toBeGreaterThanOrEqual(15);
   });

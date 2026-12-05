@@ -12,8 +12,8 @@ import { atWar, warPair } from "./trust";
  * and named, so the loader can refuse the scenario.
  *
  * There is no entropy before the first turn, so the game's salt is not drawn yet and the pact ids
- * here are unsalted hashes of `start-<id>`. That hides nothing worth hiding: the starting
- * treaties, secret clauses included, are in the scenario file every player has.
+ * here are unsalted hashes of `start-<id>`. That hides nothing: the starting treaties are public,
+ * because the scenario file every player has holds them, and the loader refuses a secret one.
  */
 
 /** Why a starting treaty cannot be in force: a clause or limit refusal, too many treaties for a side, or parties at war. */

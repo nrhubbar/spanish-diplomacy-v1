@@ -21,8 +21,9 @@ function sidesOf(clause: StartClause): readonly string[] {
 
 /**
  * Note 7, on the document: every side a starting war or treaty names is a faction, no side is at
- * war with itself or listed at war twice with the same side, treaty ids are unique, and every
- * citation resolves. What needs the board (clause rules, limits, sides at war in one treaty) is
+ * war with itself or listed at war twice with the same side, treaty ids are unique, no clause is
+ * secret (the scenario file every player has holds them, so they are public), and every citation
+ * resolves. What needs the board (clause rules, limits, sides at war in one treaty) is
  * judged by the engine's own rules once the scenario is indexed (`checkStartingPosition`).
  */
 export function checkStart(document: ScenarioDocument, issues: Issues): void {
@@ -47,6 +48,7 @@ export function checkStart(document: ScenarioDocument, issues: Issues): void {
     for (const id of treaty.parties) issues.ref(`${path}.parties`, id, factions, "faction");
     treaty.clauses.forEach((clause, place) => {
       for (const id of sidesOf(clause)) issues.ref(`${path}.clauses[${place}]`, id, factions, "faction");
+      if (clause.secret === true) issues.add(`${path}.clauses[${place}]: a starting clause cannot be secret: starting treaties are public, because the scenario file every player has holds them`);
     });
     issues.cited(path, treaty, sources);
   });
