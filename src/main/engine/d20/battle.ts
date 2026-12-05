@@ -19,8 +19,13 @@ export interface BattleInput {
 
 /** Who fights one battle, with which values, where. */
 export interface Engagement {
+  /** The lead of a combined operation: the side that brought the most attack. */
   readonly attackerFactionId: FactionId;
   readonly attackers: readonly Combatant[];
+  /** A combined operation's sides, the lead first. Absent: one side attacks. */
+  readonly combined?: readonly FactionId[];
+  /** A split defence: the share this roll faces, in place of the defenders' whole value. */
+  readonly defenceShare?: number;
   readonly context: ModifierContext;
   /** Defence values, except the standing entrant of an entry battle, which uses its attack (M19). */
   readonly defenderRole: CombatRole;
@@ -81,13 +86,13 @@ export function fight(scenario: Scenario, input: BattleInput, armies: Armies, en
   const modifiers = battleModifiers(scenario, start, input.weather, context,
     { role: "attack", side: attacker, units: engagement.attackers.map((combatant) => combatant.unit) },
     { role: "defence", side: defender, units: engagement.defenders.map((combatant) => combatant.unit) });
-  const odds = battleOdds(rules, attacker.value, defender.value, modifiers);
+  const odds = battleOdds(rules, attacker.value, engagement.defenceShare ?? defender.value, modifiers);
   const score = scoreFor(die, odds.rollModifier);
   const grade = gradeAt(rules, odds.column, score);
   const air = airOver(scenario, input, engagement, index);
   // Manifesting: a finished item may change one row of the table for one side; the roll never moves.
   const defenderFactions = [...new Set(engagement.defenders.map((combatant) => combatant.unit.factionId))];
-  const attackerChange = changedGrade(scenario, start, [engagement.attackerFactionId], "attacker", grade.id, grade.attacker);
+  const attackerChange = changedGrade(scenario, start, engagement.combined ?? [engagement.attackerFactionId], "attacker", grade.id, grade.attacker);
   const defenderChange = changedGrade(scenario, start, defenderFactions, "defender", grade.id, grade.defender);
   const softened = [
     ...(attackerChange === undefined ? [] : [{ factionId: attackerChange.factionId, itemId: attackerChange.itemId, side: "attacker" as const }]),
@@ -124,7 +129,9 @@ export function battleOutcome(battle: FoughtBattle, site: BattleSite, report: Ba
     attacker: battle.attacker,
     attackerFactionId: battle.engagement.attackerFactionId,
     column: battle.odds.column,
+    ...(battle.engagement.combined === undefined ? {} : { combined: battle.engagement.combined }),
     defender: battle.defender,
+    ...(battle.engagement.defenceShare === undefined ? {} : { defenceShare: battle.engagement.defenceShare }),
     demoralizedUnitIds: report.demoralizedUnitIds,
     die: battle.die,
     grade: battle.grade.id,

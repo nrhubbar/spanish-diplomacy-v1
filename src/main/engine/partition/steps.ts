@@ -111,7 +111,7 @@ function fightsThere(scenario: Scenario, start: GameState, armies: Armies, terri
 export function occupy(scenario: Scenario, start: GameState, armies: Armies, holdings: Holdings): { readonly changes: readonly SubTerritoryChange[]; readonly holdings: Holdings } {
   let current = holdings;
   const changes: SubTerritoryChange[] = [];
-  const sides = groundSides(scenario, start.raised, armies);
+  const sides = groundSides(scenario, start.raised, armies, start);
   for (const territory of scenario.territories) {
     const only = loneSide(sides, territory.id);
     if (only === undefined) continue;
@@ -144,7 +144,7 @@ export function flipWhole(scenario: Scenario, start: GameState, armies: Armies, 
   let current = holdings;
   const changes: SubTerritoryChange[] = [];
   const events: ContestedTurnOutcome[] = [];
-  const sides = groundSides(scenario, start.raised, armies);
+  const sides = groundSides(scenario, start.raised, armies, start);
   for (const territory of scenario.territories) {
     const only = loneSide(sides, territory.id);
     if (only === undefined || !fightsThere(scenario, start, armies, territory.id, only)) continue;

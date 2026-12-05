@@ -1,10 +1,10 @@
 import { type Armies, armiesIn, compareIds, factionsOf } from "../board";
-import { onGroundBoard } from "../air/pieces";
 import type { FactionId, GameState, Scenario, StandingRole, TerritoryId, UnitState } from "../types";
 import type { PendingBattle } from "./battle";
 import { standingHolder } from "./front";
 import { unitTypeIn } from "../air/pieces";
 import { canFight } from "../units/fighting";
+import { hostileGround } from "./sides";
 
 /** The fixed sides of each contested territory's standing battle (item 23). */
 export type StandingRoles = Readonly<Record<TerritoryId, StandingRole>>;
@@ -12,7 +12,11 @@ export type StandingRoles = Readonly<Record<TerritoryId, StandingRole>>;
 /** An assault or entry battle fought this turn: who attacked whom, and where. */
 export interface RoleBattle {
   readonly attackerFactionId: FactionId;
+  /** A combined operation's other sides: they attacked too. */
+  readonly combined?: readonly FactionId[];
   readonly defenderFactionIds: readonly FactionId[];
+  /** The side the battle left holding the place, if it took it. */
+  readonly holder?: FactionId;
   readonly territoryId: TerritoryId;
 }
 
@@ -40,7 +44,9 @@ export function initialStandingRoles(scenario: Scenario): StandingRoles {
 export function roleBattles(battles: readonly PendingBattle[]): readonly RoleBattle[] {
   return battles.map(({ battle, site }) => ({
     attackerFactionId: battle.engagement.attackerFactionId,
+    ...(battle.engagement.combined === undefined ? {} : { combined: battle.engagement.combined }),
     defenderFactionIds: battle.engagement.context.defenderFactionIds,
+    ...(site.occupation.kind === "taken" ? { holder: site.occupation.factionId } : {}),
     territoryId: site.territoryId
   }));
 }
@@ -60,17 +66,24 @@ export function roleBattles(battles: readonly PendingBattle[]): readonly RoleBat
  * that can attack come first (an extra attacker is promoted); with none, a defender that can
  * attack becomes the attacker and the old attackers defend, from that turn; where neither side can
  * attack, the roles stay and no battle is fought.
+ *
+ * Battles with several sides: where this turn's battle left a side holding the place and the old
+ * defender is gone, the holder defends, and every other side that stayed (a winner at war with
+ * it, or a partner in a crisis with it) attacks. Guests (Military Access from the holder) are no
+ * side: a holder and its guests alone keep no roles. `board` gives the treaties as they stand this
+ * turn; absent, the start's.
  */
 export function settleStandingRoles(
   scenario: Scenario,
   start: GameState,
   armies: Armies,
   previous: StandingRoles | undefined,
-  battles: readonly RoleBattle[]
+  battles: readonly RoleBattle[],
+  board: GameState = start
 ): StandingRoles {
   const roles: Record<TerritoryId, StandingRole> = {};
-  // D17: aircraft hold and contest no ground, so they make no sides and no roles.
-  const ground = Object.values(armies).filter((unit) => onGroundBoard(scenario, start.raised, unit.id));
+  // D17: aircraft hold and contest no ground, so they make no sides and no roles; guests make none either.
+  const ground = hostileGround(scenario, { ...board, raised: start.raised }, Object.values(armies));
   const territoryIds = [...new Set(ground.map((unit) => unit.territoryId))].sort(compareIds);
   for (const territoryId of territoryIds) {
     const present = factionsOf(ground.filter((unit) => unit.territoryId === territoryId));
@@ -79,9 +92,11 @@ export function settleStandingRoles(
     const here = (factionIds: readonly FactionId[]) => factionIds.filter((id) => present.includes(id));
     const prior = previous?.[territoryId];
     const attacked = battles.filter((battle) => battle.territoryId === territoryId);
-    const newcomers = attacked.map((battle) => battle.attackerFactionId);
+    const newcomers = attacked.flatMap((battle) => battle.combined ?? [battle.attackerFactionId]);
     const priorAttackers = prior === undefined ? [] : [prior.attacker, ...(prior.extraAttackers ?? [])];
+    const holder = here(attacked.flatMap((battle) => (battle.holder === undefined ? [] : [battle.holder])))[0];
     const defender = (prior !== undefined && present.includes(prior.defender) ? prior.defender : undefined)
+      ?? holder
       ?? pickDefender(scenario, start, territoryId, here(attacked.flatMap((battle) => battle.defenderFactionIds)).filter((id) => !newcomers.includes(id)))
       ?? pickDefender(scenario, start, territoryId, present.filter((id) => !priorAttackers.includes(id) && !newcomers.includes(id)))
       ?? pickDefender(scenario, start, territoryId, present);
@@ -113,7 +128,7 @@ function withExtras(attacker: FactionId, defender: FactionId, extras: readonly F
  */
 export function standingRoleAt(scenario: Scenario, state: GameState, territoryId: TerritoryId): StandingRole | undefined {
   const here: Armies = Object.fromEntries(armiesIn(state.units, territoryId).map((unit) => [unit.id, unit]));
-  return settleStandingRoles(scenario, state, here, state.standingRoles, [])[territoryId];
+  return settleStandingRoles(scenario, state, here, state.standingRoles, [], state)[territoryId];
 }
 
 /** The value without its `standingRoles`, so roles cleared this turn are dropped rather than left as an empty record. */

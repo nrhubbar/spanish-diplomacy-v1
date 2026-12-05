@@ -105,16 +105,18 @@ describe("joint attack: an aggression pact", () => {
   });
 });
 
-describe("passage: the grantee attacking the ground", () => {
+describe("Military Access: the grantee standing in the ground", () => {
   const passage: Clause = { from: north, territoryIds: [territory("castilla-y-leon")], to: republic, type: "passage" };
   const state = inForce(scenario, { treaties: [treatyOf("t1", [north, republic], [passage])] });
   const into = movesInto(scenario, state, republic, territory("castilla-y-leon"));
 
-  it("is broken by a move that ends in the passage ground, not by one that goes through", () => {
+  it("breaks nothing by a move that ends in the ground: the grantee stands there as a guest, without a battle", () => {
     const [order] = into;
     expect(order).toBeDefined();
-    expect(brokenIn(turn(scenario, state, [submit(republic, [order as Order])]))).toMatchObject([{ breaker: republic, against: [north], kind: "passage-abused", ref: opaque(undefined, "t1"), territoryId: territory("castilla-y-leon") }]);
-    expect(brokenIn(turn(scenario, state))).toEqual([]);
+    const result = turn(scenario, state, [submit(republic, [order as Order])]);
+    expect(brokenIn(result)).toEqual([]);
+    expect(result.outcomes.some((outcome) => outcome.kind === "battle" && outcome.site.kind !== "meeting" && outcome.site.territoryId === territory("castilla-y-leon"))).toBe(false);
+    expect(result.finalState.units[(order as MoveOrder).unitId]?.territoryId).toBe(territory("castilla-y-leon"));
   });
 
   it("is taken back by the grantor, at once and with a breach, or ended with a turn's notice at a small cost", () => {

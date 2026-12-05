@@ -1,6 +1,7 @@
 import { onGroundBoard } from "./air/pieces";
 import { type Armies, compareIds, placeAt, removeArmies, replaceArmies, requireArmy } from "./board";
 import { hookedRetreatAllowed } from "./hooks";
+import { isGuest } from "./d20/sides";
 import { neighborsOf, requireUnitState } from "./lookup";
 import type { FactionId, GameState, MoveOrder, Scenario, TerritoryId, UnitId, UnitState } from "./types";
 
@@ -82,7 +83,9 @@ function takerOf(scenario: Scenario, start: GameState, armies: Armies, entry: Le
     && onGroundBoard(scenario, start.raised, other.id)
     && other.factionId !== unit.factionId
     && !retreating.has(other.id)
-    && requireUnitState(start, other.id).territoryId !== entry.from);
+    && requireUnitState(start, other.id).territoryId !== entry.from
+    // A guest (Military Access from the side holding the place) takes nothing.
+    && !isGuest(scenario, start, other));
   return entered.map((other) => other.factionId).sort(compareIds)[0];
 }
 
@@ -100,7 +103,7 @@ export function retreatDestination(
     .filter((id) => {
       const control = start.control[id];
       return control?.kind === "controlled" && control.factionId === factionId
-        && !staying.some((unit) => unit.territoryId === id && unit.factionId !== factionId && onGroundBoard(scenario, start.raised, unit.id))
+        && !staying.some((unit) => unit.territoryId === id && unit.factionId !== factionId && onGroundBoard(scenario, start.raised, unit.id) && !isGuest(scenario, start, unit))
         // P6, R1: a module may require a path (out of the army's own pocket).
         && hookedRetreatAllowed({ factionId, from, scenario, state: start, to: id, ...(unitId === undefined ? {} : { unitId }) });
     })

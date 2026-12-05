@@ -132,7 +132,7 @@ function lastStandsOf({ factionId, scenario, state }: PlanningContext): LastStan
 function handsOver({ factionId, scenario, state }: PlanningContext, territoryId: TerritoryId, leaving: readonly UnitState[]): boolean {
   const gone = new Set(leaving.map((unit) => unit.id));
   const staying = Object.values(state.units).filter((unit) => unit.territoryId === territoryId && !gone.has(unit.id) && (unit.factionId !== factionId || canFight(scenario, state.raised, unit.id)));
-  const alone = loneSide(groundSides(scenario, state.raised, Object.fromEntries(staying.map((unit) => [unit.id, unit]))), territoryId);
+  const alone = loneSide(groundSides(scenario, state.raised, Object.fromEntries(staying.map((unit) => [unit.id, unit])), state), territoryId);
   return alone !== undefined && alone !== factionId;
 }
 
