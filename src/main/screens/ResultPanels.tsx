@@ -30,7 +30,7 @@ export type ReportSource = Pick<TurnResolutionResult, "finalState" | "outcomes">
 /** The treaty words load when a report has a treaty in it, and the report shows again once they have. */
 function useDiplomacyWords(outcomes: readonly TurnOutcome[]): void {
   const [, loaded] = useState(diplomacyWordsLoaded());
-  const needed = outcomes.some((outcome) => outcome.kind.startsWith("treaty-"));
+  const needed = outcomes.some((outcome) => outcome.kind.startsWith("treaty-") || outcome.kind.startsWith("crisis-"));
   useEffect(() => {
     if (needed && !diplomacyWordsLoaded()) void loadDiplomacyWords().then(() => { loaded(true); });
   }, [needed]);

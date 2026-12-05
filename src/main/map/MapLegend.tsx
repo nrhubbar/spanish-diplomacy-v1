@@ -5,6 +5,7 @@ import { medallionMarkup } from "../assets/outcomes/outcomeArt";
 import { kindsOnBoard } from "../presentation/mapLayers";
 import { type OutcomeKey, outcomeKeys } from "../presentation/outcomes";
 import { outcomeText } from "../presentation/outcomeText";
+import { retreatRoutes } from "./routes";
 import type { MapView } from "./view";
 import { WorksBadge } from "./WorksBadge";
 import { EconomyIcon } from "../components/economy/EconomyIcon";
@@ -38,6 +39,7 @@ export function legendEntries(scenario: Scenario, game: GameState, view: MapView
     ...(lines && (routeKinds.has("successful-move") || routeKinds.has("reinforcement-arrived")) ? ["moved"] : []),
     ...(lines && routeKinds.has("bounced-move") ? ["bounced"] : []),
     ...(lines && routeKinds.has("disbanded-move") ? ["disbanded"] : []),
+    ...(lines && view.outcomes.some((outcome) => retreatRoutes(outcome).length > 0) ? ["retreat"] : []),
     ...(layers.includes("battles") ? battleResults.filter((result) => results.has(result)) : []),
     ...(units.some((unit) => unit.morale.demoralized) ? ["demoralized"] : []),
     ...(Object.values(game.fortification).some((works) => works.level > 0) ? ["dug-in"] : []),
@@ -58,6 +60,7 @@ const labels: Readonly<Partial<Record<string, MessageKey>>> = {
   destination: "shell.legend.destination",
   disbanded: "shell.legend.disbanded",
   moved: "shell.legend.moved",
+  retreat: "shell.legend.retreat",
   planned: "shell.legend.planned",
   sea: "shell.legend.sea",
   demoralized: "shell.legend.demoralized",

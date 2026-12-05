@@ -1,4 +1,4 @@
-import type { FactionId, TreatyDraft } from "../../engine/types";
+import type { Clause, Crisis, FactionId, Scenario, TreatyDraft } from "../../engine/types";
 import { emptyBuild, startBuild } from "./builderStore";
 import { sectionOf } from "./clauseKit";
 import { openBuilder } from "./nav";
@@ -30,5 +30,19 @@ export function startAmend(draft: TreatyDraft, viewer: FactionId): void {
     secret: draft.clauses.length > 0 && draft.clauses.every((clause) => clause.secret === true),
     ...(draft.ultimatum?.threat === undefined ? {} : { threat: draft.ultimatum.threat })
   });
+  openBuilder();
+}
+
+/**
+ * Opens the builder on Military Access for a crisis: the holder offers it to the other side, and
+ * the other side asks the holder for it. A scenario that lets no treaty carry Military Access opens
+ * a plain treaty with the other side.
+ */
+export function startAccess(scenario: Scenario, viewer: FactionId, crisis: Crisis): void {
+  const counterpart = viewer === crisis.holder ? crisis.other : crisis.holder;
+  const clause: Clause = { from: crisis.holder, territoryIds: [crisis.territoryId], to: crisis.other, type: "passage" };
+  const base = emptyBuild([counterpart]);
+  if (scenario.diplomacy?.clauses.includes("passage") !== true) startBuild(base);
+  else startBuild(viewer === crisis.holder ? { ...base, offers: [clause] } : { ...base, asks: [clause] });
   openBuilder();
 }

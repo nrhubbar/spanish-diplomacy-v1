@@ -91,14 +91,14 @@ export const outcomeGroups: readonly OutcomeGroupSpec[] = ([
   // Phase B1: treaties signed or failed, what they paid, and what ended; open when one was made, failed or missed a payment.
   {
     icon: { economy: "coin" },
-    kinds: ["treaty-signed", "treaty-announced", "treaty-failed", "treaty-payment", "treaty-payment-missed", "treaty-item", "treaty-action", "treaty-ended", "pact-formed", "pact-left", "pact-ended", "notice-given", "passage-revoked", "promise-broken", "statement-broken", "ultimatum-answered", "ultimatum-orders", "war-declared", "war-ended"],
+    kinds: ["treaty-signed", "treaty-announced", "treaty-failed", "treaty-payment", "treaty-payment-missed", "treaty-item", "treaty-action", "treaty-ended", "pact-formed", "pact-left", "pact-ended", "notice-given", "passage-revoked", "promise-broken", "statement-broken", "ultimatum-answered", "ultimatum-orders", "war-declared", "war-ended", "crisis-started", "crisis-ended"],
     labelKey: "summary.group.treaties",
-    open: any(["treaty-signed", "treaty-announced", "treaty-failed", "treaty-payment-missed", "promise-broken", "statement-broken", "war-declared", "ultimatum-answered"])
+    open: any(["treaty-signed", "treaty-announced", "treaty-failed", "treaty-payment-missed", "promise-broken", "statement-broken", "war-declared", "ultimatum-answered", "crisis-started", "crisis-ended"])
   }
 ] satisfies readonly Omit<OutcomeGroupSpec, "label">[]).map(withLabel);
 
-/** The kinds with sections of their own: battle cards, the turn's conditions, the treasury, and holds. */
-export const sectionKinds: readonly OutcomeKind[] = ["battle", "no-move", "weather-rolled", "frostbite", "time-ran-out", "income", "upkeep"];
+/** The kinds with sections of their own: battle cards (and the story of one with several sides), the turn's conditions, the treasury, and holds. */
+export const sectionKinds: readonly OutcomeKind[] = ["battle", "battle-story", "no-move", "weather-rolled", "frostbite", "time-ran-out", "income", "upkeep"];
 
 /** A group's outcomes, in the order of its kinds (stable within a kind). */
 export function groupMembers(group: OutcomeGroupSpec, outcomes: readonly TurnOutcome[]): readonly TurnOutcome[] {
@@ -148,6 +148,9 @@ function treatySides(outcome: TurnOutcome): readonly FactionId[] {
     case "war-declared":
     case "war-ended":
       return outcome.between;
+    case "crisis-started":
+    case "crisis-ended":
+      return [outcome.crisis.holder, outcome.crisis.other];
     default:
       return [];
   }

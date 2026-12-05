@@ -16,6 +16,8 @@ import "../i18n/en/app";
 import "../i18n/en/drag";
 
 interface MapScreenFrameProps {
+  /** A strip between the top bar and the map: a crisis the viewer is in. */
+  readonly banner?: ReactNode;
   readonly bottomBar: ReactNode;
   /** The card shown; undefined leaves the host empty and the map fills the screen (U-7). */
   readonly card: CardContent | undefined;
@@ -72,7 +74,7 @@ const noCover: MapCover = { bottom: 0, right: 0 };
  * the bottom bar. The card host floats over the map, so opening a card never reframes the map;
  * the map is told what it covers and pans the chosen place clear of it.
  */
-export function MapScreenFrame({ bottomBar, card, frameHome = false, game, label, onCloseCard, overlay, scenarioId, topBar, view, viewer }: MapScreenFrameProps): JSX.Element {
+export function MapScreenFrame({ banner, bottomBar, card, frameHome = false, game, label, onCloseCard, overlay, scenarioId, topBar, view, viewer }: MapScreenFrameProps): JSX.Element {
   const dispatch = useAppDispatch();
   const scenarioPackage = useScenarioPackage(scenarioId);
   const assets = useMapAssets(scenarioId);
@@ -93,7 +95,7 @@ export function MapScreenFrame({ bottomBar, card, frameHome = false, game, label
     <main aria-label={label} className="game-screen">
       {/* The screen's name for assistive technology; the bars say the rest on screen. */}
       <h1 className="visually-hidden">{label}</h1>
-      {topBar}
+      {banner === undefined ? topBar : <div className="game-top">{topBar}{banner}</div>}
       <div className="game-stage" data-card={card !== undefined} ref={setStage}>
         {assets === undefined ? (
           <div className="map-loading" role="status">{t("app.loadingMap")}</div>

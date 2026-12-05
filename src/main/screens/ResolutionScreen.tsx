@@ -22,6 +22,8 @@ import { Treasury } from "./report/Treasury";
 import { useReportCard } from "./report/useReportCard";
 import { openManifestItem } from "./manifest/selection";
 import { openSide, openTalk } from "./diplomacy/nav";
+import { CrisisBanner } from "./CrisisBanner";
+import { endedCrises } from "../presentation/crisis";
 import { selectWorldTab } from "./shell/worldTab";
 import { TutorialLoader } from "../tutorial/Loader";
 import { battlesWorstFirst } from "../presentation/turnSummary";
@@ -132,10 +134,23 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
   // The guided turn's last step: a battle of this report (Milestone 5, tutorial).
   const battles = useMemo(() => battlesWorstFirst(result.outcomes, viewer).length, [result.outcomes, viewer]);
   const observation = useMemo(() => ({ battles, card: card === "report" ? "report" as const : "other" as const, choosing: false, plan: [], scene: "results" as const, ticked: 0 }), [battles, card]);
+  // A crisis the viewer is in: its place opens on the map, and the other side's card on Diplomacy (treaties are drawn up while a turn is planned).
+  const banner = (
+    <CrisisBanner
+      ended={endedCrises(result.outcomes)}
+      onDraw={(notice) => { openSide(notice.counterpart); selectWorldTab("diplomacy"); setCard("world"); }}
+      onOpenPlace={openPlace}
+      open={result.finalState.diplomacy?.crises ?? []}
+      prefill={false}
+      scenario={scenario}
+      viewer={viewer}
+    />
+  );
   return (
     <>
     {viewer === undefined ? null : <TutorialLoader factionId={viewer} game={game} observation={observation} scenario={scenario} />}
     <MapScreenFrame
+      banner={banner}
       bottomBar={<BottomBar items={items} label={title} main={main} />}
       card={shownCard}
       game={game.state}
