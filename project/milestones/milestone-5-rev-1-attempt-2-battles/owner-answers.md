@@ -18,7 +18,7 @@
 - Spain starts all at war; the computer commands may make peace with each other (they do on turn 1 in the goldens). Let them.
 - Europe 1805: Austria and Russia do not start at war with France (historical, 1 September 1805).
 - Sweden stays out of the starting coalition (accession date disputed).
-- Europe allows 3 trade agreements per side, so Britain's goal can be met.
+- Europe allows 10 trade agreements per side (first 3, then 10 once Methuen was found to hold one of the three until turn 15), so Britain can meet its goal from turn 1 and keep Methuen.
 - Starting treaties are public: the scenario file ships to every client, so a "secret" starting clause can't stay secret (coordinator's call after review; Bogenhausen is public).
 
 ## Follow-up answers (2026-12-04, after card battle-sides)
