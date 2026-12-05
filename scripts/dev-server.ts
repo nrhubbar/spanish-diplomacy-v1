@@ -151,7 +151,7 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
     timer = setInterval(() => {
       if (sweeping) return;
       sweeping = true;
-      app.sweep().catch((error: unknown) => { log(JSON.stringify({ error: error instanceof Error ? error.name : "Error", event: "sweep-failed", stage })); }).finally(() => { sweeping = false; });
+      app.sweep().catch((error: unknown) => { log(JSON.stringify({ error: error instanceof Error ? error.name : "Error", event: "sweep-failed", message: error instanceof Error ? error.message : String(error), stage })); }).finally(() => { sweeping = false; });
     }, sweepMs);
 
     const cors = (origin: string | undefined): Record<string, string> =>

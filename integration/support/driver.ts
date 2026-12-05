@@ -78,7 +78,10 @@ export class Player {
     for (let attempt = 0; ; attempt += 1) {
       await gate(this.target.capabilities.minGapMs);
       const started = performance.now();
-      const response = await fetch(`${this.base}${request.path}`, { ...(request.body === undefined ? {} : { body: request.body }), headers, method: request.method ?? "POST" });
+      const response = await fetch(`${this.base}${request.path}`, { ...(request.body === undefined ? {} : { body: request.body }), headers, method: request.method ?? "POST" }).catch((error: unknown) => {
+        // Say which call and which attempt failed to connect: a bare "fetch failed" names neither.
+        throw new Error(`${action} (attempt ${String(attempt)}) did not reach ${this.base}: ${String((error as { cause?: unknown }).cause ?? error)}`, { cause: error });
+      });
       const text = await response.text();
       let body: unknown;
       try { body = text === "" ? {} : JSON.parse(text); } catch { body = { notJson: text.slice(0, 200) }; }

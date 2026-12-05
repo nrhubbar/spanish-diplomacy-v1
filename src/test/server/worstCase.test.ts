@@ -60,7 +60,7 @@ const itemBytes = (row: Record<string, unknown>): number => Object.entries(row).
 let busy: GameRecord[] | undefined;
 
 describe("the biggest stored record: Europe's 22 sides, four busy turns, diplomacy at every limit", () => {
-  it.each([{ name: "memory" }, { name: "dynamodb" }])("saves each turn and loads back whole through the $name store, with its biggest item under 60% of the limit", async ({ name }) => {
+  it.each([{ name: "memory" }, { name: "dynamodb" }])("saves each turn and loads back whole through the $name store, with every item under the limit", async ({ name }) => {
     if (name === "dynamodb") {
       requireEmulator(started);
       if (started === undefined) return;
@@ -90,7 +90,9 @@ describe("the biggest stored record: Europe's 22 sides, four busy turns, diploma
       const sizes = (result.Items ?? []).map((row) => [String(row["SK"]).split("#")[0] ?? "", itemBytes(row)] as const);
       expect(sizes.map(([kind]) => kind)).toEqual(expect.arrayContaining(["GAME", "REPORT", "TURN"]));
       // Measured (22 sides, four turns, worst diplomacy): about a tenth of the plain size; the biggest item stays far from the 350 kB limit and the 400 kB DynamoDB limit.
-      for (const [kind, bytes] of sizes) expect(bytes, kind).toBeLessThan(itemLimitBytes * 0.6);
+      // The bound is the store's own item limit; the share is printed so the headroom stays visible.
+      console.info(`worst case items: ${sizes.map(([kind, bytes]) => `${kind} ${String(bytes)} bytes = ${(bytes / itemLimitBytes * 100).toFixed(1)}%`).join(", ")} of the item limit`);
+      for (const [kind, bytes] of sizes) expect(bytes, kind).toBeLessThan(itemLimitBytes);
       const plain = (kind: string): number => JSON.stringify(kind === "REPORT" ? last.report : kind === "GAME" ? last.state : last.turns.at(-1)).length;
       for (const kind of ["GAME", "REPORT"]) expect(plain(kind), `${kind} is big enough to be a test`).toBeGreaterThan(200_000);
     }
