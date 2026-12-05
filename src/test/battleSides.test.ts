@@ -167,7 +167,9 @@ describe("attackers not at war: the combined operation", () => {
     expect(result.outcomes).toContainEqual({ crisis, kind: "crisis-started" });
     expect(result.finalState.diplomacy?.crises).toEqual([crisis]);
     expect(story(result).armies.find((army) => army.unitId === unit("r1"))?.ending).toEqual({ kind: "contested" });
-    expect(result.finalState.standingRoles?.[rioja]).toEqual({ attacker: "republic", defender: "south" });
+    // The holder holds the place while the crisis runs; the two keep the peace there, with no standing battle.
+    expect(result.finalState.control[rioja]).toEqual({ factionId: south, kind: "controlled" });
+    expect(result.finalState.standingRoles?.[rioja]).toBeUndefined();
   });
 
   it("lets a partner with Military Access from the holder stay as a guest: no crisis and no contest", () => {

@@ -106,20 +106,22 @@ export function isGuest(scenario: Scenario, board: SidesBoard, unit: Pick<UnitSt
  * this turn, before its holding is recorded.
  */
 export function guestSidesAt(scenario: Scenario, board: SidesBoard, territoryId: TerritoryId, present: readonly FactionId[]): ReadonlySet<FactionId> {
-  if ((board.diplomacy?.treaties.length ?? 0) === 0) return new Set();
+  // In a crisis the holder holds the place: the side that came in disputes it, but takes nothing while it runs.
+  const disputing = crisesOf(board).filter((crisis) => crisis.territoryId === territoryId && present.includes(crisis.holder)).map((crisis) => crisis.other);
+  if ((board.diplomacy?.treaties.length ?? 0) === 0) return new Set(disputing);
   const granted = (from: FactionId, to: FactionId): boolean => hasMilitaryAccess(board, from, to, territoryId);
-  return new Set(present.filter((side) => hostOf(scenario, board, side, territoryId) !== undefined
+  return new Set(present.filter((side) => disputing.includes(side) || hostOf(scenario, board, side, territoryId) !== undefined
     || present.some((other) => other !== side && granted(other, side) && !granted(side, other))));
 }
 
 /**
  * The ground armies that hold or contest ground: every army on the ground board that is not a
- * guest (`guestSidesAt`). Guests never make a place contested, never take it, and never keep a
+ * guest, nor the side that came in during a crisis (`guestSidesAt`). Guests never make a place contested, never take it, and never keep a
  * side from being alone there.
  */
 export function hostileGround<Unit extends UnitState>(scenario: Scenario, board: SidesBoard & Pick<GameState, "raised">, units: readonly Unit[]): readonly Unit[] {
   const ground = units.filter((unit) => onGroundBoard(scenario, board.raised, unit.id));
-  if ((board.diplomacy?.treaties.length ?? 0) === 0) return ground;
+  if ((board.diplomacy?.treaties.length ?? 0) === 0 && crisesOf(board).length === 0) return ground;
   const places = new Map<TerritoryId, FactionId[]>();
   for (const unit of ground) places.set(unit.territoryId, [...new Set([...(places.get(unit.territoryId) ?? []), unit.factionId])]);
   const guests = new Map([...places].map(([territoryId, present]) => [territoryId, guestSidesAt(scenario, board, territoryId, present)]));

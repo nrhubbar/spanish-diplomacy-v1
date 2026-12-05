@@ -3694,7 +3694,7 @@
       ],
       "briefing": {
         "objective": "Hold the Upper Rhine. You hold W\u00fcrttemberg and Baden, on the road from Strasbourg to Ulm. Win by holding 42 of 105 territories or 52 of 103 cities.",
-        "firstTurnHint": "Couriers say the French will ask for passage. Do we guard Stuttgart, or the crossings of the Rhine?"
+        "firstTurnHint": "Couriers say the French will ask for Military Access. Do we guard Stuttgart, or the crossings of the Rhine?"
       },
       "startingStock": {
         "funds": 12,

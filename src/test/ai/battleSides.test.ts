@@ -4,11 +4,12 @@ import { planDiplomacy } from "../../main/ai/diplomacy";
 import { accessAssured, accessBodies, choosesWar, crisisProposal, openCrisesFor, withdrawFrom } from "../../main/ai/diplomacy/crisis";
 import { draftForComputers } from "../../main/ai/diplomacy/draft";
 import { treatyViewFor } from "../../main/ai/diplomacy/facts";
-import { scoreTreaty } from "../../main/ai/diplomacy/score";
+import { estimateTreaty, scoreTreaty, verdictOf } from "../../main/ai/diplomacy/score";
 import { forecastSides, joinsAs, jointPartners } from "../../main/ai/sides";
 import { estimateAttack } from "../../main/engine/combat";
 import type { BattleEstimate } from "../../main/engine/d20/estimate";
 import { diplomacyOf } from "../../main/engine/diplomacy/state";
+import { checkDraftBody } from "../../main/engine/diplomacy/drafts";
 import { pairKey } from "../../main/engine/diplomacy/trust";
 import { seededRandom } from "../../main/engine/random";
 import { entropyRolls } from "../../main/engine/rolls";
@@ -213,6 +214,67 @@ describe("a computer in a crisis", () => {
     const early: GameState = { ...state, diplomacy: { ...diplomacyOf(state), crises: (diplomacyOf(state).crises ?? []).map((entry) => ({ ...entry, deadlineTurn: state.turnNumber + 1 })) } };
     const planned = planDiplomacy(scenario, early, [republic], { [republic]: [] }, {}, rolls);
     expect((planned.orders[republic] ?? []).filter((order) => order.kind === "move")).toEqual([]);
+  });
+});
+
+describe("a computer in a crisis with a friendly side", () => {
+  /** North and South, not at war, take La Rioja from the Republic together; the South holds and the North is in a crisis. */
+  const allied = (): { readonly crisis: Crisis; readonly rules: NonNullable<Scenario["ai"]["diplomacy"]>; readonly scenario: Scenario; readonly state: GameState } => {
+    const { scenario, state: drawn } = battlefield(spainM2(), [
+      regiment("r1", "republic", "la-rioja"),
+      regiment("n1", "north", "pais-vasco"),
+      regiment("n2", "north", "pais-vasco"),
+      ...["s1", "s2", "s3"].map((id) => regiment(id, "south", "castilla-y-leon"))
+    ]);
+    // Without partition the districts do not change hands, so they are set to follow the territory's control, as they would with it.
+    const districts = new Set((scenario.index.subTerritoriesByTerritory.get(rioja) ?? []).map((sub): string => sub.id));
+    const heldBy = (board: GameState, side: FactionId): GameState => ({
+      ...board,
+      control: { ...board.control, [rioja]: { factionId: side, kind: "controlled" } },
+      subTerritories: Object.fromEntries(Object.entries(board.subTerritories).map(([id, sub]) => [id, districts.has(id) ? { ...sub, holder: side } : sub]))
+    });
+    const after = play(scenario, heldBy(drawn, republic), [
+      ...["n1", "n2"].map((id) => move("north", id, "pais-vasco", "la-rioja")),
+      ...["s1", "s2", "s3"].map((id) => move("south", id, "castilla-y-leon", "la-rioja"))
+    ], loadedDice([17])).finalState;
+    expect(after.control[rioja]).toEqual({ factionId: south, kind: "controlled" });
+    const next: GameState = { ...heldBy(after, south), turnNumber: after.turnNumber + 1 };
+    const [crisis] = openCrisesFor(next, north);
+    const rules = scenario.ai.diplomacy;
+    if (crisis === undefined || rules === undefined) throw new Error("Expected a crisis and computer diplomacy.");
+    return { crisis, rules, scenario, state: next };
+  };
+  const lifetime = (scenario: Scenario, rules: NonNullable<Scenario["ai"]["diplomacy"]>): number => Math.min(rules.drafting.lifetime, scenario.diplomacy?.limits.maxLifetime ?? rules.drafting.lifetime);
+  const passageOf = (crisis: Crisis): Clause => ({ from: crisis.holder, territoryIds: [crisis.territoryId], to: crisis.other, type: "passage" });
+
+  it("as the holder, drafts the Military Access first among its drafts, signed", () => {
+    const { crisis, rules, scenario, state } = allied();
+    expect(crisis).toMatchObject({ holder: south, other: north, territoryId: rioja });
+    const proposal = crisisProposal(treatyViewFor(scenario, state, south), rules, south, crisis, lifetime(scenario, rules), [south]);
+    expect(proposal?.clauses).toEqual([passageOf(crisis)]);
+    expect(checkDraftBody(scenario, state, south, proposal as DraftBody, new Set())).toBeUndefined();
+    const drafted = draftForComputers({ computers: [south], history: {}, orders: {}, random: (index) => seededRandom(index + 11), scenario, state });
+    const first = diplomacyOf(drafted.state).drafts.find((draft) => draft.author === south);
+    expect(first?.clauses).toEqual([passageOf(crisis)]);
+    expect(first?.marks[south]).toBe("signed");
+  });
+
+  it("as the side that came in, asks the holder for it", () => {
+    const { crisis, scenario, state } = allied();
+    const drafted = draftForComputers({ computers: [north], history: {}, orders: {}, random: (index) => seededRandom(index + 11), scenario, state });
+    const first = diplomacyOf(drafted.state).drafts.find((draft) => draft.author === north);
+    expect(first?.clauses[0]).toEqual(passageOf(crisis));
+    expect(first?.parties).toEqual([north, south]);
+  });
+
+  it("stays at the deadline when a computer holder's estimate signs the access asked for, and leaves when a person holds", () => {
+    const { crisis, rules, scenario, state } = allied();
+    const view = treatyViewFor(scenario, state, north);
+    const signing = accessBodies(view, rules, north, crisis, lifetime(scenario, rules)).find((body) => verdictOf(scenario, estimateTreaty(view, south, body).score) === "sign");
+    if (signing === undefined) throw new Error("Expected an access the holder would sign.");
+    const asked: GameState = { ...state, diplomacy: { ...diplomacyOf(state), drafts: [{ ...signing, author: north, id: "north-1", marks: { [north]: "signed" }, revision: 1 }] } };
+    expect(accessAssured(treatyViewFor(scenario, asked, north), crisis, [north, south])).toBe(true);
+    expect(accessAssured(treatyViewFor(scenario, asked, north), crisis, [north])).toBe(false);
   });
 });
 
