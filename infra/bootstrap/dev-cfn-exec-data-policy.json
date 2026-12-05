@@ -135,6 +135,34 @@
       }
     },
     {
+      "Sid": "DevEventSourceMappingTagging",
+      "Effect": "Allow",
+      "Action": "lambda:TagResource",
+      "Resource": "arn:aws:lambda:us-east-1:756988898359:event-source-mapping:*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/stage": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "DevEventSourceMappingUntagging",
+      "Effect": "Allow",
+      "Action": "lambda:UntagResource",
+      "Resource": "arn:aws:lambda:us-east-1:756988898359:event-source-mapping:*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/stage": "dev"
+        }
+      }
+    },
+    {
+      "Sid": "ReadEventSourceMappingTags",
+      "Effect": "Allow",
+      "Action": "lambda:ListTags",
+      "Resource": "arn:aws:lambda:us-east-1:756988898359:event-source-mapping:*"
+    },
+    {
       "Sid": "DevCognitoCreate",
       "Effect": "Allow",
       "Action": "cognito-idp:CreateUserPool",
