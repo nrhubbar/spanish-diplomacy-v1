@@ -1,3 +1,4 @@
+import { joinsAs } from "../sides";
 import { suggestedPrice, DEFAULT_PRICE_CONSTANTS, type PriceConstants } from "../../engine/economy/pricing";
 import { stance } from "../../engine/diplomacy/trust";
 import { diplomacyOf } from "../../engine/diplomacy/state";
@@ -170,6 +171,8 @@ function jointAttack(view: TreatyView, clause: Extract<Clause, { type: "joint-at
   const benefit = aim * (worth + want);
   if (!attackers.includes(party)) return aim > 0 ? [{ amount: 0.5 * benefit, code: "clause", place: clause.territoryId }] : [];
   const others = attackers.filter((member) => member !== party);
+  // Sides at war with each other do not combine: each would fight only its share, so the promise adds nothing to its attack.
+  if (joinsAs(view.scenario, view.state, party, others) === "split") return [{ amount: -scorer.jointCost, code: "clause" }];
   const found: Partial_[] = others.map((other): Partial_ => ({ amount: benefit / others.length, code: "clause", place: clause.territoryId, promiser: other }));
   found.push({ amount: -scorer.jointCost, code: "clause" });
   return found;

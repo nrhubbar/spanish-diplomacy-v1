@@ -144,8 +144,8 @@ const memberIds = (group: SideGroup): readonly FactionId[] => group.sides.map((s
 function siteOf(scenario: Scenario, front: Front, territoryId: TerritoryId, defenders: readonly Combatant[], advancing: readonly MoveOrder[]): Site | { readonly walkIn: SideGroup } | "unopposed" | "standoff" | undefined {
   if (advancing.length === 0) return undefined;
   if (defenders.length > 0) return { attackers: advancing, defenders, kind: "assault", territoryId };
+  if (factionsOf(advancing).length === 1) return "unopposed";
   const sides = sideAttacks(scenario, front, advancing);
-  if (sides.length === 1) return "unopposed";
   const board = frontBoard(front);
   const groups = groupSides(sides, (a, b) => hostile(scenario, board, a, b));
   const [only] = groups;

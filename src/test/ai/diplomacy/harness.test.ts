@@ -58,9 +58,11 @@ describe("ultimatums between computers", () => {
     let wars = 0;
     for (const seed of seeds(games)) {
       playComputerGame(eager, seed, turns, ({ result }) => {
+        // A crisis left unsettled at its deadline is a war too: those are not an ultimatum's.
+        const crisisWars = new Set(result.outcomes.flatMap((outcome) => outcome.kind === "crisis-ended" && outcome.how === "war" ? [[outcome.crisis.holder, outcome.crisis.other].sort().join("|")] : []));
         for (const outcome of result.outcomes) {
           if (outcome.kind === "ultimatum-answered") { if (outcome.refusedBy.length === 0) signed += 1; else refused += 1; }
-          if (outcome.kind === "war-declared") wars += 1;
+          if (outcome.kind === "war-declared" && !crisisWars.has([...outcome.between].sort().join("|"))) wars += 1;
         }
       });
     }

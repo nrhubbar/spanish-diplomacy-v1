@@ -283,6 +283,8 @@ describe("the air battle in a turn (R11)", () => {
     let board = raise(initialGameState(scenario), "n-infantry", "north", "infantry-regiment", "castilla-y-leon");
     board = raise(board, "s-infantry", "south", "infantry-regiment", "castilla-la-mancha");
     board = raise(board, "n-bomber", "north", "bomber-squadron", "castilla-y-leon");
+    // At war with each other, they fight apart: two battles, each against its share of the defence.
+    board = { ...board, diplomacy: { drafts: [], next: {}, treaties: [], ...board.diplomacy, wars: [[north, faction("south")]] } };
     const madrid = territory("madrid");
     const defender = mission("republic", "rep-ni52-fighters", { kind: "patrol", territoryId: madrid });
     const submissions = [

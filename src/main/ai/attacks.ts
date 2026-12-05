@@ -3,6 +3,7 @@ import type { BattleOdds } from "../engine/d20/odds";
 import type { FactionId, GameState, Scenario, TerritoryId, UnitState } from "../engine/types";
 import type { Assessment } from "./assessment";
 import type { Plan } from "./plan";
+import { forecastSides, jointPartners } from "./sides";
 
 /** How a computer player weighs a battle's possible results against the prize. */
 export interface AttackWeights {
@@ -121,7 +122,10 @@ function scoreAttack(context: AttackContext, target: TerritoryId, armies: readon
   if (estimate.kind === "battle") {
     // D5: artillery alone would turn back; C6: attacking again tires, and at the top of the track demoralizes.
     if ("cannotAttack" in estimate && estimate.cannotAttack) return Number.NEGATIVE_INFINITY;
-    return battleScore(context, target, estimate) - risk * fatigueCost(context, armies) - home + bias - thrift;
+    // Partners sworn to attack beside it this turn combine with it, or split the defence with it (`forecastSides`).
+    const partners = jointPartners(scenario, state, context.assessment, factionId, target);
+    const odds = partners.length === 0 ? estimate : forecastSides(scenario, state, factionId, estimate, partners).odds;
+    return battleScore(context, target, odds) - risk * fatigueCost(context, armies) - home + bias - thrift;
   }
   const relief = context.assessment.relief(target);
   if (relief === undefined) return context.prize(target) - home + bias;
