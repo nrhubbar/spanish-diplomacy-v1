@@ -8,7 +8,7 @@ import { territoryAnchor } from "./anchors";
 import type { SemanticLevel } from "./camera";
 import type { PreparedGeometry } from "./markup";
 import { contextLabelType } from "./placement";
-import { RouteLayer } from "./RouteLayer";
+import { RouteLayer, type RouteForecast } from "./RouteLayer";
 import { cityId } from "./ornaments";
 import { routeCurve } from "./routes";
 import { highlightedTerritoryId, type MapView } from "./view";
@@ -20,6 +20,8 @@ import "../i18n/en/shell";
 interface VectorLayerProps {
   /** The neutral labels to draw, already checked against the screen edges and counters. */
   readonly contextLabels: MapPackage["contextLabels"];
+  /** Notes 1 and 6: the planned attack lines' forecast, for their colours and names. */
+  readonly forecast?: RouteForecast;
   readonly game: GameState;
   readonly geometry: PreparedGeometry;
   /** Names that would cover a marker or another name (`chooseDetail`): not drawn. */
@@ -57,7 +59,7 @@ const Borders = memo(function Borders({ outlines }: { readonly outlines: Prepare
   return <g aria-hidden="true" className="map-borders" dangerouslySetInnerHTML={{ __html: [...outlines.values()].join("") }} />;
 });
 
-export function VectorLayer({ contextLabels, game, geometry, hiddenNames, hiddenOrnaments, labelPx, level, map, orderLines, scenario, underlay, unit, view, visible, water }: VectorLayerProps): JSX.Element {
+export function VectorLayer({ contextLabels, forecast, game, geometry, hiddenNames, hiddenOrnaments, labelPx, level, map, orderLines, scenario, underlay, unit, view, visible, water }: VectorLayerProps): JSX.Element {
   const factionColor = (id: FactionId): string => requireFaction(scenario, id).color;
   const anchor = (id: TerritoryId) => territoryAnchor(map, id);
   const showDetail = level !== "overview";
@@ -159,7 +161,7 @@ export function VectorLayer({ contextLabels, game, geometry, hiddenNames, hidden
           );
         })}
       </g>
-      {orderLines ? <RouteLayer anchor={anchor} factionColor={factionColor} game={game} scenario={scenario} subPoint={(id) => map.subTerritories?.entries.get(id)?.capital} unit={unit} view={view} /> : null}
+      {orderLines ? <RouteLayer anchor={anchor} factionColor={factionColor} {...(forecast === undefined ? {} : { forecast })} game={game} scenario={scenario} subPoint={(id) => map.subTerritories?.entries.get(id)?.capital} unit={unit} view={view} /> : null}
     </svg>
   );
 }

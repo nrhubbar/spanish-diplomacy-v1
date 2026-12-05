@@ -15,6 +15,16 @@
   },
   "map": "./map.json",
   "theme": {
+    "forecastBands": {
+      "evenFrom": 0.3,
+      "likelyFrom": 0.7,
+      "colours": {
+        "impossible": "hsla(25, 14%, 30%, 1)",
+        "unlikely": "hsla(4, 58%, 38%, 1)",
+        "even": "hsla(34, 80%, 34%, 1)",
+        "likely": "hsla(140, 38%, 28%, 1)"
+      }
+    },
     "ui": {
       "canvas": "hsla(43, 33%, 85%, 1)",
       "paper": "hsla(42, 68%, 95%, 1)",

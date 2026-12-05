@@ -15,6 +15,7 @@ import type {
   VoicesRules,
   Neighbor,
   Scenario,
+  ScenarioTheme,
   ScenarioId,
   SourceId,
   SubTerritoryId,
@@ -127,7 +128,7 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
     snapshotLabel: document.snapshotLabel,
     sources: document.sources.map((source) => ({ id: source.id as SourceId, title: source.title, ...(source.url === undefined ? {} : { url: source.url }) })),
     territories,
-    ...(document.theme === undefined ? {} : { theme: document.theme }),
+    ...(document.theme === undefined ? {} : { theme: themeOf(document.theme) }),
     unitTypes,
     ...(document.voices === undefined ? {} : { voices: document.voices as unknown as VoicesRules }),
     units,
@@ -158,4 +159,9 @@ function aiRules(ai: ScenarioDocument["ai"]): AiRules {
 function flagOf(flag: NonNullable<ScenarioDocument["factions"][number]["flag"]>): FlagDefinition {
   const layers = flag.layers.map((layer) => Object.fromEntries(Object.entries(layer).filter(([, value]) => value !== undefined)) as FlagLayer);
   return flag.ratio === undefined ? { layers } : { layers, ratio: flag.ratio };
+}
+
+/** The scenario's look: its colours, and the attack lines' bands where it has them. */
+function themeOf(theme: NonNullable<ScenarioDocument["theme"]>): ScenarioTheme {
+  return { ...(theme.forecastBands === undefined ? {} : { forecastBands: theme.forecastBands }), ui: theme.ui };
 }
