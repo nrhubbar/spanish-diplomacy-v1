@@ -1,5 +1,6 @@
 import type { BattleDice } from "./dice";
 import { initialStandingRoles } from "./d20/roles";
+import { startDiplomacy } from "./diplomacy/start";
 import { initialSystems } from "./initialSystems";
 import { startDraft, type TurnInput } from "./phases/draft";
 import { runTurnSteps } from "./phases/pipeline";
@@ -67,7 +68,7 @@ export function initialGameState(scenario: Scenario): GameState {
     };
   }
   const standingRoles = initialStandingRoles(scenario);
-  return {
+  const board: GameState = {
     ...initialSystems(scenario),
     cityControl,
     control,
@@ -76,4 +77,6 @@ export function initialGameState(scenario: Scenario): GameState {
     turnNumber: 1,
     units
   };
+  // Note 7: the wars and treaties the scenario starts with. The loader refuses a scenario whose starting treaties break a rule.
+  return startDiplomacy(scenario, board).state;
 }

@@ -158,11 +158,17 @@ export function proposals(view: TreatyView, rules: AiDiplomacyRules, faction: Fa
   return found;
 }
 
-/** The turns in order of most promising partner, so the cheap cases come first: friends and neighbours. */
+/** Whether a draft makes peace between two sides: a new pact naming both, which ends their war when signed (joining a pact does not). */
+const makesPeace = (body: DraftBody, a: FactionId, b: FactionId): boolean => body.clauses.some((clause) => clause.type === "non-aggression" && clause.pactId === undefined && clause.members.includes(a) && clause.members.includes(b));
+
+/** Whether this side offers the draft to the other: anything to a side it is not at war with, only peace to one it is. */
+export const offerable = (view: TreatyView, faction: FactionId, other: FactionId, body: DraftBody): boolean => quiet(view, faction, other) || makesPeace(body, faction, other);
+
+/** The sides in order of most promising partner, so the cheap cases come first: friends and neighbours. A side at war is asked only for peace. */
 function partners(view: TreatyView, faction: FactionId): readonly FactionId[] {
   return view.scenario.factions
     .map((entry) => entry.id)
-    .filter((id) => id !== faction && quiet(view, faction, id))
+    .filter((id) => id !== faction)
     .sort((a, b) => trustIn(view, faction, b) + 10 * Math.min(3, exposure(view, b, faction) + exposure(view, faction, b)) - (trustIn(view, faction, a) + 10 * Math.min(3, exposure(view, a, faction) + exposure(view, faction, a))) || (a < b ? -1 : 1));
 }
 
@@ -255,7 +261,7 @@ function proposeFor(scenario: Scenario, rules: AiDiplomacyRules, base: GameState
     if (avoided.has(key([faction, other])) || open.some((draft) => draft.parties.includes(other) && draft.parties.length === 2)) continue;
     let best: Proposal | undefined;
     for (const body of proposals(view, rules, faction, other, lifetime, tradeItems)) {
-      if (alreadyHeld(view, body)) continue;
+      if (alreadyHeld(view, body) || !offerable(view, faction, other, body)) continue;
       const mine = scoreTreaty(view, faction, body).score;
       if (!sure(mine)) continue;
       if (!body.parties.every((party) => party === faction || sure(estimateTreaty(view, party, body).score))) continue;

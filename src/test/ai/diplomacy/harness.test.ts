@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { diplomacyOf } from "../../../main/engine/diplomacy/state";
 import { playComputerGame } from "../../../sim/engine";
 import { play } from "./harness";
-import { europeScenario, spainScenario, withRules } from "./support";
+import { europeScenario, spainScenario, withoutStart, withRules } from "./support";
 
 /**
  * The break rate, by fixture: all-computer games of a few turns with the diplomacy engine on. The
@@ -47,7 +47,8 @@ describe("the break rate of computer players", () => {
 
 describe("ultimatums between computers", () => {
   // The default games show no war: the data keeps ultimatums rare. Here they are sent every turn, so the path from sending to answering is walked.
-  it.each([["Spain", spainScenario()], ["Europe", europeScenario()]] as const)("%s: a computer is the target of ultimatums, and answers by signing or by refusing, with war", (_name, scenario) => {
+  // Spain starts with every pair at war (note 7), and no side sends an ultimatum to one it is already at war with: Spain is played here from peace.
+  it.each([["Spain", withoutStart(spainScenario())], ["Europe", europeScenario()]] as const)("%s: a computer is the target of ultimatums, and answers by signing or by refusing, with war", (_name, scenario) => {
     const eager = withRules(scenario, (rules) => ({ ...rules, ultimatum: { ...rules.ultimatum, every: 1, firstTurn: 1, minRatio: 0.2 } }));
     let signed = 0;
     let refused = 0;

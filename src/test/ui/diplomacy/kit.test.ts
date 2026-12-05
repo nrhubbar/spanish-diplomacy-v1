@@ -66,7 +66,9 @@ describe("starting clauses", () => {
 describe("the model", () => {
   const board = withPact(started(), [republic, south]);
   it("reads stance, trust, rows and history", () => {
-    expect(stanceOf(spainFull, board, republic, south)).toBe("rival");
+    // Spain starts with every pair of sides at war (note 7); without the wars, a rival.
+    expect(stanceOf(spainFull, board, republic, south)).toBe("war");
+    expect(stanceOf(spainFull, withDiplomacy(board, { ...diplomacyOf(board), wars: [] }), republic, south)).toBe("rival");
     expect(sideRows(spainFull, board, republic).map((row) => row.faction.id).sort()).toEqual([north, south]);
     expect(trustIn(spainFull, board, north, republic)).toBe(35);
     const entries: LedgerEntry[] = [{ change: -5, from: south, kind: "notice", to: republic, turn: 2 }, { change: 2, kind: "kept", turn: 3 }];

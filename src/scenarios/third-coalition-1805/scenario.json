@@ -34285,7 +34285,323 @@
       "percent": 20,
       "resourceId": "funds"
     },
-    "note": "Design note: see project/specs/diplomacy-data.md. Trust starts and the rivals are the alliances and quarrels of autumn 1805. The trust and gift numbers are the proposal's; limits, lifetimes, amounts and the trade rate are sized for 22 sides."
+    "start": {
+      "wars": [
+        {
+          "between": [
+            "united-kingdom",
+            "france"
+          ],
+          "sources": [
+            {
+              "sourceId": "enwiki-war-of-the-third-coalition"
+            },
+            {
+              "sourceId": "glover-britain-at-bay-1973"
+            }
+          ],
+          "note": "Britain declared war on 18 May 1803, ending the Peace of Amiens."
+        },
+        {
+          "between": [
+            "united-kingdom",
+            "batavian-republic"
+          ],
+          "sources": [
+            {
+              "sourceId": "enwiki-batavian-republic"
+            }
+          ],
+          "note": "The war resumed on 18 May 1803 with France's Batavian ally."
+        },
+        {
+          "between": [
+            "united-kingdom",
+            "spain"
+          ],
+          "sources": [
+            {
+              "sourceId": "enwiki-action-of-5-october-1804"
+            },
+            {
+              "sourceId": "esdaile-peninsular-war-2002"
+            }
+          ],
+          "note": "Spain declared war on Britain in December 1804 (the 12th or 14th: sources differ) after the British seized its treasure frigates off Cape Santa Maria on 5 October 1804."
+        },
+        {
+          "between": [
+            "ottoman-empire",
+            "serbia"
+          ],
+          "sources": [
+            {
+              "sourceId": "enwiki-first-serbian-uprising"
+            },
+            {
+              "sourceId": "enwiki-battle-of-ivankovac"
+            }
+          ],
+          "note": "A rising, not a war between states: the Serbs rose in February 1804, and on 18 August 1805 beat the Sultan's regular army at Ivankovac; the Sultan answered with a holy war."
+        }
+      ],
+      "treaties": [
+        {
+          "id": "third-coalition",
+          "parties": [
+            "united-kingdom",
+            "russia",
+            "austria"
+          ],
+          "clauses": [
+            {
+              "@type": "non-aggression",
+              "@data": {
+                "members": [
+                  "united-kingdom",
+                  "russia",
+                  "austria"
+                ],
+                "pact": "coalition"
+              }
+            },
+            {
+              "@type": "passage",
+              "@data": {
+                "from": "austria",
+                "to": "russia",
+                "territoryIds": [
+                  "austrian-galicia",
+                  "moravia",
+                  "austria"
+                ]
+              }
+            }
+          ],
+          "endTurn": 15,
+          "sources": [
+            {
+              "sourceId": "enwiki-treaty-of-saint-petersburg-1805"
+            },
+            {
+              "sourceId": "enwiki-war-of-the-third-coalition"
+            },
+            {
+              "sourceId": "duffy-austerlitz-1977"
+            },
+            {
+              "sourceId": "schroeder-transformation-1994"
+            }
+          ],
+          "note": "The Anglo-Russian treaty of 11 April 1805 (ratified 16 July), which Austria joined on 9 August 1805. The passage is the agreed march of Kutuzov's army through Galicia, Moravia and Upper Austria toward Braunau. The game's longest treaty is 15 turns, so the coalition must be renewed by mid-April 1806."
+        },
+        {
+          "id": "british-subsidies",
+          "parties": [
+            "united-kingdom",
+            "russia",
+            "austria"
+          ],
+          "clauses": [
+            {
+              "@type": "subsidy",
+              "@data": {
+                "amount": 1,
+                "from": "united-kingdom",
+                "resourceId": "funds",
+                "to": "russia"
+              }
+            },
+            {
+              "@type": "subsidy",
+              "@data": {
+                "amount": 1,
+                "from": "united-kingdom",
+                "resourceId": "funds",
+                "to": "austria"
+              }
+            }
+          ],
+          "endTurn": 10,
+          "sources": [
+            {
+              "sourceId": "enwiki-treaty-of-saint-petersburg-1805"
+            },
+            {
+              "sourceId": "schroeder-transformation-1994"
+            }
+          ],
+          "note": "British money for the coalition's armies under the 1805 treaty. Sized by the gift cap: a subsidy counts its every turn against one turn of the payer's income (21 Funds for Britain), so two subsidies of 1 run 10 turns, to late January 1806."
+        },
+        {
+          "id": "anglo-swedish-convention",
+          "parties": [
+            "united-kingdom",
+            "sweden"
+          ],
+          "clauses": [
+            {
+              "@type": "subsidy",
+              "@data": {
+                "amount": 1,
+                "from": "united-kingdom",
+                "resourceId": "funds",
+                "to": "sweden"
+              }
+            },
+            {
+              "@type": "passage",
+              "@data": {
+                "from": "sweden",
+                "to": "united-kingdom",
+                "territoryIds": [
+                  "swedish-pomerania"
+                ]
+              }
+            }
+          ],
+          "endTurn": 15,
+          "sources": [
+            {
+              "sourceId": "enwiki-war-of-the-third-coalition"
+            },
+            {
+              "sourceId": "enwiki-franco-swedish-war"
+            }
+          ],
+          "note": "Sweden's alliance with Britain of December 1804: British troops may use Swedish Pomerania as a base, for British payments. Sweden's full accession to the coalition (9 August or 3 October 1805: sources differ) and its war on France (31 October 1805) are left to play."
+        },
+        {
+          "id": "russo-ottoman-alliance",
+          "parties": [
+            "russia",
+            "ottoman-empire"
+          ],
+          "clauses": [
+            {
+              "@type": "non-aggression",
+              "@data": {
+                "members": [
+                  "russia",
+                  "ottoman-empire"
+                ]
+              }
+            }
+          ],
+          "endTurn": 15,
+          "sources": [
+            {
+              "sourceId": "enwiki-russo-ottoman-alliance"
+            }
+          ],
+          "note": "The alliance of 3 January 1799, signed for eight years and renewed on 23 September 1805 (the Sultan never ratified the renewal). A defensive alliance, played as plain non-aggression: a defensive pact would bind Russia to fight the Serbs it backed."
+        },
+        {
+          "id": "french-alliance",
+          "parties": [
+            "france",
+            "spain",
+            "batavian-republic"
+          ],
+          "clauses": [
+            {
+              "@type": "non-aggression",
+              "@data": {
+                "members": [
+                  "france",
+                  "spain",
+                  "batavian-republic"
+                ],
+                "pact": "coalition"
+              }
+            },
+            {
+              "@type": "passage",
+              "@data": {
+                "from": "batavian-republic",
+                "to": "france",
+                "territoryIds": [
+                  "holland"
+                ]
+              }
+            }
+          ],
+          "endTurn": 15,
+          "sources": [
+            {
+              "sourceId": "enwiki-anglo-spanish-war-1796-1808"
+            },
+            {
+              "sourceId": "enwiki-batavian-republic"
+            },
+            {
+              "sourceId": "esdaile-peninsular-war-2002"
+            },
+            {
+              "sourceId": "schroeder-transformation-1994"
+            }
+          ],
+          "note": "Two alliances played as one coalition: Spain's with France (the Second Treaty of San Ildefonso, 1796, an offensive and defensive alliance) and the Batavian Republic's (the Treaty of The Hague, 1795). One pact keeps France room for the peace pacts its goal needs. The passage is the French army the Batavian Republic had to keep (35,000 French and Batavian troops under the 1803 convention)."
+        },
+        {
+          "id": "bogenhausen",
+          "parties": [
+            "france",
+            "bavaria"
+          ],
+          "clauses": [
+            {
+              "@type": "non-aggression",
+              "@data": {
+                "members": [
+                  "france",
+                  "bavaria"
+                ],
+                "pact": "defensive",
+                "secret": true
+              }
+            }
+          ],
+          "endTurn": 15,
+          "sources": [
+            {
+              "sourceId": "enwiki-treaty-of-bogenhausen"
+            },
+            {
+              "sourceId": "enwiki-electorate-of-bavaria"
+            }
+          ],
+          "note": "The secret treaty of Bogenhausen, 25 August 1805: Bavaria to support France in any war, France to protect Bavaria against Austria with 110,000 men. Austria invaded Bavaria on 7 or 8 September, after the start."
+        },
+        {
+          "id": "methuen-treaty",
+          "parties": [
+            "united-kingdom",
+            "portugal"
+          ],
+          "clauses": [
+            {
+              "@type": "trade-agreement",
+              "@data": {
+                "a": "united-kingdom",
+                "b": "portugal"
+              }
+            }
+          ],
+          "endTurn": 15,
+          "sources": [
+            {
+              "sourceId": "enwiki-methuen-treaty"
+            },
+            {
+              "sourceId": "esdaile-peninsular-war-2002"
+            }
+          ],
+          "note": "The Methuen commercial treaty of 27 December 1703 (English cloth for Portuguese wine), still the frame of Anglo-Portuguese trade in 1805."
+        }
+      ]
+    },
+    "note": "Design note: see project/specs/diplomacy-data.md and project/specs/start-diplomacy-1805.md. Trust starts and the rivals are the alliances and quarrels of autumn 1805; the wars and treaties in force on 1 September 1805 are in start. The trust and gift numbers are the proposal's; limits, lifetimes, amounts and the trade rate are sized for 22 sides."
   },
   "voices": {
     "assign": {
@@ -35836,6 +36152,59 @@
       "id": "enwiki-first-serbian-uprising",
       "title": "Wikipedia, First Serbian Uprising",
       "url": "https://en.wikipedia.org/wiki/First_Serbian_Uprising"
+    },
+    {
+      "id": "enwiki-war-of-the-third-coalition",
+      "title": "Wikipedia, War of the Third Coalition",
+      "url": "https://en.wikipedia.org/wiki/War_of_the_Third_Coalition"
+    },
+    {
+      "id": "enwiki-treaty-of-saint-petersburg-1805",
+      "title": "Wikipedia, Treaty of Saint Petersburg (1805)",
+      "url": "https://en.wikipedia.org/wiki/Treaty_of_Saint_Petersburg_(1805)"
+    },
+    {
+      "id": "enwiki-treaty-of-bogenhausen",
+      "title": "Wikipedia, Treaty of Bogenhausen",
+      "url": "https://en.wikipedia.org/wiki/Treaty_of_Bogenhausen"
+    },
+    {
+      "id": "enwiki-franco-swedish-war",
+      "title": "Wikipedia, Franco-Swedish War",
+      "url": "https://en.wikipedia.org/wiki/Franco-Swedish_War"
+    },
+    {
+      "id": "enwiki-action-of-5-october-1804",
+      "title": "Wikipedia, Action of 5 October 1804",
+      "url": "https://en.wikipedia.org/wiki/Action_of_5_October_1804"
+    },
+    {
+      "id": "enwiki-anglo-spanish-war-1796-1808",
+      "title": "Wikipedia, Anglo-Spanish War (1796-1808)",
+      "url": "https://en.wikipedia.org/wiki/Anglo-Spanish_War_(1796%E2%80%931808)"
+    },
+    {
+      "id": "enwiki-russo-ottoman-alliance",
+      "title": "Wikipedia, Russo-Ottoman alliance",
+      "url": "https://en.wikipedia.org/wiki/Russo-Ottoman_alliance"
+    },
+    {
+      "id": "enwiki-battle-of-ivankovac",
+      "title": "Wikipedia, Battle of Ivankovac",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Ivankovac"
+    },
+    {
+      "id": "enwiki-methuen-treaty",
+      "title": "Wikipedia, Methuen Treaty",
+      "url": "https://en.wikipedia.org/wiki/Methuen_Treaty"
+    },
+    {
+      "id": "schroeder-transformation-1994",
+      "title": "Paul W. Schroeder, The Transformation of European Politics 1763-1848 (Oxford University Press, 1994)"
+    },
+    {
+      "id": "esdaile-peninsular-war-2002",
+      "title": "Charles Esdaile, The Peninsular War: A New History (Allen Lane, 2002)"
     },
     {
       "id": "chandler-campaigns-napoleon-1966",

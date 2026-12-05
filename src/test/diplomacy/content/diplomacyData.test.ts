@@ -201,7 +201,8 @@ describe("the rules work on the real boards", () => {
     const result = turn(scenario, signed(scenario, board, france, body([france, spainId], [pact, gift], europe.limits.maxLifetime)));
     expect(outcomeKinds(result)).toContain("pact-formed");
     expect(treasuryOf(result.finalState, spainId)).toBeGreaterThan(treasuryOf(board, spainId) + 9);
-    expect(diplomacyOf(result.finalState).pacts).toHaveLength(1);
+    // Europe starts in four pacts (note 7); this treaty adds a fifth.
+    expect(diplomacyOf(result.finalState).pacts).toHaveLength((diplomacyOf(board).pacts ?? []).length + 1);
     const tooLong = drafted(scenario, board, france, body([france, spainId], [pact], 1));
     expect(tooLong.id).toBeDefined();
     expect(() => drafted(scenario, board, france, body([france, spainId], [pact], europe.limits.maxLifetime + 1))).toThrow(/lifetime-out-of-range/);

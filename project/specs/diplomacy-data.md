@@ -46,7 +46,7 @@ The schema has no separate war number (a war adds a ledger line with change 0) a
 
 ## 4. Start values
 
-Symmetric both ways (the schema takes each direction as its own entry, so each pair is two entries). Anything not listed is 50. Drift moves every pair 1 a turn toward 50, so a start value fades over about 30 turns unless events renew it. The schema has no allies list, no starting wars and no starting pacts: allies show only as high trust, enemies as low trust and `rivals`.
+Symmetric both ways (the schema takes each direction as its own entry, so each pair is two entries). Anything not listed is 50. Drift moves every pair 1 a turn toward 50, so a start value fades over about 30 turns unless events renew it. Starting wars and treaties are scenario data too since Milestone 5 Revision 1 attempt 2 (`diplomacy.start`, see `start-diplomacy-1805.md`): allies now also start in their historical pacts, and enemies at war.
 
 ### Spain 1936
 | Pair | Value | Reason |
@@ -84,6 +84,6 @@ The content test builds the state at every limit: for 22 sides, 66 treaties fill
 
 ## 6. What the schema cannot say
 
-- Start pacts, starting wars and an allies list: none exist. The French-Spanish and Russo-Swedish alliances are high trust only; real pacts come from treaties in play.
+- Start pacts and starting wars: now in `diplomacy.start` (`start-diplomacy-1805.md`). The trust starts above were set before it and stay as they are.
 - A separate war trust number, and a bystander share (it is `broke.others`).
 - Asymmetric starts need two entries (none used).
