@@ -4,7 +4,8 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { preloadLazyScreens } from "../support/lazyScreens";
 import { App } from "../../main/app";
 import { initialGameState } from "../../main/engine/resolution";
 import { RegistryContext } from "../../main/hooks";
@@ -19,6 +20,9 @@ import { begin } from "../../main/tutorial/machine";
 import { tutorialSet, tutorialWanted } from "../../main/state/tutorialSlice";
 import { faction, shippedRegistry, spainId, testGame, testStore } from "../support/support";
 import type { ScenarioId } from "../../main/engine/types";
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 afterEach(() => {
   cleanup();

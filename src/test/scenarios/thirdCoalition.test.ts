@@ -80,10 +80,11 @@ describe("Europe 1805 package", () => {
     );
   });
 
-  it("plays turns whose orders all stand, with the small states staying at home", () => {
+  // 22 computer sides make each turn costly; the first turn already has every outcome below.
+  it("plays a turn whose orders all stand, with the small states staying at home and Manifest items finished", () => {
     const home = homebound();
     const kinds = new Set<string>();
-    playComputerGame(scenario(), 1805, 2, ({ before, result }) => {
+    playComputerGame(scenario(), 1805, 1, ({ before, result }) => {
       for (const outcome of result.outcomes) kinds.add(outcome.kind);
       for (const unit of Object.values(result.finalState.units)) {
         if (!home.includes(unit.factionId)) continue;
@@ -101,10 +102,12 @@ describe("Europe 1805 package", () => {
         "weather-rolled",
         "training-started",
         "build-queued",
-        "replenish-applied"
+        "replenish-applied",
+        "manifest-completed"
       ])
     );
     expect([...kinds]).not.toContain("rejected-order");
     expect([...kinds]).not.toContain("move-held-back");
-  }, 60_000);
+    expect([...kinds]).not.toContain("manifest-refused");
+  });
 });

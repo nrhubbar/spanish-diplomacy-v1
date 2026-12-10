@@ -6,12 +6,16 @@ import { join, resolve } from "node:path";
 import type { JSX } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { preloadLazyScreens } from "../support/lazyScreens";
 import { App } from "../../main/app";
 import { RegistryContext } from "../../main/hooks";
 import { PushButton } from "../../main/pwa/PushButton";
 import type { PushHost, PushSender } from "../../main/pwa/push";
 import { testRegistry, testStore } from "../support/support";
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 const KEY = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
 afterEach(() => {

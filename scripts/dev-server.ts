@@ -39,6 +39,12 @@ export interface DevServerOptions {
   /** How often the deadline sweep runs. Defaults to DEV_SWEEP_MS, else 5 s. */
   readonly sweepMs?: number;
   /**
+   * TEST ONLY: replaces the timer that runs the sweep. It is given the pass to run (which resolves when the
+   * pass is done, at once if it was skipped) and the interval, and returns how to stop; a test keeps the pass
+   * and runs it itself, so the sweep does not depend on real time.
+   */
+  readonly sweepScheduler?: (pass: () => Promise<void>, ms: number) => () => void;
+  /**
    * TEST ONLY, off by default (DEV_TEST_SEAMS=on): lets the headless suite order what it races and see
    * the sweep. A request with `x-dev-after: <tag>` is held until the one sent with `x-dev-tag: <tag>` has
    * been answered (ten seconds at most), so two calls sent together land in the order a test chose.
@@ -110,7 +116,7 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
     server: { hmr: false, middlewareMode: true, watch: null }
   });
   let emulator: { readonly endpoint: string; stop: () => void } | undefined;
-  let timer: ReturnType<typeof setInterval> | undefined;
+  let stopSweep: (() => void) | undefined;
   let server: ReturnType<typeof createServer> | undefined;
   let sockets: WebSocketServer | undefined;
   try {
@@ -187,10 +193,10 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
     // The deadline sweep, as the turn Lambda runs it, every 5 s. A pass never overlaps the next.
     let sweeping = false;
     const sweeps = { finished: 0, paused: false };
-    timer = setInterval(() => {
-      if (sweeping || sweeps.paused) return;
+    const pass = (): Promise<void> => {
+      if (sweeping || sweeps.paused) return Promise.resolve();
       sweeping = true;
-      app
+      return app
         .sweep()
         .catch((error: unknown) => {
           log(
@@ -202,11 +208,20 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
             })
           );
         })
+        .then(() => undefined)
         .finally(() => {
           sweeping = false;
           sweeps.finished += 1;
         });
-    }, sweepMs);
+    };
+    stopSweep =
+      options.sweepScheduler?.(pass, sweepMs) ??
+      ((): (() => void) => {
+        const timer = setInterval(() => void pass(), sweepMs);
+        return () => {
+          clearInterval(timer);
+        };
+      })();
     const order = requestOrder();
 
     const cors = (origin: string | undefined): Record<string, string> =>
@@ -304,7 +319,7 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
 
     return {
       close: async () => {
-        clearInterval(timer);
+        stopSweep?.();
         for (const client of wss.clients) client.terminate();
         wss.close();
         listening.closeAllConnections();
@@ -321,7 +336,7 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
       url: `http://127.0.0.1:${String(bound)}`
     };
   } catch (error) {
-    if (timer !== undefined) clearInterval(timer);
+    stopSweep?.();
     sockets?.close();
     server?.close();
     emulator?.stop();

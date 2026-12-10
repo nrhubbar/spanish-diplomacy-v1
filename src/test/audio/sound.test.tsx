@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { preloadLazyScreens } from "../support/lazyScreens";
 import { App } from "../../main/app";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/home";
@@ -23,6 +24,9 @@ import { beginPlanning, endTurn, exitGame, openSetup, setActorKind, startGame } 
 import { type AppStore, createAppStore } from "../../main/state/store";
 import { act, renderHook } from "@testing-library/react";
 import { faction, seedNextGame, testRegistry, testStore } from "../support/support";
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 function sound(connection?: ConnectionHint, stored: Record<string, string> = {}, betweenMs = 5000) {
   const output = {

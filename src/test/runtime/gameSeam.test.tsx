@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
 import { Suspense } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { preloadLazyScreens } from "../support/lazyScreens";
 import { App } from "../../main/app";
 import { createClientSwitch } from "../../main/connection";
 import { RegistryContext } from "../../main/hooks";
@@ -26,6 +27,39 @@ import { chooseScenario, openSetup, startGame } from "../../main/state/gameActio
 import { createShellStore } from "../../main/state/shellStore";
 import { gamePartsFor } from "../../main/state/store";
 import { spainId, testRegistry } from "../support/support";
+import { flushPromises } from "../support/flush";
+
+/** The idle warm-up runs only when a test asks for it: on its own it would race the screen's first load on a real timer. */
+const neverIdle = (): void => undefined;
+
+/**
+ * The game's download as the network gives it: it fails while offline and works once online, however
+ * many times the app asks (how often it asks is not part of the contract, and React may render twice).
+ */
+function network(store: ReturnType<typeof skeleton>["store"]) {
+  let online = false;
+  let calls = 0;
+  return {
+    calls: () => calls,
+    goOnline: () => {
+      online = true;
+    },
+    importInstall: () => {
+      calls += 1;
+      return online
+        ? Promise.resolve({
+            installGame: () => {
+              store.provideGame(gamePartsFor(testRegistry()));
+              return Promise.resolve(installed());
+            }
+          })
+        : Promise.reject(new Error("offline"));
+    }
+  };
+}
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 const screens = { HandoffScreen, SetupScreen };
 const installed = (): InstalledGame => ({ registry: testRegistry(), screens });
@@ -186,7 +220,12 @@ describe("the seam", () => {
 
   it("really installs the game into a skeleton store: reducers, host, registry", async () => {
     const { client, store } = skeleton();
-    const seam = createGameSeam({ client, importInstall: () => import("../../main/runtime/install"), store });
+    const seam = createGameSeam({
+      idle: neverIdle,
+      client,
+      importInstall: () => import("../../main/runtime/install"),
+      store
+    });
     installGameSeam(seam);
     await loadGame();
     expect(seam.status()).toBe("ready");
@@ -233,6 +272,7 @@ describe("the Start screen before the game has loaded", () => {
     const { client, store } = skeleton();
     let finish: () => void = () => undefined;
     const seam = createGameSeam({
+      idle: neverIdle,
       client,
       importInstall: () =>
         new Promise((resolve) => {
@@ -264,35 +304,21 @@ describe("the Start screen before the game has loaded", () => {
 
   it("says so when the game cannot be fetched, with Retry that tries again", async () => {
     const { client, store } = skeleton();
-    let attempt = 0;
-    const seam = createGameSeam({
-      client,
-      importInstall: () => {
-        attempt += 1;
-        return attempt <= 2
-          ? Promise.reject(new Error("offline"))
-          : Promise.resolve({
-              installGame: () => {
-                store.provideGame(gamePartsFor(testRegistry()));
-                return Promise.resolve(installed());
-              }
-            });
-      },
-      store
-    });
-    // The first touch of the button tries quietly (attempt 1); the tap itself fails visibly (attempt 2).
+    const net = network(store);
+    const seam = createGameSeam({ idle: neverIdle, client, importInstall: net.importInstall, store });
     const user = startScreen(seam, store);
     await user.click(screen.getByRole("button", { name: "Local" }));
     expect(await screen.findByText(/could not be loaded/u)).toBeVisible();
+    net.goOnline();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "Choose the players" })).toBeVisible();
-    expect(attempt).toBe(3);
   });
 
   it("leaves a player who went to Settings meanwhile where they are", async () => {
     const { client, store } = skeleton();
     let finish: () => void = () => undefined;
     const seam = createGameSeam({
+      idle: neverIdle,
       client,
       importInstall: () =>
         new Promise((resolve) => {
@@ -320,22 +346,8 @@ describe("the Start screen before the game has loaded", () => {
 
   it("shows the same calm failure with Retry where a route needs the game, not the error screen", async () => {
     const { client, store } = skeleton();
-    let attempt = 0;
-    const seam = createGameSeam({
-      client,
-      importInstall: () => {
-        attempt += 1;
-        return attempt === 1
-          ? Promise.reject(new Error("offline"))
-          : Promise.resolve({
-              installGame: () => {
-                store.provideGame(gamePartsFor(testRegistry()));
-                return Promise.resolve(installed());
-              }
-            });
-      },
-      store
-    });
+    const net = network(store);
+    const seam = createGameSeam({ idle: neverIdle, client, importInstall: net.importInstall, store });
     installGameSeam(seam);
     render(
       <Provider store={store}>
@@ -348,11 +360,9 @@ describe("the Start screen before the game has loaded", () => {
     );
     expect(await screen.findByText(/could not be loaded/u)).toBeVisible();
     expect(screen.queryByText("This screen could not be shown")).toBeNull();
+    net.goOnline();
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
     // The game loads this time; the online screens then render without their provider here, which is no business of the gate's.
-    await waitFor(() => {
-      expect(attempt).toBe(2);
-    });
     await waitFor(() => {
       expect(screen.queryByText(/could not be loaded/u)).toBeNull();
     });
@@ -375,7 +385,7 @@ describe("the Start screen before the game has loaded", () => {
           };
         })
     );
-    const seam = createGameSeam({ client, importInstall, store });
+    const seam = createGameSeam({ idle: neverIdle, client, importInstall, store });
     const opened = vi.fn();
     store.listenToActions((_before, _after, action) => {
       if (openSetup.match(action)) opened();
@@ -409,7 +419,7 @@ describe("the Start screen before the game has loaded", () => {
     await waitFor(() => {
       expect(opened).toHaveBeenCalledTimes(1);
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await act(flushPromises);
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
@@ -422,7 +432,7 @@ describe("the Start screen before the game has loaded", () => {
       release();
       await seam.load();
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await act(flushPromises);
     expect(opened).not.toHaveBeenCalled();
   });
 
@@ -436,7 +446,12 @@ describe("the Start screen before the game has loaded", () => {
 
   it("offers Reload after a second failure", async () => {
     const { client, store } = skeleton();
-    const seam = createGameSeam({ client, importInstall: () => Promise.reject(new Error("gone")), store });
+    const seam = createGameSeam({
+      idle: neverIdle,
+      client,
+      importInstall: () => Promise.reject(new Error("gone")),
+      store
+    });
     const user = startScreen(seam, store);
     await user.click(screen.getByRole("button", { name: "Local" }));
     expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible();
@@ -447,32 +462,19 @@ describe("the Start screen before the game has loaded", () => {
 
   it("keeps Credits whole when the game cannot load, and shows the map sources on a later visit", async () => {
     const { client, store } = skeleton();
-    let attempt = 0;
-    const seam = createGameSeam({
-      client,
-      importInstall: () => {
-        attempt += 1;
-        return attempt <= 2
-          ? Promise.reject(new Error("offline"))
-          : Promise.resolve({
-              installGame: () => {
-                store.provideGame(gamePartsFor(testRegistry()));
-                return Promise.resolve(installed());
-              }
-            });
-      },
-      store
-    });
+    const net = network(store);
+    const seam = createGameSeam({ idle: neverIdle, client, importInstall: net.importInstall, store });
     const user = startScreen(seam, store);
     await user.click(screen.getByRole("button", { name: "Credits" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Credits" })).toBeVisible();
     await waitFor(() => {
-      expect(attempt).toBe(2);
+      expect(net.calls()).toBeGreaterThan(0);
     });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await act(flushPromises);
     expect(screen.queryByText("This screen could not be shown")).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Credits" })).toBeVisible();
     expect(screen.queryByText(/geoBoundaries/)).toBeNull();
+    net.goOnline();
     await user.click(screen.getByRole("button", { name: "Back" }));
     await user.click(await screen.findByRole("button", { name: "Credits" }));
     expect(await screen.findByText(/geoBoundaries/)).toBeInTheDocument();
@@ -480,19 +482,18 @@ describe("the Start screen before the game has loaded", () => {
 
   it("treats a failure of the screen's own chunk like a failure of the game, and retries it", async () => {
     installGameSeam(readySeam(undefined, screens));
-    let attempt = 0;
-    const Screen = gated<object>(() => {
-      attempt += 1;
-      return attempt === 1 ? Promise.reject(new Error("404")) : Promise.resolve({ default: () => <p>The screen.</p> });
-    });
+    let online = false;
+    const Screen = gated<object>(() =>
+      online ? Promise.resolve({ default: () => <p>The screen.</p> }) : Promise.reject(new Error("404"))
+    );
     render(
       <Suspense fallback={null}>
         <Screen />
       </Suspense>
     );
     expect(await screen.findByText(/could not be loaded/u)).toBeVisible();
+    online = true;
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("The screen.")).toBeVisible();
-    expect(attempt).toBe(2);
   });
 });

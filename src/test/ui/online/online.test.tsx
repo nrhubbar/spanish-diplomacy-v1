@@ -3,7 +3,8 @@ import { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { preloadLazyScreens } from "../../support/lazyScreens";
 import { App } from "../../../main/app";
 import type { FactionId } from "../../../main/engine/types";
 import type { LobbyMessage, OnlineGame, OnlineRefusal, OnlineResult } from "../../../main/game/client";
@@ -35,6 +36,9 @@ import "../../../main/i18n/en/online";
 import "../../../main/i18n/en/shell";
 import "../../../main/i18n/en/orders";
 import "../../../main/i18n/en/remote";
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 afterEach(() => {
   cleanup();

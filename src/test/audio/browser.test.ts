@@ -341,6 +341,14 @@ describe("music", () => {
 });
 
 describe("the browser's own controls", () => {
+  // The gesture starts the menu music, whose fade must not outlive the test (or jsdom's window).
+  beforeEach(() => {
+    vi.useFakeTimers();
+    return () => {
+      vi.useRealTimers();
+    };
+  });
+
   it("mute and unmute the music, and a gesture opens sound until it is stopped", () => {
     const handlers = new Map<string, () => void>();
     const mediaSession = {

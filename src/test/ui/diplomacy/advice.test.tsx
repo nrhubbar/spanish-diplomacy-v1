@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // diplomacy-ui: "What would they say?" is the host's answer: each verdict band, public reasons for or against and the one generic private line, suggestions that apply, the host's refusals said in place, only the open seat asking, a pause before asking, and no number.
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyEdit } from "../../../main/ai/diplomacy/suggest";
@@ -10,7 +10,7 @@ import type { GameClient } from "../../../main/game/client";
 import { applyFix } from "../../../main/screens/diplomacy/computer";
 import { DiplomacyProvider } from "../../../main/screens/diplomacy/context";
 import { openSide } from "../../../main/screens/diplomacy/nav";
-import { Opinions } from "../../../main/screens/diplomacy/Opinions";
+import { askAfterMs, Opinions } from "../../../main/screens/diplomacy/Opinions";
 import { recordOf, shippedRegistry, testHost } from "../../support/support";
 import {
   adviseWith,
@@ -188,7 +188,7 @@ describe("what the host will not answer, said in place", () => {
 });
 
 describe("when the host is asked", () => {
-  it("only after the draft has stood still, once, and never while the drop-down is closed", async () => {
+  it("only after the draft has stood still, once, and never while the drop-down is closed", () => {
     const ask = vi.fn<GameClient["advise"]>(() => Promise.resolve(ok(band("sign"))));
     const store = planningStore(started());
     adviseWith(ask);
@@ -207,17 +207,24 @@ describe("when the host is asked", () => {
         <Opinions body={next} onFix={() => undefined} />
       </DiplomacyProvider>
     );
+    vi.useFakeTimers({ shouldAdvanceTime: false });
     const view = inStore(store, draw(body));
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    act(() => {
+      vi.advanceTimersByTime(askAfterMs + 150);
+    });
     expect(ask).not.toHaveBeenCalled();
-    await userEvent.setup().click(screen.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") }));
+    // userEvent waits on the real clock between steps, which a fake clock would hold forever.
+    fireEvent.click(screen.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") }));
     view.rerender(withStore(store, draw({ ...body, lifetime: 4 })));
     view.rerender(withStore(store, draw({ ...body, lifetime: 5 })));
     expect(ask).not.toHaveBeenCalled();
-    await waitFor(() => {
-      expect(ask).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.advanceTimersByTime(askAfterMs);
     });
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(ask).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.advanceTimersByTime(askAfterMs + 150);
+    });
     expect(ask).toHaveBeenCalledTimes(1);
   });
 });

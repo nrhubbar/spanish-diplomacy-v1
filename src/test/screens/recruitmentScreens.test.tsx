@@ -3,7 +3,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { preloadLazyScreens } from "../support/lazyScreens";
 import { App } from "../../main/app";
 import { initialGameState } from "../../main/engine/resolution";
 import type { GameState } from "../../main/engine/types";
@@ -14,6 +15,9 @@ import { faction, spain, spainId, testRegistry, testStore, testGame } from "../s
 import { shapeOf } from "../support/drafts";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/card";
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 afterEach(cleanup);
 

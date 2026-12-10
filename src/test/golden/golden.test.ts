@@ -14,7 +14,7 @@ describe("golden games with treaties", () => {
   it("plays the same games, with the same treaties, pacts, breaks and report lines", async () => {
     await loadDiplomacyWords();
     expect(recordTreatyGolden()).toEqual(treatyGolden);
-  }, 120_000);
+  });
 });
 
 describe("golden games", () => {
@@ -25,7 +25,7 @@ describe("golden games", () => {
     const now = recordGolden((scenario, result) => refusalText(scenario, result.refusal), withoutDiplomacy);
     expect(now.distinctRefusals).toEqual(golden.distinctRefusals);
     expect(now.games).toEqual(golden.games);
-  }, 120_000);
+  });
 
   // The golden games were regenerated when Spain gained its Manifest. Before any side has spent on
   // it the two games are the same, so the first turn shows what the Manifest changed and nothing else.
@@ -62,5 +62,5 @@ describe("golden games", () => {
       }
     }
     expect(spent).toBeGreaterThan(0);
-  }, 120_000);
+  });
 });

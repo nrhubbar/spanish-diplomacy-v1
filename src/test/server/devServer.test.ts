@@ -115,12 +115,26 @@ type Frame = Record<string, any>;
 async function watcher(
   socketUrl: string,
   token: string
-): Promise<{ readonly frames: Frame[]; readonly socket: WebSocket }> {
+): Promise<{ readonly frames: Frame[]; readonly socket: WebSocket; readonly until: (what: Frame) => Promise<void> }> {
   const frames: Frame[] = [];
   const socket = new WebSocket(`${socketUrl}?token=${encodeURIComponent(token)}`);
+  const waiting = new Set<() => void>();
   socket.addEventListener("message", (event) => {
     frames.push(JSON.parse(String(event.data)) as Record<string, unknown>);
+    for (const check of [...waiting]) check();
   });
+  /** Resolves when a frame carrying every field of `what` has arrived (now or later); a hang is the test's timeout. */
+  const until = (what: Frame): Promise<void> =>
+    new Promise<void>((done) => {
+      const check = (): void => {
+        if (frames.some((frame) => Object.entries(what).every(([key, value]) => frame[key] === value))) {
+          waiting.delete(check);
+          done();
+        }
+      };
+      waiting.add(check);
+      check();
+    });
   await new Promise<void>((done, fail) => {
     socket.addEventListener("open", () => {
       done();
@@ -129,12 +143,8 @@ async function watcher(
       fail(new Error("the socket was refused"));
     });
   });
-  return { frames, socket };
+  return { frames, socket, until };
 }
-const until = async (what: () => boolean): Promise<void> => {
-  for (let i = 0; i < 200 && !what(); i += 1) await new Promise((done) => setTimeout(done, 10));
-  expect(what()).toBe(true);
-};
 
 describe("npm run dev:server, the socket and the clock", () => {
   it("tells a watcher that the turn resolved, and records the push to a subscribed phone", async () => {
@@ -150,14 +160,11 @@ describe("npm run dev:server, the socket and the clock", () => {
 
     const ana = await watcher(dev?.socketUrl ?? "", "ana");
     ana.socket.send(JSON.stringify({ gameId, type: "watch" }));
-    await until(() => ana.frames.some((frame) => frame["type"] === "watching"));
+    await ana.until({ type: "watching" });
     // A ping gets a pong, and anything else is refused, as in the cloud.
     ana.socket.send(JSON.stringify({ type: "ping" }));
     ana.socket.send("nonsense");
-    await until(
-      () =>
-        ana.frames.some((frame) => frame["type"] === "pong") && ana.frames.some((frame) => frame["type"] === "refused")
-    );
+    await Promise.all([ana.until({ type: "pong" }), ana.until({ type: "refused" })]);
 
     for (const [who, factionId] of [
       ["ana", "republic"],
@@ -167,11 +174,7 @@ describe("npm run dev:server, the socket and the clock", () => {
       const orders = await call(who, "CreateOrders", { factionId, gameId, orders: [], revision: 1, turnNumber: 1 });
       await call(who, "StopSeat", { factionId, gameId, revision: orders.body["orders"].revision, turnNumber: 1 });
     }
-    await until(() =>
-      ana.frames.some(
-        (frame) => frame["type"] === "game-changed" && frame["kind"] === "turn-resolved" && frame["turnNumber"] === 2
-      )
-    );
+    await ana.until({ kind: "turn-resolved", turnNumber: 2, type: "game-changed" });
     expect(dev?.pushes().map((sent) => sent.url)).toEqual([phone.endpoint]);
     ana.socket.close();
   });
@@ -179,8 +182,13 @@ describe("npm run dev:server, the socket and the clock", () => {
   it("refuses a socket without a sign-in, and keeps working when a watcher goes away", async () => {
     await expect(watcher(dev?.socketUrl ?? "", "not a name!")).rejects.toThrow("refused");
     const gone = await watcher(dev?.socketUrl ?? "", "cara");
+    const closed = new Promise<void>((done) => {
+      gone.socket.addEventListener("close", () => {
+        done();
+      });
+    });
     gone.socket.close();
-    await new Promise((done) => setTimeout(done, 50));
+    await closed;
     expect((await call("cara", "ListGames", {})).status).toBe(200);
   });
 
@@ -226,10 +234,9 @@ describe("npm run dev:server, the socket and the clock", () => {
     (await quick).socket.destroy();
     expect((await raw("/?token=gus", { Origin: "https://example.com" })).status).toContain("403");
     expect((await raw("/?token=hal", { Origin: "http://localhost:5173" })).status).toContain("101");
-    await new Promise((done) => setTimeout(done, 100));
     expect((await call("cara", "ListGames", {})).status).toBe(200);
     other.socket.send(JSON.stringify({ type: "ping" }));
-    await until(() => other.frames.some((frame) => frame["type"] === "pong"));
+    await other.until({ type: "pong" });
     other.socket.close();
     bad.socket.destroy();
     big.socket.destroy();
@@ -237,7 +244,16 @@ describe("npm run dev:server, the socket and the clock", () => {
 
   it("runs the deadline sweep on the clock it is given", async () => {
     let now = 1_800_000_000_000;
-    const timed = await startDevServer({ clock: () => now, log: () => undefined, port: 0, sweepMs: 20 });
+    let sweep: () => Promise<void> = () => Promise.resolve();
+    const timed = await startDevServer({
+      clock: () => now,
+      log: () => undefined,
+      port: 0,
+      sweepScheduler: (pass) => {
+        sweep = pass;
+        return () => undefined;
+      }
+    });
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const ask = async (name: string, action: string, body: unknown): Promise<Record<string, any>> =>
@@ -255,13 +271,10 @@ describe("npm run dev:server, the socket and the clock", () => {
       await ask("bea", "ReadySeat", { gameId, ready: true });
       await ask("ana", "StartGame", { gameId });
       expect((await ask("ana", "GetGame", { gameId }))["game"]).toMatchObject({ turnNumber: 1 });
-      await new Promise((done) => setTimeout(done, 60));
+      await sweep();
       expect((await ask("ana", "GetGame", { gameId }))["game"]).toMatchObject({ turnNumber: 1 });
       now += 25 * 60_000;
-      for (let i = 0; i < 100; i += 1) {
-        if ((await ask("ana", "GetGame", { gameId }))["game"].turnNumber === 2) break;
-        await new Promise((done) => setTimeout(done, 20));
-      }
+      await sweep();
       expect((await ask("ana", "GetGame", { gameId }))["game"]).toMatchObject({ turnNumber: 2 });
     } finally {
       await timed.close();
@@ -269,7 +282,16 @@ describe("npm run dev:server, the socket and the clock", () => {
   }, 30_000);
 
   it("with its test seams on, answers a held call after the one it names, and shows and holds the sweep", async () => {
-    const seamed = await startDevServer({ log: () => undefined, port: 0, sweepMs: 10, testSeams: true });
+    let sweep: () => Promise<void> = () => Promise.resolve();
+    const seamed = await startDevServer({
+      log: () => undefined,
+      port: 0,
+      sweepScheduler: (pass) => {
+        sweep = pass;
+        return () => undefined;
+      },
+      testSeams: true
+    });
     try {
       const sweeps = async (init?: RequestInit) =>
         (await (await fetch(`${seamed.url}/dev/sweeps`, init)).json()) as { finished: number; paused: boolean };
@@ -287,12 +309,14 @@ describe("npm run dev:server, the socket and the clock", () => {
       expect(answered).toEqual(["GetGame", "ListGames"]);
       expect(await sweeps({ body: JSON.stringify({ paused: true }), method: "POST" })).toMatchObject({ paused: true });
       const held = (await sweeps()).finished;
-      await new Promise((done) => setTimeout(done, 60));
-      expect((await sweeps()).finished).toBeLessThanOrEqual(held + 1);
+      await sweep();
+      await sweep();
+      expect((await sweeps()).finished).toBe(held);
       await sweeps({ body: JSON.stringify({ paused: false }), method: "POST" });
-      for (let i = 0; i < 100 && (await sweeps()).finished < held + 3; i += 1)
-        await new Promise((done) => setTimeout(done, 10));
-      expect((await sweeps()).finished).toBeGreaterThanOrEqual(held + 3);
+      await sweep();
+      await sweep();
+      await sweep();
+      expect((await sweeps()).finished).toBe(held + 3);
     } finally {
       await seamed.close();
     }

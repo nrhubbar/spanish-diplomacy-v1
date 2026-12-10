@@ -669,13 +669,13 @@ function barrier(parties: number): { arrived: () => number; wait: () => Promise<
   const open = new Promise<void>((done) => {
     release = done;
   });
-  // Whoever arrives alone still goes on after a moment, so a broken test fails instead of hanging.
+  // Nobody goes on until every party has arrived; a party that never comes is the test's own timeout.
   return {
     arrived: () => count,
     wait: () => {
       count += 1;
       if (count >= parties) release();
-      return Promise.race([open, new Promise<void>((done) => setTimeout(done, 1000))]);
+      return open;
     }
   };
 }

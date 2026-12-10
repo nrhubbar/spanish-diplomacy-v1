@@ -6,7 +6,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { preloadLazyScreens } from "../support/lazyScreens";
 import { App } from "../../main/app";
 import { initialGameState } from "../../main/engine/resolution";
 import type { GameState, ScenarioId } from "../../main/engine/types";
@@ -21,6 +22,9 @@ import { offerFor, type PlanningSession, propose, proposalTargets, withCursor } 
 import { emptyDraft, type Session } from "../../main/state/session";
 import { spainMidGame } from "../actions/sweep";
 import { faction, shippedRegistry, spainId, testGame, testStore, territory, unit } from "../support/support";
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 afterEach(cleanup);
 

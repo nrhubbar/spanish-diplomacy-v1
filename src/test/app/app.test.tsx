@@ -5,7 +5,8 @@ import type { JSX } from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
 import { compile } from "sass";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { preloadLazyScreens } from "../support/lazyScreens";
 import { noticeText } from "../../main/notifications/notices";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/home";
@@ -15,6 +16,9 @@ import { RegistryContext } from "../../main/hooks";
 import { endTurn, openSetup, startGame } from "../../main/state/gameActions";
 import { addInfoNotification } from "../../main/state/notificationSlice";
 import { seedNextGame, testRegistry, testStore } from "../support/support";
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 // These flows play on a wide screen: the card is docked right and keeps its body while a
 // destination is chosen (`dockedQuery`). The phone's bar is tested in `shellScreens.test.tsx`.

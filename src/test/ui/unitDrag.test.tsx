@@ -3,7 +3,8 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { preloadLazyScreens } from "../support/lazyScreens";
 import { App } from "../../main/app";
 import { UnitCard } from "../../main/components/UnitCard";
 import { initialGameState } from "../../main/engine/resolution";
@@ -40,6 +41,9 @@ import { draftOf, type DraftShape } from "../support/drafts";
 import { faction, move, spain, spainId, territory, testGame, testRegistry, testStore, unit } from "../support/support";
 import "../../main/i18n/en/card";
 import "../../main/i18n/en/drag";
+
+// The app's lazy screens, loaded before any test looks for one.
+beforeAll(preloadLazyScreens);
 
 /** jsdom lays nothing out: what is under a screen point is the test's to say. */
 function pointAt(find: (x: number, y: number) => Element | null): void {
@@ -528,7 +532,7 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
 
   it("orders the unit there at once, says so with Undo, and a tap still ticks", async () => {
     const { store, user } = renderOrders();
-    await screen.findByRole("application", { name: /map/u }, { timeout: 55_000 });
+    await screen.findByRole("application", { name: /map/u });
     await user.click(document.querySelector<HTMLElement>('.map-region[data-territory-id="madrid"]')!);
     const card = screen.getByRole("complementary", { name: "Madrid" });
     const list = within(card).getByRole("list", { name: t("card.groupNone") });
@@ -585,7 +589,7 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
 
   it("drops nothing when Escape is pressed mid-drag", async () => {
     const { store } = renderOrders();
-    await screen.findByRole("application", { name: /map/u }, { timeout: 55_000 });
+    await screen.findByRole("application", { name: /map/u });
     const attack = placeWhere((verdict) => verdict.kind === "order" && verdict.relation === "attack");
     const region = document.querySelector<HTMLElement>(`.map-region[data-territory-id="${attack}"]`)!;
     pointAt(() => region);
@@ -606,7 +610,7 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
 
   it("drags a marker's units on a touch held still, pans on a quick touch, and forgets a finger let go off the map", async () => {
     const { store } = renderOrders();
-    await screen.findByRole("application", { name: /map/u }, { timeout: 55_000 });
+    await screen.findByRole("application", { name: /map/u });
     const surface = document.querySelector<HTMLElement>(".map-surface")!;
     const marker = document.querySelector<HTMLElement>('.map-marker[data-territory-id="madrid"]')!;
     const target = placeWhere((verdict) => verdict.kind === "order" && verdict.relation === "attack");
