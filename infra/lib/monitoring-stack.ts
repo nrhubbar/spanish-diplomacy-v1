@@ -156,7 +156,8 @@ export class MonitoringStack extends Stack {
       "ApiServerErrors",
       "The game API answered with 5xx: at least 3 in 5 minutes and 5 percent of requests",
       new cloudwatch.MathExpression({
-        expression: "IF(errors >= 3, 100 * errors / MAX([calls, 1]), 0)",
+        // MAX([calls, 1]) is refused (a metric and a number in one array); IF takes a metric and a number.
+        expression: "IF(errors >= 3, 100 * errors / IF(calls > 0, calls, 1), 0)",
         period: five,
         usingMetrics: { calls: apiMetric("Count"), errors: apiMetric("5xx") }
       }),
