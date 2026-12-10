@@ -224,9 +224,10 @@
         "rum:UpdateAppMonitor",
         "rum:DeleteAppMonitor",
         "rum:GetAppMonitor",
-        "rum:TagResource",
-        "rum:UntagResource",
-        "rum:ListTagsForResource"
+        "rum:*TagResource",
+        "rum:ListTagsForResource",
+        "rum:*RumMetric*",
+        "rum:*ResourcePolicy"
       ],
       "Resource": "arn:aws:rum:us-east-1:756988898359:appmonitor/SpanishDiplomacyDev*"
     },

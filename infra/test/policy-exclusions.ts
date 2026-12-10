@@ -75,8 +75,8 @@ export const exclusions: readonly Exclusion[] = [
   },
   {
     type: "AWS::RUM::AppMonitor",
-    actions: ["rum:*MetricDefinition*", "rum:*MetricsDestination*", "rum:*ResourcePolicy", "logs:*", "dynamodb:*"],
-    why: "no extended metrics, no resource policy, CloudWatch Logs copies off"
+    actions: ["logs:*", "dynamodb:*"],
+    why: "CloudWatch Logs copies off (its metric and resource-policy reads run on every create, so those are allowed)"
   },
   {
     type: "AWS::Route53::RecordSet",
