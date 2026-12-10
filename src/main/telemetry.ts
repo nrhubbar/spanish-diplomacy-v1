@@ -5,5 +5,9 @@
  */
 export function record(name: string, data: Readonly<Record<string, string | number>> = {}): void {
   if (((import.meta.env as Record<string, string | undefined>)["VITE_RUM_APP_ID"] ?? "") === "") return;
-  void import("./remote/rum").then(({ recordEvent }) => { recordEvent(name, data); }).catch(() => undefined);
+  void import("./remote/rum")
+    .then(({ recordEvent }) => {
+      recordEvent(name, data);
+    })
+    .catch(() => undefined);
 }

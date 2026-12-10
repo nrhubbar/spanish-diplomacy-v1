@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,11 +11,19 @@ type Listener = (event: Event) => void;
 function platform(options: { ios?: boolean; standalone?: boolean } = {}) {
   const listeners = new Map<string, Listener>();
   watchInstall({
-    addEventListener: (type, listener) => { listeners.set(type, listener); },
+    addEventListener: (type, listener) => {
+      listeners.set(type, listener);
+    },
     ios: options.ios ?? false,
     standalone: options.standalone ?? false
   });
-  return { fire: (type: string, event: Event = new Event(type)) => { act(() => { listeners.get(type)?.(event); }); } };
+  return {
+    fire: (type: string, event: Event = new Event(type)) => {
+      act(() => {
+        listeners.get(type)?.(event);
+      });
+    }
+  };
 }
 
 function promptEvent(outcome: "accepted" | "dismissed" = "accepted") {
@@ -25,13 +34,16 @@ function promptEvent(outcome: "accepted" | "dismissed" = "accepted") {
   return event;
 }
 
-afterEach(() => { cleanup(); resetInstallStore(); });
+afterEach(() => {
+  cleanup();
+  resetInstallStore();
+});
 
 describe("Install button", () => {
   it("is absent where the platform can't install", () => {
     platform();
     render(<InstallButton variant="start" />);
-    expect(screen.queryByRole("button", { name: "Install the app" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Install( the app)?$/ })).toBeNull();
   });
 
   it("is absent when already installed (standalone)", () => {
@@ -47,18 +59,18 @@ describe("Install button", () => {
     const event = promptEvent();
     host.fire("beforeinstallprompt", event);
     expect(event.defaultPrevented).toBe(true);
-    const button = await screen.findByRole("button", { name: "Install the app" });
+    const button = await screen.findByRole("button", { name: /^Install( the app)?$/ });
     expect(button).toHaveClass("action-row");
     await userEvent.click(button);
     expect(event.prompt).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "Install the app" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Install( the app)?$/ })).toBeNull();
   });
 
   it("hides after the browser reports the app installed", async () => {
     const host = platform();
     render(<InstallButton variant="start" />);
     host.fire("beforeinstallprompt", promptEvent());
-    expect(await screen.findByRole("button", { name: "Install the app" })).toHaveClass("secondary-button");
+    expect(await screen.findByRole("button", { name: /^Install( the app)?$/ })).toHaveClass("secondary-button");
     host.fire("appinstalled");
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -79,7 +91,7 @@ describe("Install button", () => {
   it("opens the two steps on iPhone, focuses the title and closes with Escape or Close", async () => {
     platform({ ios: true });
     render(<InstallButton variant="start" />);
-    const button = screen.getByRole("button", { name: "Install the app" });
+    const button = screen.getByRole("button", { name: /^Install( the app)?$/ });
     await userEvent.click(button);
     const dialog = screen.getByRole("dialog", { name: "Install on iPhone" });
     expect(dialog).toHaveTextContent("Tap Share");
@@ -97,7 +109,7 @@ describe("Install button", () => {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPad; CPU OS 17_0)");
     platform({ ios: true });
     render(<InstallButton variant="start" />);
-    await userEvent.click(screen.getByRole("button", { name: "Install the app" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Install( the app)?$/ }));
     expect(screen.getByRole("dialog", { name: "Install on iPad" })).not.toHaveTextContent("Safari");
     vi.restoreAllMocks();
   });
@@ -105,9 +117,11 @@ describe("Install button", () => {
   it("closes the sheet on the dialog's own cancel", async () => {
     platform({ ios: true });
     render(<InstallButton variant="row" />);
-    await userEvent.click(screen.getByRole("button", { name: "Install the app" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Install( the app)?$/ }));
     const dialog = screen.getByRole("dialog");
-    act(() => { dialog.dispatchEvent(new Event("cancel", { cancelable: true })); });
+    act(() => {
+      dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+    });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

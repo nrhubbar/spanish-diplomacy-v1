@@ -1,7 +1,7 @@
 import type { FactionId, TerritoryId } from "../ids";
 
 /**
- * Talk (Milestone 5, phase B2). Codes, numbers and ids only: the engine never stores a sentence a
+ * Talk. Codes, numbers and ids only: the engine never stores a sentence a
  * computer said. Talk never changes the game: it moves only the chat area of the state, a
  * computer player's close-call treaty score by at most 2 (`sway`) and what a seat hides from its own screen (mutes).
  */
@@ -224,7 +224,9 @@ export interface StatementBrokenOutcome {
 }
 
 /** Stock lines by intent and claim, each a list of variants. `any` holds the lines every intent falls back on (a hedge, a refusal). */
-export type LinesTable = Readonly<Partial<Record<LineIntent | "any", Readonly<Partial<Record<string, readonly string[]>>>>>>;
+export type LinesTable = Readonly<
+  Partial<Record<LineIntent | "any", Readonly<Partial<Record<string, readonly string[]>>>>>
+>;
 
 /**
  * One way of speaking. A line is made of a lead for the trust band, a stock line for the claim
@@ -302,7 +304,9 @@ export interface VoicesRules {
   readonly understand: {
     readonly friendly: readonly string[];
     readonly hostile: readonly string[];
-    readonly keywords: Readonly<Record<ChatIntent, { readonly strong: readonly string[]; readonly weak: readonly string[] }>>;
+    readonly keywords: Readonly<
+      Record<ChatIntent, { readonly strong: readonly string[]; readonly weak: readonly string[] }>
+    >;
     readonly negations: readonly string[];
     /** Words by which a speaker means themselves or their own side ("me", "us"). */
     readonly self: readonly string[];

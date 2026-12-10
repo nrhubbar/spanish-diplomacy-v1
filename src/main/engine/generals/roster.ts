@@ -1,18 +1,30 @@
-import { unitDefinitionIn } from "../air/pieces";
-import type { FactionId, GameState, GeneralDefinition, GeneralId, ReplacementDueOutcome, Scenario, UnitState } from "../types";
+import { findUnitDefinition } from "../units/lookup";
+import type {
+  FactionId,
+  GameState,
+  GeneralDefinition,
+  GeneralId,
+  ReplacementDueOutcome,
+  Scenario,
+  UnitState
+} from "../types";
 
-/** U5: the generals a faction has in play (on the board or set aside this turn), by roster id. */
-export function fieldedGenerals(scenario: Scenario, raised: GameState["raised"], units: readonly UnitState[]): ReadonlySet<GeneralId> {
+/** The generals a faction has in play (on the board or set aside this turn), by roster id. */
+export function fieldedGenerals(
+  scenario: Scenario,
+  raised: GameState["raised"],
+  units: readonly UnitState[]
+): ReadonlySet<GeneralId> {
   const fielded = new Set<GeneralId>();
   for (const unit of units) {
-    const generalId = unitDefinitionIn(scenario, raised, unit.id)?.generalId;
+    const generalId = findUnitDefinition(scenario, raised, unit.id)?.generalId;
     if (generalId !== undefined) fielded.add(generalId);
   }
   return fielded;
 }
 
 /**
- * U5, D7 (AG-7): the next commander on a faction's roster: the first entry at or after the
+ * The next commander on a faction's roster: the first entry at or after the
  * roster index who is not in play, not already on his way, and not the man leaving.
  */
 export function nextOnRoster(
@@ -32,7 +44,7 @@ export function nextOnRoster(
 }
 
 /**
- * D7 (Revision 2): after a death or a sacking, the next general on the roster is called; he starts
+ * After a death or a sacking, the next general on the roster is called; he starts
  * the scenario's `replacementTurns` later (1: the next turn) in the faction's capital, its seat
  * territory, placed there at the end of the turn before (`commandChanges`). Returns the updated
  * generals state and the outcome, or nothing when the roster is exhausted.
@@ -51,7 +63,10 @@ export function callReplacement(
   return {
     generals: {
       ...generals,
-      [factionId]: { nextIndex: next.index + 1, pending: [...current.pending, { arrivesOnTurn, factionId, generalId: next.general.id }] }
+      [factionId]: {
+        nextIndex: next.index + 1,
+        pending: [...current.pending, { arrivesOnTurn, factionId, generalId: next.general.id }]
+      }
     },
     outcome: { arrivesOnTurn, factionId, generalId: next.general.id, kind: "replacement-due" }
   };

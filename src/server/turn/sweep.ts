@@ -18,7 +18,9 @@ export async function sweepDeadlines(deps: TurnDeps, limit = 50, pages = 5): Pro
   const failed: { error: string; gameId: GameId }[] = [];
   const seen = new Set<GameId>();
   for (let page = 0; page < pages; page += 1) {
-    const due = (await deps.store.dueDeadlines(deps.now(), limit + seen.size)).filter((deadline) => !seen.has(deadline.gameId)).slice(0, limit);
+    const due = (await deps.store.dueDeadlines(deps.now(), limit + seen.size))
+      .filter((deadline) => !seen.has(deadline.gameId))
+      .slice(0, limit);
     if (due.length === 0) break;
     for (const deadline of due) {
       seen.add(deadline.gameId);

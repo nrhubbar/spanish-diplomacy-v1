@@ -1,10 +1,20 @@
-import type { BranchId, BuildingId, CityId, FactionId, GradeId, ItemId, ResourceId, TerritoryId, UnitTypeId } from "../ids";
+import type {
+  BranchId,
+  BuildingId,
+  CityId,
+  FactionId,
+  GradeId,
+  ItemId,
+  ResourceId,
+  TerritoryId,
+  UnitTypeId
+} from "../ids";
 import type { Resources } from "./economy";
 import type { ClauseType } from "./diplomacy";
 import type { CombatRole, SourceCitation } from "./scenario";
 
 /**
- * Manifesting (Milestone 5): each faction works through a tree of items, one slot at a time (two
+ * Manifesting: each faction works through a tree of items, one slot at a time (two
  * with the slot building). Items are scenario data (`Scenario.manifest`); a faction's progress is
  * game state (`GameState.manifest`). The engine explains in codes; `presentation` words them.
  */
@@ -30,7 +40,12 @@ export type ManifestLeaf =
   /** The faction holds at least `count` whole territories of `of` (absent: every territory that counts for victory). */
   | { readonly count: number; readonly kind: "holds-count"; readonly of?: readonly TerritoryId[] }
   /** The named side holds at most `count` whole territories of `of` (absent: every territory that counts for victory). */
-  | { readonly count: number; readonly faction: FactionId; readonly kind: "side-holds-at-most"; readonly of?: readonly TerritoryId[] }
+  | {
+      readonly count: number;
+      readonly faction: FactionId;
+      readonly kind: "side-holds-at-most";
+      readonly of?: readonly TerritoryId[];
+    }
   /** The side (absent: the faction itself) holds any ground: a territory or a part of one. */
   | { readonly faction?: FactionId; readonly kind: "side-alive" }
   /** The side holds no ground at all. */
@@ -75,17 +90,40 @@ export type ManifestEffect =
   /** `extra` more Recruit orders a turn, in the listed territories (every one the faction holds when none is listed). */
   | { readonly extra: number; readonly kind: "recruit-slots"; readonly territoryIds: readonly TerritoryId[] }
   /** `count` units of the type arrive, at the first listed territory the faction holds. */
-  | { readonly count: number; readonly kind: "grant-units"; readonly at: readonly TerritoryId[]; readonly unitTypeId: UnitTypeId }
+  | {
+      readonly count: number;
+      readonly kind: "grant-units";
+      readonly at: readonly TerritoryId[];
+      readonly unitTypeId: UnitTypeId;
+    }
   | { readonly amount: Resources; readonly kind: "grant-stock" }
   /** The building appears in each sub-territory the faction holds in the listed territories that lacks it. */
   /** `at` names territories, districts (sub-territories) or cities, tried in order. */
-  | { readonly at: readonly string[]; readonly buildingId: BuildingId; readonly each?: boolean; readonly kind: "grant-building" }
+  | {
+      readonly at: readonly string[];
+      readonly buildingId: BuildingId;
+      readonly each?: boolean;
+      readonly kind: "grant-building";
+    }
   /** The faction may recruit the type. A type some item unlocks is locked to every faction until one does. */
   | { readonly kind: "unlocks-recruit"; readonly unitTypeId: UnitTypeId }
   /** A unit type's Recruit price or a building's Build price falls by `amount` points, or by `share` of it. */
-  | { readonly amount?: number; readonly id: string; readonly kind: "cost-modifier"; readonly resource: ResourceId; readonly share?: number; readonly target: "building" | "unit" }
+  | {
+      readonly amount?: number;
+      readonly id: string;
+      readonly kind: "cost-modifier";
+      readonly resource: ResourceId;
+      readonly share?: number;
+      readonly target: "building" | "unit";
+    }
   /** When the faction takes `side` in a battle whose result is `gradeId`, that side's row changes. It never moves the roll. */
-  | { readonly demoralized?: "none" | "half" | "all"; readonly gradeId: GradeId; readonly kind: "battle-grade-modifier"; readonly lossPercent?: number; readonly side: "attacker" | "defender" };
+  | {
+      readonly demoralized?: "none" | "half" | "all";
+      readonly gradeId: GradeId;
+      readonly kind: "battle-grade-modifier";
+      readonly lossPercent?: number;
+      readonly side: "attacker" | "defender";
+    };
 
 export const itemKinds = ["unique", "common", "contested", "repeatable"] as const;
 export type ItemKind = (typeof itemKinds)[number];
@@ -197,5 +235,7 @@ export type ManifestRefusal =
   | { readonly code: "manifest-closed"; readonly by: readonly ItemId[] }
   | { readonly code: "manifest-taken"; readonly by: FactionId }
   | { readonly code: "manifest-locked"; readonly unmet: readonly ManifestCondition[] }
-  | { readonly code: "manifest-short"; readonly short: readonly { readonly amount: number; readonly resourceId: ResourceId }[] };
-
+  | {
+      readonly code: "manifest-short";
+      readonly short: readonly { readonly amount: number; readonly resourceId: ResourceId }[];
+    };

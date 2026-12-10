@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { cardHost, sendOrders, startButton, startGame } from "./turn";
+import { cardHost, sendOrders, startButton, startGame, topBar } from "./turn";
 
 // Talk (chat-ui) on shipped Spain 1936, which has a voices block: open a pair with a computer, ask,
 // read the answer, ask again (the same answer), the table, a group, and, through the hotseat path,
@@ -23,7 +23,7 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 async function openTalk(page: Page): Promise<Locator> {
-  await page.locator(".top-bar").getByRole("button", { name: /World/ }).click();
+  await topBar(page).getByRole("button", { name: /World/ }).click();
   const host = cardHost(page);
   await host.getByRole("tab", { exact: true, name: "Diplomacy" }).click();
   await expect(host.getByRole("region", { name: "Talk" })).toBeVisible();
@@ -45,14 +45,17 @@ async function ask(host: Locator, question: string | RegExp): Promise<void> {
 
 /** The words of the replies in a conversation, in order. */
 async function replies(host: Locator): Promise<readonly string[]> {
-  const all = await host.getByRole("log", { name: "Messages" }).locator(`li.chat-msg[data-kind="reply"] .chat-text`).allTextContents();
+  const all = await host
+    .getByRole("log", { name: "Messages" })
+    .locator(`li.chat-msg[data-kind="reply"] .chat-text`)
+    .allTextContents();
   return all.map((text) => text.trim());
 }
 
 /** Starts a hotseat game: the Republic and the north are people at this device, the south is a computer. */
 async function startHotseat(page: Page): Promise<void> {
   await page.goto("./");
-  await page.getByRole("button", { exact: true, name: "Create game" }).click();
+  await page.getByRole("button", { exact: true, name: "Local" }).click();
   await page.locator("#actor-north").selectOption("local-human");
   await startButton(page).click();
   await page.getByRole("button", { name: "Continue to Republican Government" }).click();
@@ -65,9 +68,24 @@ async function startHotseat(page: Page): Promise<void> {
  */
 async function seedHedgeAndBroken(page: Page): Promise<void> {
   await page.evaluate(() => {
-    type Message = { readonly author: string; readonly body: unknown; readonly id: string; readonly kind: string; readonly turn: number };
+    type Message = {
+      readonly author: string;
+      readonly body: unknown;
+      readonly id: string;
+      readonly kind: string;
+      readonly turn: number;
+    };
     type Channel = { readonly id: string; readonly messages: readonly Message[]; readonly next: number };
-    const store = (window as unknown as { __e2eStore: { dispatch: (action: unknown) => void; getState: () => { game: { view: { history: readonly unknown[]; state: { chat: { channels: readonly Channel[] } } } } } } }).__e2eStore;
+    const store = (
+      window as unknown as {
+        __e2eStore: {
+          dispatch: (action: unknown) => void;
+          getState: () => {
+            game: { view: { history: readonly unknown[]; state: { chat: { channels: readonly Channel[] } } } };
+          };
+        };
+      }
+    ).__e2eStore;
     const { view } = store.getState().game;
     const { chat } = view.state;
     const channels = chat.channels.map((channel) => {
@@ -75,14 +93,43 @@ async function seedHedgeAndBroken(page: Page): Promise<void> {
       const at = channel.next;
       const more: readonly Message[] = [
         { author: "republic", body: { intent: "fear" }, id: String(at), kind: "ask", turn: 1 },
-        { author: "south", body: { band: "wary", claim: "hedge", intent: "fear", to: String(at), variant: 0 }, id: String(at + 1), kind: "reply", turn: 1 },
+        {
+          author: "south",
+          body: { band: "wary", claim: "hedge", intent: "fear", to: String(at), variant: 0 },
+          id: String(at + 1),
+          kind: "reply",
+          turn: 1
+        },
         { author: "republic", body: { intent: "want" }, id: String(at + 2), kind: "ask", turn: 1 },
-        { author: "south", body: { band: "wary", claim: "refuse", intent: "want", to: String(at + 2), variant: 0 }, id: String(at + 3), kind: "reply", turn: 1 }
+        {
+          author: "south",
+          body: { band: "wary", claim: "refuse", intent: "want", to: String(at + 2), variant: 0 },
+          id: String(at + 3),
+          kind: "reply",
+          turn: 1
+        }
       ];
       return { ...channel, messages: [...channel.messages, ...more], next: at + 4 };
     });
-    const broken = { audience: ["republic", "south"], channel: "pair", claim: "no-pact", intent: "attack", kind: "statement-broken", side: "republic", speaker: "south", stated: 1, to: "republic" };
-    store.dispatch({ payload: { ...view, history: [...view.history, { outcomes: [broken], turnNumber: 0 }], state: { ...view.state, chat: { ...chat, channels } } }, type: "game/viewReceived" });
+    const broken = {
+      audience: ["republic", "south"],
+      channel: "pair",
+      claim: "no-pact",
+      intent: "attack",
+      kind: "statement-broken",
+      side: "republic",
+      speaker: "south",
+      stated: 1,
+      to: "republic"
+    };
+    store.dispatch({
+      payload: {
+        ...view,
+        history: [...view.history, { outcomes: [broken], turnNumber: 0 }],
+        state: { ...view.state, chat: { ...chat, channels } }
+      },
+      type: "game/viewReceived"
+    });
   });
 }
 
@@ -91,15 +138,24 @@ test.describe("Talk on a phone", () => {
 
   test.beforeEach(async ({ browserName, page }) => {
     test.skip(browserName !== "chromium", "Measured in Chromium only.");
-    await page.addInitScript(([key]) => { window.localStorage.setItem(key, JSON.stringify({ reviewOrders: true, size: "standard" })); }, [displayKey] as const);
+    await page.addInitScript(
+      ([key]) => {
+        window.localStorage.setItem(key, JSON.stringify({ reviewOrders: true, size: "standard" }));
+      },
+      [displayKey] as const
+    );
   });
 
-  test("asks a computer, reads its answer, asks again and hears the same, then the table and a group", async ({ page }) => {
+  test("asks a computer, reads its answer, asks again and hears the same, then the table and a group", async ({
+    page
+  }) => {
     await startGame(page);
     const host = await openSouth(page);
     await expect(host.getByText(/^Cut off in the south/)).toBeVisible();
     await expect(host.getByText(/^They (do not )?trust you/)).toBeVisible();
-    await expect(host.getByRole("note")).toHaveText("Talk does not change the game. Only orders and signed treaties do.");
+    await expect(host.getByRole("note")).toHaveText(
+      "Talk does not change the game. Only orders and signed treaties do."
+    );
     await ask(host, "Ask Southern Insurgent Command: Will you sign a pact with me?");
     await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(1);
     await expect(host.getByRole("note")).toHaveCount(0);
@@ -129,7 +185,9 @@ test.describe("Talk on a phone", () => {
     await host.getByRole("button", { name: /^Northern Insurgent Command/ }).click();
     await host.getByRole("button", { name: /^Southern Insurgent Command/ }).click();
     await host.getByRole("button", { name: "Start the group" }).click();
-    await expect(host.getByRole("heading", { name: "Group with Northern Insurgent Command, Southern Insurgent Command" })).toBeVisible();
+    await expect(
+      host.getByRole("heading", { name: "Group with Northern Insurgent Command, Southern Insurgent Command" })
+    ).toBeVisible();
   });
 
   test("a person's message can be muted, shown again and reported, through the hotseat path", async ({ page }) => {
@@ -146,12 +204,18 @@ test.describe("Talk on a phone", () => {
     await expect(host.getByRole("button", { name: /^Table/ })).toContainText("New");
     await host.getByRole("button", { name: /^Table/ }).click();
     await expect(host.getByText("Greetings from the Republic")).toBeVisible();
-    await host.locator("li.chat-msg", { hasText: "Greetings from the Republic" }).getByRole("button", { name: "Options for the message from Republican Government" }).click();
+    await host
+      .locator("li.chat-msg", { hasText: "Greetings from the Republic" })
+      .getByRole("button", { name: "Options for the message from Republican Government" })
+      .click();
     await shot(page, "hotseat-menu");
     await host.getByRole("button", { name: "Report this message" }).click();
     await host.getByRole("button", { name: "Spam" }).click();
     await expect(host.getByText("Reported. The host can see it.")).toBeVisible();
-    await host.locator("li.chat-msg", { hasText: "Greetings from the Republic" }).getByRole("button", { name: "Options for the message from Republican Government" }).click();
+    await host
+      .locator("li.chat-msg", { hasText: "Greetings from the Republic" })
+      .getByRole("button", { name: "Options for the message from Republican Government" })
+      .click();
     await host.getByRole("button", { name: "Mute Republican Government" }).click();
     await expect(host.getByText("Greetings from the Republic")).toHaveCount(0);
     await expect(host.getByText("Republican Government is muted. Their messages are hidden.")).toBeVisible();
@@ -162,11 +226,21 @@ test.describe("Talk on a phone", () => {
 
 for (const setting of settings) {
   test.describe(`Talk at ${setting.label}`, () => {
-    test.use({ deviceScaleFactor: 2, hasTouch: setting.mobile, isMobile: setting.mobile, viewport: { height: setting.height, width: setting.width } });
+    test.use({
+      deviceScaleFactor: 2,
+      hasTouch: setting.mobile,
+      isMobile: setting.mobile,
+      viewport: { height: setting.height, width: setting.width }
+    });
 
     test(`shots at ${setting.label}`, async ({ browserName, page }) => {
       test.skip(browserName !== "chromium", "Measured in Chromium only.");
-      await page.addInitScript(([key, size]) => { window.localStorage.setItem(key, JSON.stringify({ reviewOrders: true, size })); }, [displayKey, setting.size] as const);
+      await page.addInitScript(
+        ([key, size]) => {
+          window.localStorage.setItem(key, JSON.stringify({ reviewOrders: true, size }));
+        },
+        [displayKey, setting.size] as const
+      );
       const name = (what: string): string => `${setting.label}-${what}`;
       await startHotseat(page);
       let host = await openTalk(page);
@@ -189,7 +263,11 @@ for (const setting of settings) {
       await shot(page, name("pair-asked"));
       // Messages from the player fill the conversation to its limit: the box closes and says why.
       const box = host.getByLabel("Write a message");
-      for (let n = 1; n <= 2; n += 1) { await box.fill(`Hello ${String(n)}`); await box.press("Enter"); await expect(host.getByRole("log").getByText(`Hello ${String(n)}`)).toBeVisible(); }
+      for (let n = 1; n <= 2; n += 1) {
+        await box.fill(`Hello ${String(n)}`);
+        await box.press("Enter");
+        await expect(host.getByRole("log").getByText(`Hello ${String(n)}`)).toBeVisible();
+      }
       await shot(page, name("pair-written"));
       await box.fill("Hello 3");
       await box.press("Enter");
@@ -197,7 +275,10 @@ for (const setting of settings) {
       await shot(page, name("pair-closed"));
       // A hedge, a refusal and a statement that did not hold, handed to the board (it cannot be played into being).
       await seedHedgeAndBroken(page);
-      await page.locator(".chat-log").getByText(/and then did\./).scrollIntoViewIfNeeded();
+      await page
+        .locator(".chat-log")
+        .getByText(/and then did\./)
+        .scrollIntoViewIfNeeded();
       await shot(page, name("pair-hedge-broken"));
       // The table, with a question to a named computer.
       await host.getByRole("button", { name: "Back", exact: true }).click();
@@ -233,28 +314,49 @@ for (const setting of settings) {
       await shot(page, name("entries-unread"));
       await host.getByRole("button", { name: /^Table/ }).click();
       await expect(host.getByText("Good day to every side.")).toBeVisible();
-      await host.locator("li.chat-msg", { hasText: "Good day to every side." }).getByRole("button", { name: "Options for the message from Republican Government" }).click();
+      await host
+        .locator("li.chat-msg", { hasText: "Good day to every side." })
+        .getByRole("button", { name: "Options for the message from Republican Government" })
+        .click();
       await shot(page, name("menu"));
       await host.getByRole("button", { name: "Report this message" }).click();
       await shot(page, name("report-reasons"));
       await host.getByRole("button", { name: "Spam" }).click();
       await expect(host.getByText("Reported. The host can see it.")).toBeVisible();
       await shot(page, name("reported"));
-      await host.locator("li.chat-msg", { hasText: "Good day to every side." }).getByRole("button", { name: "Options for the message from Republican Government" }).click();
+      await host
+        .locator("li.chat-msg", { hasText: "Good day to every side." })
+        .getByRole("button", { name: "Options for the message from Republican Government" })
+        .click();
       await host.getByRole("button", { name: "Mute Republican Government" }).click();
       await expect(host.getByText("Republican Government is muted. Their messages are hidden.")).toBeVisible();
       await shot(page, name("muted"));
       // Every control is a tap size and nothing runs past the edge.
-      const small = await page.evaluate((min) => Array.from(document.querySelectorAll(".card-body button, .card-body input"))
-        .filter((el) => el.closest(".visually-hidden") === null)
-        .map((el) => ({ box: el.getBoundingClientRect(), name: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 30) }))
-        .filter(({ box }) => box.height > 0 && (box.height < min || box.width < min - 8)).map(({ box, name: label }) => `${label} ${String(Math.round(box.width))}x${String(Math.round(box.height))}`), setting.mobile ? 44 : 40);
+      const small = await page.evaluate(
+        (min) =>
+          Array.from(document.querySelectorAll(".card-body button, .card-body input"))
+            .filter((el) => el.closest(".visually-hidden") === null)
+            .map((el) => ({
+              box: el.getBoundingClientRect(),
+              name: (el.getAttribute("aria-label") ?? el.textContent).trim().slice(0, 30)
+            }))
+            .filter(({ box }) => box.height > 0 && (box.height < min || box.width < min - 8))
+            .map(
+              ({ box, name: label }) => `${label} ${String(Math.round(box.width))}x${String(Math.round(box.height))}`
+            ),
+        setting.mobile ? 44 : 40
+      );
       expect(small).toEqual([]);
     });
 
     test(`the new group picker for Europe at ${setting.label}`, async ({ browserName, page }) => {
       test.skip(browserName !== "chromium", "Measured in Chromium only.");
-      await page.addInitScript(([key, size]) => { window.localStorage.setItem(key, JSON.stringify({ reviewOrders: true, size })); }, [displayKey, setting.size] as const);
+      await page.addInitScript(
+        ([key, size]) => {
+          window.localStorage.setItem(key, JSON.stringify({ reviewOrders: true, size }));
+        },
+        [displayKey, setting.size] as const
+      );
       await startGame(page, "Europe, September 1805");
       const host = await openTalk(page);
       await shot(page, `${setting.label}-europe-entries`);

@@ -7,12 +7,19 @@ import { forgetLastGame } from "./joinLink";
  * remote client has no method for CreatePushSubscription and DeletePushSubscription. They could
  * move into it later. Both reject on anything but a 200, as `PushSender` asks.
  */
-export function pushSender(remote: Pick<Remote, "auth" | "config">, send: typeof fetch = (input, init) => fetch(input, init)): PushSender {
+export function pushSender(
+  remote: Pick<Remote, "auth" | "config">,
+  send: typeof fetch = (input, init) => fetch(input, init)
+): PushSender {
   const root = remote.config.apiUrl.replace(/\/+$/u, "");
   const call = async (action: string, body: object): Promise<void> => {
     const header = await remote.auth.header();
     if (header === undefined) throw new Error("signed out");
-    const reply = await send(`${root}/${action}`, { body: JSON.stringify(body), headers: { authorization: header, "content-type": "application/json" }, method: "POST" });
+    const reply = await send(`${root}/${action}`, {
+      body: JSON.stringify(body),
+      headers: { authorization: header, "content-type": "application/json" },
+      method: "POST"
+    });
     if (reply.status !== 200) throw new Error(`push call refused (${String(reply.status)})`);
   };
   return {

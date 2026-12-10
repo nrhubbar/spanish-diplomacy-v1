@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { randomBytes } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
@@ -7,7 +6,13 @@ import { StoreError } from "../../server/store/port";
 
 describe("the stored body codec", () => {
   it("round-trips a value through gzip, and shrinks JSON a good deal", () => {
-    const value = { rows: Array.from({ length: 2000 }, (_, index) => ({ at: index, name: `unit-${String(index % 40)}`, ok: index % 3 === 0 })) };
+    const value = {
+      rows: Array.from({ length: 2000 }, (_, index) => ({
+        at: index,
+        name: `unit-${String(index % 40)}`,
+        ok: index % 3 === 0
+      }))
+    };
     const packed = pack(value, "A test");
     expect(packed.length).toBeLessThan(JSON.stringify(value).length / 5);
     expect(unpack(packed, "gzip")).toEqual(value);
@@ -27,7 +32,7 @@ describe("the stored body codec", () => {
   });
 
   it("will not unpack a decompression bomb past the plain cap, nor a body that is not gzip or not JSON", () => {
-    const bomb = gzipSync(Buffer.from("\"" + "a".repeat(maxPlainBytes * 2) + "\""));
+    const bomb = gzipSync(Buffer.from('"' + "a".repeat(maxPlainBytes * 2) + '"'));
     expect(bomb.length).toBeLessThan(itemLimitBytes);
     expect(() => unpack(bomb, "gzip")).toThrow();
     expect(() => unpack(new Uint8Array([1, 2, 3]), "gzip")).toThrow();

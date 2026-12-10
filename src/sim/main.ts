@@ -41,7 +41,11 @@ export interface CliIo {
 }
 
 /** Reads every variant file, and makes a variant of every lineup; names must be unique and must not be the baseline's. */
-export function readVariants(files: readonly string[], readText: (path: string) => string, lineups: readonly Seats[] = []): readonly Variant[] {
+export function readVariants(
+  files: readonly string[],
+  readText: (path: string) => string,
+  lineups: readonly Seats[] = []
+): readonly Variant[] {
   const read = files.map((file) => {
     let parsed: unknown;
     try {
@@ -54,7 +58,8 @@ export function readVariants(files: readonly string[], readText: (path: string) 
   const variants: readonly Variant[] = [...read, ...lineups.map(lineupVariant)];
   const names = new Set<string>([baselineName]);
   for (const variant of variants) {
-    if (names.has(variant.name)) throw new PatchError(`Variant name "${variant.name}" is used twice (or is the baseline's).`);
+    if (names.has(variant.name))
+      throw new PatchError(`Variant name "${variant.name}" is used twice (or is the baseline's).`);
     names.add(variant.name);
   }
   return variants;
@@ -104,15 +109,23 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
   let reported = 0;
   let spawned = 0;
   const began = io.now().getTime();
-  const played = await runPool(tasks, workers, () => io.spawn({ plan, worker: (spawned += 1) }), (done, total) => {
-    const step = Math.floor((done * 10) / total);
-    if (step > reported) {
-      reported = step;
-      io.stderr(`sim: ${done}/${total}\n`);
+  const played = await runPool(
+    tasks,
+    workers,
+    () => io.spawn({ plan, worker: (spawned += 1) }),
+    (done, total) => {
+      const step = Math.floor((done * 10) / total);
+      if (step > reported) {
+        reported = step;
+        io.stderr(`sim: ${done}/${total}\n`);
+      }
     }
-  });
+  );
   const totalMilliseconds = io.now().getTime() - began;
-  const ordered = orderLines(plan, played.map((game) => game.line));
+  const ordered = orderLines(
+    plan,
+    played.map((game) => game.line)
+  );
   const summary = buildSummary(plan, prepared.factionIds, ordered, prepared.seats);
   writeRun(dir, summary, ordered);
   io.stdout(formatSummary(summary, dir));

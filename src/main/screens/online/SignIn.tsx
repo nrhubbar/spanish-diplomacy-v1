@@ -1,5 +1,5 @@
 import { type SyntheticEvent, type JSX, useState } from "react";
-import { useNavigate } from "react-router";
+import { BackButton } from "../../components/BackButton";
 import type { AuthPort } from "../../remote/auth";
 import { paths } from "../../state/routing";
 import "../../i18n/en/online";
@@ -25,7 +25,6 @@ const turnedAway = (search: string): boolean => new URLSearchParams(search).has(
 /** One screen to sign in: Google's button (a name field with the local API). */
 export function SignIn({ auth, dev, gameId, joinCode, search = window.location.search }: SignInProps): JSX.Element {
   const t = useT();
-  const navigate = useNavigate();
   const heading = useHeadingFocus();
   const [name, setName] = useState("");
   const [working, setWorking] = useState(false);
@@ -35,7 +34,9 @@ export function SignIn({ auth, dev, gameId, joinCode, search = window.location.s
     if (joinCode !== undefined) keepJoinCode(joinCode);
     if (gameId !== undefined) keepGameId(gameId);
     setWorking(true);
-    auth.signIn().catch(() => { setWorking(false); });
+    auth.signIn().catch(() => {
+      setWorking(false);
+    });
   };
   const named = (event: SyntheticEvent): void => {
     event.preventDefault();
@@ -44,24 +45,42 @@ export function SignIn({ auth, dev, gameId, joinCode, search = window.location.s
 
   return (
     <main aria-labelledby="online-signin-title" className="screen card-screen online-screen">
-      <h1 id="online-signin-title" ref={heading} tabIndex={-1}>{t("online.signIn.title")}</h1>
+      <h1 id="online-signin-title" ref={heading} tabIndex={-1}>
+        {t("online.signIn.title")}
+      </h1>
       <p className="screen-copy">{t("online.signIn.copy")}</p>
       {joinCode === undefined ? null : <p className="screen-copy">{t("online.signIn.joinNote", { code: joinCode })}</p>}
-      {refused ? <p className="inline-feedback" role="alert">{t("online.signIn.refused")}</p> : null}
+      {refused ? (
+        <p className="inline-feedback" role="alert">
+          {t("online.signIn.refused")}
+        </p>
+      ) : null}
       {dev ? (
         <form className="screen-actions" onSubmit={named}>
           <label className="online-field">
             {t("online.signIn.nameLabel")}
-            <input autoComplete="nickname" maxLength={40} onChange={(event) => { setName(event.target.value); }} type="text" value={name} />
+            <input
+              autoComplete="nickname"
+              maxLength={40}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+              type="text"
+              value={name}
+            />
             <span className="pane-hint">{t("online.signIn.nameHint")}</span>
           </label>
-          <button disabled={name.trim() === ""} type="submit">{t("online.signIn.dev")}</button>
-          <button className="secondary-button" onClick={() => { void navigate(paths.home); }} type="button">{t("online.back")}</button>
+          <button disabled={name.trim() === ""} type="submit">
+            {t("online.signIn.dev")}
+          </button>
+          <BackButton to={paths.home} />
         </form>
       ) : (
         <div className="screen-actions">
-          <button disabled={working} onClick={google} type="button">{working ? t("online.signIn.working") : t("online.signIn.google")}</button>
-          <button className="secondary-button" onClick={() => { void navigate(paths.home); }} type="button">{t("online.back")}</button>
+          <button disabled={working} onClick={google} type="button">
+            {working ? t("online.signIn.working") : t("online.signIn.google")}
+          </button>
+          <BackButton to={paths.home} />
         </div>
       )}
     </main>

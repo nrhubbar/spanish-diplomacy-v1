@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { createECDH } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { GameId, PlayerId } from "../../../main/game/types";
@@ -27,10 +26,26 @@ async function world(options: { humans?: readonly (PlayerId | undefined)[] } = {
   await store.createGame({ hostId: ana, inviteCode: nextCode(), record: game.record }, 1_800_000_000_000);
   const push = createMemoryPushStore();
   const lines: Record<string, unknown>[] = [];
-  const base = { log: (line: Record<string, unknown>) => { lines.push(line); }, now: () => 1_800_000_000_000, push, stage: "test", store, subject: "mailto:ops@example.com", vapid: () => Promise.resolve(keys) };
+  const base = {
+    log: (line: Record<string, unknown>) => {
+      lines.push(line);
+    },
+    now: () => 1_800_000_000_000,
+    push,
+    stage: "test",
+    store,
+    subject: "mailto:ops@example.com",
+    vapid: () => Promise.resolve(keys)
+  };
   return { base, game, lines, push, store };
 }
-const turn = (gameId: GameId, over: Partial<{ ended: boolean; nextTurn: number; resolvedTurn: number }> = {}) => ({ ended: false, gameId, nextTurn: 7, resolvedTurn: 6, ...over });
+const turn = (gameId: GameId, over: Partial<{ ended: boolean; nextTurn: number; resolvedTurn: number }> = {}) => ({
+  ended: false,
+  gameId,
+  nextTurn: 7,
+  resolvedTurn: 6,
+  ...over
+});
 
 describe("sending the turn's notification", () => {
   it("sends each human's device one encrypted message that opens to exactly the game, turn and kind", async () => {
@@ -47,7 +62,11 @@ describe("sending the turn's notification", () => {
     const byUrl = new Map(service.calls.map((call) => [call.url, call]));
     for (const browser of [phone, laptop, bobs]) {
       const call = byUrl.get(browser.endpoint)!;
-      expect(JSON.parse(decrypt(browser, call.body))).toEqual({ gameId: w.game.record.gameId, kind: "turn", turnNumber: 7 });
+      expect(JSON.parse(decrypt(browser, call.body))).toEqual({
+        gameId: w.game.record.gameId,
+        kind: "turn",
+        turnNumber: 7
+      });
       expect(call.headers["Content-Encoding"]).toBe("aes128gcm");
       expect(call.headers["TTL"]).toBe("86400");
       const claims = verifyVapid(call.headers["Authorization"]!, keys.publicKey);
@@ -55,17 +74,30 @@ describe("sending the turn's notification", () => {
     }
     // Nothing identifying in the log line.
     expect(JSON.stringify(w.lines)).not.toMatch(/fcm|mozilla|apple|ana|bea|phone/u);
-    expect(w.lines).toEqual([{ action: "notify", failed: 0, gameId: w.game.record.gameId, removed: 0, sent: 3, stage: "test", turn: 6 }]);
+    expect(w.lines).toEqual([
+      { action: "notify", failed: 0, gameId: w.game.record.gameId, removed: 0, sent: 3, stage: "test", turn: 6 }
+    ]);
   });
 
   it("says `final` with the last turn when the game has ended", async () => {
-    expect(payloadFor("g" as GameId, { ended: true, nextTurn: 9, resolvedTurn: 9 })).toEqual({ gameId: "g", kind: "final", turnNumber: 9 });
+    expect(payloadFor("g" as GameId, { ended: true, nextTurn: 9, resolvedTurn: 9 })).toEqual({
+      gameId: "g",
+      kind: "final",
+      turnNumber: 9
+    });
     const w = await world();
     const phone = fakeBrowser();
     await w.push.add(ana, { endpoint: phone.endpoint, ...phone.keys }, 0, 5);
     const service = fakeService();
-    await sendTurnNotifications({ ...w.base, fetch: service.fetch }, turn(w.game.record.gameId, { ended: true, nextTurn: 9, resolvedTurn: 9 }));
-    expect(JSON.parse(decrypt(phone, service.calls[0]!.body))).toEqual({ gameId: w.game.record.gameId, kind: "final", turnNumber: 9 });
+    await sendTurnNotifications(
+      { ...w.base, fetch: service.fetch },
+      turn(w.game.record.gameId, { ended: true, nextTurn: 9, resolvedTurn: 9 })
+    );
+    expect(JSON.parse(decrypt(phone, service.calls[0]!.body))).toEqual({
+      gameId: w.game.record.gameId,
+      kind: "final",
+      turnNumber: 9
+    });
   });
 
   it("never reaches a computer's seat or a stranger, and an unknown game sends nothing", async () => {
@@ -73,8 +105,16 @@ describe("sending the turn's notification", () => {
     const stranger = fakeBrowser();
     await w.push.add(bea, { endpoint: stranger.endpoint, ...stranger.keys }, 0, 5);
     const service = fakeService();
-    expect(await sendTurnNotifications({ ...w.base, fetch: service.fetch }, turn(w.game.record.gameId))).toEqual({ failed: 0, removed: 0, sent: 0 });
-    expect(await sendTurnNotifications({ ...w.base, fetch: service.fetch }, turn("nope" as GameId))).toEqual({ failed: 0, removed: 0, sent: 0 });
+    expect(await sendTurnNotifications({ ...w.base, fetch: service.fetch }, turn(w.game.record.gameId))).toEqual({
+      failed: 0,
+      removed: 0,
+      sent: 0
+    });
+    expect(await sendTurnNotifications({ ...w.base, fetch: service.fetch }, turn("nope" as GameId))).toEqual({
+      failed: 0,
+      removed: 0,
+      sent: 0
+    });
     expect(service.calls).toEqual([]);
   });
 
@@ -85,7 +125,9 @@ describe("sending the turn's notification", () => {
     const busy = fakeBrowser("fcm.googleapis.com", "busy");
     const fine = fakeBrowser("fcm.googleapis.com", "fine");
     for (const b of [gone, missing, busy, fine]) await w.push.add(ana, { endpoint: b.endpoint, ...b.keys }, 0, 5);
-    const service = fakeService((url) => (url.endsWith("gone") ? 410 : url.endsWith("missing") ? 404 : url.endsWith("busy") ? 503 : 201));
+    const service = fakeService((url) =>
+      url.endsWith("gone") ? 410 : url.endsWith("missing") ? 404 : url.endsWith("busy") ? 503 : 201
+    );
     const summary = await sendTurnNotifications({ ...w.base, fetch: service.fetch }, turn(w.game.record.gameId));
     expect(summary).toEqual({ failed: 1, removed: 2, sent: 1 });
     expect((await w.push.list(ana)).map((s) => s.endpoint).sort()).toEqual([busy.endpoint, fine.endpoint].sort());
@@ -96,7 +138,11 @@ describe("sending the turn's notification", () => {
     const bad = fakeBrowser("evil.example", "x");
     await w.push.add(ana, { endpoint: bad.endpoint, ...bad.keys }, 0, 5);
     const service = fakeService();
-    expect(await sendTurnNotifications({ ...w.base, fetch: service.fetch }, turn(w.game.record.gameId))).toEqual({ failed: 0, removed: 1, sent: 0 });
+    expect(await sendTurnNotifications({ ...w.base, fetch: service.fetch }, turn(w.game.record.gameId))).toEqual({
+      failed: 0,
+      removed: 1,
+      sent: 0
+    });
     expect(service.calls).toEqual([]);
     expect(await w.push.list(ana)).toEqual([]);
   });
@@ -106,7 +152,16 @@ describe("sending the turn's notification", () => {
     const phone = fakeBrowser();
     await w.push.add(ana, { endpoint: phone.endpoint, ...phone.keys }, 0, 5);
     const seen: string[] = [];
-    const summary = await sendTurnNotifications({ ...w.base, fetch: (_url, init) => { seen.push(init.redirect); return Promise.reject(new Error("boom")); } }, turn(w.game.record.gameId));
+    const summary = await sendTurnNotifications(
+      {
+        ...w.base,
+        fetch: (_url, init) => {
+          seen.push(init.redirect);
+          return Promise.reject(new Error("boom"));
+        }
+      },
+      turn(w.game.record.gameId)
+    );
     expect(seen).toEqual(["manual"]);
     expect(summary).toEqual({ failed: 1, removed: 0, sent: 0 });
   });
@@ -115,10 +170,18 @@ describe("sending the turn's notification", () => {
     const w = await world();
     const devices = ["a", "b", "c"].map((id) => fakeBrowser("fcm.googleapis.com", id));
     for (const d of devices) await w.push.add(ana, { endpoint: d.endpoint, ...d.keys }, 0, 5);
-    const hang = (_url: string, signal: AbortSignal): Promise<number> => new Promise((_resolve, reject) => { signal.addEventListener("abort", () => { reject(new Error("aborted")); }); });
+    const hang = (_url: string, signal: AbortSignal): Promise<number> =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => {
+          reject(new Error("aborted"));
+        });
+      });
     const service = fakeService((url, signal) => (url.endsWith("/a") ? hang(url, signal) : 201));
     // A hung device would hold this await for ever; its own timeout lets the turn go on.
-    const summary = await sendTurnNotifications({ ...w.base, fetch: service.fetch, sendTimeoutMs: 40, totalTimeoutMs: 1000 }, turn(w.game.record.gameId));
+    const summary = await sendTurnNotifications(
+      { ...w.base, fetch: service.fetch, sendTimeoutMs: 40, totalTimeoutMs: 1000 },
+      turn(w.game.record.gameId)
+    );
     expect(summary).toEqual({ failed: 1, removed: 0, sent: 2 });
   });
 
@@ -128,7 +191,10 @@ describe("sending the turn's notification", () => {
     await w.push.add(ana, { endpoint: d.endpoint, ...d.keys }, 0, 5);
     const forever = fakeService(() => new Promise<number>(() => undefined));
     // The per-call timeout (a minute) is past the test's own limit: only the total limit can end this await.
-    const summary = await sendTurnNotifications({ ...w.base, fetch: forever.fetch, sendTimeoutMs: 60_000, totalTimeoutMs: 50 }, turn(w.game.record.gameId));
+    const summary = await sendTurnNotifications(
+      { ...w.base, fetch: forever.fetch, sendTimeoutMs: 60_000, totalTimeoutMs: 50 },
+      turn(w.game.record.gameId)
+    );
     expect(summary).toEqual({ failed: 0, removed: 0, sent: 0 });
   });
 
@@ -139,10 +205,23 @@ describe("sending the turn's notification", () => {
       await w.push.add(ana, { endpoint: d.endpoint, ...d.keys }, 0, 5);
       await w.push.add(bea, { endpoint: `${d.endpoint}b`, ...d.keys }, 0, 5);
     }
-    const service = fakeService(() => new Promise<number>((resolve) => { setTimeout(() => { resolve(201); }, 5); }));
-    expect((await sendTurnNotifications({ ...w.base, concurrency: 3, fetch: service.fetch }, turn(w.game.record.gameId))).sent).toBe(10);
+    const service = fakeService(
+      () =>
+        new Promise<number>((resolve) => {
+          setTimeout(() => {
+            resolve(201);
+          }, 5);
+        })
+    );
+    expect(
+      (await sendTurnNotifications({ ...w.base, concurrency: 3, fetch: service.fetch }, turn(w.game.record.gameId)))
+        .sent
+    ).toBe(10);
     expect(service.peak).toBe(3);
-    const broken = await sendTurnNotifications({ ...w.base, fetch: service.fetch, vapid: () => Promise.reject(new Error("no secret")) }, turn(w.game.record.gameId));
+    const broken = await sendTurnNotifications(
+      { ...w.base, fetch: service.fetch, vapid: () => Promise.reject(new Error("no secret")) },
+      turn(w.game.record.gameId)
+    );
     expect(broken).toEqual({ failed: 1, removed: 0, sent: 0 });
   });
 });
@@ -154,8 +233,15 @@ describe("the two actions", () => {
     const h = harness();
     const push = createMemoryPushStore();
     const logs: ActionLog[] = [];
-    const deps = { ...h.deps, log: (line: ActionLog) => { logs.push(line); }, push };
-    const call = (who: keyof typeof people, action: string, input: unknown = body) => handle(action, deps, { playerId: people[who] }, input);
+    const deps = {
+      ...h.deps,
+      log: (line: ActionLog) => {
+        logs.push(line);
+      },
+      push
+    };
+    const call = (who: keyof typeof people, action: string, input: unknown = body) =>
+      handle(action, deps, { playerId: people[who] }, input);
     return { call, logs, push };
   };
 
@@ -183,9 +269,20 @@ describe("the two actions", () => {
     const s = setup();
     const refusal = await s.call("ana", "CreatePushSubscription", { ...body, endpoint: "https://evil.example/x" });
     expect([refusal.status, (refusal.body as { code: string }).code]).toEqual([409, "endpoint-not-allowed"]);
-    expect((await s.call("ana", "CreatePushSubscription", { ...body, endpoint: "http://fcm.googleapis.com/x" })).body).toMatchObject({ code: "endpoint-not-allowed" });
-    expect((await s.call("ana", "CreatePushSubscription", { endpoint: phone.endpoint, keys: { auth: "AAAA", p256dh: "AAAA" } })).body).toMatchObject({ code: "malformed" });
-    expect((await s.call("ana", "CreatePushSubscription", { endpoint: phone.endpoint })).body).toMatchObject({ code: "malformed" });
+    expect(
+      (await s.call("ana", "CreatePushSubscription", { ...body, endpoint: "http://fcm.googleapis.com/x" })).body
+    ).toMatchObject({ code: "endpoint-not-allowed" });
+    expect(
+      (
+        await s.call("ana", "CreatePushSubscription", {
+          endpoint: phone.endpoint,
+          keys: { auth: "AAAA", p256dh: "AAAA" }
+        })
+      ).body
+    ).toMatchObject({ code: "malformed" });
+    expect((await s.call("ana", "CreatePushSubscription", { endpoint: phone.endpoint })).body).toMatchObject({
+      code: "malformed"
+    });
     expect((await s.call("ana", "CreatePushSubscription", null)).body).toMatchObject({ code: "malformed" });
     expect((await s.call("ana", "DeletePushSubscription", {})).body).toMatchObject({ code: "malformed" });
     expect((await s.call("ana", "DeletePushSubscription", null)).body).toMatchObject({ code: "malformed" });
@@ -199,16 +296,29 @@ describe("the two actions", () => {
       expect((await s.call("ana", "CreatePushSubscription", { endpoint: d.endpoint, keys: d.keys })).status).toBe(200);
     }
     const extra = fakeBrowser("fcm.googleapis.com", "extra");
-    expect((await s.call("ana", "CreatePushSubscription", { endpoint: extra.endpoint, keys: extra.keys })).body).toMatchObject({ code: "too-many-subscriptions" });
-    expect((await s.call("bea", "CreatePushSubscription", { endpoint: extra.endpoint, keys: extra.keys })).status).toBe(200);
+    expect(
+      (await s.call("ana", "CreatePushSubscription", { endpoint: extra.endpoint, keys: extra.keys })).body
+    ).toMatchObject({ code: "too-many-subscriptions" });
+    expect((await s.call("bea", "CreatePushSubscription", { endpoint: extra.endpoint, keys: extra.keys })).status).toBe(
+      200
+    );
   });
 
   it("answers unavailable where no store is wired, and logs no endpoint or key", async () => {
     const h = harness();
     const logs: ActionLog[] = [];
-    const bare = { ...h.deps, log: (line: ActionLog) => { logs.push(line); } };
-    expect((await handle("CreatePushSubscription", bare, { playerId: people.ana }, body)).body).toMatchObject({ code: "unavailable" });
-    expect((await handle("DeletePushSubscription", bare, { playerId: people.ana }, body)).body).toMatchObject({ code: "unavailable" });
+    const bare = {
+      ...h.deps,
+      log: (line: ActionLog) => {
+        logs.push(line);
+      }
+    };
+    expect((await handle("CreatePushSubscription", bare, { playerId: people.ana }, body)).body).toMatchObject({
+      code: "unavailable"
+    });
+    expect((await handle("DeletePushSubscription", bare, { playerId: people.ana }, body)).body).toMatchObject({
+      code: "unavailable"
+    });
     const s = setup();
     await s.call("ana", "CreatePushSubscription");
     expect(JSON.stringify([...logs, ...s.logs])).not.toMatch(/fcm|p256dh|auth|endpoint/u);
@@ -221,10 +331,20 @@ describe("the DynamoDB push store", () => {
     const sent: { name: string; input: Record<string, unknown> }[] = [];
     const rows = new Map<string, Record<string, unknown>>();
     const client = {
-      send: (command: { constructor: { name: string }; input: Record<string, any> }) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      send: (command: { constructor: { name: string }; input: Record<string, any> }) => {
         sent.push({ input: command.input, name: command.constructor.name });
-        if (command.constructor.name === "PutCommand") { rows.set(`${command.input["Item"].PK as string}|${command.input["Item"].SK as string}`, command.input["Item"]); return Promise.resolve({}); }
-        if (command.constructor.name === "QueryCommand") return Promise.resolve({ Items: [...rows.values()].filter((r) => r["PK"] === command.input["ExpressionAttributeValues"][":pk"]) });
+        if (command.constructor.name === "PutCommand") {
+          rows.set(
+            `${command.input["Item"].PK as string}|${command.input["Item"].SK as string}`,
+            command.input["Item"]
+          );
+          return Promise.resolve({});
+        }
+        if (command.constructor.name === "QueryCommand")
+          return Promise.resolve({
+            Items: [...rows.values()].filter((r) => r["PK"] === command.input["ExpressionAttributeValues"][":pk"])
+          });
         const key = `${command.input["Key"].PK as string}|${command.input["Key"].SK as string}`;
         const old = rows.get(key);
         rows.delete(key);
@@ -235,8 +355,12 @@ describe("the DynamoDB push store", () => {
     const s1 = { auth: "a", endpoint: "https://fcm.googleapis.com/1", p256dh: "p" };
     expect(await store.add("p1" as PlayerId, s1, 2_000_000, 2)).toBe("added");
     expect(await store.add("p1" as PlayerId, s1, 2_000_000, 2)).toBe("refreshed");
-    expect(await store.add("p1" as PlayerId, { ...s1, endpoint: "https://fcm.googleapis.com/2" }, 2_000_000, 2)).toBe("added");
-    expect(await store.add("p1" as PlayerId, { ...s1, endpoint: "https://fcm.googleapis.com/3" }, 2_000_000, 2)).toBe("too-many");
+    expect(await store.add("p1" as PlayerId, { ...s1, endpoint: "https://fcm.googleapis.com/2" }, 2_000_000, 2)).toBe(
+      "added"
+    );
+    expect(await store.add("p1" as PlayerId, { ...s1, endpoint: "https://fcm.googleapis.com/3" }, 2_000_000, 2)).toBe(
+      "too-many"
+    );
     expect(await store.list("p2" as PlayerId)).toEqual([]);
     expect(await store.list("p1" as PlayerId)).toHaveLength(2);
     const put = sent.find((c) => c.name === "PutCommand")!.input["Item"] as Record<string, unknown>;
@@ -252,7 +376,10 @@ describe("the DynamoDB push store", () => {
 describe("wiring", () => {
   it("reads the secret once, derives the public key, and tries again after a failure", async () => {
     let calls = 0;
-    const read = vi.fn(() => { calls += 1; return calls === 1 ? Promise.reject(new Error("denied")) : Promise.resolve(`${keys.privateKey}\n`); });
+    const read = vi.fn(() => {
+      calls += 1;
+      return calls === 1 ? Promise.reject(new Error("denied")) : Promise.resolve(`${keys.privateKey}\n`);
+    });
     const load = vapidFromSecret("spanish-diplomacy/dev/vapid-private-key", { read });
     await expect(load()).rejects.toThrow("denied");
     expect(await load()).toEqual(keys);
@@ -262,9 +389,22 @@ describe("wiring", () => {
   });
 
   it("builds nothing until the settings name a secret", () => {
-    const wiring: PushEnvironment = { clock: () => 0, log: () => undefined, push: createMemoryPushStore(), secrets: { read: () => Promise.resolve("") }, sender: () => Promise.resolve({ status: 201 }), settings: { socketPush: false, stage: "t" }, store: createMemoryStore() };
+    const wiring: PushEnvironment = {
+      clock: () => 0,
+      log: () => undefined,
+      push: createMemoryPushStore(),
+      secrets: { read: () => Promise.resolve("") },
+      sender: () => Promise.resolve({ status: 201 }),
+      settings: { socketPush: false, stage: "t" },
+      store: createMemoryStore()
+    };
     expect(pushNotifier(wiring)).toBeUndefined();
-    expect(pushNotifier({ ...wiring, settings: { ...wiring.settings, webPush: { secretId: "s", subject: "https://x.invalid" } } })).toBeDefined();
+    expect(
+      pushNotifier({
+        ...wiring,
+        settings: { ...wiring.settings, webPush: { secretId: "s", subject: "https://x.invalid" } }
+      })
+    ).toBeDefined();
   });
 });
 
@@ -276,13 +416,23 @@ describe("what the review asked for", () => {
     const c = fakeBrowser("fcm.googleapis.com", "c");
     for (const d of [a, b, c]) await w.push.add(ana, { endpoint: d.endpoint, ...d.keys }, 0, 5);
     const cancelled: string[] = [];
-    const summary = await sendTurnNotifications({
-      ...w.base,
-      fetch: (url) => {
-        if (url.endsWith("/c")) return Promise.reject(new TypeError("secret detail https://fcm.googleapis.com/c"));
-        return Promise.resolve({ body: { cancel: () => { cancelled.push(url); } }, status: url.endsWith("/a") ? 403 : 201 });
-      }
-    }, turn(w.game.record.gameId));
+    const summary = await sendTurnNotifications(
+      {
+        ...w.base,
+        fetch: (url) => {
+          if (url.endsWith("/c")) return Promise.reject(new TypeError("secret detail https://fcm.googleapis.com/c"));
+          return Promise.resolve({
+            body: {
+              cancel: () => {
+                cancelled.push(url);
+              }
+            },
+            status: url.endsWith("/a") ? 403 : 201
+          });
+        }
+      },
+      turn(w.game.record.gameId)
+    );
     expect(summary).toEqual({ failed: 1, removed: 1, sent: 1 });
     expect(cancelled.sort()).toEqual([a.endpoint, b.endpoint]);
     expect(w.lines[0]).toMatchObject({ errors: { TypeError: 1 } });
@@ -290,7 +440,13 @@ describe("what the review asked for", () => {
     // A body that will not cancel changes nothing.
     const d = fakeBrowser("fcm.googleapis.com", "d");
     await w.push.add(bea, { endpoint: d.endpoint, ...d.keys }, 0, 5);
-    const again = await sendTurnNotifications({ ...w.base, fetch: () => Promise.resolve({ body: { cancel: () => Promise.reject(new Error("x")) }, status: 201 }) }, turn(w.game.record.gameId));
+    const again = await sendTurnNotifications(
+      {
+        ...w.base,
+        fetch: () => Promise.resolve({ body: { cancel: () => Promise.reject(new Error("x")) }, status: 201 })
+      },
+      turn(w.game.record.gameId)
+    );
     expect(again.sent).toBe(3);
   });
 
@@ -301,7 +457,12 @@ describe("what the review asked for", () => {
     const phone = fakeBrowser();
     const upper = phone.endpoint.replace("fcm.googleapis.com", "FCM.GOOGLEAPIS.COM");
     await handle("CreatePushSubscription", deps, { playerId: people.ana }, { endpoint: upper, keys: phone.keys });
-    await handle("CreatePushSubscription", deps, { playerId: people.ana }, { endpoint: phone.endpoint, keys: phone.keys });
+    await handle(
+      "CreatePushSubscription",
+      deps,
+      { playerId: people.ana },
+      { endpoint: phone.endpoint, keys: phone.keys }
+    );
     expect((await push.list(people.ana)).map((s) => s.endpoint)).toEqual([phone.endpoint]);
     await handle("DeletePushSubscription", deps, { playerId: people.ana }, { endpoint: upper });
     expect(await push.list(people.ana)).toEqual([]);
@@ -309,12 +470,36 @@ describe("what the review asked for", () => {
 
   it("composes afterCommit: every part runs, a failure is reported after the rest ran", async () => {
     const ran: string[] = [];
-    const turnOf = { ended: false, gameId: "g" as GameId, nextTurn: 2, reason: "all-sent", resolvedTurn: 1, version: 3 } as const;
+    const turnOf = {
+      ended: false,
+      gameId: "g" as GameId,
+      nextTurn: 2,
+      reason: "all-sent",
+      resolvedTurn: 1,
+      version: 3
+    } as const;
     expect(composeAfterCommit([undefined, undefined])).toBeUndefined();
-    const all = composeAfterCommit([() => { ran.push("a"); }, undefined, async () => { await Promise.resolve(); ran.push("b"); }])!;
+    const all = composeAfterCommit([
+      () => {
+        ran.push("a");
+      },
+      undefined,
+      async () => {
+        await Promise.resolve();
+        ran.push("b");
+      }
+    ])!;
     await all(turnOf);
     expect(ran).toEqual(["a", "b"]);
-    const mixed = composeAfterCommit([() => { throw new Error("first fails"); }, () => { ran.push("c"); }, () => Promise.reject(new Error("third fails"))])!;
+    const mixed = composeAfterCommit([
+      () => {
+        throw new Error("first fails");
+      },
+      () => {
+        ran.push("c");
+      },
+      () => Promise.reject(new Error("third fails"))
+    ])!;
     await expect(mixed(turnOf)).rejects.toThrow("2 of 3");
     expect(ran).toEqual(["a", "b", "c"]);
   });
@@ -333,16 +518,39 @@ describe("what the review asked for", () => {
     // A push service that never answers and ignores the abort signal.
     const stalled = fakeService(() => new Promise<number>(() => undefined));
     const notifier = pushNotifier({
-      clock: () => 1_800_000_000_000, log: () => undefined, push, secrets: { read: () => Promise.resolve(keys.privateKey) }, sender: stalled.fetch, settings: { socketPush: false, stage: "t", webPush: { budgetMs: 300, secretId: "s", subject: "mailto:ops@example.com" } }, store
+      clock: () => 1_800_000_000_000,
+      log: () => undefined,
+      push,
+      secrets: { read: () => Promise.resolve(keys.privateKey) },
+      sender: stalled.fetch,
+      settings: {
+        socketPush: false,
+        stage: "t",
+        webPush: { budgetMs: 300, secretId: "s", subject: "mailto:ops@example.com" }
+      },
+      store
     });
     // Fake time, so nothing here reads the real clock (CLAUDE.md). If afterCommit waited for the pushes, this loop would never end.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
-      for (const gameId of ids) await notifier!.afterCommit({ ended: false, gameId, nextTurn: 2, reason: "deadline", resolvedTurn: 1, version: 2 });
+      for (const gameId of ids)
+        await notifier!.afterCommit({
+          ended: false,
+          gameId,
+          nextTurn: 2,
+          reason: "deadline",
+          resolvedTurn: 1,
+          version: 2
+        });
       // The real work (encryption, the store) reaches the stalled service before the clock moves.
-      while (stalled.calls.length < 50) await new Promise((resolve) => { setImmediate(resolve); });
+      while (stalled.calls.length < 50)
+        await new Promise((resolve) => {
+          setImmediate(resolve);
+        });
       let settled = false;
-      const settling = notifier!.settle().then(() => { settled = true; });
+      const settling = notifier!.settle().then(() => {
+        settled = true;
+      });
       await vi.advanceTimersByTimeAsync(299);
       expect(settled).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
@@ -350,8 +558,12 @@ describe("what the review asked for", () => {
       expect(stalled.calls.length).toBe(50);
       // Nothing is left for the next invocation to wait for.
       let again = false;
-      void notifier!.settle().then(() => { again = true; });
-      await new Promise((resolve) => { setImmediate(resolve); });
+      void notifier!.settle().then(() => {
+        again = true;
+      });
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
       expect(again).toBe(true);
     } finally {
       vi.useRealTimers();
@@ -360,10 +572,24 @@ describe("what the review asked for", () => {
 
   it("the turn Lambda settles notifications before it returns, even when a game failed", async () => {
     const settle = vi.fn(() => Promise.resolve());
-    const base = { entropy: () => Promise.reject(new Error("no")), log: () => undefined, now: () => 1, scenarios: () => { throw new Error("none"); }, settle, stage: "t", store: createMemoryStore() };
+    const base = {
+      entropy: () => Promise.reject(new Error("no")),
+      log: () => undefined,
+      now: () => 1,
+      scenarios: () => {
+        throw new Error("none");
+      },
+      settle,
+      stage: "t",
+      store: createMemoryStore()
+    };
     await createSweep(base)({ source: "aws.events" });
     expect(settle).toHaveBeenCalledTimes(1);
-    const failing = { ...base, settle, store: { ...createMemoryStore(), dueDeadlines: () => Promise.reject(new Error("store down")) } as never };
+    const failing = {
+      ...base,
+      settle,
+      store: { ...createMemoryStore(), dueDeadlines: () => Promise.reject(new Error("store down")) } as never
+    };
     await expect(createSweep(failing)({})).rejects.toThrow("store down");
     expect(settle).toHaveBeenCalledTimes(2);
   });
@@ -377,20 +603,38 @@ describe("what the review asked for", () => {
     await push.add(people.ana, { endpoint: phone.endpoint, ...phone.keys }, 0, 5);
     await push.add(people.bea, { endpoint: tablet.endpoint, ...tablet.keys }, 0, 5);
     const notifier = pushNotifier({
-      clock: () => h.clock.now, log: () => undefined, push, secrets: { read: () => Promise.resolve(keys.privateKey) }, sender: service.fetch, settings: { socketPush: false, stage: "t", webPush: { secretId: "s", subject: "mailto:ops@example.com" } }, store: h.store
+      clock: () => h.clock.now,
+      log: () => undefined,
+      push,
+      secrets: { read: () => Promise.resolve(keys.privateKey) },
+      sender: service.fetch,
+      settings: { socketPush: false, stage: "t", webPush: { secretId: "s", subject: "mailto:ops@example.com" } },
+      store: h.store
     })!;
     const turnDeps: TurnDeps = {
-      afterCommit: notifier.afterCommit, entropy: () => Promise.resolve({ nextPlanning: new Uint8Array(32).fill(1), resolution: new Uint8Array(32).fill(2) }),
-      log: () => undefined, now: () => h.clock.now, scenarios: () => ({ scenario, version: scenarioVersion }), settle: notifier.settle, stage: "t", store: h.store
+      afterCommit: notifier.afterCommit,
+      entropy: () =>
+        Promise.resolve({ nextPlanning: new Uint8Array(32).fill(1), resolution: new Uint8Array(32).fill(2) }),
+      log: () => undefined,
+      now: () => h.clock.now,
+      scenarios: () => ({ scenario, version: scenarioVersion }),
+      settle: notifier.settle,
+      stage: "t",
+      store: h.store
     };
     const deps = { ...h.deps, push, resolve: settledResolve(turnDeps) };
-    const call = (who: keyof typeof people, action: string, body: unknown) => handle(action, deps, { playerId: people[who] }, body);
+    const call = (who: keyof typeof people, action: string, body: unknown) =>
+      handle(action, deps, { playerId: people[who] }, body);
     const { gameId } = await started(h);
     await call("ana", "StopSeat", { factionId: republic, gameId, revision: 0, turnNumber: 1 });
     expect(service.calls).toEqual([]);
     const last = await call("bea", "StopSeat", { factionId: north, gameId, revision: 0, turnNumber: 1 });
     expect(last.status).toBe(200);
     expect(service.calls.map((c) => c.url).sort()).toEqual([phone.endpoint, tablet.endpoint].sort());
-    expect(JSON.parse(decrypt(phone, service.calls.find((c) => c.url === phone.endpoint)!.body))).toEqual({ gameId, kind: "turn", turnNumber: 2 });
+    expect(JSON.parse(decrypt(phone, service.calls.find((c) => c.url === phone.endpoint)!.body))).toEqual({
+      gameId,
+      kind: "turn",
+      turnNumber: 2
+    });
   });
 });

@@ -1,10 +1,10 @@
 import { addMessages } from "../index";
 
-/** Pattern 3 (U-17, U-18): the Orders list, its Still to do, Everyone else, and Send orders. */
+/** The Orders list, its Still to do, Everyone else, and Send orders. */
 export const orders = addMessages({
   "orders.title": "Orders",
+  "orders.screenLabel": "{side} orders",
   "orders.stillToDo": "Still to do",
-  "orders.given": "Orders given",
   "orders.everyoneElse": "Everyone else",
   "orders.none": "No orders yet. Tap a place.",
   "orders.sendOrders": "Send orders",

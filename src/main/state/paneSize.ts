@@ -1,4 +1,4 @@
-/** Revision 3 (item 22): the docked card pane's width, which the player may drag (restored from rev 1's map pane). */
+/** The docked card pane's width, which the player may drag. */
 
 export const paneMinWidth = 300;
 export const paneMaxWidth = 640;

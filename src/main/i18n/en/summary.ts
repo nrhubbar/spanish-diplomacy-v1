@@ -1,7 +1,7 @@
 import { addMessages } from "../index";
 
 /**
- * The Report card (U-23): the headline for the player, every side's score, and the battles
+ * The Report card: the headline for the player, every side's score, and the battles
  * worst first. The lines of what happened are in `report`, the battle cards in `battle`.
  */
 export const summary = addMessages({
@@ -13,7 +13,8 @@ export const summary = addMessages({
   "summary.shareVictory": "{winners} share victory",
   "summary.nobodyWins": "Nobody wins",
   "summary.wonGoal": "{winners} reached {count, plural, one {its goal} other {their goals}}.",
-  "summary.lastTurnWon": "The game reached its last turn. {winners} held {count, plural, one {its goal} other {their goals}}.",
+  "summary.lastTurnWon":
+    "The game reached its last turn. {winners} held {count, plural, one {its goal} other {their goals}}.",
   "summary.lastTurnDraw": "The game reached its last turn and no side held its goal, so nobody won.",
   "summary.otherEvents": "Other events",
   "summary.events": "{count, plural, one {# event} other {# events}}",
@@ -21,7 +22,8 @@ export const summary = addMessages({
   "summary.won": "You took {places}.",
   "summary.lost": "You lost {places}.",
   "summary.quiet": "No place changed hands.",
-  "summary.men": "{men, plural, =0 {You lost no men in battle.} one {You lost # man in battle.} other {You lost # men in battle.}}",
+  "summary.men":
+    "{men, plural, =0 {You lost no men in battle.} one {You lost # man in battle.} other {You lost # men in battle.}}",
   "summary.score": "Score",
   "summary.scoreYou": "{side} (you)",
   "summary.scoreGoalLine": "{held} of {of} parts of the goal met, {territories} territories, {cities} cities",
@@ -34,6 +36,10 @@ export const summary = addMessages({
   "summary.mark.thrownBack": "Thrown back",
   "summary.mark.stillFighting": "Still fighting",
   "summary.mark.destroyed": "Attackers destroyed",
+  "summary.kicker.assault": "Battle for {place}",
+  "summary.kicker.entry": "Contested entry into {place}",
+  "summary.kicker.meeting": "Meeting on {place}",
+  "summary.kicker.standing": "Standing battle in {place}",
   "summary.mark.leftEmpty": "Left empty",
   "summary.mark.noWinner": "Both turned back",
   "summary.mark.roadWon": "Road won",
@@ -64,6 +70,7 @@ export const summary = addMessages({
   "summary.group.recruitment": "Recruitment",
   "summary.group.manifest": "Manifest",
   "summary.openItem": "Show in Manifest.",
+  "summary.buildsProgressed": "{count} builds progressed: {parts}.",
   "summary.group.building": "Building",
   "summary.group.treaties": "Treaties",
   "summary.openSide": "Show in Diplomacy.",

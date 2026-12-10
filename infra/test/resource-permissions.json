@@ -1,0 +1,793 @@
+{
+  "source": "https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip",
+  "handlers": [
+    "create",
+    "read",
+    "update",
+    "delete"
+  ],
+  "types": {
+    "AWS::ApiGatewayV2::Api": {
+      "actions": [
+        "apigateway:DELETE",
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:POST",
+        "apigateway:PUT",
+        "s3:getObject"
+      ],
+      "taggable": true,
+      "tagging": [
+        "apigateway:DELETE",
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:PUT"
+      ]
+    },
+    "AWS::ApiGatewayV2::Authorizer": {
+      "actions": [
+        "apigateway:DELETE",
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:POST",
+        "apigateway:PUT",
+        "iam:PassRole"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::ApiGatewayV2::Integration": {
+      "actions": [
+        "apigateway:DELETE",
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:POST",
+        "apigateway:PUT",
+        "iam:PassRole"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::ApiGatewayV2::Route": {
+      "actions": [
+        "apigateway:DELETE",
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:POST",
+        "apigateway:PUT"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::ApiGatewayV2::Stage": {
+      "actions": [
+        "apigateway:DELETE",
+        "apigateway:GET",
+        "apigateway:PATCH",
+        "apigateway:POST",
+        "apigateway:TagResource",
+        "apigateway:UntagResource"
+      ],
+      "taggable": true,
+      "tagging": [
+        "apigateway:POST",
+        "apigateway:TagResource",
+        "apigateway:UntagResource"
+      ]
+    },
+    "AWS::CertificateManager::Certificate": {
+      "actions": [
+        "acm-pca:GetCertificate",
+        "acm-pca:IssueCertificate",
+        "acm:AddTagsToCertificate",
+        "acm:DeleteCertificate",
+        "acm:DescribeCertificate",
+        "acm:ListTagsForCertificate",
+        "acm:RemoveTagsFromCertificate",
+        "acm:RequestCertificate",
+        "acm:UpdateCertificateOptions",
+        "route53:ChangeResourceRecordSets"
+      ],
+      "taggable": true,
+      "tagging": [
+        "acm:AddTagsToCertificate",
+        "acm:RemoveTagsFromCertificate"
+      ]
+    },
+    "AWS::CloudFront::Distribution": {
+      "actions": [
+        "cloudfront:CreateConnectionGroup",
+        "cloudfront:CreateDistribution",
+        "cloudfront:CreateDistributionWithTags",
+        "cloudfront:DeleteDistribution",
+        "cloudfront:GetConnectionGroup",
+        "cloudfront:GetDistribution",
+        "cloudfront:GetDistributionConfig",
+        "cloudfront:GetVpcOrigin",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource",
+        "cloudfront:UpdateDistribution",
+        "cloudfront:UpdateDistributionWithStagingConfig"
+      ],
+      "taggable": true,
+      "tagging": [
+        "cloudfront:ListTagsForResource",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource"
+      ]
+    },
+    "AWS::CloudFront::Function": {
+      "actions": [
+        "cloudfront:CreateFunction",
+        "cloudfront:DeleteFunction",
+        "cloudfront:DescribeFunction",
+        "cloudfront:GetFunction",
+        "cloudfront:ListTagsForResource",
+        "cloudfront:PublishFunction",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource",
+        "cloudfront:UpdateFunction"
+      ],
+      "taggable": true,
+      "tagging": [
+        "cloudfront:ListTagsForResource",
+        "cloudfront:TagResource",
+        "cloudfront:UntagResource"
+      ]
+    },
+    "AWS::CloudFront::KeyGroup": {
+      "actions": [
+        "cloudfront:CreateKeyGroup",
+        "cloudfront:DeleteKeyGroup",
+        "cloudfront:GetKeyGroup",
+        "cloudfront:UpdateKeyGroup"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::CloudFront::OriginAccessControl": {
+      "actions": [
+        "cloudfront:CreateOriginAccessControl",
+        "cloudfront:DeleteOriginAccessControl",
+        "cloudfront:GetOriginAccessControl",
+        "cloudfront:UpdateOriginAccessControl"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::CloudFront::PublicKey": {
+      "actions": [
+        "cloudfront:CreatePublicKey",
+        "cloudfront:DeletePublicKey",
+        "cloudfront:GetPublicKey",
+        "cloudfront:UpdatePublicKey"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::CloudFront::ResponseHeadersPolicy": {
+      "actions": [
+        "cloudfront:CreateResponseHeadersPolicy",
+        "cloudfront:DeleteResponseHeadersPolicy",
+        "cloudfront:GetResponseHeadersPolicy",
+        "cloudfront:UpdateResponseHeadersPolicy"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::CloudWatch::Alarm": {
+      "actions": [
+        "cloudwatch:DeleteAlarms",
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:ListTagsForResource",
+        "cloudwatch:PutMetricAlarm",
+        "cloudwatch:TagResource",
+        "cloudwatch:UntagResource"
+      ],
+      "taggable": true,
+      "tagging": [
+        "cloudwatch:ListTagsForResource",
+        "cloudwatch:TagResource",
+        "cloudwatch:UntagResource"
+      ]
+    },
+    "AWS::CloudWatch::Dashboard": {
+      "actions": [
+        "cloudwatch:DeleteDashboards",
+        "cloudwatch:GetDashboard",
+        "cloudwatch:ListTagsForResource",
+        "cloudwatch:PutDashboard",
+        "cloudwatch:TagResource",
+        "cloudwatch:UntagResource"
+      ],
+      "taggable": true,
+      "tagging": [
+        "cloudwatch:ListTagsForResource",
+        "cloudwatch:TagResource",
+        "cloudwatch:UntagResource"
+      ]
+    },
+    "AWS::Cognito::IdentityPool": {
+      "actions": [
+        "cognito-identity:CreateIdentityPool",
+        "cognito-identity:DeleteIdentityPool",
+        "cognito-identity:DescribeIdentityPool",
+        "cognito-identity:ListTagsForResource",
+        "cognito-identity:TagResource",
+        "cognito-identity:UntagResource",
+        "cognito-identity:UpdateIdentityPool",
+        "cognito-sync:SetCognitoEvents",
+        "cognito-sync:SetIdentityPoolConfiguration",
+        "iam:PassRole"
+      ],
+      "taggable": true,
+      "tagging": [
+        "cognito-identity:ListTagsForResource",
+        "cognito-identity:TagResource",
+        "cognito-identity:UntagResource"
+      ]
+    },
+    "AWS::Cognito::IdentityPoolRoleAttachment": {
+      "actions": [
+        "cognito-identity:GetIdentityPoolRoles",
+        "cognito-identity:SetIdentityPoolRoles",
+        "iam:PassRole"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::Cognito::UserPool": {
+      "actions": [
+        "cognito-idp:AddCustomAttributes",
+        "cognito-idp:CreateUserPool",
+        "cognito-idp:DeleteUserPool",
+        "cognito-idp:DescribeUserPool",
+        "cognito-idp:GetUserPoolMfaConfig",
+        "cognito-idp:ListTagsForResource",
+        "cognito-idp:SetUserPoolMfaConfig",
+        "cognito-idp:TagResource",
+        "cognito-idp:UntagResource",
+        "cognito-idp:UpdateUserPool",
+        "iam:CreateServiceLinkedRole",
+        "iam:PassRole",
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKey",
+        "kms:GenerateDataKeyWithoutPlaintext",
+        "kms:ReEncryptFrom",
+        "kms:ReEncryptTo"
+      ],
+      "taggable": true,
+      "tagging": [
+        "cognito-idp:ListTagsForResource",
+        "cognito-idp:TagResource",
+        "cognito-idp:UntagResource"
+      ]
+    },
+    "AWS::Cognito::UserPoolClient": {
+      "actions": [
+        "cognito-idp:CreateUserPoolClient",
+        "cognito-idp:DeleteUserPoolClient",
+        "cognito-idp:DescribeUserPoolClient",
+        "cognito-idp:ListUserPoolClientSecrets",
+        "cognito-idp:UpdateUserPoolClient",
+        "iam:CreateServiceLinkedRole",
+        "iam:DeleteRolePolicy",
+        "iam:PassRole",
+        "iam:PutRolePolicy"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::Cognito::UserPoolDomain": {
+      "actions": [
+        "cloudfront:updateDistribution",
+        "cognito-idp:CreateUserPoolDomain",
+        "cognito-idp:DeleteUserPoolDomain",
+        "cognito-idp:DescribeUserPoolDomain",
+        "cognito-idp:UpdateUserPoolDomain",
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKeyWithoutPlaintext",
+        "kms:ReEncryptFrom",
+        "kms:ReEncryptTo"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::Cognito::UserPoolIdentityProvider": {
+      "actions": [
+        "cognito-idp:CreateIdentityProvider",
+        "cognito-idp:DeleteIdentityProvider",
+        "cognito-idp:DescribeIdentityProvider",
+        "cognito-idp:UpdateIdentityProvider"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::DynamoDB::Table": {
+      "actions": [
+        "dynamodb:AssociateTableReplica",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:CreateTable",
+        "dynamodb:CreateTableReplica",
+        "dynamodb:DeleteItem",
+        "dynamodb:DeleteResourcePolicy",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeContributorInsights",
+        "dynamodb:DescribeImport",
+        "dynamodb:DescribeKinesisStreamingDestination",
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:DisableKinesisStreamingDestination",
+        "dynamodb:EnableKinesisStreamingDestination",
+        "dynamodb:GetItem",
+        "dynamodb:GetResourcePolicy",
+        "dynamodb:ImportTable",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:PutItem",
+        "dynamodb:PutResourcePolicy",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource",
+        "dynamodb:UpdateContinuousBackups",
+        "dynamodb:UpdateContributorInsights",
+        "dynamodb:UpdateItem",
+        "dynamodb:UpdateKinesisStreamingDestination",
+        "dynamodb:UpdateTable",
+        "dynamodb:UpdateTimeToLive",
+        "iam:CreateServiceLinkedRole",
+        "kinesis:DescribeStream",
+        "kinesis:PutRecords",
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:ListAliases",
+        "kms:RevokeGrant",
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:DescribeLogGroups",
+        "logs:DescribeLogStreams",
+        "logs:PutLogEvents",
+        "logs:PutRetentionPolicy",
+        "s3:GetObject",
+        "s3:GetObjectMetadata",
+        "s3:ListBucket"
+      ],
+      "taggable": true,
+      "tagging": [
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource"
+      ]
+    },
+    "AWS::Events::Rule": {
+      "actions": [
+        "events:DeleteRule",
+        "events:DescribeRule",
+        "events:ListTagsForResource",
+        "events:ListTargetsByRule",
+        "events:PutRule",
+        "events:PutTargets",
+        "events:RemoveTargets",
+        "events:TagResource",
+        "events:UntagResource",
+        "iam:PassRole"
+      ],
+      "taggable": true,
+      "tagging": [
+        "events:ListTagsForResource",
+        "events:TagResource",
+        "events:UntagResource"
+      ]
+    },
+    "AWS::IAM::Policy": {
+      "actions": [
+        "iam:DeleteGroupPolicy",
+        "iam:DeleteRolePolicy",
+        "iam:DeleteUserPolicy",
+        "iam:GetGroupPolicy",
+        "iam:GetRolePolicy",
+        "iam:GetUserPolicy",
+        "iam:PutGroupPolicy",
+        "iam:PutRolePolicy",
+        "iam:PutUserPolicy"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::IAM::Role": {
+      "actions": [
+        "iam:AttachRolePolicy",
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:DeleteRolePermissionsBoundary",
+        "iam:DeleteRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies",
+        "iam:PutRolePermissionsBoundary",
+        "iam:PutRolePolicy",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "taggable": true,
+      "tagging": [
+        "iam:ListRoleTags",
+        "iam:TagRole",
+        "iam:UntagRole"
+      ]
+    },
+    "AWS::Lambda::EventInvokeConfig": {
+      "actions": [
+        "lambda:DeleteFunctionEventInvokeConfig",
+        "lambda:GetFunctionEventInvokeConfig",
+        "lambda:PutFunctionEventInvokeConfig",
+        "lambda:UpdateFunctionEventInvokeConfig"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::Lambda::EventSourceMapping": {
+      "actions": [
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:GenerateDataKey",
+        "lambda:CreateEventSourceMapping",
+        "lambda:DeleteEventSourceMapping",
+        "lambda:GetEventSourceMapping",
+        "lambda:ListTags",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:UpdateEventSourceMapping"
+      ],
+      "taggable": true,
+      "tagging": [
+        "lambda:ListTags",
+        "lambda:TagResource",
+        "lambda:UntagResource"
+      ]
+    },
+    "AWS::Lambda::Function": {
+      "actions": [
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeVpcs",
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer",
+        "elasticfilesystem:DescribeMountTargets",
+        "iam:PassRole",
+        "kms:CreateGrant",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:Encrypt",
+        "kms:GenerateDataKey",
+        "lambda:AssociateRuntimeAlias",
+        "lambda:CreateFunction",
+        "lambda:DeleteFunction",
+        "lambda:DeleteFunctionCodeSigningConfig",
+        "lambda:DeleteFunctionConcurrency",
+        "lambda:GetCodeSigningConfig",
+        "lambda:GetFunction",
+        "lambda:GetFunctionCodeSigningConfig",
+        "lambda:GetFunctionRecursionConfig",
+        "lambda:GetFunctionScalingConfig",
+        "lambda:GetLayerVersion",
+        "lambda:GetRuntimeManagementConfig",
+        "lambda:PassCapacityProvider",
+        "lambda:PublishVersion",
+        "lambda:PutFunctionCodeSigningConfig",
+        "lambda:PutFunctionConcurrency",
+        "lambda:PutFunctionRecursionConfig",
+        "lambda:PutFunctionScalingConfig",
+        "lambda:PutRuntimeManagementConfig",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3files:ListMountTargets"
+      ],
+      "taggable": true,
+      "tagging": [
+        "lambda:ListTags",
+        "lambda:TagResource",
+        "lambda:UntagResource"
+      ]
+    },
+    "AWS::Lambda::Permission": {
+      "actions": [
+        "lambda:AddPermission",
+        "lambda:GetPolicy",
+        "lambda:RemovePermission"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::Lambda::Url": {
+      "actions": [
+        "lambda:CreateFunctionUrlConfig",
+        "lambda:DeleteFunctionUrlConfig",
+        "lambda:GetFunctionUrlConfig",
+        "lambda:UpdateFunctionUrlConfig"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::Logs::LogGroup": {
+      "actions": [
+        "firehose:TagDeliveryStream",
+        "logs:AssociateKmsKey",
+        "logs:CreateLogDelivery",
+        "logs:CreateLogGroup",
+        "logs:DeleteDataProtectionPolicy",
+        "logs:DeleteIndexPolicy",
+        "logs:DeleteLogGroup",
+        "logs:DeleteResourcePolicy",
+        "logs:DeleteRetentionPolicy",
+        "logs:DescribeIndexPolicies",
+        "logs:DescribeLogGroups",
+        "logs:DescribeResourcePolicies",
+        "logs:DisassociateKmsKey",
+        "logs:GetDataProtectionPolicy",
+        "logs:ListTagsForResource",
+        "logs:PutBearerTokenAuthentication",
+        "logs:PutDataProtectionPolicy",
+        "logs:PutIndexPolicy",
+        "logs:PutLogGroupDeletionProtection",
+        "logs:PutResourcePolicy",
+        "logs:PutRetentionPolicy",
+        "logs:TagResource",
+        "logs:UntagResource",
+        "s3:REST.PUT.OBJECT"
+      ],
+      "taggable": true,
+      "tagging": [
+        "logs:ListTagsForResource",
+        "logs:TagResource",
+        "logs:UntagResource"
+      ]
+    },
+    "AWS::Logs::MetricFilter": {
+      "actions": [
+        "logs:DeleteMetricFilter",
+        "logs:DescribeMetricFilters",
+        "logs:PutMetricFilter"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::RUM::AppMonitor": {
+      "actions": [
+        "cognito-identity:DescribeIdentityPool",
+        "dynamodb:DeleteItem",
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:Query",
+        "dynamodb:UpdateItem",
+        "iam:CreateServiceLinkedRole",
+        "iam:GetRole",
+        "iam:PassRole",
+        "logs:CreateLogDelivery",
+        "logs:CreateLogGroup",
+        "logs:DeleteLogDelivery",
+        "logs:DescribeLogGroups",
+        "logs:DescribeResourcePolicies",
+        "logs:GetLogDelivery",
+        "logs:PutResourcePolicy",
+        "logs:PutRetentionPolicy",
+        "logs:UpdateLogDelivery",
+        "rum:BatchCreateRumMetricDefinitions",
+        "rum:BatchDeleteRumMetricDefinitions",
+        "rum:BatchGetRumMetricDefinitions",
+        "rum:CreateAppMonitor",
+        "rum:DeleteAppMonitor",
+        "rum:DeleteResourcePolicy",
+        "rum:DeleteRumMetricsDestination",
+        "rum:GetAppMonitor",
+        "rum:GetResourcePolicy",
+        "rum:ListRumMetricsDestinations",
+        "rum:ListTagsForResource",
+        "rum:PutResourcePolicy",
+        "rum:PutRumMetricsDestination",
+        "rum:TagResource",
+        "rum:UntagResource",
+        "rum:UpdateAppMonitor",
+        "rum:UpdateRumMetricDefinition",
+        "s3:DeleteObject",
+        "s3:DoesObjectExist",
+        "s3:GetObject",
+        "s3:GetObjectAcl",
+        "s3:PutObject"
+      ],
+      "taggable": true,
+      "tagging": [
+        "rum:ListTagsForResource",
+        "rum:TagResource",
+        "rum:UntagResource"
+      ]
+    },
+    "AWS::Route53::RecordSet": {
+      "actions": [
+        "route53:ChangeResourceRecordSets",
+        "route53:GetChange",
+        "route53:GetHostedZone",
+        "route53:ListHostedZones",
+        "route53:ListResourceRecordSets"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::S3::Bucket": {
+      "actions": [
+        "iam:PassRole",
+        "s3:CreateBucket",
+        "s3:CreateBucketMetadataTableConfiguration",
+        "s3:DeleteBucket",
+        "s3:DeleteBucketAnalyticsConfiguration",
+        "s3:DeleteBucketCors",
+        "s3:DeleteBucketEncryption",
+        "s3:DeleteBucketLifecycle",
+        "s3:DeleteBucketMetadataTableConfiguration",
+        "s3:DeleteBucketMetricsConfiguration",
+        "s3:DeleteBucketReplication",
+        "s3:DeleteBucketWebsite",
+        "s3:DeleteObject",
+        "s3:GetAccelerateConfiguration",
+        "s3:GetAnalyticsConfiguration",
+        "s3:GetBucketAbac",
+        "s3:GetBucketAcl",
+        "s3:GetBucketCORS",
+        "s3:GetBucketDefaultStorageClass",
+        "s3:GetBucketLogging",
+        "s3:GetBucketMetadataTableConfiguration",
+        "s3:GetBucketNotification",
+        "s3:GetBucketObjectLockConfiguration",
+        "s3:GetBucketOwnershipControls",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetBucketTagging",
+        "s3:GetBucketVersioning",
+        "s3:GetBucketWebsite",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetIntelligentTieringConfiguration",
+        "s3:GetInventoryConfiguration",
+        "s3:GetLifecycleConfiguration",
+        "s3:GetMetricsConfiguration",
+        "s3:GetReplicationConfiguration",
+        "s3:ListBucket",
+        "s3:ListTagsForResource",
+        "s3:PutAccelerateConfiguration",
+        "s3:PutAnalyticsConfiguration",
+        "s3:PutBucketAbac",
+        "s3:PutBucketAcl",
+        "s3:PutBucketCORS",
+        "s3:PutBucketDefaultStorageClass",
+        "s3:PutBucketLogging",
+        "s3:PutBucketNotification",
+        "s3:PutBucketObjectLockConfiguration",
+        "s3:PutBucketOwnershipControls",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketReplication",
+        "s3:PutBucketTagging",
+        "s3:PutBucketVersioning",
+        "s3:PutBucketWebsite",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutIntelligentTieringConfiguration",
+        "s3:PutInventoryConfiguration",
+        "s3:PutLifecycleConfiguration",
+        "s3:PutMetricsConfiguration",
+        "s3:PutObjectAcl",
+        "s3:PutObjectLockConfiguration",
+        "s3:PutReplicationConfiguration",
+        "s3:TagResource",
+        "s3:UntagResource",
+        "s3:UpdateBucketMetadataAnnotationTableConfiguration",
+        "s3:UpdateBucketMetadataInventoryTableConfiguration",
+        "s3:UpdateBucketMetadataJournalTableConfiguration",
+        "s3tables:CreateNamespace",
+        "s3tables:CreateTable",
+        "s3tables:CreateTableBucket",
+        "s3tables:GetTable",
+        "s3tables:GetTableMetadataLocation",
+        "s3tables:PutTableBucketPolicy",
+        "s3tables:PutTableEncryption",
+        "s3tables:PutTablePolicy",
+        "s3tables:UpdateTableMetadataLocation"
+      ],
+      "taggable": true,
+      "tagging": [
+        "s3:DeleteBucketTagging",
+        "s3:GetBucketTagging",
+        "s3:ListTagsForResource",
+        "s3:PutBucketTagging",
+        "s3:TagResource",
+        "s3:UntagResource"
+      ]
+    },
+    "AWS::S3::BucketPolicy": {
+      "actions": [
+        "s3:DeleteBucketPolicy",
+        "s3:GetBucketPolicy",
+        "s3:PutBucketPolicy"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::SNS::Subscription": {
+      "actions": [
+        "iam:GetRole",
+        "iam:PassRole",
+        "sns:GetSubscriptionAttributes",
+        "sns:SetSubscriptionAttributes",
+        "sns:Subscribe",
+        "sns:Unsubscribe"
+      ],
+      "taggable": false,
+      "tagging": []
+    },
+    "AWS::SNS::Topic": {
+      "actions": [
+        "iam:GetRole",
+        "iam:PassRole",
+        "sns:CreateTopic",
+        "sns:DeleteTopic",
+        "sns:GetDataProtectionPolicy",
+        "sns:GetTopicAttributes",
+        "sns:ListSubscriptionsByTopic",
+        "sns:ListTagsForResource",
+        "sns:PutDataProtectionPolicy",
+        "sns:SetTopicAttributes",
+        "sns:Subscribe",
+        "sns:TagResource",
+        "sns:Unsubscribe",
+        "sns:UntagResource"
+      ],
+      "taggable": true,
+      "tagging": [
+        "sns:ListTagsForResource",
+        "sns:TagResource",
+        "sns:UntagResource"
+      ]
+    },
+    "AWS::SQS::Queue": {
+      "actions": [
+        "sqs:CreateQueue",
+        "sqs:DeleteQueue",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:ListQueueTags",
+        "sqs:SetQueueAttributes",
+        "sqs:TagQueue",
+        "sqs:UntagQueue"
+      ],
+      "taggable": true,
+      "tagging": [
+        "sqs:ListQueueTags",
+        "sqs:TagQueue",
+        "sqs:UntagQueue"
+      ]
+    },
+    "AWS::SQS::QueuePolicy": {
+      "actions": [
+        "sqs:SetQueueAttributes"
+      ],
+      "taggable": false,
+      "tagging": []
+    }
+  }
+}

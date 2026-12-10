@@ -3,7 +3,7 @@ import { diplomacyOf, opaque, withDiplomacy } from "./state";
 import { atWar, warPair } from "./trust";
 
 /**
- * Pacts as groups (phase B1). A non-aggression clause forms a pact of its type (plain, coalition
+ * Pacts as groups. A non-aggression clause forms a pact of its type (plain, coalition
  * or defensive), or joins an existing one when it names it; a joint-attack clause forms an
  * aggression pact for its attackers. The pact is one record for its members, with the treaty that
  * formed it and an end turn. A pact id is a hash of its treaty's id and the clause's place: it says
@@ -11,10 +11,14 @@ import { atWar, warPair } from "./trust";
  */
 
 /** Pacts a faction is a member of. */
-export const pactsOf = (state: Pick<GameState, "diplomacy">, factionId: FactionId): readonly PactRecord[] => (state.diplomacy?.pacts ?? []).filter((pact) => pact.members.includes(factionId));
+export const pactsOf = (state: Pick<GameState, "diplomacy">, factionId: FactionId): readonly PactRecord[] =>
+  (state.diplomacy?.pacts ?? []).filter((pact) => pact.members.includes(factionId));
 
 /** The board with the pacts a signed treaty's clauses form or join, and the outcomes that say so. */
-export function formPacts(board: GameState, treaty: Treaty): { readonly board: GameState; readonly outcomes: readonly DiplomacyTurnOutcome[] } {
+export function formPacts(
+  board: GameState,
+  treaty: Treaty
+): { readonly board: GameState; readonly outcomes: readonly DiplomacyTurnOutcome[] } {
   const outcomes: DiplomacyTurnOutcome[] = [];
   let current = diplomacyOf(board);
   const secret = (flag: true | undefined): { readonly secret?: true } => (flag === true ? { secret: true } : {});
@@ -25,24 +29,65 @@ export function formPacts(board: GameState, treaty: Treaty): { readonly board: G
       if (pact === undefined) return;
       const joined = clause.members.filter((member) => !pact.members.includes(member));
       const members = [...pact.members, ...joined];
-      current = { ...current, pacts: (current.pacts ?? []).map((candidate) => (candidate.id === pact.id ? { ...candidate, members } : candidate)) };
-      outcomes.push({ endTurn: pact.endTurn, joined, kind: "pact-formed", members, pactId: pact.id, pactType: pact.type, ...secret(pact.secret) });
+      current = {
+        ...current,
+        pacts: (current.pacts ?? []).map((candidate) =>
+          candidate.id === pact.id ? { ...candidate, members } : candidate
+        )
+      };
+      outcomes.push({
+        endTurn: pact.endTurn,
+        joined,
+        kind: "pact-formed",
+        members,
+        pactId: pact.id,
+        pactType: pact.type,
+        ...secret(pact.secret)
+      });
       return;
     }
     const record: PactRecord | undefined =
       clause.type === "non-aggression"
-        ? { endTurn: treaty.endTurn, id, members: clause.members, ...secret(clause.secret), signedTurn: treaty.signedTurn, treatyId: treaty.id, type: clause.pact ?? "non-aggression" }
+        ? {
+            endTurn: treaty.endTurn,
+            id,
+            members: clause.members,
+            ...secret(clause.secret),
+            signedTurn: treaty.signedTurn,
+            treatyId: treaty.id,
+            type: clause.pact ?? "non-aggression"
+          }
         : clause.type === "joint-attack"
-          ? { endTurn: treaty.endTurn, id, members: clause.attackers, ...secret(clause.secret), signedTurn: treaty.signedTurn, target: { territoryId: clause.territoryId, turn: clause.turn }, treatyId: treaty.id, type: "aggression" }
+          ? {
+              endTurn: treaty.endTurn,
+              id,
+              members: clause.attackers,
+              ...secret(clause.secret),
+              signedTurn: treaty.signedTurn,
+              target: { territoryId: clause.territoryId, turn: clause.turn },
+              treatyId: treaty.id,
+              type: "aggression"
+            }
           : undefined;
     if (record === undefined) return;
     current = { ...current, pacts: [...(current.pacts ?? []), record] };
-    outcomes.push({ endTurn: record.endTurn, kind: "pact-formed", members: record.members, pactId: id, pactType: record.type, ...secret(record.secret) });
+    outcomes.push({
+      endTurn: record.endTurn,
+      kind: "pact-formed",
+      members: record.members,
+      pactId: id,
+      pactType: record.type,
+      ...secret(record.secret)
+    });
     // A pact between two sides at war is the peace between them.
     if (clause.type === "non-aggression") {
       const peace = (current.wars ?? []).filter(([a, b]) => clause.members.includes(a) && clause.members.includes(b));
       for (const [a, b] of peace) outcomes.push({ between: [a, b], kind: "war-ended" });
-      if (peace.length > 0) current = { ...current, wars: (current.wars ?? []).filter(([a, b]) => !peace.some(([x, y]) => x === a && y === b)) };
+      if (peace.length > 0)
+        current = {
+          ...current,
+          wars: (current.wars ?? []).filter(([a, b]) => !peace.some(([x, y]) => x === a && y === b))
+        };
     }
   });
   return { board: withDiplomacy(board, current), outcomes };
@@ -54,7 +99,16 @@ export function formPacts(board: GameState, treaty: Treaty): { readonly board: G
  * dissolve a coalition: a pact closes only if fewer than two members remain. Leaving without
  * notice is a breach against the members left, returned for the income step to charge.
  */
-export function declareWar(board: GameState, breaker: FactionId, other: FactionId, turn: number): { readonly board: GameState; readonly breaches: readonly Breach[]; readonly outcomes: readonly DiplomacyTurnOutcome[] } {
+export function declareWar(
+  board: GameState,
+  breaker: FactionId,
+  other: FactionId,
+  turn: number
+): {
+  readonly board: GameState;
+  readonly breaches: readonly Breach[];
+  readonly outcomes: readonly DiplomacyTurnOutcome[];
+} {
   const current = diplomacyOf(board);
   if (atWar(current, breaker, other)) return { board, breaches: [], outcomes: [] };
   const outcomes: DiplomacyTurnOutcome[] = [{ between: warPair(breaker, other), kind: "war-declared" }];
@@ -68,12 +122,28 @@ export function declareWar(board: GameState, breaker: FactionId, other: FactionI
     }
     const members = pact.members.filter((id) => id !== breaker);
     const flag = pact.secret === true ? { secret: true as const } : {};
-    outcomes.push({ cause: "war", kind: "pact-left", member: breaker, members: pact.members, pactId: pact.id, ...flag });
+    outcomes.push({
+      cause: "war",
+      kind: "pact-left",
+      member: breaker,
+      members: pact.members,
+      pactId: pact.id,
+      ...flag
+    });
     breaches.push({ against: members, breaker, kind: "left-without-notice", ref: pact.id, ...flag, turn });
-    if (members.length < 2) outcomes.push({ cause: "dissolved", kind: "pact-ended", members, pactId: pact.id, ...flag });
-    else kept.push({ ...pact, members, ...(pact.owed === undefined ? {} : { owed: pact.owed.filter((debt) => debt.by !== breaker && debt.for !== breaker) }) });
+    if (members.length < 2)
+      outcomes.push({ cause: "dissolved", kind: "pact-ended", members, pactId: pact.id, ...flag });
+    else
+      kept.push({
+        ...pact,
+        members,
+        ...(pact.owed === undefined
+          ? {}
+          : { owed: pact.owed.filter((debt) => debt.by !== breaker && debt.for !== breaker) })
+      });
   }
-  for (const treaty of current.treaties.filter((candidate) => both(candidate.parties))) outcomes.push({ kind: "treaty-ended", parties: treaty.parties, treatyId: treaty.id });
+  for (const treaty of current.treaties.filter((candidate) => both(candidate.parties)))
+    outcomes.push({ kind: "treaty-ended", parties: treaty.parties, treatyId: treaty.id });
   return {
     board: withDiplomacy(board, {
       ...current,

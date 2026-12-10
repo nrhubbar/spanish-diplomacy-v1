@@ -1,5 +1,6 @@
 // Online play: the games list, new game, join, the lobby, and the game's online chip and sheets
 // (src/main/screens/online). The rows reuse the Orders list's pattern (`.action-rows`, `.action-row`).
+@use "tokens" as *;
 
 .online-screen {
   .online-who {
@@ -84,11 +85,11 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "flag name turn" "flag status status";
-  gap: 2px 12px;
+  gap: $space-1 $space-6;
   align-items: center;
   width: 100%;
   min-height: var(--tap-main, 64px);
-  padding: 8px 14px;
+  padding: $space-4 $space-7;
   border: 1px solid var(--rule);
   border-left-width: 6px;
   border-radius: 10px;
@@ -193,6 +194,104 @@
   }
 }
 
+// The lobby's two tabs: Sides and Chat, each at least a finger high, the badge counting unread lines.
+.lobby-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--tap-gap, 4px);
+  margin-top: 0.75rem;
+
+  > button {
+    display: inline-flex;
+    gap: $space-3;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--tap, 56px);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 700;
+
+    &[aria-selected="true"] {
+      border-color: var(--accent);
+      background: var(--paper-deep);
+      box-shadow: inset 0 -3px 0 var(--accent);
+    }
+  }
+}
+
+.lobby-badge {
+  min-width: 1.5em;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: var(--text-small, 14px);
+  font-weight: 800;
+  text-align: center;
+}
+
+[role="tabpanel"] {
+  margin-top: 0.5rem;
+}
+
+.seat-chip {
+  display: inline-flex;
+  gap: $space-2;
+  align-items: center;
+  margin-left: $space-3;
+  padding: 0 $space-4;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: var(--text-small, 14px);
+
+  &[data-status="ready"] {
+    border-color: var(--success);
+    color: var(--success);
+  }
+
+  svg {
+    width: 1em;
+    height: 1em;
+  }
+}
+
+.lobby-lines {
+  display: grid;
+  gap: $space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.lobby-say {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--tap-gap, 4px);
+  margin-top: 0.5rem;
+
+  input {
+    min-width: 0;
+    min-height: var(--tap, 56px);
+  }
+
+  button {
+    display: inline-flex;
+    gap: $space-3;
+    align-items: center;
+    min-height: var(--tap, 56px);
+  }
+}
+
+.online-bar-hint {
+  margin: 0 0 0.5rem;
+  color: var(--ink-soft);
+  font-size: var(--text-small, 14px);
+  font-weight: 700;
+}
+
 // Sides as rows: the flag and name, who holds it, and a button when there is one to press.
 .seat-rows {
   margin-top: 0.5rem;
@@ -201,9 +300,9 @@
 .seat-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 12px;
+  gap: $space-1 $space-6;
   align-items: center;
-  padding: 6px 12px;
+  padding: $space-3 $space-6;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
@@ -212,7 +311,7 @@
   .seat-side {
     display: flex;
     grid-column: 1 / -1;
-    gap: 10px;
+    gap: $space-5;
     align-items: center;
     min-width: 0;
     font-weight: 700;
@@ -220,7 +319,7 @@
 
   .seat-who {
     display: inline-flex;
-    gap: 6px;
+    gap: $space-3;
     align-items: center;
     min-height: var(--tap, 56px);
     padding-left: calc(1.5em + 10px);
@@ -291,7 +390,7 @@
 .seat-rows-compact {
   .seat-row {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 4px 10px;
+    padding: $space-2 $space-5;
 
     .seat-side {
       grid-column: 1;
@@ -353,7 +452,7 @@
   }
 }
 
-@media (max-width: 899.98px) {
+@media #{$bp-undocked} {
   .top-bar .online-chip {
     grid-column: 2;
     grid-row: 1;
@@ -372,7 +471,7 @@
   color: var(--ink);
 
   &::backdrop {
-    background: hsla(26, 20%, 12%, 0.45);
+    background: palette(shade, 0.45);
   }
 
   h2 {
@@ -392,7 +491,7 @@
   }
 }
 
-@media (max-width: 599.98px) {
+@media #{$bp-phone} {
   .online-sheet {
     width: 100%;
     max-width: 100%;
@@ -402,7 +501,7 @@
 }
 
 .online-stopped {
-  z-index: 40;
+  z-index: $z-blocking;
 
   button {
     width: 100%;
@@ -414,12 +513,12 @@
 // The quiet line while orders wait to be sent again, above the bottom bar.
 .online-unsaved {
   position: fixed;
-  z-index: 25;
+  z-index: $z-online-unsaved;
   bottom: calc(var(--tap-main, 64px) + 1.5rem);
   left: 50%;
   max-width: calc(100% - 1rem);
   margin: 0;
-  padding: 6px 12px;
+  padding: $space-3 $space-6;
   border: 1px solid var(--bounce);
   border-radius: 999px;
   background: var(--gold-wash);
@@ -432,7 +531,7 @@
 // Orders changed on another device: over the map, until read.
 .online-changed {
   position: fixed;
-  z-index: 35;
+  z-index: $z-online-changed;
   top: 12%;
   left: 50%;
   display: grid;
@@ -442,7 +541,7 @@
   border: 2px solid var(--bounce);
   border-radius: 10px;
   background: var(--paper);
-  box-shadow: 0 1rem 2.5rem hsla(25, 20%, 12%, 0.3);
+  box-shadow: 0 1rem 2.5rem palette(ink, 0.3);
   transform: translateX(-50%);
 
   p {
@@ -458,17 +557,17 @@
 // After Send: what the turn waits for, over the map above the bottom bar, until the turn is played.
 .online-sent {
   position: fixed;
-  z-index: 24;
+  z-index: $z-online-sent;
   bottom: calc(var(--tap-main, 64px) + 1.75rem);
   left: 50%;
   display: grid;
-  gap: 6px;
+  gap: $space-3;
   width: min(24rem, calc(100% - 1rem));
-  padding: 8px 12px;
+  padding: $space-4 $space-6;
   border: 1px solid var(--success);
   border-radius: 10px;
   background: var(--paper);
-  box-shadow: 0 2px 10px hsla(26, 20%, 12%, 0.25);
+  box-shadow: 0 2px 10px palette(shade, 0.25);
   color: var(--ink);
   transform: translateX(-50%);
 
@@ -500,19 +599,19 @@ body:has(.game-stage[data-card="true"]) .online-sent {
 // Start, with an online game left behind: the way back, at the foot of the screen.
 .online-continue {
   position: fixed;
-  z-index: 20;
+  z-index: $z-shelf;
   right: 0.5rem;
   bottom: 0.5rem;
   left: 0.5rem;
   display: grid;
-  gap: 6px;
+  gap: $space-3;
   max-width: 28rem;
   margin: 0 auto;
-  padding: 10px 12px;
+  padding: $space-5 $space-6;
   border: 1px solid var(--ink);
   border-radius: 10px;
   background: var(--paper);
-  box-shadow: 0 2px 10px hsla(26, 20%, 12%, 0.25);
+  box-shadow: 0 2px 10px palette(shade, 0.25);
 
   p {
     margin: 0;

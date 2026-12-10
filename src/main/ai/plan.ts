@@ -6,14 +6,14 @@ import type { Assessment } from "./assessment";
  * defence standing in each territory once the planned armies have left or arrived.
  */
 export interface Plan {
-  /** Plans an army's move. `arrives` is true for a reinforcement, which joins the destination's defence (M11). */
+  /** Plans an army's move. `arrives` is true for a reinforcement, which joins the destination's defence. */
   readonly commit: (unit: UnitState, to: TerritoryId, arrives: boolean) => void;
   /** How many own armies the plan leaves standing in a territory. */
   readonly armiesIn: (territoryId: TerritoryId) => number;
   /**
    * What sending these armies away costs: for each origin, its stake times the rise in its
-   * danger. Undefined when they would leave an objective, or a victory-critical territory
-   * (D23), with none of the own armies standing there now. Planned arrivals do not count for
+   * danger. Undefined when they would leave an objective, or a victory-critical territory,
+   * with none of the own armies standing there now. Planned arrivals do not count for
    * this: a move in can still fail (a bounce, a battle on the way, a full railhead), so the last
    * army on the ground never leaves it. A critical territory may be left empty only to attack
    * `target` when every hostile army that threatens it stands there (the attack meets that threat),
@@ -33,11 +33,15 @@ export interface Plan {
 }
 
 /**
- * `holds` says which own units hold ground (D27.1: units that can fight). Only they count as the
+ * `holds` says which own units hold ground (units that can fight). Only they count as the
  * army left standing on an objective: trucks follow the armies that leave (`withRoutes`) and
  * generals are planned on their own, so neither keeps an objective held.
  */
-export function createPlan(assessment: Assessment, own: readonly UnitState[], holds: (unit: UnitState) => boolean = () => true): Plan {
+export function createPlan(
+  assessment: Assessment,
+  own: readonly UnitState[],
+  holds: (unit: UnitState) => boolean = () => true
+): Plan {
   const defence = new Map<TerritoryId, number>();
   const count = new Map<TerritoryId, number>();
   // Own armies standing in each territory now and still without an order.
@@ -55,27 +59,32 @@ export function createPlan(assessment: Assessment, own: readonly UnitState[], ho
     const leaving = new Map<TerritoryId, { readonly armies: number; readonly value: number }>();
     for (const unit of departures) {
       const before = leaving.get(unit.territoryId) ?? { armies: 0, value: 0 };
-      leaving.set(unit.territoryId, { armies: before.armies + (holds(unit) ? 1 : 0), value: before.value + assessment.defenceOf(unit) });
+      leaving.set(unit.territoryId, {
+        armies: before.armies + (holds(unit) ? 1 : 0),
+        value: before.value + assessment.defenceOf(unit)
+      });
     }
     let cost = 0;
     let opening = opened;
     for (const [origin, { armies, value }] of leaving) {
       const remaining = (staying.get(origin) ?? 0) - armies;
       if (remaining <= 0 && assessment.isObjective(origin)) return undefined;
-      // D23: critical ground is emptied only by an attack that meets its threat or strikes its leader.
+      // Critical ground is emptied only by an attack that meets its threat or strikes its leader.
       if (remaining <= 0 && decides(origin, leaving) && !onlyThreatFrom(origin, target)) {
         if (opening || target === undefined || !assessment.strikesThreat(origin, target)) return undefined;
         opening = true;
       }
       const standing = defence.get(origin) ?? 0;
-      cost += assessment.stake(origin) * (assessment.danger(origin, standing - value) - assessment.danger(origin, standing));
+      cost +=
+        assessment.stake(origin) * (assessment.danger(origin, standing - value) - assessment.danger(origin, standing));
     }
     return cost;
   };
 
   /** Whether leaving the territory empty could lose the game: on its own, or with another left empty by these departures or before them. */
-  const decides = (origin: TerritoryId, leaving: ReadonlyMap<TerritoryId, { readonly armies: number }>): boolean => assessment.isCritical(origin)
-    || assessment.criticalWith(origin).some((other) => (staying.get(other) ?? 0) - (leaving.get(other)?.armies ?? 0) <= 0);
+  const decides = (origin: TerritoryId, leaving: ReadonlyMap<TerritoryId, { readonly armies: number }>): boolean =>
+    assessment.isCritical(origin) ||
+    assessment.criticalWith(origin).some((other) => (staying.get(other) ?? 0) - (leaving.get(other)?.armies ?? 0) <= 0);
 
   const onlyThreatFrom = (origin: TerritoryId, target: TerritoryId | undefined): boolean =>
     target !== undefined && [...assessment.threatOrigins(origin)].every((territoryId) => territoryId === target);
@@ -83,7 +92,9 @@ export function createPlan(assessment: Assessment, own: readonly UnitState[], ho
   const reinforcementGain = (unit: UnitState, territoryId: TerritoryId): number => {
     const standing = defence.get(territoryId) ?? 0;
     const after = standing + assessment.defenceOf(unit);
-    return assessment.stake(territoryId) * (assessment.danger(territoryId, standing) - assessment.danger(territoryId, after));
+    return (
+      assessment.stake(territoryId) * (assessment.danger(territoryId, standing) - assessment.danger(territoryId, after))
+    );
   };
 
   const commit = (unit: UnitState, to: TerritoryId, arrives: boolean): void => {
@@ -92,7 +103,10 @@ export function createPlan(assessment: Assessment, own: readonly UnitState[], ho
     add(defence, unit.territoryId, -assessment.defenceOf(unit));
     add(count, unit.territoryId, -1);
     if (holds(unit)) add(staying, unit.territoryId, -1);
-    opened ||= (staying.get(unit.territoryId) ?? 0) <= 0 && decides(unit.territoryId, new Map()) && !onlyThreatFrom(unit.territoryId, to);
+    opened ||=
+      (staying.get(unit.territoryId) ?? 0) <= 0 &&
+      decides(unit.territoryId, new Map()) &&
+      !onlyThreatFrom(unit.territoryId, to);
     if (arrives) {
       add(defence, to, assessment.defenceOf(unit));
       add(count, to, 1);

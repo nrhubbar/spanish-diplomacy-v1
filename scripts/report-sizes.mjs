@@ -17,8 +17,9 @@ function filesIn(folder) {
 
 function report() {
   const page = readFileSync(join(dist, "index.html"), "utf8");
-  const initial = [...page.matchAll(/<(?:script|link)[^>]*(?:type="module"|rel="modulepreload")[^>]*(?:src|href)="([^"]+)"/g)]
-    .map((match) => join(dist, match[1].replace(/^\//, "")));
+  const initial = [
+    ...page.matchAll(/<(?:script|link)[^>]*(?:type="module"|rel="modulepreload")[^>]*(?:src|href)="([^"]+)"/g)
+  ].map((match) => join(dist, match[1].replace(/^\//, "")));
   const size = (paths) => paths.reduce((sum, path) => sum + statSync(path).size, 0);
   const gzip = (paths) => paths.reduce((sum, path) => sum + gzipSync(readFileSync(path)).length, 0);
   const files = filesIn(dist).filter((path) => extname(path) !== ".map");

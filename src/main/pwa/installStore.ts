@@ -42,15 +42,20 @@ export function watchInstall(platform: Platform): void {
 export function browserPlatform(): Platform {
   const nav = window.navigator as Navigator & { readonly standalone?: boolean };
   return {
-    addEventListener: (type, listener) => { window.addEventListener(type, listener); },
+    addEventListener: (type, listener) => {
+      window.addEventListener(type, listener);
+    },
     ios: isIos(nav.userAgent, nav.platform, nav.maxTouchPoints),
-    standalone: ("matchMedia" in window && window.matchMedia("(display-mode: standalone)").matches) || nav.standalone === true
+    standalone:
+      ("matchMedia" in window && window.matchMedia("(display-mode: standalone)").matches) || nav.standalone === true
   };
 }
 
 export function subscribeInstall(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function currentInstallState(): InstallState {

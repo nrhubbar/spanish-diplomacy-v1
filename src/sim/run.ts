@@ -3,14 +3,14 @@ import { type GameLine, playGame, type RecordKind } from "./game";
 import { applyPatch, type PatchOperation } from "./patch";
 import { type Comparison, compare, type RunMetrics, summarize } from "./summary";
 
-/** The harness's default turn limit (tasks 3.3): a game still running after it is a freeze. */
+/** The harness's default turn limit: a game still running after it is a freeze. */
 export const defaultTurnLimit = 66;
 export const baselineName = "baseline";
 
 /** The personas a lineup gives its factions, by faction id. */
 export type Seats = Readonly<Record<string, string>>;
 
-/** A named patch over the scenario document (H4). The baseline's patch is empty. Plain data, so it crosses to worker threads. */
+/** A named patch over the scenario document. The baseline's patch is empty. Plain data, so it crosses to worker threads. */
 export interface Variant {
   readonly description?: string;
   readonly name: string;
@@ -20,7 +20,9 @@ export interface Variant {
 /** A lineup as a variant: its seats in place of whatever the scenario seats, under a name such as `republic-builder_north-denier`. */
 export function lineupVariant(seats: Seats): Variant {
   return {
-    name: Object.entries(seats).map((seat) => seat.join("-")).join("_"),
+    name: Object.entries(seats)
+      .map((seat) => seat.join("-"))
+      .join("_"),
     patch: [{ op: "add", path: "/ai/seats", value: seats }]
   };
 }
@@ -60,7 +62,11 @@ export function tasksOf(plan: RunPlan): readonly GameTask[] {
 /** Builds a cell's scenario: the variant's patch over the package. */
 export function cellScenario(sources: readonly PackageSources[], plan: RunPlan, cell: Cell): Scenario {
   const patch = cell.variant.patch;
-  return loadScenario(sources, plan.scenarioId, patch.length === 0 ? undefined : (document) => applyPatch(document, patch));
+  return loadScenario(
+    sources,
+    plan.scenarioId,
+    patch.length === 0 ? undefined : (document) => applyPatch(document, patch)
+  );
 }
 
 /** A game as a worker thread posts it back: its line, and what is never part of the line. */
@@ -73,7 +79,11 @@ export interface PlayedGame {
 }
 
 /** Plays tasks and times them, loading each cell's scenario once, outside the time. */
-export function createTimedRunner(sources: readonly PackageSources[], plan: RunPlan, clock: () => number): (task: GameTask) => Omit<PlayedGame, "worker"> {
+export function createTimedRunner(
+  sources: readonly PackageSources[],
+  plan: RunPlan,
+  clock: () => number
+): (task: GameTask) => Omit<PlayedGame, "worker"> {
   const cells = cellsOf(plan);
   const scenarios = new Map<number, Scenario>();
   return (task) => {
@@ -85,7 +95,15 @@ export function createTimedRunner(sources: readonly PackageSources[], plan: RunP
       scenarios.set(task.cell, scenario);
     }
     const began = clock();
-    const line = playGame({ scenario, turnLimit: plan.turnLimit, variant: cell.variant.name, ...(plan.record === undefined ? {} : { record: plan.record }) }, task.seed);
+    const line = playGame(
+      {
+        scenario,
+        turnLimit: plan.turnLimit,
+        variant: cell.variant.name,
+        ...(plan.record === undefined ? {} : { record: plan.record })
+      },
+      task.seed
+    );
     return { line, milliseconds: Math.round(clock() - began) };
   };
 }
@@ -107,7 +125,8 @@ export function seedRanges(seeds: readonly number[]): string {
       previous = seed;
       continue;
     }
-    if (start !== undefined && previous !== undefined) ranges.push(start === previous ? `${start}` : `${start}-${previous}`);
+    if (start !== undefined && previous !== undefined)
+      ranges.push(start === previous ? `${start}` : `${start}-${previous}`);
     start = seed;
     previous = seed;
   }
@@ -137,7 +156,12 @@ export interface Summary {
 }
 
 /** `seats` are the cells' personas, by cell id (`prepare`). */
-export function buildSummary(plan: RunPlan, factionIds: readonly string[], lines: readonly GameLine[], seats: ReadonlyMap<string, Seats> = new Map()): Summary {
+export function buildSummary(
+  plan: RunPlan,
+  factionIds: readonly string[],
+  lines: readonly GameLine[],
+  seats: ReadonlyMap<string, Seats> = new Map()
+): Summary {
   const cells = cellsOf(plan);
   const linesOf = (cell: Cell) => lines.filter((line) => line.variant === cell.variant.name);
   const comparisons: Comparison[] = [];
@@ -169,7 +193,10 @@ export function buildSummary(plan: RunPlan, factionIds: readonly string[], lines
 }
 
 /** Sorts game lines (or anything else there is one of per game) into `games.jsonl` order: cell order, then seed. */
-export function orderLines<Line extends Pick<GameLine, "seed" | "variant">>(plan: RunPlan, lines: readonly Line[]): readonly Line[] {
+export function orderLines<Line extends Pick<GameLine, "seed" | "variant">>(
+  plan: RunPlan,
+  lines: readonly Line[]
+): readonly Line[] {
   const order = new Map(cellsOf(plan).map((cell, index) => [cell.id, index]));
   const rank = (line: Line) => order.get(line.variant) ?? order.size;
   return [...lines].sort((a, b) => rank(a) - rank(b) || a.seed - b.seed);
@@ -193,7 +220,11 @@ export function prepare(sources: readonly PackageSources[], plan: RunPlan): Prep
   const cells = cellsOf(plan).map((cell) => ({ id: cell.id, scenario: cellScenario(sources, plan, cell) }));
   return {
     factionIds: [...new Set(cells.flatMap(({ scenario }) => scenario.factions.map((faction) => faction.id as string)))],
-    seats: new Map(cells.flatMap(({ id, scenario }): (readonly [string, Seats])[] => (scenario.ai.seats === undefined ? [] : [[id, scenario.ai.seats]])))
+    seats: new Map(
+      cells.flatMap(({ id, scenario }): (readonly [string, Seats])[] =>
+        scenario.ai.seats === undefined ? [] : [[id, scenario.ai.seats]]
+      )
+    )
   };
 }
 

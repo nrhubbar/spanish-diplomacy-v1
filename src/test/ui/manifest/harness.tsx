@@ -4,12 +4,11 @@ import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { initialGameState } from "../../../main/engine/resolution";
 import type { FactionId, GameState, ItemId, Scenario, ScenarioId } from "../../../main/engine/types";
-import { openManifestItem, resetManifestSelection } from "../../../main/screens/manifest/selection";
-import { resetViewMode } from "../../../main/screens/manifest/viewMode";
-import { resetWorldTab } from "../../../main/screens/shell/worldTab";
+import type { UnknownAction } from "@reduxjs/toolkit";
+import { type ManifestViewMode, manifestViewChosen } from "../../../main/state/uiSlice";
 import type { PlanningSession } from "../../../main/state/planning";
 import type { Session } from "../../../main/state/session";
-import { shippedRegistry, testGame, testStore } from "../../support";
+import { shippedRegistry, testGame, testStore } from "../../support/support";
 
 /** The e2e fixture scenario: two sides, a Manifest block of 18 items and a Foreign Office. */
 export const frontId = "manifest-front" as ScenarioId;
@@ -34,15 +33,21 @@ export function withEntry(state: GameState, change: EntryChange, factionId: Fact
   const entry = change as Partial<NonNullable<GameState["manifest"]>["factions"][FactionId]>;
   const manifest = state.manifest;
   if (manifest === undefined) return state;
-  return { ...state, manifest: { ...manifest, factions: { ...manifest.factions, [factionId]: { ...manifest.factions[factionId]!, ...entry } } } };
+  return {
+    ...state,
+    manifest: {
+      ...manifest,
+      factions: { ...manifest.factions, [factionId]: { ...manifest.factions[factionId]!, ...entry } }
+    }
+  };
 }
 
 export function withFunds(state: GameState, funds: number, factionId: FactionId = red): GameState {
   return { ...state, treasuries: { ...state.treasuries, [factionId]: { ...state.treasuries[factionId], funds } } };
 }
 
-/** A store with red planning this state's turn. */
-export function planningStore(state: GameState = started()) {
+/** A store with red planning this state's turn, showing the Manifest as a list or a tree once chosen. */
+export function planningStore(state: GameState = started(), view?: ManifestViewMode) {
   const game = {
     assignments: { [blue]: "computer" as const, [red]: "local-human" as const },
     gameId: testGame,
@@ -52,20 +57,29 @@ export function planningStore(state: GameState = started()) {
     state
   };
   const session: Session = { draft: { cursor: {}, plan: { entries: [] } }, factionId: red, game, phase: "planning" };
-  return testStore({ game: { session } }, shippedRegistry());
+  const store = testStore({ game: { session } }, shippedRegistry());
+  if (view !== undefined) store.dispatch(manifestViewChosen(view));
+  return store;
 }
 
-export const planOf = (store: ReturnType<typeof planningStore>): PlanningSession["draft"]["plan"]["entries"] => (store.getState().game.session as PlanningSession).draft.plan.entries;
+export const planOf = (store: ReturnType<typeof planningStore>): PlanningSession["draft"]["plan"]["entries"] =>
+  (store.getState().game.session as PlanningSession).draft.plan.entries;
+
+/** The store last drawn, for `toScreen`. */
+let shown: ReturnType<typeof planningStore> | undefined;
 
 export function inStore(store: ReturnType<typeof planningStore>, ui: ReactNode) {
+  shown = store;
   return render(<Provider store={store}>{ui}</Provider>);
 }
 
-/** Forgets what the screen remembers between tests. */
-export function resetScreen(): void {
-  resetManifestSelection();
-  resetViewMode();
-  resetWorldTab();
+/** Sends an action to the store last drawn (a report's link opening an item, say). */
+export function toScreen(action: UnknownAction): void {
+  if (shown === undefined) throw new Error("Nothing is drawn.");
+  shown.dispatch(action);
 }
 
-export { openManifestItem };
+/** Each test starts with its own store. */
+export function resetScreen(): void {
+  shown = undefined;
+}

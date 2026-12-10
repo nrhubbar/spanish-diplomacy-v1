@@ -57,7 +57,8 @@ export interface SeamOptions {
 
 /** Calls `callback` in an idle moment, or soon after where the browser has no `requestIdleCallback`. */
 export function whenIdle(callback: () => void): void {
-  if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") window.requestIdleCallback(callback, { timeout: 3000 });
+  if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function")
+    window.requestIdleCallback(callback, { timeout: 3000 });
   else setTimeout(callback, 200);
 }
 
@@ -116,10 +117,19 @@ export function createGameSeam({ client, idle = whenIdle, importInstall, store }
     registry: () => registry,
     screens: () => screens,
     status: () => status,
-    subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     warm: (now = false) => {
       if (status !== "idle") return;
-      const run = (): void => { load(true).catch(() => { if (status === "failed") set("idle"); }); };
+      const run = (): void => {
+        load(true).catch(() => {
+          if (status === "failed") set("idle");
+        });
+      };
       if (now) run();
       else idle(run);
     }
@@ -137,7 +147,9 @@ export function deferredRegistry(seam: Pick<GameSeam, "registry">): ScenarioRegi
     list: () => loaded().list(),
     loadAssets: (id) => loaded().loadAssets(id),
     peekAssets: (id) => loaded().peekAssets(id),
-    get problems() { return seam.registry()?.problems ?? []; },
+    get problems() {
+      return seam.registry()?.problems ?? [];
+    },
     require: (id) => loaded().require(id)
   };
 }
@@ -147,7 +159,14 @@ export function deferredRegistry(seam: Pick<GameSeam, "registry">): ScenarioRegi
  * (`createAppStore`): loading is nothing to do, and the screens are the ones given.
  */
 export function readySeam(registry: ScenarioRegistry | undefined, screens: GameScreens): GameSeam {
-  return { load: () => Promise.resolve(), registry: () => registry, screens: () => screens, status: () => "ready", subscribe: () => () => undefined, warm: () => undefined };
+  return {
+    load: () => Promise.resolve(),
+    registry: () => registry,
+    screens: () => screens,
+    status: () => "ready",
+    subscribe: () => () => undefined,
+    warm: () => undefined
+  };
 }
 
 /** The app's seam; absent in a screen drawn on its own (a test, a tool), where the game is already in the store. */
@@ -214,29 +233,46 @@ export function useGameStarter(): GameStarter {
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   const start = useCallback((then: () => void): void => {
     if (waiting.current) return;
     last.current = then;
     // Already there (the idle warm-up, a second tap): no loading state at all, so the tap is as quick as before.
-    if (installed === undefined || installed.status() === "ready") { then(); return; }
+    if (installed === undefined || installed.status() === "ready") {
+      then();
+      return;
+    }
     waiting.current = true;
     setState("loading");
-    installed.load().then(() => {
-      waiting.current = false;
-      if (!mounted.current) return;
-      setState("idle");
-      then();
-    }, () => {
-      waiting.current = false;
-      if (mounted.current) setState("failed");
-    });
+    installed.load().then(
+      () => {
+        waiting.current = false;
+        if (!mounted.current) return;
+        setState("idle");
+        then();
+      },
+      () => {
+        waiting.current = false;
+        if (mounted.current) setState("failed");
+      }
+    );
   }, []);
   const retry = useCallback((): void => {
     const then = last.current;
     if (then !== undefined) start(then);
   }, [start]);
-  const prime = useCallback((): void => { installed?.warm(true); }, []);
-  return { failed: state === "failed", loading: state === "loading", prime, reload: state === "failed" && needsReload(), retry, start };
+  const prime = useCallback((): void => {
+    installed?.warm(true);
+  }, []);
+  return {
+    failed: state === "failed",
+    loading: state === "loading",
+    prime,
+    reload: state === "failed" && needsReload(),
+    retry,
+    start
+  };
 }

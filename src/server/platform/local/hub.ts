@@ -17,8 +17,12 @@ export interface SocketHub extends SocketPoster {
 export function createSocketHub(): SocketHub {
   const open = new Map<string, (data: string) => void>();
   return {
-    close: (connectionId) => { open.delete(connectionId); },
-    open: (connectionId, send) => { open.set(connectionId, send); },
+    close: (connectionId) => {
+      open.delete(connectionId);
+    },
+    open: (connectionId, send) => {
+      open.set(connectionId, send);
+    },
     post: (connectionId, data) => {
       const send = open.get(connectionId);
       if (send === undefined) return Promise.resolve("gone");

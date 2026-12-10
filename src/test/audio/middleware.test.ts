@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { setLevel } from "../../main/state/audioSlice";
-import { testStore } from "../support";
+import { testStore } from "../support/support";
 
 it("hears its own store's actions only, with the state before and after, until it stops", () => {
   const heard = vi.fn();

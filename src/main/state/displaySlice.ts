@@ -2,13 +2,13 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { clampPaneWidth } from "./paneSize";
 import type { RootState } from "./store";
 
-/** U-4: text and buttons together, Standard or Large (`styles/_base.scss` sizes each). */
+/** Text and buttons together, Standard or Large (`styles/_base.scss` sizes each). */
 export const displaySizes = ["standard", "large"] as const;
 export type DisplaySize = (typeof displaySizes)[number];
 
 /** The display settings, kept in the browser beside the sound settings. */
 export interface DisplayState {
-  /** Revision 3 (item 22): the docked card pane's width in pixels, when the player dragged it; else the stylesheet's. */
+  /** The docked card pane's width in pixels, when the player dragged it; else the stylesheet's. */
   readonly paneWidth?: number;
   /** End turn opens the Orders list first (on), or sends the orders at once (off). */
   readonly reviewOrders: boolean;
@@ -33,7 +33,8 @@ export function parseDisplay(raw: string | null): DisplayState {
   } catch {
     return defaultDisplay;
   }
-  const fields: Readonly<Record<string, unknown>> = typeof saved === "object" && saved !== null ? saved as Readonly<Record<string, unknown>> : {};
+  const fields: Readonly<Record<string, unknown>> =
+    typeof saved === "object" && saved !== null ? (saved as Readonly<Record<string, unknown>>) : {};
   // Each setting stands alone: one missing or malformed keeps its default, the other is still read.
   const { paneWidth, reviewOrders, size } = fields;
   return {
@@ -55,7 +56,10 @@ export function storedDisplay(storage: DisplayStorage): DisplayState {
 
 export function keepDisplay(storage: DisplayStorage, { paneWidth, reviewOrders, size }: DisplayState): void {
   try {
-    storage().setItem(displayStorageKey, JSON.stringify({ reviewOrders, size, ...(paneWidth === undefined ? {} : { paneWidth }) }));
+    storage().setItem(
+      displayStorageKey,
+      JSON.stringify({ reviewOrders, size, ...(paneWidth === undefined ? {} : { paneWidth }) })
+    );
   } catch {
     // Storage is full or blocked: the setting lasts until the page closes.
   }
@@ -67,9 +71,10 @@ export const displaySlice = createSlice({
   reducers: {
     setDisplaySize: (state, { payload }: PayloadAction<DisplaySize>) => ({ ...state, size: payload }),
     /** The docked pane's width; undefined goes back to the stylesheet's. */
-    setPaneWidth: (state, { payload }: PayloadAction<number | undefined>) => (payload === undefined
-      ? { reviewOrders: state.reviewOrders, size: state.size }
-      : { ...state, paneWidth: clampPaneWidth(payload) }),
+    setPaneWidth: (state, { payload }: PayloadAction<number | undefined>) =>
+      payload === undefined
+        ? { reviewOrders: state.reviewOrders, size: state.size }
+        : { ...state, paneWidth: clampPaneWidth(payload) },
     setReviewOrders: (state, { payload }: PayloadAction<boolean>) => ({ ...state, reviewOrders: payload })
   }
 });

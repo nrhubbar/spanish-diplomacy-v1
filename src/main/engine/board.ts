@@ -1,5 +1,3 @@
-import { raisedOrder } from "./recruitment/rules";
-import { generalUnitOrder } from "./generals/identity";
 import type { FactionId, GameState, MoveOrder, Scenario, TerritoryId, UnitId, UnitState } from "./types";
 
 /**
@@ -59,7 +57,14 @@ export function placeAt(unit: UnitState, territoryId: TerritoryId): UnitState {
   if (unit.territoryId === territoryId) {
     return unit;
   }
-  return { factionId: unit.factionId, fatigue: unit.fatigue, id: unit.id, morale: unit.morale, strength: unit.strength, territoryId };
+  return {
+    factionId: unit.factionId,
+    fatigue: unit.fatigue,
+    id: unit.id,
+    morale: unit.morale,
+    strength: unit.strength,
+    territoryId
+  };
 }
 
 export function armiesIn(armies: Armies, territoryId: TerritoryId): readonly UnitState[] {
@@ -77,7 +82,7 @@ export function inScenarioOrder(scenario: Scenario, factionIds: Iterable<Faction
   return scenario.factions.map((definition) => definition.id).filter((id) => wanted.has(id));
 }
 
-/** Plain code-unit order for ids, so ordering never depends on the locale (M26). */
+/** Plain code-unit order for ids, so ordering never depends on the locale. */
 export function compareIds(left: string, right: string): number {
   if (left < right) {
     return -1;
@@ -85,15 +90,27 @@ export function compareIds(left: string, right: string): number {
   return left > right ? 1 : 0;
 }
 
-/** Position of each army in the scenario's unit list, for "scenario order" tie-breaks. */
-export function unitOrder(scenario: Scenario): (id: UnitId) => number {
+/**
+ * Each army's place in "scenario order" tie-breaks: the scenario's units in list order, then units
+ * recruited in play by serial, type and faction (scenario order), then replacement generals in
+ * roster order. Raised units are placed by their `raised` record.
+ */
+export function unitOrder(scenario: Scenario, raised: GameState["raised"]): (id: UnitId) => number {
   const order = new Map(scenario.units.map((unit, index) => [unit.id, index]));
-  return (id) => {
-    // D7 (m3r1-air-generals): replacement generals come after every other unit.
-    const index = order.get(id) ?? raisedOrder(scenario, id) ?? generalUnitOrder(scenario, id);
-    if (index === undefined) {
-      throw new Error(`Invariant violated: unknown unit "${id}".`);
-    }
-    return index;
-  };
+  return (id) => order.get(id) ?? raisedOrder(scenario, raised, id);
+}
+
+function raisedOrder(scenario: Scenario, raised: GameState["raised"], id: UnitId): number {
+  const definition = raised[id];
+  if (definition?.serial !== undefined) {
+    const typeIndex = scenario.unitTypes.findIndex((type) => type.id === definition.type);
+    const factionIndex = scenario.factions.findIndex((faction) => faction.id === definition.factionId);
+    return (
+      scenario.units.length +
+      ((definition.serial * scenario.unitTypes.length + typeIndex) * scenario.factions.length + factionIndex)
+    );
+  }
+  const generalIndex = scenario.generals.findIndex((general) => general.id === definition?.generalId);
+  if (generalIndex < 0) throw new Error(`Invariant violated: unknown unit "${id}".`);
+  return Number.MAX_SAFE_INTEGER / 2 + generalIndex;
 }

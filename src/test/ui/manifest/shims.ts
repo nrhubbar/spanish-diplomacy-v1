@@ -8,8 +8,18 @@ class MatrixShim {
 }
 (globalThis as unknown as { DOMMatrixReadOnly: unknown }).DOMMatrixReadOnly = MatrixShim;
 Object.defineProperties(HTMLElement.prototype, {
-  offsetHeight: { configurable: true, get(this: HTMLElement) { return parseFloat(this.style.height) || 1; } },
-  offsetWidth: { configurable: true, get(this: HTMLElement) { return parseFloat(this.style.width) || 1; } }
+  offsetHeight: {
+    configurable: true,
+    get(this: HTMLElement) {
+      return parseFloat(this.style.height) || 1;
+    }
+  },
+  offsetWidth: {
+    configurable: true,
+    get(this: HTMLElement) {
+      return parseFloat(this.style.width) || 1;
+    }
+  }
 });
 (SVGElement.prototype as unknown as { getBBox: () => unknown }).getBBox = () => ({ height: 0, width: 0, x: 0, y: 0 });
 
@@ -20,7 +30,9 @@ class NodeObserver {
     this.#callback = callback;
   }
   observe(target: Element): void {
-    queueMicrotask(() => { this.#callback([{ target } as ResizeObserverEntry], this); });
+    queueMicrotask(() => {
+      this.#callback([{ target } as ResizeObserverEntry], this);
+    });
   }
   unobserve(): void {}
   disconnect(): void {}

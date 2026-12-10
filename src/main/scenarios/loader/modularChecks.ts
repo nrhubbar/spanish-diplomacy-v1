@@ -5,7 +5,7 @@ import { idSet, type Issues } from "./issues";
 import { checkPartition } from "./partitionChecks";
 import { checkSubTerritories } from "./subTerritoryChecks";
 
-/** Rules L14-L17, L24, L26 and L27. */
+/** The checks of the rule modules, unit types and effects. */
 export function checkModular(document: ScenarioDocument, issues: Issues, modules: ModuleRegistry): void {
   for (const area of ruleAreas) {
     const moduleId = document.rules[area];
@@ -17,7 +17,8 @@ export function checkModular(document: ScenarioDocument, issues: Issues, modules
       if (!hasBlock(document, block)) issues.add(`${block}: required by the ${area} module "${moduleId}" (L15)`);
     }
   }
-  for (const name of ["subTerritories", "resources", "development", "buildings"] as const) issues.unique(name, document[name]);
+  for (const name of ["subTerritories", "resources", "development", "buildings"] as const)
+    issues.unique(name, document[name]);
   checkSubTerritories(document, issues);
   checkPartition(document, issues);
   checkCatalogueIds(document, issues);
@@ -27,21 +28,36 @@ export function checkModular(document: ScenarioDocument, issues: Issues, modules
   checkBases(document, issues);
 }
 
-/** L27: with an economy module, every computer player has a Build budget (EB-15). */
+/** With an economy module, every computer player has a Build budget. */
 function checkBuildBudgets(document: ScenarioDocument, issues: Issues): void {
   if (document.rules.economy === "none") return;
   for (const [factionId, profile] of Object.entries(document.ai.profiles)) {
-    if (profile.builds === undefined) issues.add(`ai.profiles.${factionId}: needs a builds budget with the economy module "${document.rules.economy}" (L27)`);
+    if (profile.builds === undefined)
+      issues.add(
+        `ai.profiles.${factionId}: needs a builds budget with the economy module "${document.rules.economy}" (L27)`
+      );
   }
 }
 
-/** L3: the sources every block and catalogue entry cites exist. */
+/** The sources every block and catalogue entry cites exist. */
 function checkBases(document: ScenarioDocument, issues: Issues): void {
   const sources = idSet(document.sources);
   for (const name of ["factions", "unitTypes", "development", "buildings"] as const) {
-    document[name].forEach((entry, index) => { issues.cited(`${name}[${String(index)}]`, entry, sources); });
+    document[name].forEach((entry, index) => {
+      issues.cited(`${name}[${String(index)}]`, entry, sources);
+    });
   }
-  for (const name of ["improvements", "recruitment", "upkeep", "movement", "d20", "weather", "calendar", "air", "generals"] as const) {
+  for (const name of [
+    "improvements",
+    "recruitment",
+    "upkeep",
+    "movement",
+    "d20",
+    "weather",
+    "calendar",
+    "air",
+    "generals"
+  ] as const) {
     issues.cited(name, document[name], sources);
   }
 }
@@ -51,7 +67,7 @@ function hasBlock(document: ScenarioDocument, block: ScenarioBlock): boolean {
   return Array.isArray(value) ? value.length > 0 : value !== undefined;
 }
 
-/** L2: a building and a development track never share an id, so a type's `requires` and a `buildable` list name one thing. */
+/** A building and a development track never share an id, so a type's `requires` and a `buildable` list name one thing. */
 function checkCatalogueIds(document: ScenarioDocument, issues: Issues): void {
   const buildings = idSet(document.buildings);
   for (const track of document.development) {
@@ -59,7 +75,7 @@ function checkCatalogueIds(document: ScenarioDocument, issues: Issues): void {
   }
 }
 
-/** L24: every amount names a known resource, and with resources every faction has a starting stock. */
+/** Every amount names a known resource, and with resources every faction has a starting stock. */
 function checkResources(document: ScenarioDocument, issues: Issues): void {
   const resources = idSet(document.resources);
   const amounts = (path: string, record: Readonly<Record<string, number>>): void => {
@@ -76,7 +92,8 @@ function checkResources(document: ScenarioDocument, issues: Issues): void {
   document.buildings.forEach((building, index) => {
     amounts(`buildings[${index}].cost`, building.cost);
     building.effects.forEach((effect, effectIndex) => {
-      if (effect.kind === "replenish-discount") issues.ref(`buildings[${index}].effects[${effectIndex}].resource`, effect.resource, resources, "resource");
+      if (effect.kind === "replenish-discount")
+        issues.ref(`buildings[${index}].effects[${effectIndex}].resource`, effect.resource, resources, "resource");
     });
   });
   if (document.improvements !== undefined) {
@@ -85,12 +102,13 @@ function checkResources(document: ScenarioDocument, issues: Issues): void {
   }
   document.unitTypes.forEach((type, index) => {
     amounts(`unitTypes[${index}].upkeep`, type.upkeep);
-    if (Object.keys(type.upkeep).length > 0 && document.upkeep === undefined) issues.add(`unitTypes[${index}].upkeep: needs the upkeep block`);
+    if (Object.keys(type.upkeep).length > 0 && document.upkeep === undefined)
+      issues.add(`unitTypes[${index}].upkeep: needs the upkeep block`);
     if (type.recruit !== undefined) amounts(`unitTypes[${index}].recruit.cost`, type.recruit.cost);
   });
 }
 
-/** L17: air types carry their range and missions and nothing else does; references resolve. */
+/** Air types carry their range and missions and nothing else does; references resolve. */
 function checkUnitTypes(document: ScenarioDocument, issues: Issues): void {
   const catalogue = idSet([...document.buildings, ...document.development]);
   const buildings = idSet(document.buildings);
@@ -101,12 +119,20 @@ function checkUnitTypes(document: ScenarioDocument, issues: Issues): void {
     if ((type.kind === "air") !== (type.air !== undefined)) {
       issues.add(`${path}: "${type.id}" ${type.kind === "air" ? "needs" : "cannot have"} an air block (L17)`);
     }
-    type.recruit?.requires.forEach((id) => { issues.ref(`${path}.recruit.requires`, id, catalogue, "building or development track"); });
-    type.moveRequires?.buildings.forEach((id) => { issues.ref(`${path}.moveRequires.buildings`, id, buildings, "building"); });
-    type.recruit?.factionIds?.forEach((id) => { issues.ref(`${path}.recruit.factionIds`, id, factions, "faction"); });
+    type.recruit?.requires.forEach((id) => {
+      issues.ref(`${path}.recruit.requires`, id, catalogue, "building or development track");
+    });
+    type.moveRequires?.buildings.forEach((id) => {
+      issues.ref(`${path}.moveRequires.buildings`, id, buildings, "building");
+    });
+    type.recruit?.factionIds?.forEach((id) => {
+      issues.ref(`${path}.recruit.factionIds`, id, factions, "faction");
+    });
     type.effects.forEach((effect, effectIndex) => {
       if (effect.kind !== "roll-bonus-per-points") return;
-      effect.exceptWeather.forEach((id) => { issues.ref(`${path}.effects[${effectIndex}].exceptWeather`, id, weather, "weather outcome"); });
+      effect.exceptWeather.forEach((id) => {
+        issues.ref(`${path}.effects[${effectIndex}].exceptWeather`, id, weather, "weather outcome");
+      });
     });
   });
 }

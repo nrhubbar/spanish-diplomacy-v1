@@ -9,7 +9,14 @@
  */
 
 /** The product events the game may record. Anything else is dropped. */
-export const rumEventNames = ["game-created", "game-joined", "turn-sent", "report-opened", "install-tapped", "tutorial-step"] as const;
+export const rumEventNames = [
+  "game-created",
+  "game-joined",
+  "turn-sent",
+  "report-opened",
+  "install-tapped",
+  "tutorial-step"
+] as const;
 export type RumEventName = (typeof rumEventNames)[number];
 
 /** The only keys an event may carry: coarse and anonymous. */
@@ -52,7 +59,15 @@ export function rumConfigFromEnv(env: Readonly<Record<string, string | undefined
   const applicationId = env["VITE_RUM_APP_ID"]?.trim();
   const identityPoolId = env["VITE_RUM_IDENTITY_POOL_ID"]?.trim();
   const region = env["VITE_RUM_REGION"]?.trim();
-  if (applicationId === undefined || applicationId === "" || identityPoolId === undefined || identityPoolId === "" || region === undefined || region === "") return undefined;
+  if (
+    applicationId === undefined ||
+    applicationId === "" ||
+    identityPoolId === undefined ||
+    identityPoolId === "" ||
+    region === undefined ||
+    region === ""
+  )
+    return undefined;
   const endpoint = env["VITE_RUM_ENDPOINT"]?.trim();
   return { applicationId, identityPoolId, region, ...(endpoint === undefined || endpoint === "" ? {} : { endpoint }) };
 }
@@ -76,9 +91,11 @@ export function scrubMessage(message: string): string {
 
 function allowed(name: string, data: Readonly<Record<string, unknown>>): data is RumData {
   if (!(rumEventNames as readonly string[]).includes(name)) return false;
-  return Object.entries(data).every(([key, value]) =>
-    (rumDataKeys as readonly string[]).includes(key) &&
-    (typeof value === "number" ? Number.isFinite(value) : typeof value === "string" && enumValue.test(value)));
+  return Object.entries(data).every(
+    ([key, value]) =>
+      (rumDataKeys as readonly string[]).includes(key) &&
+      (typeof value === "number" ? Number.isFinite(value) : typeof value === "string" && enumValue.test(value))
+  );
 }
 
 /** Runs now when the client is ready, after loading when it is on its way, never otherwise. */
@@ -91,15 +108,21 @@ function dispatch(action: Queued): void {
 export function recordEvent(name: string, data: Readonly<Record<string, unknown>> = {}): void {
   if (!allowed(name, data)) return;
   const type = `sd_${name.replaceAll("-", "_")}`;
-  dispatch((rum) => { rum.recordEvent(type, { ...data }); });
+  dispatch((rum) => {
+    rum.recordEvent(type, { ...data });
+  });
 }
 
 /** Records an error with a scrubbed message and no stack (a stack carries URLs). */
 export function recordError(error: unknown): void {
-  const message = scrubMessage(error instanceof Error ? error.message : typeof error === "string" ? error : "an unknown error");
+  const message = scrubMessage(
+    error instanceof Error ? error.message : typeof error === "string" ? error : "an unknown error"
+  );
   const name = error instanceof Error && /^[A-Za-z]{1,40}$/u.test(error.name) ? error.name : "Error";
   const safe = Object.assign(new Error(message), { name, stack: undefined });
-  dispatch((rum) => { rum.recordError(safe); });
+  dispatch((rum) => {
+    rum.recordError(safe);
+  });
 }
 
 async function importClient(config: RumConfig): Promise<RumClient> {
@@ -118,11 +141,18 @@ async function importClient(config: RumConfig): Promise<RumClient> {
 
 function listenForErrors(): () => void {
   if (typeof window === "undefined") return () => undefined;
-  const onError = (event: ErrorEvent): void => { recordError(event.error ?? event.message); };
-  const onRejection = (event: PromiseRejectionEvent): void => { recordError(event.reason); };
+  const onError = (event: ErrorEvent): void => {
+    recordError(event.error ?? event.message);
+  };
+  const onRejection = (event: PromiseRejectionEvent): void => {
+    recordError(event.reason);
+  };
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onRejection);
-  return () => { window.removeEventListener("error", onError); window.removeEventListener("unhandledrejection", onRejection); };
+  return () => {
+    window.removeEventListener("error", onError);
+    window.removeEventListener("unhandledrejection", onRejection);
+  };
 }
 
 /** Starts RUM when configured. Resolves true once recording, false when off or when the library could not load. */
@@ -147,7 +177,11 @@ export function startRum(config: RumConfig | undefined, deps: RumDeps = {}): Pro
 }
 
 /** Starts RUM from the build's `VITE_RUM_*` variables (nothing happens when they are absent). */
-export function startRumFromEnv(env: Readonly<Record<string, string | undefined>> = (import.meta as unknown as { readonly env?: Record<string, string | undefined> }).env ?? {}): Promise<boolean> {
+export function startRumFromEnv(
+  env: Readonly<Record<string, string | undefined>> = (
+    import.meta as unknown as { readonly env?: Record<string, string | undefined> }
+  ).env ?? {}
+): Promise<boolean> {
   return startRum(rumConfigFromEnv(env));
 }
 

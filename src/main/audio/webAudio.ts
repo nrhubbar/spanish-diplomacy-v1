@@ -1,7 +1,7 @@
 import type { SoundOutput } from "./director";
-import { effectUrl, musicTracks } from "./files";
+import { effectUrl, menuTracks, musicTracks } from "./files";
 import { dbGain } from "../state/soundLevels";
-import { createMusicPlayer } from "./musicPlayer";
+import { createMusicPlayer, type MusicPlayer, type MusicTrack } from "./musicPlayer";
 import type { MusicSupport } from "./playlist";
 import { type EffectFile, sounds } from "./sounds";
 
@@ -75,18 +75,24 @@ export function createWebAudioOutput(): SoundOutput {
     node.gain.setTargetAtTime(gain, context.currentTime, 0.01);
   };
 
-  const player = createMusicPlayer({
-    clearTimer: (timer) => { window.clearTimeout(timer); },
-    createElement: () => {
-      const element = document.createElement("audio");
-      element.preload = "none";
-      return element;
-    },
-    roll: Math.random(),
-    setTimer: (run, ms) => window.setTimeout(run, ms),
-    setVolume,
-    tracks: musicTracks(support)
-  });
+  const newPlayer = (tracks: readonly MusicTrack[], roll: number): MusicPlayer =>
+    createMusicPlayer({
+      clearTimer: (timer) => {
+        window.clearTimeout(timer);
+      },
+      createElement: () => {
+        const element = document.createElement("audio");
+        element.preload = "none";
+        return element;
+      },
+      roll,
+      setTimer: (run, ms) => window.setTimeout(run, ms),
+      setVolume,
+      tracks
+    });
+  // The menu's one track loops; the game's playlist starts at a random track, as before.
+  const menu = newPlayer(menuTracks(support), 0);
+  const game = newPlayer(musicTracks(support), Math.random());
 
   const load = (to: AudioContext): void => {
     if (effectsGain === 0) return;
@@ -97,14 +103,21 @@ export function createWebAudioOutput(): SoundOutput {
       fetch(url)
         .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(response.statusText))))
         .then((bytes) => to.decodeAudioData(bytes))
-        .then((buffer) => { buffers.set(file, buffer); })
+        .then((buffer) => {
+          buffers.set(file, buffer);
+        })
         .catch(() => undefined)
-        .finally(() => { loading.delete(file); });
+        .finally(() => {
+          loading.delete(file);
+        });
     }
   };
 
   return {
-    duckMusic: () => { player.duck(); },
+    duckMusic: () => {
+      menu.duck();
+      game.duck();
+    },
     play: ({ cue, delaysMs, gainDb, id }) => {
       const buffer = buffers.get(sounds[cue].file);
       // Not running, or not loaded yet: dropped, because a late sound feels broken.
@@ -138,7 +151,10 @@ export function createWebAudioOutput(): SoundOutput {
       graph.effects.gain.setTargetAtTime(gain, graph.context.currentTime, 0.015);
       if (graph.context.state === "running") load(graph.context);
     },
-    setMusic: (on, gain) => { player.set(on, gain); },
+    setMusic: (mode, gain) => {
+      menu.set(mode === "menu", gain);
+      game.set(mode === "game", gain);
+    },
     stop: (id) => {
       const voice = voices.get(id);
       if (voice === undefined) return;
@@ -154,7 +170,8 @@ export function createWebAudioOutput(): SoundOutput {
         if (graph.context.state !== "running") graph.context.resume().catch(() => undefined);
         load(graph.context);
       }
-      player.retry();
+      menu.retry();
+      game.retry();
     }
   };
 }

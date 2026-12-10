@@ -30,21 +30,58 @@ export interface FactionBriefing {
 }
 
 /**
- * Item 4: one layer of a side's flag. Positions and sizes are shares of the flag: x and w of its
+ * One layer of a side's flag. Positions and sizes are shares of the flag: x and w of its
  * width, y, h and r of its height.
  */
 export type FlagLayer =
   | { readonly kind: "field"; readonly colour: string }
-  | { readonly kind: "hstripes" | "vstripes"; readonly colours: readonly string[]; readonly weights?: readonly number[] }
-  | { readonly kind: "cross"; readonly colour: string; readonly width: number; readonly x?: number; readonly length?: number }
+  | {
+      readonly kind: "hstripes" | "vstripes";
+      readonly colours: readonly string[];
+      readonly weights?: readonly number[];
+    }
+  | {
+      readonly kind: "cross";
+      readonly colour: string;
+      readonly width: number;
+      readonly x?: number;
+      readonly length?: number;
+    }
   | { readonly kind: "saltire"; readonly colour: string; readonly width: number }
-  | { readonly kind: "burgundy-cross"; readonly colour: string; readonly width: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
-  | { readonly kind: "canton"; readonly colour: string; readonly x?: number; readonly y?: number; readonly w: number; readonly h: number }
+  | {
+      readonly kind: "burgundy-cross";
+      readonly colour: string;
+      readonly width: number;
+      readonly x: number;
+      readonly y: number;
+      readonly w: number;
+      readonly h: number;
+    }
+  | {
+      readonly kind: "canton";
+      readonly colour: string;
+      readonly x?: number;
+      readonly y?: number;
+      readonly w: number;
+      readonly h: number;
+    }
   | { readonly kind: "disc"; readonly colour: string; readonly cx: number; readonly cy: number; readonly r: number }
-  | { readonly kind: "crescent"; readonly colour: string; readonly cx: number; readonly cy: number; readonly r: number; readonly star?: boolean }
-  | { readonly kind: "lozenges"; readonly colours: readonly [string, string]; readonly columns: number; readonly rows: number };
+  | {
+      readonly kind: "crescent";
+      readonly colour: string;
+      readonly cx: number;
+      readonly cy: number;
+      readonly r: number;
+      readonly star?: boolean;
+    }
+  | {
+      readonly kind: "lozenges";
+      readonly colours: readonly [string, string];
+      readonly columns: number;
+      readonly rows: number;
+    };
 
-/** Item 4: a side's period flag, simplified: its layers, bottom first. */
+/** A side's period flag, simplified: its layers, bottom first. */
 export interface FlagDefinition {
   readonly layers: readonly FlagLayer[];
   /** Width to height. Absent: 3:2. */
@@ -56,15 +93,15 @@ export interface FactionDefinition {
   readonly briefing: FactionBriefing;
   readonly color: string;
   readonly defaultActor: ActorKind;
-  /** Item 4: absent, the flag is a plain field in `color`. */
+  /** Absent, the flag is a plain field in `color`. */
   readonly flag?: FlagDefinition;
   readonly id: FactionId;
   readonly motivation: string;
   readonly name: string;
   readonly objectiveTerritoryIds: readonly TerritoryId[];
-  /** D7: where a replacement general appears. Present when the scenario has generals. */
+  /** Where a replacement general appears. Present when the scenario has generals. */
   readonly seatTerritoryId?: TerritoryId;
-  /** $7: the treasury on turn 1. Present when the economy module is on. */
+  /** The treasury on turn 1. Present when the economy module is on. */
   readonly startingStock?: Resources;
 }
 
@@ -73,22 +110,22 @@ export type TerritoryControl =
   | { readonly kind: "contested"; readonly factionIds: readonly FactionId[] };
 
 export interface TerritoryDefinition {
-  /** W3: the capital sub-territory. Present when the scenario has sub-territories. */
+  /** The capital sub-territory. Present when the scenario has sub-territories. */
   readonly capitalSubTerritoryId?: SubTerritoryId;
   readonly countsForVictory: boolean;
   readonly id: TerritoryId;
   readonly initialControl: TerritoryControl;
   readonly isolatedReason?: string;
   readonly name: string;
-  /** Item 23: the attacker of the standing battle in a territory contested at the start. */
+  /** The attacker of the standing battle in a territory contested at the start. */
   readonly startAttackerFactionId?: FactionId;
-  /** T2: the territory's climate zone. Present when the weather module is on. */
+  /** The territory's climate zone. Present when the weather module is on. */
   readonly weatherZoneId?: WeatherZoneId;
 }
 
 export interface ConnectionDefinition {
   readonly between: readonly [TerritoryId, TerritoryId];
-  /** P8: the sub-territory entered on each side, in `between` order. Present with sub-territories. */
+  /** The sub-territory entered on each side, in `between` order. Present with sub-territories. */
   readonly entry?: readonly [SubTerritoryId, SubTerritoryId];
   readonly kind: ConnectionKind;
   readonly label?: string;
@@ -109,51 +146,68 @@ export interface CityDefinition {
   readonly territoryId: TerritoryId;
 }
 
-/** R2-R4: how a unit type is recruited. Present when the recruitment module is on. */
+/** How a unit type is recruited. Present when the recruitment module is on. */
 export interface RecruitRules {
-  /** R3: a type may be limited to some factions; absent means every faction. */
+  /** A type may be limited to some factions; absent means every faction. */
   readonly factionIds?: readonly FactionId[];
   /** Men in a new unit of the type: its full strength. */
   readonly establishment: number;
   readonly cost: Resources;
-  /** R3: the buildings and development tracks a territory needs. */
+  /** The buildings and development tracks a territory needs. */
   readonly requires: readonly RecruitRequirement[];
   readonly trainingTurns: number;
 }
 
 export interface UnitTypeDefinition {
-  /** U2: aircraft range in territories and the missions they fly. Present for air types. */
+  /** Aircraft range in territories and the missions they fly. Present for air types. */
   readonly air?: { readonly missions: readonly AirMissionKind[]; readonly range: number };
-  /** Combat value of a full-strength army of this type when it attacks (C4). */
+  /** Combat value of a full-strength army of this type when it attacks. */
   readonly attack: number;
-  /** Combat value of a full-strength army of this type when it defends (C4). */
+  /** Combat value of a full-strength army of this type when it defends. */
   readonly defence: number;
-  /** E6: special effects, most types none or one. */
+  /** Special effects, most types none or one. */
   readonly effects: readonly UnitEffect[];
-  /** R5: a foot unit may March across a link with no road. Absent means false. */
+  /** A foot unit may March across a link with no road. Absent means false. */
   readonly foot?: boolean;
   readonly id: UnitTypeId;
   readonly kind: UnitKind;
   /**
-   * Revision 2: what a destination needs for a unit of this type to move there: each building,
+   * What a destination needs for a unit of this type to move there: each building,
    * or an upgrade of it, in a sub-territory there its side holds (aircraft rebase to an airfield).
    * Absent: nothing.
    */
   readonly moveRequires?: { readonly buildingIds: readonly BuildingId[] };
   readonly name: string;
-  /** W5: the order kinds a unit of this type may take. */
+  /** The order kinds a unit of this type may take. */
   readonly orders: readonly UnitOrderKind[];
   readonly recruit?: RecruitRules;
-  /** D1: points of each resource a unit costs every turn, to thousandths, at any strength. */
+  /** Points of each resource a unit costs every turn, to thousandths, at any strength. */
   readonly upkeep: Resources;
-  /** W5: the NATO function its counter shows. */
+  /** The NATO function its counter shows. */
   readonly symbol?: UnitSymbol;
 }
 
 /** The colours of the game screens, as `hsla(...)`; each is the stylesheet variable of the same name (`paperDeep` is `--paper-deep`). */
 export type ThemeColour =
-  | "canvas" | "paper" | "paperDeep" | "ink" | "inkSoft" | "rule" | "accent" | "accentDark" | "focus"
-  | "gold" | "goldBright" | "goldGlint" | "goldWash" | "route" | "routeHalo" | "bounce" | "disband" | "success" | "wood";
+  | "canvas"
+  | "paper"
+  | "paperDeep"
+  | "ink"
+  | "inkSoft"
+  | "rule"
+  | "accent"
+  | "accentDark"
+  | "focus"
+  | "gold"
+  | "goldBright"
+  | "goldGlint"
+  | "goldWash"
+  | "route"
+  | "routeHalo"
+  | "bounce"
+  | "disband"
+  | "success"
+  | "wood";
 
 /** How a scenario looks. Display only: the rules never read it. */
 export interface ScenarioTheme {
@@ -189,7 +243,7 @@ export interface UnitDefinition {
   readonly designation?: string;
   readonly factionId: FactionId;
   readonly formationKind: FormationKind;
-  /** U5: the roster entry a general unit stands for. Present exactly on units of a `general` type. */
+  /** The roster entry a general unit stands for. Present exactly on units of a `general` type. */
   readonly generalId?: GeneralId;
   /** Men at full establishment; the type's values apply at this strength. */
   readonly fullStrength: number;
@@ -204,7 +258,7 @@ export interface UnitDefinition {
 }
 
 /**
- * A side's goal (decision 31): every condition of `requires` holds at the end of a turn. A goal that
+ * A side's goal: every condition of `requires` holds at the end of a turn. A goal that
  * `ends` the game ends it at the end of the first turn it holds; one that does not (survive, hold
  * out) never ends it, but its side wins with the others when the game ends while it holds.
  */
@@ -226,7 +280,7 @@ export interface VictoryRules {
 }
 
 /** When a faction modifier applies. */
-export type ModifierCondition = "holds-controlled-city";
+export type ModifierCondition = "holds-controlled-city" | "always";
 
 /**
  * A named roll modifier for one faction, such as a designed edge. `attack` applies when the
@@ -259,8 +313,8 @@ export type BattleResult = (typeof battleResults)[number];
 
 /** The scenario's `combat` block: digging in and demoralization. */
 export interface CombatRules {
-  /** Multiplier applied to a demoralized army's values (C6). */
+  /** Multiplier applied to a demoralized army's values. */
   readonly demoralizationFactor: number;
-  /** Defence roll bonus a held territory gains each turn one of its holder's armies entrenches, and its cap (C7, O3). */
+  /** Defence roll bonus a held territory gains each turn one of its holder's armies entrenches, and its cap. */
   readonly diggingIn: { readonly max: number; readonly perTurn: number };
 }

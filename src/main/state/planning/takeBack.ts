@@ -3,15 +3,19 @@ import { removeEntries } from "./builds";
 import { omit } from "./cursor";
 import { type PlanningSession, withCursor } from "./draft";
 import { unitKey } from "./plan";
-import { placeUnitIds } from "./proposal";
+import { placeUnitIds } from "./ticks";
 
 /*
- * Revision 4 (item 4): Change order, on its own so the reducer that runs it stays out of the
+ * Change order, on its own so the reducer that runs it stays out of the
  * drag-and-drop code (which loads with the map screens, not with the first page).
  */
 
 /** Takes back these units' orders (those of the open place) and ticks them for the next order, with Undo; any open proposal closes. */
-export function takeBackOrders(scenario: Scenario, session: PlanningSession, unitIds: readonly UnitId[]): PlanningSession {
+export function takeBackOrders(
+  scenario: Scenario,
+  session: PlanningSession,
+  unitIds: readonly UnitId[]
+): PlanningSession {
   const { subject } = session.draft.cursor;
   if (subject?.kind !== "place") return session;
   const here = unitIds.filter((id) => {
@@ -22,6 +26,12 @@ export function takeBackOrders(scenario: Scenario, session: PlanningSession, uni
   const removed = removeEntries(scenario, session, here.map(unitKey));
   const chosen = [...new Set([...placeUnitIds(removed), ...here])];
   // Undo puts back every entry the take-back removed: the units' orders, and any cancelled with them.
-  const gone = session.draft.plan.entries.filter((entry) => !removed.draft.plan.entries.some((each) => each.key === entry.key));
-  return withCursor(removed, { ...omit(removed.draft.cursor, "proposal"), chosenUnitIds: chosen }, { code: "order-taken-back", ...(gone.length === 0 ? {} : { undo: { before: gone, given: [] } }), unitIds: here });
+  const gone = session.draft.plan.entries.filter(
+    (entry) => !removed.draft.plan.entries.some((each) => each.key === entry.key)
+  );
+  return withCursor(
+    removed,
+    { ...omit(removed.draft.cursor, "proposal"), chosenUnitIds: chosen },
+    { code: "order-taken-back", ...(gone.length === 0 ? {} : { undo: { before: gone, given: [] } }), unitIds: here }
+  );
 }

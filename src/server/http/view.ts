@@ -24,6 +24,10 @@ export interface SeatView {
   readonly mine: boolean;
   /** A person holds it and has not ended their turn. */
   readonly planning: boolean;
+  /** Lobby: the person who holds the side pressed Ready. */
+  readonly ready?: true;
+  /** Lobby: the person who holds the side is the host. */
+  readonly host?: true;
   /** Someone asked the host to take this computer seat (the host sees every request; others only their own). */
   readonly requested?: boolean;
   /** Mine: I have sent and may take my orders back (not past its limit, others still planning, the game has more than one person). */
@@ -39,7 +43,10 @@ export interface SeatView {
  */
 export type DiplomacyShape = Pick<DiplomacyState, "drafts" | "intents" | "pacts" | "treaties" | "trust" | "wars">;
 
-export function diplomacyShape(record: Pick<GameRecord, "state">, viewer: FactionId | undefined): DiplomacyShape | undefined {
+export function diplomacyShape(
+  record: Pick<GameRecord, "state">,
+  viewer: FactionId | undefined
+): DiplomacyShape | undefined {
   const seen = diplomacyView(record.state.diplomacy, viewer);
   if (seen === undefined) return undefined;
   return {
@@ -64,14 +71,32 @@ export interface ChatShape {
   readonly reports: readonly ChatReport[];
 }
 
-const messageShape = (message: ChatMessage): ChatMessage => ({ author: message.author, body: message.body, id: message.id, kind: message.kind, turn: message.turn });
+const messageShape = (message: ChatMessage): ChatMessage => ({
+  author: message.author,
+  body: message.body,
+  id: message.id,
+  kind: message.kind,
+  turn: message.turn
+});
 
 export function chatShape(record: Pick<GameRecord, "state">, viewer: FactionId): ChatShape {
   const seen = chatView(record.state.chat, viewer);
   return {
-    channels: (seen?.channels ?? []).map((channel): ChatChannel => ({ id: channel.id, kind: channel.kind, members: [...channel.members], messages: channel.messages.map(messageShape), next: channel.next })),
+    channels: (seen?.channels ?? []).map((channel): ChatChannel => ({
+      id: channel.id,
+      kind: channel.kind,
+      members: [...channel.members],
+      messages: channel.messages.map(messageShape),
+      next: channel.next
+    })),
     mutes: (seen?.mutes ?? []).map((mute): ChatMute => ({ author: mute.author, by: mute.by })),
-    reports: (seen?.reports ?? []).map((report): ChatReport => ({ by: report.by, channel: report.channel, id: report.id, reason: report.reason, turn: report.turn }))
+    reports: (seen?.reports ?? []).map((report): ChatReport => ({
+      by: report.by,
+      channel: report.channel,
+      id: report.id,
+      reason: report.reason,
+      turn: report.turn
+    }))
   };
 }
 
@@ -93,14 +118,24 @@ export interface HostReport {
 export const reportHandle = (key: string, report: Pick<ChatReport, "by" | "channel" | "id">): string =>
   createHmac("sha256", key).update(`${report.channel}\n${report.id}\n${report.by}`).digest("hex").slice(0, 32);
 
-export function hostReports(record: Pick<GameRecord, "chatKey" | "state">, hostSeats: readonly FactionId[]): readonly HostReport[] {
+export function hostReports(
+  record: Pick<GameRecord, "chatKey" | "state">,
+  hostSeats: readonly FactionId[]
+): readonly HostReport[] {
   // Never hash without the game's secret: a record with reports but no key (which no code here makes) shows the host none, and clears none.
   if (record.chatKey === undefined) return [];
   const key = record.chatKey;
-  const readable = new Set([...hostSeats.flatMap((seat) => chatView(record.state.chat, seat)?.channels ?? []), ...(chatView(record.state.chat, undefined)?.channels ?? [])].map((channel) => channel.id));
+  const readable = new Set(
+    [
+      ...hostSeats.flatMap((seat) => chatView(record.state.chat, seat)?.channels ?? []),
+      ...(chatView(record.state.chat, undefined)?.channels ?? [])
+    ].map((channel) => channel.id)
+  );
   return reportsForHost(record.state.chat).map((report): HostReport => {
     const handle = reportHandle(key, report);
-    return readable.has(report.channel) ? { by: report.by, channel: report.channel, handle, id: report.id, reason: report.reason, turn: report.turn } : { handle, turn: report.turn };
+    return readable.has(report.channel)
+      ? { by: report.by, channel: report.channel, handle, id: report.id, reason: report.reason, turn: report.turn }
+      : { handle, turn: report.turn };
   });
 }
 
@@ -130,7 +165,14 @@ export interface GameShape {
   readonly version: number;
 }
 
-export const apiStatus = (record: GameRecord): ApiStatus => (record.status === "ended" ? "ENDED" : record.phase === "lobby" ? "LOBBY" : record.status === "stopped" ? "STOPPED" : "PLAYING");
+export const apiStatus = (record: GameRecord): ApiStatus =>
+  record.status === "ended"
+    ? "ENDED"
+    : record.phase === "lobby"
+      ? "LOBBY"
+      : record.status === "stopped"
+        ? "STOPPED"
+        : "PLAYING";
 
 /**
  * The deadline to state when a turn opens (a game starts or resumes): the turn service's rule,
@@ -148,10 +190,24 @@ export function deadlineChange(record: GameRecord, now: number): DeadlineChange 
 function canReopen(record: GameRecord, factionId: FactionId): boolean {
   const saved = record.orders[factionId];
   const open = Object.values(record.orders).some((orders) => orders?.ended === false);
-  return record.status === "planning" && record.phase === undefined && saved?.ended === true && saved.timedOut === undefined && open && playersOf(record.seats).length > 1 && (saved.reopens ?? 0) < maxReopens;
+  return (
+    record.status === "planning" &&
+    record.phase === undefined &&
+    saved?.ended === true &&
+    saved.timedOut === undefined &&
+    open &&
+    playersOf(record.seats).length > 1 &&
+    (saved.reopens ?? 0) < maxReopens
+  );
 }
 
-export function gameShape(scenario: Scenario, record: GameRecord, meta: GameMeta, caller: PlayerId, deadline?: number): GameShape {
+export function gameShape(
+  scenario: Scenario,
+  record: GameRecord,
+  meta: GameMeta,
+  caller: PlayerId,
+  deadline?: number
+): GameShape {
   const host = meta.hostId === caller;
   const mine = seatsOf(scenario, record, caller);
   const requests = record.seatRequests ?? [];
@@ -163,12 +219,20 @@ export function gameShape(scenario: Scenario, record: GameRecord, meta: GameMeta
       const seat = record.seats[faction.id];
       const person = seat?.kind === "human";
       const lobby = record.phase === "lobby";
-      const asked = requests.some((request) => request.factionId === faction.id && (host || request.playerId === caller));
+      const asked = requests.some(
+        (request) => request.factionId === faction.id && (host || request.playerId === caller)
+      );
       return {
         factionId: faction.id,
         holder: person ? "PERSON" : lobby ? "OPEN" : "COMPUTER",
         mine: person && seat.playerId === caller,
-        planning: person && record.status === "planning" && record.phase === undefined && record.orders[faction.id]?.ended === false,
+        planning:
+          person &&
+          record.status === "planning" &&
+          record.phase === undefined &&
+          record.orders[faction.id]?.ended === false,
+        ...(person && record.ready?.includes(faction.id) === true ? { ready: true as const } : {}),
+        ...(person && seat.playerId === meta.hostId ? { host: true as const } : {}),
         ...(asked ? { requested: true } : {}),
         ...(person && seat.playerId === caller && canReopen(record, faction.id) ? { reopenable: true } : {})
       };
@@ -195,7 +259,12 @@ export interface TurnShape {
 }
 
 /** The turn being planned, as this caller may see it. */
-export function currentTurn(scenario: Scenario, record: GameRecord, caller: PlayerId, opened: FactionId | undefined): TurnShape {
+export function currentTurn(
+  scenario: Scenario,
+  record: GameRecord,
+  caller: PlayerId,
+  opened: FactionId | undefined
+): TurnShape {
   const view = playerView(scenario, record, caller, opened);
   return {
     board: view.state,

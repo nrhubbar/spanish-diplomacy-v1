@@ -39,11 +39,13 @@ export interface DevServerOptions {
   /** How often the deadline sweep runs. Defaults to DEV_SWEEP_MS, else 5 s. */
   readonly sweepMs?: number;
   /**
-   * TEST ONLY, off by default (DEV_JITTER_MS): holds each StartSeat and StopSeat for a random 0 to this
-   * many milliseconds before it is handled, so two calls sent together land in either order. The headless
-   * suite uses it to make a reopen race the last End Turn both ways.
+   * TEST ONLY, off by default (DEV_TEST_SEAMS=on): lets the headless suite order what it races and see
+   * the sweep. A request with `x-dev-after: <tag>` is held until the one sent with `x-dev-tag: <tag>` has
+   * been answered (ten seconds at most), so two calls sent together land in the order a test chose.
+   * `GET /dev/sweeps` says how many sweep passes have finished, and `POST /dev/sweeps` with
+   * `{"paused":true|false}` holds the sweep or lets it run again.
    */
-  readonly jitterMs?: number;
+  readonly testSeams?: boolean;
   /**
    * TEST ONLY, off by default (DEV_INLINE_RESOLVE=down): the resolution an End Turn starts inline cannot get
    * its dice, as when the turn service is down; the sweep still resolves. The suite uses it to hold a turn
@@ -86,15 +88,27 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
   const env = options.env ?? process.env;
   if (env["NODE_ENV"] === "production") throw new Error("npm run dev:server refuses to run with NODE_ENV=production.");
   const storeKind = env["DEV_STORE"] ?? "memory";
-  if (storeKind !== "memory" && storeKind !== "dynamo") throw new Error(`DEV_STORE must be "memory" or "dynamo", not "${storeKind}".`);
+  if (storeKind !== "memory" && storeKind !== "dynamo")
+    throw new Error(`DEV_STORE must be "memory" or "dynamo", not "${storeKind}".`);
   const port = options.port ?? portFrom(env);
-  const log = options.log ?? ((line: string) => { console.log(line); });
+  const log =
+    options.log ??
+    ((line: string) => {
+      console.log(line);
+    });
   const scale = options.clockScale ?? positive(env, "DEV_CLOCK_SCALE", 1);
   const sweepMs = options.sweepMs ?? positive(env, "DEV_SWEEP_MS", 5000);
   const began = Date.now();
-  const clock = options.clock ?? (scale === 1 ? Date.now : (): number => Math.floor(began + (Date.now() - began) * scale));
+  const clock =
+    options.clock ?? (scale === 1 ? Date.now : (): number => Math.floor(began + (Date.now() - began) * scale));
 
-  const vite = await createViteServer({ appType: "custom", configFile: false, logLevel: "silent", root, server: { hmr: false, middlewareMode: true, watch: null } });
+  const vite = await createViteServer({
+    appType: "custom",
+    configFile: false,
+    logLevel: "silent",
+    root,
+    server: { hmr: false, middlewareMode: true, watch: null }
+  });
   let emulator: { readonly endpoint: string; stop: () => void } | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
   let server: ReturnType<typeof createServer> | undefined;
@@ -102,22 +116,36 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
   try {
     const load = <T>(file: string): Promise<T> => vite.ssrLoadModule(resolve(root, file)) as Promise<T>;
     const core = await load<typeof import("../src/server/app/index.ts")>("src/server/app/index.ts");
-    const platform = await load<typeof import("../src/server/platform/local/index.ts")>("src/server/platform/local/index.ts");
+    const platform = await load<typeof import("../src/server/platform/local/index.ts")>(
+      "src/server/platform/local/index.ts"
+    );
 
     let store: GameStore | undefined;
     let push: PushStore | undefined;
     if (storeKind === "dynamo") {
       // DynamoDB Local behind the same store port the cloud uses. The table's code is the cloud platform's; only its client is local.
-      const dynamoStore = await load<typeof import("../src/server/platform/cloud/dynamoStore.ts")>("src/server/platform/cloud/dynamoStore.ts");
-      const dynamoPush = await load<typeof import("../src/server/platform/cloud/dynamoPushStore.ts")>("src/server/platform/cloud/dynamoPushStore.ts");
+      const dynamoStore = await load<typeof import("../src/server/platform/cloud/dynamoStore.ts")>(
+        "src/server/platform/cloud/dynamoStore.ts"
+      );
+      const dynamoPush = await load<typeof import("../src/server/platform/cloud/dynamoPushStore.ts")>(
+        "src/server/platform/cloud/dynamoPushStore.ts"
+      );
       const table = await load<typeof import("../src/server/store/table.ts")>("src/server/store/table.ts");
       const local = await load<typeof import("../src/test/server/dynamoLocal.ts")>("src/test/server/dynamoLocal.ts");
       emulator = await local.startDynamoLocal();
-      if (emulator === undefined) throw new Error("DynamoDB Local did not start. It needs Java and the jar (see readme.md, Running locally), or use the default DEV_STORE.");
+      if (emulator === undefined)
+        throw new Error(
+          "DynamoDB Local did not start. It needs Java and the jar (see readme.md, Running locally), or use the default DEV_STORE."
+        );
       const client = local.localClient(emulator.endpoint);
       const tableName = `dev-${randomBytes(4).toString("hex")}`;
       await client.send(new CreateTableCommand(table.createTableInput(tableName)));
-      await client.send(new UpdateTimeToLiveCommand({ TableName: tableName, TimeToLiveSpecification: { AttributeName: table.gameTable.ttlAttribute, Enabled: true } }));
+      await client.send(
+        new UpdateTimeToLiveCommand({
+          TableName: tableName,
+          TimeToLiveSpecification: { AttributeName: table.gameTable.ttlAttribute, Enabled: true }
+        })
+      );
       store = dynamoStore.createDynamoStore({ client, tableName });
       push = dynamoPush.createDynamoPushStore({ client, tableName });
     }
@@ -125,43 +153,89 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
     const local = platform.local({
       clock,
       env,
-      log: (line) => { log(JSON.stringify(line)); },
+      log: (line) => {
+        log(JSON.stringify(line));
+      },
       ...(push === undefined ? {} : { push }),
       ...(store === undefined ? {} : { store })
     });
-    // The test seams (off by default): see `jitterMs` and `inlineResolveDown`.
-    const jitterMs = options.jitterMs ?? Number(env["DEV_JITTER_MS"] ?? "0");
+    // The test seams (off by default): see `testSeams` and `inlineResolveDown`.
+    const seams = options.testSeams ?? env["DEV_TEST_SEAMS"] === "on";
     const inlineDown = options.inlineResolveDown ?? env["DEV_INLINE_RESOLVE"] === "down";
     const inStopSeat = new AsyncLocalStorage<true>();
     const platformForApp = inlineDown
-      ? { ...local, entropy: { ...local.entropy, generate: (bytes: number) => (inStopSeat.getStore() === true ? Promise.reject(new Error("the turn service is down")) : local.entropy.generate(bytes)) } }
+      ? {
+          ...local,
+          entropy: {
+            ...local.entropy,
+            generate: (bytes: number) =>
+              inStopSeat.getStore() === true
+                ? Promise.reject(new Error("the turn service is down"))
+                : local.entropy.generate(bytes)
+          }
+        }
       : local;
     const real: App = core.createApp(platformForApp);
-    const app: App = jitterMs <= 0 && !inlineDown ? real : {
-      ...real,
-      http: async (call) => {
-        if (jitterMs > 0 && (call.action === "StartSeat" || call.action === "StopSeat")) await new Promise((done) => setTimeout(done, Math.random() * jitterMs));
-        return call.action === "StopSeat" ? inStopSeat.run(true, () => real.http(call)) : real.http(call);
-      }
-    };
+    const app: App = inlineDown
+      ? {
+          ...real,
+          http: (call) => (call.action === "StopSeat" ? inStopSeat.run(true, () => real.http(call)) : real.http(call))
+        }
+      : real;
     const stage = local.settings.stage;
 
     // The deadline sweep, as the turn Lambda runs it, every 5 s. A pass never overlaps the next.
     let sweeping = false;
+    const sweeps = { finished: 0, paused: false };
     timer = setInterval(() => {
-      if (sweeping) return;
+      if (sweeping || sweeps.paused) return;
       sweeping = true;
-      app.sweep().catch((error: unknown) => { log(JSON.stringify({ error: error instanceof Error ? error.name : "Error", event: "sweep-failed", message: error instanceof Error ? error.message : String(error), stage })); }).finally(() => { sweeping = false; });
+      app
+        .sweep()
+        .catch((error: unknown) => {
+          log(
+            JSON.stringify({
+              error: error instanceof Error ? error.name : "Error",
+              event: "sweep-failed",
+              message: error instanceof Error ? error.message : String(error),
+              stage
+            })
+          );
+        })
+        .finally(() => {
+          sweeping = false;
+          sweeps.finished += 1;
+        });
     }, sweepMs);
+    const order = requestOrder();
 
     const cors = (origin: string | undefined): Record<string, string> =>
       origin !== undefined && origins.has(origin)
-        ? { "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-origin": origin, "access-control-max-age": "600", vary: "Origin" }
+        ? {
+            "access-control-allow-headers": "authorization, content-type",
+            "access-control-allow-methods": "POST, OPTIONS",
+            "access-control-allow-origin": origin,
+            "access-control-max-age": "600",
+            vary: "Origin"
+          }
         : {};
 
     server = createServer((request: IncomingMessage, response: ServerResponse) => {
       const headers = cors(request.headers.origin);
-      serve(request, response, headers, { app, maxBody: core.maxBodyBytes, tokens: local.tokens }).catch(() => {
+      const answer = async (): Promise<void> => {
+        if (seams && new URL(request.url ?? "/", "http://127.0.0.1").pathname === "/dev/sweeps") {
+          await serveSweeps(request, response, sweeps);
+          return;
+        }
+        if (seams) await order.waitFor(request.headers["x-dev-after"]);
+        try {
+          await serve(request, response, headers, { app, maxBody: core.maxBodyBytes, tokens: local.tokens });
+        } finally {
+          // A request that fails is still answered: the one held behind it goes on now, not at the hold's limit.
+          if (seams) order.answered(request.headers["x-dev-tag"]);
+        }
+      };
+      answer().catch(() => {
         if (!response.headersSent) {
           response.writeHead(500, { ...headers, "content-type": "application/json" });
           response.end(JSON.stringify({ code: "internal" }));
@@ -179,7 +253,9 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
     const wss = sockets;
     server.on("upgrade", (request: IncomingMessage, socket, head) => {
       // A socket that errors (a reset, a malformed frame) is dropped, never an unhandled event; this covers the wait for authorize too.
-      socket.on("error", () => { socket.destroy(); });
+      socket.on("error", () => {
+        socket.destroy();
+      });
       // A browser page sends its origin: only the local UI's (the HTTP side's list) may open a socket. Other clients send none.
       const origin = request.headers.origin;
       if (origin !== undefined && !origins.has(origin)) {
@@ -187,28 +263,41 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
         return;
       }
       const token = new URL(request.url ?? "/", "http://127.0.0.1").searchParams.get("token") ?? undefined;
-      app.socket.authorize(token).then((sub) => {
-        if (sub === undefined) {
-          socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
-          return;
-        }
-        wss.handleUpgrade(request, socket, head, (ws) => {
-          ws.on("error", () => { ws.terminate(); });
-          const connectionId = randomUUID();
-          local.hub.open(connectionId, (data) => { ws.send(data); });
-          app.socket.connect();
-          ws.on("message", (data) => { app.socket.message({ connectionId, data: data.toString(), sub }).catch(() => undefined); });
-          ws.on("close", () => {
-            local.hub.close(connectionId);
-            app.socket.disconnect(connectionId).catch(() => undefined);
+      app.socket.authorize(token).then(
+        (sub) => {
+          if (sub === undefined) {
+            socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+            return;
+          }
+          wss.handleUpgrade(request, socket, head, (ws) => {
+            ws.on("error", () => {
+              ws.terminate();
+            });
+            const connectionId = randomUUID();
+            local.hub.open(connectionId, (data) => {
+              ws.send(data);
+            });
+            app.socket.connect();
+            ws.on("message", (data) => {
+              app.socket.message({ connectionId, data: data.toString(), sub }).catch(() => undefined);
+            });
+            ws.on("close", () => {
+              local.hub.close(connectionId);
+              app.socket.disconnect(connectionId).catch(() => undefined);
+            });
           });
-        });
-      }, () => { socket.destroy(); });
+        },
+        () => {
+          socket.destroy();
+        }
+      );
     });
     const listening = server;
     await new Promise<void>((done, fail) => {
       listening.once("error", fail);
-      listening.listen(port, "127.0.0.1", () => { done(); });
+      listening.listen(port, "127.0.0.1", () => {
+        done();
+      });
     });
     const address = listening.address();
     const bound = typeof address === "object" && address !== null ? address.port : port;
@@ -219,7 +308,11 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
         for (const client of wss.clients) client.terminate();
         wss.close();
         listening.closeAllConnections();
-        await new Promise<void>((done) => { listening.close(() => { done(); }); });
+        await new Promise<void>((done) => {
+          listening.close(() => {
+            done();
+          });
+        });
         await vite.close();
         emulator?.stop();
       },
@@ -235,6 +328,57 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
     await vite.close();
     throw error;
   }
+}
+
+/** How long a request held for another (`x-dev-after`) waits at most, so a test that names a tag it never sends does not hang. */
+const holdMs = 10_000;
+
+/** TEST ONLY: requests answered by tag, and the waits of those held until a tag is answered. */
+function requestOrder(): {
+  readonly answered: (tag: string | string[] | undefined) => void;
+  readonly waitFor: (tag: string | string[] | undefined) => Promise<void>;
+} {
+  const tags = new Map<string, { readonly done: Promise<void>; readonly mark: () => void }>();
+  const entry = (tag: string) => {
+    let found = tags.get(tag);
+    if (found === undefined) {
+      let mark = (): void => undefined;
+      const done = new Promise<void>((resolve) => {
+        mark = resolve;
+      });
+      found = { done, mark };
+      tags.set(tag, found);
+    }
+    return found;
+  };
+  return {
+    answered: (tag) => {
+      if (typeof tag === "string") entry(tag).mark();
+    },
+    waitFor: async (tag) => {
+      if (typeof tag !== "string") return;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, holdMs);
+      });
+      await Promise.race([entry(tag).done, late]);
+      clearTimeout(timer);
+    }
+  };
+}
+
+/** TEST ONLY: `GET /dev/sweeps` reads how many sweep passes have finished; `POST` with `{"paused":true|false}` holds or frees the sweep. */
+async function serveSweeps(
+  request: IncomingMessage,
+  response: ServerResponse,
+  sweeps: { finished: number; paused: boolean }
+): Promise<void> {
+  if (request.method === "POST") {
+    const asked = JSON.parse((await readBody(request, 1024)) || "{}") as { readonly paused?: unknown };
+    if (typeof asked.paused === "boolean") sweeps.paused = asked.paused;
+  }
+  response.writeHead(200, { "cache-control": "no-store", "content-type": "application/json" });
+  response.end(JSON.stringify(sweeps));
 }
 
 /**
@@ -259,7 +403,11 @@ async function serve(
   request: IncomingMessage,
   response: ServerResponse,
   cors: Record<string, string>,
-  { app, maxBody, tokens }: { app: App; maxBody: number; tokens: { readonly verify: (token: string) => Promise<string | undefined> } }
+  {
+    app,
+    maxBody,
+    tokens
+  }: { app: App; maxBody: number; tokens: { readonly verify: (token: string) => Promise<string | undefined> } }
 ): Promise<void> {
   if (request.method === "OPTIONS") {
     response.writeHead(204, cors);
@@ -300,7 +448,9 @@ function runRemote(): void {
   try {
     text = readFileSync(file, "utf8");
   } catch {
-    console.error(`dev:remote needs ${file}, which is git-ignored and not in the repository.\nCopy .env.development.remote.example to it and fill in the dev stage's values. Nothing is deployed yet, so there are no values to fill in until the dev stage is.`);
+    console.error(
+      `dev:remote needs ${file}, which is git-ignored and not in the repository.\nCopy .env.development.remote.example to it and fill in the dev stage's values. Nothing is deployed yet, so there are no values to fill in until the dev stage is.`
+    );
     process.exitCode = 1;
     return;
   }
@@ -311,8 +461,14 @@ function runRemote(): void {
     process.exitCode = 1;
     return;
   }
-  const child = spawn(process.execPath, [resolve(root, "node_modules/vite/bin/vite.js"), "--host", "127.0.0.1"], { cwd: root, env: { ...process.env, ...values }, stdio: "inherit" });
-  child.on("exit", (code) => { process.exitCode = code ?? 0; });
+  const child = spawn(process.execPath, [resolve(root, "node_modules/vite/bin/vite.js"), "--host", "127.0.0.1"], {
+    cwd: root,
+    env: { ...process.env, ...values },
+    stdio: "inherit"
+  });
+  child.on("exit", (code) => {
+    process.exitCode = code ?? 0;
+  });
 }
 
 if (import.meta.main) {
@@ -323,7 +479,11 @@ if (import.meta.main) {
       const dev = await startDevServer();
       console.log(`ready on ${dev.url} (socket ${dev.socketUrl})`);
       for (const signal of ["SIGINT", "SIGTERM"] as const) {
-        process.once(signal, () => { void dev.close().then(() => { process.exit(0); }); });
+        process.once(signal, () => {
+          void dev.close().then(() => {
+            process.exit(0);
+          });
+        });
       }
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));

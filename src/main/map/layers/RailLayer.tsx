@@ -1,40 +1,53 @@
 import { type JSX, useMemo } from "react";
 import type { MoveRoute } from "../../engine/movement/routes";
 import type { Scenario, SubTerritoryId } from "../../engine/types";
-import { plannedRides, railLines, rideableStations, ridesFor, routeStops, selectedArmy } from "../../presentation/railLayer";
+import {
+  plannedRides,
+  railLines,
+  rideableStations,
+  ridesFor,
+  routeStops,
+  selectedArmy
+} from "../../presentation/board/rail";
 import type { MapPackage, MapPoint, MapSubTerritory } from "../../scenarios/loader";
 import type { MapLayerProps } from "./slots";
 
 type Point = { readonly x: number; readonly y: number };
 
 interface RailLayerProps extends MapLayerProps {
-  /** The phone sheet layout: branch lines (level 1) wait for the detail zoom (M4). */
+  /** The phone sheet layout: branch lines (level 1) wait for the detail zoom. */
   readonly narrow?: boolean;
-  /** U13: the rail layer is on: lines and stations. */
+  /** The rail layer is on: lines and stations. */
   readonly rail?: boolean;
-  /** U13: the order lines layer is on: traced rail and sea routes. */
+  /** The order lines layer is on: traced rail and sea routes. */
   readonly routes?: boolean;
 }
 
 /**
- * X6: rail on the map. Lines are thin curves between sub-territory stations (each one's chief
+ * Rail on the map. Lines are thin curves between sub-territory stations (each one's chief
  * town), joining every two bordering sub-territories that both have rail. Main lines (level 2
  * and up) show at full-map zoom, every line from the operational zoom (the detail zoom on a
- * phone, M4). When units are selected, the network they can ride this turn is drawn in the route
- * colour, and while a destination is being chosen each rail or sea route is traced (X5). Planned
+ * phone). When units are selected, the network they can ride this turn is drawn in the route
+ * colour, and while a destination is being chosen each rail or sea route is traced. Planned
  * rail and sea moves stay traced. Decorative: the Orders pane says the same in words.
  *
- * A `<g>` in screen pixels, drawn inside the vector layer under the names and cities (B4); see
+ * A `<g>` in screen pixels, drawn inside the vector layer under the names and cities; see
  * `VectorLayer`'s `underlay`.
  */
-export function RailLayer({ game, level, narrow = false, rail = true, routes: tracing = true, scenarioPackage, toScreen, view }: RailLayerProps): JSX.Element | null {
+export function RailLayer({
+  game,
+  level,
+  narrow = false,
+  rail = true,
+  routes: tracing = true,
+  scenarioPackage,
+  toScreen,
+  view
+}: RailLayerProps): JSX.Element | null {
   const { map, scenario } = scenarioPackage;
   const links = useMemo(() => railLines(scenario, game), [scenario, game]);
   const selection = useMemo(() => selectedArmy(game, [...view.selectedUnitIds]), [game, view.selectedUnitIds]);
-  const rideable = useMemo(
-    () => rideableStations(scenario, game, selection),
-    [game, scenario, selection]
-  );
+  const rideable = useMemo(() => rideableStations(scenario, game, selection), [game, scenario, selection]);
   const choosing = view.destinationIds.length > 0 && selection !== undefined;
   const routes = useMemo(
     () => (choosing ? ridesFor(scenario, game, selection, [...view.selectedUnitIds], view.plannedOrders) : []),
@@ -48,7 +61,9 @@ export function RailLayer({ game, level, narrow = false, rail = true, routes: tr
     return entry === undefined ? undefined : toScreen(entry.capital);
   };
   const branchLines = narrow ? level === "detail" : level !== "overview";
-  const shown = rail ? links.filter((link) => branchLines || link.level >= 2 || (rideable.has(link.a) && rideable.has(link.b))) : [];
+  const shown = rail
+    ? links.filter((link) => branchLines || link.level >= 2 || (rideable.has(link.a) && rideable.has(link.b)))
+    : [];
   const stations = new Set(shown.flatMap((link) => [link.a, link.b]));
   const traced = tracing ? [...routes, ...planned] : [];
   if (shown.length === 0 && traced.length === 0) return null;
@@ -65,7 +80,12 @@ export function RailLayer({ game, level, narrow = false, rail = true, routes: tr
         return (
           <g data-level={link.level} key={`${link.a}|${link.b}`}>
             <path className="rail-line-halo" d={d} strokeWidth={width + 1} />
-            <path className="rail-line" d={d} data-rideable={ride ? "true" : undefined} strokeWidth={ride ? width + 0.8 : width} />
+            <path
+              className="rail-line"
+              d={d}
+              data-rideable={ride ? "true" : undefined}
+              strokeWidth={ride ? width + 0.8 : width}
+            />
             {link.level >= 2 ? <path className="rail-ties" d={d} strokeWidth={width + 1.6} /> : null}
           </g>
         );
@@ -74,7 +94,17 @@ export function RailLayer({ game, level, narrow = false, rail = true, routes: tr
         const at = station(id);
         if (at === undefined) return null;
         const size = (game.subTerritories[id]?.rail ?? 1) >= 3 ? 5 : 4;
-        return <rect className="rail-station" data-rideable={rideable.has(id) ? "true" : undefined} height={size} key={id} width={size} x={at.x - size / 2} y={at.y - size / 2} />;
+        return (
+          <rect
+            className="rail-station"
+            data-rideable={rideable.has(id) ? "true" : undefined}
+            height={size}
+            key={id}
+            width={size}
+            x={at.x - size / 2}
+            y={at.y - size / 2}
+          />
+        );
       })}
       {traced.map((route) => {
         const points = routePoints(scenario, map, route).map(toScreen);
@@ -94,7 +124,7 @@ export function RailLayer({ game, level, narrow = false, rail = true, routes: tr
 
 const noStations: ReadonlyMap<SubTerritoryId, MapSubTerritory> = new Map();
 
-/** Each sub-territory's points on the map (`m3r1-sub-territories`' map field); empty without them. */
+/** Each sub-territory's points on the map; empty without them. */
 function stationPoints(map: MapPackage): ReadonlyMap<SubTerritoryId, MapSubTerritory> {
   return map.subTerritories?.entries ?? noStations;
 }
@@ -106,7 +136,9 @@ export function routePoints(scenario: Scenario, map: MapPackage, route: MoveRout
     const point = placed ?? (territory === undefined ? undefined : map.territories.get(territory)?.label);
     return point === undefined ? [] : [point];
   });
-  return points.filter((point, index) => index === 0 || point.x !== points[index - 1]?.x || point.y !== points[index - 1]?.y);
+  return points.filter(
+    (point, index) => index === 0 || point.x !== points[index - 1]?.x || point.y !== points[index - 1]?.y
+  );
 }
 
 /** A gentle quadratic curve from a to b, bowed to one side. */

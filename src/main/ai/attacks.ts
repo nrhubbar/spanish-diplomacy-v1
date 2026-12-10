@@ -40,12 +40,15 @@ export interface AttackContext {
   readonly weights: AttackWeights;
 }
 
-/** P4: the share of a territory's prize that taking part of it is worth. */
+/** The share of a territory's prize that taking part of it is worth. */
 export const partialGround = 0.5;
 
-/** Expected value lost by each side, in combat-value points, from the result distribution (M16). */
-export function expectedLosses(odds: Pick<BattleOdds, "attack" | "defence" | "expected">, demoralizedShare: number): { readonly attacker: number; readonly defender: number } {
-  // D2: each grade costs a share of men and demoralizes a share of value.
+/** Expected value lost by each side, in combat-value points, from the result distribution. */
+export function expectedLosses(
+  odds: Pick<BattleOdds, "attack" | "defence" | "expected">,
+  demoralizedShare: number
+): { readonly attacker: number; readonly defender: number } {
+  // Each grade costs a share of men and demoralizes a share of value.
   const { attack, defence, expected } = odds;
   return {
     attacker: attack * (expected.attackerLoss + expected.attackerDemoralized * demoralizedShare),
@@ -60,7 +63,7 @@ export function expectedLosses(odds: Pick<BattleOdds, "attack" | "defence" | "ex
  * armies are added one at a time, each the cheapest to spare alongside those already chosen
  * and the strongest among equals, and the best-scoring group is kept: combining armies wins when the better odds
  * outweigh what their absence costs at home. Undefined when the territory is the faction's
- * own (moving there reinforces it, M11) or no army can be spared.
+ * own (moving there reinforces it) or no army can be spared.
  */
 export function bestAttackOn(
   context: AttackContext,
@@ -77,14 +80,18 @@ export function bestAttackOn(
   const strongestFirst = contested ? 1 : -1;
   // Each step adds the army whose absence costs least given those already chosen, the
   // strongest among equals for a battle and the weakest for an empty territory.
-  const next = (chosen: readonly UnitState[], remaining: readonly UnitState[]): { readonly cost: number; readonly unit: UnitState } | undefined => {
+  const next = (
+    chosen: readonly UnitState[],
+    remaining: readonly UnitState[]
+  ): { readonly cost: number; readonly unit: UnitState } | undefined => {
     let pick: { readonly cost: number; readonly unit: UnitState } | undefined;
     for (const unit of remaining) {
       const cost = plan.exposure([...chosen, unit], target);
       if (cost === undefined) continue;
-      const better = pick === undefined
-        || cost < pick.cost
-        || (cost === pick.cost && strongestFirst * (assessment.attackOf(unit) - assessment.attackOf(pick.unit)) > 0);
+      const better =
+        pick === undefined ||
+        cost < pick.cost ||
+        (cost === pick.cost && strongestFirst * (assessment.attackOf(unit) - assessment.attackOf(pick.unit)) > 0);
       if (better) pick = { cost, unit };
     }
     return pick;
@@ -118,9 +125,15 @@ function scoreAttack(context: AttackContext, target: TerritoryId, armies: readon
   const attack = armies.reduce((sum, unit) => sum + context.assessment.attackOf(unit), 0);
   // `offensive.thrift`: what the force sent costs, so the least force that still scores best goes. One army walks into empty ground free.
   const thrift = (context.assessment.profile.offensive.thrift ?? 0) * attack;
-  const estimate = estimateAttack(scenario, state, factionId, armies.map((unit) => unit.id), target);
+  const estimate = estimateAttack(
+    scenario,
+    state,
+    factionId,
+    armies.map((unit) => unit.id),
+    target
+  );
   if (estimate.kind === "battle") {
-    // D5: artillery alone would turn back; C6: attacking again tires, and at the top of the track demoralizes.
+    // Artillery alone would turn back; attacking again tires, and at the top of the track demoralizes.
     if ("cannotAttack" in estimate && estimate.cannotAttack) return Number.NEGATIVE_INFINITY;
     // Partners sworn to attack beside it this turn combine with it, or split the defence with it (`forecastSides`).
     const partners = jointPartners(scenario, state, context.assessment, factionId, target);
@@ -129,13 +142,23 @@ function scoreAttack(context: AttackContext, target: TerritoryId, armies: readon
   }
   const relief = context.assessment.relief(target);
   if (relief === undefined) return context.prize(target) - home + bias;
-  // Its owner may move in first (M11): count that battle as likely as the dangers at home.
-  const fought = battleScore(context, target, oddsForValues(scenario, state, {
-    attackerFactionId: factionId,
-    defenderFactionIds: [relief.factionId],
-    diggingIn: true,
-    territoryId: target
-  }, attack, relief.defence));
+  // Its owner may move in first: count that battle as likely as the dangers at home.
+  const fought = battleScore(
+    context,
+    target,
+    oddsForValues(
+      scenario,
+      state,
+      {
+        attackerFactionId: factionId,
+        defenderFactionIds: [relief.factionId],
+        diggingIn: true,
+        territoryId: target
+      },
+      attack,
+      relief.defence
+    )
+  );
   return (1 - weights.caution) * context.prize(target) + weights.caution * fought - home + bias - thrift;
 }
 
@@ -143,20 +166,24 @@ function scoreAttack(context: AttackContext, target: TerritoryId, armies: readon
 function battleScore(context: AttackContext, target: TerritoryId, odds: BattleOdds): number {
   const { assessment, weights } = context;
   const losses = expectedLosses(odds, weights.demoralizedShare);
-  // P4: a partial grade takes some of the territory; count it at `partialGround` of the prize, or in full where
+  // A partial grade takes some of the territory; count it at `partialGround` of the prize, or in full where
   // any ground at all takes the territory off the count of a rival near victory.
   // The income taken from a rival there (`stakes.income`) stops with any of it, so that share of the prize counts in full.
   const denied = assessment.deniedShare(target);
-  const partial = (odds.gainChance - odds.takeChance) * (assessment.spoils(target) ? 1 : partialGround + (1 - partialGround) * denied);
-  return (odds.takeChance + partial) * context.prize(target)
-    + weights.enemyLoss * losses.defender
-    - weights.ownLoss * assessment.risk(target) * losses.attacker;
+  const partial =
+    (odds.gainChance - odds.takeChance) *
+    (assessment.spoils(target) ? 1 : partialGround + (1 - partialGround) * denied);
+  return (
+    (odds.takeChance + partial) * context.prize(target) +
+    weights.enemyLoss * losses.defender -
+    weights.ownLoss * assessment.risk(target) * losses.attacker
+  );
 }
 
 /**
- * C6, H5: each attacking unit gains fatigue. A unit that this attack would take to
+ * Each attacking unit gains fatigue. A unit that this attack would take to
  * the demoralizing level is out of action until it rests (it cannot attack while demoralized,
- * and in contested ground only a general rallies it, C4), so it costs its whole attack value,
+ * and in contested ground only a general rallies it), so it costs its whole attack value,
  * weighed as an own loss. The computer player rests worn units unless the prize is worth it.
  */
 function fatigueCost(context: AttackContext, armies: readonly UnitState[]): number {

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { maxTreatyCommands } from "../../../server/http/treaties";
 import { viewFor } from "../../../main/engine/visibility";
@@ -6,10 +5,21 @@ import { resolveTurn, type TurnDeps } from "../../../server/turn";
 import { airWorld } from "../../diplomacy/fixture";
 import { bodyOf, north, plain, record, republic, rig, south, transfer, turnOf, type Rig } from "./treatyKit";
 
-const ask = (r: Rig, person: "ana" | "bea" | "cara", faction: string, body = plain([republic, north]), extra: object = {}) =>
-  r.send(person, "CreateDraft", turnOf(r.gameId, faction, { body, ...extra }));
-const mark = (r: Rig, person: "ana" | "bea" | "cara", faction: string, draftId: string, markName: string, revision = 1) =>
-  r.send(person, "MarkDraft", turnOf(r.gameId, faction, { draftId, mark: markName, revision }));
+const ask = (
+  r: Rig,
+  person: "ana" | "bea" | "cara",
+  faction: string,
+  body = plain([republic, north]),
+  extra: object = {}
+) => r.send(person, "CreateDraft", turnOf(r.gameId, faction, { body, ...extra }));
+const mark = (
+  r: Rig,
+  person: "ana" | "bea" | "cara",
+  faction: string,
+  draftId: string,
+  markName: string,
+  revision = 1
+) => r.send(person, "MarkDraft", turnOf(r.gameId, faction, { draftId, mark: markName, revision }));
 const march = { factionId: republic, from: "madrid", kind: "move", to: "castilla-y-leon", unitId: "rep-wad-ras-1" };
 const draftsOf = async (r: Rig) => (await record(r)).state.diplomacy?.drafts ?? [];
 
@@ -27,10 +37,21 @@ describe("CreateDraft, AmendDraft, MarkDraft, AbandonDraft", () => {
   it("lets the other party read it, amend it (clearing marks), and sign the amended terms; a stale mark is draft-changed", async () => {
     const r = await rig();
     await ask(r, "ana", republic);
-    expect(bodyOf(await mark(r, "ana", republic, "republic-1", "signed"))["diplomacy"].drafts[0].marks).toEqual({ [republic]: "signed" });
-    const seen = bodyOf(await r.send("bea", "GetTurn", { gameId: r.gameId, turnNumber: 1 }))["turn"].board.diplomacy.drafts[0];
+    expect(bodyOf(await mark(r, "ana", republic, "republic-1", "signed"))["diplomacy"].drafts[0].marks).toEqual({
+      [republic]: "signed"
+    });
+    const seen = bodyOf(await r.send("bea", "GetTurn", { gameId: r.gameId, turnNumber: 1 }))["turn"].board.diplomacy
+      .drafts[0];
     expect(seen).toMatchObject({ id: "republic-1", marks: {}, revision: 1 });
-    const amended = await r.send("bea", "AmendDraft", turnOf(r.gameId, north, { body: plain([republic, north], [{ members: [republic, north], type: "non-aggression" }], { lifetime: 3 }), draftId: "republic-1", revision: 1 }));
+    const amended = await r.send(
+      "bea",
+      "AmendDraft",
+      turnOf(r.gameId, north, {
+        body: plain([republic, north], [{ members: [republic, north], type: "non-aggression" }], { lifetime: 3 }),
+        draftId: "republic-1",
+        revision: 1
+      })
+    );
     expect(amended.status).toBe(200);
     const stale = await mark(r, "ana", republic, "republic-1", "signed", 1);
     expect(stale.status).toBe(409);
@@ -42,9 +63,14 @@ describe("CreateDraft, AmendDraft, MarkDraft, AbandonDraft", () => {
   it("abandons a draft for good, and answers a repeated abandon as the draft being unknown", async () => {
     const r = await rig();
     await ask(r, "ana", republic);
-    expect((await r.send("ana", "AbandonDraft", turnOf(r.gameId, republic, { draftId: "republic-1" }))).status).toBe(200);
+    expect((await r.send("ana", "AbandonDraft", turnOf(r.gameId, republic, { draftId: "republic-1" }))).status).toBe(
+      200
+    );
     expect(await draftsOf(r)).toEqual([]);
-    expect((await r.send("ana", "AbandonDraft", turnOf(r.gameId, republic, { draftId: "republic-1" }))).body).toEqual({ code: "bad-treaty", refusal: { code: "draft-unknown" } });
+    expect((await r.send("ana", "AbandonDraft", turnOf(r.gameId, republic, { draftId: "republic-1" }))).body).toEqual({
+      code: "bad-treaty",
+      refusal: { code: "draft-unknown" }
+    });
   });
 
   it("answers the engine's reason in the refusal body, with a code of its own for party-committed", async () => {
@@ -60,14 +86,30 @@ describe("CreateDraft, AmendDraft, MarkDraft, AbandonDraft", () => {
 
   it("refuses the wrong turn, a seat that is not the caller's, malformed bodies, a stopped game and an unknown game", async () => {
     const r = await rig();
-    expect(bodyOf(await r.send("ana", "CreateDraft", { ...turnOf(r.gameId, republic, { body: plain([republic, north]) }), turnNumber: 2 }))).toEqual({ code: "wrong-turn" });
+    expect(
+      bodyOf(
+        await r.send("ana", "CreateDraft", {
+          ...turnOf(r.gameId, republic, { body: plain([republic, north]) }),
+          turnNumber: 2
+        })
+      )
+    ).toEqual({ code: "wrong-turn" });
     expect(bodyOf(await ask(r, "bea", republic))).toEqual({ code: "not-your-seat" });
     expect(bodyOf(await ask(r, "ana", republic, { clauses: [] } as never))).toEqual({ code: "malformed" });
     expect(bodyOf(await r.send("ana", "CreateDraft", { gameId: r.gameId }))).toEqual({ code: "malformed" });
-    expect(bodyOf(await r.send("ana", "CreateDraft", { ...turnOf("nope", republic), body: plain([republic, north]) }))).toEqual({ code: "unknown-game" });
-    expect(bodyOf(await r.send("cara", "CreateDraft", turnOf(r.gameId, republic, { body: plain([republic, north]) })))).toEqual({ code: "unknown-game" });
+    expect(
+      bodyOf(await r.send("ana", "CreateDraft", { ...turnOf("nope", republic), body: plain([republic, north]) }))
+    ).toEqual({ code: "unknown-game" });
+    expect(
+      bodyOf(await r.send("cara", "CreateDraft", turnOf(r.gameId, republic, { body: plain([republic, north]) })))
+    ).toEqual({ code: "unknown-game" });
     const now = await record(r);
-    await r.store.saveGame({ ...now, status: "stopped", stopReason: "host", version: now.version + 1 }, now.version, r.clock.now, { deadline: "clear" });
+    await r.store.saveGame(
+      { ...now, status: "stopped", stopReason: "host", version: now.version + 1 },
+      now.version,
+      r.clock.now,
+      { deadline: "clear" }
+    );
     expect(bodyOf(await ask(r, "ana", republic))).toEqual({ code: "game-stopped" });
   });
 
@@ -111,7 +153,11 @@ describe("a retry whose first try landed", () => {
   it("answers an amendment already made as done, a mark given again as done, and saves nothing for either", async () => {
     const r = await rig();
     await ask(r, "ana", republic);
-    const amend = turnOf(r.gameId, republic, { body: plain([republic, north], [transfer(republic, north, 3)]), draftId: "republic-1", revision: 1 });
+    const amend = turnOf(r.gameId, republic, {
+      body: plain([republic, north], [transfer(republic, north, 3)]),
+      draftId: "republic-1",
+      revision: 1
+    });
     expect((await r.send("ana", "AmendDraft", amend)).status).toBe(200);
     const version = (await record(r)).version;
     expect((await r.send("ana", "AmendDraft", amend)).status).toBe(200);
@@ -126,7 +172,18 @@ describe("a retry whose first try landed", () => {
     const r = await rig();
     await ask(r, "ana", republic);
     // bea's mark and ana's amend race through the store's version check: both end up applied in some order.
-    const [a, b] = await Promise.all([mark(r, "bea", north, "republic-1", "signed"), r.send("ana", "AmendDraft", turnOf(r.gameId, republic, { body: plain([republic, north], [transfer(republic, north, 2)]), draftId: "republic-1", revision: 1 }))]);
+    const [a, b] = await Promise.all([
+      mark(r, "bea", north, "republic-1", "signed"),
+      r.send(
+        "ana",
+        "AmendDraft",
+        turnOf(r.gameId, republic, {
+          body: plain([republic, north], [transfer(republic, north, 2)]),
+          draftId: "republic-1",
+          revision: 1
+        })
+      )
+    ]);
     expect([a.status, b.status].every((status) => status === 200 || status === 409)).toBe(true);
   });
 });
@@ -134,7 +191,11 @@ describe("a retry whose first try landed", () => {
 describe("EndAgreement", () => {
   it("refuses an agreement the seat is not in, as unknown, whether or not it exists", async () => {
     const r = await rig();
-    const reply = await r.send("ana", "EndAgreement", turnOf(r.gameId, republic, { agreementId: "nothing-1", how: "notice" }));
+    const reply = await r.send(
+      "ana",
+      "EndAgreement",
+      turnOf(r.gameId, republic, { agreementId: "nothing-1", how: "notice" })
+    );
     expect(reply.body).toEqual({ code: "bad-treaty", refusal: { code: "agreement-unknown" } });
   });
 });
@@ -143,9 +204,19 @@ describe("what reaches the socket", () => {
   it("tells only the players holding a draft's parties; a seat outside it hears nothing", async () => {
     const r = await rig({ three: true });
     await ask(r, "ana", republic);
-    expect(r.pushes.map((push) => ({ kind: push.kind, to: push.to }))).toEqual([{ kind: "treaty", to: ["sub-ana", "sub-bea"] }]);
+    expect(r.pushes.map((push) => ({ kind: push.kind, to: push.to }))).toEqual([
+      { kind: "treaty", to: ["sub-ana", "sub-bea"] }
+    ]);
     r.pushes.length = 0;
-    await r.send("bea", "AmendDraft", turnOf(r.gameId, north, { body: plain([republic, north], [transfer(republic, north, 3)]), draftId: "republic-1", revision: 1 }));
+    await r.send(
+      "bea",
+      "AmendDraft",
+      turnOf(r.gameId, north, {
+        body: plain([republic, north], [transfer(republic, north, 3)]),
+        draftId: "republic-1",
+        revision: 1
+      })
+    );
     expect(r.pushes[0]?.to).toEqual(["sub-ana", "sub-bea"]);
     r.pushes.length = 0;
     // A mark is the marker's alone.
@@ -174,7 +245,8 @@ describe("what reaches the socket", () => {
   });
 });
 
-const end = (r: Rig, person: "ana" | "bea" | "cara", faction: string) => r.send(person, "StopSeat", { factionId: faction, gameId: r.gameId, revision: 0, turnNumber: 1 });
+const end = (r: Rig, person: "ana" | "bea" | "cara", faction: string) =>
+  r.send(person, "StopSeat", { factionId: faction, gameId: r.gameId, revision: 0, turnNumber: 1 });
 const turnService = (r: Rig): TurnDeps => ({
   entropy: () => Promise.resolve({ nextPlanning: new Uint8Array(32).fill(3), resolution: new Uint8Array(32).fill(5) }),
   log: () => undefined,
@@ -200,7 +272,9 @@ describe("turns that resolve with treaties", () => {
     const salt = after.state.diplomacy?.salt;
     expect(typeof salt).toBe("string");
     for (const person of ["ana", "bea"] as const) {
-      expect(bodyOf(await r.send(person, "GetTurn", { gameId: r.gameId, turnNumber: 2 }))["turn"].board.diplomacy.treaties).toHaveLength(1);
+      expect(
+        bodyOf(await r.send(person, "GetTurn", { gameId: r.gameId, turnNumber: 2 }))["turn"].board.diplomacy.treaties
+      ).toHaveLength(1);
       await r.send(person, "GetGame", { gameId: r.gameId });
       await r.send(person, "GetTurn", { gameId: r.gameId, turnNumber: 1 });
       await r.send(person, "ListTurns", { gameId: r.gameId });
@@ -223,7 +297,16 @@ describe("turns that resolve with treaties", () => {
 
   it("runs an ultimatum's attached orders when the target leaves it unanswered", async () => {
     const r = await rig();
-    await ask(r, "ana", republic, plain([republic, north], [{ from: north, territoryIds: ["castilla-y-leon"], to: republic, type: "passage" } as never], { ultimatum: { orders: [march], threat: "castilla-y-leon" } } as never));
+    await ask(
+      r,
+      "ana",
+      republic,
+      plain(
+        [republic, north],
+        [{ from: north, territoryIds: ["castilla-y-leon"], to: republic, type: "passage" } as never],
+        { ultimatum: { orders: [march], threat: "castilla-y-leon" } } as never
+      )
+    );
     await end(r, "ana", republic);
     await end(r, "bea", north);
     const after = await record(r);
@@ -236,24 +319,51 @@ describe("what a seat that is not a party never receives", () => {
   it("never sees a secret clause, a mark, attached orders, the salt or a counter, in any reply, refusal, log or push", async () => {
     const r = await rig({ three: true });
     const secret = { amount: 17, from: republic, resourceId: "funds", secret: true, to: north, type: "transfer" };
-    const first = bodyOf(await ask(r, "ana", republic, plain([republic, north], [secret as never]))); expect(first, JSON.stringify(first)).toHaveProperty("draftId", "republic-1");
-    expect((await r.send("ana", "CreateDraft", turnOf(r.gameId, republic, { body: plain([republic, north], [{ from: north, territoryIds: ["castilla-y-leon"], to: republic, type: "passage" } as never], { ultimatum: { orders: [march], threat: "castilla-y-leon" } } as never) }))).status).toBe(200);
+    const first = bodyOf(await ask(r, "ana", republic, plain([republic, north], [secret as never])));
+    expect(first, JSON.stringify(first)).toHaveProperty("draftId", "republic-1");
+    expect(
+      (
+        await r.send(
+          "ana",
+          "CreateDraft",
+          turnOf(r.gameId, republic, {
+            body: plain(
+              [republic, north],
+              [{ from: north, territoryIds: ["castilla-y-leon"], to: republic, type: "passage" } as never],
+              { ultimatum: { orders: [march], threat: "castilla-y-leon" } } as never
+            )
+          })
+        )
+      ).status
+    ).toBe(200);
     await mark(r, "bea", north, "republic-1", "signed");
     await mark(r, "ana", republic, "republic-1", "signed");
     // The target reads the ultimatum without its orders; the author reads them.
-    const target = bodyOf(await r.send("bea", "GetTurn", { gameId: r.gameId, turnNumber: 1 }))["turn"].board.diplomacy.drafts.find((d: { id: string }) => d.id === "republic-2");
+    const target = bodyOf(await r.send("bea", "GetTurn", { gameId: r.gameId, turnNumber: 1 }))[
+      "turn"
+    ].board.diplomacy.drafts.find((d: { id: string }) => d.id === "republic-2");
     expect(target.ultimatum).toEqual({ orders: [], threat: "castilla-y-leon" });
-    const author = bodyOf(await r.send("ana", "GetTurn", { gameId: r.gameId, turnNumber: 1 }))["turn"].board.diplomacy.drafts.find((d: { id: string }) => d.id === "republic-2");
+    const author = bodyOf(await r.send("ana", "GetTurn", { gameId: r.gameId, turnNumber: 1 }))[
+      "turn"
+    ].board.diplomacy.drafts.find((d: { id: string }) => d.id === "republic-2");
     expect(author.ultimatum.orders).toHaveLength(1);
     // A third seat probes by id, in every way: indistinguishable from a draft that does not exist.
     const probes = ["republic-1", "republic-2", "nobody-9"];
     const answers = [];
     for (const draftId of probes) {
-      answers.push(JSON.stringify([
-        (await r.send("cara", "MarkDraft", turnOf(r.gameId, south, { draftId, mark: "signed", revision: 1 }))).body,
-        (await r.send("cara", "AbandonDraft", turnOf(r.gameId, south, { draftId }))).body,
-        (await r.send("cara", "AmendDraft", turnOf(r.gameId, south, { body: plain([south, republic]), draftId, revision: 1 }))).body
-      ]));
+      answers.push(
+        JSON.stringify([
+          (await r.send("cara", "MarkDraft", turnOf(r.gameId, south, { draftId, mark: "signed", revision: 1 }))).body,
+          (await r.send("cara", "AbandonDraft", turnOf(r.gameId, south, { draftId }))).body,
+          (
+            await r.send(
+              "cara",
+              "AmendDraft",
+              turnOf(r.gameId, south, { body: plain([south, republic]), draftId, revision: 1 })
+            )
+          ).body
+        ])
+      );
     }
     expect(new Set(answers).size).toBe(1);
     await r.send("cara", "GetGame", { gameId: r.gameId });
@@ -270,8 +380,20 @@ describe("what a seat that is not a party never receives", () => {
     const after = await record(r);
     const salt = after.state.diplomacy?.salt;
     expect(typeof salt).toBe("string");
-    const cara = r.replies.filter((reply) => reply.person === "cara").map((reply) => reply.text).join("\n");
-    for (const marker of ['"amount":17', '"secret":true', "castilla-y-leon\",\"type\":\"passage", String(salt), '"salt"', '"ultimatum":{', '"threat"']) expect(cara).not.toContain(marker);
+    const cara = r.replies
+      .filter((reply) => reply.person === "cara")
+      .map((reply) => reply.text)
+      .join("\n");
+    for (const marker of [
+      '"amount":17',
+      '"secret":true',
+      'castilla-y-leon","type":"passage',
+      String(salt),
+      '"salt"',
+      '"ultimatum":{',
+      '"threat"'
+    ])
+      expect(cara).not.toContain(marker);
     // The engine's view keeps an empty `next`: no counter is ever in it, to any seat.
     expect(r.replies.map((reply) => reply.text).join("\n")).not.toMatch(/"next":\{"/u);
     // No one but the parties ever got a push about the draft, and only a party's own mark went to its marker.
@@ -286,7 +408,10 @@ describe("what a seat that is not a party never receives", () => {
     const r = await rig();
     await ask(r, "ana", republic);
     await mark(r, "bea", north, "republic-1", "signed");
-    for (const [person, own] of [["ana", republic], ["bea", north]] as const) {
+    for (const [person, own] of [
+      ["ana", republic],
+      ["bea", north]
+    ] as const) {
       const view = bodyOf(await r.send(person, "GetGame", { gameId: r.gameId }))["game"].diplomacy.drafts[0];
       expect(Object.keys(view.marks).every((key) => key === own)).toBe(true);
     }
@@ -315,36 +440,72 @@ describe("idle and reopen", () => {
     await mark(r, "ana", republic, "republic-1", "signed");
     await end(r, "ana", republic);
     expect(bodyOf(await mark(r, "ana", republic, "republic-1", "refused"))).toEqual({ code: "turn-ended" });
-    expect((await r.send("ana", "StartSeat", { factionId: republic, gameId: r.gameId, reopen: true, turnNumber: 1 })).status).toBe(200);
+    expect(
+      (await r.send("ana", "StartSeat", { factionId: republic, gameId: r.gameId, reopen: true, turnNumber: 1 })).status
+    ).toBe(200);
     expect((await draftsOf(r))[0]?.marks).toEqual({ [republic]: "signed" });
     expect((await mark(r, "ana", republic, "republic-1", "refused")).status).toBe(200);
-    expect((await r.send("ana", "AmendDraft", turnOf(r.gameId, republic, { body: plain([republic, north], [transfer(republic, north, 2)]), draftId: "republic-1", revision: 1 }))).status).toBe(200);
+    expect(
+      (
+        await r.send(
+          "ana",
+          "AmendDraft",
+          turnOf(r.gameId, republic, {
+            body: plain([republic, north], [transfer(republic, north, 2)]),
+            draftId: "republic-1",
+            revision: 1
+          })
+        )
+      ).status
+    ).toBe(200);
   });
 });
 
 describe("the views", () => {
   it("carry exactly what the engine's allow-list gives each seat, in GetGame, GetTurn and the action replies, but not in ListGames", async () => {
     const r = await rig({ three: true });
-    await ask(r, "ana", republic, plain([republic, north], [{ members: [republic, north], secret: true, type: "non-aggression" } as never]));
+    await ask(
+      r,
+      "ana",
+      republic,
+      plain([republic, north], [{ members: [republic, north], secret: true, type: "non-aggression" } as never])
+    );
     await mark(r, "ana", republic, "republic-1", "signed");
     const state = (await record(r)).state;
-    for (const [person, faction] of [["ana", republic], ["bea", north], ["cara", south]] as const) {
+    for (const [person, faction] of [
+      ["ana", republic],
+      ["bea", north],
+      ["cara", south]
+    ] as const) {
       const allowed: Record<string, unknown> = { ...viewFor(airWorld(), state, faction).diplomacy };
       delete allowed["next"];
       const game = bodyOf(await r.send(person, "GetGame", { gameId: r.gameId }))["game"];
-      expect(game.diplomacy ?? { drafts: [], treaties: [] }).toEqual(JSON.parse(JSON.stringify({ ...{ drafts: [], treaties: [] }, ...allowed })));
+      expect(game.diplomacy ?? { drafts: [], treaties: [] }).toEqual(
+        JSON.parse(JSON.stringify({ ...{ drafts: [], treaties: [] }, ...allowed }))
+      );
       const board = bodyOf(await r.send(person, "GetTurn", { gameId: r.gameId, turnNumber: 1 }))["turn"].board;
       expect(board.diplomacy?.drafts ?? []).toEqual(JSON.parse(JSON.stringify(allowed["drafts"] ?? [])));
     }
     expect(JSON.stringify(bodyOf(await r.send("ana", "ListGames", {})))).not.toContain("diplomacy");
     // The host who holds no seat, or a caller with two seats and none opened, sees only what is public.
-    const reply = bodyOf(await r.send("ana", "MarkDraft", turnOf(r.gameId, republic, { draftId: "republic-1", mark: "refused", revision: 1 })));
+    const reply = bodyOf(
+      await r.send(
+        "ana",
+        "MarkDraft",
+        turnOf(r.gameId, republic, { draftId: "republic-1", mark: "refused", revision: 1 })
+      )
+    );
     expect(reply["diplomacy"].drafts[0].marks).toEqual({ [republic]: "refused" });
   });
 });
 
 describe("what the target of an ultimatum cannot learn of its attached orders", () => {
-  const ultimatum = (orders: unknown[]) => plain([republic, north], [{ from: north, territoryIds: ["castilla-y-leon"], to: republic, type: "passage" } as never], { ultimatum: { orders, threat: "castilla-y-leon" } } as never);
+  const ultimatum = (orders: unknown[]) =>
+    plain(
+      [republic, north],
+      [{ from: north, territoryIds: ["castilla-y-leon"], to: republic, type: "passage" } as never],
+      { ultimatum: { orders, threat: "castilla-y-leon" } } as never
+    );
 
   /** What the target (bea) is answered for every probe of draft republic-1, with these orders attached. */
   async function probes(orders: unknown[]): Promise<string[]> {
@@ -352,8 +513,17 @@ describe("what the target of an ultimatum cannot learn of its attached orders", 
     expect((await ask(r, "ana", republic, ultimatum(orders))).status).toBe(200);
     const readable = ultimatum([]);
     const out: string[] = [];
-    for (const body of [readable, plain([republic, north]), ultimatum([march]), ultimatum([{ ...march, unitId: "rep-other-1" }])]) {
-      const reply = await r.send("bea", "AmendDraft", turnOf(r.gameId, north, { body, draftId: "republic-1", revision: 1 }));
+    for (const body of [
+      readable,
+      plain([republic, north]),
+      ultimatum([march]),
+      ultimatum([{ ...march, unitId: "rep-other-1" }])
+    ]) {
+      const reply = await r.send(
+        "bea",
+        "AmendDraft",
+        turnOf(r.gameId, north, { body, draftId: "republic-1", revision: 1 })
+      );
       out.push(JSON.stringify([reply.status, reply.body]));
     }
     const abandon = await r.send("bea", "AbandonDraft", turnOf(r.gameId, north, { draftId: "republic-1" }));
@@ -374,7 +544,11 @@ describe("what the target of an ultimatum cannot learn of its attached orders", 
     await ask(r, "ana", republic, ultimatum([march]));
     const before = JSON.stringify(bodyOf(await r.send("bea", "GetGame", { gameId: r.gameId }))["game"].diplomacy);
     r.pushes.length = 0;
-    const changed = await r.send("ana", "AmendDraft", turnOf(r.gameId, republic, { body: ultimatum([]), draftId: "republic-1", revision: 1 }));
+    const changed = await r.send(
+      "ana",
+      "AmendDraft",
+      turnOf(r.gameId, republic, { body: ultimatum([]), draftId: "republic-1", revision: 1 })
+    );
     expect(changed.status).toBe(200);
     expect(bodyOf(changed)["diplomacy"].drafts[0].ultimatum.orders).toEqual([]);
     expect(r.pushes.flatMap((push) => push.to ?? [])).toEqual(["sub-ana"]);
@@ -385,10 +559,20 @@ describe("what the target of an ultimatum cannot learn of its attached orders", 
 describe("more of what a seat outside a treaty cannot tell", () => {
   it("answers a third seat's EndAgreement for an existing secret treaty exactly as for a missing id", async () => {
     const r = await rig({ three: true });
-    await ask(r, "ana", republic, plain([republic, north], [{ members: [republic, north], secret: true, type: "non-aggression" } as never]));
+    await ask(
+      r,
+      "ana",
+      republic,
+      plain([republic, north], [{ members: [republic, north], secret: true, type: "non-aggression" } as never])
+    );
     await mark(r, "ana", republic, "republic-1", "signed");
     await mark(r, "bea", north, "republic-1", "signed");
-    for (const [who, faction] of [["ana", republic], ["bea", north], ["cara", south]] as const) await end(r, who, faction);
+    for (const [who, faction] of [
+      ["ana", republic],
+      ["bea", north],
+      ["cara", south]
+    ] as const)
+      await end(r, who, faction);
     const id = (await record(r)).state.diplomacy?.treaties[0]?.id ?? "";
     expect(id).not.toBe("");
     const two = { ...turnOf(r.gameId, south), turnNumber: 2 };
@@ -400,11 +584,22 @@ describe("more of what a seat outside a treaty cannot tell", () => {
 
   it("keeps an ultimatum's attached orders out of the target's own replies and pushes", async () => {
     const r = await rig({ three: true });
-    const body = plain([republic, north], [{ from: north, territoryIds: ["castilla-y-leon"], to: republic, type: "passage" } as never], { ultimatum: { orders: [march], threat: "castilla-y-leon" } } as never);
+    const body = plain(
+      [republic, north],
+      [{ from: north, territoryIds: ["castilla-y-leon"], to: republic, type: "passage" } as never],
+      { ultimatum: { orders: [march], threat: "castilla-y-leon" } } as never
+    );
     await ask(r, "ana", republic, body);
     await mark(r, "bea", north, "republic-1", "refused");
-    for (const call of [() => r.send("bea", "GetGame", { gameId: r.gameId }), () => r.send("bea", "GetTurn", { gameId: r.gameId, turnNumber: 1 })]) await call();
-    const bea = r.replies.filter((reply) => reply.person === "bea").map((reply) => reply.text).join("\n");
+    for (const call of [
+      () => r.send("bea", "GetGame", { gameId: r.gameId }),
+      () => r.send("bea", "GetTurn", { gameId: r.gameId, turnNumber: 1 })
+    ])
+      await call();
+    const bea = r.replies
+      .filter((reply) => reply.person === "bea")
+      .map((reply) => reply.text)
+      .join("\n");
     const heard = bea + JSON.stringify(r.pushes.filter((push) => push.to?.includes("sub-bea" as never)));
     for (const marker of ['"ultimatum":{"orders":[{', '"kind":"move","to"']) expect(heard).not.toContain(marker);
   });

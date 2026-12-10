@@ -4,14 +4,15 @@
   "id": "manifest-front",
   "name": "Manifest Front (test fixture)",
   "snapshotLabel": "Day 1",
-  "ruleset": "m3-modular",
+  "ruleset": "rule-modules",
   "rules": {
     "economy": "development",
     "recruitment": "buildings",
     "weather": "seasonal-zones",
     "movement": "allowance",
     "partition": "provinces",
-    "air": "missions"
+    "air": "missions",
+    "generals": "roster"
   },
   "map": "./map.json",
   "victory": {

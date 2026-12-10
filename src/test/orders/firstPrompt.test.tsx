@@ -1,31 +1,41 @@
+// @vitest-environment jsdom
 // The first prompt on screen: a ring and one line on turn 1, gone on turn 2 and after any other move.
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../main/app";
 import { initialGameState } from "../../main/engine/resolution";
 import { RegistryContext } from "../../main/hooks";
-import { forgetPutAwayPrompts } from "../../main/screens/OrdersScreen";
 import { emptyDraft, type Session } from "../../main/state/session";
-import { faction, shippedRegistry, spainId, testGame, testStore } from "../support";
+import { faction, shippedRegistry, spainId, testGame, testStore } from "../support/support";
 
 afterEach(cleanup);
-beforeEach(forgetPutAwayPrompts);
 
 function renderTurn(turnNumber: number) {
   const registry = shippedRegistry();
   const scenario = registry.require(spainId).scenario;
   const republic = faction("republic");
-  const assignments = Object.fromEntries(scenario.factions.map((each) => [each.id, each.id === republic ? "local-human" as const : "computer" as const]));
-  const game = { assignments, gameId: testGame, history: [], ready: [], scenarioId: spainId, state: { ...initialGameState(scenario), turnNumber } };
+  const assignments = Object.fromEntries(
+    scenario.factions.map((each) => [each.id, each.id === republic ? ("local-human" as const) : ("computer" as const)])
+  );
+  const game = {
+    assignments,
+    gameId: testGame,
+    history: [],
+    ready: [],
+    scenarioId: spainId,
+    state: { ...initialGameState(scenario), turnNumber }
+  };
   const session: Session = { draft: emptyDraft, factionId: republic, game, phase: "planning" };
   const user = userEvent.setup();
   render(
     <Provider store={testStore({ game: { session } }, registry)}>
       <RegistryContext value={registry}>
-        <MemoryRouter initialEntries={["/orders"]}><App /></MemoryRouter>
+        <MemoryRouter initialEntries={["/orders"]}>
+          <App />
+        </MemoryRouter>
       </RegistryContext>
     </Provider>
   );
@@ -33,7 +43,9 @@ function renderTurn(turnNumber: number) {
 }
 
 const line = (): HTMLElement | null => document.querySelector<HTMLElement>(".guide-line");
-const ready = async (): Promise<void> => { await screen.findByRole("application", { name: /map/u }); };
+const ready = async (): Promise<void> => {
+  await screen.findByRole("application", { name: /map/u });
+};
 
 describe("the first prompt", () => {
   it("shows on turn 1 as a status with the place's name, and the ring is decoration", async () => {
@@ -55,7 +67,7 @@ describe("the first prompt", () => {
   it("opens the place's card on a tap and is put away", async () => {
     const user = renderTurn(1);
     await ready();
-    await user.click(document.querySelector(".map-region[data-territory-id=\"madrid\"]")!);
+    await user.click(document.querySelector('.map-region[data-territory-id="madrid"]')!);
     await screen.findByRole("complementary");
     expect(line()).toBeNull();
   });

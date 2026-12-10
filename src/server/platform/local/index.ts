@@ -1,6 +1,6 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
 import type { Clock, Entropy, GameStore, Log, Platform, PushSender, PushStore, Secrets } from "../../app/ports";
-import { shippedScenarios } from "../../http/scenarios";
+import { shippedScenarios } from "../../turn/scenarios";
 import { createMemoryPushStore } from "../../notify/store";
 import { createMemoryStore } from "../../store/memory";
 import { createSocketHub, type SocketHub } from "./hub";
@@ -51,7 +51,10 @@ function vapidSecret(env: Readonly<Record<string, string | undefined>>): Secrets
   let made: string | undefined;
   return {
     read: () => {
-      made ??= given !== undefined && given !== "" ? given : (generateKeyPairSync("ec", { namedCurve: "prime256v1" }).privateKey.export({ format: "jwk" }).d ?? "");
+      made ??=
+        given !== undefined && given !== ""
+          ? given
+          : (generateKeyPairSync("ec", { namedCurve: "prime256v1" }).privateKey.export({ format: "jwk" }).d ?? "");
       return Promise.resolve(made);
     }
   };
@@ -70,16 +73,26 @@ export function local(options: LocalOptions = {}): LocalPlatform {
     clock: options.clock ?? Date.now,
     entropy: options.entropy ?? randomEntropy,
     hub,
-    log: options.log ?? ((line, level) => { (level === "error" ? console.error : console.log)(JSON.stringify(line)); }),
+    log:
+      options.log ??
+      ((line, level) => {
+        (level === "error" ? console.error : console.log)(JSON.stringify(line));
+      }),
     push: options.push ?? createMemoryPushStore(),
-    pushSender: options.pushSender ?? ((url, init) => {
-      sent.push({ body: init.body, headers: init.headers, url });
-      return Promise.resolve({ status: 201 });
-    }),
+    pushSender:
+      options.pushSender ??
+      ((url, init) => {
+        sent.push({ body: init.body, headers: init.headers, url });
+        return Promise.resolve({ status: 201 });
+      }),
     scenarios: shippedScenarios(),
     secrets: options.secrets ?? vapidSecret(env),
     sent,
-    settings: { socketPush: true, stage: options.stage ?? "dev-local", webPush: { secretId: "local", subject: env["VAPID_SUBJECT"] ?? "https://spanish-diplomacy.invalid" } },
+    settings: {
+      socketPush: true,
+      stage: options.stage ?? "dev-local",
+      webPush: { secretId: "local", subject: env["VAPID_SUBJECT"] ?? "https://spanish-diplomacy.invalid" }
+    },
     sockets: hub,
     store: options.store ?? createMemoryStore(),
     tokens: devTokens

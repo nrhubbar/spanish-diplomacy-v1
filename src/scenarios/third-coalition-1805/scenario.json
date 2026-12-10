@@ -4,14 +4,15 @@
   "id": "third-coalition-1805",
   "name": "Europe, September 1805",
   "snapshotLabel": "1 September 1805",
-  "ruleset": "m3-modular",
+  "ruleset": "rule-modules",
   "rules": {
     "economy": "development",
     "recruitment": "buildings",
     "weather": "seasonal-zones",
     "movement": "allowance",
     "partition": "provinces",
-    "air": "missions"
+    "air": "none",
+    "generals": "roster"
   },
   "map": "./map.json",
   "theme": {
@@ -32301,77 +32302,6 @@
     "turnsPerYear": 24,
     "note": "Half-month turns from early September 1805."
   },
-  "air": {
-    "battleTable": [
-      {
-        "name": "Defender commands the air",
-        "support": "defender",
-        "aircraftLost": {
-          "attacker": 1,
-          "defender": 0
-        },
-        "upTo": 3
-      },
-      {
-        "name": "Defender holds the edge",
-        "support": "defender",
-        "aircraftLost": {
-          "attacker": 0,
-          "defender": 0
-        },
-        "upTo": 8
-      },
-      {
-        "name": "Contested sky",
-        "support": "none",
-        "aircraftLost": {
-          "attacker": 0,
-          "defender": 0
-        },
-        "upTo": 12
-      },
-      {
-        "name": "Attacker holds the edge",
-        "support": "attacker",
-        "aircraftLost": {
-          "attacker": 0,
-          "defender": 0
-        },
-        "upTo": 17
-      },
-      {
-        "name": "Attacker commands the air",
-        "support": "attacker",
-        "aircraftLost": {
-          "attacker": 0,
-          "defender": 1
-        },
-        "upTo": 20
-      }
-    ],
-    "raidTable": [
-      {
-        "outcome": "air-eliminated",
-        "upTo": 3
-      },
-      {
-        "outcome": "nothing-hit",
-        "upTo": 7
-      },
-      {
-        "outcome": "income-cut",
-        "upTo": 14
-      },
-      {
-        "outcome": "building-hit",
-        "upTo": 20
-      }
-    ],
-    "interceptRoll": -2,
-    "reconTurns": 1,
-    "generalDeathRoll": 3,
-    "note": "Design note: there are no aircraft in 1805. This block is here because generals (death, rally and replacement) run in the same rules module; generalDeathRoll is the only number used."
-  },
   "generals": {
     "traits": [
       {
@@ -33350,6 +33280,7 @@
         ]
       }
     ],
+    "deathRoll": 3,
     "replacementTurns": 1,
     "note": "Design note: traits are judgements for play. A general who dies or is sacked is replaced by the next on the roster in the side's capital the next turn (owner, Revision 2)."
   },

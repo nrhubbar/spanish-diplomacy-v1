@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // The guide's small pieces: its memory, its store slice, the Start screen's offer, and where it finds controls on screen.
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,14 +7,19 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../main/app";
 import { RegistryContext } from "../../main/hooks";
-import { exitGame } from "../../main/state/gameSlice";
+import { exitGame } from "../../main/state/gameActions";
 import { begin } from "../../main/tutorial/machine";
 import { remember, remembered } from "../../main/tutorial/memory";
-import { guideHolds, guideLive, tutorialSet, tutorialWanted } from "../../main/tutorial/slice";
+import { guideHolds, guideLive, tutorialSet, tutorialWanted } from "../../main/state/tutorialSlice";
+import { tutorialScenarioId } from "../../main/tutorial/eligibility";
 import { bringIntoCard, findTarget } from "../../main/tutorial/targets";
-import { shippedRegistry, testStore } from "../support";
+import { shippedRegistry, testStore } from "../support/support";
 
-afterEach(() => { cleanup(); window.localStorage.clear(); document.body.innerHTML = ""; });
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  document.body.innerHTML = "";
+});
 
 describe("memory", () => {
   it("remembers how the guide ended, forgets it, and reads a blocked store as nothing", () => {
@@ -22,9 +28,18 @@ describe("memory", () => {
     expect(remembered(window.localStorage)).toBe("finished");
     window.localStorage.setItem("hegemony.tutorial", "junk");
     expect(remembered(window.localStorage)).toBeUndefined();
-    const broken = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+    const broken = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      }
+    };
     expect(remembered(broken)).toBeUndefined();
-    expect(() => { remember(broken, "skipped"); }).not.toThrow();
+    expect(() => {
+      remember(broken, "skipped");
+    }).not.toThrow();
     expect(remembered(undefined)).toBeUndefined();
   });
 });
@@ -55,27 +70,33 @@ describe("the Start screen", () => {
     const registry = shippedRegistry();
     const store = testStore({}, registry);
     render(
-      <Provider store={store}><RegistryContext value={registry}><MemoryRouter><App /></MemoryRouter></RegistryContext></Provider>
+      <Provider store={store}>
+        <RegistryContext value={registry}>
+          <MemoryRouter>
+            <App />
+          </MemoryRouter>
+        </RegistryContext>
+      </Provider>
     );
     return store;
   }
 
-  it("offers Show me how first, until the device remembers the guide", async () => {
+  it("always offers the Tutorial, whatever the device remembers", async () => {
     start();
-    const names = (await screen.findAllByRole("button")).map((button) => button.textContent);
-    expect(names.slice(0, 2)).toEqual(["Show me how", "Create game"]);
+    expect(await screen.findByRole("button", { name: "Tutorial" })).toBeInTheDocument();
     cleanup();
     remember(window.localStorage, "skipped");
     start();
-    await screen.findByRole("button", { name: "Create game" });
-    expect(screen.queryByRole("button", { name: "Show me how" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Tutorial" })).toBeInTheDocument();
   });
 
-  it("starts a Spain game with the guide asked for", async () => {
+  it("starts the tutorial game with the guide asked for", async () => {
     const store = start();
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Show me how" }));
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Tutorial" }));
     expect(store.getState().tutorial.wanted).toBe(true);
     expect(store.getState().game.session.phase).not.toBe("idle");
+    const { session } = store.getState().game;
+    if ("game" in session) expect(session.game.scenarioId).toBe(tutorialScenarioId);
   });
 });
 
@@ -117,8 +138,99 @@ describe("finding controls", () => {
     expect(id("battle")).toBe("battle");
   });
 
+  it("finds the new lessons' controls, the World tab before the World button", () => {
+    const root = page(`
+      <button class="top-world" id="world"></button>
+      <aside class="card-host">
+        <button class="action-row" data-kind="support" id="support"></button>
+        <details data-section="units" open><ul><li class="unit-row" data-unit-id="b-1" data-ticked="false" id="row"></li></ul></details>
+        <details data-section="build"><summary id="build">Build</summary><div class="buy-project" id="farm-row"></div></details>
+        <button class="main-button" data-primary id="start"></button>
+      </aside>
+      <div class="dip-send"><button class="dip-button" data-main id="send"></button></div>
+      <nav class="bottom-bar"><div class="bar-main"><button class="main-button" id="done"></button></div></nav>`);
+    const id = (element: Parameters<typeof findTarget>[0], detail?: string) =>
+      findTarget(element, undefined, root, detail)?.id;
+    expect(id("world-diplomacy")).toBe("world");
+    root.insertAdjacentHTML(
+      "afterbegin",
+      '<button class="world-tab" data-tab="diplomacy" id="tab-d"></button><button class="world-tab" data-tab="manifest" id="tab-m"></button>'
+    );
+    expect(id("world-diplomacy")).toBe("tab-d");
+    expect(id("world-manifest")).toBe("tab-m");
+    expect(id("air-support", "b-1")).toBe("support");
+    root.querySelector("#support")!.remove();
+    expect(id("air-support", "b-1")).toBe("row");
+    expect(id("air-support")).toBeUndefined();
+    expect(id("draft-send")).toBe("send");
+    expect(id("manifest-start")).toBe("start");
+    expect(id("finish")).toBe("done");
+    expect(id("develop", "Farms")).toBe("build");
+  });
+
+  it("points at the peace draft's Send, else the side card's Draft button, else the rival's row", () => {
+    const root = page(
+      `<aside class="card-host"><button class="dip-row" data-side="north" id="row"></button><button class="dip-row" data-side="south" id="other"></button></aside>`
+    );
+    const id = () => findTarget("draft-send", undefined, root, "north")?.id;
+    expect(id()).toBe("row");
+    root
+      .querySelector(".card-host")!
+      .insertAdjacentHTML(
+        "beforeend",
+        '<div class="dip-actions"><button class="dip-button" data-main id="draft"></button></div>'
+      );
+    expect(id()).toBe("draft");
+    root.insertAdjacentHTML(
+      "beforeend",
+      '<div class="dip-send"><button class="dip-button" data-main id="send"></button></div>'
+    );
+    expect(id()).toBe("send");
+  });
+
+  it("points at the Manifest's start, else a card that can be started, else its tab", () => {
+    const root = page(
+      `<div class="world-tab" data-tab="manifest" id="tab"></div><aside class="card-host"><button class="manifest-row" data-mark="locked" id="locked"></button></aside>`
+    );
+    const id = () => findTarget("manifest-start", undefined, root)?.id;
+    expect(id()).toBe("tab");
+    root
+      .querySelector(".card-host")!
+      .insertAdjacentHTML("beforeend", '<button class="manifest-row" data-mark="open" id="open"></button>');
+    expect(id()).toBe("open");
+    root
+      .querySelector(".card-host")!
+      .insertAdjacentHTML(
+        "beforeend",
+        '<button class="main-button" data-primary aria-disabled="true" id="refused"></button>'
+      );
+    expect(id()).toBe("open");
+    root
+      .querySelector(".card-host")!
+      .insertAdjacentHTML("beforeend", '<button class="main-button" data-primary id="start"></button>');
+    expect(id()).toBe("start");
+  });
+
+  it("opens a district's fold when the Build fold is open and the row is not yet in view", () => {
+    const root = page(
+      `<aside class="card-host"><details data-section="build" open><summary></summary><details data-section="district"><summary id="district"></summary><button class="buy-project"><span class="buy-title">Farms 0 → 1</span></button></details></details></aside>`
+    );
+    expect(findTarget("develop", undefined, root, "Farms")?.id).toBe("district");
+    expect(findTarget("develop", undefined, document.createElement("div"), "Farms")).toBeNull();
+  });
+
+  it("finds the development's row once the Build fold is open", () => {
+    const root = page(
+      `<aside class="card-host"><details data-section="build" open><summary id="build"></summary><button class="buy-project" aria-disabled="true"><span class="buy-title">Farms 0 → 1</span></button><button class="buy-project" id="mines"><span class="buy-title">Mines 0 → 1</span></button><button class="buy-project" id="farms"><span class="buy-title">Farms 1 → 2</span></button></details></aside>`
+    );
+    expect(findTarget("develop", undefined, root, "Farms")?.id).toBe("farms");
+    expect(findTarget("develop", undefined, root)?.id).toBeUndefined();
+  });
+
   it("finds the Invade card's control in turn: the force to open, Add, then Give the order", () => {
-    const root = page(`<aside class="card-host"><details data-section="invade" open><details data-section="force"><summary id="force">From</summary><button class="action-row" data-kind="add" id="add"></button></details><button class="action-row" data-kind="give" aria-disabled="true" id="give"></button></details></aside>`);
+    const root = page(
+      `<aside class="card-host"><details data-section="invade" open><details data-section="force"><summary id="force">From</summary><button class="action-row" data-kind="add" id="add"></button></details><button class="action-row" data-kind="give" aria-disabled="true" id="give"></button></details></aside>`
+    );
     const id = () => findTarget("invade", undefined, root)?.id;
     expect(id()).toBe("force");
     root.querySelector("details[data-section=force]")!.setAttribute("open", "");
@@ -128,7 +240,9 @@ describe("finding controls", () => {
   });
 
   it("prefers the force that comes from the guide's own place", () => {
-    const root = page(`<aside class="card-host"><details data-section="invade" open><details data-section="force"><summary id="a"><span class="fold-title">From Cantabria</span></summary></details><details data-section="force"><summary id="m"><span class="fold-title">From Madrid</span></summary><button class="action-row" data-kind="add" id="add"></button></details><button class="action-row" data-kind="give" aria-disabled="true"></button></details></aside>`);
+    const root = page(
+      `<aside class="card-host"><details data-section="invade" open><details data-section="force"><summary id="a"><span class="fold-title">From Cantabria</span></summary></details><details data-section="force"><summary id="m"><span class="fold-title">From Madrid</span></summary><button class="action-row" data-kind="add" id="add"></button></details><button class="action-row" data-kind="give" aria-disabled="true"></button></details></aside>`
+    );
     expect(findTarget("invade", "Madrid", root)?.id).toBe("m");
     root.querySelectorAll("details[data-section=force]")[1]!.setAttribute("open", "");
     expect(findTarget("invade", "Madrid", root)?.id).toBe("add");

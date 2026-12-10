@@ -1,7 +1,7 @@
 import { deriveSeed, type RandomSource, seededRandom } from "./random";
 
 /**
- * M26: every battle of a turn draws from its own random stream, chosen by the battle's index.
+ * Every battle of a turn draws from its own random stream, chosen by the battle's index.
  * The first draw is the battle's die.
  */
 export type BattleDice = (battleIndex: number) => RandomSource;
@@ -14,23 +14,23 @@ export type BattleDice = (battleIndex: number) => RandomSource;
 export const battleStreamTag = 0x62617474;
 
 /**
- * Section 2: every roll kind draws from its own seeded streams,
- * `deriveSeed(game seed, tag, turn, index)`. The battle tag is the Milestone 2 one, so battle
- * rolls are exactly those of Milestone 2. Each tag spells its kind in ASCII.
+ * Every roll kind draws from its own seeded streams,
+ * `deriveSeed(game seed, tag, turn, index)`. The battle tag is the original one, so battle
+ * rolls are exactly those of the original rules. Each tag spells its kind in ASCII.
  */
 export const rollStreamTags = {
-  /** "airb": a battle's air battle (R11); the index is the battle's index in the turn. */
+  /** "airb": a battle's air battle; the index is the battle's index in the turn. */
   "air-battle": 0x61697262,
   battle: battleStreamTag,
-  /** "gend": a general's death roll (U5); the index is the death's order in the turn. */
+  /** "gend": a general's death roll; the index is the death's order in the turn. */
   "general-death": 0x67656e64,
   /** "mani": a Manifest roll: a contested tie (the item's index) or an aid roll. */
   manifest: 0x6d616e69,
   /** "dipl": the diplomacy salt, drawn once for a game's pact ids and breach references. */
   diplomacy: 0x6469706c,
-  /** "raid": an air raid's roll (U3); the index is the raid's order in the turn. */
+  /** "raid": an air raid's roll; the index is the raid's order in the turn. */
   raid: 0x72616964,
-  /** "weat": the turn's weather roll (T2); index 0 is the turn, 1 the forecast. */
+  /** "weat": the turn's weather roll; index 0 is the turn, 1 the forecast. */
   weather: 0x77656174
 } as const;
 export type RollKind = keyof typeof rollStreamTags;

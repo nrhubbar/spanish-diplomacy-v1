@@ -1,4 +1,5 @@
-// Sub-territories (X2, X3) and contested-ground orders (C1, Q-UX-14), owned by m3r1-sub-territories.
+// Sub-territories and contested-ground orders.
+@use "tokens" as *;
 
 .map-layer {
   position: absolute;
@@ -12,7 +13,7 @@
   // Hit-testable for the zoomed-in focus click, but the vector layer above takes every event.
   .sub-territory-fill {
     fill-opacity: var(--contested-opacity);
-    stroke: hsla(25, 20%, 12%, 0.38);
+    stroke: palette(ink, 0.38);
     stroke-width: 0.8px;
     vector-effect: non-scaling-stroke;
   }
@@ -22,11 +23,11 @@
   }
 
   pattern line {
-    stroke: hsla(25, 20%, 12%, 0.22);
+    stroke: palette(ink, 0.22);
     stroke-width: 1.4px;
   }
 
-  // An uncontested district's outline only (note 4): never filled, never a target (U-10).
+  // An uncontested district's outline only: never filled, never a target.
   .sub-territory-border {
     fill: none;
     pointer-events: none;
@@ -42,7 +43,7 @@
     font-size: var(--text-small, 14px);
     font-style: italic;
     paint-order: stroke;
-    stroke: hsla(42, 68%, 95%, 0.78);
+    stroke: palette(paper, 0.78);
     stroke-linejoin: round;
     stroke-width: 3px;
     text-anchor: middle;
@@ -68,44 +69,6 @@
   }
 }
 
-// The focus view (X3, Q-UX-04) and the territory pane's sub-territory list.
-.capital-star {
-  color: var(--gold);
-  text-shadow: 0 0 1px var(--ink);
-}
-
-.site-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
-  margin: 4px 0 8px;
-  padding: 0;
-  list-style: none;
-}
-
-.site-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 8px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--paper);
-  font-size: 0.76rem;
-
-  &[data-tone="contested"] {
-    border-color: var(--accent);
-    color: var(--accent-dark);
-  }
-
-  // M12: what contested ground stops ("Builds paused", "No recruiting").
-  &[data-tone="paused"] {
-    border-style: dashed;
-    border-color: hsla(25, 20%, 12%, 0.45);
-    color: var(--ink-soft);
-  }
-}
-
 .site-icon {
   flex: none;
   width: 0.95rem;
@@ -117,62 +80,6 @@
   stroke-width: 1.4;
 
   &[data-icon="mountain"] {
-    fill: hsla(25, 20%, 12%, 0.15);
+    fill: palette(ink, 0.15);
   }
-}
-
-.pane-note[data-tone="contested"] {
-  color: var(--accent-dark);
-}
-
-.sub-territory-list {
-  margin-top: 10px;
-  font-size: 0.85rem;
-
-  // m1: a row of chips, without the plain list's bullets, indent or stagger.
-  ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  li + li {
-    margin: 0;
-  }
-}
-
-.sub-territory-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 28px;
-  padding: 2px 8px;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    color: var(--ink);
-    background: var(--paper);
-  }
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      border-color: hsla(43, 91%, 25%, 1);
-      background: var(--gold-wash);
-    }
-  }
-}
-
-.holder-swatch {
-  width: 0.7rem;
-  height: 0.7rem;
-  border: 1px solid hsla(25, 20%, 12%, 0.55);
-  border-radius: 2px;
 }

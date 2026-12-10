@@ -1,11 +1,11 @@
 import type { JSX } from "react";
 import type { Scenario } from "../../engine/types";
 import { useAppDispatch, useAppSelector } from "../../hooks";
-import { type LayerId, layerIds, layerLabels, toggleLayer } from "../../presentation/mapLayers";
-import { scenarioFeatures } from "../../presentation/features";
+import { type LayerId, layerIds, layerLabels, toggleLayer } from "../../presentation/board/layers";
+import { scenarioFeatures } from "../../presentation/rules/features";
 import { mapLayersChosen } from "../../state/mapLayersSlice";
 
-/** The layers a scenario can draw: rail only where its data has rail (U-35). */
+/** The layers a scenario can draw: rail only where its data has rail. */
 export function layersFor(scenario: Scenario): readonly LayerId[] {
   const { rail } = scenarioFeatures(scenario);
   return layerIds.filter((layer) => layer !== "rail" || rail);
@@ -20,7 +20,12 @@ export function LayerSwitches({ scenario }: { readonly scenario: Scenario }): JS
       {layersFor(scenario).map((layer) => (
         <li key={layer}>
           <label className="choice-row">
-            <input checked={chosen.includes(layer)} onChange={() => dispatch(mapLayersChosen(toggleLayer(chosen, layer)))} role="switch" type="checkbox" />
+            <input
+              checked={chosen.includes(layer)}
+              onChange={() => dispatch(mapLayersChosen(toggleLayer(chosen, layer)))}
+              role="switch"
+              type="checkbox"
+            />
             {layerLabels[layer]}
           </label>
         </li>

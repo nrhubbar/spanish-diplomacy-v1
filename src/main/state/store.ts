@@ -3,13 +3,11 @@ import type { GameClient } from "../game/client";
 import type { ScenarioRegistry } from "../scenarios/registry";
 import { briefingSlice } from "./briefingSlice";
 import { commandsFor } from "./commands";
-import { hostRefusalText } from "../presentation/hostRefusals";
-import { unexpectedError } from "../presentation/notifications";
 import { createGameReducer } from "./gameSlice";
 import { mapLayersSlice } from "./mapLayersSlice";
-import { listenForNotices } from "./notificationMiddleware";
 import { standingSlice } from "./standingSlice";
 import { createShellStore, type GameParts, shellReducers } from "./shellStore";
+import { hostRefusalText } from "../presentation/words/hostRefusals";
 
 /**
  * The whole store, game included. The app starts from the skeleton (`shellStore.ts`) and adds
@@ -30,8 +28,7 @@ export type RootState = ReturnType<ReturnType<typeof createRootReducer>>;
 
 /** What loading the game gives a store: the registry, the whole reducer, the commands it asks of the host. */
 export function gamePartsFor(registry: ScenarioRegistry): GameParts {
-  listenForNotices({ hostRefusalText, unexpectedError });
-  return { commandsFor, reducer: createRootReducer(registry), registry };
+  return { commandsFor, reducer: createRootReducer(registry), refusalText: hostRefusalText, registry };
 }
 
 export interface AppStoreOptions {
@@ -43,7 +40,11 @@ export interface AppStoreOptions {
 
 /** Store factory with the game already loaded; the scenario registry is injected so tests and fixtures can swap packages. */
 export function createAppStore({ client, preloadedState, registry }: AppStoreOptions) {
-  return createShellStore({ ...(client === undefined ? {} : { client }), game: gamePartsFor(registry), ...(preloadedState === undefined ? {} : { preloadedState }) });
+  return createShellStore({
+    ...(client === undefined ? {} : { client }),
+    game: gamePartsFor(registry),
+    ...(preloadedState === undefined ? {} : { preloadedState })
+  });
 }
 
 export type { AppDispatch, AppStore } from "./shellStore";

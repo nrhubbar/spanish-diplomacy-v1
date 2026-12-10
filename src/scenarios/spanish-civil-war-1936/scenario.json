@@ -4,14 +4,15 @@
   "id": "spanish-civil-war-1936",
   "name": "Spain, July 1936",
   "snapshotLabel": "31 July 1936",
-  "ruleset": "m3-modular",
+  "ruleset": "rule-modules",
   "rules": {
     "economy": "development",
     "recruitment": "buildings",
     "weather": "seasonal-zones",
     "movement": "allowance",
     "partition": "provinces",
-    "air": "missions"
+    "air": "missions",
+    "generals": "roster"
   },
   "map": "./map.json",
   "theme": {
@@ -9179,8 +9180,7 @@
     "interceptRoll": -2,
     "reconTurns": 1,
     "supportMax": 2,
-    "generalDeathRoll": 4,
-    "note": "U3, U4 and declog D7. The raid table is the owner's Rev 3 one (D5): 1-3 the raiders are lost, 4-7 nothing, 8-14 income cut, 15-20 a building hit. R11: supportMax 2, at most two aircraft count for Air Support on one side (closeout, Air); battleTable is the Milestone 3 Rev 4 table (N11, P1): one d20 for both sides, the attacker's air rolls less the defender's and its anti-air; Air Support goes to one side or nobody, and commanding the air shoots down one enemy aircraft. R10: Rain grounds aircraft like Mud and Snow; a paved airfield still flies. generalDeathRoll 4 (a 1 in 5 chance that a general dies when his army is destroyed or routed) is a design note for the harness to tune (U5, Q-MR-28)."
+    "note": "U3, U4 and declog D7. The raid table is the owner's Rev 3 one (D5): 1-3 the raiders are lost, 4-7 nothing, 8-14 income cut, 15-20 a building hit. R11: supportMax 2, at most two aircraft count for Air Support on one side (closeout, Air); battleTable is the Milestone 3 Rev 4 table (N11, P1): one d20 for both sides, the attacker's air rolls less the defender's and its anti-air; Air Support goes to one side or nobody, and commanding the air shoots down one enemy aircraft. R10: Rain grounds aircraft like Mud and Snow; a paved airfield still flies."
   },
   "generals": {
     "traits": [
@@ -9348,8 +9348,9 @@
         ]
       }
     ],
+    "deathRoll": 4,
     "replacementTurns": 1,
-    "note": "Rosters of real 1936-1939 commanders in the order they could take command (U5, Q-MR-28). Each trait is a design note, a nudge to keep or sack him, not a historical verdict. A general who dies or is sacked is replaced by the next on the roster in the side's capital the next turn (owner, Revision 2)."
+    "note": "deathRoll 4 (a 1 in 5 chance that a general dies when his army is destroyed or routed) is a design note for the harness to tune (U5, Q-MR-28). Rosters of real 1936-1939 commanders in the order they could take command (U5, Q-MR-28). Each trait is a design note, a nudge to keep or sack him, not a historical verdict. A general who dies or is sacked is replaced by the next on the roster in the side's capital the next turn (owner, Revision 2)."
   },
   "manifest": {
     "branches": [

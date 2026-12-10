@@ -1,0 +1,18 @@
+# Data and generated files: scenario and map packages, published JSON Schemas, CDK snapshots, goldens
+*.json
+*.geojson
+infra/cdk.out
+build
+coverage
+e2e/baselines
+# Docs, workflow files and agent settings are not code
+*.md
+*.yml
+*.yaml
+project
+.claude
+.github
+assets
+public
+node_modules
+infra/node_modules

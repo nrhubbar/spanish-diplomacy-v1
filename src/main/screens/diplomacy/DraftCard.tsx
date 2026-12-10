@@ -1,13 +1,15 @@
 import { type JSX, useState } from "react";
+import { BackButton } from "../../components/BackButton";
+import { useAppDispatch, useAppSelector } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
-import { amendedDrafts } from "./builderStore";
 import { useDiplomacy, useHeadingFocus } from "./context";
-import { markOf } from "./model";
+import { markOf } from "../../presentation/screens/diplomacy/model";
 import { openList } from "./nav";
 import { RefusalLine, useTreaty } from "./parts";
-import { startAmend } from "./start";
-import { placeName, sentence, sideNames, turnsWord } from "./words";
+import { builderOpened } from "../../state/uiSlice";
+import { amendBuild } from "../../presentation/screens/diplomacy/starts";
+import { placeName, sentence, sideNames, turnsWord } from "../../presentation/screens/diplomacy/words";
 
 /**
  * A treaty waiting: its terms in words, who else is in it, your own mark and the buttons that set
@@ -16,6 +18,8 @@ import { placeName, sentence, sideNames, turnsWord } from "./words";
  */
 export function DraftCard({ id }: { readonly id: string }): JSX.Element {
   const t = useT();
+  const dispatch = useAppDispatch();
+  const amended = useAppSelector((root) => root.ui.view.amendedDrafts);
   const { act, scenario, state, viewer } = useDiplomacy();
   const send = useTreaty();
   const heading = useHeadingFocus<HTMLHeadingElement>();
@@ -24,7 +28,13 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
   if (draft === undefined) {
     return (
       <div className="dip">
-        <button className="dip-back" onClick={() => { openList(); }} type="button">{t("diplomacyScreen.back")}</button>
+        <BackButton
+          label={t("diplomacyScreen.back")}
+          look="card"
+          onBack={() => {
+            dispatch(openList());
+          }}
+        />
         <p className="dip-note">{t("diplomacyScreen.noWaiting")}</p>
       </div>
     );
@@ -35,36 +45,68 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
   const mark = markOf(draft, viewer);
   const changed = draft.revision !== read;
   const threat = draft.ultimatum?.threat;
-  const answer = (next: "refused" | "signed"): void => { send({ draftId: draft.id, kind: "mark-treaty", mark: next, revision: read }); };
+  const answer = (next: "refused" | "signed"): void => {
+    send({ draftId: draft.id, kind: "mark-treaty", mark: next, revision: read });
+  };
   const withdraw = (): void => {
     if (mine) {
       send({ draftId: draft.id, kind: "abandon-treaty" });
-      openList();
+      dispatch(openList());
     } else send({ draftId: draft.id, kind: "mark-treaty", mark: "abandoned", revision: read });
   };
   return (
     <div className="dip" data-draft={draft.id}>
-      <button className="dip-back" onClick={() => { openList(); }} type="button">{t("diplomacyScreen.back")}</button>
-      <h3 ref={heading} tabIndex={-1}>{demand ? t(mine ? "diplomacyScreen.yourUltimatum" : "diplomacyScreen.ultimatumDraft", { author: sideNames(scenario, [draft.author]) }) : t("diplomacyScreen.draftTitle")}</h3>
+      <BackButton
+        label={t("diplomacyScreen.back")}
+        look="card"
+        onBack={() => {
+          dispatch(openList());
+        }}
+      />
+      <h3 ref={heading} tabIndex={-1}>
+        {demand
+          ? t(mine ? "diplomacyScreen.yourUltimatum" : "diplomacyScreen.ultimatumDraft", {
+              author: sideNames(scenario, [draft.author])
+            })
+          : t("diplomacyScreen.draftTitle")}
+      </h3>
       <p className="dip-note">{t("diplomacyScreen.waitingFor", { others: sideNames(scenario, others) })}</p>
       {changed ? (
         <div className="dip-changed" role="alert">
           <p>{t("diplomacyScreen.changed")}</p>
-          <button className="dip-button" onClick={() => { setRead(draft.revision); }} type="button">{t("diplomacyScreen.readAgain")}</button>
+          <button
+            className="dip-button"
+            onClick={() => {
+              setRead(draft.revision);
+            }}
+            type="button"
+          >
+            {t("diplomacyScreen.readAgain")}
+          </button>
         </div>
-      ) : amendedDrafts.has(draft.id) ? <p className="dip-note" role="status">{t("diplomacyScreen.youChanged")}</p> : null}
+      ) : amended.includes(draft.id) ? (
+        <p className="dip-note" role="status">
+          {t("diplomacyScreen.youChanged")}
+        </p>
+      ) : null}
       <section aria-labelledby="dip-terms" className="dip-section">
         <h4 id="dip-terms">{t("diplomacyScreen.termsHeading")}</h4>
         <ul className="dip-list">
-          {draft.clauses.map((clause, index) => <li key={index}>{sentence(scenario, clause)}</li>)}
+          {draft.clauses.map((clause, index) => (
+            <li key={index}>{sentence(scenario, clause)}</li>
+          ))}
           <li>{t("diplomacyScreen.summaryLasts", { turns: turnsWord(draft.lifetime) })}</li>
-          {threat === undefined ? null : <li>{t("diplomacyScreen.threatens", { place: placeName(scenario, threat) })}</li>}
+          {threat === undefined ? null : (
+            <li>{t("diplomacyScreen.threatens", { place: placeName(scenario, threat) })}</li>
+          )}
           {demand && mine ? <li>{t("diplomacyScreen.yourOrdersWait")}</li> : null}
         </ul>
       </section>
       <p className="dip-markline">
         <span>{t("diplomacyScreen.yourMark")}</span>
-        <strong className="dip-mark" data-mark={mark}>{t(`diplomacyScreen.mark.${mark}`)}</strong>
+        <strong className="dip-mark" data-mark={mark}>
+          {t(`diplomacyScreen.mark.${mark}`)}
+        </strong>
       </p>
       <p className="dip-note">{t("diplomacyScreen.markVisible")}</p>
       <RefusalLine />
@@ -72,12 +114,52 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
         <div className="dip-actions" data-stack>
           {demand && mine ? null : (
             <>
-              <button aria-pressed={mark === "signed"} className="dip-button" data-main disabled={changed} onClick={() => { answer("signed"); }} type="button">{t("diplomacyScreen.sign")}</button>
-              <button aria-pressed={mark === "refused"} className="dip-button" disabled={changed} onClick={() => { answer("refused"); }} type="button">{t("diplomacyScreen.refuse")}</button>
+              <button
+                aria-pressed={mark === "signed"}
+                className="dip-button"
+                data-main
+                disabled={changed}
+                onClick={() => {
+                  answer("signed");
+                }}
+                type="button"
+              >
+                {t("diplomacyScreen.sign")}
+              </button>
+              <button
+                aria-pressed={mark === "refused"}
+                className="dip-button"
+                disabled={changed}
+                onClick={() => {
+                  answer("refused");
+                }}
+                type="button"
+              >
+                {t("diplomacyScreen.refuse")}
+              </button>
             </>
           )}
-          {demand && !mine ? null : <button className="dip-button" data-quiet onClick={() => { startAmend(draft, viewer); }} type="button">{t("diplomacyScreen.changeTerms")}</button>}
-          <button aria-pressed={mark === "abandoned"} className="dip-button" data-quiet onClick={withdraw} type="button">{t("diplomacyScreen.withdraw")}</button>
+          {demand && !mine ? null : (
+            <button
+              className="dip-button"
+              data-quiet
+              onClick={() => {
+                dispatch(builderOpened(amendBuild(draft, viewer)));
+              }}
+              type="button"
+            >
+              {t("diplomacyScreen.changeTerms")}
+            </button>
+          )}
+          <button
+            aria-pressed={mark === "abandoned"}
+            className="dip-button"
+            data-quiet
+            onClick={withdraw}
+            type="button"
+          >
+            {t("diplomacyScreen.withdraw")}
+          </button>
         </div>
       ) : null}
     </div>

@@ -13,7 +13,7 @@ import {
 } from "./engine";
 import { createInventory, type Inventory } from "./inventory";
 
-/** A game won before this turn is an early win (S1). */
+/** A game won before this turn is an early win. */
 export const earlyWinTurn = 4;
 
 /** One faction's losses in one game. */
@@ -65,15 +65,17 @@ export interface GameSetup {
 }
 
 /**
- * S3: units that left under fire. Battle retreats (M21) and bounced moves that retreated. A
- * Withdraw order (C1) is the computer player's own choice, so it is not excused: S3 exists to
- * catch a planner walking off objectives (declog D24).
+ * S3: units that left under fire. Battle retreats and bounced moves that retreated. A
+ * Withdraw order is the computer player's own choice, so it is not excused: S3 exists to
+ * catch a planner walking off objectives.
  */
 export function retreatedUnits(outcomes: readonly TurnOutcome[]): ReadonlySet<string> {
-  return new Set(outcomes.flatMap((outcome): string[] => {
-    if (outcome.kind === "battle") return outcome.retreats.map((retreat) => retreat.unitId);
-    return outcome.kind === "bounced-move" && outcome.retreatedTo !== undefined ? [outcome.order.unitId] : [];
-  }));
+  return new Set(
+    outcomes.flatMap((outcome): string[] => {
+      if (outcome.kind === "battle") return outcome.retreats.map((retreat) => retreat.unitId);
+      return outcome.kind === "bounced-move" && outcome.retreatedTo !== undefined ? [outcome.order.unitId] : [];
+    })
+  );
 }
 
 /** A unit as the bookkeeping reads it: owner, place and men. */
@@ -88,7 +90,11 @@ function piecesOf(state: PlayedTurn["before"]): ReadonlyMap<string, Piece> {
 }
 
 /** The pieces that can hold ground (S3): every unit but aircraft. */
-function groundPiecesOf(scenario: Scenario, state: PlayedTurn["before"], pieces: ReadonlyMap<string, Piece>): ReadonlyMap<string, Piece> {
+function groundPiecesOf(
+  scenario: Scenario,
+  state: PlayedTurn["before"],
+  pieces: ReadonlyMap<string, Piece>
+): ReadonlyMap<string, Piece> {
   return new Map([...pieces].filter(([id]) => holdsGround(scenario, state, id)));
 }
 
@@ -96,10 +102,15 @@ function groundPiecesOf(scenario: Scenario, state: PlayedTurn["before"], pieces:
  * Every unit must stand in one of the scenario's territories, or S3 and the losses would be
  * judged against the wrong places and could pass without testing anything.
  */
-export function assertInTerritories(pieces: Iterable<readonly [string, Piece]>, territories: ReadonlySet<string>): void {
+export function assertInTerritories(
+  pieces: Iterable<readonly [string, Piece]>,
+  territories: ReadonlySet<string>
+): void {
   for (const [id, piece] of pieces) {
     if (!territories.has(piece.territoryId)) {
-      throw new Error(`Unit "${id}" stands in "${piece.territoryId}", which is not a territory of the scenario; re-check the harness's S3 and control reading.`);
+      throw new Error(
+        `Unit "${id}" stands in "${piece.territoryId}", which is not a territory of the scenario; re-check the harness's S3 and control reading.`
+      );
     }
   }
 }
@@ -171,8 +182,8 @@ export function playGame(setup: GameSetup, seed: number): GameLine {
     quiet = changed ? 0 : quiet + 1;
     longestQuiet = Math.max(longestQuiet, quiet);
 
-    // S3. Driven out is not abandoned: an army that retreated (M21) left under fire. A
-    // withdrawal (C1) is a choice and still counts (D24). Only units that hold ground count, so
+    // S3. Driven out is not abandoned: an army that retreated left under fire. A
+    // withdrawal is a choice and still counts. Only units that hold ground count, so
     // an aircraft rebased from a lost airfield is not an objective walked away from.
     const retreated = retreatedUnits(result.outcomes);
     const groundWas = groundPiecesOf(scenario, before, was);

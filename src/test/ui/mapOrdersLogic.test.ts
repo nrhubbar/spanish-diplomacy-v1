@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { moveRoutes } from "../../main/engine/movement/routes";
 import { initialGameState } from "../../main/engine/resolution";
-import { orderLegs } from "../../main/presentation/moveModes";
-import { faction, spainWithAir, territory, unit } from "../support";
+import { orderLegs } from "../../main/presentation/rules/features";
+import { faction, spainWithAir, territory, unit } from "../support/support";
 
 const scenario = spainWithAir();
 const start = initialGameState(scenario);
@@ -15,10 +15,11 @@ describe("the legs a move carries (CT-6)", () => {
     const offered = moveRoutes(scenario, start, republic, madrid, [unit("rep-wad-ras-1")]).get(castile);
     if (offered === undefined) throw new Error("fixture");
     expect(orderLegs({ ...offered, shape: "step" })).toBeUndefined();
-    const ride = moveRoutes(scenario, start, republic, territory("catalunya"), [unit("rep-durruti-column")]).get(castile);
+    const ride = moveRoutes(scenario, start, republic, territory("catalunya"), [unit("rep-durruti-column")]).get(
+      castile
+    );
     if (ride === undefined) throw new Error("fixture");
     expect(ride.shape).not.toBe("step");
     expect(orderLegs(ride)).toEqual(ride.legs);
   });
 });
-

@@ -8,10 +8,12 @@ const productionUrl = process.env["PROD_URL"];
 test("the production build plays without test fixtures or console errors", async ({ page, browserName }) => {
   test.skip(productionUrl === undefined || browserName !== "chromium", "Set PROD_URL to a served production build.");
   const errors: string[] = [];
-  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(productionUrl ?? "");
-  await page.getByRole("button", { exact: true, name: "Create game" }).click();
+  await page.getByRole("button", { exact: true, name: "Local" }).click();
   await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
   // Exactly the shipped scenarios, so no test fixture is among them, with Spain chosen.
   const scenarios = page.getByLabel("Scenario");
@@ -25,12 +27,12 @@ test("the production build plays without test fixtures or console errors", async
   await expect(notices).toContainText("Music is on");
   await notices.getByRole("button", { exact: true, name: "Dismiss" }).click();
   await expect(notices.getByText("Music is on")).toHaveCount(0);
-  // One marker for each territory with forces, a row per side (U-11): sixteen on turn 1, with
+  // One marker for each territory with forces, a row per side: sixteen on turn 1, with
   // Madrid's units as one row whose box says their attack and defence.
   await expect(page.locator(".map-marker")).toHaveCount(16);
   const madrid = page.locator('.map-marker[data-territory-id="madrid"]');
   await expect(madrid).toHaveText("12-23");
-  // No zoom buttons (U-13): the plus key zooms about the middle, where Madrid stays in sight.
+  // No zoom buttons: the plus key zooms about the middle, where Madrid stays in sight.
   const surface = page.locator(".map-surface");
   await surface.focus();
   await page.keyboard.press("+");

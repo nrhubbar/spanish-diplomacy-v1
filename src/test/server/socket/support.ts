@@ -10,10 +10,15 @@ export const clock = 1_800_000_000_000;
 
 const pair = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const other = generateKeyPairSync("rsa", { modulusLength: 2048 });
-const jwkOf = (key: KeyObject, kid: string): Jwk => ({ ...(key.export({ format: "jwk" }) as { e: string; n: string }), kid, kty: "RSA" });
+const jwkOf = (key: KeyObject, kid: string): Jwk => ({
+  ...(key.export({ format: "jwk" }) as { e: string; n: string }),
+  kid,
+  kty: "RSA"
+});
 export const publicKeys: readonly Jwk[] = [jwkOf(pair.publicKey, "kid-1")];
 
-const b64 = (value: unknown): string => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
+const b64 = (value: unknown): string =>
+  Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 
 export interface TokenOptions {
   readonly claims?: Record<string, unknown>;
@@ -30,7 +35,12 @@ export function makeToken(sub = "sub-ana", options: TokenOptions = {}): string {
   return `${head}.${body}.${signer.sign((options.signWith === "other" ? other : pair).privateKey).toString("base64url")}`;
 }
 
-export const jwtConfig = (keys: JwtConfig["keys"] = () => Promise.resolve(publicKeys)): JwtConfig => ({ clientId, issuer, keys, now: () => clock });
+export const jwtConfig = (keys: JwtConfig["keys"] = () => Promise.resolve(publicKeys)): JwtConfig => ({
+  clientId,
+  issuer,
+  keys,
+  now: () => clock
+});
 
 export interface SocketHarness {
   readonly deps: SocketDeps;
@@ -50,7 +60,9 @@ export function socketHarness(store: GameStore = createMemoryStore()): SocketHar
   const failing = new Set<string>();
   const logs: SocketLog[] = [];
   const deps: SocketDeps = {
-    log: (line) => { logs.push(line); },
+    log: (line) => {
+      logs.push(line);
+    },
     now: () => clock,
     post: (connectionId, data): Promise<PostResult> => {
       if (failing.has(connectionId)) return Promise.reject(new Error("boom"));

@@ -1,20 +1,21 @@
 import type { JSX } from "react";
 import type { AirMission, GameState, Scenario, UnitState } from "../../engine/types";
-import { flightRange, missionOver } from "../../presentation/airRange";
+import { flightRange, missionOver } from "../../presentation/board/airRange";
 import type { MapPackage, MapPoint } from "../../scenarios/loader";
 import { mapTerritory } from "../anchors";
 import type { MapLayerProps } from "./slots";
 
 /**
- * Map layer (U2): the selected aircraft's range ring (through the farthest territory it reaches)
+ * Map layer: the selected aircraft's range ring (through the farthest territory it reaches)
  * and every planned mission as a dashed line from its base to its target. The aircraft
- * themselves are counted on their territory's marker (U-11) and chosen in the place card.
+ * themselves are counted on their territory's marker and chosen in the place card.
  */
 export function AirLayer({ game, scenarioPackage, toScreen, view }: MapLayerProps): JSX.Element | null {
   const { map, scenario } = scenarioPackage;
   const baseOf = (unit: UnitState): MapPoint => toScreen(basePoint(scenario, map, game, unit));
   const selected = view.selectedAircraftId === undefined ? undefined : game.units[view.selectedAircraftId];
-  const ring = selected === undefined ? undefined : rangeRing(scenario, map, game, selected, baseOf(selected), toScreen);
+  const ring =
+    selected === undefined ? undefined : rangeRing(scenario, map, game, selected, baseOf(selected), toScreen);
   const lines = (view.plannedAirMissions ?? []).flatMap((order) => {
     const unit = game.units[order.unitId];
     const target = missionOver(scenario, order.mission);
@@ -29,7 +30,15 @@ export function AirLayer({ game, scenarioPackage, toScreen, view }: MapLayerProp
       <svg aria-hidden="true" className="air-layer-lines">
         {ring === undefined ? null : <circle className="air-range-ring" cx={ring.x} cy={ring.y} r={ring.r} />}
         {lines.map((line) => (
-          <line className="air-mission-line" data-mission={line.kind} key={line.id} x1={line.from.x} x2={line.to.x} y1={line.from.y} y2={line.to.y} />
+          <line
+            className="air-mission-line"
+            data-mission={line.kind}
+            key={line.id}
+            x1={line.from.x}
+            x2={line.to.x}
+            y1={line.from.y}
+            y2={line.to.y}
+          />
         ))}
       </svg>
     </div>
@@ -40,20 +49,24 @@ export function AirLayer({ game, scenarioPackage, toScreen, view }: MapLayerProp
 export function basePoint(scenario: Scenario, map: MapPackage, game: GameState, unit: UnitState): MapPoint {
   for (const sub of scenario.index.subTerritoriesByTerritory.get(unit.territoryId) ?? []) {
     if (game.subTerritories[sub.id]?.holder !== unit.factionId) continue;
-    const airbase = (game.subTerritories[sub.id]?.buildings ?? []).some((id) =>
-      scenario.index.buildings.get(id)?.effects.some((effect) => effect.kind === "airbase" || effect.kind === "all-weather-airbase") ?? false);
+    const airbase = (game.subTerritories[sub.id]?.buildings ?? []).some(
+      (id) =>
+        scenario.index.buildings
+          .get(id)
+          ?.effects.some((effect) => effect.kind === "airbase" || effect.kind === "all-weather-airbase") ?? false
+    );
     const city = sub.cityIds.map((id) => map.cities.get(id)).find((point) => point !== undefined);
     if (airbase && city !== undefined) return city;
   }
   return mapTerritory(map, unit.territoryId).label;
 }
 
-/** U14 (note 7): a raid's line ends on its target sub-territory's town; other missions end on the territory. */
+/** A raid's line ends on its target sub-territory's town; other missions end on the territory. */
 function missionPoint(map: MapPackage, mission: AirMission): MapPoint | undefined {
   return mission.kind === "raid" ? map.subTerritories?.entries.get(mission.subTerritoryId)?.capital : undefined;
 }
 
-/** U2: a circle around the base through the farthest territory in range, in screen space. */
+/** A circle around the base through the farthest territory in range, in screen space. */
 function rangeRing(
   scenario: Scenario,
   map: MapPackage,

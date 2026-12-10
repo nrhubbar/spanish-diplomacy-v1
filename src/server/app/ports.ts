@@ -12,7 +12,6 @@ import type { PostResult } from "../socket/types";
  */
 export type { Entropy, GameStore, PostResult, PushStore };
 
-
 /** Milliseconds since the epoch. */
 export type Clock = () => number;
 
@@ -60,8 +59,15 @@ export interface Settings {
   };
 }
 
-/** What the socket Lambdas need and no more: no scenarios, no engine, no entropy. `Platform` is one. */
-export type SocketPlatform = Pick<Platform, "clock" | "log" | "sockets" | "store" | "tokens"> & { readonly settings: Pick<Settings, "stage"> };
+/** What the socket Lambda needs and no more: no scenarios, no engine, no entropy, no tokens. `Platform` is one. */
+export type SocketPlatform = Pick<Platform, "clock" | "log" | "sockets" | "store"> & {
+  readonly settings: Pick<Settings, "stage">;
+};
+
+/** What the socket's authorizer needs: the token verifier, the clock and the log. `Platform` is one. */
+export type AuthorizerPlatform = Pick<Platform, "clock" | "log" | "tokens"> & {
+  readonly settings: Pick<Settings, "stage">;
+};
 
 export interface Platform {
   readonly clock: Clock;

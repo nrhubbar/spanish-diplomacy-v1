@@ -10,7 +10,11 @@ function heldTerritories(scenario: Scenario, state: GameState, factionId: Factio
   heldCache.set(state, byFaction);
   const known = byFaction.get(factionId);
   if (known !== undefined) return known;
-  const held = new Set(scenario.territories.filter((territory) => holdsWhole(scenario, state, territory.id, factionId)).map((territory) => territory.id));
+  const held = new Set(
+    scenario.territories
+      .filter((territory) => holdsWhole(scenario, state, territory.id, factionId))
+      .map((territory) => territory.id)
+  );
   byFaction.set(factionId, held);
   return held;
 }
@@ -32,5 +36,7 @@ export function tradeLinked(scenario: Scenario, state: GameState, a: FactionId, 
   if (bothHoldPorts(state, a, b)) return true;
   const mine = heldTerritories(scenario, state, a);
   const theirs = heldTerritories(scenario, state, b);
-  return [...mine].some((territoryId) => neighborsOf(scenario, territoryId).some((neighbor) => neighbor.kind === "land" && theirs.has(neighbor.territoryId)));
+  return [...mine].some((territoryId) =>
+    neighborsOf(scenario, territoryId).some((neighbor) => neighbor.kind === "land" && theirs.has(neighbor.territoryId))
+  );
 }

@@ -1,10 +1,11 @@
 // The Diplomacy screen (diplomacy-ui): the other sides as quiet rows, a side's card, the treaty
 // builder ("you ask, you offer"), waiting treaties and the breach warning. Every stance, mark and
 // verdict has a word beside any colour; touch targets keep 56/64 px, a fine pointer 44/52.
+@use "tokens" as *;
 
 .dip {
   display: grid;
-  gap: 10px;
+  gap: $space-5;
 
   h3,
   h4,
@@ -32,7 +33,7 @@
 
 .dip-section {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
 }
 
 .dip-note {
@@ -42,8 +43,8 @@
 }
 
 .dip-sent {
-  margin: 0 0 6px;
-  padding: 8px 10px;
+  margin: 0 0 $space-3;
+  padding: $space-4 $space-5;
   border-left: 5px solid var(--success);
   border-radius: 6px;
   background: var(--paper-deep);
@@ -59,11 +60,11 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "side trust" "text text";
-  gap: 0 10px;
+  gap: 0 $space-5;
   align-items: center;
   width: 100%;
   min-height: var(--tap, 56px);
-  padding: 6px 10px;
+  padding: $space-3 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   color: var(--ink);
@@ -125,7 +126,7 @@
 
 .dip-side {
   display: inline-flex;
-  gap: 8px;
+  gap: $space-4;
   align-items: center;
   min-width: 0;
   font-weight: 700;
@@ -170,7 +171,7 @@
 
 .dip-markline {
   display: flex;
-  gap: 8px;
+  gap: $space-4;
   align-items: baseline;
   margin: 0;
 }
@@ -178,7 +179,7 @@
 .dip-back {
   justify-self: start;
   min-height: var(--tap, 56px);
-  padding: 0 10px;
+  padding: 0 $space-5;
   border: 0;
   background: transparent;
   color: var(--accent-dark);
@@ -188,13 +189,13 @@
 
 .dip-head {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
 }
 
 .dip-stanceline {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: $space-4;
   align-items: center;
   margin: 0;
   font-weight: 400;
@@ -207,7 +208,7 @@
   justify-items: center;
   min-width: var(--tap, 56px);
   min-height: var(--tap, 56px);
-  padding: 4px 14px;
+  padding: $space-2 $space-7;
   border: 2px solid var(--ink);
   border-radius: 10px;
   color: var(--ink);
@@ -261,17 +262,17 @@
 
 .dip-list {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
 
   li {
     display: grid;
-    gap: 2px;
+    gap: $space-1;
     line-height: 1.3;
   }
 
   &[data-history] li {
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: $space-4;
     align-items: baseline;
   }
 }
@@ -288,7 +289,7 @@
 }
 
 .dip-agreement {
-  padding: 8px 10px;
+  padding: $space-4 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
@@ -305,7 +306,7 @@
 
 .dip-refusal,
 .dip-changed {
-  padding: 8px 10px;
+  padding: $space-4 $space-5;
   border-left: 5px solid var(--disband);
   border-radius: 6px;
   background: var(--paper-deep);
@@ -315,7 +316,7 @@
 
 .dip-changed {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
 }
 
 // The builder.
@@ -334,7 +335,7 @@
 .dip-chip {
   min-width: var(--tap, 56px);
   min-height: var(--tap, 56px);
-  padding: 4px 14px;
+  padding: $space-2 $space-7;
   border: 1px solid var(--ink);
   border-radius: 28px;
   color: var(--ink);
@@ -349,13 +350,13 @@
 
 .dip-clauses {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
 }
 
 .dip-clause {
   display: grid;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: $space-3;
+  padding: $space-4 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
@@ -363,7 +364,7 @@
 
 .dip-clause-head {
   display: flex;
-  gap: 8px;
+  gap: $space-4;
   align-items: center;
   justify-content: space-between;
 }
@@ -394,12 +395,12 @@
 
 .dip-field {
   display: grid;
-  gap: 2px;
+  gap: $space-1;
   font-weight: 700;
 
   select {
     min-height: var(--tap, 56px);
-    padding: 0 8px;
+    padding: 0 $space-4;
     border: 1px solid var(--ink);
     border-radius: 10px;
     color: var(--ink);
@@ -430,7 +431,7 @@
 
 .dip-check {
   display: flex;
-  gap: 10px;
+  gap: $space-5;
   align-items: center;
   min-height: var(--tap, 56px);
   font-weight: 700;
@@ -443,7 +444,7 @@
 }
 
 .dip-plain {
-  padding: 8px 10px;
+  padding: $space-4 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper-deep);
@@ -456,13 +457,13 @@
 
 .dip-send {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
 }
 
 // What would they say? Folded until asked for.
 .dip-opinions {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
   border-top: 1px solid var(--rule);
 
   h4 {
@@ -476,7 +477,7 @@
   align-items: center;
   width: 100%;
   min-height: var(--tap, 56px);
-  padding: 0 4px;
+  padding: 0 $space-2;
   border: 0;
   background: transparent;
   color: var(--accent-dark);
@@ -496,8 +497,8 @@
 
 .dip-opinion {
   display: grid;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: $space-3;
+  padding: $space-4 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
@@ -527,24 +528,24 @@
 // The warning before a promise is broken: calm, a plain choice, over the map's lower half.
 .dip-breach-host {
   position: absolute;
-  z-index: 8;
+  z-index: $z-layer;
   right: 0;
   bottom: 0;
   left: 0;
   max-height: 70%;
-  padding: 8px;
+  padding: $space-4;
   overflow-y: auto;
 }
 
 .dip-breach {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: $space-4;
+  padding: $space-6;
   border: 2px solid var(--ink);
   border-radius: 12px;
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 6px 24px hsla(26, 20%, 12%, 0.35);
+  box-shadow: 0 6px 24px palette(shade, 0.35);
 
   h3 {
     margin: 0;

@@ -8,7 +8,8 @@ export const secretsManager = (given?: Pick<SecretsManagerClient, "send">): Secr
     read: async (secretId) => {
       client ??= new SecretsManagerClient({});
       const answer = await client.send(new GetSecretValueCommand({ SecretId: secretId }));
-      if (answer.SecretString === undefined || answer.SecretString === "") throw new Error("The push signing key secret is empty.");
+      if (answer.SecretString === undefined || answer.SecretString === "")
+        throw new Error("The push signing key secret is empty.");
       return answer.SecretString;
     }
   };

@@ -1,4 +1,12 @@
-import { createCipheriv, createECDH, createPrivateKey, createSign, hkdfSync, randomBytes, type ECDH } from "node:crypto";
+import {
+  createCipheriv,
+  createECDH,
+  createPrivateKey,
+  createSign,
+  hkdfSync,
+  randomBytes,
+  type ECDH
+} from "node:crypto";
 
 /**
  * Web Push with Node's `crypto` alone: the message encryption of RFC 8291 (aes128gcm, RFC 8188)
@@ -55,7 +63,11 @@ export function encryptPayload(plaintext: Uint8Array, keys: SubscriptionKeys, op
   const nonce = Buffer.from(hkdfSync("sha256", ikm, salt, Buffer.from("Content-Encoding: nonce\0"), 12));
   const cipher = createCipheriv("aes-128-gcm", cek, nonce);
   // 0x02 closes the last (here the only) record.
-  const sealed = Buffer.concat([cipher.update(Buffer.concat([Buffer.from(plaintext), Buffer.from([2])])), cipher.final(), cipher.getAuthTag()]);
+  const sealed = Buffer.concat([
+    cipher.update(Buffer.concat([Buffer.from(plaintext), Buffer.from([2])])),
+    cipher.final(),
+    cipher.getAuthTag()
+  ]);
   const recordSize = Buffer.alloc(4);
   recordSize.writeUInt32BE(4096);
   return Buffer.concat([salt, recordSize, Buffer.from([senderPublic.length]), senderPublic, sealed]);
@@ -81,7 +93,10 @@ export function vapidKeys(privateKey: string): VapidKeys {
 /** The `Authorization` header value for one push service: `vapid t=<token>, k=<public key>`. */
 export function vapidAuthorization(endpoint: URL, keys: VapidKeys, subject: string, nowMs: number): string {
   const point = fromB64(keys.publicKey);
-  const key = createPrivateKey({ format: "jwk", key: { crv: "P-256", d: keys.privateKey, kty: "EC", x: b64(point.subarray(1, 33)), y: b64(point.subarray(33, 65)) } });
+  const key = createPrivateKey({
+    format: "jwk",
+    key: { crv: "P-256", d: keys.privateKey, kty: "EC", x: b64(point.subarray(1, 33)), y: b64(point.subarray(33, 65)) }
+  });
   const part = (value: unknown): string => b64(Buffer.from(JSON.stringify(value)));
   // The token may live at most 24 hours; 12 is the usual choice.
   const unsigned = `${part({ alg: "ES256", typ: "JWT" })}.${part({ aud: endpoint.origin, exp: Math.floor(nowMs / 1000) + 12 * 3600, sub: subject })}`;

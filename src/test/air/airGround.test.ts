@@ -24,7 +24,7 @@ import { seededRandom } from "../../main/engine/random";
 import { initialGameState } from "../../main/engine/resolution";
 import type { GameState, RaisedUnitDefinition, TerritoryId, UnitState, UnitTypeId } from "../../main/engine/types";
 import { validateMoveOrder } from "../../main/engine/validation";
-import { battlesOf, loadedDice, faction, move, play, spainWithAir, territory, unit } from "../support";
+import { battlesOf, loadedDice, faction, move, play, spainWithAir, territory, unit } from "../support/support";
 import { holdWhole } from "./holdWhole";
 
 const scenario = spainWithAir();
@@ -44,7 +44,8 @@ function demoralize(state: GameState, id: string): GameState {
 }
 
 const kinds = (result: ReturnType<typeof play>): readonly string[] => result.outcomes.map((outcome) => outcome.kind);
-const battlesInAndalucia = (result: ReturnType<typeof play>) => battlesOf(result).filter((battle) => battle.attacker.armies.some((army) => army.unitId === unit("rep-sevilla-34")));
+const battlesInAndalucia = (result: ReturnType<typeof play>) =>
+  battlesOf(result).filter((battle) => battle.attacker.armies.some((army) => army.unitId === unit("rep-sevilla-34")));
 
 describe("a place held only by enemy aircraft is taken by a ground move", () => {
   it("is taken by a demoralized army too: aircraft are no one to attack (Andalucia, 1936)", () => {
@@ -77,12 +78,20 @@ describe("a place held only by enemy aircraft is taken by a ground move", () => 
 
 describe("aircraft make no standing battle and no roles", () => {
   const start = onlyAircraft();
-  const here = (extra: readonly string[]): Armies => Object.fromEntries(Object.values(start.units)
-    .filter((army) => army.territoryId === andalucia || extra.includes(army.id)).map((army) => [army.id, { ...army, territoryId: andalucia }]));
+  const here = (extra: readonly string[]): Armies =>
+    Object.fromEntries(
+      Object.values(start.units)
+        .filter((army) => army.territoryId === andalucia || extra.includes(army.id))
+        .map((army) => [army.id, { ...army, territoryId: andalucia }])
+    );
 
   it("gives a territory with ground on one side and aircraft on the other no roles", () => {
     const armies = here(["rep-sevilla-34"]);
-    expect(armiesIn(armies, andalucia).map((army) => army.id).sort()).toEqual(["rep-sevilla-34", "south-ju52-bombers"]);
+    expect(
+      armiesIn(armies, andalucia)
+        .map((army) => army.id)
+        .sort()
+    ).toEqual(["rep-sevilla-34", "south-ju52-bombers"]);
     expect(settleStandingRoles(scenario, start, armies, undefined, [])).toEqual({});
     expect(standingRoleAt(scenario, { ...start, units: armies }, andalucia)).toBeUndefined();
   });
@@ -99,8 +108,14 @@ describe("aircraft make no standing battle and no roles", () => {
     const armies = { ...here([]), "rep-sevilla-34": { ...(start.units[unit("rep-sevilla-34")] as UnitState) } };
     const order = move("republic", "rep-sevilla-34", "murcia", "andalucia");
     const front = resolveFront(scenario, {
-      armies, continuing: [order], dice: loadedDice([10]), firstIndex: 0, origins: new Map([[unit("rep-sevilla-34"), territory("murcia")]]),
-      scratch: {}, start, weather: undefined
+      armies,
+      continuing: [order],
+      dice: loadedDice([10]),
+      firstIndex: 0,
+      origins: new Map([[unit("rep-sevilla-34"), territory("murcia")]]),
+      scratch: {},
+      start,
+      weather: undefined
     });
     expect(front.battles).toEqual([]);
     expect(front.arrivals).toEqual([{ kind: "successful-move", order }]);
@@ -123,11 +138,17 @@ describe("aircraft based on ground that is taken", () => {
     // No other airfield stands anywhere: only the one under Andalucia's Seville.
     const subs = { ...start.subTerritories };
     for (const sub of scenario.subTerritories) {
-      if (sub.territoryId !== andalucia && subs[sub.id] !== undefined) subs[sub.id] = { ...subs[sub.id]!, buildings: [] };
+      if (sub.territoryId !== andalucia && subs[sub.id] !== undefined)
+        subs[sub.id] = { ...subs[sub.id]!, buildings: [] };
     }
     const state: GameState = { ...start, subTerritories: subs };
     const result = play(scenario, state, [move("republic", "rep-sevilla-34", "murcia", "andalucia")]);
-    expect(result.outcomes).toContainEqual({ factionId: "south", from: "andalucia", kind: "aircraft-lost", unitId: "south-ju52-bombers" });
+    expect(result.outcomes).toContainEqual({
+      factionId: "south",
+      from: "andalucia",
+      kind: "aircraft-lost",
+      unitId: "south-ju52-bombers"
+    });
     expect(result.finalState.units[unit("south-ju52-bombers")]).toBeUndefined();
   });
 });
@@ -141,11 +162,19 @@ describe("the computer player", () => {
     // Two Republic armies in Andalucia, one shaken: with enemy troops there it would pull the shaken one out.
     const start = initialGameState(scenario);
     const sevilla = unit("rep-sevilla-34");
-    const kept = Object.fromEntries(Object.entries(start.units).filter(([id]) => !southGround.includes(id))) as GameState["units"];
-    const state = demoralize({ ...start, units: { ...kept, [sevilla]: { ...(start.units[sevilla] as UnitState), territoryId: andalucia } } }, "rep-vitoria-8");
+    const kept = Object.fromEntries(
+      Object.entries(start.units).filter(([id]) => !southGround.includes(id))
+    ) as GameState["units"];
+    const state = demoralize(
+      { ...start, units: { ...kept, [sevilla]: { ...(start.units[sevilla] as UnitState), territoryId: andalucia } } },
+      "rep-vitoria-8"
+    );
     expect(isContested(scenario, state, andalucia)).toBe(true);
     expect(planWithdrawals(context(state, "republic"))).toEqual([]);
-    const withTroops = { ...state, units: { ...state.units, "south-granada-6": start.units[unit("south-granada-6")] as UnitState } } as GameState;
+    const withTroops = {
+      ...state,
+      units: { ...state.units, "south-granada-6": start.units[unit("south-granada-6")] as UnitState }
+    } as GameState;
     expect(planWithdrawals(context(withTroops, "republic")).length).toBeGreaterThan(0);
   });
 });
@@ -157,14 +186,32 @@ function stranded(kind: "general" | "truck" | "anti-air"): GameState {
   const withRepublic: GameState = { ...state, units: { ...state.units, [unit("rep-vitoria-8")]: republicArmy } };
   if (kind === "general") {
     const yague = unit("south-general-yague");
-    return { ...withRepublic, units: { ...withRepublic.units, [yague]: { ...(withRepublic.units[yague] as UnitState), territoryId: andalucia } } };
+    return {
+      ...withRepublic,
+      units: { ...withRepublic.units, [yague]: { ...(withRepublic.units[yague] as UnitState), territoryId: andalucia } }
+    };
   }
   const id = unit(`south-${kind}-stray`);
-  const definition: RaisedUnitDefinition = { factionId: faction("south"), fullStrength: 100, id, type: (kind === "truck" ? "truck-column" : "anti-air-battery") as UnitTypeId };
+  const definition: RaisedUnitDefinition = {
+    factionId: faction("south"),
+    fullStrength: 100,
+    id,
+    type: (kind === "truck" ? "truck-column" : "anti-air-battery") as UnitTypeId
+  };
   return {
     ...withRepublic,
     raised: { ...withRepublic.raised, [id]: definition },
-    units: { ...withRepublic.units, [id]: { factionId: faction("south"), fatigue: 0, id, morale: { demoralized: false, quietTurns: 0 }, strength: 100, territoryId: andalucia } }
+    units: {
+      ...withRepublic.units,
+      [id]: {
+        factionId: faction("south"),
+        fatigue: 0,
+        id,
+        morale: { demoralized: false, quietTurns: 0 },
+        strength: 100,
+        territoryId: andalucia
+      }
+    }
   };
 }
 
@@ -189,8 +236,15 @@ describe("an attacker side that can never attack gives up the role (Andalucia, 1
 
   it("promotes a further attacker that can attack before swapping with the defender", () => {
     const state = stranded("general");
-    const roles = { [andalucia]: { attacker: faction("south"), defender: faction("republic"), extraAttackers: [faction("north")] } };
-    const north = { ...(state.units[unit("rep-vitoria-8")] as UnitState), factionId: faction("north"), id: unit("north-argel-27"), territoryId: andalucia };
+    const roles = {
+      [andalucia]: { attacker: faction("south"), defender: faction("republic"), extraAttackers: [faction("north")] }
+    };
+    const north = {
+      ...(state.units[unit("rep-vitoria-8")] as UnitState),
+      factionId: faction("north"),
+      id: unit("north-argel-27"),
+      territoryId: andalucia
+    };
     const armies: Armies = { ...state.units, [north.id]: north };
     const settled = settleStandingRoles(scenario, state, armies, roles, []);
     expect(settled[andalucia]).toMatchObject({ attacker: "north", defender: "republic" });
@@ -205,7 +259,10 @@ describe("an attacker side that can never attack gives up the role (Andalucia, 1
       [republicGeneral]: { ...(initialGameState(scenario).units[republicGeneral] as UnitState), territoryId: andalucia }
     };
     expect(yague).toBeDefined();
-    expect(settleStandingRoles(scenario, state, armies, state.standingRoles, [])[andalucia]).toEqual({ attacker: "south", defender: "republic" });
+    expect(settleStandingRoles(scenario, state, armies, state.standingRoles, [])[andalucia]).toEqual({
+      attacker: "south",
+      defender: "republic"
+    });
   });
 });
 
@@ -217,8 +274,17 @@ describe("a general never arrives in contested ground", () => {
     const units = Object.fromEntries(Object.entries(base.units).filter(([id]) => id !== "rep-vitoria-8"));
     const state: GameState = {
       ...base,
-      generals: { ...base.generals, [faction("south")]: { nextIndex: 2, pending: [{ arrivesOnTurn: 1, factionId: faction("south"), generalId: "jose-varela" as never }] } },
-      units: { ...units, [miaja]: { ...(initialGameState(scenario).units[miaja] as UnitState), territoryId: andalucia } }
+      generals: {
+        ...base.generals,
+        [faction("south")]: {
+          nextIndex: 2,
+          pending: [{ arrivesOnTurn: 1, factionId: faction("south"), generalId: "jose-varela" as never }]
+        }
+      },
+      units: {
+        ...units,
+        [miaja]: { ...(initialGameState(scenario).units[miaja] as UnitState), territoryId: andalucia }
+      }
     };
     const result = play(scenario, state, []);
     expect(isContested(scenario, result.finalState, andalucia)).toBe(true);
@@ -235,8 +301,13 @@ describe("every presence check ignores aircraft", () => {
     // The Republic holds all of Andalucia; the South's general in Murcia has only the South's Ju52 there as "its own".
     const state = holdWhole(scenario, onlyAircraft(), andalucia, faction("republic"));
     const yague = unit("south-general-yague");
-    const board: GameState = { ...state, units: { ...state.units, [yague]: { ...(state.units[yague] as UnitState), territoryId: territory("murcia") } } };
-    expect(destinations(scenario, board, faction("south"), territory("murcia"), [yague], []).map((offer) => offer.to)).not.toContain(andalucia);
+    const board: GameState = {
+      ...state,
+      units: { ...state.units, [yague]: { ...(state.units[yague] as UnitState), territoryId: territory("murcia") } }
+    };
+    expect(
+      destinations(scenario, board, faction("south"), territory("murcia"), [yague], []).map((offer) => offer.to)
+    ).not.toContain(andalucia);
   });
 
   it("works are lost where the holder has only aircraft left", () => {
@@ -253,7 +324,13 @@ describe("every presence check ignores aircraft", () => {
     const [neighbour] = withdrawRoutes(scenario, state, faction("republic"), andalucia).map((route) => route.to);
     expect(neighbour).toBeDefined();
     const base = retreatDestination(scenario, state, [], faction("republic"), andalucia);
-    const around = retreatDestination(scenario, state, [{ ...ju52, territoryId: base as TerritoryId }], faction("republic"), andalucia);
+    const around = retreatDestination(
+      scenario,
+      state,
+      [{ ...ju52, territoryId: base as TerritoryId }],
+      faction("republic"),
+      andalucia
+    );
     expect(around).toBe(base);
   });
 
@@ -261,8 +338,20 @@ describe("every presence check ignores aircraft", () => {
     const state = initialGameState(scenario);
     const flier = { ...(state.units[unit("rep-ni52-fighters")] as UnitState), territoryId: andalucia };
     const without = exitGround(scenario, state, faction("republic"), andalucia);
-    const only: GameState = { ...state, units: { ...Object.fromEntries(Object.entries(state.units).filter(([, army]) => army.territoryId !== andalucia || army.factionId !== faction("republic"))), [flier.id]: flier } };
-    expect(exitGround(scenario, only, faction("republic"), andalucia)).toEqual(heldBy(scenario, only.subTerritories, andalucia, faction("republic")));
+    const only: GameState = {
+      ...state,
+      units: {
+        ...Object.fromEntries(
+          Object.entries(state.units).filter(
+            ([, army]) => army.territoryId !== andalucia || army.factionId !== faction("republic")
+          )
+        ),
+        [flier.id]: flier
+      }
+    };
+    expect(exitGround(scenario, only, faction("republic"), andalucia)).toEqual(
+      heldBy(scenario, only.subTerritories, andalucia, faction("republic"))
+    );
     expect(without.length).toBeGreaterThan(0);
   });
 });
@@ -279,18 +368,44 @@ describe("the computer player ignores aircraft as presence", () => {
     const [near, middle] = [territory("navarra"), territory("la-rioja")];
     // North's armies in Aragon, one of them shaken; its three exits are emptied of North units.
     const exits = new Set<TerritoryId>([near, middle, territory("castilla-y-leon")]);
-    const kept = Object.values(start.units).filter((army) => !(army.factionId === north && exits.has(army.territoryId)));
+    const kept = Object.values(start.units).filter(
+      (army) => !(army.factionId === north && exits.has(army.territoryId))
+    );
     const inAragon = kept.filter((army) => army.factionId === north && army.territoryId === aragon);
     expect(inAragon.length).toBeGreaterThan(1);
     const shaken = inAragon[0] as UnitState;
-    const own = Object.values(start.units).find((army) => army.factionId === north && army.territoryId !== aragon && !exits.has(army.territoryId)) as UnitState;
-    const air = ["north-fly-1", "north-fly-2"].map((id): UnitState => ({ factionId: north, fatigue: 0, id: unit(id), morale: { demoralized: false, quietTurns: 0 }, strength: 100, territoryId: near }));
-    const raised = Object.fromEntries(air.map((army) => [army.id, { factionId: north, fullStrength: 100, id: army.id, type: "fighter-squadron" as UnitTypeId } satisfies RaisedUnitDefinition]));
+    const own = Object.values(start.units).find(
+      (army) => army.factionId === north && army.territoryId !== aragon && !exits.has(army.territoryId)
+    ) as UnitState;
+    const air = ["north-fly-1", "north-fly-2"].map((id): UnitState => ({
+      factionId: north,
+      fatigue: 0,
+      id: unit(id),
+      morale: { demoralized: false, quietTurns: 0 },
+      strength: 100,
+      territoryId: near
+    }));
+    const raised = Object.fromEntries(
+      air.map((army) => [
+        army.id,
+        {
+          factionId: north,
+          fullStrength: 100,
+          id: army.id,
+          type: "fighter-squadron" as UnitTypeId
+        } satisfies RaisedUnitDefinition
+      ])
+    );
     const state: GameState = {
       ...start,
       raised: { ...start.raised, ...raised },
       units: {
-        ...Object.fromEntries(kept.map((army) => [army.id, army.id === shaken.id ? { ...army, morale: { demoralized: true, quietTurns: 0 } } : army])),
+        ...Object.fromEntries(
+          kept.map((army) => [
+            army.id,
+            army.id === shaken.id ? { ...army, morale: { demoralized: true, quietTurns: 0 } } : army
+          ])
+        ),
         ...Object.fromEntries(air.map((army) => [army.id, army])),
         [own.id]: { ...own, territoryId: middle }
       }
@@ -306,10 +421,19 @@ describe("the computer player ignores aircraft as presence", () => {
     const neighbour = territory("castilla-y-leon");
     const fliers = ["rep-ni52-fighters", "rep-breguet-bombers"].map((id) => state.units[unit(id)] as UnitState);
     const hostile = { ...(state.units[unit("south-granada-6")] as UnitState), territoryId: neighbour };
-    const board: GameState = { ...state, units: Object.fromEntries([...fliers, hostile].map((army) => [army.id, army])) };
+    const board: GameState = {
+      ...state,
+      units: Object.fromEntries([...fliers, hostile].map((army) => [army.id, army]))
+    };
     expect(hostileIn(scenario, board, neighbour, faction("republic"))).toBe(1);
     expect(threatened(context(board, "republic"), lonely)).toBe(false);
-    const garrisoned: GameState = { ...board, units: { ...board.units, [unit("rep-wad-ras-1")]: { ...(state.units[unit("rep-wad-ras-1")] as UnitState), territoryId: lonely } } };
+    const garrisoned: GameState = {
+      ...board,
+      units: {
+        ...board.units,
+        [unit("rep-wad-ras-1")]: { ...(state.units[unit("rep-wad-ras-1")] as UnitState), territoryId: lonely }
+      }
+    };
     expect(threatened(context(garrisoned, "republic"), lonely)).toBe(true);
   });
 
@@ -329,9 +453,18 @@ describe("the ground steps' own presence checks, called on a board that still ha
     const start: GameState = { ...base, units: { ...base.units, [army.id]: army } };
     const ju52 = { ...(start.units[unit("south-ju52-bombers")] as UnitState), territoryId: murcia };
     // A friend in Castilla-La Mancha would make it the fall-back if Murcia were thought blocked.
-    const friend = { ...(start.units[unit("rep-castilla-3")] as UnitState), territoryId: territory("castilla-la-mancha") };
+    const friend = {
+      ...(start.units[unit("rep-castilla-3")] as UnitState),
+      territoryId: territory("castilla-la-mancha")
+    };
     const armies: Armies = { [army.id]: army, [ju52.id]: ju52, [friend.id]: friend };
-    const order = { factionId: faction("republic"), from: andalucia, kind: "withdraw" as const, to: murcia, unitId: army.id };
+    const order = {
+      factionId: faction("republic"),
+      from: andalucia,
+      kind: "withdraw" as const,
+      to: murcia,
+      unitId: army.id
+    };
     const result = withdraw(scenario, start, armies, [order]);
     expect(result.armies[army.id]?.territoryId).toBe(murcia);
     expect(result.events).toEqual([{ kind: "withdrew", order }]);
@@ -341,25 +474,54 @@ describe("the ground steps' own presence checks, called on a board that still ha
     const start = initialGameState(scenario);
     // The Republic holds only Jaen in Andalucia, which has a way to Castilla-La Mancha but none to Murcia.
     const subs = { ...start.subTerritories };
-    for (const id of ["malaga", "jaen", "almeria"]) subs[id as never] = { ...subs[id as never]!, holder: faction(id === "jaen" ? "republic" : "south") };
-    const board: GameState = { ...start, control: { ...start.control, [territory("castilla-la-mancha")]: { factionId: faction("south"), kind: "controlled" } }, subTerritories: subs };
+    for (const id of ["malaga", "jaen", "almeria"])
+      subs[id as never] = { ...subs[id as never]!, holder: faction(id === "jaen" ? "republic" : "south") };
+    const board: GameState = {
+      ...start,
+      control: {
+        ...start.control,
+        [territory("castilla-la-mancha")]: { factionId: faction("south"), kind: "controlled" }
+      },
+      subTerritories: subs
+    };
     const army = board.units[unit("rep-vitoria-8")] as UnitState;
     const ju52 = { ...(board.units[unit("south-ju52-bombers")] as UnitState), territoryId: murcia };
     expect(jaen).toBeDefined();
-    const settled = [{ kind: "surrendered" as const, leaving: { from: andalucia, kind: "retreat" as const, report: { battleIndex: 0 }, unitId: army.id }, men: army.strength }];
+    const settled = [
+      {
+        kind: "surrendered" as const,
+        leaving: { from: andalucia, kind: "retreat" as const, report: { battleIndex: 0 }, unitId: army.id },
+        men: army.strength
+      }
+    ];
     const events = pathSurrenders(scenario, board, { [army.id]: army, [ju52.id]: ju52 }, settled);
-    expect(events).toEqual([{ factionId: faction("republic"), from: andalucia, kind: "path-surrender", men: army.strength, unitId: army.id }]);
+    expect(events).toEqual([
+      { factionId: faction("republic"), from: andalucia, kind: "path-surrender", men: army.strength, unitId: army.id }
+    ]);
   });
 
   it("a general is not alone for an enemy aircraft standing with him", () => {
     const start = initialGameState(scenario);
     const madrid = territory("madrid");
     const miaja = unit("rep-general-miaja");
-    const units = Object.fromEntries(Object.entries(start.units).filter(([id, army]) => !(army.territoryId === madrid && army.factionId === faction("republic") && id !== miaja)));
+    const units = Object.fromEntries(
+      Object.entries(start.units).filter(
+        ([id, army]) => !(army.territoryId === madrid && army.factionId === faction("republic") && id !== miaja)
+      )
+    );
     const ju52 = { ...(start.units[unit("south-ju52-bombers")] as UnitState), territoryId: madrid };
     const board: GameState = { ...start, units: { ...units, [ju52.id]: ju52 } };
-    const deadly = { ...scenario, air: { ...(scenario.air as NonNullable<typeof scenario.air>), generalDeathRoll: 20 } };
-    const draft = startDraft({ dice: seededBattleDice(1, 1), scenario: deadly, start: board, streams: seededRollStreams(1, 1), submissions: [] });
+    const deadly = {
+      ...scenario,
+      generalRules: { ...(scenario.generalRules as NonNullable<typeof scenario.generalRules>), deathRoll: 20 }
+    };
+    const draft = startDraft({
+      dice: seededBattleDice(1, 1),
+      scenario: deadly,
+      start: board,
+      streams: seededRollStreams(1, 1),
+      submissions: []
+    });
     const after = commandChanges(draft);
     expect(after.armies[miaja]?.territoryId).toBe(madrid);
     expect(after.events.filter((event) => event.kind === "general-died")).toEqual([]);

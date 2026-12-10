@@ -34,18 +34,21 @@ export type WaterLabel =
  * relative `l` steps, as the schema requires), one list per move.
  */
 export function polylinePoints(path: string): Point[][] {
-  return path.split("M").filter((part) => part.length > 0).map((part) => {
-    const numbers = (part.match(/-?(?:\d+(?:\.\d+)?|\.\d+)/g) ?? []).map(Number);
-    const points: Point[] = [];
-    let x = 0;
-    let y = 0;
-    for (let index = 0; index + 1 < numbers.length; index += 2) {
-      x += numbers[index] ?? 0;
-      y += numbers[index + 1] ?? 0;
-      points.push({ x, y });
-    }
-    return points;
-  });
+  return path
+    .split("M")
+    .filter((part) => part.length > 0)
+    .map((part) => {
+      const numbers = (part.match(/-?(?:\d+(?:\.\d+)?|\.\d+)/g) ?? []).map(Number);
+      const points: Point[] = [];
+      let x = 0;
+      let y = 0;
+      for (let index = 0; index + 1 < numbers.length; index += 2) {
+        x += numbers[index] ?? 0;
+        y += numbers[index + 1] ?? 0;
+        points.push({ x, y });
+      }
+      return points;
+    });
 }
 
 export function curveLength(points: readonly Point[]): number {
@@ -63,7 +66,10 @@ function labelCurve(path: string): LabelCurve {
   return { length: curveLength(points), path, points };
 }
 
-export function indexWater(document: MapDocument): { readonly rivers: readonly MapRiver[]; readonly waterLabels: readonly WaterLabel[] } {
+export function indexWater(document: MapDocument): {
+  readonly rivers: readonly MapRiver[];
+  readonly waterLabels: readonly WaterLabel[];
+} {
   return {
     rivers: document.rivers.map((river) => ({
       id: river.id,
@@ -73,9 +79,11 @@ export function indexWater(document: MapDocument): { readonly rivers: readonly M
       ...(river.mouth === undefined ? {} : { mouth: river.mouth }),
       ...(river.labelPath === undefined ? {} : { label: labelCurve(river.labelPath) })
     })),
-    waterLabels: document.waterLabels.map((label) => "paths" in label
-      ? { curves: label.paths.map(labelCurve), kind: "curve", text: label.text, tier: label.tier }
-      : { kind: "point", text: label.text, tier: label.tier, x: label.x, y: label.y })
+    waterLabels: document.waterLabels.map((label) =>
+      "paths" in label
+        ? { curves: label.paths.map(labelCurve), kind: "curve", text: label.text, tier: label.tier }
+        : { kind: "point", text: label.text, tier: label.tier, x: label.x, y: label.y }
+    )
   };
 }
 
@@ -83,14 +91,18 @@ export function indexWater(document: MapDocument): { readonly rivers: readonly M
 export function checkWater(document: MapDocument): readonly string[] {
   const { viewBox } = document;
   const outside = (point: Point): boolean =>
-    point.x < viewBox.x || point.x > viewBox.x + viewBox.width || point.y < viewBox.y || point.y > viewBox.y + viewBox.height;
+    point.x < viewBox.x ||
+    point.x > viewBox.x + viewBox.width ||
+    point.y < viewBox.y ||
+    point.y > viewBox.y + viewBox.height;
   const issues: string[] = [];
   const seen = new Set<string>();
   document.rivers.forEach((river, index) => {
     if (seen.has(river.id)) issues.push(`map.rivers[${String(index)}]: duplicate river id "${river.id}"`);
     seen.add(river.id);
     const paths = [river.path, river.mouth, river.labelPath].filter((path) => path !== undefined);
-    if (paths.some((path) => polylinePoints(path).flat().some(outside))) issues.push(`map.rivers.${river.id}: leaves the view box`);
+    if (paths.some((path) => polylinePoints(path).flat().some(outside)))
+      issues.push(`map.rivers.${river.id}: leaves the view box`);
   });
   document.waterLabels.forEach((label, index) => {
     const points = "paths" in label ? label.paths.flatMap((path) => polylinePoints(path).flat()) : [label];

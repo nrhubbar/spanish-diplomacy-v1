@@ -1,4 +1,5 @@
 import { mkdirSync } from "node:fs";
+import { topBar } from "./turn";
 import { expect, type Page, test } from "@playwright/test";
 import { type OnlineHarness, startOnline } from "./onlineHarness";
 
@@ -19,27 +20,42 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 let harness: OnlineHarness;
-test.beforeAll(async () => { harness = await startOnline(); });
-test.afterAll(async () => { await harness.stop(); });
+test.beforeAll(async () => {
+  harness = await startOnline();
+});
+test.afterAll(async () => {
+  await harness.stop();
+});
 
-const silent = [{
-  name: "spanish-diplomacy.audio.v1",
-  value: JSON.stringify({ levels: { effects: { muted: true }, master: { muted: true }, music: { muted: true } }, noticeSeen: true })
-}];
+const silent = [
+  {
+    name: "spanish-diplomacy.audio.v1",
+    value: JSON.stringify({
+      levels: { effects: { muted: true }, master: { muted: true }, music: { muted: true } },
+      noticeSeen: true
+    })
+  }
+];
 
 /** End turn, then Send orders; the online game stays on the planning screen, so the wait is for the chip's count. */
 async function send(page: Page, sent: number): Promise<void> {
   await page.getByRole("button", { exact: true, name: "End turn" }).click();
-  await page.getByRole("complementary", { exact: true, name: "Orders" }).getByRole("button", { exact: true, name: "Send orders" }).click();
+  await page
+    .getByRole("complementary", { exact: true, name: "Orders" })
+    .getByRole("button", { exact: true, name: "Send orders" })
+    .click();
   await expect(page.locator(".online-chip")).toContainText(`${String(sent)} of 2 sent`, other);
 }
 
 async function player(browser: import("@playwright/test").Browser, name: string): Promise<Page> {
   const origin = new URL(harness.appUrl).origin;
-  const context = await browser.newContext({ baseURL: harness.appUrl, storageState: { cookies: [], origins: [{ localStorage: silent, origin }] } });
+  const context = await browser.newContext({
+    baseURL: harness.appUrl,
+    storageState: { cookies: [], origins: [{ localStorage: silent, origin }] }
+  });
   const page = await context.newPage();
   await page.goto("./");
-  await page.getByRole("button", { exact: true, name: "Play online" }).click();
+  await page.getByRole("button", { exact: true, name: "Online" }).click();
   await page.getByLabel("Your name").fill(name);
   await page.getByRole("button", { exact: true, name: "Sign in" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your games" })).toBeVisible();
@@ -56,48 +72,71 @@ test("two players play two turns of Spain 1936 online", async ({ browser }) => {
   await alice.getByRole("button", { exact: true, name: "New game" }).click();
   await expect(alice.getByRole("heading", { level: 1, name: "New game" })).toBeVisible();
   await alice.getByRole("button", { exact: true, name: "Create game" }).click();
-  await expect(alice.getByRole("heading", { level: 2, name: "Sides" })).toBeVisible();
+  await expect(alice.getByRole("tab", { exact: true, name: "Sides" })).toBeVisible();
   const code = (await alice.locator(".invite-code").getAttribute("data-code")) ?? "";
   expect(code).toMatch(/^[A-Z0-9]{8}$/u);
   await shot(alice, "02-lobby-host");
 
-  // Bob joins with the code and takes a side.
+  // Bob joins with the code and lands in the lobby, on the first open side.
   await bob.getByRole("button", { exact: true, name: "Join with a code" }).click();
   await bob.getByLabel("Invite code").fill(code);
   await bob.getByRole("button", { exact: true, name: "Find game" }).click();
-  await expect(bob.getByRole("heading", { level: 2, name: /^Spain, July 1936/u })).toBeVisible();
-  await bob.getByRole("button", { name: /^Take / }).first().click();
-  await expect(bob.getByRole("heading", { level: 2, name: "Sides" })).toBeVisible();
-  await expect(bob.getByText("Waiting for the host to start the game.")).toBeVisible();
+  await expect(bob.getByRole("tab", { exact: true, name: "Sides" })).toBeVisible();
+  await expect(bob.getByText("Press Ready when you have your side.")).toBeVisible();
   await shot(bob, "03-lobby-guest");
 
-  // Alice sees Bob's side taken, and starts.
-  await expect(alice.locator('.seat-row[data-holder="PERSON"]')).toHaveCount(1);
+  // Bob says hello on the Chat tab; Alice sees the unread count, then the line.
+  await bob.getByRole("tab", { exact: true, name: "Chat" }).click();
+  await bob.getByPlaceholder("Message the table").fill("Hello");
+  await bob.getByRole("button", { exact: true, name: "Send" }).click();
+  await expect(bob.getByRole("listitem").filter({ hasText: "Hello" })).toBeVisible();
+  await expect(alice.getByRole("tab", { name: "Chat, 1 unread" })).toBeVisible(other);
+  await alice.getByRole("tab", { name: /^Chat/u }).click();
+  await expect(alice.getByRole("listitem").filter({ hasText: "Hello" })).toBeVisible();
+  await alice.getByRole("tab", { exact: true, name: "Sides" }).click();
+
+  // Alice sees Bob's side taken. Start waits until Bob is ready.
+  await expect(alice.locator('.seat-row[data-holder="player"]')).toHaveCount(1, other);
   await shot(alice, "04-lobby-seat-taken");
-  await alice.getByRole("button", { exact: true, name: "Start game" }).click();
+  await expect(alice.getByRole("button", { exact: true, name: "Start" })).toBeDisabled();
+  await bob.getByRole("tab", { exact: true, name: "Sides" }).click();
+  // On a phone the Ready bar is in view with the sides listed, without scrolling.
+  await bob.setViewportSize({ height: 844, width: 390 });
+  await expect(bob.getByRole("button", { exact: true, name: "Ready" })).toBeInViewport();
+  await bob.getByRole("button", { exact: true, name: "Ready" }).click();
+  await expect(bob.getByRole("button", { exact: true, name: "Ready" })).toHaveAttribute("aria-pressed", "true");
+  await bob.setViewportSize({ height: 800, width: 1440 });
+  await expect(alice.getByRole("button", { exact: true, name: "Start" })).toBeEnabled(other);
+  await alice.getByRole("button", { exact: true, name: "Start" }).click();
   await expect(alice.locator(".game-screen")).toBeVisible();
   await expect(bob.locator(".game-screen")).toBeVisible(other);
 
   // Two turns, no orders.
   for (const turn of [1, 2]) {
-    await expect(alice.locator(".top-bar")).toContainText(`${String(turn)} ·`);
+    await expect(topBar(alice)).toContainText(`${String(turn)} ·`);
     await send(alice, 1);
     if (turn === 1) {
       // Orders can be taken back until the turn is played: Change orders, then send again.
       await expect(alice.getByRole("button", { exact: true, name: "Orders sent" })).toBeVisible();
       await alice.getByRole("button", { exact: true, name: "Orders sent" }).click();
-      await alice.getByRole("complementary", { exact: true, name: "Orders" }).getByRole("button", { exact: true, name: "Change orders" }).click();
+      await alice
+        .getByRole("complementary", { exact: true, name: "Orders" })
+        .getByRole("button", { exact: true, name: "Change orders" })
+        .click();
       await expect(alice.locator(".online-chip")).toContainText("0 of 2 sent", other);
       await send(alice, 1);
     }
     await expect(bob.locator(".online-chip")).toContainText("1 of 2 sent", other);
     await bob.getByRole("button", { exact: true, name: "End turn" }).click();
-    await bob.getByRole("complementary", { exact: true, name: "Orders" }).getByRole("button", { exact: true, name: "Send orders" }).click();
+    await bob
+      .getByRole("complementary", { exact: true, name: "Orders" })
+      .getByRole("button", { exact: true, name: "Send orders" })
+      .click();
     for (const page of [alice, bob]) {
       await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeAttached(other);
       await page.getByRole("button", { exact: true, name: "Start planning" }).click();
     }
   }
-  for (const page of [alice, bob]) await expect(page.locator(".top-bar")).toContainText("3 ·");
+  for (const page of [alice, bob]) await expect(topBar(page)).toContainText("3 ·");
   await shot(alice, "05-online-turn-3");
 });

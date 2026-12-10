@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { waitForCameraStill, zoomFullyIn } from "./mapCamera";
 import { cardHost, chooseMove, endTurn, giveOrderTo, selectTerritory, startGame } from "./turn";
 
-// Milestone 5 Revision 1 (notes 1 and 6): two planned attacks into one enemy place. From the
+// Two planned attacks into one enemy place. From the
 // district names' zoom each line carries a box with its attack; at the deepest zoom a second row
 // gives the whole invasion's chance, the same on both. Captures go with the review captures.
 
@@ -25,13 +25,18 @@ async function centreOn(page: Page, place: string, labels = ".map-territory-labe
   await surface.focus();
   for (let round = 0; round < 3; round += 1) {
     const frame = await surface.boundingBox();
-    const target = await page.evaluate(([name, selector]) => {
-      const svg = document.querySelector("svg.map-vector");
-      const text = [...document.querySelectorAll(selector)].find((element) => element.textContent === name);
-      const matrix = svg instanceof SVGSVGElement ? svg.getScreenCTM() : null;
-      if (!(text instanceof SVGTextElement) || matrix === null) return null;
-      return new DOMPoint(Number(text.getAttribute("x")), Number(text.getAttribute("y"))).matrixTransform(matrix).toJSON() as { x: number; y: number };
-    }, [place, labels] as const);
+    const target = await page.evaluate(
+      ([name, selector]) => {
+        const svg = document.querySelector("svg.map-vector");
+        const text = [...document.querySelectorAll(selector)].find((element) => element.textContent === name);
+        const matrix = svg instanceof SVGSVGElement ? svg.getScreenCTM() : null;
+        if (!(text instanceof SVGTextElement) || matrix === null) return null;
+        return new DOMPoint(Number(text.getAttribute("x")), Number(text.getAttribute("y")))
+          .matrixTransform(matrix)
+          .toJSON() as { x: number; y: number };
+      },
+      [place, labels] as const
+    );
     if (frame === null || target === null) throw new Error(`no map or no ${place} label`);
     const steps = (offset: number): number => Math.round(offset / 60);
     const across = steps(frame.x + frame.width / 2 - target.x);
@@ -51,7 +56,7 @@ async function check(page: Page, name: string): Promise<void> {
   await expect(page.locator(".attack-box")).toHaveCount(0);
   await page.screenshot({ path: `${shots}/${name}-a-overview.png` });
   await surface.focus();
-  while (await surface.getAttribute("data-semantic-level") === "overview") {
+  while ((await surface.getAttribute("data-semantic-level")) === "overview") {
     await page.keyboard.press("+");
     await waitForCameraStill(page);
   }
@@ -63,10 +68,13 @@ async function check(page: Page, name: string): Promise<void> {
   // Cantabria's line ends at Burgos; Madrid's starts at Madrid.
   const chances = page.locator(".attack-box-chance");
   const seen: string[] = [];
-  for (const [city, shot] of [["Burgos", "c-max-zoom-cantabria"], ["Madrid", "d-max-zoom-madrid"]] as const) {
+  for (const [city, shot] of [
+    ["Burgos", "c-max-zoom-cantabria"],
+    ["Madrid", "d-max-zoom-madrid"]
+  ] as const) {
     await centreOn(page, city, ".map-cities text");
     await expect(chances.first()).toBeVisible();
-    seen.push(...await chances.allTextContents());
+    seen.push(...(await chances.allTextContents()));
     await page.screenshot({ path: `${shots}/${name}-${shot}.png` });
   }
   // Every line into the place shows the whole invasion's chance: the same on both.

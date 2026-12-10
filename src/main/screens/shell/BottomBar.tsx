@@ -14,13 +14,21 @@ export interface BarItem {
 }
 
 /**
- * U-6: Map, Orders and Report, each with its word under the icon, then the screen's main button
- * (End turn on the planning screen). Menu, what More was, is at the top bar's right (Revision 2).
- * On a phone this is the bottom bar; docked (wide or landscape; Revision 3, item 24, decision A)
+ * Map, Orders and Report, each with its word under the icon, then the screen's main button
+ * (End turn on the planning screen). Menu, what More was, is at the top bar's right.
+ * On a phone this is the bottom bar; docked (wide or landscape)
  * there is no bar: the three float as a small group at the map's bottom left and the main button
  * at its bottom right, left of the pane (the stylesheet places them).
  */
-export function BottomBar({ items, label, main }: { readonly items: readonly BarItem[]; readonly label: string; readonly main?: ReactNode }): JSX.Element {
+export function BottomBar({
+  items,
+  label,
+  main
+}: {
+  readonly items: readonly BarItem[];
+  readonly label: string;
+  readonly main?: ReactNode;
+}): JSX.Element {
   return (
     <nav aria-label={label} className="bottom-bar">
       <div className="bar-items">
@@ -36,7 +44,12 @@ export function BottomBar({ items, label, main }: { readonly items: readonly Bar
             <ShellIcon name={item.icon} />
             <span className="bar-label">{item.label}</span>
             {/* After the word, so the button reads "Orders 3"; the stylesheet sets it on the icon. */}
-            {item.count === undefined || item.count === 0 ? null : <>{" "}<span className="bar-count">{item.count}</span></>}
+            {item.count === undefined || item.count === 0 ? null : (
+              <>
+                {" "}
+                <span className="bar-count">{item.count}</span>
+              </>
+            )}
           </button>
         ))}
       </div>

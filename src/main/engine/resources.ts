@@ -1,7 +1,7 @@
 import type { FactionId, GameState, ResourceId, Resources } from "./types";
 
 /**
- * $1: small arithmetic over amounts of resources, shared by every area that pays from a
+ * Small arithmetic over amounts of resources, shared by every area that pays from a
  * treasury at step 1 (builds, recruits, replenishment). A missing id is zero.
  */
 
@@ -12,20 +12,23 @@ export function toThousandth(value: number): number {
 
 export function addResources(left: Resources, right: Resources): Resources {
   const total: Record<ResourceId, number> = { ...left };
-  for (const [id, amount] of Object.entries(right) as [ResourceId, number][]) total[id] = toThousandth((total[id] ?? 0) + amount);
+  for (const [id, amount] of Object.entries(right) as [ResourceId, number][])
+    total[id] = toThousandth((total[id] ?? 0) + amount);
   return total;
 }
 
 export function subtractResources(left: Resources, right: Resources): Resources {
   const total: Record<ResourceId, number> = { ...left };
-  for (const [id, amount] of Object.entries(right) as [ResourceId, number][]) total[id] = toThousandth((total[id] ?? 0) - amount);
+  for (const [id, amount] of Object.entries(right) as [ResourceId, number][])
+    total[id] = toThousandth((total[id] ?? 0) - amount);
   return total;
 }
 
 /** Each amount times `factor`, rounded up to whole units (a price is never a fraction). */
 export function scaleResources(amount: Resources, factor: number): Resources {
   const scaled: Record<ResourceId, number> = {};
-  for (const [id, value] of Object.entries(amount) as [ResourceId, number][]) scaled[id] = Math.ceil(value * factor - 1e-9);
+  for (const [id, value] of Object.entries(amount) as [ResourceId, number][])
+    scaled[id] = Math.ceil(value * factor - 1e-9);
   return scaled;
 }
 

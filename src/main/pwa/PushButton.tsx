@@ -25,7 +25,13 @@ export interface PushButtonProps {
  * push code loads on demand, so the first load carries none of it. Where push can't work it says
  * nothing, except on iPhone (add to Home Screen first) and where the player has blocked it.
  */
-export function PushButton({ host, publicKey, saysIfUnavailable = false, sender, variant = "row" }: PushButtonProps): JSX.Element | null {
+export function PushButton({
+  host,
+  publicKey,
+  saysIfUnavailable = false,
+  sender,
+  variant = "row"
+}: PushButtonProps): JSX.Element | null {
   const t = useT();
   const [push, setPush] = useState<Loaded>();
   const [state, setState] = useState<PushState>("unsupported");
@@ -36,12 +42,18 @@ export function PushButton({ host, publicKey, saysIfUnavailable = false, sender,
     void import("./push").then(async (loaded) => {
       const where = host ?? loaded.browserPushHost();
       const here = await loaded.pushState(where, publicKey);
-      if (live) { setPush(loaded); setState(here); }
+      if (live) {
+        setPush(loaded);
+        setState(here);
+      }
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [host, publicKey]);
   if (push === undefined) return null;
-  if (state === "unsupported") return saysIfUnavailable ? <p className="push-note">{t("onlineMore.push.unavailable")}</p> : null;
+  if (state === "unsupported")
+    return saysIfUnavailable ? <p className="push-note">{t("onlineMore.push.unavailable")}</p> : null;
   const where = host ?? push.browserPushHost();
   if (state === "install-first") return <p className="push-note">{t("pwa.push.install")}</p>;
   if (state === "denied") return <p className="push-note">{t("pwa.push.denied")}</p>;
@@ -49,7 +61,8 @@ export function PushButton({ host, publicKey, saysIfUnavailable = false, sender,
     setBusy(true);
     setFailed(false);
     if (state === "subscribed") {
-      if (await push.disablePush(where, sender)) setState("granted"); else setFailed(true);
+      if (await push.disablePush(where, sender)) setState("granted");
+      else setFailed(true);
     } else {
       const result = await push.enablePush(where, sender, publicKey);
       if (result.ok) setState("subscribed");
@@ -61,10 +74,21 @@ export function PushButton({ host, publicKey, saysIfUnavailable = false, sender,
   };
   return (
     <>
-      <button className={variant === "row" ? "action-row" : "secondary-button"} disabled={busy} onClick={() => { void press(); }} type="button">
+      <button
+        className={variant === "row" ? "action-row" : "secondary-button"}
+        disabled={busy}
+        onClick={() => {
+          void press();
+        }}
+        type="button"
+      >
         {t(state === "subscribed" ? "pwa.push.disable" : "pwa.push.enable")}
       </button>
-      {failed ? <p className="push-note" role="alert">{t("pwa.push.failed")}</p> : null}
+      {failed ? (
+        <p className="push-note" role="alert">
+          {t("pwa.push.failed")}
+        </p>
+      ) : null}
     </>
   );
 }

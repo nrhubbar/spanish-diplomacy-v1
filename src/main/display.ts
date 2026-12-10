@@ -12,12 +12,12 @@ export interface DisplayRoot {
 }
 
 /**
- * U-4, U-35: the size setting as `data-size` on the root, and a theme's colours over the
+ * The size setting as `data-size` on the root, and a theme's colours over the
  * stylesheet's own; without a theme the stylesheet's come back.
  */
 export function applyDisplay(root: DisplayRoot, display: DisplayState, theme: ScenarioTheme | undefined): void {
   root.dataset["size"] = display.size;
-  // Revision 3 (item 22): the docked pane's width the player dragged it to.
+  // The docked pane's width the player dragged it to.
   if (display.paneWidth === undefined) root.style.removeProperty("--pane-width");
   else root.style.setProperty("--pane-width", `${String(display.paneWidth)}px`);
   if (theme === undefined) {

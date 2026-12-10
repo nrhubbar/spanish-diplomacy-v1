@@ -3,7 +3,7 @@ import type { MapPackage } from "../scenarios/loader";
 import { pathRings, type Ring, type Shape, shapeOf } from "./shapes";
 
 /**
- * Parses a map package's geometry once (B14) and returns the inner markup for the vector
+ * Parses a map package's geometry once and returns the inner markup for the vector
  * layer. Bound regions become focusable territory buttons; everything else is inert context.
  * Selection and control styling is applied later through generated CSS, never by reparsing.
  */
@@ -11,7 +11,7 @@ export interface PreparedGeometry {
   readonly markup: string;
   /** Unstyled copies of each territory's region elements, used for highlight outlines. */
   readonly outlines: ReadonlyMap<TerritoryId, string>;
-  /** Each territory's regions as polygons in map units, for fitting markers (U-12). */
+  /** Each territory's regions as polygons in map units, for fitting markers. */
   readonly shapes: ReadonlyMap<TerritoryId, Shape>;
 }
 
@@ -22,7 +22,9 @@ export function prepareGeometry(
 ): PreparedGeometry {
   const document = new DOMParser().parseFromString(svgSource, "image/svg+xml");
   for (const selector of [...map.stripSelectors, "script", "foreignObject", "style"]) {
-    document.querySelectorAll(selector).forEach((element) => { element.remove(); });
+    document.querySelectorAll(selector).forEach((element) => {
+      element.remove();
+    });
   }
   for (const element of document.querySelectorAll("*")) {
     for (const attribute of [...element.attributes]) {
@@ -39,16 +41,21 @@ export function prepareGeometry(
     outline.removeAttribute("id");
     outline.removeAttribute("class");
     outline.removeAttribute("style");
-    outline.querySelectorAll("[id]").forEach((child) => { child.removeAttribute("id"); });
+    outline.querySelectorAll("[id]").forEach((child) => {
+      child.removeAttribute("id");
+    });
     outlines.set(territoryId, (outlines.get(territoryId) ?? "") + serializer.serializeToString(outline));
     const paths = [element, ...element.querySelectorAll("path")].filter((path) => path.localName === "path");
-    rings.set(territoryId, [...(rings.get(territoryId) ?? []), ...paths.flatMap((path) => pathRings(path.getAttribute("d") ?? ""))]);
+    rings.set(territoryId, [
+      ...(rings.get(territoryId) ?? []),
+      ...paths.flatMap((path) => pathRings(path.getAttribute("d") ?? ""))
+    ]);
     const name = territoryName(territoryId);
     element.setAttribute("class", "map-region");
     element.setAttribute("data-territory-id", territoryId);
     element.setAttribute("role", "button");
     element.setAttribute("tabindex", "0");
-    // U-36: the name is spoken from the label; no hover title (a hover-only fact, and one element each).
+    // The name is spoken from the label; no hover title (a hover-only fact, and one element each).
     element.setAttribute("aria-label", name);
   }
   return {
@@ -70,10 +77,14 @@ export function prepareSymbol(svgSource: string, color: string): string {
   root.setAttribute("aria-hidden", "true");
   root.setAttribute("focusable", "false");
   root.setAttribute("preserveAspectRatio", "xMidYMid meet");
-  document.getElementById("Friendly Fill")?.setAttribute(
-    "style",
-    `fill:${color};fill-opacity:0.92;stroke:hsla(25, 20%, 12%, 1);stroke-width:14;stroke-linejoin:miter`
-  );
-  document.querySelectorAll("[id]").forEach((element) => { element.removeAttribute("id"); });
+  document
+    .getElementById("Friendly Fill")
+    ?.setAttribute(
+      "style",
+      `fill:${color};fill-opacity:0.92;stroke:hsla(25, 20%, 12%, 1);stroke-width:14;stroke-linejoin:miter`
+    );
+  document.querySelectorAll("[id]").forEach((element) => {
+    element.removeAttribute("id");
+  });
   return new XMLSerializer().serializeToString(root);
 }

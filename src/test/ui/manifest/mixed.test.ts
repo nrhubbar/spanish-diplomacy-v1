@@ -1,22 +1,41 @@
+// @vitest-environment jsdom
 // manifest-ui: Manifest orders and the other orders share one treasury: what is refused when it is planned, what the Orders list says, and Remove.
 import { describe, expect, it } from "vitest";
 import type { GameState, ManifestOrder, Order, UnitTypeId } from "../../../main/engine/types";
-import { stillToDo } from "../../../main/presentation/orderList";
-import { changeRecruitQuantity, queueManifestOrder, removeFromPlan } from "../../../main/state/gameSlice";
+import { stillToDo } from "../../../main/presentation/orders/orderList";
+import { changeRecruitQuantity, queueManifestOrder, removeFromPlan } from "../../../main/state/gameActions";
 import type { PlanningSession } from "../../../main/state/planning";
-import { territory } from "../../support";
+import { territory } from "../../support/support";
 import { front, item, planOf, planningStore, red, started, withEntry, withFunds } from "./harness";
 
 const order = (id: string, slot = 0): ManifestOrder => ({ factionId: red, itemId: item(id), kind: "manifest", slot });
 const foot = "foot" as UnitTypeId;
-const recruit = (quantity: number) => changeRecruitQuantity({ quantity, territoryId: territory("westfold"), unitTypeId: foot });
+const recruit = (quantity: number) =>
+  changeRecruitQuantity({ quantity, territoryId: territory("westfold"), unitTypeId: foot });
 const kinds = (store: ReturnType<typeof planningStore>): string[] => planOf(store).map((entry) => entry.key);
 const feedbackOf = (store: ReturnType<typeof planningStore>): string | undefined => {
   const session = store.getState().game.session as PlanningSession;
   return session.draft.feedback?.code;
 };
-const two = (state: GameState): GameState => ({ ...state, subTerritories: { ...state.subTerritories, "west-town-quarter": { ...state.subTerritories["west-town-quarter" as never]!, buildings: ["barracks", "foreign-office"] } } } as GameState);
-const todo = (store: ReturnType<typeof planningStore>, state: GameState): readonly string[] => stillToDo(front, state, red, planOf(store).map((entry) => entry.order), new Set()).map((row) => row.text);
+const two = (state: GameState): GameState =>
+  ({
+    ...state,
+    subTerritories: {
+      ...state.subTerritories,
+      "west-town-quarter": {
+        ...state.subTerritories["west-town-quarter" as never]!,
+        buildings: ["barracks", "foreign-office"]
+      }
+    }
+  }) as GameState;
+const todo = (store: ReturnType<typeof planningStore>, state: GameState): readonly string[] =>
+  stillToDo(
+    front,
+    state,
+    red,
+    planOf(store).map((entry) => entry.order),
+    new Set()
+  ).map((row) => row.text);
 
 describe("a Manifest order, then a Recruit that leaves the funds short", () => {
   it("is refused in place, and the first recruit that fits is kept", () => {
@@ -62,7 +81,9 @@ describe("the Orders list", () => {
     store.dispatch(recruit(2));
     // A plan the planner would refuse (the host refuses it too): the list still says so.
     const overspent: readonly Order[] = [...planOf(store).map((entry) => entry.order), order("drill")];
-    expect(stillToDo(front, state, red, overspent, new Set())[0]!.text).toBe("These orders cost 3 Funds more than you have. Remove one.");
+    expect(stillToDo(front, state, red, overspent, new Set())[0]!.text).toBe(
+      "These orders cost 3 Funds more than you have. Remove one."
+    );
     expect(todo(store, state).some((text) => text.includes("more than you have"))).toBe(false);
   });
 });

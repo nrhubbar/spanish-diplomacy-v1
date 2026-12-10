@@ -1,4 +1,4 @@
-import { createSocketApp } from "../app/socket";
-import { authorizerAdapter, cloudSocket } from "../platform/cloud/socket";
+import { createAuthorizer } from "../app/socket";
+import { authorizerAdapter, cloudAuthorizer } from "../platform/cloud/socket";
 
-export const handler = authorizerAdapter(createSocketApp(cloudSocket()));
+export const handler = authorizerAdapter(createAuthorizer(cloudAuthorizer()));

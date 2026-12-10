@@ -9,7 +9,7 @@ function stubArt(): Plugin {
     name: "sim-stub-art",
     enforce: "pre",
     load(id) {
-      return /\?(raw|url)$/.test(id) ? "export default \"\";" : undefined;
+      return /\?(raw|url)$/.test(id) ? 'export default "";' : undefined;
     }
   };
 }

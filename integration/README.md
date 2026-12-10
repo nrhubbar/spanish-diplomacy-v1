@@ -64,6 +64,11 @@ integration/
   `build/logs/api-integration/server-*.log`. There is no socket locally.
 - `dev`: `INTEGRATION_API_URL` (and `INTEGRATION_SOCKET_URL`) and real tokens, below.
 
+**Test seams.** Two more local servers run with `DEV_TEST_SEAMS=on` (off everywhere else): the `ordered` one
+answers a call sent with `x-dev-after: <tag>` only after the one sent with `x-dev-tag: <tag>`, so a race is played
+in the order a test names; the `down` one cannot resolve an End Turn inline (`DEV_INLINE_RESOLVE=down`). Both show
+how many sweep passes have finished, and can hold the sweep (`support/seams.ts`: `afterWholeSweep`, `holdSweeps`).
+
 **Waiting.** Nothing sleeps for a fixed time. `untilGame(viewer, id, what, predicate)` asks `GetGame`
 with the version it has already seen (the server answers "unchanged" cheaply), 80 ms apart, and ends
 the moment the state is right or the timeout (named in the error) is reached.

@@ -23,19 +23,28 @@ const gestures = ["pointerdown", "pointerup", "keydown", "click"] as const;
 export function startSound({ document, now, output, registry, storage, store }: SoundSources): () => void {
   keepSound(storage, store.getState().audio);
   const director = createDirector({
-    dispatch: (action) => { store.dispatch(action); },
+    dispatch: (action) => {
+      store.dispatch(action);
+    },
     now,
     output,
     scenarioOf: (id) => registry.require(id).scenario
   });
-  const view = (state: RootState): DirectorState => ({ audio: state.audio, session: state.game.session, timer: state.timer });
+  const view = (state: RootState): DirectorState => ({
+    audio: state.audio,
+    session: state.game.session,
+    timer: state.timer
+  });
   const stopListening = store.listenToActions((before, after, action) => {
     director.heard(view(before), view(after), action);
     if (before.audio !== after.audio) keepSound(storage, after.audio);
   });
-  const visibility = (): void => { director.setHidden(document.hidden, view(store.getState())); };
+  const visibility = (): void => {
+    director.setHidden(document.hidden, view(store.getState()));
+  };
   document.addEventListener("visibilitychange", visibility);
-  for (const gesture of gestures) document.addEventListener(gesture, director.gesture, { capture: true, passive: true });
+  for (const gesture of gestures)
+    document.addEventListener(gesture, director.gesture, { capture: true, passive: true });
   director.sync(view(store.getState()));
   return () => {
     stopListening();

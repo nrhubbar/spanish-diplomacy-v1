@@ -11,20 +11,44 @@ import { App } from "../../main/app";
 import { RegistryContext } from "../../main/hooks";
 import { PushButton } from "../../main/pwa/PushButton";
 import type { PushHost, PushSender } from "../../main/pwa/push";
-import { testRegistry, testStore } from "../support";
+import { testRegistry, testStore } from "../support/support";
 
 const KEY = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function host(over: { ios?: boolean; permission?: "default" | "denied" | "granted"; subscribed?: boolean } = {}) {
   const request = vi.fn(() => Promise.resolve("granted" as const));
-  let current: { endpoint: string; toJSON: () => unknown; unsubscribe: () => Promise<boolean> } | null = over.subscribed === true ? sub() : null;
-  function sub() { return { endpoint: "https://fcm.googleapis.com/x", toJSON: () => ({ endpoint: "https://fcm.googleapis.com/x", keys: { auth: "A", p256dh: "P" } }), unsubscribe: () => { current = null; return Promise.resolve(true); } }; }
+  let current: { endpoint: string; toJSON: () => unknown; unsubscribe: () => Promise<boolean> } | null =
+    over.subscribed === true ? sub() : null;
+  function sub() {
+    return {
+      endpoint: "https://fcm.googleapis.com/x",
+      toJSON: () => ({ endpoint: "https://fcm.googleapis.com/x", keys: { auth: "A", p256dh: "P" } }),
+      unsubscribe: () => {
+        current = null;
+        return Promise.resolve(true);
+      }
+    };
+  }
   const fake: PushHost = {
     ios: over.ios ?? false,
     notification: { permission: over.permission ?? "default", requestPermission: request },
     pushManager: true,
-    serviceWorker: { getRegistration: () => Promise.resolve({ pushManager: { getSubscription: () => Promise.resolve(current as never), subscribe: () => { current = sub(); return Promise.resolve(current as never); } } }) },
+    serviceWorker: {
+      getRegistration: () =>
+        Promise.resolve({
+          pushManager: {
+            getSubscription: () => Promise.resolve(current as never),
+            subscribe: () => {
+              current = sub();
+              return Promise.resolve(current as never);
+            }
+          }
+        })
+    },
     standalone: false
   };
   return { fake, request };
@@ -63,13 +87,22 @@ describe("the notifications button", () => {
   });
 
   it("shows nothing where push cannot work", async () => {
-    const { container } = render(<PushButton host={{ ios: false, pushManager: false, standalone: false }} publicKey={KEY} sender={sender()} />);
+    const { container } = render(
+      <PushButton host={{ ios: false, pushManager: false, standalone: false }} publicKey={KEY} sender={sender()} />
+    );
     await new Promise((done) => setTimeout(done, 20));
     expect(container).toBeEmptyDOMElement();
   });
 
   it("says quietly, where a player could expect it (Menu), that this browser has no notifications", async () => {
-    render(<PushButton host={{ ios: false, pushManager: false, standalone: false }} publicKey={KEY} saysIfUnavailable sender={sender()} />);
+    render(
+      <PushButton
+        host={{ ios: false, pushManager: false, standalone: false }}
+        publicKey={KEY}
+        saysIfUnavailable
+        sender={sender()}
+      />
+    );
     expect(await screen.findByText("Notifications aren't available in this browser.")).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -103,33 +136,58 @@ describe("the notifications button", () => {
 
 describe("no prompt before an online game", () => {
   beforeEach(() => {
-    vi.stubGlobal("matchMedia", (query: string) => ({ addEventListener: vi.fn(), matches: true, media: query, removeEventListener: vi.fn() }));
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      addEventListener: vi.fn(),
+      matches: true,
+      media: query,
+      removeEventListener: vi.fn()
+    }));
   });
 
   it("nothing calls Notification.requestPermission at load or in a local game", async () => {
     const request = vi.fn(() => Promise.resolve("granted"));
-    vi.stubGlobal("Notification", Object.assign(function Notification() { /* fake */ }, { permission: "default", requestPermission: request }));
+    vi.stubGlobal(
+      "Notification",
+      Object.assign(
+        function Notification() {
+          /* fake */
+        },
+        { permission: "default", requestPermission: request }
+      )
+    );
     const user = userEvent.setup();
     const page: JSX.Element = (
       <Provider store={testStore()}>
         <RegistryContext value={testRegistry()}>
-          <MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>
+          <MemoryRouter initialEntries={["/"]}>
+            <App />
+          </MemoryRouter>
         </RegistryContext>
       </Provider>
     );
     render(page);
-    await user.click(screen.getByRole("button", { name: "Create game" }));
+    await user.click(screen.getByRole("button", { name: "Local" }));
     await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
     await screen.findByRole("application", { name: /map/ });
-    await waitFor(() => { expect(request).not.toHaveBeenCalled(); });
+    await waitFor(() => {
+      expect(request).not.toHaveBeenCalled();
+    });
   });
 
   it("the only place in the app that asks is push.ts, which only enablePush calls", () => {
     const root = resolve(import.meta.dirname, "../../main");
-    const files = (dir: string): string[] => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
-    const asking = files(root).filter((file) => /\.tsx?$/u.test(file) && readFileSync(file, "utf8").includes("requestPermission")).map((file) => file.slice(root.length + 1));
+    const files = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) =>
+        statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]
+      );
+    const asking = files(root)
+      .filter((file) => /\.tsx?$/u.test(file) && readFileSync(file, "utf8").includes("requestPermission"))
+      .map((file) => file.slice(root.length + 1));
     expect(asking).toEqual(["pwa/push.ts"]);
-    const callers = files(root).filter((file) => /\.tsx?$/u.test(file) && /\benablePush\b/u.test(readFileSync(file, "utf8"))).map((file) => file.slice(root.length + 1)).sort();
+    const callers = files(root)
+      .filter((file) => /\.tsx?$/u.test(file) && /\benablePush\b/u.test(readFileSync(file, "utf8")))
+      .map((file) => file.slice(root.length + 1))
+      .sort();
     expect(callers).toEqual(["pwa/PushButton.tsx", "pwa/push.ts"]);
   });
 });

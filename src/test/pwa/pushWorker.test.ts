@@ -3,11 +3,31 @@ import { describe, expect, it } from "vitest";
 import { killSwitchSource, PUSH_TEXT, workerSource } from "../../main/pwa/worker";
 
 type Handler = (event: Record<string, unknown>) => void;
-interface Shown { readonly options: Record<string, unknown>; readonly title: string }
-interface FakeClient { focused: boolean; readonly messages: unknown[]; readonly url: string; focus: () => Promise<void>; postMessage: (message: unknown) => void }
+interface Shown {
+  readonly options: Record<string, unknown>;
+  readonly title: string;
+}
+interface FakeClient {
+  focused: boolean;
+  readonly messages: unknown[];
+  readonly url: string;
+  focus: () => Promise<void>;
+  postMessage: (message: unknown) => void;
+}
 
 const client = (url: string): FakeClient => {
-  const fake: FakeClient = { focus: () => { fake.focused = true; return Promise.resolve(); }, focused: false, messages: [], postMessage: (message) => { fake.messages.push(message); }, url };
+  const fake: FakeClient = {
+    focus: () => {
+      fake.focused = true;
+      return Promise.resolve();
+    },
+    focused: false,
+    messages: [],
+    postMessage: (message) => {
+      fake.messages.push(message);
+    },
+    url
+  };
   return fake;
 };
 
@@ -19,31 +39,75 @@ function run(source = workerSource({ shell: ["/"], version: "v", warm: [] }), wi
   const subscribed: unknown[] = [];
   let failSubscribe = false;
   const context = {
-    Number, Object, String, URL,
+    Number,
+    Object,
+    String,
+    URL,
     self: {
-      addEventListener: (type: string, handler: Handler) => { handlers.set(type, handler); },
-      clients: { claim: () => Promise.resolve(), matchAll: () => Promise.resolve(windows), openWindow: (url: string) => { opened.push(url); return Promise.resolve(); } },
+      addEventListener: (type: string, handler: Handler) => {
+        handlers.set(type, handler);
+      },
+      clients: {
+        claim: () => Promise.resolve(),
+        matchAll: () => Promise.resolve(windows),
+        openWindow: (url: string) => {
+          opened.push(url);
+          return Promise.resolve();
+        }
+      },
       location: { origin: "https://x.test" },
-      registration: { pushManager: { subscribe: (options: unknown) => { subscribed.push(options); return failSubscribe ? Promise.reject(new Error("no")) : Promise.resolve({}); } }, showNotification: (title: string, options: Record<string, unknown>) => { shown.push({ options, title }); return Promise.resolve(); }, unregister: () => Promise.resolve(true) }
+      registration: {
+        pushManager: {
+          subscribe: (options: unknown) => {
+            subscribed.push(options);
+            return failSubscribe ? Promise.reject(new Error("no")) : Promise.resolve({});
+          }
+        },
+        showNotification: (title: string, options: Record<string, unknown>) => {
+          shown.push({ options, title });
+          return Promise.resolve();
+        },
+        unregister: () => Promise.resolve(true)
+      }
     }
   };
   vm.runInNewContext(source, context);
   const push = async (data: unknown, json: () => unknown = () => data): Promise<void> => {
     let work: Promise<unknown> = Promise.resolve();
-    handlers.get("push")?.({ data: data === undefined ? null : { json }, waitUntil: (p: Promise<unknown>) => { work = p; } });
+    handlers.get("push")?.({
+      data: data === undefined ? null : { json },
+      waitUntil: (p: Promise<unknown>) => {
+        work = p;
+      }
+    });
     await work;
   };
   const click = async (data: unknown): Promise<{ closed: boolean }> => {
     let work: Promise<unknown> = Promise.resolve();
     const state = { closed: false };
-    handlers.get("notificationclick")?.({ notification: { close: () => { state.closed = true; }, data }, waitUntil: (p: Promise<unknown>) => { work = p; } });
+    handlers.get("notificationclick")?.({
+      notification: {
+        close: () => {
+          state.closed = true;
+        },
+        data
+      },
+      waitUntil: (p: Promise<unknown>) => {
+        work = p;
+      }
+    });
     await work;
     return state;
   };
   const change = async (event: Record<string, unknown>, fail = false): Promise<void> => {
     failSubscribe = fail;
     let work: Promise<unknown> = Promise.resolve();
-    handlers.get("pushsubscriptionchange")?.({ ...event, waitUntil: (p: Promise<unknown>) => { work = p; } });
+    handlers.get("pushsubscriptionchange")?.({
+      ...event,
+      waitUntil: (p: Promise<unknown>) => {
+        work = p;
+      }
+    });
     await work;
   };
   return { change, click, handlers, opened, push, shown, subscribed };
@@ -55,7 +119,11 @@ describe("the worker's push handler", () => {
     await w.push({ gameId: "g-1", kind: "turn", turnNumber: 7 });
     expect(w.shown).toHaveLength(1);
     expect(w.shown[0]?.title).toBe("Turn 7 is ready");
-    expect(w.shown[0]?.options).toMatchObject({ body: "Your report is in. Your move.", data: { gameId: "g-1" }, tag: "game-g-1" });
+    expect(w.shown[0]?.options).toMatchObject({
+      body: "Your report is in. Your move.",
+      data: { gameId: "g-1" },
+      tag: "game-g-1"
+    });
     expect(JSON.stringify(w.shown)).not.toMatch(/turnNumber|kind/u);
   });
 
@@ -78,7 +146,14 @@ describe("the worker's push handler", () => {
     ["a missing game", { kind: "turn", turnNumber: 1 }]
   ])("shows only the plain fallback for %s, never the sender's words", async (_name, data) => {
     const w = run();
-    await w.push(data, data === "{" ? () => { throw new SyntaxError("bad"); } : () => data);
+    await w.push(
+      data,
+      data === "{"
+        ? () => {
+            throw new SyntaxError("bad");
+          }
+        : () => data
+    );
     expect(w.shown).toEqual([{ options: { body: PUSH_TEXT.fallback.body }, title: PUSH_TEXT.fallback.title }]);
   });
 });
@@ -122,7 +197,14 @@ describe("with the kill switch", () => {
 
   it("the offline worker keeps its cache handlers beside the push ones", () => {
     const w = run();
-    expect([...w.handlers.keys()].sort()).toEqual(["activate", "fetch", "install", "notificationclick", "push", "pushsubscriptionchange"]);
+    expect([...w.handlers.keys()].sort()).toEqual([
+      "activate",
+      "fetch",
+      "install",
+      "notificationclick",
+      "push",
+      "pushsubscriptionchange"
+    ]);
   });
 });
 

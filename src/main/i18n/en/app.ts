@@ -16,7 +16,13 @@ export const app = addMessages({
   "app.setup.startAs": "Start as {side}",
 
   "app.timer.legend": "Turn timer",
-  "app.timer.hint": "Each clock runs only while its player plans. Turn 1 gets double time. When time runs out, the orders given so far go in.",
+  "app.timer.warnMinute": "One minute left to plan this turn.",
+  "app.timer.warnSeconds": "Ten seconds left. Planned orders go in when time runs out.",
+  "app.timer.off": "Off",
+  "app.timer.hours": "{n} h",
+  "app.timer.minutes": "{n} min",
+  "app.timer.hint":
+    "Each clock runs only while its player plans. Turn 1 gets double time. When time runs out, the orders given so far go in.",
   "app.timer.left": "Time left to plan: {time}",
   "app.timer.pause": "Pause the turn timer",
   "app.timer.paused": "Paused",
@@ -50,5 +56,20 @@ export const app = addMessages({
   "app.chip.others": "Other sides",
   "app.chip.hidden": "hidden",
   "app.chip.recon": "{amount} (recon)",
-  "app.ledger.contested": " {amount} contested"
+  "app.ledger.contested": " {amount} contested",
+  "app.ledger.districtsHeld": "{held}/{of} held",
+  "app.ledger.raids": "Raids",
+  "app.ledger.raidsNote": "cut for a turn",
+  "app.ledger.carried": "Carried over",
+  "app.ledger.carriedNote": "fractions of a point",
+  "app.ledger.builds": "Builds under way",
+  "app.ledger.buildsNone": "none",
+  "app.ledger.buildsPaid": "paid when ordered",
+  "app.ledger.replenish": "Replenish",
+  "app.ledger.replenishNote":
+    "{count, plural, =0 {none planned} one {# unit, planned this turn} other {# units, planned this turn}}",
+  "app.ledger.upkeep": "Upkeep",
+  "app.ledger.upkeepNone": "none in this scenario",
+  "app.ledger.upkeepNote": "{count, plural, =0 {none} one {# unit} other {# units}}",
+  "app.ledger.upkeepLine": "{type}, {count} at {amount}"
 } as const);

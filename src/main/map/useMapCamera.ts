@@ -38,7 +38,7 @@ export interface MapCameraControls {
 }
 
 /**
- * Revision 3 (item 20): where a turn's planning starts, and which turn it is for: a new key
+ * Where a turn's planning starts, and which turn it is for: a new key
  * frames the camera on the rectangle again (`cameraFor`).
  */
 export interface HomeFrame {
@@ -54,7 +54,7 @@ const revealMargin = 48;
 /**
  * Owns the camera: measures the container, frames the focus area once, and turns wheel,
  * pointer (drag and pinch) and keyboard input into camera changes through the pure camera and
- * gesture modules. There are no zoom buttons (U-13).
+ * gesture modules. There are no zoom buttons.
  */
 export function useMapCamera(
   bounds: CameraBounds,
@@ -68,7 +68,9 @@ export function useMapCamera(
   const dragged = useRef(false);
   const framed = useRef<string | undefined>(undefined);
   const homeRect = useRef(home?.rect);
-  useEffect(() => { homeRect.current = home?.rect; });
+  useEffect(() => {
+    homeRect.current = home?.rect;
+  });
   const frameKey = home?.key ?? "";
   // Re-measures on resize; frames the map once, and again for each new home key (a new turn's
   // planning). The card host floats over the map, so it never changes the framing (the map
@@ -76,7 +78,12 @@ export function useMapCamera(
   useEffect(() => {
     if (element === null) return undefined;
     const measure = (): void => {
-      const next: Viewport = { height: element.clientHeight, insetBottom: 0, insetRight: 0, width: element.clientWidth };
+      const next: Viewport = {
+        height: element.clientHeight,
+        insetBottom: 0,
+        insetRight: 0,
+        width: element.clientWidth
+      };
       setViewport((current) => (current.width === next.width && current.height === next.height ? current : next));
       if (framed.current !== frameKey && next.width > 0) {
         framed.current = frameKey;
@@ -86,7 +93,9 @@ export function useMapCamera(
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    return () => { observer.disconnect(); };
+    return () => {
+      observer.disconnect();
+    };
   }, [element, bounds, frameKey]);
 
   useEffect(() => {
@@ -96,37 +105,53 @@ export function useMapCamera(
       event.preventDefault();
       const rect = element.getBoundingClientRect();
       const focus = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-      setCamera((current) => zoomCameraAt(current, current.zoom * Math.exp(-event.deltaY * 0.0022), focus, viewport, bounds));
+      setCamera((current) =>
+        zoomCameraAt(current, current.zoom * Math.exp(-event.deltaY * 0.0022), focus, viewport, bounds)
+      );
     };
     element.addEventListener("wheel", handleWheel, { passive: false });
-    return () => { element.removeEventListener("wheel", handleWheel); };
+    return () => {
+      element.removeEventListener("wheel", handleWheel);
+    };
   }, [element, viewport, bounds]);
 
   const { panRef, startPan } = useKeyPan(setCamera, bounds, viewport);
 
-  const local = useCallback((event: { readonly clientX: number; readonly clientY: number }) => {
-    const rect = element?.getBoundingClientRect();
-    return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
-  }, [element]);
+  const local = useCallback(
+    (event: { readonly clientX: number; readonly clientY: number }) => {
+      const rect = element?.getBoundingClientRect();
+      return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) };
+    },
+    [element]
+  );
 
   // Keys zoom by a factor, so each press is as big a step at 40x as at 1x.
-  const zoomBy = useCallback((factor: number) => {
-    const focus = { x: viewport.width / 2, y: viewport.height / 2 };
-    setCamera((current) => zoomCameraAt(current, current.zoom * factor, focus, viewport, bounds));
-  }, [viewport, bounds]);
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const focus = { x: viewport.width / 2, y: viewport.height / 2 };
+      setCamera((current) => zoomCameraAt(current, current.zoom * factor, focus, viewport, bounds));
+    },
+    [viewport, bounds]
+  );
 
-  const zoomAt = useCallback((factor: number, at: { readonly clientX: number; readonly clientY: number }) => {
-    const focus = local(at);
-    setCamera((current) => zoomCameraAt(current, current.zoom * factor, focus, viewport, bounds));
-  }, [local, viewport, bounds]);
+  const zoomAt = useCallback(
+    (factor: number, at: { readonly clientX: number; readonly clientY: number }) => {
+      const focus = local(at);
+      setCamera((current) => zoomCameraAt(current, current.zoom * factor, focus, viewport, bounds));
+    },
+    [local, viewport, bounds]
+  );
 
   const reset = useCallback(() => {
     setCamera(initialCamera(viewport, bounds));
   }, [viewport, bounds]);
 
-  const reveal = useCallback((point: MapPoint, area: ScreenArea) => {
-    setCamera((current) => revealPoint(current, point, area, revealMargin, viewport, bounds));
-  }, [viewport, bounds]);
+  const reveal = useCallback(
+    (point: MapPoint, area: ScreenArea) => {
+      setCamera((current) => revealPoint(current, point, area, revealMargin, viewport, bounds));
+    },
+    [viewport, bounds]
+  );
 
   const consumeDrag = useCallback(() => {
     const wasDrag = dragged.current;
@@ -134,61 +159,78 @@ export function useMapCamera(
     return wasDrag;
   }, []);
 
-  const onKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
-    const intent = mapKeyIntent(event.key);
-    if (intent === undefined || !shouldHandleMapKey(intent, classifyKeyTarget(event.target))) return;
-    // A pan chord such as Cmd+D is a browser shortcut, and macOS sends no keyup for its key
-    // while Cmd is down, so it would pan until the window lost focus.
-    if (intent.kind === "pan" && (event.metaKey || event.ctrlKey || event.altKey)) return;
-    event.preventDefault();
-    switch (intent.kind) {
-      case "select":
-        onSelect(event.target);
-        return;
-      case "pan":
-        // Auto-repeat is ignored: a held key already pans continuously.
-        if (event.repeat) return;
-        panRef.current = panKeyDown(panRef.current, keyCode(event), intent.direction);
-        startPan();
-        return;
-      case "zoom-in":
-        zoomBy(1 + cameraLimits.zoomStep);
-        return;
-      case "zoom-out":
-        zoomBy(1 / (1 + cameraLimits.zoomStep));
-        return;
-      case "reset":
-        reset();
-    }
-  }, [onSelect, zoomBy, reset, startPan, panRef]);
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      const intent = mapKeyIntent(event.key);
+      if (intent === undefined || !shouldHandleMapKey(intent, classifyKeyTarget(event.target))) return;
+      // A pan chord such as Cmd+D is a browser shortcut, and macOS sends no keyup for its key
+      // while Cmd is down, so it would pan until the window lost focus.
+      if (intent.kind === "pan" && (event.metaKey || event.ctrlKey || event.altKey)) return;
+      event.preventDefault();
+      switch (intent.kind) {
+        case "select":
+          onSelect(event.target);
+          return;
+        case "pan":
+          // Auto-repeat is ignored: a held key already pans continuously.
+          if (event.repeat) return;
+          panRef.current = panKeyDown(panRef.current, keyCode(event), intent.direction);
+          startPan();
+          return;
+        case "zoom-in":
+          zoomBy(1 + cameraLimits.zoomStep);
+          return;
+        case "zoom-out":
+          zoomBy(1 / (1 + cameraLimits.zoomStep));
+          return;
+        case "reset":
+          reset();
+      }
+    },
+    [onSelect, zoomBy, reset, startPan, panRef]
+  );
 
-  const onPointerDown = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    if (event.button > 0) return;
-    if (event.target instanceof Element && event.target.closest("[data-map-control]") !== null) return;
-    gesture.current = pointerDown(gesture.current, event.pointerId, local(event), camera);
-  }, [camera, local]);
+  const onPointerDown = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (event.button > 0) return;
+      if (event.target instanceof Element && event.target.closest("[data-map-control]") !== null) return;
+      gesture.current = pointerDown(gesture.current, event.pointerId, local(event), camera);
+    },
+    [camera, local]
+  );
 
-  const onPointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    const result = pointerMove(gesture.current, event.pointerId, local(event), viewport, bounds);
-    if (result.state.moved && !gesture.current.moved) event.currentTarget.setPointerCapture(event.pointerId);
-    gesture.current = result.state;
-    if (result.camera !== undefined) setCamera(result.camera);
-  }, [viewport, bounds, local]);
+  const onPointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      const result = pointerMove(gesture.current, event.pointerId, local(event), viewport, bounds);
+      if (result.state.moved && !gesture.current.moved) event.currentTarget.setPointerCapture(event.pointerId);
+      gesture.current = result.state;
+      if (result.camera !== undefined) setCamera(result.camera);
+    },
+    [viewport, bounds, local]
+  );
 
-  const onPointerUp = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    dragged.current = gesture.current.moved;
-    gesture.current = pointerUp(gesture.current, event.pointerId, camera);
-    if (gesture.current.pointers.size === 0) gesture.current = idleGesture;
-  }, [camera]);
+  const onPointerUp = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      dragged.current = gesture.current.moved;
+      gesture.current = pointerUp(gesture.current, event.pointerId, camera);
+      if (gesture.current.pointers.size === 0) gesture.current = idleGesture;
+    },
+    [camera]
+  );
 
-  const onPointerCancel = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    gesture.current = pointerUp(gesture.current, event.pointerId, camera);
-  }, [camera]);
+  const onPointerCancel = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      gesture.current = pointerUp(gesture.current, event.pointerId, camera);
+    },
+    [camera]
+  );
 
   // A pointer let go off the map (a drag of units ended over the card, say) never reaches the
   // handlers above: forget it here, so the next touch does not pinch against a stale finger.
   const cameraNow = useRef(camera);
-  useEffect(() => { cameraNow.current = camera; }, [camera]);
+  useEffect(() => {
+    cameraNow.current = camera;
+  }, [camera]);
   useEffect(() => {
     const release = (event: globalThis.PointerEvent): void => {
       if (!gesture.current.pointers.has(event.pointerId)) return;

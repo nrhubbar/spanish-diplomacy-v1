@@ -29,7 +29,8 @@ import type { Rect } from "./map/iberia-1936.ts";
 
 const root = new URL("../", import.meta.url);
 const terrariumRoot = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
-const naturalEarthRoot = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776";
+const naturalEarthRoot =
+  "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776";
 const naturalEarth = {
   revision: "f1890d9f152c896d250a77557a5751a93d494776",
   tag: "v5.1.2",
@@ -38,8 +39,10 @@ const naturalEarth = {
 const geoBoundaries = {
   revision: "9469f09592ced973a3448cf66b6100b741b64c0d",
   /** Git LFS media host for the release files; `pointerRoot` serves the LFS pointers. */
-  mediaRoot: "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/9469f09592ced973a3448cf66b6100b741b64c0d/releaseData/gbOpen/ESP",
-  pointerRoot: "https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09592ced973a3448cf66b6100b741b64c0d/releaseData/gbOpen/ESP"
+  mediaRoot:
+    "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/9469f09592ced973a3448cf66b6100b741b64c0d/releaseData/gbOpen/ESP",
+  pointerRoot:
+    "https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09592ced973a3448cf66b6100b741b64c0d/releaseData/gbOpen/ESP"
 };
 const projection = lambertConformalConic(projectionDefinition);
 const sha256 = (bytes: Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
@@ -58,7 +61,10 @@ function tilesFor(bounds: Rect, zoom: number): Set<string> {
   const step = 40075 / 2 ** zoom / 4;
   for (let x = bounds.x; x <= bounds.x + bounds.width + step; x += step) {
     for (let y = bounds.y; y <= bounds.y + bounds.height + step; y += step) {
-      const { latitude, longitude } = projection.inverse(Math.min(x, bounds.x + bounds.width), Math.min(y, bounds.y + bounds.height));
+      const { latitude, longitude } = projection.inverse(
+        Math.min(x, bounds.x + bounds.width),
+        Math.min(y, bounds.y + bounds.height)
+      );
       const pixel = webMercatorPixel(longitude, latitude, zoom);
       tiles.add(`${String(Math.floor(pixel.x / 256))}/${String(Math.floor(pixel.y / 256))}`);
     }
@@ -84,7 +90,8 @@ async function fetchElevation(name: string, bounds: Rect, zoom: number): Promise
       const bytes = await download(url);
       upstream[`${String(zoom)}/${String(column)}/${String(row)}`] = sha256(bytes);
       const { data, info } = await sharp(bytes).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-      if (info.width !== 256 || info.height !== 256 || info.channels !== 3) throw new Error(`${url}: unexpected tile shape`);
+      if (info.width !== 256 || info.height !== 256 || info.channels !== 3)
+        throw new Error(`${url}: unexpected tile shape`);
       for (let y = 0; y < 256; y += 1) {
         for (let x = 0; x < 256; x += 1) {
           const offset = (y * 256 + x) * 3;
@@ -137,25 +144,30 @@ async function fetchNeutralLand(bounds: Rect): Promise<object> {
   const north = Math.max(...corners.map((point) => point.latitude));
   const inside = (polygon: Position[][]): boolean => {
     const ring = polygon[0] ?? [];
-    return ring.some(([longitude, latitude]) => longitude >= west && longitude <= east && latitude >= south && latitude <= north);
+    return ring.some(
+      ([longitude, latitude]) => longitude >= west && longitude <= east && latitude >= south && latitude <= north
+    );
   };
-  const round = (polygon: Position[][]): Position[][] => polygon.map((ring) => ring.map(([longitude, latitude]) => [
-    Math.round(longitude * 1e4) / 1e4,
-    Math.round(latitude * 1e4) / 1e4
-  ]));
+  const round = (polygon: Position[][]): Position[][] =>
+    polygon.map((ring) =>
+      ring.map(([longitude, latitude]) => [Math.round(longitude * 1e4) / 1e4, Math.round(latitude * 1e4) / 1e4])
+    );
   const features = collection.features.flatMap((feature) => {
     const code = String(feature.properties["ADM0_A3"]);
     if (excludedCountries.includes(code)) return [];
-    const polygons = feature.geometry.type === "Polygon"
-      ? [feature.geometry.coordinates as Position[][]]
-      : feature.geometry.coordinates as Position[][][];
+    const polygons =
+      feature.geometry.type === "Polygon"
+        ? [feature.geometry.coordinates as Position[][]]
+        : (feature.geometry.coordinates as Position[][][]);
     const kept = polygons.filter(inside).map(round);
     if (kept.length === 0) return [];
-    return [{
-      type: "Feature",
-      properties: { ADM0_A3: code, NAME: feature.properties["NAME"] },
-      geometry: { type: "MultiPolygon", coordinates: kept }
-    }];
+    return [
+      {
+        type: "Feature",
+        properties: { ADM0_A3: code, NAME: feature.properties["NAME"] },
+        geometry: { type: "MultiPolygon", coordinates: kept }
+      }
+    ];
   });
   const file = "scripts/sources/naturalearth/ne_10m_admin_0_countries-subset.geojson";
   const output = `${JSON.stringify({ type: "FeatureCollection", features })}\n`;
@@ -180,7 +192,10 @@ async function fetchRivers(): Promise<object> {
     const url = `${naturalEarthRoot}/geojson/${layer}.geojson`;
     const bytes = await download(url);
     const collection = JSON.parse(bytes.toString("utf8")) as { features: LineFeature[] };
-    const kept = subsetLines(collection.features, riverExtent).map((feature) => ({ ...feature, properties: { ...feature.properties, layer } }));
+    const kept = subsetLines(collection.features, riverExtent).map((feature) => ({
+      ...feature,
+      properties: { ...feature.properties, layer }
+    }));
     features.push(...kept);
     upstream.push({ url, sha256: sha256(bytes), features: kept.length });
   }
@@ -188,7 +203,14 @@ async function fetchRivers(): Promise<object> {
   const output = `${JSON.stringify({ type: "FeatureCollection", features })}\n`;
   await writeFile(new URL(file, root), output);
   console.log(`${file}: ${String(features.length)} river lines`);
-  return { file, sha256: sha256(Buffer.from(output)), revision: naturalEarth.revision, tag: naturalEarth.tag, upstream, extent: riverExtent };
+  return {
+    file,
+    sha256: sha256(Buffer.from(output)),
+    revision: naturalEarth.revision,
+    tag: naturalEarth.tag,
+    upstream,
+    extent: riverExtent
+  };
 }
 
 /**
@@ -202,14 +224,25 @@ async function fetchProvinces(): Promise<object> {
   const pointer = (await download(`${geoBoundaries.pointerRoot}/${path}`)).toString("utf8");
   const oid = /^oid sha256:([0-9a-f]{64})$/m.exec(pointer)?.[1];
   if (oid === undefined) throw new Error(`${path}: the repository no longer serves a Git LFS pointer for it.`);
-  if (sha256(bytes) !== oid) throw new Error(`${url}: SHA-256 ${sha256(bytes)} does not match the LFS pointer's ${oid}.`);
+  if (sha256(bytes) !== oid)
+    throw new Error(`${url}: SHA-256 ${sha256(bytes)} does not match the LFS pointer's ${oid}.`);
   const collection = JSON.parse(bytes.toString("utf8")) as { features: { properties: Record<string, unknown> }[] };
   const names = collection.features.map((feature) => String(feature.properties["shapeName"]));
   const types = new Set(collection.features.map((feature) => String(feature.properties["shapeType"])));
-  if (names.length !== 52 || types.size !== 1 || !types.has("ADM2") || !names.includes("Ceuta") || !names.includes("Melilla")) {
-    throw new Error(`${path}: expected the 50 provinces plus Ceuta and Melilla, found ${String(names.length)} features (${[...types].join(", ")}).`);
+  if (
+    names.length !== 52 ||
+    types.size !== 1 ||
+    !types.has("ADM2") ||
+    !names.includes("Ceuta") ||
+    !names.includes("Melilla")
+  ) {
+    throw new Error(
+      `${path}: expected the 50 provinces plus Ceuta and Melilla, found ${String(names.length)} features (${[...types].join(", ")}).`
+    );
   }
-  const metadata = JSON.parse((await download(`${geoBoundaries.mediaRoot}/ADM2/geoBoundaries-ESP-ADM2-metaData.json`)).toString("utf8")) as Record<string, string>;
+  const metadata = JSON.parse(
+    (await download(`${geoBoundaries.mediaRoot}/ADM2/geoBoundaries-ESP-ADM2-metaData.json`)).toString("utf8")
+  ) as Record<string, string>;
   const file = "scripts/sources/geoboundaries/geoBoundaries-ESP-ADM2_simplified.geojson";
   await writeFile(new URL(file, root), bytes);
   console.log(`${file}: ${String(names.length)} provinces`);
@@ -259,13 +292,17 @@ const unknown = requested.filter((name) => !known.includes(name));
 if (unknown.length > 0) throw new Error(`Unknown source ${unknown.join(", ")}; choose from ${known.join(", ")}.`);
 const selected = requested.length === 0 ? known : requested;
 const manifestUrl = new URL("scripts/sources/manifest.json", root);
-const previous = selected.length === known.length ? {} : JSON.parse(await readFile(manifestUrl, "utf8")) as Record<string, unknown>;
+const previous =
+  selected.length === known.length ? {} : (JSON.parse(await readFile(manifestUrl, "utf8")) as Record<string, unknown>);
 const retrieved = new Date().toISOString().slice(0, 10);
 const refreshed: Record<string, unknown> = {};
 for (const [name, fetchSource] of Object.entries(sources)) {
-  if (selected.includes(name)) refreshed[name] = { retrieved, ...await fetchSource() };
+  if (selected.includes(name)) refreshed[name] = { retrieved, ...(await fetchSource()) };
 }
 // Characters outside ASCII are written as \u escapes, like every generated package file.
-const manifestText = JSON.stringify({ ...previous, ...refreshed }, null, 2).replace(/[^\x20-\x7e\n]/g, (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`);
+const manifestText = JSON.stringify({ ...previous, ...refreshed }, null, 2).replace(
+  /[^\x20-\x7e\n]/g,
+  (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`
+);
 await writeFile(manifestUrl, `${manifestText}\n`);
 console.log("wrote scripts/sources/manifest.json");

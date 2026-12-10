@@ -1,0 +1,89 @@
+name: Deploy a stage
+description: >-
+  The steps both deploy jobs share: check the deploy parameters, install, rebuild the site with the stage's
+  push key if it has one, assume the stage's deploy role, check its hand-applied policies, deploy the CDK
+  stacks and publish the site. The calling job keeps the environment, permissions and concurrency (the
+  deploy role's trust names the environment), and passes the stage's secrets in its env, because a
+  composite action cannot read secrets itself.
+inputs:
+  stage:
+    description: dev or prod (also STAGE in the job's env)
+    required: true
+  stack-prefix:
+    description: The stage's stack prefix, to read its outputs (SpanishDiplomacyDev or SpanishDiplomacy)
+    required: true
+  role-to-assume:
+    description: The stage's deploy role
+    required: true
+  aws-region:
+    description: The stage's region
+    required: true
+  required-env:
+    description: Space-separated names of job env variables (the stage's secrets) that must not be empty
+    required: true
+  vapid-public-key:
+    description: The stage's VAPID_PUBLIC_KEY variable; empty publishes the verified build unchanged
+    required: false
+    default: ""
+outputs:
+  api-url:
+    description: The game API's address (empty if the stack has no such output)
+    value: ${{ steps.outputs.outputs.api-url }}
+  socket-url:
+    description: The WebSocket's address
+    value: ${{ steps.outputs.outputs.socket-url }}
+runs:
+  using: composite
+  steps:
+    - name: Require the deploy parameters
+      shell: bash
+      env:
+        REQUIRED: ${{ inputs.required-env }}
+        STAGE_NAME: ${{ inputs.stage }}
+      run: |
+        for name in $REQUIRED; do
+          [[ -n "${!name}" ]] || { echo "::error::Secret $name of the $STAGE_NAME environment is empty; see infra/README.md" >&2; exit 1; }
+        done
+    - uses: jdx/mise-action@v5
+    - uses: actions/download-artifact@v8
+      with:
+        name: site-dist
+        path: build/dist
+    - uses: actions/cache@v6
+      with:
+        path: ~/.npm
+        key: npm-infra-${{ runner.os }}-${{ hashFiles('infra/package-lock.json') }}
+        restore-keys: npm-infra-${{ runner.os }}-
+    - shell: bash
+      run: npm ci && npm ci --prefix infra
+    # Web push's public key differs per stage, and the verified build is shared by both, so a stage that has
+    # the variable rebuilds the site with it (same commit; nothing else changes). Unset, the verified build is
+    # published as is and the site simply has no notifications button.
+    - name: Rebuild the site with this stage's push key
+      if: ${{ inputs.vapid-public-key != '' }}
+      shell: bash
+      env:
+        BUILD_COMMIT: ${{ github.sha }}
+        VITE_VAPID_PUBLIC_KEY: ${{ inputs.vapid-public-key }}
+      run: git lfs install --local && git lfs pull && npm run build
+    - uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ inputs.role-to-assume }}
+        role-session-name: spanish-diplomacy-${{ inputs.stage }}-${{ github.run_id }}
+        aws-region: ${{ inputs.aws-region }}
+    # infra:deploy first checks that the stage's hand-applied IAM policies are live as committed (infra:policies).
+    - name: Deploy infrastructure
+      shell: bash
+      run: mise run infra:deploy
+    - name: Publish site
+      shell: bash
+      run: mise run publish
+    - name: Read the API addresses
+      id: outputs
+      shell: bash
+      env:
+        API_STACK: ${{ inputs.stack-prefix }}GameApi
+      run: |
+        read_output() { node -e 'process.stdout.write(require("./infra/cdk-outputs.json")[process.argv[1]]?.[process.argv[2]] ?? "")' "$API_STACK" "$1"; }
+        echo "api-url=$(read_output ApiUrl)" >> "$GITHUB_OUTPUT"
+        echo "socket-url=$(read_output SocketUrl)" >> "$GITHUB_OUTPUT"

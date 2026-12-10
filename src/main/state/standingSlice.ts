@@ -4,7 +4,7 @@ import { beginPlanning, digInUnits, endTurn, exitGame, removeFromPlan, startGame
 import { timeRanOut } from "./timeout";
 
 /**
- * U-16, U-17: the units the player told to dig in this turn. Dig in records no order (there is
+ * The units the player told to dig in this turn. Dig in records no order (there is
  * no Hold order, so nothing reaches the host); this only keeps them out of the Orders list's
  * Still to do. The card sends only the units the engine lets dig in (its offer). It is the screen's memory, never saved, and starts empty with every turn and player.
  */

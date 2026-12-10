@@ -21,29 +21,65 @@ export const [ana, ben, cy] = players as [PlayerId, PlayerId, PlayerId];
 
 /** A new game of the scenario: `humans` are held by ana, ben and cy in order, every other seat is a computer. */
 export function newGame(scenario: Scenario, humans: readonly string[], seed = 1): GameRecord {
-  const seats = Object.fromEntries(scenario.factions.map((faction): [FactionId, Seat] => {
-    const place = humans.indexOf(faction.id);
-    return [faction.id, place < 0 ? { kind: "computer" } : { kind: "human", playerId: players[place] as PlayerId }];
-  })) as GameRecord["seats"];
-  return createGame(scenario, { gameId: "g" as GameId, scenarioVersion: "v", seats, timerMinutes: 0 }, 0, seededEntropy(seed)());
+  const seats = Object.fromEntries(
+    scenario.factions.map((faction): [FactionId, Seat] => {
+      const place = humans.indexOf(faction.id);
+      return [faction.id, place < 0 ? { kind: "computer" } : { kind: "human", playerId: players[place] as PlayerId }];
+    })
+  ) as GameRecord["seats"];
+  return createGame(
+    scenario,
+    { gameId: "g" as GameId, scenarioVersion: "v", seats, timerMinutes: 0 },
+    0,
+    seededEntropy(seed)()
+  );
 }
 
 export const entropy = (seed = 2) => drawEntropy(seededEntropy(seed));
 
 /** Applies a command for a player, returning the record or the refusal code (for a talk refusal, `bad-chat:<code>`). */
-export function send(scenario: Scenario, record: GameRecord, player: PlayerId, command: { readonly [key: string]: unknown; readonly turnNumber?: number }): GameRecord {
-  const result = applyCommand(scenario, record, player, { ...command, turnNumber: command.turnNumber ?? record.state.turnNumber } as GameCommand, 0, entropy());
+export function send(
+  scenario: Scenario,
+  record: GameRecord,
+  player: PlayerId,
+  command: { readonly [key: string]: unknown; readonly turnNumber?: number }
+): GameRecord {
+  const result = applyCommand(
+    scenario,
+    record,
+    player,
+    { ...command, turnNumber: command.turnNumber ?? record.state.turnNumber } as GameCommand,
+    0,
+    entropy()
+  );
   if (!result.ok) throw new Error(`Refused: ${JSON.stringify(result.refusal)}`);
   return result.record;
 }
 
-export function refusal(scenario: Scenario, record: GameRecord, player: PlayerId, command: { readonly [key: string]: unknown; readonly turnNumber?: number }): string {
-  const result = applyCommand(scenario, record, player, { ...command, turnNumber: command.turnNumber ?? record.state.turnNumber } as GameCommand, 0, entropy());
-  return result.ok ? "accepted" : result.refusal.code === "bad-chat" ? `bad-chat:${result.refusal.refusal.code}` : result.refusal.code;
+export function refusal(
+  scenario: Scenario,
+  record: GameRecord,
+  player: PlayerId,
+  command: { readonly [key: string]: unknown; readonly turnNumber?: number }
+): string {
+  const result = applyCommand(
+    scenario,
+    record,
+    player,
+    { ...command, turnNumber: command.turnNumber ?? record.state.turnNumber } as GameCommand,
+    0,
+    entropy()
+  );
+  return result.ok
+    ? "accepted"
+    : result.refusal.code === "bad-chat"
+      ? `bad-chat:${result.refusal.refusal.code}`
+      : result.refusal.code;
 }
 
 export const chatOf = (record: GameRecord): ChatState => record.state.chat ?? { channels: [], mutes: [], reports: [] };
-export const viewOf = (scenario: Scenario, record: GameRecord, player: PlayerId) => playerView(scenario, record, player);
+export const viewOf = (scenario: Scenario, record: GameRecord, player: PlayerId) =>
+  playerView(scenario, record, player);
 
 /** The record with a computer's saved orders replaced (they are fixed when the turn opens). */
 export function withOrders(record: GameRecord, faction: FactionId, orders: readonly Order[]): GameRecord {
@@ -52,10 +88,12 @@ export function withOrders(record: GameRecord, faction: FactionId, orders: reado
   return { ...record, orders: { ...record.orders, [faction]: { ...saved, orders } } };
 }
 
-export const withState = (record: GameRecord, change: (state: GameState) => GameState): GameRecord => ({ ...record, state: change(record.state) });
+export const withState = (record: GameRecord, change: (state: GameState) => GameState): GameRecord => ({
+  ...record,
+  state: change(record.state)
+});
 
 // ---- Planning helpers (the answer engine, without the service) ----
-
 
 export { withPact, withTrust };
 
@@ -101,12 +139,33 @@ export const withLiesOn = (rules: VoicesRules): VoicesRules => ({ ...rules, choi
 export function answered(scenario: Scenario, self: FactionId, setup: Setup): Given {
   const state = setup.state ?? board(scenario);
   const view = treatyViewFor(scenario, state, self);
-  const question: Question = { ask: setup.ask, asker: setup.asker, audience: setup.audience ?? [self, setup.asker], channel: setup.channel ?? "pair:test", channelKind: setup.kind ?? "pair", message: "1" };
-  return answerQuestion(view, (setup.shipped === true ? scenario.voices : withLiesOn(scenario.voices as VoicesRules)) as never, self, question, setup.own ?? { orders: [] }, setup.said ?? [], setup.random ?? tell(), setup.room);
+  const question: Question = {
+    ask: setup.ask,
+    asker: setup.asker,
+    audience: setup.audience ?? [self, setup.asker],
+    channel: setup.channel ?? "pair:test",
+    channelKind: setup.kind ?? "pair",
+    message: "1"
+  };
+  return answerQuestion(
+    view,
+    (setup.shipped === true ? scenario.voices : withLiesOn(scenario.voices as VoicesRules)) as never,
+    self,
+    question,
+    setup.own ?? { orders: [] },
+    setup.said ?? [],
+    setup.random ?? tell(),
+    setup.room
+  );
 }
 
 /** A move of one of `self`'s armies into ground held by `victim`, if the board has one. */
-export function attackOn(scenario: Scenario, state: GameState, self: FactionId, victim: FactionId): MoveOrder | undefined {
+export function attackOn(
+  scenario: Scenario,
+  state: GameState,
+  self: FactionId,
+  victim: FactionId
+): MoveOrder | undefined {
   for (const unit of Object.values(state.units)) {
     if (unit.factionId !== self) continue;
     const found = legalMoves(scenario, state, unit).find((order) => {
@@ -119,6 +178,18 @@ export function attackOn(scenario: Scenario, state: GameState, self: FactionId, 
 }
 
 /** A plan as the answer engine makes it: from the channel's view of the computer's own, and nothing else. */
-export function planFor(scenario: Scenario, state: GameState, self: FactionId, asker: FactionId, ask: AskBody, own: Own, audience: readonly FactionId[], spread: number, kind: "group" | "pair" | "table" = "pair"): Plan {
-  return planAnswer(channelViewOf(treatyViewFor(scenario, state, self), audience, kind), self, asker, ask, own, { spread });
+export function planFor(
+  scenario: Scenario,
+  state: GameState,
+  self: FactionId,
+  asker: FactionId,
+  ask: AskBody,
+  own: Own,
+  audience: readonly FactionId[],
+  spread: number,
+  kind: "group" | "pair" | "table" = "pair"
+): Plan {
+  return planAnswer(channelViewOf(treatyViewFor(scenario, state, self), audience, kind), self, asker, ask, own, {
+    spread
+  });
 }

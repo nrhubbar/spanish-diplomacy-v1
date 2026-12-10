@@ -1,5 +1,6 @@
+import { subTerritoriesOf } from "../../engine/lookup";
 import { siteRefusal } from "../../engine/economy/catalogue";
-import { subTerritoriesOf, territoriesHeldWhole } from "../../engine/economy/holdings";
+import { territoriesHeldWhole } from "../../engine/economy/holdings";
 import { amountOf } from "../../engine/economy/resources";
 import { isContested } from "../../engine/partition/holders";
 import { isFriendlyGround, landNeighbors, railReach } from "../../engine/movement/network";
@@ -20,7 +21,7 @@ import {
 } from "../../engine/types";
 
 /**
- * R7: the computer player's link works (new rail lines, rail upgrades, road upgrades). It builds
+ * The computer player's link works (new rail lines, rail upgrades, road upgrades). It builds
  * one only when the link opens routes its armies would use: the gain is the number of new ways,
  * from a territory where its armies stand, to reach a front territory (own ground bordering the
  * enemy) by rail, or a front or enemy territory by Motor. A work that opens nothing is never
@@ -33,7 +34,7 @@ import {
  */
 
 /**
- * Design notes for the harness to tune (H7): a link work's score per route it opens, per point of
+ * Design notes for the harness to tune: a link work's score per route it opens, per point of
  * price, and the most routes that count, so a road upgrade that opens many Motor routes still
  * ranks with Fortifications (6) and the better development items, not above them all.
  */
@@ -48,12 +49,18 @@ export interface LinkCandidate {
 type Where = { readonly factionId: FactionId; readonly scenario: Scenario; readonly state: GameState };
 
 /** The best link work worth queueing within `budget`, or undefined when none opens a route. */
-export function linkWorkCandidate(context: Where, front: ReadonlySet<TerritoryId>, budget: Resources): LinkCandidate | undefined {
+export function linkWorkCandidate(
+  context: Where,
+  front: ReadonlySet<TerritoryId>,
+  budget: Resources
+): LinkCandidate | undefined {
   const { factionId, scenario, state } = context;
   const projects = scenario.linkProjects;
   if (projects === undefined || queuedLinkWork(state, factionId)) return undefined;
   const origins = armyTerritories(scenario, state, factionId);
-  const trucks = Object.values(state.units).some((unit) => unit.factionId === factionId && isTransport(scenario, state, unit.id));
+  const trucks = Object.values(state.units).some(
+    (unit) => unit.factionId === factionId && isTransport(scenario, state, unit.id)
+  );
   const seen = new Set<string>();
   let best: LinkCandidate | undefined;
   for (const territoryId of territoriesHeldWhole(scenario, state.subTerritories, factionId)) {
@@ -70,7 +77,8 @@ export function linkWorkCandidate(context: Where, front: ReadonlySet<TerritoryId
           seen.add(key);
           const gain = linkWorkGain(scenario, state, factionId, link, work, origins, front);
           const score = (routeScore * Math.min(gain, countedRoutes)) / price;
-          if (gain > 0 && (best === undefined || score > best.score)) best = { order: { factionId, kind: "build", project, subTerritoryId: sub.id }, score };
+          if (gain > 0 && (best === undefined || score > best.score))
+            best = { order: { factionId, kind: "build", project, subTerritoryId: sub.id }, score };
         }
       }
     }
@@ -82,11 +90,16 @@ export function linkWorkCandidate(context: Where, front: ReadonlySet<TerritoryId
 function priceOf(cost: Resources, budget: Resources): number | undefined {
   const entries = Object.entries(cost);
   if (entries.some(([id, amount]) => amountOf(budget, id as keyof Resources) < amount)) return undefined;
-  return Math.max(1, entries.reduce((sum, [, amount]) => sum + amount, 0));
+  return Math.max(
+    1,
+    entries.reduce((sum, [, amount]) => sum + amount, 0)
+  );
 }
 
 function queuedLinkWork(state: GameState, factionId: FactionId): boolean {
-  return Object.values(state.subTerritories).some((site) => site.queue.some((item) => item.factionId === factionId && item.project.kind === "link"));
+  return Object.values(state.subTerritories).some((site) =>
+    site.queue.some((item) => item.factionId === factionId && item.project.kind === "link")
+  );
 }
 
 function hasStation(state: GameState, link: LinkDefinition): boolean {
@@ -96,16 +109,21 @@ function hasStation(state: GameState, link: LinkDefinition): boolean {
 /** Territories the faction holds whole where its armies that can fight stand: where routes start. */
 function armyTerritories(scenario: Scenario, state: GameState, factionId: FactionId): readonly TerritoryId[] {
   const whole = new Set(territoriesHeldWhole(scenario, state.subTerritories, factionId));
-  const here = new Set(Object.values(state.units).filter((unit) => unit.factionId === factionId && canFight(scenario, state.raised, unit.id)).map((unit) => unit.territoryId));
+  const here = new Set(
+    Object.values(state.units)
+      .filter((unit) => unit.factionId === factionId && canFight(scenario, state.raised, unit.id))
+      .map((unit) => unit.territoryId)
+  );
   return scenario.territories.map((territory) => territory.id).filter((id) => whole.has(id) && here.has(id));
 }
 
 /**
- * R7: the board once the work is done, as the queue completes it (declog D12): the link's new
+ * The board once the work is done, as the queue completes it: the link's new
  * modifiers, and each end's station raised by what its cap gained.
  */
 export function afterLinkWork(scenario: Scenario, state: GameState, link: LinkDefinition, work: LinkWork): GameState {
-  const modifiers = afterWork(linkModifiers(link, state), work, scenario.linkModifiers.road) ?? linkModifiers(link, state);
+  const modifiers =
+    afterWork(linkModifiers(link, state), work, scenario.linkModifiers.road) ?? linkModifiers(link, state);
   const built: GameState = { ...state, builtLinks: { ...state.builtLinks, [linkKey(link.a, link.b)]: modifiers } };
   const subTerritories = { ...state.subTerritories };
   for (const end of [link.a, link.b]) {
@@ -128,11 +146,14 @@ export function linkWorkGain(
 ): number {
   const after = afterLinkWork(scenario, state, link, work);
   if (work !== "road-upgrade") {
-    const rides = (board: GameState, from: TerritoryId): number => [...railReach(scenario, board, factionId, from).keys()].filter((to) => front.has(to)).length;
+    const rides = (board: GameState, from: TerritoryId): number =>
+      [...railReach(scenario, board, factionId, from).keys()].filter((to) => front.has(to)).length;
     return origins.reduce((sum, from) => sum + Math.max(0, rides(after, from) - rides(state, from)), 0);
   }
   // A Motor route crosses the link only from its own territories or their neighbours.
-  const ends = [territoryOfSub(scenario, link.a), territoryOfSub(scenario, link.b)].filter((id): id is TerritoryId => id !== undefined);
+  const ends = [territoryOfSub(scenario, link.a), territoryOfSub(scenario, link.b)].filter(
+    (id): id is TerritoryId => id !== undefined
+  );
   const near = new Set(ends.flatMap((id) => [id, ...landNeighbors(scenario, id)]));
   const held = new Set(territoriesHeldWhole(scenario, state.subTerritories, factionId));
   const valuable = (to: TerritoryId): boolean => front.has(to) || !held.has(to);
@@ -144,7 +165,8 @@ export function linkWorkGain(
       if (!isFriendlyGround(scenario, state, factionId, via)) continue;
       for (const to of landNeighbors(scenario, via)) {
         if (to === from || !valuable(to) || isContested(scenario, state, to)) continue;
-        if (motorPath(scenario, after, start, [via, to]).ok && !motorPath(scenario, state, start, [via, to]).ok) gain += 1;
+        if (motorPath(scenario, after, start, [via, to]).ok && !motorPath(scenario, state, start, [via, to]).ok)
+          gain += 1;
       }
     }
   }

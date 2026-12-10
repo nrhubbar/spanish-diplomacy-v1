@@ -6,8 +6,10 @@ import { addMessages } from "../index";
  */
 export const crisis = addMessages({
   "crisis.title": "Crisis in {place}",
-  "crisis.holder": "{other} stayed in {place} without your Military Access. Grant {other} Military Access, or move all your units out of {place}, before the end of {when}. Otherwise you will be at war with {other}.",
-  "crisis.other": "You stayed in {place} without Military Access from {holder}. Ask {holder} for Military Access, or move all your units out of {place}, before the end of {when}. Otherwise you will be at war with {holder}.",
+  "crisis.holder":
+    "{other} stayed in {place} without your Military Access. Grant {other} Military Access, or move all your units out of {place}, before the end of {when}. Otherwise you will be at war with {other}.",
+  "crisis.other":
+    "You stayed in {place} without Military Access from {holder}. Ask {holder} for Military Access, or move all your units out of {place}, before the end of {when}. Otherwise you will be at war with {holder}.",
   "crisis.endedTitle": "Crisis in {place} is over",
   "crisis.endedAccess": "{holder} granted {other} Military Access, so {other} stays there as a guest.",
   "crisis.endedSettled": "{holder} and {other} settled it between them.",

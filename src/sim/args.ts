@@ -81,7 +81,8 @@ export function parseLineup(raw: string): Seats {
     return [String(match[1]), String(match[2])];
   });
   const lineup = Object.fromEntries(seats);
-  if (Object.keys(lineup).length !== seats.length) throw new UsageError(`--lineup: "${raw}" gives a faction two personas.`);
+  if (Object.keys(lineup).length !== seats.length)
+    throw new UsageError(`--lineup: "${raw}" gives a faction two personas.`);
   return lineup;
 }
 
@@ -115,29 +116,52 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       return next;
     };
     switch (flag) {
-      case "--games": games = positiveInteger(flag, value()); break;
-      case "--first-seed": firstSeed = positiveInteger(flag, value()); break;
-      case "--seeds": seeds = parseSeeds(value()); break;
-      case "--turns": turnLimit = positiveInteger(flag, value()); break;
-      case "--variant": variantFiles.push(value()); break;
-      case "--lineup": lineups.push(parseLineup(value())); break;
-      case "--scenario": scenarioId = value(); break;
-      case "--workers": workers = positiveInteger(flag, value()); break;
-      case "--report": report = value(); break;
+      case "--games":
+        games = positiveInteger(flag, value());
+        break;
+      case "--first-seed":
+        firstSeed = positiveInteger(flag, value());
+        break;
+      case "--seeds":
+        seeds = parseSeeds(value());
+        break;
+      case "--turns":
+        turnLimit = positiveInteger(flag, value());
+        break;
+      case "--variant":
+        variantFiles.push(value());
+        break;
+      case "--lineup":
+        lineups.push(parseLineup(value()));
+        break;
+      case "--scenario":
+        scenarioId = value();
+        break;
+      case "--workers":
+        workers = positiveInteger(flag, value());
+        break;
+      case "--report":
+        report = value();
+        break;
       case "--record": {
         const kind = value();
-        if (kind !== "inventory") throw new UsageError(`--record: "${kind}" is not something to record; use inventory.`);
+        if (kind !== "inventory")
+          throw new UsageError(`--record: "${kind}" is not something to record; use inventory.`);
         record = kind;
         break;
       }
-      case "--out": outDir = value(); break;
+      case "--out":
+        outDir = value();
+        break;
       case "--run": {
         const name = value();
-        if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name)) throw new UsageError(`--run: "${name}" must be letters, digits, dots, hyphens and underscores.`);
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name))
+          throw new UsageError(`--run: "${name}" must be letters, digits, dots, hyphens and underscores.`);
         run = name;
         break;
       }
-      default: throw new UsageError(`Unknown option "${arg}". Try --help.`);
+      default:
+        throw new UsageError(`Unknown option "${arg}". Try --help.`);
     }
   }
   return {

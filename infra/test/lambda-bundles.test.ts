@@ -14,23 +14,58 @@ const entries = ["authorizer", "http", "purge", "socket", "turn"];
 /** The socket pair is built from the socket-only slice: no scenarios, no engine, no zod, and small. */
 const socketOnly = new Set(["authorizer", "socket"]);
 /** Bytes each bundle may reach: about a quarter above what it is today, so growth is noticed but a dependency bump is not a failure. */
-// The three that carry the scenarios grew from 1.4 to 1.76 MB when the Manifest content (422 items for Europe 1805, 52 for Spain 1936) was added to the data; the cap is now 10 MB (the owner's choice, 2026-12-04, after decision 27 set 2.1 MB), room for more scenario data. It still fails if the web app, map art or the local platform get in.
-const caps: Readonly<Record<string, number>> = { authorizer: 300_000, http: 10_000_000, purge: 10_000_000, socket: 300_000, turn: 10_000_000 };
+// The three that carry the scenarios grew from 1.4 to 1.76 MB when the Manifest content (422 items for Europe 1805, 52 for Spain 1936) was added to the data; the cap is now 10 MB (the owner's choice, 2026-12-04; it was 2.1 MB before), room for more scenario data. It still fails if the web app, map art or the local platform get in.
+const caps: Readonly<Record<string, number>> = {
+  authorizer: 300_000,
+  http: 10_000_000,
+  purge: 10_000_000,
+  socket: 300_000,
+  turn: 10_000_000
+};
 
 for (const name of entries) {
   test(`the ${name} Lambda's bundle holds no local platform, no dev sign-in and no test code`, () => {
     const out = mkdtempSync(join(tmpdir(), `bundle-${name}-`));
     const file = `${out}/index.js`;
-    const result = buildSync({ bundle: true, entryPoints: [new URL(`../../src/server/lambda/${name}.ts`, import.meta.url).pathname], external: ["@aws-sdk/*"], format: "cjs", logLevel: "silent", metafile: true, minify: true, outfile: file, platform: "node", target: "node22" });
+    const result = buildSync({
+      bundle: true,
+      entryPoints: [new URL(`../../src/server/lambda/${name}.ts`, import.meta.url).pathname],
+      external: ["@aws-sdk/*"],
+      format: "cjs",
+      logLevel: "silent",
+      metafile: true,
+      minify: true,
+      outfile: file,
+      platform: "node",
+      target: "node22"
+    });
     assert.equal(result.errors.length, 0);
     const inputs = Object.keys(result.metafile.inputs);
     if (socketOnly.has(name)) {
-      assert.ok(inputs.some((input) => input.endsWith("src/server/app/socket.ts")), "the socket application is in it");
-      assert.ok(inputs.some((input) => input.endsWith("src/server/platform/cloud/socket.ts")), "the cloud socket slice is in it");
-      for (const input of inputs) assert.ok(!/src\/scenarios\/|src\/main\/(engine|ai|game|scenarios)\/|node_modules\/zod\/|app\/index\.ts|platform\/cloud\/index\.ts/u.test(input), `${input} is in a socket bundle`);
+      assert.ok(
+        inputs.some((input) => input.endsWith("src/server/app/socket.ts")),
+        "the socket application is in it"
+      );
+      assert.ok(
+        inputs.some((input) => input.endsWith("src/server/platform/cloud/socket.ts")),
+        "the cloud socket slice is in it"
+      );
+      for (const input of inputs)
+        assert.ok(
+          !/src\/scenarios\/|src\/main\/(engine|ai|game|scenarios)\/|node_modules\/zod\/|app\/index\.ts|platform\/cloud\/index\.ts/u.test(
+            input
+          ),
+          `${input} is in a socket bundle`
+        );
     } else {
-      assert.ok(inputs.some((input) => input.endsWith("src/server/app/index.ts")), "the application is in it");
-      assert.ok(inputs.some((input) => input.endsWith("src/server/platform/cloud/index.ts")), "the cloud platform is in it");
+      assert.ok(
+        inputs.some((input) => input.endsWith("src/server/app/index.ts")),
+        "the application is in it"
+      );
+      assert.ok(
+        inputs.some((input) => input.endsWith("src/server/platform/cloud/index.ts")),
+        "the cloud platform is in it"
+      );
     }
     for (const input of inputs) {
       assert.ok(!input.includes("platform/local"), `${input} is the local platform`);

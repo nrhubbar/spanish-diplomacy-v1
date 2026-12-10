@@ -4,7 +4,7 @@ import { type PlanningSession } from "./draft";
 import { planOrders } from "./plan";
 
 /**
- * The breach warning (Milestone 5): every change to the plan passes through `inPlanning`, which
+ * The breach warning: every change to the plan passes through `inPlanning`, which
  * asks here. An order that would break a promise the plan did not already break is not added: the
  * session keeps the plan as it was and holds the new one in `draft.breach`, for the screen to
  * offer ("Give the order anyway?"). The engine's own reading (`wouldBreach`) decides, so the

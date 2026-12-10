@@ -1,7 +1,7 @@
 import { addMessages } from "../index";
 
 /**
- * Treaties in words (`presentation/diplomacy.ts`, `presentation/systemText/diplomacy.ts`): the
+ * Treaties in words (`presentation/diplomacy/treaties.ts`, `presentation/report/system/diplomacy.ts`): the
  * clauses, why a draft is refused, and the report lines. Plain English: no ids, no rule codes.
  */
 export const diplomacy = addMessages({
@@ -9,7 +9,8 @@ export const diplomacy = addMessages({
   "diplomacy.clauseHandGround": "{from} hands {place} over to {to}.",
   "diplomacy.anItem": "an item",
   "diplomacy.clauseGiveItem": "{from} gives {to} {item}.",
-  "diplomacy.clausePassage": "{to} has Military Access to {places}, held by {from}: its units may march through and stay there as guests.",
+  "diplomacy.clausePassage":
+    "{to} has Military Access to {places}, held by {from}: its units may march through and stay there as guests.",
   "diplomacy.clauseTrade": "{a} and {b} trade with each other, each gaining a share of the smaller income.",
   "diplomacy.clauseSubsidy": "{from} pays {to} {amount} every turn.",
   "diplomacy.clauseNonAggression": "{members} will not attack each other.",
@@ -74,7 +75,8 @@ export const diplomacy = addMessages({
   "diplomacy.brokePayment": "{breaker} did not pay {against} what it promised.",
   "diplomacy.brokeAction": "{breaker} did not do what {against} paid for.",
   "diplomacy.ultimatumSigned": "{author}'s ultimatum was signed. The orders attached to it were dropped.",
-  "diplomacy.ultimatumUnpaid": "{unpaid} signed {author}'s ultimatum but could not carry it out, so it counts as refused.",
+  "diplomacy.ultimatumUnpaid":
+    "{unpaid} signed {author}'s ultimatum but could not carry it out, so it counts as refused.",
   "diplomacy.ultimatumRefused": "{refused} refused {author}'s ultimatum.",
   "diplomacy.ultimatumOrders": "Your ultimatum's attached orders: {run} ran and {dropped} were dropped.",
   "diplomacy.refusePartyCommitted": "A side in this treaty has already ended its turn.",
@@ -82,11 +84,14 @@ export const diplomacy = addMessages({
   "diplomacy.refuseTooManyUltimatums": "At most {max} ultimatums can be open at once.",
   "diplomacy.refuseUltimatumOpen": "An ultimatum to that side is already open.",
   "diplomacy.warDeclared": "{a} and {b} are at war.",
-  "diplomacy.crisisStarted": "Crisis in {place}: {other} stayed in ground {holder} holds without Military Access. By the end of turn {deadline}, {holder} must grant {other} Military Access there, or one of them must move all its units out. Otherwise they are at war and fight there.",
-  "diplomacy.crisisAccess": "The crisis in {place} is over: {holder} granted {other} Military Access, so {other} stays as a guest.",
+  "diplomacy.crisisStarted":
+    "Crisis in {place}: {other} stayed in ground {holder} holds without Military Access. By the end of turn {deadline}, {holder} must grant {other} Military Access there, or one of them must move all its units out. Otherwise they are at war and fight there.",
+  "diplomacy.crisisAccess":
+    "The crisis in {place} is over: {holder} granted {other} Military Access, so {other} stays as a guest.",
   "diplomacy.crisisSettled": "The crisis in {place} is over: {holder} and {other} settled it.",
   "diplomacy.crisisWithdrawn": "The crisis in {place} is over: only one of {holder} and {other} still has units there.",
-  "diplomacy.crisisWar": "The crisis in {place} was not settled in time: {holder} and {other} are at war and fight there.",
+  "diplomacy.crisisWar":
+    "The crisis in {place} was not settled in time: {holder} and {other} are at war and fight there.",
   "diplomacy.warEnded": "{a} and {b} have made peace.",
 
   "diplomacy.refuseChanged": "The treaty was changed after you read it. Read it again before you mark it.",
@@ -104,7 +109,8 @@ export const diplomacy = addMessages({
   "diplomacy.refuseDuplicateParty": "A side is named twice.",
   "diplomacy.refuseGarrisoned": "Ground cannot be handed over while its giver's units stand in it.",
   "diplomacy.refuseGroundNotHeld": "The giver does not hold that ground.",
-  "diplomacy.refuseGiftCap": "You can give at most {max} {resource} this way. A gift may not exceed the giver's income for {turns, plural, one {a turn} other {# turns}}.",
+  "diplomacy.refuseGiftCap":
+    "You can give at most {max} {resource} this way. A gift may not exceed the giver's income for {turns, plural, one {a turn} other {# turns}}.",
   "diplomacy.refuseItemAlreadyHeld": "The receiver already has that item.",
   "diplomacy.refuseItemClosed": "Another item the receiver has finished closes that one to it.",
   "diplomacy.refuseItemNotForReceiver": "That item is not one the receiver can have.",
@@ -130,7 +136,8 @@ export const diplomacy = addMessages({
   "diplomacy.refuseAmount": "That amount is not allowed.",
   "diplomacy.refuseAgreementUnknown": "That pact or treaty is not there, or the side is not in it.",
   "diplomacy.refuseNothingToRevoke": "That treaty gives no Military Access to this side's ground.",
-  "diplomacy.refusePactNotJoinable": "That pact cannot be joined: every member must be in the treaty, and an aggression pact is closed.",
+  "diplomacy.refusePactNotJoinable":
+    "That pact cannot be joined: every member must be in the treaty, and an aggression pact is closed.",
   "diplomacy.refuseTooManyPacts": "A side can be in at most {max} pacts.",
   "diplomacy.refuseUltimatumAuthor": "Only the side that sent an ultimatum can change or mark it.",
   "diplomacy.refuseUltimatumTooMany": "An ultimatum can carry at most {max} orders.",

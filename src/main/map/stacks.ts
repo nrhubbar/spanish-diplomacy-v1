@@ -1,4 +1,4 @@
-import { unitTypeIn } from "../engine/air/pieces";
+import { findTypeOfUnit } from "../engine/units/lookup";
 import type { FactionId, GameState, Scenario, TerritoryId, UnitId, UnitSymbol } from "../engine/types";
 import type { MapPoint, MapRect } from "../scenarios/loader";
 import { calloutBox, defaultCalloutRings, nearestPoint } from "./callouts";
@@ -29,11 +29,16 @@ export interface OpenStack {
 }
 
 /**
- * Revision 2: the stacks the map opens into their units. The place the card is open on (or the
+ * The stacks the map opens into their units. The place the card is open on (or the
  * report is focused on), and every place holding a unit selected for the next order (an Invade's
  * forces), in the scenario's territory order. Places with no units open nothing.
  */
-export function openStacks(scenario: Scenario, game: GameState, view: MapView, viewer: FactionId | undefined): readonly OpenStack[] {
+export function openStacks(
+  scenario: Scenario,
+  game: GameState,
+  view: MapView,
+  viewer: FactionId | undefined
+): readonly OpenStack[] {
   const places = new Set<TerritoryId>();
   const highlighted = highlightedTerritoryId(view);
   if (highlighted !== undefined) places.add(highlighted);
@@ -43,23 +48,30 @@ export function openStacks(scenario: Scenario, game: GameState, view: MapView, v
   }
   if (places.size === 0) return [];
   const toggles = view.onToggleUnit !== undefined;
-  const factions = [...scenario.factions.filter((faction) => faction.id === viewer), ...scenario.factions.filter((faction) => faction.id !== viewer)];
+  const factions = [
+    ...scenario.factions.filter((faction) => faction.id === viewer),
+    ...scenario.factions.filter((faction) => faction.id !== viewer)
+  ];
   const units = Object.values(game.units);
   return scenario.territories.flatMap((territory): OpenStack[] => {
     if (!places.has(territory.id)) return [];
     const here = units.filter((unit) => unit.territoryId === territory.id);
     const sides = factions.flatMap((faction): StackSide[] => {
       const own = here.filter((unit) => unit.factionId === faction.id);
-      return own.length === 0 ? [] : [{
-        color: faction.color,
-        factionId: faction.id,
-        units: own.map((unit) => ({
-          selected: view.selectedUnitIds.has(unit.id),
-          symbol: unitTypeIn(scenario, game.raised, unit.id)?.symbol,
-          toggleable: toggles && unit.factionId === viewer,
-          unitId: unit.id
-        }))
-      }];
+      return own.length === 0
+        ? []
+        : [
+            {
+              color: faction.color,
+              factionId: faction.id,
+              units: own.map((unit) => ({
+                selected: view.selectedUnitIds.has(unit.id),
+                symbol: findTypeOfUnit(scenario, game.raised, unit.id)?.symbol,
+                toggleable: toggles && unit.factionId === viewer,
+                unitId: unit.id
+              }))
+            }
+          ];
     });
     return sides.length === 0 ? [] : [{ sides, territoryId: territory.id }];
   });
@@ -69,7 +81,10 @@ export function openStacks(scenario: Scenario, game: GameState, view: MapView, v
 export const unitCardMetrics = { gap: 4, height: 42, padding: 4, width: 96 } as const;
 
 /** The screen room an opened stack's column of this many cards takes. */
-export function columnSize(count: number, metrics: typeof unitCardMetrics = unitCardMetrics): { readonly height: number; readonly width: number } {
+export function columnSize(
+  count: number,
+  metrics: typeof unitCardMetrics = unitCardMetrics
+): { readonly height: number; readonly width: number } {
   return {
     height: count * metrics.height + Math.max(0, count - 1) * metrics.gap + 2 * metrics.padding,
     width: metrics.width + 2 * metrics.padding
@@ -83,7 +98,7 @@ export interface StackColumn {
 }
 
 /**
- * Revision 3 (item 21, decision A): each opened stack is one column of unit cards beside its
+ * Each opened stack is one column of unit cards beside its
  * place, joined to it by a leader line, set out as a marker with no room is (`calloutBox`): clear
  * of every marker and of the columns placed before it, over the sea or open ground first. In map
  * units, so panning never moves a column; `scale` is screen pixels per map unit.
@@ -92,7 +107,12 @@ export function stackColumns(
   stacks: readonly OpenStack[],
   spotOf: (territoryId: TerritoryId) => MapPoint,
   scale: number,
-  options: { readonly avoid: readonly MapRect[]; readonly focus?: MapRect; readonly gap: number; readonly land: LandGrid }
+  options: {
+    readonly avoid: readonly MapRect[];
+    readonly focus?: MapRect;
+    readonly gap: number;
+    readonly land: LandGrid;
+  }
 ): ReadonlyMap<TerritoryId, StackColumn> {
   const columns = new Map<TerritoryId, StackColumn>();
   const avoid = [...options.avoid];

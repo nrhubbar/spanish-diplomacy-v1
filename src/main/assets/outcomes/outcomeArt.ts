@@ -1,5 +1,5 @@
 import { type DugInLevel, outcomeEmblem, outcomeMedallion } from "./art";
-import type { OutcomeKey } from "../../presentation/outcomes";
+import type { OutcomeKey } from "../../presentation/report/outcomeKeys";
 
 /**
  * Memoized outcome art. Medallion and emblem markup is sanitized and serialized on first use;

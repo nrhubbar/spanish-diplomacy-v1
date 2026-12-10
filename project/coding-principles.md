@@ -48,7 +48,7 @@
 ## Testing And Quality
 
 - Maintain the coverage gate in `vitest.config.ts`: 93 percent for branches, 92 for functions, lines, and statements.
-- Add unit tests for core logic and integration tests for user-visible flows.
+- Add unit tests for core logic and integration tests for user-visible flows. Keep tests loose: assert the rule or the outcome a player or caller relies on, not every side effect, call order or internal step, and not pinned English (use catalog keys). A test that breaks on a harmless change is a cost; loosen or delete it.
 - Use Playwright for browser behavior and routing smoke tests.
 - Keep Playwright screenshots and traces under `build/e2e`.
 - Inspect relevant desktop and mobile Playwright screenshots when developing visual features.
@@ -67,6 +67,6 @@
 
 - Use short Conventional Commit messages.
 - Keep commit scope focused.
-- Prefer ASCII characters in source and docs unless non-ASCII text is necessary. UI glyphs live in `src/main/presentation/glyphs.ts` as escapes.
+- Prefer ASCII characters in source and docs unless non-ASCII text is necessary. UI glyphs live in `src/main/presentation/words/glyphs.ts` as escapes.
 - Keep root docs concise and human-facing.
 - Put AI steering, milestone specs, planning, and health notes under `project/`.

@@ -1,5 +1,6 @@
 import type { RandomSource } from "../engine/random";
 import type { FactionId, GameState, Order, PlayerSubmission, Scenario } from "../engine/types";
+import { requireAiProfile } from "../engine/lookup";
 import { viewFor } from "../engine/visibility";
 import { planAirMissions } from "./orders/air-mission";
 import { planBuilds } from "./orders/build";
@@ -12,13 +13,14 @@ import { planRecruits } from "./orders/recruit";
 import { planRebases } from "./orders/rebase";
 import { planReplenishment } from "./orders/replenish";
 import { planSackings } from "./orders/sack";
+import { holdOnly } from "./stance";
 import { planWithdrawals } from "./orders/withdraw";
 
 export type { ComputerPlayerContext } from "./orders/planner";
 export { legalMoves } from "./orders/move";
 
 /**
- * The planners in the order they run, one per order kind (H5). Each sees the orders the
+ * The planners in the order they run, one per order kind. Each sees the orders the
  * earlier ones chose, so a later planner can avoid ordering a unit twice.
  */
 const planners: readonly OrderPlanner<Order>[] = [
@@ -36,8 +38,8 @@ const planners: readonly OrderPlanner<Order>[] = [
 ];
 
 /**
- * C18: a computer player's whole submission. It plans on its own view of the board (hidden
- * balances stay hidden) with the weights of its profile (`ai.profiles`, E7). The move planner
+ * A computer player's whole submission. It plans on its own view of the board (hidden
+ * balances stay hidden) with the weights of its profile (`ai.profiles`). The move planner
  * is `orders/move.ts`.
  */
 export function generateComputerSubmission(
@@ -53,5 +55,6 @@ export function generateComputerSubmission(
     const context: PlanningContext = { factionId, memory, planned, random, scenario, state: view };
     planned = [...planned, ...planner(context)];
   }
-  return { factionId, orders: planned };
+  const held = requireAiProfile(scenario, factionId).stance === "hold";
+  return { factionId, orders: held ? holdOnly(scenario, state, factionId, planned) : planned };
 }

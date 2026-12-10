@@ -3,7 +3,7 @@ import type { ScenarioPackage } from "../../scenarios/loader";
 import type { semanticLevel } from "../camera";
 import type { MapView } from "../view";
 
-/** What every Milestone 3 map layer is given, in screen space like the counters. */
+/** What every map layer is given, in screen space like the counters. */
 export interface MapLayerProps {
   readonly game: GameState;
   readonly level: ReturnType<typeof semanticLevel>;

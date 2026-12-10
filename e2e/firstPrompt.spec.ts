@@ -3,7 +3,9 @@ import { cardHost, startGame } from "./turn";
 
 // The first prompt: turn 1 of a fresh game rings the place that most needs orders, and a tap on it opens its card.
 
-test("turn 1 rings Madrid with one line, and tapping Madrid opens its card and puts the prompt away", async ({ page }) => {
+test("turn 1 rings Madrid with one line, and tapping Madrid opens its card and puts the prompt away", async ({
+  page
+}) => {
   await startGame(page);
   const line = page.locator(".guide-line");
   await expect(line).toBeVisible();

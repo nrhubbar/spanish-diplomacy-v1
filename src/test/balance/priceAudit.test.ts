@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shippedRegistry } from "../support";
+import { shippedRegistry } from "../support/support";
 import type { ScenarioId } from "../../main/engine/types";
 import { auditScenario, auditTolerance, crossSide, formatAudit, sizedSignature, worthOf } from "./priceAudit";
 
@@ -16,16 +16,26 @@ describe("price audit: every Manifest item against the price table", () => {
       if (print) process.stdout.write(`\nAUDIT-BEGIN\n${formatAudit(id, rows)}\nAUDIT-END\n`);
       expect(rows.length).toBe(scenario.manifest?.items.length);
       expect(rows.filter((row) => row.suggested === undefined).map((row) => row.id)).toEqual([]);
-      expect(rows.filter((row) => row.outlier).map((row) => `${row.id}: chosen ${String(row.chosen)}, suggested ${String(row.suggested)}`)).toEqual([]);
+      expect(
+        rows
+          .filter((row) => row.outlier)
+          .map((row) => `${row.id}: chosen ${String(row.chosen)}, suggested ${String(row.suggested)}`)
+      ).toEqual([]);
     });
 
     it(`${id}: the same effect (kind, target, size) is priced within 15% on every side, or the note gives the reason`, () => {
       const groups = crossSide(scenario, sizedSignature);
-      if (print) process.stdout.write(`\nCROSS-BEGIN\n${groups.map((group) => `${id}\t[${String(group.low)}..${String(group.high)}]\t${group.signature}\t${group.members.map((member) => `${member.id}=${String(member.chosen)}`).join(" ")}`).join("\n")}\nCROSS-END\n`);
+      if (print)
+        process.stdout.write(
+          `\nCROSS-BEGIN\n${groups.map((group) => `${id}\t[${String(group.low)}..${String(group.high)}]\t${group.signature}\t${group.members.map((member) => `${member.id}=${String(member.chosen)}`).join(" ")}`).join("\n")}\nCROSS-END\n`
+        );
       const byId = new Map((scenario.manifest?.items ?? []).map((item) => [item.id as string, item]));
       for (const group of groups) {
         for (const member of group.members.filter((entry) => entry.chosen < group.high)) {
-          expect(byId.get(member.id)?.note ?? "", `${member.id} is dearer or cheaper than its twin without a reason`).toMatch(/lowered|set at|hand adjustment/i);
+          expect(
+            byId.get(member.id)?.note ?? "",
+            `${member.id} is dearer or cheaper than its twin without a reason`
+          ).toMatch(/lowered|set at|hand adjustment/i);
         }
       }
     });
@@ -34,10 +44,15 @@ describe("price audit: every Manifest item against the price table", () => {
       const items = scenario.manifest?.items ?? [];
       for (const item of items.filter((entry) => entry.kind === "common" || entry.kind === "contested")) {
         expect(worthOf(item.cost), item.id).toBeGreaterThan(0);
-        expect(item.id.startsWith("rivalry-") || item.kind === "common" || id === "spanish-civil-war-1936", item.id).toBe(true);
+        expect(
+          item.id.startsWith("rivalry-") || item.kind === "common" || id === "spanish-civil-war-1936",
+          item.id
+        ).toBe(true);
       }
       // No two common or contested items hold the same name: a name is one price.
-      const names = items.filter((entry) => entry.kind === "common" || entry.kind === "contested").map((entry) => entry.name);
+      const names = items
+        .filter((entry) => entry.kind === "common" || entry.kind === "contested")
+        .map((entry) => entry.name);
       expect(new Set(names).size).toBe(names.length);
     });
   }

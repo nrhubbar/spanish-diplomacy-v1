@@ -3,7 +3,7 @@ import type { Crisis } from "./outcomes/battle";
 import type { Order } from "./orders";
 
 /**
- * Treaties (Milestone 5, phase B1): the data a scenario's `diplomacy` block carries, and the
+ * Treaties: the data a scenario's `diplomacy` block carries, and the
  * state drafts, marks and treaties in force keep on the game record. Clauses, marks and
  * reasons are codes and ids, never sentences; `presentation` words them. Every field is kept
  * short, because the whole of it is saved with the game.
@@ -316,7 +316,8 @@ export interface DiplomacyState {
 }
 
 /** A clause a scenario may start in force: one that stands for the treaty's turns, never one that acts once or names a pact of play. */
-export type StartClause = PassageClause | TradeAgreementClause | SubsidyClause | Omit<NonAggressionClause, "pactId"> | OpenBooksClause;
+export type StartClause =
+  PassageClause | TradeAgreementClause | SubsidyClause | Omit<NonAggressionClause, "pactId"> | OpenBooksClause;
 
 /** A treaty in force on turn 1, as the scenario's data gives it. It counts as signed before turn 1. */
 export interface StartTreaty {
@@ -329,7 +330,7 @@ export interface StartTreaty {
   readonly parties: readonly FactionId[];
 }
 
-/** The wars and treaties a scenario starts with (note 7). */
+/** The wars and treaties a scenario starts with. */
 export interface DiplomacyStart {
   readonly treaties: readonly StartTreaty[];
   /** Pairs at war on turn 1, in any order. */

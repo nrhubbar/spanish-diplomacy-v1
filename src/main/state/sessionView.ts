@@ -12,7 +12,11 @@ import type { Session } from "./session";
 export function sessionFromView({ readTurn, session: previous }: GameState, view: PlayerView): Session {
   const { report } = view;
   if (report !== undefined && (report.turnNumber !== readTurn || view.status === "ended")) {
-    const game = { ...view, history: view.history.filter((turn) => turn.turnNumber !== report.turnNumber), state: report.finalState };
+    const game = {
+      ...view,
+      history: view.history.filter((turn) => turn.turnNumber !== report.turnNumber),
+      state: report.finalState
+    };
     return { game, phase: view.status === "ended" ? "game-over" : "resolution", result: report };
   }
   const next = view.seats.find((seat) => !view.ready.includes(seat));
@@ -21,8 +25,20 @@ export function sessionFromView({ readTurn, session: previous }: GameState, view
     if (previous.phase !== "planning") return previous;
     return { ...previous, ...(view.saved === undefined ? {} : { draft: draftFrom(view.saved.orders) }), game: view };
   }
-  const planning = previous.phase === "planning" && previous.game.gameId === view.gameId && previous.game.state.turnNumber === view.state.turnNumber ? previous : undefined;
-  if (view.viewer === next) return planning?.factionId === next ? { ...planning, game: view } : { draft: draftFrom(view.saved?.orders ?? []), factionId: next, game: view, phase: "planning" };
-  return { factionId: next, game: view, phase: "handoff", ...(planning === undefined ? {} : { fromFactionId: planning.factionId }) };
+  const planning =
+    previous.phase === "planning" &&
+    previous.game.gameId === view.gameId &&
+    previous.game.state.turnNumber === view.state.turnNumber
+      ? previous
+      : undefined;
+  if (view.viewer === next)
+    return planning?.factionId === next
+      ? { ...planning, game: view }
+      : { draft: draftFrom(view.saved?.orders ?? []), factionId: next, game: view, phase: "planning" };
+  return {
+    factionId: next,
+    game: view,
+    phase: "handoff",
+    ...(planning === undefined ? {} : { fromFactionId: planning.factionId })
+  };
 }
-

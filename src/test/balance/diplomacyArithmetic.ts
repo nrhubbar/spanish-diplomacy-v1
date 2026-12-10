@@ -5,7 +5,7 @@ import { Ledger } from "../../main/engine/diplomacy/trust";
 import type { FactionId, Scenario, TrustRules } from "../../main/engine/types";
 
 /**
- * The trust and trade numbers of a scenario worked as plain arithmetic (Milestone 5 Revision 1, card
+ * The trust and trade numbers of a scenario worked as plain arithmetic (card
  * `balance-tables`): the engine's own `Ledger` is stepped over turns for one pair, and the trade and gift
  * rules are read against each side's start income. No game is played.
  */
@@ -21,7 +21,10 @@ export function rulesOf(scenario: Scenario): TrustRules {
 
 /** One pair's trust turn by turn from `from`, the engine's drift then (when `kept`) the reward for a promise kept. */
 export function trustPath(rules: TrustRules, from: number, turns: number, kept: boolean): readonly number[] {
-  const ledger = new Ledger({ ...rules, start: [{ from: "a" as FactionId, to: "b" as FactionId, value: from }] }, undefined);
+  const ledger = new Ledger(
+    { ...rules, start: [{ from: "a" as FactionId, to: "b" as FactionId, value: from }] },
+    undefined
+  );
   const path: number[] = [from];
   for (let turn = 1; turn <= turns; turn += 1) {
     ledger.drift();
@@ -53,25 +56,42 @@ export function tradeRows(scenario: Scenario): readonly TradeRow[] {
   const rules = scenario.diplomacy;
   if (rules === undefined) return [];
   const state = initialGameState(scenario);
-  const incomes = new Map(scenario.factions.map((faction) => [faction.id as string, Math.round((incomeFor(scenario, state, faction.id).paid[rules.trade.resourceId] ?? 0) * 1000)]));
+  const incomes = new Map(
+    scenario.factions.map((faction) => [
+      faction.id as string,
+      Math.round((incomeFor(scenario, state, faction.id).paid[rules.trade.resourceId] ?? 0) * 1000)
+    ])
+  );
   const rows: TradeRow[] = [];
   for (const first of scenario.factions) {
     for (const second of scenario.factions) {
       if (first.id >= second.id) continue;
       const smaller = Math.min(incomes.get(first.id) as number, incomes.get(second.id) as number);
-      rows.push({ a: first.id, b: second.id, gain: Math.floor((smaller * rules.trade.percent) / 100_000), linked: tradeLinked(scenario, state, first.id, second.id) });
+      rows.push({
+        a: first.id,
+        b: second.id,
+        gain: Math.floor((smaller * rules.trade.percent) / 100_000),
+        linked: tradeLinked(scenario, state, first.id, second.id)
+      });
     }
   }
   return rows;
 }
 
 /** The most one side may give in one treaty: the gift cap's turns of its income, rounded down. */
-export function giftCapOf(scenario: Scenario): ReadonlyMap<string, { readonly funds: number; readonly manpower: number }> {
+export function giftCapOf(
+  scenario: Scenario
+): ReadonlyMap<string, { readonly funds: number; readonly manpower: number }> {
   const rules = scenario.diplomacy;
   const state = initialGameState(scenario);
-  return new Map(scenario.factions.map((faction) => {
-    const paid: Readonly<Record<string, number>> = incomeFor(scenario, state, faction.id).paid;
-    const turns = rules?.giftCap.turnsOfIncome ?? 0;
-    return [faction.id, { funds: Math.floor(turns * (paid["funds"] ?? 0)), manpower: Math.floor(turns * (paid["manpower"] ?? 0)) }];
-  }));
+  return new Map(
+    scenario.factions.map((faction) => {
+      const paid: Readonly<Record<string, number>> = incomeFor(scenario, state, faction.id).paid;
+      const turns = rules?.giftCap.turnsOfIncome ?? 0;
+      return [
+        faction.id,
+        { funds: Math.floor(turns * (paid["funds"] ?? 0)), manpower: Math.floor(turns * (paid["manpower"] ?? 0)) }
+      ];
+    })
+  );
 }

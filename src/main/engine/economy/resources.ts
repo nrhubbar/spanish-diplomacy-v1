@@ -2,8 +2,7 @@ import { addResources, adjustTreasury, canAfford, subtractResources } from "../r
 import type { FactionId, GameState, ResourceId, Resources } from "../types";
 
 /**
- * $1: the economy's helpers over resource amounts, built on the shared `engine/resources.ts`
- * (owned with `m3r1-recruit-replenish`), which every step-1 purchase uses. A missing resource
+ * The economy's helpers over resource amounts, built on the shared `engine/resources.ts` which every step-1 purchase uses. A missing resource
  * is zero.
  */
 export { canAfford, subtractResources, treasuryOf } from "../resources";
@@ -34,11 +33,21 @@ export function isEmptyAmount(amount: Resources): boolean {
 }
 
 /** Pays `cost` from a faction's treasury when it can; undefined when it cannot. */
-export function pay(treasuries: GameState["treasuries"], factionId: FactionId, cost: Resources): GameState["treasuries"] | undefined {
-  return canAfford(treasuries[factionId] ?? {}, cost) ? adjustTreasury(treasuries, factionId, subtractResources({}, cost)) : undefined;
+export function pay(
+  treasuries: GameState["treasuries"],
+  factionId: FactionId,
+  cost: Resources
+): GameState["treasuries"] | undefined {
+  return canAfford(treasuries[factionId] ?? {}, cost)
+    ? adjustTreasury(treasuries, factionId, subtractResources({}, cost))
+    : undefined;
 }
 
 /** Gives `amount` to a faction (a refund, or income). */
-export function credit(treasuries: GameState["treasuries"], factionId: FactionId, amount: Resources): GameState["treasuries"] {
+export function credit(
+  treasuries: GameState["treasuries"],
+  factionId: FactionId,
+  amount: Resources
+): GameState["treasuries"] {
   return adjustTreasury(treasuries, factionId, amount);
 }

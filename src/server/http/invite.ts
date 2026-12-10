@@ -10,4 +10,5 @@ export function inviteCodeFrom(bytes: Uint8Array): string {
 /** What a person typed, as the stored form: no case, spaces or dashes. */
 export const normalizeInvite = (typed: string): string => typed.toUpperCase().replaceAll(/[^A-Z0-9]/gu, "");
 
-export const isInviteCode = (text: string): boolean => text.length === inviteLength && text.split("").every((char) => alphabet.includes(char));
+export const isInviteCode = (text: string): boolean =>
+  text.length === inviteLength && text.split("").every((char) => alphabet.includes(char));

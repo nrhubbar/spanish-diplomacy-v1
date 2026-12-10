@@ -1,37 +1,47 @@
-import type { Platform } from "../../app/ports";
-import { shippedScenarios } from "../../http/scenarios";
+import type { Platform, Settings } from "../../app/ports";
+import { shippedScenarios } from "../../turn/scenarios";
 import { lazyPort } from "./lazy";
-import { cloudParts, type CloudEnv, type Given } from "./parts";
+import { basics, noTokens, optional, required, socketPoster, tableParts, type CloudEnv, type Given } from "./parts";
 
 export * from "./events";
 export type { CloudEnv, Given } from "./parts";
-export { cloudSocket } from "./socket";
+export { cloudAuthorizer, cloudSocket } from "./socket";
 
 /**
- * The platform on AWS: DynamoDB (games, connections, deadlines, push subscriptions), KMS
- * GenerateRandom, Secrets Manager (the web push key), the API Gateway Management API (socket
- * posts), `fetch` (push services) and Cognito's published keys (socket tokens). The settings every
- * Lambda shares are read in `parts.ts`; the rest here:
+ * The platform of the game Lambdas (HTTP, turn, purge) on AWS: DynamoDB (games, connections,
+ * deadlines, push subscriptions), KMS GenerateRandom, Secrets Manager (the web push key), the API
+ * Gateway Management API (socket posts) and `fetch` (push services). Settings, read here at cold start:
  *
- * - `VAPID_SECRET_ID`, `VAPID_SUBJECT`: the web push key's secret and sender address; without them (or without a table) there is no web push.
+ * - `STAGE`, `TABLE_NAME`: required.
+ * - `SOCKET_ENDPOINT`: the socket stage to post to; absent, no socket push.
+ * - `VAPID_SECRET_ID` with `VAPID_SUBJECT`: the web push key's secret and sender address; absent, no web push.
+ *
+ * These Lambdas take no socket tokens: the socket's authorizer has its own platform (`cloudAuthorizer`).
  */
 export function cloud(env: CloudEnv = process.env, given: Given = {}): Platform {
-  const parts = cloudParts(env, given);
-  const secretId = env["VAPID_SECRET_ID"] ?? "";
+  const { clock, log, stage } = basics(env);
+  const { store, table, tableName } = tableParts(env, given, log);
+  const socketEndpoint = optional(env, "SOCKET_ENDPOINT");
+  const webPush = webPushOf(env);
   return {
-    clock: parts.clock,
+    clock,
     entropy: given.entropy ?? lazyPort(async () => (await import("./kms")).kmsRandom()),
-    log: parts.log,
-    push: lazyPort(async () => (await import("./dynamoPushStore")).createDynamoPushStore({ client: await parts.table(), tableName: parts.tableName })),
+    log,
+    push: lazyPort(async () =>
+      (await import("./dynamoPushStore")).createDynamoPushStore({ client: await table(), tableName })
+    ),
     pushSender: given.pushSender ?? ((url, init) => fetch(url, { ...init, body: new Uint8Array(init.body) })),
     scenarios: shippedScenarios(),
     secrets: given.secrets ?? lazyPort(async () => (await import("./secrets")).secretsManager()),
-    settings: {
-      ...parts.settings,
-      ...(secretId === "" || parts.tableName === "" ? {} : { webPush: { secretId, subject: env["VAPID_SUBJECT"] ?? "https://spanish-diplomacy.invalid" } })
-    },
-    sockets: parts.sockets,
-    store: parts.store,
-    tokens: parts.tokens
+    settings: { socketPush: socketEndpoint !== undefined, stage, ...(webPush === undefined ? {} : { webPush }) },
+    sockets: socketPoster(socketEndpoint, given),
+    store,
+    tokens: given.tokens ?? noTokens
   };
+}
+
+/** Web push needs the key's secret and the sender's address together. */
+function webPushOf(env: CloudEnv): Settings["webPush"] {
+  const secretId = optional(env, "VAPID_SECRET_ID");
+  return secretId === undefined ? undefined : { secretId, subject: required(env, "VAPID_SUBJECT") };
 }

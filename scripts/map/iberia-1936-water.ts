@@ -1,6 +1,6 @@
 // Water for the `iberia-1936` map package: which Natural Earth rivers are drawn and how, and where
 // the sea names sit. Names are Castilian Spanish, written with \u escapes so the source stays ASCII
-// (decision W4); the pipeline writes them to map.json the same way.
+//; the pipeline writes them to map.json the same way.
 import type { GeoPoint } from "./iberia-1936.ts";
 import type { ClipOptions } from "./rivers.ts";
 
@@ -61,8 +61,7 @@ export const rivers: Readonly<Record<string, RiverEntry>> = {
  * Cardener without the Llobregat), minor coastal rivers, and one unnamed line.
  */
 export const excludedRivernums: readonly number[] = [
-  1064, 255, 79000, 303, 401729, 402150, 403044, 403638, 404643, 406527, 407571, 408263,
-  404889, 406346, 402046, 406010
+  1064, 255, 79000, 303, 401729, 402150, 403044, 403638, 404643, 406527, 407571, 408263, 404889, 406346, 402046, 406010
 ];
 
 export interface RiverStyle {
@@ -71,7 +70,12 @@ export interface RiverStyle {
   readonly mouthReach: number;
   readonly mouthLength: number;
   readonly confluenceReach: number;
-  readonly label: { readonly clearance: number; readonly generalize: number; readonly length: number; readonly margin: number };
+  readonly label: {
+    readonly clearance: number;
+    readonly generalize: number;
+    readonly length: number;
+    readonly margin: number;
+  };
 }
 
 /** How rivers are clipped, simplified, tapered, and labelled; distances in km. */
@@ -91,7 +95,7 @@ export type WaterTier = "overview" | "operational" | "detail";
 
 /**
  * A water name: straight at a point (gulfs, bays), or along a curve of control points (open seas,
- * W5). A curved name lists curves in order of preference; the renderer uses the first that fits,
+ * A curved name lists curves in order of preference; the renderer uses the first that fits,
  * so a narrow phone screen can show the name further out to sea.
  */
 export type WaterLabelSource =
@@ -100,18 +104,30 @@ export type WaterLabelSource =
 
 const at = (latitude: number, longitude: number): GeoPoint => ({ latitude, longitude });
 
-/** The 25 water names (decision W1), placed in open water beside the feature they name. */
+/** The 25 water names, placed in open water beside the feature they name. */
 export const waterLabels: readonly WaterLabelSource[] = [
-  { text: "Oc\u00e9ano Atl\u00e1ntico", tier: "overview", along: [[at(37.3, -9.35), at(38.6, -9.8), at(39.7, -9.8), at(40.8, -9.3), at(42.0, -9.35)]] },
-  { text: "Mar Mediterr\u00e1neo", tier: "overview", along: [
-    [at(37.0, -1.2), at(37.55, 1.2), at(38.1, 3.4), at(38.4, 5.0)],
-    [at(35.85, -2.1), at(36.5, 0.5), at(37.2, 2.6), at(37.8, 4.5)]
-  ] },
-  { text: "Mar Cant\u00e1brico", tier: "overview", along: [
-    [at(43.88, -7.6), at(43.8, -5.6), at(43.64, -3.6), at(43.52, -2.0)],
-    [at(44.0, -9.1), at(44.15, -5.5), at(44.05, -1.9)],
-    [at(44.2, -7.4), at(44.3, -4.4), at(44.2, -1.3)]
-  ] },
+  {
+    text: "Oc\u00e9ano Atl\u00e1ntico",
+    tier: "overview",
+    along: [[at(37.3, -9.35), at(38.6, -9.8), at(39.7, -9.8), at(40.8, -9.3), at(42.0, -9.35)]]
+  },
+  {
+    text: "Mar Mediterr\u00e1neo",
+    tier: "overview",
+    along: [
+      [at(37.0, -1.2), at(37.55, 1.2), at(38.1, 3.4), at(38.4, 5.0)],
+      [at(35.85, -2.1), at(36.5, 0.5), at(37.2, 2.6), at(37.8, 4.5)]
+    ]
+  },
+  {
+    text: "Mar Cant\u00e1brico",
+    tier: "overview",
+    along: [
+      [at(43.88, -7.6), at(43.8, -5.6), at(43.64, -3.6), at(43.52, -2.0)],
+      [at(44.0, -9.1), at(44.15, -5.5), at(44.05, -1.9)],
+      [at(44.2, -7.4), at(44.3, -4.4), at(44.2, -1.3)]
+    ]
+  },
   { text: "Golfo de Vizcaya", tier: "operational", at: at(44.75, -2.9) },
   { text: "Mar de Albor\u00e1n", tier: "operational", at: at(35.95, -3.4) },
   { text: "Estrecho de Gibraltar", tier: "operational", at: at(35.93, -5.75) },

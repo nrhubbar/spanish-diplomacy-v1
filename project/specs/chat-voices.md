@@ -1,12 +1,12 @@
 # Talk: the chat engine and the `voices` block of both scenarios
 
-Milestone 5 Revision 1, card `chat-engine`. Files: the `voices` block in `src/scenarios/spanish-civil-war-1936/scenario.json` and `src/scenarios/third-coalition-1805/scenario.json` (schema `src/main/scenarios/schema/voicesSchema.ts`, checks `scenarios/loader/voicesChecks.ts`); engine rules in `src/main/engine/chat/`; the computer's side in `src/main/ai/chat/`; commands in `src/main/game/` (`commandSchema.ts`, `submission.ts`, `chat.ts`, `service.ts`); words in `src/main/presentation/chat.ts` and `src/main/i18n/en/chat.ts`; tests in `src/test/ai/chat/`. Sources: `milestone-5-initial-proposal.md` ("Talk", "The chat engine", the `voices` row), `milestone-5-tasks.md` (the `chat-engine` card). **PROPOSED** marks a number or rule no source gives.
+Milestone 5 Revision 1, card `chat-engine`. Files: the `voices` block in `src/scenarios/spanish-civil-war-1936/scenario.json` and `src/scenarios/third-coalition-1805/scenario.json` (schema `src/main/scenarios/schema/voicesSchema.ts`, checks `scenarios/loader/voicesChecks.ts`); engine rules in `src/main/engine/chat/`; the computer's side in `src/main/ai/chat/`; commands in `src/main/game/` (`commandSchema.ts`, `submission.ts`, `chat.ts`, `service.ts`); words in `src/main/presentation/diplomacy/chat.ts` and `src/main/i18n/en/chat.ts`; tests in `src/test/ai/chat/`. Sources: `milestone-5-initial-proposal.md` ("Talk", "The chat engine", the `voices` row), `milestone-5-tasks.md` (the `chat-engine` card). **PROPOSED** marks a number or rule no source gives.
 
 ## 1. What talk is
 
 - **Talk never changes the game.** It writes to one place (`GameState.chat`), nudges a computer's close-call treaty score by at most 2 (`sway`), and hides a person's messages from the muter's own screen. Orders, treaties, pacts, trust, the dice and every rule are untouched; a test plays the same game with and without talk and compares the boards.
 - **No language model.** The engine matches a question from a fixed list, or a small keyword table, and words the answer from stock lines. Nothing here reads free text for meaning beyond that table.
-- **Codes, not sentences.** A computer's answer is stored as an intent, a claim, numbers, a name or a place, and one number that picks the stock line. The sentence is made at display time (`presentation/chat.ts`) from the voice's lines, so a player with another catalog later reads the same facts.
+- **Codes, not sentences.** A computer's answer is stored as an intent, a claim, numbers, a name or a place, and one number that picks the stock line. The sentence is made at display time (`presentation/diplomacy/chat.ts`) from the voice's lines, so a player with another catalog later reads the same facts.
 - **Nothing happens unprompted.** A computer speaks only in answer to a message put to it (a question, or a free text it can read as one, or a short acknowledgement of tone).
 
 ## 2. The data model (`GameState.chat`)
@@ -43,9 +43,9 @@ A refused command changes nothing and answers `{code: "bad-chat", refusal: {code
 
 ## 4. The view (what `chat-ui` and the server read)
 
-`PlayerView.state.chat` (also `viewFor(scenario, state, viewer).chat`) is `{channels, mutes, reports}`: the channels the seat is in with their messages (a muted author's left out), its own mutes and reports. No other field exists in a view, and `truth` appears nowhere. With no viewer (a shared screen) only the table is left. Words: `import("presentation/chat")` gives `messageText(scenario, message, viewer)` (a person's text as written, a question as the list words it, an answer in the faction's voice, "you" for the reader), `askText`, `replyText`, `chatRefusalText`; the fixed list is the catalog keys `chat.ask.*`.
+`PlayerView.state.chat` (also `viewFor(scenario, state, viewer).chat`) is `{channels, mutes, reports}`: the channels the seat is in with their messages (a muted author's left out), its own mutes and reports. No other field exists in a view, and `truth` appears nowhere. With no viewer (a shared screen) only the table is left. Words: `import("presentation/diplomacy/chat")` gives `messageText(scenario, message, viewer)` (a person's text as written, a question as the list words it, an answer in the faction's voice, "you" for the reader), `askText`, `replyText`, `chatRefusalText`; the fixed list is the catalog keys `chat.ask.*`.
 
-The statement report line is an outcome, `{kind: "statement-broken", speaker, to, audience, channel, intent, claim, side?, stated}`, seen only by those who heard it; the line is "France told you it would not attack Spain." (`presentation/systemText/diplomacy.ts`).
+The statement report line is an outcome, `{kind: "statement-broken", speaker, to, audience, channel, intent, claim, side?, stated}`, seen only by those who heard it; the line is "France told you it would not attack Spain." (`presentation/report/system/diplomacy.ts`).
 
 ## 5. The intents and claims
 

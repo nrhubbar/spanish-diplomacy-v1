@@ -1,12 +1,22 @@
+import { subTerritoriesOf } from "../lookup";
 import { hookedIncome } from "../hooks";
 import { toThousandth } from "../resources";
-import type { FactionId, GameState, ResourceId, Resources, Scenario, SubTerritoryId, SubTerritoryState, TerritoryId } from "../types";
-import { subTerritoriesOf, territoriesHeldWhole, wholeHolder } from "./holdings";
+import type {
+  FactionId,
+  GameState,
+  ResourceId,
+  Resources,
+  Scenario,
+  SubTerritoryId,
+  SubTerritoryState,
+  TerritoryId
+} from "../types";
+import { territoriesHeldWhole, wholeHolder } from "./holdings";
 import { sumResources, subtractResources } from "./resources";
 
 /**
- * $2, $3: income is the sum of the development of the sub-territories in the territories a
- * faction holds whole. A contested territory pays nobody. Raid cuts (U3) come through the
+ * Income is the sum of the development of the sub-territories in the territories a
+ * faction holds whole. A contested territory pays nobody. Raid cuts come through the
  * `incomeDelta` hook, so the turn's payout and the header's preview are the same function.
  */
 
@@ -39,20 +49,27 @@ export interface IncomeBreakdown {
   readonly gross: Resources;
   /** The paying sub-territories: those of the territories held whole. */
   readonly subTerritoryIds: readonly SubTerritoryId[];
-  /** U3: paying sub-territories with a raid cut recorded for this turn. */
+  /** Paying sub-territories with a raid cut recorded for this turn. */
   readonly cutSubTerritoryIds: readonly SubTerritoryId[];
 }
 
-/** $2: a faction's income in a state, before and after the hooks. */
+/** A faction's income in a state, before and after the hooks. */
 export function incomeFor(scenario: Scenario, state: GameState, factionId: FactionId): IncomeBreakdown {
-  const subTerritoryIds = territoriesHeldWhole(scenario, state.subTerritories, factionId)
-    .flatMap((territoryId) => subTerritoriesOf(scenario, territoryId).map((sub) => sub.id));
-  const gross = sumResources(...subTerritoryIds.flatMap((id) => {
-    const site = state.subTerritories[id];
-    return site === undefined ? [] : [subTerritoryYield(scenario, site)];
-  }));
+  const subTerritoryIds = territoriesHeldWhole(scenario, state.subTerritories, factionId).flatMap((territoryId) =>
+    subTerritoriesOf(scenario, territoryId).map((sub) => sub.id)
+  );
+  const gross = sumResources(
+    ...subTerritoryIds.flatMap((id) => {
+      const site = state.subTerritories[id];
+      return site === undefined ? [] : [subTerritoryYield(scenario, site)];
+    })
+  );
   const paid = hookedIncome({ factionId, income: gross, scenario, state });
   const cut = Object.fromEntries(Object.entries(subtractResources(gross, paid)).filter(([, value]) => value !== 0));
-  const cutIds = new Set(state.raidCuts.filter((cut) => cut.turnNumber === state.turnNumber && cut.factionId === factionId).map((cut) => cut.subTerritoryId));
+  const cutIds = new Set(
+    state.raidCuts
+      .filter((cut) => cut.turnNumber === state.turnNumber && cut.factionId === factionId)
+      .map((cut) => cut.subTerritoryId)
+  );
   return { cut, cutSubTerritoryIds: subTerritoryIds.filter((id) => cutIds.has(id)), gross, paid, subTerritoryIds };
 }

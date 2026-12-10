@@ -1,4 +1,4 @@
-import type { GameClient } from "./game/client";
+import type { GameClient, GameTalk } from "./game/client";
 
 /** What the browser says of its connection (`navigator.connection`; Chromium only, so a hint). */
 export interface ConnectionHint {
@@ -21,7 +21,7 @@ export function savingData(connection: ConnectionHint | undefined): boolean {
  * then that game's client (`use`); `use(undefined)` goes back. Events come only from the one in use,
  * so a late word from the other never reaches a screen. The in-process host loads with the game
  * (`attachLocal`), so the switch starts without one and a command sent before it is dropped: no
- * screen sends one before the game has loaded.
+ * screen sends one before the game has loaded. An ask made then (advice, talk) is refused: no seat is open.
  */
 export interface ClientSwitch extends GameClient {
   /** Gives the switch the in-process host once it exists; it is followed if nothing else is. */
@@ -36,7 +36,9 @@ export function createClientSwitch(first?: GameClient): ClientSwitch {
   let stop: (() => void) | undefined;
   const follow = (client: GameClient | undefined): void => {
     stop?.();
-    stop = client?.subscribe((event) => { for (const listener of [...listeners]) listener(event); });
+    stop = client?.subscribe((event) => {
+      for (const listener of [...listeners]) listener(event);
+    });
     active = client;
   };
   const attachLocal = (client: GameClient): void => {
@@ -44,10 +46,27 @@ export function createClientSwitch(first?: GameClient): ClientSwitch {
     if (active === undefined) follow(client);
   };
   if (first !== undefined) attachLocal(first);
+  const noSeat = { ok: false, refusal: { code: "not-your-seat" } } as const;
+  const chat: GameTalk = {
+    clearReport: (handle) => active?.chat.clearReport(handle) ?? Promise.resolve(noSeat),
+    reports: (factionId) => active?.chat.reports(factionId) ?? Promise.resolve(noSeat),
+    send: (command) => active?.chat.send(command) ?? Promise.resolve(noSeat)
+  };
   return {
+    advise: (asker, body) => active?.advise(asker, body) ?? Promise.resolve(noSeat),
     attachLocal,
-    send: (command) => { active?.send(command); },
-    subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    use: (client) => { follow(client ?? local); }
+    chat,
+    send: (command) => {
+      active?.send(command);
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    use: (client) => {
+      follow(client ?? local);
+    }
   };
 }

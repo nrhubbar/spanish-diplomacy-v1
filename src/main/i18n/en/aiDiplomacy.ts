@@ -1,7 +1,7 @@
 import { addMessages } from "../index";
 
 /**
- * The computer players' treaty reasons in words (`presentation/aiDiplomacy.ts`): why a treaty
+ * The computer players' treaty reasons in words (`presentation/diplomacy/aiReasons.ts`): why a treaty
  * scores as it does, what would change it, and why a computer kept or broke an agreement. Plain
  * English: no ids, no rule codes. Loaded on its own with the treaty words.
  */
@@ -42,7 +42,6 @@ export const aiDiplomacy = addMessages({
   "aiDiplomacy.repeatDemand": "{side} has made demands like this before.",
   "aiDiplomacy.askMore": "You ask for more than you offer.",
   "aiDiplomacy.signs": "They would sign this.",
-  "aiDiplomacy.closeCall": "It is a close call.",
 
   "aiDiplomacy.addPayment": "Add this: {clause}",
   "aiDiplomacy.raisePayment": "Raise it to this: {clause}",
@@ -52,7 +51,6 @@ export const aiDiplomacy = addMessages({
   "aiDiplomacy.addPromise": "Add this: {clause}",
   "aiDiplomacy.addTrade": "Add this: {clause}",
   "aiDiplomacy.addBooks": "Add this: {clause}",
-  "aiDiplomacy.nothing": "Nothing you can change here would make them sign.",
 
   "aiDiplomacy.keptWord": "{side} kept its word to {others}, though {place} tempted it.",
   "aiDiplomacy.keptWordAnywhere": "{side} kept its word to {others}.",

@@ -2,7 +2,9 @@ import { WORKER_PATH } from "./manifest";
 
 /** The part of `navigator` the registration uses. */
 export interface WorkerHost {
-  readonly serviceWorker?: { register: (url: string, options: { scope: string; updateViaCache: "none" }) => Promise<unknown> };
+  readonly serviceWorker?: {
+    register: (url: string, options: { scope: string; updateViaCache: "none" }) => Promise<unknown>;
+  };
 }
 
 /**

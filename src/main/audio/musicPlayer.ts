@@ -51,7 +51,14 @@ const stepMs = 30;
  * to start at its moment in the one before; nothing is crossfaded here. Off means no element has
  * a source, so nothing downloads. A refused or failed play is silent.
  */
-export function createMusicPlayer<E extends MusicElement>({ clearTimer, createElement, roll, setTimer, setVolume, tracks }: MusicPlayerDependencies<E>): MusicPlayer {
+export function createMusicPlayer<E extends MusicElement>({
+  clearTimer,
+  createElement,
+  roll,
+  setTimer,
+  setVolume,
+  tracks
+}: MusicPlayerDependencies<E>): MusicPlayer {
   let on = false;
   let gain = 0;
   let level = 0;
@@ -64,7 +71,9 @@ export function createMusicPlayer<E extends MusicElement>({ clearTimer, createEl
   let unduck: number | undefined;
   let join: number | undefined;
 
-  const apply = (): void => { for (const deck of decks) setVolume(deck.element, level); };
+  const apply = (): void => {
+    for (const deck of decks) setVolume(deck.element, level);
+  };
 
   /** Moves the level to `target` in short steps, so no change clicks. */
   const rampTo = (target: number, ms: number, then?: () => void): void => {
@@ -75,10 +84,15 @@ export function createMusicPlayer<E extends MusicElement>({ clearTimer, createEl
       level = from + ((target - from) * count) / steps;
       apply();
       ramp = undefined;
-      if (count < steps) ramp = setTimer(() => { step(count + 1); }, stepMs);
+      if (count < steps)
+        ramp = setTimer(() => {
+          step(count + 1);
+        }, stepMs);
       else then?.();
     };
-    ramp = setTimer(() => { step(1); }, stepMs);
+    ramp = setTimer(() => {
+      step(1);
+    }, stepMs);
   };
   const wanted = (): number => (on ? gain * duckGain : 0);
 
@@ -105,7 +119,9 @@ export function createMusicPlayer<E extends MusicElement>({ clearTimer, createEl
     join = undefined;
   };
 
-  const play = (deck: Deck<E>): void => { deck.element.play().catch(() => undefined); };
+  const play = (deck: Deck<E>): void => {
+    deck.element.play().catch(() => undefined);
+  };
 
   const other = (deck: Deck<E>): Deck<E> | undefined => decks.find((each) => each !== deck);
 
@@ -115,12 +131,15 @@ export function createMusicPlayer<E extends MusicElement>({ clearTimer, createEl
     const deck = other(from);
     const index = nextTrack(track, tracks.length);
     if (deck === undefined || (deck.track !== index && !cue(deck, index, 0))) return;
-    deck.element.play().then(() => {
-      if (current !== from) return;
-      current = deck;
-      track = index;
-      position = 0;
-    }).catch(() => undefined);
+    deck.element
+      .play()
+      .then(() => {
+        if (current !== from) return;
+        current = deck;
+        track = index;
+        position = 0;
+      })
+      .catch(() => undefined);
   };
 
   const moved = (deck: Deck<E>): void => {
@@ -133,7 +152,10 @@ export function createMusicPlayer<E extends MusicElement>({ clearTimer, createEl
     const index = nextTrack(track, tracks.length);
     const spare = other(deck);
     if (spare !== undefined && spare.track !== index && spare.failures === 0) cue(spare, index, 0);
-    if (step.kind === "start" && join === undefined) join = setTimer(() => { startNext(deck); }, step.inMs);
+    if (step.kind === "start" && join === undefined)
+      join = setTimer(() => {
+        startNext(deck);
+      }, step.inMs);
   };
 
   const ended = (deck: Deck<E>): void => {
@@ -155,17 +177,24 @@ export function createMusicPlayer<E extends MusicElement>({ clearTimer, createEl
     else release(deck);
   };
 
-  const build = (): readonly Deck<E>[] => [0, 1].map(() => {
-    const deck: Deck<E> = { element: createElement(), failures: 0, seekTo: 0, track: undefined };
-    deck.element.addEventListener("timeupdate", () => { moved(deck); });
-    deck.element.addEventListener("ended", () => { ended(deck); });
-    deck.element.addEventListener("error", () => { failed(deck); });
-    deck.element.addEventListener("loadedmetadata", () => {
-      if (deck.seekTo > 0) deck.element.currentTime = deck.seekTo;
-      deck.seekTo = 0;
+  const build = (): readonly Deck<E>[] =>
+    [0, 1].map(() => {
+      const deck: Deck<E> = { element: createElement(), failures: 0, seekTo: 0, track: undefined };
+      deck.element.addEventListener("timeupdate", () => {
+        moved(deck);
+      });
+      deck.element.addEventListener("ended", () => {
+        ended(deck);
+      });
+      deck.element.addEventListener("error", () => {
+        failed(deck);
+      });
+      deck.element.addEventListener("loadedmetadata", () => {
+        if (deck.seekTo > 0) deck.element.currentTime = deck.seekTo;
+        deck.seekTo = 0;
+      });
+      return deck;
     });
-    return deck;
-  });
 
   const start = (): void => {
     if (decks.length === 0) decks = build();
@@ -201,7 +230,9 @@ export function createMusicPlayer<E extends MusicElement>({ clearTimer, createEl
         rampTo(wanted(), ducking.releaseMs);
       }, ducking.holdMs);
     },
-    retry: () => { if (on && current?.track !== undefined) play(current); },
+    retry: () => {
+      if (on && current?.track !== undefined) play(current);
+    },
     set: (nextOn, nextGain) => {
       const changed = nextOn !== on;
       const gainChanged = nextGain !== gain;

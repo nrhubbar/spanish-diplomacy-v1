@@ -13,29 +13,91 @@ import type { ChatState, GameState, Scenario } from "../../../main/engine/types"
 import { chatStreamIndex } from "../../../main/game/chat";
 import { applyCommand } from "../../../main/game/service";
 import { treasury, withMotives, withRules } from "../diplomacy/support";
-import { ana, answered, planFor, attackOn, board, chatOf, entropy, europeScenario, f, lie, newGame, send, spainScenario, tell, withPact, withTrust, withOrders } from "./support";
+import {
+  ana,
+  answered,
+  planFor,
+  attackOn,
+  board,
+  chatOf,
+  entropy,
+  europeScenario,
+  f,
+  lie,
+  newGame,
+  send,
+  spainScenario,
+  tell,
+  withPact,
+  withTrust,
+  withOrders
+} from "./support";
 
 const spain = spainScenario();
 const europe = europeScenario();
 const [republic, north, south] = [f("republic"), f("north"), f("south")];
 
 /** A computer's mark on a draft with a given sway and draw, by the AI's own function. */
-const markSwayed = (scenario: Scenario, state: GameState, side: ReturnType<typeof f>, draft: never, sway: number, random?: () => number) => markWithReasons(scenario, state, side, draft, random, { sway }).mark;
+const markSwayed = (
+  scenario: Scenario,
+  state: GameState,
+  side: ReturnType<typeof f>,
+  draft: never,
+  sway: number,
+  random?: () => number
+) => markWithReasons(scenario, state, side, draft, random, { sway }).mark;
 
-const stripChat = (state: GameState): GameState => Object.fromEntries(Object.entries(state).filter(([name]) => name !== "chat")) as unknown as GameState;
+const stripChat = (state: GameState): GameState =>
+  Object.fromEntries(Object.entries(state).filter(([name]) => name !== "chat")) as unknown as GameState;
 
 describe("talk never changes the game", () => {
   function play(withTalk: boolean) {
     let record = newGame(spain, ["republic"], 4);
     if (withTalk) {
-      record = send(spain, record, ana, { channel: "pair:republic:north", factionId: republic, intent: "fear", kind: "chat-ask" });
-      record = send(spain, record, ana, { channel: "pair:republic:south", factionId: republic, intent: "friend", kind: "chat-ask" });
-      record = send(spain, record, ana, { channel: "pair:republic:south", factionId: republic, kind: "chat-say", text: "thank you, kind friend, you are wise" });
-      record = send(spain, record, ana, { channel: "table", factionId: republic, kind: "chat-say", text: "hello to everyone at the table" });
-      record = send(spain, record, ana, { factionId: republic, kind: "chat-open-group", members: [republic, north, south] });
-      record = send(spain, record, ana, { channel: "pair:republic:north", factionId: republic, kind: "chat-say", text: "you are a coward" });
+      record = send(spain, record, ana, {
+        channel: "pair:republic:north",
+        factionId: republic,
+        intent: "fear",
+        kind: "chat-ask"
+      });
+      record = send(spain, record, ana, {
+        channel: "pair:republic:south",
+        factionId: republic,
+        intent: "friend",
+        kind: "chat-ask"
+      });
+      record = send(spain, record, ana, {
+        channel: "pair:republic:south",
+        factionId: republic,
+        kind: "chat-say",
+        text: "thank you, kind friend, you are wise"
+      });
+      record = send(spain, record, ana, {
+        channel: "table",
+        factionId: republic,
+        kind: "chat-say",
+        text: "hello to everyone at the table"
+      });
+      record = send(spain, record, ana, {
+        factionId: republic,
+        kind: "chat-open-group",
+        members: [republic, north, south]
+      });
+      record = send(spain, record, ana, {
+        channel: "pair:republic:north",
+        factionId: republic,
+        kind: "chat-say",
+        text: "you are a coward"
+      });
     }
-    const done = applyCommand(spain, record, ana, { factionId: republic, kind: "end-turn", orders: [], revision: 0, turnNumber: 1 }, 0, entropy());
+    const done = applyCommand(
+      spain,
+      record,
+      ana,
+      { factionId: republic, kind: "end-turn", orders: [], revision: 0, turnNumber: 1 },
+      0,
+      entropy()
+    );
     if (!done.ok) throw new Error(JSON.stringify(done.refusal));
     return done.record;
   }
@@ -63,13 +125,28 @@ describe("talk never changes the game", () => {
 
   describe("except where tone moves a computer's close call", () => {
     const state = (turn: number): GameState => ({ ...board(spain), turnNumber: turn });
-    const toneOf = (points: number, turn: number): ChatState => ({ channels: [], mutes: [], reports: [], tone: [1, 2, 3].filter((entry) => entry <= turn).map((entry) => ({ from: republic, points, to: north, turn: entry })) });
+    const toneOf = (points: number, turn: number): ChatState => ({
+      channels: [],
+      mutes: [],
+      reports: [],
+      tone: [1, 2, 3]
+        .filter((entry) => entry <= turn)
+        .map((entry) => ({ from: republic, points, to: north, turn: entry }))
+    });
 
     function draftNear(zero: number): { readonly draftId: string; readonly state: GameState; readonly score: number } {
       for (let amount = 1; amount <= 20; amount += 1) {
-        const made = createDraft(spain, state(3), republic, { clauses: [{ amount, from: republic, resourceId: "funds" as never, to: north, type: "transfer" }], lifetime: 3, parties: [republic, north] });
+        const made = createDraft(spain, state(3), republic, {
+          clauses: [{ amount, from: republic, resourceId: "funds" as never, to: north, type: "transfer" }],
+          lifetime: 3,
+          parties: [republic, north]
+        });
         if (!made.ok) continue;
-        const score = scoreTreaty(treatyViewFor(spain, made.state, north), north, diplomacyOf(made.state).drafts[0] as never).score;
+        const score = scoreTreaty(
+          treatyViewFor(spain, made.state, north),
+          north,
+          diplomacyOf(made.state).drafts[0] as never
+        ).score;
         if (score >= zero) return { draftId: made.draftId, score, state: made.state };
       }
       throw new Error("no draft near the line");
@@ -92,7 +169,9 @@ describe("talk never changes the game", () => {
       const draft = diplomacyOf(close.state).drafts[0] as never;
       const marks = new Set(Array.from({ length: 6 }, () => markSwayed(spain, close.state, north, draft, 1)));
       expect(marks.size).toBe(1);
-      expect(swayFor({ ...spain, voices: undefined } as never, { ...close.state, chat: toneOf(1, 3) }, north, republic)).toBe(0);
+      expect(
+        swayFor({ ...spain, voices: undefined } as never, { ...close.state, chat: toneOf(1, 3) }, north, republic)
+      ).toBe(0);
       expect(swayFor(spain, { ...close.state, chat: toneOf(1, 3) }, north, republic)).toBe(2);
     });
 
@@ -105,8 +184,23 @@ describe("talk never changes the game", () => {
       };
       // [score the draft has, the sway, the share that sign]: the close-call band is 1 and the sway reaches 2, so a score of -1.5 with +2 signs three times in four,
       // a score of +1 with -2 never signs, and nothing a sway can do moves a score further than 2 from where it was.
-      const table: readonly (readonly [number, number, number])[] = [[-1.5, 2, 0.75], [-1.5, 0, 0], [1, -2, 0], [1, 0, 1], [-3, 2, 0], [3, -2, 1], [0, 2, 1], [0, -2, 0], [-0.5, 1, 0.75], [0.5, -1, 0.25]];
-      for (const [base, sway, expected] of table) expect(rate(base + Math.max(-2, Math.min(2, sway))), `${String(base)} with ${String(sway)}`).toBeCloseTo(expected, 1);
+      const table: readonly (readonly [number, number, number])[] = [
+        [-1.5, 2, 0.75],
+        [-1.5, 0, 0],
+        [1, -2, 0],
+        [1, 0, 1],
+        [-3, 2, 0],
+        [3, -2, 1],
+        [0, 2, 1],
+        [0, -2, 0],
+        [-0.5, 1, 0.75],
+        [0.5, -1, 0.25]
+      ];
+      for (const [base, sway, expected] of table)
+        expect(rate(base + Math.max(-2, Math.min(2, sway))), `${String(base)} with ${String(sway)}`).toBeCloseTo(
+          expected,
+          1
+        );
     });
 
     it("on the real path, computerMark moves a real draft by the sway as the table says", () => {
@@ -116,7 +210,8 @@ describe("talk never changes the game", () => {
       const measured = (state: GameState): number => {
         const random = seededRandom(11);
         let signed = 0;
-        for (let at = 0; at < 600; at += 1) if (computerMark(spain, state, north, draft, () => random()) === "signed") signed += 1;
+        for (let at = 0; at < 600; at += 1)
+          if (computerMark(spain, state, north, draft, () => random()) === "signed") signed += 1;
         return signed / 600;
       };
       const expected = (score: number): number => (score >= 1 ? 1 : score <= -1 ? 0 : 0.5 + score / 2);
@@ -135,10 +230,27 @@ describe("talk never changes the game", () => {
       const small = withRules(spain, (rules) => ({ ...rules, scorer: { ...rules.scorer, veto: 1 } }));
       let found = false;
       for (let amount = 1; amount <= 20 && !found; amount += 1) {
-        const made = createDraft(small, withTrust({ ...board(small), turnNumber: 3 }, { "north>republic": 5 }), republic, { clauses: [{ members: [republic, north], type: "non-aggression" }, { amount, from: republic, resourceId: "funds" as never, to: north, type: "transfer" }], lifetime: 3, parties: [republic, north] });
+        const made = createDraft(
+          small,
+          withTrust({ ...board(small), turnNumber: 3 }, { "north>republic": 5 }),
+          republic,
+          {
+            clauses: [
+              { members: [republic, north], type: "non-aggression" },
+              { amount, from: republic, resourceId: "funds" as never, to: north, type: "transfer" }
+            ],
+            lifetime: 3,
+            parties: [republic, north]
+          }
+        );
         if (!made.ok) continue;
-        const veto = scoreTreaty(treatyViewFor(small, made.state, north), north, diplomacyOf(made.state).drafts[0] as never);
-        if (!veto.reasons.some((reason) => reason.code === "veto-wary") || veto.score < -1.5 || veto.score > 0.3) continue;
+        const veto = scoreTreaty(
+          treatyViewFor(small, made.state, north),
+          north,
+          diplomacyOf(made.state).drafts[0] as never
+        );
+        if (!veto.reasons.some((reason) => reason.code === "veto-wary") || veto.score < -1.5 || veto.score > 0.3)
+          continue;
         found = true;
         const draftHere = diplomacyOf(made.state).drafts[0] as never;
         const tonedHere = { ...made.state, chat: toneOf(1, 3) };
@@ -157,21 +269,33 @@ describe("talk never changes the game", () => {
     });
 
     it("cannot buy a treaty it refuses by a wide margin, nor lose one it values highly", () => {
-      const made = createDraft(spain, state(3), republic, { clauses: [{ amount: 9, from: north, resourceId: "funds" as never, to: republic, type: "transfer" }], lifetime: 3, parties: [republic, north] });
+      const made = createDraft(spain, state(3), republic, {
+        clauses: [{ amount: 9, from: north, resourceId: "funds" as never, to: republic, type: "transfer" }],
+        lifetime: 3,
+        parties: [republic, north]
+      });
       if (!made.ok) throw new Error("refused");
       const draft = diplomacyOf(made.state).drafts[0] as never;
       expect(markSwayed(spain, made.state, north, draft, 2, () => 0)).toBe("refused");
-      const gift = createDraft(spain, state(3), republic, { clauses: [{ amount: 15, from: republic, resourceId: "funds" as never, to: north, type: "transfer" }], lifetime: 3, parties: [republic, north] });
+      const gift = createDraft(spain, state(3), republic, {
+        clauses: [{ amount: 15, from: republic, resourceId: "funds" as never, to: north, type: "transfer" }],
+        lifetime: 3,
+        parties: [republic, north]
+      });
       if (!gift.ok) throw new Error("refused");
-      expect(markSwayed(spain, gift.state, north, diplomacyOf(gift.state).drafts[0] as never, -2, () => 0.99)).toBe("signed");
+      expect(markSwayed(spain, gift.state, north, diplomacyOf(gift.state).drafts[0] as never, -2, () => 0.99)).toBe(
+        "signed"
+      );
     });
 
     it("the marks at reveal read the tone on the board; none, or tone about another side, changes nothing", () => {
       const close = draftNear(-1.5);
       const rolls = numericRolls(5);
-      const marks = (chat: ChatState | undefined) => markForComputers(spain, { ...close.state, ...(chat === undefined ? {} : { chat }) }, [north], rolls);
+      const marks = (chat: ChatState | undefined) =>
+        markForComputers(spain, { ...close.state, ...(chat === undefined ? {} : { chat }) }, [north], rolls);
       const plain = diplomacyOf(marks(undefined)).drafts[0]?.marks[north];
-      const other = diplomacyOf(marks({ ...toneOf(0.5, 3), tone: [{ from: south, points: 1, to: north, turn: 3 }] })).drafts[0]?.marks[north];
+      const other = diplomacyOf(marks({ ...toneOf(0.5, 3), tone: [{ from: south, points: 1, to: north, turn: 3 }] }))
+        .drafts[0]?.marks[north];
       expect(other).toBe(plain);
       expect(["signed", "refused"]).toContain(plain);
       const warm = diplomacyOf(marks(toneOf(1, 3))).drafts[0]?.marks[north];
@@ -179,7 +303,12 @@ describe("talk never changes the game", () => {
     });
 
     it("an ultimatum is answered with the tone too", () => {
-      const made = createDraft(spain, state(3), republic, { clauses: [{ amount: 2, from: north, resourceId: "funds" as never, to: republic, type: "transfer" }], lifetime: 2, parties: [north, republic], ultimatum: { orders: [] } });
+      const made = createDraft(spain, state(3), republic, {
+        clauses: [{ amount: 2, from: north, resourceId: "funds" as never, to: republic, type: "transfer" }],
+        lifetime: 2,
+        parties: [north, republic],
+        ultimatum: { orders: [] }
+      });
       if (!made.ok) throw new Error(JSON.stringify(made.refusal));
       const draft = diplomacyOf(made.state).drafts[0] as never;
       expect(["signed", "refused"]).toContain(markSwayed(spain, made.state, north, draft, 1, () => 0.5));
@@ -192,11 +321,28 @@ describe("talk never changes the game", () => {
 describe("an answer uses only the computer's own view", () => {
   it("changing another seat's private state leaves every answer identical", () => {
     const base = board(spain);
-    const changed: GameState = { ...treasury(treasury(base, republic, 987), south, 654), training: [{ factionId: south, paid: {}, paused: false, territoryId: Object.keys(base.control)[0] as never, turnsLeft: 2, typeId: "x" as never, unitId: "u-secret" as never }], carry: { [south]: { funds: 5 } } as never };
+    const changed: GameState = {
+      ...treasury(treasury(base, republic, 987), south, 654),
+      training: [
+        {
+          factionId: south,
+          paid: {},
+          paused: false,
+          territoryId: Object.keys(base.control)[0] as never,
+          turnsLeft: 2,
+          typeId: "x" as never,
+          unitId: "u-secret" as never
+        }
+      ],
+      carry: { [south]: { funds: 5 } } as never
+    };
     for (const intent of ["attack", "pact", "fear", "want", "keep", "why", "friend", "take", "join"] as const) {
       for (const random of [tell, lie]) {
         const ask = { intent, subject: south };
-        const [one, two] = [answered(spain, north, { ask, asker: republic, random: random(0.3), state: base }), answered(spain, north, { ask, asker: republic, random: random(0.3), state: changed })];
+        const [one, two] = [
+          answered(spain, north, { ask, asker: republic, random: random(0.3), state: base }),
+          answered(spain, north, { ask, asker: republic, random: random(0.3), state: changed })
+        ];
         expect(JSON.stringify(two)).toBe(JSON.stringify(one));
       }
     }
@@ -206,8 +352,15 @@ describe("an answer uses only the computer's own view", () => {
     const record = newGame(spain, ["republic"], 6);
     const order = attackOn(spain, record.state, south, republic);
     const other = withOrders(record, south, order === undefined ? [] : [order]);
-    const ask = { channel: "pair:republic:north", factionId: republic, intent: "attack" as const, kind: "chat-ask" as const };
-    expect(JSON.stringify(chatOf(send(spain, other, ana, ask)))).toBe(JSON.stringify(chatOf(send(spain, record, ana, ask))));
+    const ask = {
+      channel: "pair:republic:north",
+      factionId: republic,
+      intent: "attack" as const,
+      kind: "chat-ask" as const
+    };
+    expect(JSON.stringify(chatOf(send(spain, other, ana, ask)))).toBe(
+      JSON.stringify(chatOf(send(spain, record, ana, ask)))
+    );
   });
 });
 
@@ -215,7 +368,14 @@ describe("what a lie may be, over generated views", () => {
   const lieable = new Set(["attack", "keep", "join"]);
   const intents = ["attack", "pact", "fear", "want", "keep", "why", "friend", "take", "join"] as const;
 
-  function generate(seed: number): { readonly scenario: Scenario; readonly self: ReturnType<typeof f>; readonly asker: ReturnType<typeof f>; readonly subject: ReturnType<typeof f>; readonly state: GameState; readonly orders: never[] } {
+  function generate(seed: number): {
+    readonly scenario: Scenario;
+    readonly self: ReturnType<typeof f>;
+    readonly asker: ReturnType<typeof f>;
+    readonly subject: ReturnType<typeof f>;
+    readonly state: GameState;
+    readonly orders: never[];
+  } {
     const random = seededRandom(seed);
     const scenario = random() < 0.5 ? spain : europe;
     const ids = scenario.factions.map((faction) => faction.id);
@@ -227,7 +387,13 @@ describe("what a lie may be, over generated views", () => {
     while (subject === self) subject = pickOne();
     let state = board(scenario);
     const values: Record<string, number> = {};
-    for (const [a, b] of [[self, asker], [asker, self], [self, subject], [subject, self]]) values[`${a as string}>${b as string}`] = Math.floor(random() * 101);
+    for (const [a, b] of [
+      [self, asker],
+      [asker, self],
+      [self, subject],
+      [subject, self]
+    ])
+      values[`${a as string}>${b as string}`] = Math.floor(random() * 101);
     state = withTrust(state, values);
     if (random() < 0.4) state = withPact(state, [self, asker]);
     if (random() < 0.4) state = withPact(state, [self, subject], "non-aggression", "p2");
@@ -242,7 +408,13 @@ describe("what a lie may be, over generated views", () => {
       const { asker, orders, scenario, self, state, subject } = generate(seed);
       const random = seededRandom(seed * 7919);
       const intent = intents[Math.floor(random() * intents.length)] as (typeof intents)[number];
-      const given = answered(scenario, self, { ask: { intent, subject }, asker, own: { orders }, random: () => random(), state });
+      const given = answered(scenario, self, {
+        ask: { intent, subject },
+        asker,
+        own: { orders },
+        random: () => random(),
+        state
+      });
       const view = treatyViewFor(scenario, state, self);
       const plan = planFor(scenario, state, self, asker, { intent, subject }, { orders }, [self, asker], 0.5);
       const motives = scenario.ai.diplomacy?.factions[self];
@@ -259,7 +431,8 @@ describe("what a lie may be, over generated views", () => {
       // Whatever it claims, the public part is true: a pact it names exists, the trust it quotes is the ledger's.
       if (body.claim === "no-pact") expect(pactedTogether(view, self, body.side as never)).toBe(true);
       if (body.claim === "no-trust") expect(body.number).toBe(trustIn(view, self, body.side as never));
-      if (body.claim === "no-wary" || body.claim === "no-friend") expect(body.number).toBe(trustIn(view, self, body.side as never));
+      if (body.claim === "no-wary" || body.claim === "no-friend")
+        expect(body.number).toBe(trustIn(view, self, body.side as never));
       if (body.claim === "yes" && intent === "keep") expect(body.number).toBe(trustIn(view, body.side as never, self));
       if (body.claim === "none") expect(given.statement?.truth ?? true).toBe(true);
       if (!lieable.has(intent) && given.statement === undefined) expect(plan.falsehood).toBeUndefined();
@@ -271,26 +444,41 @@ describe("what a lie may be, over generated views", () => {
 });
 
 describe("the draw of an answer is the question's own", () => {
-  const key = (intent: string, subject: string, asker: string) => chatStreamIndex(3, north, intent, f(subject), f(asker));
+  const key = (intent: string, subject: string, asker: string) =>
+    chatStreamIndex(3, north, intent, f(subject), f(asker));
 
   it("is keyed only by what the plan uses: the subject for the intents about a side, the asker for those about the asker, neither for fear and want", () => {
     // One asker naming other subjects in questions that never use a subject gets the same draw, not a fresh one for each.
-    for (const intent of ["pact", "fear", "want", "friend", "take", "why"]) expect(key(intent, "south", "republic"), intent).toBe(key(intent, "north", "republic"));
-    for (const intent of ["attack", "keep", "join"]) expect(key(intent, "south", "republic"), intent).not.toBe(key(intent, "republic", "republic"));
+    for (const intent of ["pact", "fear", "want", "friend", "take", "why"])
+      expect(key(intent, "south", "republic"), intent).toBe(key(intent, "north", "republic"));
+    for (const intent of ["attack", "keep", "join"])
+      expect(key(intent, "south", "republic"), intent).not.toBe(key(intent, "republic", "republic"));
     // The three that state an intention are not keyed by the asker, so no seat can draw again by asking through another.
-    for (const intent of ["attack", "keep", "join"]) expect(key(intent, "south", "republic"), intent).toBe(key(intent, "south", "north"));
-    for (const intent of ["pact", "friend", "take", "why"]) expect(key(intent, "south", "republic"), intent).not.toBe(key(intent, "south", "south"));
-    for (const intent of ["fear", "want"]) expect(key(intent, "south", "republic"), intent).toBe(key(intent, "south", "south"));
+    for (const intent of ["attack", "keep", "join"])
+      expect(key(intent, "south", "republic"), intent).toBe(key(intent, "south", "north"));
+    for (const intent of ["pact", "friend", "take", "why"])
+      expect(key(intent, "south", "republic"), intent).not.toBe(key(intent, "south", "south"));
+    for (const intent of ["fear", "want"])
+      expect(key(intent, "south", "republic"), intent).toBe(key(intent, "south", "south"));
     expect(chatStreamIndex(4, north, "attack", south, republic)).not.toBe(key("attack", "south", "republic"));
     expect(key("attack", "south", "republic")).toBeGreaterThanOrEqual(1_000_000);
   });
 
   it("gives a deceptive persona one firm answer however many subjects an asker names in unrelated questions", () => {
-    const eager = withMotives(spain, north, (motives) => ({ ...motives, temperament: { ...motives.temperament, deception: 0.9, candour: 0.2 } }));
+    const eager = withMotives(spain, north, (motives) => ({
+      ...motives,
+      temperament: { ...motives.temperament, deception: 0.9, candour: 0.2 }
+    }));
     const claims = new Set<string>();
     for (const subject of [undefined, south, undefined, south, undefined]) {
-      const record = send(eager, newGame(eager, ["republic"], 11), ana, { channel: "pair:republic:north", factionId: republic, intent: "pact", kind: "chat-ask", ...(subject === undefined ? {} : { subject }) });
-      claims.add(((chatOf(record).channels[0]?.messages[1]?.body) as { claim: string }).claim);
+      const record = send(eager, newGame(eager, ["republic"], 11), ana, {
+        channel: "pair:republic:north",
+        factionId: republic,
+        intent: "pact",
+        kind: "chat-ask",
+        ...(subject === undefined ? {} : { subject })
+      });
+      claims.add((chatOf(record).channels[0]?.messages[1]?.body as { claim: string }).claim);
     }
     expect(claims.size).toBe(1);
   });
@@ -309,7 +497,13 @@ describe("the draw of an answer is the question's own", () => {
         const asker = askers[at % 2] as typeof republic;
         const state = withTrust(board(spain), { [`${computer}>${asker}`]: trust, [`${asker}>${computer}`]: 50 });
         const draw = seededRandom(seed * 31);
-        const given = answered(spain, computer, { ask: { intent: "attack", subject: republic }, asker, own: { orders: order === undefined ? [] : [order] }, random: () => draw(), state });
+        const given = answered(spain, computer, {
+          ask: { intent: "attack", subject: republic },
+          asker,
+          own: { orders: order === undefined ? [] : [order] },
+          random: () => draw(),
+          state
+        });
         return given.statement?.truth === false;
       });
       if (lied.some(Boolean)) anyLie += 1;

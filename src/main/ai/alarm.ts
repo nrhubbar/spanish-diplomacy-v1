@@ -1,12 +1,25 @@
-import { citiesIn, requireTerritory } from "../engine/lookup";
+import { citiesIn, requireTerritory, subTerritoriesOf } from "../engine/lookup";
 import { conditionMet, countScope, hasGroundIn, wholeCount } from "../engine/manifest/conditions";
-import { holdsWhole, subTerritoriesOf } from "../engine/partition/holders";
-import type { AiProfile, FactionId, GameState, ManifestCondition, ManifestLeaf, Scenario, SubTerritoryState, TerritoryId, VictoryProgress } from "../engine/types";
+import { holdsWhole } from "../engine/partition/holders";
+import type {
+  AiProfile,
+  FactionId,
+  GameState,
+  ManifestCondition,
+  ManifestLeaf,
+  Scenario,
+  SubTerritoryState,
+  TerritoryId,
+  VictoryProgress
+} from "../engine/types";
 import { goalHolds, goalOf, victoryProgress } from "../engine/victory";
 
 /** How many captures short of victory a faction is: territories, or cities, of which a territory taken often brings two. */
 export function stepsShort(entry: VictoryProgress): number {
-  return Math.min(entry.territoryThreshold - entry.territoriesControlled, Math.ceil((entry.cityThreshold - entry.citiesControlled) / 2));
+  return Math.min(
+    entry.territoryThreshold - entry.territoriesControlled,
+    Math.ceil((entry.cityThreshold - entry.citiesControlled) / 2)
+  );
 }
 
 /** What a rival this many steps short of victory adds to the stakes of its ground, as a share of them. */
@@ -31,7 +44,7 @@ export interface GoalStanding {
  * `turn-at-least` by itself, so it needs none. A leaf no capture closes (a treaty, trust, an item
  * done or closed, a unit type unlocked, a passed `turn-at-most`, a side to keep alive, an enemy at
  * the seat) counts infinitely many, so the goal raises no alarm until it is met another way. The
- * choice is deliberate (decision 31 review): an alarm would mark the side as pressing every turn
+ * choice is deliberate (chosen on review): an alarm would mark the side as pressing every turn
  * while nothing a computer takes could stop it.
  */
 function leafSteps(scenario: Scenario, state: GameState, factionId: FactionId, leaf: ManifestLeaf): number {
@@ -46,7 +59,8 @@ function leafSteps(scenario: Scenario, state: GameState, factionId: FactionId, l
     case "side-holds-at-most":
       return Math.max(0, wholeCount(scenario, state, leaf.faction, leaf.of) - leaf.count);
     case "side-gone":
-      return scenario.territories.filter((territory) => hasGroundIn(scenario, state, leaf.faction, territory.id)).length;
+      return scenario.territories.filter((territory) => hasGroundIn(scenario, state, leaf.faction, territory.id))
+        .length;
     case "turn-at-least":
       return 0;
     default:
@@ -55,7 +69,12 @@ function leafSteps(scenario: Scenario, state: GameState, factionId: FactionId, l
 }
 
 /** Captures an unmet condition needs, at least: an any-of needs the fewest of its leaves (infinite only when no leaf can be taken). */
-function conditionSteps(scenario: Scenario, state: GameState, factionId: FactionId, condition: ManifestCondition): number {
+function conditionSteps(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  condition: ManifestCondition
+): number {
   return condition.kind === "any-of"
     ? Math.min(...condition.of.map((leaf) => leafSteps(scenario, state, factionId, leaf)))
     : leafSteps(scenario, state, factionId, condition);
@@ -72,16 +91,29 @@ export function goalStandings(scenario: Scenario, state: GameState): readonly Go
   return progress.map((entry) => {
     const goal = goalOf(scenario, entry.factionId);
     const holds = goalHolds(scenario, state, entry.factionId, progress);
-    if (goal === undefined) return { factionId: entry.factionId, holds, progress: entry, stepsShort: stepsShort(entry) };
+    if (goal === undefined)
+      return { factionId: entry.factionId, holds, progress: entry, stepsShort: stepsShort(entry) };
     // A goal that never ends the game (survive, hold out) is no race to stop: no alarm.
     if (!goal.ends) return { factionId: entry.factionId, holds, progress: entry, stepsShort: Number.POSITIVE_INFINITY };
     const unmet = goal.requires.filter((condition) => !conditionMet(scenario, state, entry.factionId, condition));
-    return { factionId: entry.factionId, holds, progress: entry, stepsShort: holds ? 0 : Math.max(0, ...unmet.map((condition) => conditionSteps(scenario, state, entry.factionId, condition))) };
+    return {
+      factionId: entry.factionId,
+      holds,
+      progress: entry,
+      stepsShort: holds
+        ? 0
+        : Math.max(0, ...unmet.map((condition) => conditionSteps(scenario, state, entry.factionId, condition)))
+    };
   });
 }
 
 /** The board as it would be with the territories taken whole by the faction: every part and every city in them its own. */
-export function withTaken(scenario: Scenario, state: GameState, factionId: FactionId, taken: readonly TerritoryId[]): GameState {
+export function withTaken(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  taken: readonly TerritoryId[]
+): GameState {
   const control = { ...state.control };
   const cityControl = { ...state.cityControl };
   const subTerritories: Record<string, SubTerritoryState> = { ...state.subTerritories };
@@ -100,14 +132,27 @@ export function withTaken(scenario: Scenario, state: GameState, factionId: Facti
  * Whether taking these territories whole, together, would carry the side to its goal from short of
  * it. A side without a goal: to either share threshold, counted as before.
  */
-export function reachesWith(scenario: Scenario, state: GameState, standing: GoalStanding, taken: readonly TerritoryId[]): boolean {
+export function reachesWith(
+  scenario: Scenario,
+  state: GameState,
+  standing: GoalStanding,
+  taken: readonly TerritoryId[]
+): boolean {
   if (standing.holds) return false;
   if (goalOf(scenario, standing.factionId) === undefined) {
     const entry = standing.progress;
-    const territories = taken.filter((id) => requireTerritory(scenario, id).countsForVictory && !holdsWhole(scenario, state, id, entry.factionId)).length;
-    const cities = taken.flatMap((id) => citiesIn(scenario, id)).filter((city) => city.countsForVictory && state.cityControl[city.id] !== entry.factionId).length;
-    const short = (held: number, threshold: number, gain: number): boolean => held < threshold && held + gain >= threshold;
-    return short(entry.territoriesControlled, entry.territoryThreshold, territories) || short(entry.citiesControlled, entry.cityThreshold, cities);
+    const territories = taken.filter(
+      (id) => requireTerritory(scenario, id).countsForVictory && !holdsWhole(scenario, state, id, entry.factionId)
+    ).length;
+    const cities = taken
+      .flatMap((id) => citiesIn(scenario, id))
+      .filter((city) => city.countsForVictory && state.cityControl[city.id] !== entry.factionId).length;
+    const short = (held: number, threshold: number, gain: number): boolean =>
+      held < threshold && held + gain >= threshold;
+    return (
+      short(entry.territoriesControlled, entry.territoryThreshold, territories) ||
+      short(entry.citiesControlled, entry.cityThreshold, cities)
+    );
   }
   // Each capture moves at most one step, so a side further short cannot get there with these.
   if (standing.stepsShort > taken.length) return false;
@@ -127,14 +172,22 @@ export function namedGround(scenario: Scenario, factionId: FactionId): ReadonlyS
       const city = scenario.index.cities.get(leaf.cityId);
       if (city !== undefined) named.add(city.territoryId);
     }
-    if (leaf.kind === "holds-count" && leaf.of !== undefined) for (const id of countScope(scenario, leaf.of)) named.add(id);
+    if (leaf.kind === "holds-count" && leaf.of !== undefined)
+      for (const id of countScope(scenario, leaf.of)) named.add(id);
   }
   return named;
 }
 
 /** The rivals near enough to victory that the faction spends to stop them: `victoryAlarm.spendSteps` short, or fewer. */
-export function pressingRivals(scenario: Scenario, state: GameState, factionId: FactionId, profile: AiProfile): ReadonlySet<FactionId> {
-  return new Set(goalStandings(scenario, state)
-    .filter((entry) => entry.factionId !== factionId && entry.stepsShort <= profile.victoryAlarm.spendSteps)
-    .map((entry) => entry.factionId));
+export function pressingRivals(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  profile: AiProfile
+): ReadonlySet<FactionId> {
+  return new Set(
+    goalStandings(scenario, state)
+      .filter((entry) => entry.factionId !== factionId && entry.stepsShort <= profile.victoryAlarm.spendSteps)
+      .map((entry) => entry.factionId)
+  );
 }

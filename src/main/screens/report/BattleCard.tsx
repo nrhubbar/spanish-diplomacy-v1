@@ -1,13 +1,13 @@
 import { Fragment, type JSX, useEffect, useRef } from "react";
 import type { BattleStoryOutcome, Crisis, FactionId, GameState, Scenario } from "../../engine/types";
 import { RoleBadge } from "../../components/RoleBadge";
-import { type BattleGroup, type BattleKind, decisiveBattle, sideFactions } from "../../presentation/battle";
-import { factionName, listNames, territoryName } from "../../presentation/text";
-import { glyphs } from "../../presentation/glyphs";
-import { cardFlavor, flavorSeed, occupationLine, placeName } from "../../presentation/battleText";
+import { type BattleGroup, type BattleKind, decisiveBattle, sideFactions } from "../../presentation/battle/battles";
+import { factionName, listNames, territoryName } from "../../presentation/words/names";
+import { glyphs } from "../../presentation/words/glyphs";
+import { cardFlavor, flavorSeed, occupationLine, placeName } from "../../presentation/battle/text";
 import { emblemMarkup } from "../../assets/outcomes/outcomeArt";
-import { type BattleMark, markArt } from "../../presentation/battleMark";
-import { battleTitle, resultKeyOf } from "../../presentation/grades";
+import { type BattleMark, markArt } from "../../presentation/battle/mark";
+import { battleTitle, resultKeyOf } from "../../presentation/battle/grades";
 import type { MessageKey } from "../../i18n";
 import "../../i18n/en/summary";
 import { useT } from "../../i18n/useT";
@@ -15,16 +15,16 @@ import { BattleAir } from "./BattleAir";
 import { BattleEngagement } from "./BattleEngagement";
 import { BattleRule } from "./BattleRule";
 import { BattleStory } from "./BattleStory";
-import { revealInPane } from "./focus";
+import { revealInPane } from "../../presentation/screens/report/focus";
 
 interface BattleCardProps {
   readonly finalState: GameState;
-  /** F1: the card is about the place the player focused on the map. */
+  /** The card is about the place the player focused on the map. */
   readonly focused: boolean;
   readonly group: BattleGroup;
   /** "You lost 120 men", when the report has a reader. */
   readonly loss?: string;
-  /** What the battle came to (Revision 3, item 18): its row's icon and word. */
+  /** What the battle came to: its row's icon and word. */
   readonly mark: BattleMark;
   /** Controlled, so focusing a place can open a collapsed card. */
   readonly open: boolean;
@@ -39,11 +39,12 @@ interface BattleCardProps {
   readonly viewer?: FactionId | undefined;
 }
 
-export const kindLabels: Readonly<Record<BattleKind, string>> = {
-  assault: "Battle for",
-  entry: "Contested entry into",
-  meeting: "Meeting on",
-  standing: "Standing battle in"
+/** The line above a battle: its kind, and the place. */
+const kickerWords: Readonly<Record<BattleKind, MessageKey>> = {
+  assault: "summary.kicker.assault",
+  entry: "summary.kicker.entry",
+  meeting: "summary.kicker.meeting",
+  standing: "summary.kicker.standing"
 };
 
 export const markWords: Readonly<Record<BattleMark, MessageKey>> = {
@@ -58,12 +59,26 @@ export const markWords: Readonly<Record<BattleMark, MessageKey>> = {
 };
 
 /**
- * One fought-over place, a row of the Report that folds open (Revision 3, item 18). The summary
+ * One fought-over place, a row of the Report that folds open. The summary
  * row draws what it came to (taken, held, thrown back, still fighting...), names the place, the
  * word and the result, and the men the reader lost; it opens onto who holds it now, each attack's
  * sides, roll and effects, and the rule note when one applies. The body is built only while open.
  */
-export function BattleCard({ finalState, focused, group, loss, mark, onToggle, open, reveal, scenario, seed, story, crises, viewer }: BattleCardProps): JSX.Element {
+export function BattleCard({
+  finalState,
+  focused,
+  group,
+  loss,
+  mark,
+  onToggle,
+  open,
+  reveal,
+  scenario,
+  seed,
+  story,
+  crises,
+  viewer
+}: BattleCardProps): JSX.Element {
   const t = useT();
   const card = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -72,18 +87,32 @@ export function BattleCard({ finalState, focused, group, loss, mark, onToggle, o
   const lead = decisiveBattle(group);
   const result = resultKeyOf(scenario, lead.battle);
   const several = group.battles.length > 1;
-  const names = (factionIds: readonly FactionId[]): string => listNames(factionIds.map((id) => factionName(scenario, id)));
+  const names = (factionIds: readonly FactionId[]): string =>
+    listNames(factionIds.map((id) => factionName(scenario, id)));
   const line = cardFlavor(scenario, lead.battle, flavorSeed(seed, finalState.turnNumber, lead.index));
   const heading = (
     <>
-      <span aria-hidden="true" className="battle-emblem" dangerouslySetInnerHTML={{ __html: emblemMarkup(markArt[mark]) }} />
+      <span
+        aria-hidden="true"
+        className="battle-emblem"
+        dangerouslySetInnerHTML={{ __html: emblemMarkup(markArt[mark]) }}
+      />
       <span className="battle-card-heading">
-        <span className="battle-kicker">{`${kindLabels[group.kind]} ${placeName(scenario, lead.battle)}`}</span>
-        <span className="battle-title"><span className="battle-mark">{t(markWords[mark])}</span>{` ${glyphs.dot} ${battleTitle(scenario, lead.battle)}`}</span>
-        {/* Revision 4 (item 7): who attacked, who defended. */}
+        <span className="battle-kicker">{t(kickerWords[group.kind], { place: placeName(scenario, lead.battle) })}</span>
+        <span className="battle-title">
+          <span className="battle-mark">{t(markWords[mark])}</span>
+          {` ${glyphs.dot} ${battleTitle(scenario, lead.battle)}`}
+        </span>
+        {/* Who attacked, who defended. */}
         <span className="battle-roles">
-          <span className="battle-role"><RoleBadge role="attacker" />{names(attackersOf(group))}</span>
-          <span className="battle-role"><RoleBadge role="defender" />{names(sideFactions(lead.battle.defender))}</span>
+          <span className="battle-role">
+            <RoleBadge role="attacker" />
+            {names(attackersOf(group))}
+          </span>
+          <span className="battle-role">
+            <RoleBadge role="defender" />
+            {names(sideFactions(lead.battle.defender))}
+          </span>
         </span>
         {loss === undefined ? null : <span className="battle-loss">{loss}</span>}
       </span>
@@ -95,18 +124,21 @@ export function BattleCard({ finalState, focused, group, loss, mark, onToggle, o
       <BattleEngagement battle={entry.battle} labelled={several} scenario={scenario} />
     </Fragment>
   ));
-  const body = story === undefined ? (
-    <div className="battle-card-body">
-      <p className="battle-occupation">{occupationLine(scenario, lead.battle)}</p>
-      <p className="battle-flavor">{line}</p>
-      {engagements}
-      <BattleRule finalState={finalState} group={group} scenario={scenario} />
-    </div>
-  ) : (
-    <div className="battle-card-body">
-      <BattleStory {...(crises === undefined ? {} : { crises })} scenario={scenario} story={story} viewer={viewer}>{engagements}</BattleStory>
-    </div>
-  );
+  const body =
+    story === undefined ? (
+      <div className="battle-card-body">
+        <p className="battle-occupation">{occupationLine(scenario, lead.battle)}</p>
+        <p className="battle-flavor">{line}</p>
+        {engagements}
+        <BattleRule finalState={finalState} group={group} scenario={scenario} />
+      </div>
+    ) : (
+      <div className="battle-card-body">
+        <BattleStory {...(crises === undefined ? {} : { crises })} scenario={scenario} story={story} viewer={viewer}>
+          {engagements}
+        </BattleStory>
+      </div>
+    );
   return (
     <details
       className="battle-card"
@@ -118,7 +150,9 @@ export function BattleCard({ finalState, focused, group, loss, mark, onToggle, o
       data-result={result}
       data-sides={story === undefined ? (several ? group.battles.length + 1 : 2) : story.sides.length}
       // Read the element, not a flipped flag: the event also fires when React sets `open`.
-      onToggle={(event) => { onToggle(event.currentTarget.open); }}
+      onToggle={(event) => {
+        onToggle(event.currentTarget.open);
+      }}
       open={open}
       ref={card}
     >
@@ -131,7 +165,9 @@ export function BattleCard({ finalState, focused, group, loss, mark, onToggle, o
 /** Every side that attacked in a group's battles, the decisive battle's first. */
 export function attackersOf(group: BattleGroup): readonly FactionId[] {
   const lead = decisiveBattle(group).battle;
-  return [...new Set([lead, ...group.battles.map((entry) => entry.battle)].flatMap((battle) => sideFactions(battle.attacker)))];
+  return [
+    ...new Set([lead, ...group.battles.map((entry) => entry.battle)].flatMap((battle) => sideFactions(battle.attacker)))
+  ];
 }
 
 /** The territories a card is about, for focusing from the map: its territory, or both ends of a road. */
@@ -157,14 +193,26 @@ interface StoryCardProps {
  * A battle with several sides that has no roll in any card: a combined group walked into an empty
  * place. Its card is the story alone.
  */
-export function StoryCard({ crises, focused, keyOf, onToggle, open, reveal, scenario, story, viewer }: StoryCardProps): JSX.Element {
+export function StoryCard({
+  crises,
+  focused,
+  keyOf,
+  onToggle,
+  open,
+  reveal,
+  scenario,
+  story,
+  viewer
+}: StoryCardProps): JSX.Element {
   const t = useT();
   const card = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (reveal !== undefined && card.current !== null) revealInPane(card.current);
   }, [reveal]);
   const mark: BattleMark = story.contested ? "still-fighting" : "taken";
-  const attackers = listNames(story.sides.filter((side) => side.role === "attacker").map((side) => factionName(scenario, side.factionId)));
+  const attackers = listNames(
+    story.sides.filter((side) => side.role === "attacker").map((side) => factionName(scenario, side.factionId))
+  );
   const kind: BattleKind = story.site;
   return (
     <details
@@ -175,21 +223,43 @@ export function StoryCard({ crises, focused, keyOf, onToggle, open, reveal, scen
       data-mark={mark}
       data-places={story.territoryId}
       data-sides={story.sides.length}
-      onToggle={(event) => { onToggle(event.currentTarget.open); }}
+      onToggle={(event) => {
+        onToggle(event.currentTarget.open);
+      }}
       open={open}
       ref={card}
     >
       <summary className="battle-card-summary">
-        <span aria-hidden="true" className="battle-emblem" dangerouslySetInnerHTML={{ __html: emblemMarkup(markArt[mark]) }} />
+        <span
+          aria-hidden="true"
+          className="battle-emblem"
+          dangerouslySetInnerHTML={{ __html: emblemMarkup(markArt[mark]) }}
+        />
         <span className="battle-card-heading">
-          <span className="battle-kicker">{`${kindLabels[kind]} ${territoryName(scenario, story.territoryId)}`}</span>
-          <span className="battle-title"><span className="battle-mark">{t(markWords[mark])}</span></span>
+          <span className="battle-kicker">
+            {t(kickerWords[kind], { place: territoryName(scenario, story.territoryId) })}
+          </span>
+          <span className="battle-title">
+            <span className="battle-mark">{t(markWords[mark])}</span>
+          </span>
           <span className="battle-roles">
-            <span className="battle-role"><RoleBadge role="attacker" />{attackers}</span>
+            <span className="battle-role">
+              <RoleBadge role="attacker" />
+              {attackers}
+            </span>
           </span>
         </span>
       </summary>
-      {open ? <div className="battle-card-body"><BattleStory {...(crises === undefined ? {} : { crises })} scenario={scenario} story={story} viewer={viewer} /></div> : null}
+      {open ? (
+        <div className="battle-card-body">
+          <BattleStory
+            {...(crises === undefined ? {} : { crises })}
+            scenario={scenario}
+            story={story}
+            viewer={viewer}
+          />
+        </div>
+      ) : null}
     </details>
   );
 }

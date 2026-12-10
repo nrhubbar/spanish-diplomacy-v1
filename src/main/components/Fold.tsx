@@ -14,7 +14,7 @@ interface FoldProps {
 }
 
 /**
- * One collapsible section of a scroll (Revision 2): the card's sections, and the districts and
+ * One collapsible section of a scroll: the card's sections, and the districts and
  * territories inside them. A native disclosure, so it opens with a tap or the keyboard and says
  * whether it is open without any code of ours.
  */

@@ -19,7 +19,8 @@ export const loadMapAssets = createAsyncThunk<ScenarioId, ScenarioId, { extra: T
     try {
       await extra.registry.loadAssets(scenarioId);
     } catch (error) {
-      throw new Error(`The map for this scenario could not be loaded. ${error instanceof Error ? error.message : ""}`.trim(), { cause: error });
+      // The notice says the map failed (`noticeMiddleware.ts`); the error's own message, when it has one, says why.
+      throw new Error(error instanceof Error ? error.message : "", { cause: error });
     }
     return scenarioId;
   },
@@ -39,8 +40,14 @@ export const mapAssetsSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(loadMapAssets.pending, (state, action) => ({ status: { ...state.status, [action.meta.arg]: "loading" } }))
-      .addCase(loadMapAssets.fulfilled, (state, action) => ({ status: { ...state.status, [action.meta.arg]: "ready" } }))
-      .addCase(loadMapAssets.rejected, (state, action) => ({ status: { ...state.status, [action.meta.arg]: "failed" } }));
+      .addCase(loadMapAssets.pending, (state, action) => ({
+        status: { ...state.status, [action.meta.arg]: "loading" }
+      }))
+      .addCase(loadMapAssets.fulfilled, (state, action) => ({
+        status: { ...state.status, [action.meta.arg]: "ready" }
+      }))
+      .addCase(loadMapAssets.rejected, (state, action) => ({
+        status: { ...state.status, [action.meta.arg]: "failed" }
+      }));
   }
 });

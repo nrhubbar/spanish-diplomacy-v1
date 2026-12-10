@@ -28,7 +28,11 @@ const weakCap = 0.8;
 const clearBy = 0.2;
 
 /** Lower case, with every run of anything but letters and digits as one space, and a space at each end so a whole word or phrase can be found. */
-const normalise = (text: string): string => ` ${text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+const normalise = (text: string): string =>
+  ` ${text
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()} `;
 
 /** The tone of a text: kind words against harsh ones; a negation just before a kind word (or one word before) in the same clause turns it, so "No, thank you" is still kind. */
 export function toneOf(table: VoicesRules["understand"], text: string): Tone {
@@ -48,9 +52,20 @@ export function toneOf(table: VoicesRules["understand"], text: string): Tone {
 }
 
 /** Reads a free text message to a computer player `self`, spoken by `speaker`. */
-export function understandText(scenario: Scenario, rules: Pick<VoicesRules, "keywordConfidence" | "understand">, text: string, self: FactionId, speaker: FactionId): Understood {
+export function understandText(
+  scenario: Scenario,
+  rules: Pick<VoicesRules, "keywordConfidence" | "understand">,
+  text: string,
+  self: FactionId,
+  speaker: FactionId
+): Understood {
   const padded = normalise(text);
-  const scores = (Object.entries(rules.understand.keywords) as [ChatIntent, { readonly strong: readonly string[]; readonly weak: readonly string[] }][]).map(([intent, table]): [ChatIntent, number] => {
+  const scores = (
+    Object.entries(rules.understand.keywords) as [
+      ChatIntent,
+      { readonly strong: readonly string[]; readonly weak: readonly string[] }
+    ][]
+  ).map(([intent, table]): [ChatIntent, number] => {
     if (table.strong.some((phrase) => padded.includes(` ${phrase} `))) return [intent, strongHit];
     const weak = table.weak.filter((word) => padded.includes(` ${word} `)).length;
     return [intent, Math.min(weakCap, weak * weakHit)];
@@ -72,7 +87,12 @@ export function understandText(scenario: Scenario, rules: Pick<VoicesRules, "key
     }
   }
   // A question about an attack or a war needs a side it can recognise, or "me" and "us": a name it does not know is not read as the asker.
-  const aboutSomeone = subject !== undefined || padded.trim().split(" ").some((word) => rules.understand.self.includes(word));
+  const aboutSomeone =
+    subject !== undefined ||
+    padded
+      .trim()
+      .split(" ")
+      .some((word) => rules.understand.self.includes(word));
   const certain = clear && (aboutSomeone || (best[0] !== "attack" && best[0] !== "join"));
   return {
     confidence: best[1],

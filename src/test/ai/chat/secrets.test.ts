@@ -5,8 +5,27 @@ import { bordering, holderOfTerritory, treatyViewFor, trustIn } from "../../../m
 import { neighborsOf } from "../../../main/engine/lookup";
 import { createDraft } from "../../../main/engine/diplomacy/drafts";
 import { seededRandom } from "../../../main/engine/random";
-import { chatIntents, type FactionId, type GameState, type Order, type Scenario, type VoicesRules } from "../../../main/engine/types";
-import { answered, attackOn, board, draws, europeScenario, f, lie, planFor, spainScenario, tell, withTrust } from "./support";
+import {
+  chatIntents,
+  type FactionId,
+  type GameState,
+  type Order,
+  type Scenario,
+  type VoicesRules
+} from "../../../main/engine/types";
+import {
+  answered,
+  attackOn,
+  board,
+  draws,
+  europeScenario,
+  f,
+  lie,
+  planFor,
+  spainScenario,
+  tell,
+  withTrust
+} from "./support";
 
 const spain = spainScenario();
 const europe = europeScenario();
@@ -19,24 +38,70 @@ function pactBetween(state: GameState, members: readonly FactionId[], secret: bo
     ...state,
     diplomacy: {
       ...diplomacy,
-      pacts: [...(diplomacy.pacts ?? []), { endTurn: 9, id, members, ...(secret ? { secret: true as const } : {}), signedTurn: 0, treatyId: `${id}-t`, type: "non-aggression" as const }],
-      treaties: [...diplomacy.treaties, { author: members[0] as FactionId, clauses: [clause], endTurn: 9, id: `${id}-t`, parties: members, signedTurn: 0 }]
+      pacts: [
+        ...(diplomacy.pacts ?? []),
+        {
+          endTurn: 9,
+          id,
+          members,
+          ...(secret ? { secret: true as const } : {}),
+          signedTurn: 0,
+          treatyId: `${id}-t`,
+          type: "non-aggression" as const
+        }
+      ],
+      treaties: [
+        ...diplomacy.treaties,
+        {
+          author: members[0] as FactionId,
+          clauses: [clause],
+          endTurn: 9,
+          id: `${id}-t`,
+          parties: members,
+          signedTurn: 0
+        }
+      ]
     }
   };
 }
 
 /** A treaty between two sides with these clauses (and no pact). */
-function treatyWith(state: GameState, members: readonly FactionId[], clauses: readonly object[], id: string): GameState {
+function treatyWith(
+  state: GameState,
+  members: readonly FactionId[],
+  clauses: readonly object[],
+  id: string
+): GameState {
   const diplomacy = state.diplomacy ?? { drafts: [], next: {}, treaties: [] };
-  return { ...state, diplomacy: { ...diplomacy, treaties: [...diplomacy.treaties, { author: members[0] as FactionId, clauses: clauses as never, endTurn: 9, id, parties: members, signedTurn: 0 }] } };
+  return {
+    ...state,
+    diplomacy: {
+      ...diplomacy,
+      treaties: [
+        ...diplomacy.treaties,
+        { author: members[0] as FactionId, clauses: clauses as never, endTurn: 9, id, parties: members, signedTurn: 0 }
+      ]
+    }
+  };
 }
 
 const funds = "funds" as never;
-const gift = (from: FactionId, to: FactionId, secret: boolean): object => ({ amount: 1, from, resourceId: funds, ...(secret ? { secret: true } : {}), to, type: "transfer" });
+const gift = (from: FactionId, to: FactionId, secret: boolean): object => ({
+  amount: 1,
+  from,
+  resourceId: funds,
+  ...(secret ? { secret: true } : {}),
+  to,
+  type: "transfer"
+});
 
 /** A draft between two sides that only they can read. */
 function privateDraft(scenario: Scenario, state: GameState, author: FactionId, other: FactionId): GameState {
-  const made = createDraft(scenario, state, author, { clauses: [{ amount: 3, from: other, resourceId: funds, to: author, type: "transfer" }], lifetime: 3, parties: [author, other] });
+  const made = createDraft(scenario, state, author, {
+    clauses: [{ amount: 3, from: other, resourceId: funds, to: author, type: "transfer" }],
+    lifetime: 3,
+    parties: [author, other]
+  });
   return made.ok ? made.state : state;
 }
 
@@ -54,7 +119,8 @@ function views(scenario: Scenario, count: number, seedBase: number): View[] {
   const sides = scenario.factions.map((faction) => faction.id);
   return Array.from({ length: count }, (_, at) => {
     const random = seededRandom(seedBase + at);
-    const pick = (left: readonly FactionId[]): FactionId => sides.filter((side) => !left.includes(side))[Math.floor(random() * (sides.length - left.length))] as FactionId;
+    const pick = (left: readonly FactionId[]): FactionId =>
+      sides.filter((side) => !left.includes(side))[Math.floor(random() * (sides.length - left.length))] as FactionId;
     const self = pick([]);
     const asker = pick([self]);
     const third = pick([self, asker]);
@@ -72,68 +138,162 @@ const channelsOf = (view: View): Channel[] => {
   return [
     { audience: sides, kind: "table" },
     { audience: [view.self, view.asker], kind: "pair" },
-    { audience: view.scenario.factions.length > 3 ? [view.self, view.asker, view.other] : [view.self, view.asker], kind: "group" }
+    {
+      audience: view.scenario.factions.length > 3 ? [view.self, view.asker, view.other] : [view.self, view.asker],
+      kind: "group"
+    }
   ];
 };
 
 /** Every answer of a computer to every question, about every subject, in a channel, with draws that tell, that lie and that sit between. */
-function allAnswers(view: View, state: GameState, channel: Channel, orders: readonly Order[], intents: readonly (typeof chatIntents)[number][] = chatIntents): string[] {
-  return intents.flatMap((intent) => [view.asker, view.third, view.other].flatMap((subject) => [tell, lie, () => draws(0.99, 0.6, 0.3, 0.8), () => draws(0.5, 0.3, 0.9, 0.1)].map((draw) =>
-    JSON.stringify(answered(view.scenario, view.self, { ask: { intent, subject }, asker: view.asker, audience: channel.audience, kind: channel.kind, own: { orders }, random: draw(), state }).body))));
+function allAnswers(
+  view: View,
+  state: GameState,
+  channel: Channel,
+  orders: readonly Order[],
+  intents: readonly (typeof chatIntents)[number][] = chatIntents
+): string[] {
+  return intents.flatMap((intent) =>
+    [view.asker, view.third, view.other].flatMap((subject) =>
+      [tell, lie, () => draws(0.99, 0.6, 0.3, 0.8), () => draws(0.5, 0.3, 0.9, 0.1)].map((draw) =>
+        JSON.stringify(
+          answered(view.scenario, view.self, {
+            ask: { intent, subject },
+            asker: view.asker,
+            audience: channel.audience,
+            kind: channel.kind,
+            own: { orders },
+            random: draw(),
+            state
+          }).body
+        )
+      )
+    )
+  );
 }
 
 describe("secrets cannot get into an answer: it is planned from the channel's view", () => {
   /** What is added in the world with the secret: each makes a state with the thing, from the one without. */
   const secrets: readonly [string, (view: View) => { readonly plain: GameState; readonly secret: GameState }][] = [
-    ["a secret pact", (view) => ({ plain: view.state, secret: pactBetween(view.state, [view.self, view.third], true) })],
-    ["a treaty of secret clauses alone", (view) => ({ plain: view.state, secret: treatyWith(view.state, [view.self, view.third], [gift(view.self, view.third, true)], "t1") })],
-    ["a secret clause in an otherwise public treaty", (view) => ({ plain: treatyWith(view.state, [view.self, view.third], [gift(view.self, view.third, false)], "t2"), secret: treatyWith(view.state, [view.self, view.third], [gift(view.self, view.third, false), gift(view.third, view.self, true), { from: view.third, secret: true, territoryIds: [Object.keys(view.state.control)[0]], to: view.self, type: "passage" }], "t2") })],
-    ["a private draft", (view) => ({ plain: view.state, secret: privateDraft(view.scenario, view.state, view.third, view.self) })]
+    [
+      "a secret pact",
+      (view) => ({ plain: view.state, secret: pactBetween(view.state, [view.self, view.third], true) })
+    ],
+    [
+      "a treaty of secret clauses alone",
+      (view) => ({
+        plain: view.state,
+        secret: treatyWith(view.state, [view.self, view.third], [gift(view.self, view.third, true)], "t1")
+      })
+    ],
+    [
+      "a secret clause in an otherwise public treaty",
+      (view) => ({
+        plain: treatyWith(view.state, [view.self, view.third], [gift(view.self, view.third, false)], "t2"),
+        secret: treatyWith(
+          view.state,
+          [view.self, view.third],
+          [
+            gift(view.self, view.third, false),
+            gift(view.third, view.self, true),
+            {
+              from: view.third,
+              secret: true,
+              territoryIds: [Object.keys(view.state.control)[0]],
+              to: view.self,
+              type: "passage"
+            }
+          ],
+          "t2"
+        )
+      })
+    ],
+    [
+      "a private draft",
+      (view) => ({ plain: view.state, secret: privateDraft(view.scenario, view.state, view.third, view.self) })
+    ]
   ];
 
-  it.each([["Spain", spain, 1000], ["Europe", europe, 5000]] as const)("%s: over 300 generated views, every answer to every question about every subject, in the table, a pair and a group, with several draws, is byte for byte the same with and without any secret thing", (_name, scenario, seed) => {
-    for (const view of views(scenario, 300, seed)) {
-      for (const channel of channelsOf(view)) {
-        for (const [label, make] of secrets) {
-          const { plain, secret } = make(view);
-          // A pair that is party to what is secret may read it: here the secret is between the computer and a third side, so no channel of the asker's may.
-          expect(allAnswers(view, secret, channel, []), `${view.self} ${label} (${channel.kind})`).toEqual(allAnswers(view, plain, channel, []));
+  it.each([
+    ["Spain", spain, 1000],
+    ["Europe", europe, 5000]
+  ] as const)(
+    "%s: over 300 generated views, every answer to every question about every subject, in the table, a pair and a group, with several draws, is byte for byte the same with and without any secret thing",
+    (_name, scenario, seed) => {
+      for (const view of views(scenario, 300, seed)) {
+        for (const channel of channelsOf(view)) {
+          for (const [label, make] of secrets) {
+            const { plain, secret } = make(view);
+            // A pair that is party to what is secret may read it: here the secret is between the computer and a third side, so no channel of the asker's may.
+            expect(allAnswers(view, secret, channel, []), `${view.self} ${label} (${channel.kind})`).toEqual(
+              allAnswers(view, plain, channel, [])
+            );
+          }
         }
       }
-    }
-  }, 280_000);
+    },
+    280_000
+  );
 
-  it.each([["Spain", spain, 2000], ["Europe", europe, 6000]] as const)("%s: a secret passage breach of the computer's own orders, and a secret clause its orders would break, change nothing it says in any channel but a pair that is party to it", (_name, scenario, seed) => {
-    let reached = 0;
-    for (const view of views(scenario, 300, seed)) {
-      const attack = attackOn(scenario, view.state, view.self, view.third);
-      if (attack === undefined) continue;
-      reached += 1;
-      const clause = { from: view.third, secret: true, territoryIds: [attack.to], to: view.self, type: "passage" };
-      const secret = treatyWith(pactBetween(view.state, [view.self, view.third], true), [view.self, view.third], [clause], "t3");
-      for (const channel of channelsOf(view)) expect(allAnswers(view, secret, channel, [attack]), `${view.self} ${channel.kind}`).toEqual(allAnswers(view, view.state, channel, [attack]));
+  it.each([
+    ["Spain", spain, 2000],
+    ["Europe", europe, 6000]
+  ] as const)(
+    "%s: a secret passage breach of the computer's own orders, and a secret clause its orders would break, change nothing it says in any channel but a pair that is party to it",
+    (_name, scenario, seed) => {
+      let reached = 0;
+      for (const view of views(scenario, 300, seed)) {
+        const attack = attackOn(scenario, view.state, view.self, view.third);
+        if (attack === undefined) continue;
+        reached += 1;
+        const clause = { from: view.third, secret: true, territoryIds: [attack.to], to: view.self, type: "passage" };
+        const secret = treatyWith(
+          pactBetween(view.state, [view.self, view.third], true),
+          [view.self, view.third],
+          [clause],
+          "t3"
+        );
+        for (const channel of channelsOf(view))
+          expect(allAnswers(view, secret, channel, [attack]), `${view.self} ${channel.kind}`).toEqual(
+            allAnswers(view, view.state, channel, [attack])
+          );
+      }
+      expect(reached, "views where the computer has an attack to make").toBeGreaterThan(10);
     }
-    expect(reached, "views where the computer has an attack to make").toBeGreaterThan(10);
-  });
+  );
 
-  it.each([["Spain", spain, 3000], ["Europe", europe, 7000]] as const)("%s: its own secret orders move no answer but the three about an intention (attack, keep, join)", (_name, scenario, seed) => {
-    const quiet = chatIntents.filter((intent) => !["attack", "keep", "join"].includes(intent));
-    let reached = 0;
-    for (const view of views(scenario, 300, seed)) {
-      const order = attackOn(scenario, view.state, view.self, view.third) ?? attackOn(scenario, view.state, view.self, view.other);
-      if (order === undefined) continue;
-      reached += 1;
-      for (const channel of channelsOf(view)) expect(allAnswers(view, view.state, channel, [order], quiet), `${view.self} ${channel.kind}`).toEqual(allAnswers(view, view.state, channel, [], quiet));
+  it.each([
+    ["Spain", spain, 3000],
+    ["Europe", europe, 7000]
+  ] as const)(
+    "%s: its own secret orders move no answer but the three about an intention (attack, keep, join)",
+    (_name, scenario, seed) => {
+      const quiet = chatIntents.filter((intent) => !["attack", "keep", "join"].includes(intent));
+      let reached = 0;
+      for (const view of views(scenario, 300, seed)) {
+        const order =
+          attackOn(scenario, view.state, view.self, view.third) ??
+          attackOn(scenario, view.state, view.self, view.other);
+        if (order === undefined) continue;
+        reached += 1;
+        for (const channel of channelsOf(view))
+          expect(allAnswers(view, view.state, channel, [order], quiet), `${view.self} ${channel.kind}`).toEqual(
+            allAnswers(view, view.state, channel, [], quiet)
+          );
+      }
+      expect(reached).toBeGreaterThan(10);
     }
-    expect(reached).toBeGreaterThan(10);
-  });
+  );
 
   it("a pair channel whose two members are both party to an agreement uses it, and a public one is used by every channel", () => {
     const view = views(spain, 1, 3)[0] as View;
     const ask = { intent: "attack" as const, subject: view.third };
-    const claim = (state: GameState, audience: readonly FactionId[], kind: "pair" | "table") => answered(spain, view.self, { ask, asker: view.third, audience, kind, random: tell(), state }).body.claim;
+    const claim = (state: GameState, audience: readonly FactionId[], kind: "pair" | "table") =>
+      answered(spain, view.self, { ask, asker: view.third, audience, kind, random: tell(), state }).body.claim;
     const sides = spain.factions.map((faction) => faction.id);
-    expect(claim(pactBetween(view.state, [view.self, view.third], true), [view.self, view.third], "pair")).toBe("no-pact");
+    expect(claim(pactBetween(view.state, [view.self, view.third], true), [view.self, view.third], "pair")).toBe(
+      "no-pact"
+    );
     expect(claim(pactBetween(view.state, [view.self, view.third], true), sides, "table")).toBe("no-trust");
     expect(claim(pactBetween(view.state, [view.self, view.third], false), sides, "table")).toBe("no-pact");
   });
@@ -141,9 +301,24 @@ describe("secrets cannot get into an answer: it is planned from the channel's vi
   it("a treaty with one secret clause shows its public clauses to every channel and never the secret one: its public breach is still told, and 'keep' still says yes", () => {
     const view = views(spain, 1, 4)[0] as View;
     const open = treatyWith(view.state, [view.self, view.third], [gift(view.self, view.third, false)], "t4");
-    const mixed = treatyWith(view.state, [view.self, view.third], [gift(view.self, view.third, false), gift(view.third, view.self, true)], "t4");
+    const mixed = treatyWith(
+      view.state,
+      [view.self, view.third],
+      [gift(view.self, view.third, false), gift(view.third, view.self, true)],
+      "t4"
+    );
     const sides = spain.factions.map((faction) => faction.id);
-    const keep = (state: GameState) => JSON.stringify(answered(spain, view.self, { ask: { intent: "keep", subject: view.third }, asker: view.asker, audience: sides, kind: "table", random: tell(), state }).body);
+    const keep = (state: GameState) =>
+      JSON.stringify(
+        answered(spain, view.self, {
+          ask: { intent: "keep", subject: view.third },
+          asker: view.asker,
+          audience: sides,
+          kind: "table",
+          random: tell(),
+          state
+        }).body
+      );
     expect(keep(mixed)).toBe(keep(open));
     expect(JSON.parse(keep(mixed)).claim).toBe("yes");
   });
@@ -152,7 +327,10 @@ describe("secrets cannot get into an answer: it is planned from the channel's vi
     const draft = privateDraft(spain, board(spain), f("republic"), f("north"));
     const [republic, north, south] = [f("republic"), f("north"), f("south")];
     for (const intent of ["why", "take"] as const) {
-      const at = (state: GameState, audience: readonly FactionId[], kind: "pair" | "table") => JSON.stringify(answered(spain, north, { ask: { intent }, asker: republic, audience, kind, random: tell(), state }).body);
+      const at = (state: GameState, audience: readonly FactionId[], kind: "pair" | "table") =>
+        JSON.stringify(
+          answered(spain, north, { ask: { intent }, asker: republic, audience, kind, random: tell(), state }).body
+        );
       expect(at(draft, [republic, north, south], "table")).toBe(at(board(spain), [republic, north, south], "table"));
       expect(at(draft, [republic, north], "pair")).not.toBe(at(board(spain), [republic, north], "pair"));
     }
@@ -179,7 +357,8 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
     readonly subject: string;
   }
   const ids = (scenario: Scenario): FactionId[] => scenario.factions.map((faction) => faction.id);
-  const bins = (number: number): string => (number < 2 ? "1" : number < 5 ? "2-4" : number < 10 ? "5-9" : number < 20 ? "10-19" : "20+");
+  const bins = (number: number): string =>
+    number < 2 ? "1" : number < 5 ? "2-4" : number < 10 ? "5-9" : number < 20 ? "10-19" : "20+";
 
   /**
    * Plans over many generated views, the lie's spread drawn from a stream, a truth and a lie of one claim recorded with every
@@ -208,11 +387,21 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
       const orders = order === undefined ? [] : [order];
       const view = treatyViewFor(scenario, state, self);
       const nearStrength = (side: FactionId): number => {
-        const held = view.scenario.territories.map((territory) => territory.id).filter((id) => holderOfTerritory(view, id) === side);
-        const near = new Set<string>(held.flatMap((id) => [id, ...neighborsOf(view.scenario, id).map((neighbor) => neighbor.territoryId)]));
-        return Object.values(view.state.units).filter((unit) => unit.factionId === self && near.has(unit.territoryId)).reduce((sum, unit) => sum + unit.strength / 1000, 0);
+        const held = view.scenario.territories
+          .map((territory) => territory.id)
+          .filter((id) => holderOfTerritory(view, id) === side);
+        const near = new Set<string>(
+          held.flatMap((id) => [id, ...neighborsOf(view.scenario, id).map((neighbor) => neighbor.territoryId)])
+        );
+        return Object.values(view.state.units)
+          .filter((unit) => unit.factionId === self && near.has(unit.territoryId))
+          .reduce((sum, unit) => sum + unit.strength / 1000, 0);
       };
-      const features = (statement: { readonly number?: number; readonly place?: string; readonly side?: FactionId }): Sample => ({
+      const features = (statement: {
+        readonly number?: number;
+        readonly place?: string;
+        readonly side?: FactionId;
+      }): Sample => ({
         asker: bandOf(rules, trustIn(view, self, asker)),
         exact: statement.number === Math.round(joinGain(view, self, statement.side as FactionId).gain) ? "eq" : "ne",
         force: (statement.number ?? 0) > nearStrength(statement.side as FactionId) ? "over" : "under",
@@ -221,8 +410,16 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
         subject: statement.side as string,
         band: bandOf(rules, trustIn(view, self, statement.side as FactionId)),
         bin: bins(statement.number ?? 0),
-        place: statement.place === undefined ? "none" : holderOfTerritory(view, statement.place as never) === statement.side ? "held" : "not held",
-        reach: reaches(view, self, statement.side as FactionId) || bordering(view, self, statement.side as FactionId) ? "near" : "far"
+        place:
+          statement.place === undefined
+            ? "none"
+            : holderOfTerritory(view, statement.place as never) === statement.side
+              ? "held"
+              : "not held",
+        reach:
+          reaches(view, self, statement.side as FactionId) || bordering(view, self, statement.side as FactionId)
+            ? "near"
+            : "far"
       });
       // Each view gives one truth and one lie of a claim, if it has both: so a view that has many sides to be lied about weighs no more than one that has few.
       const here = { lies: new Map<string, Sample[]>(), truths: new Map<string, Sample[]>() };
@@ -232,7 +429,16 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
       const asked = [...victims].sort(() => random() - 0.5).slice(0, 6);
       for (const subject of asked) {
         for (const intent of ["attack", "join", "pact", "keep"] as const) {
-          const plan: Plan = planFor(scenario, state, self, asker, { intent, subject }, { orders }, [self, asker], random());
+          const plan: Plan = planFor(
+            scenario,
+            state,
+            self,
+            asker,
+            { intent, subject },
+            { orders },
+            [self, asker],
+            random()
+          );
           note(here.truths, `${intent}/${plan.truth.claim}`, plan.truth);
           if (plan.falsehood !== undefined) note(here.lies, `${intent}/${plan.falsehood.claim}`, plan.falsehood);
         }
@@ -252,7 +458,10 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
     const values = new Set([...lies, ...truths].map((entry) => entry[feature]));
     let [liesRight, truthsRight] = [0, 0];
     for (const value of values) {
-      const [l, t] = [lies.filter((entry) => entry[feature] === value).length / lies.length, truths.filter((entry) => entry[feature] === value).length / truths.length];
+      const [l, t] = [
+        lies.filter((entry) => entry[feature] === value).length / lies.length,
+        truths.filter((entry) => entry[feature] === value).length / truths.length
+      ];
       if (l > t) liesRight += l;
       else truthsRight += t;
     }
@@ -273,28 +482,69 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
     }
   });
 
-  it.each(claims)("no single public feature tells a lie of %s from a truth better than 55%: the place held, the trust in the side, its reach, the number", (key) => {
-    // Reach is a necessary condition of a true attack, so a lie of it is asked to match it. A join has no such need (a side far off may be coveted, and the wants of a computer sit mostly on ground beside it), and a denial ("no gain") is only ever told of a side it has designs on: reach is inherent in those, and is not asked of them.
-    for (const feature of (key === "attack/yes" ? ["place", "band", "reach", "bin"] : ["place", "band", "bin"]) as readonly (keyof Sample)[]) expect(accuracy(data.lies.get(key) ?? [], data.truths.get(key) ?? [], feature), `${key} by ${feature}`).toBeLessThanOrEqual(limit);
-  });
+  it.each(claims)(
+    "no single public feature tells a lie of %s from a truth better than 55%: the place held, the trust in the side, its reach, the number",
+    (key) => {
+      // Reach is a necessary condition of a true attack, so a lie of it is asked to match it. A join has no such need (a side far off may be coveted, and the wants of a computer sit mostly on ground beside it), and a denial ("no gain") is only ever told of a side it has designs on: reach is inherent in those, and is not asked of them.
+      for (const feature of (key === "attack/yes"
+        ? ["place", "band", "reach", "bin"]
+        : ["place", "band", "bin"]) as readonly (keyof Sample)[])
+        expect(
+          accuracy(data.lies.get(key) ?? [], data.truths.get(key) ?? [], feature),
+          `${key} by ${feature}`
+        ).toBeLessThanOrEqual(limit);
+    }
+  );
 
   it("the adversary can tell: each tell the review found is read by it at once when put back", () => {
     const lies = (key: string): Sample[] => data.lies.get(key) ?? [];
     const truths = (key: string): Sample[] => data.truths.get(key) ?? [];
     // A place the named side does not hold; a lie told against a side publicly trusted at the neutral band or more; one against a side out of reach; the whole army; numbers of 4 to 12.
-    expect(accuracy(lies("join/yes").map((entry) => ({ ...entry, place: "not held" })), truths("join/yes"), "place")).toBeGreaterThan(limit);
-    expect(accuracy(lies("join/yes").map((entry) => ({ ...entry, band: "warm" })), truths("join/yes"), "band")).toBeGreaterThan(limit);
-    expect(accuracy(lies("attack/yes").map((entry) => ({ ...entry, reach: "far" })), truths("attack/yes"), "reach")).toBeGreaterThan(limit);
-    expect(accuracy(lies("attack/yes").map((entry) => ({ ...entry, bin: "20+" })), truths("attack/yes"), "bin")).toBeGreaterThan(limit);
-    expect(accuracy(lies("join/no-gain").map((entry, at) => ({ ...entry, bin: at % 2 === 0 ? "5-9" : "2-4" })), truths("join/no-gain"), "bin")).toBeGreaterThan(limit);
+    expect(
+      accuracy(
+        lies("join/yes").map((entry) => ({ ...entry, place: "not held" })),
+        truths("join/yes"),
+        "place"
+      )
+    ).toBeGreaterThan(limit);
+    expect(
+      accuracy(
+        lies("join/yes").map((entry) => ({ ...entry, band: "warm" })),
+        truths("join/yes"),
+        "band"
+      )
+    ).toBeGreaterThan(limit);
+    expect(
+      accuracy(
+        lies("attack/yes").map((entry) => ({ ...entry, reach: "far" })),
+        truths("attack/yes"),
+        "reach"
+      )
+    ).toBeGreaterThan(limit);
+    expect(
+      accuracy(
+        lies("attack/yes").map((entry) => ({ ...entry, bin: "20+" })),
+        truths("attack/yes"),
+        "bin"
+      )
+    ).toBeGreaterThan(limit);
+    expect(
+      accuracy(
+        lies("join/no-gain").map((entry, at) => ({ ...entry, bin: at % 2 === 0 ? "5-9" : "2-4" })),
+        truths("join/no-gain"),
+        "bin"
+      )
+    ).toBeGreaterThan(limit);
   });
 
-  // The owner accepted that lies can be detected (decision 32), so there is no gate on pairs of features: the single-feature test above is a guard against the crudest tells, and
+  // The owner accepted that lies can be detected, so there is no gate on pairs of features: the single-feature test above is a guard against the crudest tells, and
   // the tests below prove what matters, that a lie reads only the channel view and leaks no secret.
   it("the measure has teeth: the reviewer's tells are read by it at once", () => {
     const [joins, truths] = [data.lies.get("join/yes") ?? [], data.truths.get("join/yes") ?? []];
     expect(accuracy(joins, truths, "gain")).toBeGreaterThan(limit);
-    expect(accuracy(data.lies.get("join/no-gain") ?? [], data.truths.get("join/no-gain") ?? [], "exact")).toBeGreaterThan(limit);
+    expect(
+      accuracy(data.lies.get("join/no-gain") ?? [], data.truths.get("join/no-gain") ?? [], "exact")
+    ).toBeGreaterThan(limit);
   });
 
   it("there is no lie about a pact at all: it cannot be judged, and it would lean on the public trust", () => {
@@ -308,18 +558,40 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
       const sides = ids(scenario);
       const self = sides[Math.floor(random() * sides.length)] as FactionId;
       const asker = sides.find((side) => side !== self) as FactionId;
-      const state = withTrust(board(scenario), Object.fromEntries(sides.filter((side) => side !== self).map((side) => [`${self}>${side}`, 25 + Math.floor(random() * 75)])));
-      const order = sides.map((side) => (side === self ? undefined : attackOn(scenario, state, self, side))).find((found) => found !== undefined);
+      const state = withTrust(
+        board(scenario),
+        Object.fromEntries(
+          sides.filter((side) => side !== self).map((side) => [`${self}>${side}`, 25 + Math.floor(random() * 75)])
+        )
+      );
+      const order = sides
+        .map((side) => (side === self ? undefined : attackOn(scenario, state, self, side)))
+        .find((found) => found !== undefined);
       const view = treatyViewFor(scenario, state, self);
       const rules = scenario.voices as VoicesRules;
       for (const subject of sides.filter((side) => side !== self)) {
         for (const intent of ["attack", "join"] as const) {
-          const plan = planFor(scenario, state, self, asker, { intent, subject }, { orders: order === undefined ? [] : [order] }, [self, asker], random());
+          const plan = planFor(
+            scenario,
+            state,
+            self,
+            asker,
+            { intent, subject },
+            { orders: order === undefined ? [] : [order] },
+            [self, asker],
+            random()
+          );
           if (plan.falsehood?.claim !== "yes") continue;
           // What a true one needs: for an attack, armies or ground beside the side; for a join, a side that is not a friend by trust; and a side in reach either way.
-          if (intent === "join") expect(trustIn(view, self, subject), `join yes against ${subject}`).toBeLessThan(rules.bands.neutral);
-          if (intent === "attack") expect(reaches(view, self, subject) || bordering(view, self, subject), `attack yes against ${subject}`).toBe(true);
-          if (plan.falsehood.place !== undefined) expect(holderOfTerritory(view, plan.falsehood.place as never)).toBe(subject);
+          if (intent === "join")
+            expect(trustIn(view, self, subject), `join yes against ${subject}`).toBeLessThan(rules.bands.neutral);
+          if (intent === "attack")
+            expect(
+              reaches(view, self, subject) || bordering(view, self, subject),
+              `attack yes against ${subject}`
+            ).toBe(true);
+          if (plan.falsehood.place !== undefined)
+            expect(holderOfTerritory(view, plan.falsehood.place as never)).toBe(subject);
         }
       }
     }
@@ -327,15 +599,20 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
 
   it("is never told against a friend, a side out of reach or a side unlike the ones really attacked: each of those has no lie, and the computer hedges", () => {
     // A case: a computer that really attacks one side and has another within reach (by armies beside it or a common border).
-    let found: { attacker: FactionId; orders: Order[]; scenario: Scenario; subject: FactionId; victim: FactionId } | undefined;
+    let found:
+      { attacker: FactionId; orders: Order[]; scenario: Scenario; subject: FactionId; victim: FactionId } | undefined;
     for (const scenario of [spain, europe]) {
       const sides = scenario.factions.map((faction) => faction.id);
       for (const attacker of sides) {
         const view = treatyViewFor(scenario, board(scenario), attacker);
         for (const victim of sides) {
           const order = victim === attacker ? undefined : attackOn(scenario, board(scenario), attacker, victim);
-          const subject = sides.find((side) => side !== attacker && side !== victim && (reaches(view, attacker, side) || bordering(view, attacker, side)));
-          if (found === undefined && order !== undefined && subject !== undefined) found = { attacker, orders: [order], scenario, subject, victim };
+          const subject = sides.find(
+            (side) =>
+              side !== attacker && side !== victim && (reaches(view, attacker, side) || bordering(view, attacker, side))
+          );
+          if (found === undefined && order !== undefined && subject !== undefined)
+            found = { attacker, orders: [order], scenario, subject, victim };
         }
       }
     }
@@ -364,9 +641,20 @@ describe("what a lie looks like in the stored codes, and what the adversary can 
         const attack = victim === self ? undefined : attackOn(europe, board(europe), self, victim);
         if (attack === undefined) continue;
         const view = treatyViewFor(europe, board(europe), self);
-        for (const far of sides.filter((side) => side !== self && side !== victim && !reaches(view, self, side) && !bordering(view, self, side))) {
+        for (const far of sides.filter(
+          (side) => side !== self && side !== victim && !reaches(view, self, side) && !bordering(view, self, side)
+        )) {
           tried += 1;
-          const bluff = planFor(europe, board(europe), self, victim, { intent: "attack", subject: far }, { orders: [attack] }, [self, victim], 0.5);
+          const bluff = planFor(
+            europe,
+            board(europe),
+            self,
+            victim,
+            { intent: "attack", subject: far },
+            { orders: [attack] },
+            [self, victim],
+            0.5
+          );
           expect(bluff.falsehood, `${self} bluffing against ${far}`).toBeUndefined();
         }
       }

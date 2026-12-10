@@ -1,7 +1,7 @@
 import type { RoadLevel, Scenario } from "../../engine/types";
 import type { MapPackage, MapPoint } from "../../scenarios/loader";
 
-/** U8: one road or pass on the map, between two sub-territories' towns, in map units. */
+/** One road or pass on the map, between two sub-territories' towns, in map units. */
 export interface RoadSegment {
   readonly a: MapPoint;
   readonly b: MapPoint;
@@ -13,7 +13,7 @@ export interface RoadSegment {
 }
 
 /**
- * U8: the scenario's roads and passes from its links (D2), each between the towns of the two
+ * The scenario's roads and passes from its links, each between the towns of the two
  * sub-territories it joins. Links with neither, or whose ends the map does not place, are left out.
  */
 export function roadSegments(scenario: Scenario, map: MapPackage): readonly RoadSegment[] {
@@ -26,13 +26,15 @@ export function roadSegments(scenario: Scenario, map: MapPackage): readonly Road
     const a = entries.get(link.a)?.capital;
     const b = entries.get(link.b)?.capital;
     if ((road === undefined && pass === undefined) || a === undefined || b === undefined) return [];
-    return [{
-      a,
-      b,
-      key: `${link.a}|${link.b}`,
-      level: road?.level,
-      pass: pass === undefined ? undefined : passTitle(pass.name, passLabel)
-    }];
+    return [
+      {
+        a,
+        b,
+        key: `${link.a}|${link.b}`,
+        level: road?.level,
+        pass: pass === undefined ? undefined : passTitle(pass.name, passLabel)
+      }
+    ];
   });
 }
 
@@ -42,7 +44,11 @@ export function passTitle(name: string, label: string | undefined): string {
 }
 
 /** Which road kinds the scenario's links have, for the legend. */
-export function roadKinds(scenario: Scenario): { readonly main: boolean; readonly pass: boolean; readonly track: boolean } {
+export function roadKinds(scenario: Scenario): {
+  readonly main: boolean;
+  readonly pass: boolean;
+  readonly track: boolean;
+} {
   const modifiers = scenario.links.flatMap((link) => link.modifiers);
   return {
     main: modifiers.some((modifier) => modifier.kind === "road" && modifier.level === "main"),

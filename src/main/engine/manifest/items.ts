@@ -47,7 +47,10 @@ export function initialManifest(scenario: Scenario): ManifestState | undefined {
   const manifest = scenario.manifest;
   if (manifest === undefined) return undefined;
   const slots = Array.from({ length: manifest.slots.max }, () => null);
-  return { factions: Object.fromEntries(scenario.factions.map((faction) => [faction.id, { done: {}, progress: {}, slots }])), held: {} };
+  return {
+    factions: Object.fromEntries(scenario.factions.map((faction) => [faction.id, { done: {}, progress: {}, slots }])),
+    held: {}
+  };
 }
 
 /** Whether the faction has finished the item. */

@@ -35,9 +35,19 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
     expect(scanForLeaks({ diplomacy: { salt: "ab12" } })).toHaveLength(1);
     expect(scanForLeaks({ diplomacy: { next: { republic: 3 } } })).toHaveLength(1);
     expect(scanForLeaks({ diplomacy: { drafts: [], next: {}, treaties: [] } })).toEqual([]);
-    expect(scanForMarkers({ drafts: [{ clauses: [{ amount: 17, secret: true }] }] }, ['"amount":17', '"secret":true'])).toHaveLength(2);
+    expect(
+      scanForMarkers({ drafts: [{ clauses: [{ amount: 17, secret: true }] }] }, ['"amount":17', '"secret":true'])
+    ).toHaveLength(2);
     expect(scanForMarkers("a reply with nothing in it", ["MARKER-7f3a"])).toEqual([]);
-    expect(scanForLeaks({ gameId: "g-0123456789abcdef01234567", ready: ["south"], roll: 13, units: { "rep-wad-ras-1": { strength: 550 } }, list: [1, 2, 3] })).toEqual([]);
+    expect(
+      scanForLeaks({
+        gameId: "g-0123456789abcdef01234567",
+        ready: ["south"],
+        roll: 13,
+        units: { "rep-wad-ras-1": { strength: 550 } },
+        list: [1, 2, 3]
+      })
+    ).toEqual([]);
   });
 
   it("never sends one seat another's saved orders while the turn is open", async () => {
@@ -55,21 +65,33 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
       await ana.createOrders({ factionId: "republic", gameId: live.gameId, orders: [], revision: 1, turnNumber: 1 }),
       await ana.createOrders({ factionId: "republic", gameId: live.gameId, orders: [], revision: 1, turnNumber: 1 })
     ];
-    for (const reply of everything) for (const order of secret) expect(text(reply.body), `${reply.action} shows bea's order`).not.toContain(order);
+    for (const reply of everything)
+      for (const order of secret) expect(text(reply.body), `${reply.action} shows bea's order`).not.toContain(order);
     // Her own view has them.
-    expect(expectShape(await bea.getTurn({ gameId: live.gameId, turnNumber: 1 }), currentTurnReply).turn.orders?.orders).toEqual(found.orders);
+    expect(
+      expectShape(await bea.getTurn({ gameId: live.gameId, turnNumber: 1 }), currentTurnReply).turn.orders?.orders
+    ).toEqual(found.orders);
     // ana's view of her own turn holds only her own orders.
-    expect(expectShape(await ana.getTurn({ gameId: live.gameId, turnNumber: 1 }), currentTurnReply).turn.orders).toEqual({ orders: [], revision: 1 });
+    expect(
+      expectShape(await ana.getTurn({ gameId: live.gameId, turnNumber: 1 }), currentTurnReply).turn.orders
+    ).toEqual({ orders: [], revision: 1 });
   });
 
   it("shows the seats' planning state but not what they plan", async () => {
     const view = expectShape(await ana.getGame({ gameId: live.gameId }), gameReply).game;
-    expect(view.seats.map((seat) => Object.keys(seat).sort())).toEqual(view.seats.map((seat) => ["factionId", "holder", "mine", "planning"].concat(seat.requested === true ? ["requested"] : []).sort()));
+    expect(view.seats.map((seat) => Object.keys(seat).sort())).toEqual(
+      view.seats.map((seat) =>
+        ["factionId", "holder", "mine", "planning"]
+          .concat(seat.requested === true ? ["requested"] : [], seat.host === true ? ["host"] : [])
+          .sort()
+      )
+    );
   });
 
   it("gives a host with no seat of their own only what is public", async () => {
     const lobby = await openLobby(ana, spain, [{ factionId: "north", player: bea }], "republic");
     expectShape(await ana.disassociateSeat({ factionId: "republic", gameId: lobby.gameId }), gameReply);
+    expectShape(await bea.readySeat({ gameId: lobby.gameId, ready: true }), gameReply);
     expectShape(await ana.startGame({ gameId: lobby.gameId }), gameReply);
     await findOrders(bea, lobby.gameId, "north", 1, spain);
     const turn = expectShape(await ana.getTurn({ gameId: lobby.gameId, turnNumber: 1 }), currentTurnReply).turn;
@@ -77,7 +99,10 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
     expect(turn.clock).toBeUndefined();
     expect(turn.planning).toBe(false);
     expectRefusal(await ana.getTurn({ factionId: "north", gameId: lobby.gameId, turnNumber: 1 }), "not-your-seat");
-    expect(expectShape(await ana.getGame({ gameId: lobby.gameId }), gameReply).game).toMatchObject({ host: true, inviteCode: lobby.inviteCode });
+    expect(expectShape(await ana.getGame({ gameId: lobby.gameId }), gameReply).game).toMatchObject({
+      host: true,
+      inviteCode: lobby.inviteCode
+    });
   });
 
   it("answers a stranger 'unknown-game' to every action, exactly as it answers for a game that does not exist", async () => {
@@ -91,6 +116,7 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
       GetGame: { gameId },
       GetTurn: { gameId, turnNumber: 1 },
       ListTurns: { gameId },
+      ReadySeat: { gameId, ready: true },
       RequestSeat: { factionId: "south", gameId },
       StartGame: { gameId },
       StartSeat: { factionId: "republic", gameId, turnNumber: 1 },
@@ -104,7 +130,9 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
       const stranger = await dan.call(name, body);
       const nothing = await dan.call(name, bodies(unknownGame)[name]);
       expectRefusal(stranger, "unknown-game", 404);
-      expect({ body: stranger.body, status: stranger.status }, `${name}: a stranger can tell this game exists`).toEqual({ body: nothing.body, status: nothing.status });
+      expect({ body: stranger.body, status: stranger.status }, `${name}: a stranger can tell this game exists`).toEqual(
+        { body: nothing.body, status: nothing.status }
+      );
     }
     expect(expectShape(await dan.listGames(), gamesReply).games.map((game) => game.gameId)).not.toContain(real);
   });
@@ -114,8 +142,27 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
     for (const smuggled of [{ playerId: "ana", hostId: "ana", host: true, caller: "ana", sub: "ana" }]) {
       expectRefusal(await dan.call("StartGame", { ...smuggled, gameId: live.gameId }), "unknown-game");
       expectRefusal(await bea.call("StartGame", { ...smuggled, gameId: live.gameId }), "not-host");
-      expectRefusal(await bea.call("CreateOrders", { ...smuggled, factionId: "republic", gameId: live.gameId, orders: [], revision: 9, turnNumber: 1 }), "not-your-seat");
-      expectRefusal(await bea.call("StopSeat", { ...smuggled, factionId: "republic", gameId: live.gameId, revision: 0, turnNumber: 1 }), "not-your-seat");
+      expectRefusal(
+        await bea.call("CreateOrders", {
+          ...smuggled,
+          factionId: "republic",
+          gameId: live.gameId,
+          orders: [],
+          revision: 9,
+          turnNumber: 1
+        }),
+        "not-your-seat"
+      );
+      expectRefusal(
+        await bea.call("StopSeat", {
+          ...smuggled,
+          factionId: "republic",
+          gameId: live.gameId,
+          revision: 0,
+          turnNumber: 1
+        }),
+        "not-your-seat"
+      );
       expectRefusal(await bea.call("DeleteGame", { ...smuggled, gameId: live.gameId }), "not-host");
     }
   });
@@ -123,7 +170,8 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
   it("shows the invite code to the host and to seat holders, and to nobody else", async () => {
     const lobby = await openLobby(ana, spain, [{ factionId: "north", player: bea }], "republic");
     const code = lobby.inviteCode;
-    const seen = async (_player: Player, call: () => Promise<Reply>): Promise<boolean> => text((await call()).body).includes(code);
+    const seen = async (_player: Player, call: () => Promise<Reply>): Promise<boolean> =>
+      text((await call()).body).includes(code);
     expect(await seen(ana, () => ana.getGame({ gameId: lobby.gameId }))).toBe(true);
     expect(await seen(bea, () => bea.getGame({ gameId: lobby.gameId }))).toBe(true);
     expect(await seen(ana, () => ana.listGames())).toBe(true);
@@ -146,7 +194,10 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
 
   it("carries no dice, entropy or seed in what a played turn sends back, whoever reads it", async () => {
     const game = await startTable(ana, spain, [{ factionId: "north", player: bea }], "republic");
-    const seats = [{ factionId: "republic", player: ana }, { factionId: "north", player: bea }];
+    const seats = [
+      { factionId: "republic", player: ana },
+      { factionId: "north", player: bea }
+    ];
     await playTurn(game, seats, 1);
     await playTurn(game, seats, 2);
     const replies: Reply[] = [];

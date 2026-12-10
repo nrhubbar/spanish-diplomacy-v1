@@ -2,8 +2,8 @@ import { evaluateVictory, victoryProgress } from "../victory";
 import { draftState, type Phase } from "./draft";
 
 /**
- * Step 12 (M10): victory, checked last, on the turn's final board. Each side's goal is judged
- * (decision 31); a goal that ends the game, or the scenario's last turn, ends it. P7: a
+ * Step 12: victory, checked last, on the turn's final board. Each side's goal is judged;
+ * a goal that ends the game, or the scenario's last turn, ends it. A
  * partitioned territory counts only when one faction holds all of it.
  */
 export const checkVictory: Phase = (draft) => {

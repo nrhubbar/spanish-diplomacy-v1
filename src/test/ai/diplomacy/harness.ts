@@ -37,7 +37,11 @@ export function play(scenario: Scenario, seeds: readonly number[], turns: number
         else if (outcome.kind === "treaty-signed") {
           total.signed += 1;
           // A treaty that formed a pact is counted by its pact; a treaty with another promise (passage, subsidy, ...) once, as itself.
-          if (!outcome.clauses.some((clause) => formsPact.has(clause.type)) && outcome.clauses.some((clause) => promises.has(clause.type))) total.formed += 1;
+          if (
+            !outcome.clauses.some((clause) => formsPact.has(clause.type)) &&
+            outcome.clauses.some((clause) => promises.has(clause.type))
+          )
+            total.formed += 1;
         } else if (outcome.kind === "promise-broken") refs.set(outcome.breach.ref, outcome.breach.kind);
         else if (outcome.kind === "war-declared") total.wars += 1;
       }

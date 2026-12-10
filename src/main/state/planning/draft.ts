@@ -1,11 +1,11 @@
-import type { Feedback } from "../../presentation/feedback";
+import type { Feedback } from "../../presentation/orders/feedback";
 import type { Session } from "../session";
 import type { Cursor, Plan } from "./plan";
 
 export type PlanningSession = Extract<Session, { readonly phase: "planning" }>;
 
 /**
- * Contract 2.1: the planning session's draft, changed only through these. Every rule question is
+ * The planning session's draft, changed only through these. Every rule question is
  * answered by the engine (`engine/actions`); the transitions only move the cursor, change the
  * plan, and say what happened.
  */
@@ -16,7 +16,12 @@ export function withCursor(session: PlanningSession, cursor: Cursor, note?: Feed
 }
 
 /** The session with this plan and cursor, and what to say about it (nothing, unless `note` is given). */
-export function withPlan(session: PlanningSession, plan: Plan, cursor: Cursor = session.draft.cursor, note?: Feedback): PlanningSession {
+export function withPlan(
+  session: PlanningSession,
+  plan: Plan,
+  cursor: Cursor = session.draft.cursor,
+  note?: Feedback
+): PlanningSession {
   return { ...session, draft: { cursor, plan, ...(note === undefined ? {} : { feedback: note }) } };
 }
 

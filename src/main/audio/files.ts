@@ -4,8 +4,16 @@ import { chooseSource, type MusicSource, type MusicSupport } from "./playlist";
 import type { EffectFile } from "./sounds";
 
 // `no-inline` keeps the smallest effects as files: audio is fetched when wanted, never in a script.
-const effectFiles = import.meta.glob<string>("/assets/audio/effects/*.mp3", { eager: true, import: "default", query: "?url&no-inline" });
-const musicFiles = import.meta.glob<string>("/assets/audio/music/*.{m4a,ogg}", { eager: true, import: "default", query: "?url&no-inline" });
+const effectFiles = import.meta.glob<string>("/assets/audio/effects/*.mp3", {
+  eager: true,
+  import: "default",
+  query: "?url&no-inline"
+});
+const musicFiles = import.meta.glob<string>("/assets/audio/music/*.{m4a,ogg}", {
+  eager: true,
+  import: "default",
+  query: "?url&no-inline"
+});
 
 export function effectUrl(file: EffectFile): string | undefined {
   return effectFiles[`/assets/audio/effects/${file}.mp3`];
@@ -24,4 +32,12 @@ function sourcesOf(id: string): readonly MusicSource[] {
 /** The playlist, with the file of each track that this browser plays. */
 export function musicTracks(support: MusicSupport): readonly MusicTrack[] {
   return trackList.map((track) => ({ ...track, source: chooseSource(support, sourcesOf(track.id)) }));
+}
+
+/** The track that plays on the menu, the lobby and setup, before any game. */
+export const menuTrackId = "a-dragons-lullaby";
+
+/** Just the menu's track: one file, looped. */
+export function menuTracks(support: MusicSupport): readonly MusicTrack[] {
+  return musicTracks(support).filter((track) => track.id === menuTrackId);
 }

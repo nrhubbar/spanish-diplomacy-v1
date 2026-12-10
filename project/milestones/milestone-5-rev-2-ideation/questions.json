@@ -1,0 +1,262 @@
+[
+  {
+    "id": "L1", "idea": "limits",
+    "text": "Token budget for Revision 2?",
+    "context": "Rough estimate: refactor 3 to 5M, menu, lobby and tutorial 1 to 1.5M, infra 0.3M. The code review cost about 0.7M.",
+    "options": [
+      { "label": "A. 6M, soft, reported at each stage", "rationale": "Room for the full refactor list; you see the running total after every merge.", "recommended": true },
+      { "label": "B. 4M, hard", "rationale": "The refactor is trimmed to the must list to fit." },
+      { "label": "C. No cap, reported at each stage", "rationale": "Work until done." }
+    ]
+  },
+  {
+    "id": "L2", "idea": "limits",
+    "text": "Sims for the tutorial's passive computer sides?",
+    "options": [
+      { "label": "A. No sims: unit tests", "rationale": "A test plays the tutorial's first turns with the computer sides and checks they never attack. No balance runs.", "recommended": true },
+      { "label": "B. One short sim of the tutorial only", "rationale": "A handful of computer-played games to see the Republic usually wins." }
+    ]
+  },
+  {
+    "id": "M1", "idea": "menu",
+    "text": "The main menu on a landscape screen (desktop, phone held sideways)?",
+    "options": [
+      { "label": "A. One centred column", "rationale": "The same column as on a phone, truly centred (today it sits off-centre). Simple; on a sideways phone the five buttons need 330 px of a 390 px-high screen." },
+      { "label": "B. Title left, buttons right", "rationale": "Uses the width; the buttons fit a sideways phone without scrolling. The phone layout stays one column.", "recommended": true }
+    ]
+  },
+  {
+    "id": "M2", "idea": "menu",
+    "text": "Where do the icons come from (screen, phone, globe, teacher, gear, credits, install)?",
+    "options": [
+      { "label": "A. A small SVG icon set (Lucide, ISC licence)", "rationale": "About 8 icons copied in as SVG paths, a few hundred bytes each; the same look on every device; credited on the Credits page.", "recommended": true },
+      { "label": "B. Emoji", "rationale": "Nothing to add, but each phone draws them differently and in colour." },
+      { "label": "C. Our own drawn icons", "rationale": "Fits the board-game look best; slowest." }
+    ]
+  },
+  {
+    "id": "M3", "idea": "menu",
+    "text": "Music on the main menu?",
+    "context": "Browsers don't let a page play sound until the player has tapped once.",
+    "options": [
+      { "label": "A. One of the four Scott Buckley tracks we have", "rationale": "Starts on the first tap; it plays on the menu, lobby and setup screens and gives way to the game's playlist. No new licence.", "recommended": true },
+      { "label": "B. A new menu theme (CC0 or CC BY)", "rationale": "A track of its own; finding and clearing one takes a day." },
+      { "label": "C. No menu music, clicks only", "rationale": "Quiet menu." }
+    ]
+  },
+  {
+    "id": "M4", "idea": "menu",
+    "text": "The button click sound?",
+    "options": [
+      { "label": "A. A click from Kenney's Interface Sounds (CC0)", "rationale": "Same pack as our 'blocked' sound; plays on every menu and screen button, at the Effects level.", "recommended": true },
+      { "label": "B. A click made in code (Web Audio)", "rationale": "No file and no licence; sounds synthetic." }
+    ]
+  },
+  {
+    "id": "M5", "idea": "menu",
+    "text": "Which buttons get the click?",
+    "options": [
+      { "label": "A. Menu and screen buttons only", "rationale": "Start, settings, lobby, credits, back. Game controls keep their own sounds (orders, march, end turn).", "recommended": true },
+      { "label": "B. Every button in the game", "rationale": "Consistent, but it doubles up with the order sounds." }
+    ]
+  },
+  {
+    "id": "O1", "idea": "lobby",
+    "text": "The lobby on a phone?",
+    "options": [
+      { "label": "A. One scroll: code, sides, chat, Start", "rationale": "Everything in one column; the chat and Start drop below the fold with three or more sides." },
+      { "label": "B. Tabs: Sides | Chat, with Ready and Start in a bar that never scrolls", "rationale": "Ready is always one tap away; an unread count shows on Chat.", "recommended": true }
+    ]
+  },
+  {
+    "id": "O2", "idea": "lobby",
+    "text": "When does an online game start?",
+    "options": [
+      { "label": "A. The host presses Start once every person is ready", "rationale": "Ready means 'I have my side and I'm set'. Changing side clears it.", "recommended": true },
+      { "label": "B. It starts by itself when every person is ready", "rationale": "No host button; a late joiner can be caught out." },
+      { "label": "C. The host can start any time; Ready is only a signal", "rationale": "Fastest; ready can be ignored." }
+    ]
+  },
+  {
+    "id": "O3", "idea": "lobby",
+    "text": "Sides nobody took when the game starts?",
+    "options": [
+      { "label": "A. The computer plays them", "rationale": "As today; the host sees 'Computer' on those rows before starting.", "recommended": true },
+      { "label": "B. Every side must be taken", "rationale": "Only all-human games." }
+    ]
+  },
+  {
+    "id": "O4", "idea": "lobby",
+    "text": "The lobby chat once the game starts?",
+    "options": [
+      { "label": "A. It carries on as the table's chat in the game", "rationale": "One conversation for the whole game; nothing lost at the start.", "recommended": true },
+      { "label": "B. Separate, left behind at the start", "rationale": "The game's table chat starts empty." }
+    ]
+  },
+  {
+    "id": "T1", "idea": "tutorial",
+    "text": "How is the tutorial scenario made?",
+    "context": "Spain's scenario.json is 333 KB. The tutorial changes forces, AI, dice and goals.",
+    "options": [
+      { "label": "A. A small package that extends Spain", "rationale": "tutorial/scenario.json names Spain as its base and lists only what changes; the loader merges them. Fixes to Spain reach the tutorial, and later variants (a short Spain, a 1805 tutorial) are cheap.", "recommended": true },
+      { "label": "B. A full copy of Spain, edited", "rationale": "Simplest today; the copy drifts from Spain and adds about 400 KB." },
+      { "label": "C. Generated from Spain by a script", "rationale": "A build step writes the copy; no drift, one more tool." }
+    ]
+  },
+  {
+    "id": "T2", "idea": "tutorial",
+    "text": "What does the tutorial teach?",
+    "options": [
+      { "label": "A. The tutorial scenario plus today's guided first turn", "rationale": "The step-by-step guide ('Show me how') runs on the tutorial game, then the player plays on.", "recommended": true },
+      { "label": "B. The scenario only, no guide", "rationale": "An easy game to learn by playing." },
+      { "label": "C. A longer guide: orders, then diplomacy, building and air over several turns", "rationale": "Most complete; about twice the work of A." }
+    ]
+  },
+  {
+    "id": "T3", "idea": "tutorial",
+    "text": "How much smaller are the North's and South's forces?",
+    "options": [
+      { "label": "A. Half their units", "rationale": "Still fights back when attacked.", "recommended": true },
+      { "label": "B. A third", "rationale": "Very light." },
+      { "label": "C. Garrisons only: one unit per city", "rationale": "Almost empty map." }
+    ]
+  },
+  {
+    "id": "T4", "idea": "tutorial",
+    "text": "How passive are the computer sides?",
+    "options": [
+      { "label": "A. They never attack; they hold and defend", "rationale": "Set in the scenario's computer profiles; tested.", "recommended": true },
+      { "label": "B. They attack rarely, only at long odds in their favour", "rationale": "Keeps some tension." },
+      { "label": "C. Passive for the first 5 turns, then normal", "rationale": "Learn, then a real fight." }
+    ]
+  },
+  {
+    "id": "T5", "idea": "tutorial",
+    "text": "The Republic's +3?",
+    "options": [
+      { "label": "A. +3 attacking and defending", "rationale": "Scenario data (the faction's roll modifiers); shown on the odds like any bonus.", "recommended": true },
+      { "label": "B. +3 attacking only", "rationale": "Defence as in Spain." }
+    ]
+  },
+  {
+    "id": "T6", "idea": "tutorial",
+    "text": "How does the tutorial end?",
+    "options": [
+      { "label": "A. A short goal: take two named cities, about 5 turns, then a win screen", "rationale": "A finish the player can reach in one sitting.", "recommended": true },
+      { "label": "B. Spain's own goals", "rationale": "Ten territories and Madrid; a long game." }
+    ]
+  },
+  {
+    "id": "C1", "idea": "credits",
+    "text": "The software libraries on Credits?",
+    "options": [
+      { "label": "A. Generated at build from what the app ships", "rationale": "Every library in the bundle, its licence and copyright, written by a build plugin; never goes stale.", "recommended": true },
+      { "label": "B. Our direct dependencies, kept by hand", "rationale": "Short list (React, Redux Toolkit, Three.js, Zod, ...); can drift." }
+    ]
+  },
+  {
+    "id": "C2", "idea": "credits",
+    "text": "The Credits page layout?",
+    "options": [
+      { "label": "A. One page, closed sections", "rationale": "Music, Sound effects, Maps (per scenario), Icons and fonts, Software; open one to read it.", "recommended": true },
+      { "label": "B. One long open page", "rationale": "Everything visible; long on a phone." }
+    ]
+  },
+  {
+    "id": "I1", "idea": "infra",
+    "text": "How do we stop deploys finding missing permissions?",
+    "options": [
+      { "label": "A. An offline policy test, plus a check before deploying", "rationale": "A test compares every resource, tag and cross-stack import in the built templates with the policy files; the deploy first checks the live policy matches the files. It would have caught all three failures.", "recommended": true },
+      { "label": "B. The offline test only", "rationale": "No deploy-role change; a stale live policy still fails mid-deploy." },
+      { "label": "C. CI applies the policies itself, behind a required approval", "rationale": "No hand step; CI gains power over its own permissions." }
+    ]
+  },
+  {
+    "id": "I2", "idea": "infra",
+    "text": "Which of these were workarounds to undo?",
+    "multi": true,
+    "context": "The tags on the stream mapping and the blank ALARM_EMAIL are undone either way, after you apply the policies.",
+    "options": [
+      { "label": "Test caps raised to 300 s (hidden diplomacy, computer games)", "rationale": "Revisit with the test-speed work (Node by default).", "recommended": true },
+      { "label": "CI job limit raised to 60 minutes", "rationale": "Back toward 30 once the unit tests are faster.", "recommended": true },
+      { "label": "The deadline API test accepting 'wrong turn'", "rationale": "Not a workaround: the sweep can resolve first; both answers are right." },
+      { "label": "The whole-game API test accepting an early win", "rationale": "Not a workaround: Spain can end on turn 2." }
+    ]
+  },
+  {
+    "id": "I3", "idea": "infra",
+    "text": "Going to production?",
+    "options": [
+      { "label": "A. At the end of Revision 2, after your playtest on dev", "rationale": "A release checklist in the README; you tag v1.x when dev passes your playtest.", "recommended": true },
+      { "label": "B. Later, in its own step", "rationale": "Revision 2 ends on dev." }
+    ]
+  },
+  {
+    "id": "R1", "idea": "refactor",
+    "text": "How far does the refactor go?",
+    "options": [
+      { "label": "A. The must list", "rationale": "Formatter, comments, the worst ~25 files split, one state system, the game rules out of the HTTP layer, the GameClient seam, layers, infra tests, test speed and layout. About 3 to 4M tokens.", "recommended": true },
+      { "label": "B. Must and nice: a total refactor", "rationale": "Adds CSS by component (new baselines), presentation folders, schema and engine types joined, ids that carry data, smaller infra tests. About 5 to 6M." },
+      { "label": "C. Surface only", "rationale": "Formatter, comments, lint limits. About 0.5M; the structure stays as it is." }
+    ]
+  },
+  {
+    "id": "R2", "idea": "refactor",
+    "text": "In what order?",
+    "options": [
+      { "label": "A. Refactor first, bottom up; then the features on clean code", "rationale": "Formatter on day one, then engine, game, client, UI, server. Menu, lobby and tutorial are built last, so they are written once, in the new shape.", "recommended": true },
+      { "label": "B. Features first, then the refactor", "rationale": "You see the menu and lobby sooner; their code is refactored again." },
+      { "label": "C. Side by side", "rationale": "Fastest calendar time; the most merge conflicts." }
+    ]
+  },
+  {
+    "id": "R3", "idea": "refactor",
+    "text": "Set the bar on a sample first?",
+    "options": [
+      { "label": "A. Yes: three files refactored first, one each from engine, client and UI, for you to approve", "rationale": "Your bar becomes the brief for everything after; costs a day.", "recommended": true },
+      { "label": "B. No: go on the review's list" , "rationale": "Faster; you judge at the end." }
+    ]
+  },
+  {
+    "id": "R4", "idea": "refactor",
+    "text": "Ticket codes in comments (U-29, Q-D20-7, 'Revision 3 item 11')?",
+    "options": [
+      { "label": "A. Remove them; keep the reason in plain words", "rationale": "History stays in git and project/. A lint rule stops new ones.", "recommended": true },
+      { "label": "B. Keep them, with one glossary of what each code means", "rationale": "Traceable; still noisy." }
+    ]
+  },
+  {
+    "id": "R5", "idea": "refactor",
+    "text": "May the refactor change behaviour?",
+    "options": [
+      { "label": "A. No: the golden game, visual baselines and API suite stay unchanged", "rationale": "Bugs found along the way are logged and fixed in their own commits after.", "recommended": true },
+      { "label": "B. Small fixes allowed in passing, each logged", "rationale": "Quicker; harder to review." }
+    ]
+  },
+  {
+    "id": "R6", "idea": "refactor",
+    "text": "Guardrails kept after the refactor?",
+    "multi": true,
+    "options": [
+      { "label": "Prettier, checked in CI", "rationale": "No style drift.", "recommended": true },
+      { "label": "Functions over 60 lines and nested ternaries fail lint", "rationale": "Stops the worst files growing back.", "recommended": true },
+      { "label": "Files over 400 lines fail lint", "rationale": "Forces splits early.", "recommended": true },
+      { "label": "No milestone or ticket names in src/", "rationale": "Comments stay plain.", "recommended": true },
+      { "label": "Every folder in the layer fence", "rationale": "No unfenced layers.", "recommended": true }
+    ]
+  },
+  {
+    "id": "R7", "idea": "refactor",
+    "text": "The stylesheets?",
+    "options": [
+      { "label": "A. Dead styles out and tokens in (spacing, z-index, breakpoints); layout untouched", "rationale": "No visual change, baselines unchanged.", "recommended": true },
+      { "label": "B. Rebuilt by component", "rationale": "Cleanest; new visual baselines and a visual review." },
+      { "label": "C. Leave them", "rationale": "Only the new screens get new styles." }
+    ]
+  },
+  {
+    "id": "R8", "idea": "refactor",
+    "text": "Anything you saw that's below your bar and not in the review?",
+    "context": "Name files or patterns; they go to the top of the list."
+  }
+]

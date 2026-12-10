@@ -3,8 +3,8 @@ import type { BuildCost, DataBasis } from "./economy";
 import type { LinkWork } from "./state";
 
 /**
- * D2, D3: links between bordering sub-territories and the scenario's link modifiers. Every
- * sub-territory border has exactly one link (L28); its modifiers say what crosses it.
+ * Links between bordering sub-territories and the scenario's link modifiers. Every
+ * sub-territory border has exactly one link; its modifiers say what crosses it.
  */
 
 export const linkModifierKinds = ["road", "rail", "pass"] as const;
@@ -24,26 +24,26 @@ export type LinkModifier =
 export interface LinkDefinition {
   readonly a: SubTerritoryId;
   readonly b: SubTerritoryId;
-  /** Where the link's modifiers come from: a source or a design note (L28). */
+  /** Where the link's modifiers come from: a source or a design note. */
   readonly basis: DataBasis;
   readonly modifiers: readonly LinkModifier[];
 }
 
-/** R5: roads. Motor moves need `motorLevel` roads and cover up to `motorRange` territories. */
+/** Roads. Motor moves need `motorLevel` roads and cover up to `motorRange` territories. */
 export interface RoadRules {
   readonly label: string;
   readonly motorLevel: RoadLevel;
   readonly motorRange: number;
 }
 
-/** R5: rail range in territories by the weakest rail level on the route. D5: a station boards `unitsPerLevel` units a turn per level. */
+/** Rail range in territories by the weakest rail level on the route. A station boards `unitsPerLevel` units a turn per level. */
 export interface RailRules {
   readonly label: string;
   readonly rangeByLevel: Readonly<Record<RailLevel, number>>;
   readonly unitsPerLevel: number;
 }
 
-/** R6: a pass. `defenderRoll` is the attacker's roll change when every attacking ground unit crosses one. */
+/** A pass. `defenderRoll` is the attacker's roll change when every attacking ground unit crosses one. */
 export interface PassRules {
   readonly defenderRoll: number;
   readonly label: string;
@@ -51,12 +51,12 @@ export interface PassRules {
   readonly noMotor: boolean;
 }
 
-/** D2: what each modifier kind does, as the scenario defines it. A kind the scenario leaves out is absent. */
+/** What each modifier kind does, as the scenario defines it. A kind the scenario leaves out is absent. */
 export interface LinkModifierRules {
   readonly pass?: PassRules;
   readonly rail?: RailRules;
   readonly road?: RoadRules;
 }
 
-/** R7: the price and build time of each link work. */
+/** The price and build time of each link work. */
 export type LinkProjectRules = Readonly<Record<LinkWork, BuildCost>>;

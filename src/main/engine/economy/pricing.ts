@@ -4,7 +4,7 @@
  *
  * A first price is what the item's effect is worth per turn, times the payback turns, rounded to whole
  * Funds-equivalent. Every number lives in `PriceConstants`, passed in as data; `DEFAULT_PRICE_CONSTANTS`
- * mirrors the spec. Effect and clause type names are the proposal's (Milestone 5, Manifesting and Diplomacy);
+ * mirrors the spec. Effect and clause type names are the proposal's (Manifesting and Diplomacy);
  * they must be aligned with `manifest-engine`'s and `treaty-engine`'s types when those cards merge.
  */
 
@@ -45,7 +45,7 @@ export const DEFAULT_PRICE_CONSTANTS: PriceConstants = Object.freeze({
   promiseBaseWeight: 0.1,
   jointAttackShare: 0.5,
   openBooksValuePerTurn: 1,
-  minimumPrice: 1,
+  minimumPrice: 1
 });
 
 export interface PriceContext {
@@ -63,9 +63,19 @@ export type PricedEffect =
   | { readonly type: "grant-units"; readonly units: readonly { readonly count: number; readonly costFunds: number }[] }
   | { readonly type: "grant-stock"; readonly funds: number; readonly manpower: number }
   | { readonly type: "grant-building"; readonly sites: number; readonly buildingCostFunds: number }
-  | { readonly type: "unlocks-recruit"; readonly spendFundsPerTurn: number; readonly attackPerFundNew: number; readonly attackPerFundBest: number }
+  | {
+      readonly type: "unlocks-recruit";
+      readonly spendFundsPerTurn: number;
+      readonly attackPerFundNew: number;
+      readonly attackPerFundBest: number;
+    }
   | { readonly type: "cost-modifier"; readonly savingPerUnitFunds: number; readonly boughtPerTurn: number }
-  | { readonly type: "battle-grade-modifier"; readonly pointsSaved: number; readonly armyFundsPerTurn: number; readonly checkedShare: number }
+  | {
+      readonly type: "battle-grade-modifier";
+      readonly pointsSaved: number;
+      readonly armyFundsPerTurn: number;
+      readonly checkedShare: number;
+    }
   | { readonly type: "manifest-slots"; readonly slots: number; readonly slotValuePerTurn: number };
 
 /** The eleven clause types (Diplomacy, "Clauses"). */
@@ -76,7 +86,12 @@ export type PricedClause =
   | { readonly type: "passage"; readonly threatFundsPerTurn: number; readonly turns: number }
   | { readonly type: "trade-agreement"; readonly smallerPartnerIncomeFunds: number }
   | { readonly type: "subsidy"; readonly fundsPerTurn: number }
-  | { readonly type: "non-aggression"; readonly threatFundsPerTurn: number; readonly turns: number; readonly trust: number }
+  | {
+      readonly type: "non-aggression";
+      readonly threatFundsPerTurn: number;
+      readonly turns: number;
+      readonly trust: number;
+    }
   | { readonly type: "joint-attack"; readonly targetIncomeFunds: number }
   | { readonly type: "act-for-me"; readonly actionCostFunds: number }
   | { readonly type: "leave-pact"; readonly pactValueFundsPerTurn: number }
@@ -85,13 +100,33 @@ export type PricedClause =
 export type PricedItem = PricedEffect | PricedClause;
 
 export const PRICED_EFFECT_TYPES: readonly PricedEffect["type"][] = [
-  "roll-modifier", "defence-roll", "command-bonus", "rally", "replenish-discount", "recruit-slots",
-  "grant-units", "grant-stock", "grant-building", "unlocks-recruit", "cost-modifier", "battle-grade-modifier", "manifest-slots",
+  "roll-modifier",
+  "defence-roll",
+  "command-bonus",
+  "rally",
+  "replenish-discount",
+  "recruit-slots",
+  "grant-units",
+  "grant-stock",
+  "grant-building",
+  "unlocks-recruit",
+  "cost-modifier",
+  "battle-grade-modifier",
+  "manifest-slots"
 ];
 
 export const PRICED_CLAUSE_TYPES: readonly PricedClause["type"][] = [
-  "funds-or-manpower", "hand-over-ground", "give-manifest-item", "passage", "trade-agreement", "subsidy",
-  "non-aggression", "joint-attack", "act-for-me", "leave-pact", "open-books",
+  "funds-or-manpower",
+  "hand-over-ground",
+  "give-manifest-item",
+  "passage",
+  "trade-agreement",
+  "subsidy",
+  "non-aggression",
+  "joint-attack",
+  "act-for-me",
+  "leave-pact",
+  "open-books"
 ];
 
 /** Refused: a type the table does not know. Thrown, never priced at zero. */
@@ -104,7 +139,10 @@ export class UnknownPricedTypeError extends Error {
 
 /** Refused: an input outside its range (not a finite number, or out of bounds). */
 export class PriceInputError extends Error {
-  constructor(readonly field: string, readonly value: unknown) {
+  constructor(
+    readonly field: string,
+    readonly value: unknown
+  ) {
     super(`out-of-range:${field}`);
     this.name = "PriceInputError";
   }
@@ -158,28 +196,52 @@ export function suggestedPrice(item: PricedItem, context: PriceContext): number 
     case "recruit-slots":
       return flow(nonNegative("slots", item.slots) * nonNegative("spendPerSlotFunds", item.spendPerSlotFunds));
     case "grant-units": {
-      const worth = item.units.reduce((sum, unit) => sum + nonNegative("count", unit.count) * nonNegative("costFunds", unit.costFunds), 0);
+      const worth = item.units.reduce(
+        (sum, unit) => sum + nonNegative("count", unit.count) * nonNegative("costFunds", unit.costFunds),
+        0
+      );
       return roundPrice(worth * c.grantRatio, c);
     }
     case "grant-stock":
-      return roundPrice((nonNegative("fundsGranted", item.funds) + nonNegative("manpowerGranted", item.manpower) * c.manpowerFunds) * c.grantRatio, c);
+      return roundPrice(
+        (nonNegative("fundsGranted", item.funds) + nonNegative("manpowerGranted", item.manpower) * c.manpowerFunds) *
+          c.grantRatio,
+        c
+      );
     case "grant-building":
-      return roundPrice(nonNegative("sites", item.sites) * nonNegative("buildingCostFunds", item.buildingCostFunds) * c.grantRatio, c);
+      return roundPrice(
+        nonNegative("sites", item.sites) * nonNegative("buildingCostFunds", item.buildingCostFunds) * c.grantRatio,
+        c
+      );
     case "unlocks-recruit": {
       const spend = nonNegative("spendFundsPerTurn", item.spendFundsPerTurn);
       const newRatio = nonNegative("attackPerFundNew", item.attackPerFundNew);
-      const bestRatio = requireNumber("attackPerFundBest", item.attackPerFundBest, Number.MIN_VALUE, Number.POSITIVE_INFINITY);
+      const bestRatio = requireNumber(
+        "attackPerFundBest",
+        item.attackPerFundBest,
+        Number.MIN_VALUE,
+        Number.POSITIVE_INFINITY
+      );
       // A unit no better than the best one already recruitable adds nothing.
       return flow(Math.max(0, spend * (newRatio / bestRatio - 1)));
     }
     case "cost-modifier":
-      return flow(nonNegative("savingPerUnitFunds", item.savingPerUnitFunds) * nonNegative("boughtPerTurn", item.boughtPerTurn));
+      return flow(
+        nonNegative("savingPerUnitFunds", item.savingPerUnitFunds) * nonNegative("boughtPerTurn", item.boughtPerTurn)
+      );
     case "battle-grade-modifier":
-      return flow(requireNumber("pointsSaved", item.pointsSaved, 0, 100) / 100 * nonNegative("armyFundsPerTurn", item.armyFundsPerTurn) * share("checkedShare", item.checkedShare));
+      return flow(
+        (requireNumber("pointsSaved", item.pointsSaved, 0, 100) / 100) *
+          nonNegative("armyFundsPerTurn", item.armyFundsPerTurn) *
+          share("checkedShare", item.checkedShare)
+      );
     case "manifest-slots":
       return flow(nonNegative("slots", item.slots) * nonNegative("slotValuePerTurn", item.slotValuePerTurn));
     case "funds-or-manpower":
-      return roundPrice(nonNegative("fundsGranted", item.funds) + nonNegative("manpowerGranted", item.manpower) * c.manpowerFunds, c);
+      return roundPrice(
+        nonNegative("fundsGranted", item.funds) + nonNegative("manpowerGranted", item.manpower) * c.manpowerFunds,
+        c
+      );
     case "hand-over-ground":
       return roundPrice(nonNegative("incomeFundsPerTurn", item.incomeFundsPerTurn) * c.groundTurns, c);
     case "give-manifest-item": {
@@ -187,21 +249,33 @@ export function suggestedPrice(item: PricedItem, context: PriceContext): number 
       return roundPrice(item.onPlan ? price : price / 2, c);
     }
     case "passage":
-      return roundPrice(nonNegative("threatFundsPerTurn", item.threatFundsPerTurn) * nonNegative("turns", item.turns), c);
+      return roundPrice(
+        nonNegative("threatFundsPerTurn", item.threatFundsPerTurn) * nonNegative("turns", item.turns),
+        c
+      );
     case "trade-agreement": {
       // The gain is rounded down before it is paid out over the payback turns.
-      const gain = Math.floor(c.tradeRate * nonNegative("smallerPartnerIncomeFunds", item.smallerPartnerIncomeFunds) + FLOAT_EPSILON);
+      const gain = Math.floor(
+        c.tradeRate * nonNegative("smallerPartnerIncomeFunds", item.smallerPartnerIncomeFunds) + FLOAT_EPSILON
+      );
       return flow(gain);
     }
     case "subsidy":
       return flow(nonNegative("fundsPerTurn", item.fundsPerTurn));
     case "non-aggression":
       return roundPrice(
-        c.promiseBaseWeight * nonNegative("threatFundsPerTurn", item.threatFundsPerTurn) * nonNegative("turns", item.turns) * requireNumber("trust", item.trust, 0, 100) / 100,
-        c,
+        (c.promiseBaseWeight *
+          nonNegative("threatFundsPerTurn", item.threatFundsPerTurn) *
+          nonNegative("turns", item.turns) *
+          requireNumber("trust", item.trust, 0, 100)) /
+          100,
+        c
       );
     case "joint-attack":
-      return roundPrice(nonNegative("targetIncomeFunds", item.targetIncomeFunds) * c.groundTurns * c.jointAttackShare, c);
+      return roundPrice(
+        nonNegative("targetIncomeFunds", item.targetIncomeFunds) * c.groundTurns * c.jointAttackShare,
+        c
+      );
     case "act-for-me":
       return roundPrice(nonNegative("actionCostFunds", item.actionCostFunds), c);
     case "leave-pact":

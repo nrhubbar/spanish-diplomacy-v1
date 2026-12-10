@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { OrderIcon } from "../../components/icons/orderIcons";
-import type { OrderRow } from "../../presentation/placeCard";
+import type { OrderRow } from "../../presentation/card/orderRows";
 
 /** One button of a card, a row of its own: its icon, its word, and why it is greyed. */
 export interface RowButton {
@@ -19,7 +19,7 @@ export interface RowButton {
   readonly reason?: string;
 }
 
-/** Revision 2: one button per row, full width, its icon then its word, and under the word why it is greyed. */
+/** One button per row, full width, its icon then its word, and under the word why it is greyed. */
 export function ActionRow({ row }: { readonly row: RowButton }): JSX.Element {
   return (
     <button
@@ -40,11 +40,21 @@ export function ActionRow({ row }: { readonly row: RowButton }): JSX.Element {
 }
 
 /** A column of row buttons; nothing when there are none. */
-export function ActionRows({ label, rows }: { readonly label?: string; readonly rows: readonly RowButton[] }): JSX.Element | null {
+export function ActionRows({
+  label,
+  rows
+}: {
+  readonly label?: string;
+  readonly rows: readonly RowButton[];
+}): JSX.Element | null {
   if (rows.length === 0) return null;
   return (
     <ul {...(label === undefined ? {} : { "aria-label": label })} className="action-rows">
-      {rows.map((row) => <li key={row.id}><ActionRow row={row} /></li>)}
+      {rows.map((row) => (
+        <li key={row.id}>
+          <ActionRow row={row} />
+        </li>
+      ))}
     </ul>
   );
 }
@@ -56,7 +66,9 @@ export function offerButtons(rows: readonly OrderRow[], onPress: (row: OrderRow)
     id: row.kind,
     label: row.label,
     main: row.main,
-    onPress: () => { onPress(row); },
+    onPress: () => {
+      onPress(row);
+    },
     ...(row.reason === undefined ? {} : { reason: row.reason })
   }));
 }

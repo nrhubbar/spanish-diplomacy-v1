@@ -25,7 +25,8 @@ export interface JwtConfig {
 const maxTokenLength = 4096;
 const base64url = /^[A-Za-z0-9_-]+$/u;
 const decode = (part: string): unknown => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
-const record = (value: unknown): Readonly<Record<string, unknown>> | undefined => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined);
+const record = (value: unknown): Readonly<Record<string, unknown>> | undefined =>
+  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 
 /** The token's subject, or nothing for any token that is not valid. Never throws. */
 export async function verifyToken(config: JwtConfig, token: string): Promise<string | undefined> {
@@ -42,7 +43,12 @@ export async function verifyToken(config: JwtConfig, token: string): Promise<str
     let key = (await config.keys(false)).find((candidate) => candidate.kid === kid);
     key ??= (await config.keys(true)).find((candidate) => candidate.kid === kid);
     if (key === undefined || key.kty !== "RSA") return undefined;
-    const valid = verify("RSA-SHA256", Buffer.from(`${head}.${body}`), createPublicKey({ format: "jwk", key: { e: key.e, kty: "RSA", n: key.n } satisfies JsonWebKey }), Buffer.from(signature, "base64url"));
+    const valid = verify(
+      "RSA-SHA256",
+      Buffer.from(`${head}.${body}`),
+      createPublicKey({ format: "jwk", key: { e: key.e, kty: "RSA", n: key.n } satisfies JsonWebKey }),
+      Buffer.from(signature, "base64url")
+    );
     if (!valid) return undefined;
     const claims = record(decode(body));
     if (claims === undefined || claims["iss"] !== config.issuer) return undefined;
@@ -51,7 +57,11 @@ export async function verifyToken(config: JwtConfig, token: string): Promise<str
     const nbf = claims["nbf"];
     if (nbf !== undefined && (typeof nbf !== "number" || nbf * 1000 > config.now())) return undefined;
     const use = claims["token_use"];
-    if (!(use === "id" && claims["aud"] === config.clientId) && !(use === "access" && claims["client_id"] === config.clientId)) return undefined;
+    if (
+      !(use === "id" && claims["aud"] === config.clientId) &&
+      !(use === "access" && claims["client_id"] === config.clientId)
+    )
+      return undefined;
     const sub = claims["sub"];
     return typeof sub === "string" && sub.length > 0 && sub.length <= 128 ? sub : undefined;
   } catch {

@@ -26,7 +26,10 @@ describe("a seat's view of Manifesting", () => {
 
   it("shows other sides' finished items, and the contested items taken", () => {
     const { state } = played();
-    const finished = { ...state, manifest: { ...(state.manifest as ManifestState), held: { [item("condor")]: red } } } as GameState;
+    const finished = {
+      ...state,
+      manifest: { ...(state.manifest as ManifestState), held: { [item("condor")]: red } }
+    } as GameState;
     const rival = viewFor(scenario, finished, blue).manifest as ManifestState;
     expect(rival.factions[red]?.done[item("drill")]).toBeDefined();
     expect(rival.held).toEqual({ condor: red });
@@ -35,19 +38,29 @@ describe("a seat's view of Manifesting", () => {
   it("shows nobody's tree to a report that is for no seat except what is finished", () => {
     const { state } = played();
     const open = viewFor(scenario, state, undefined).manifest as ManifestState;
-    expect(JSON.stringify(open)).not.toContain("progress\":{\"v");
+    expect(JSON.stringify(open)).not.toContain('progress":{"v');
     for (const entry of Object.values(open.factions)) expect(entry.slots.every((slot) => slot === null)).toBe(true);
   });
 
   it("keeps a rival's starts, progress, refunds and orders out of the report; finished items stay public", () => {
     const { result } = played();
-    const seenByBlue = outcomesFor(scenario, result.finalState, result.outcomes, blue).filter((outcome) => outcome.kind.startsWith("manifest"));
-    expect(seenByBlue.every((outcome) => !("factionId" in outcome) || outcome.factionId === blue || outcome.kind === "manifest-completed")).toBe(true);
+    const seenByBlue = outcomesFor(scenario, result.finalState, result.outcomes, blue).filter((outcome) =>
+      outcome.kind.startsWith("manifest")
+    );
+    expect(
+      seenByBlue.every(
+        (outcome) => !("factionId" in outcome) || outcome.factionId === blue || outcome.kind === "manifest-completed"
+      )
+    ).toBe(true);
     expect(seenByBlue.some((outcome) => outcome.kind === "manifest-started" && outcome.factionId === red)).toBe(false);
     const orders = ordersFor(scenario, result.finalState, result.submittedOrders, blue);
     expect(orders.some((order) => order.kind === "manifest" && order.factionId === red)).toBe(false);
     expect(orders.some((order) => order.kind === "manifest" && order.factionId === blue)).toBe(true);
-    expect(outcomesFor(scenario, result.finalState, result.outcomes, undefined).some((outcome) => outcome.kind === "manifest-started")).toBe(false);
+    expect(
+      outcomesFor(scenario, result.finalState, result.outcomes, undefined).some(
+        (outcome) => outcome.kind === "manifest-started"
+      )
+    ).toBe(false);
   });
 });
 
@@ -68,19 +81,39 @@ describe("forged Manifest orders are refused before they are saved", () => {
   });
 
   it("the cost is checked against what is left after builds and recruits", () => {
-    const funds = (amount: number): GameState => ({ ...start(), treasuries: { ...start().treasuries, [red]: { funds: amount, manpower: 5 } as never } });
-    const recruit = { factionId: red, kind: "recruit" as const, territoryId: "westfold" as never, unitTypeId: "foot" as never };
-    const build = { factionId: red, kind: "build" as const, project: { buildingId: "airfield" as never, kind: "building" as const }, subTerritoryId: "west-town-quarter" as never };
+    const funds = (amount: number): GameState => ({
+      ...start(),
+      treasuries: { ...start().treasuries, [red]: { funds: amount, manpower: 5 } as never }
+    });
+    const recruit = {
+      factionId: red,
+      kind: "recruit" as const,
+      territoryId: "westfold" as never,
+      unitTypeId: "foot" as never
+    };
+    const build = {
+      factionId: red,
+      kind: "build" as const,
+      project: { buildingId: "airfield" as never, kind: "building" as const },
+      subTerritoryId: "west-town-quarter" as never
+    };
     // The drill costs 3. Alone, 6 Funds cover it; after a recruit (4) they do not; after a build (6) they do not.
     expect(checkOrders(scenario, funds(6), red, [manifest(red, "drill")])).toEqual({ ok: true });
-    expect(checkOrders(scenario, funds(6), red, [recruit, manifest(red, "drill")])).toMatchObject({ ok: false, refusal: { code: "manifest-short" } });
+    expect(checkOrders(scenario, funds(6), red, [recruit, manifest(red, "drill")])).toMatchObject({
+      ok: false,
+      refusal: { code: "manifest-short" }
+    });
     expect(checkOrders(scenario, funds(9), red, [build, manifest(red, "drill")])).toEqual({ ok: true });
-    expect(checkOrders(scenario, funds(8), red, [build, manifest(red, "drill")])).toMatchObject({ ok: false, refusal: { code: "manifest-short" } });
+    expect(checkOrders(scenario, funds(8), red, [build, manifest(red, "drill")])).toMatchObject({
+      ok: false,
+      refusal: { code: "manifest-short" }
+    });
   });
 
   it("the wire format refuses a negative or fractional slot and a missing item", () => {
     const order = { factionId: "red", itemId: "drill", kind: "manifest", slot: 0 };
-    const save = (orders: unknown[]): boolean => parseCommand({ factionId: "red", kind: "save-orders", orders, revision: 0, turnNumber: 1 }).ok;
+    const save = (orders: unknown[]): boolean =>
+      parseCommand({ factionId: "red", kind: "save-orders", orders, revision: 0, turnNumber: 1 }).ok;
     expect(save([order])).toBe(true);
     expect(save([{ ...order, slot: -1 }])).toBe(false);
     expect(save([{ ...order, slot: 0.5 }])).toBe(false);

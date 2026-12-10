@@ -1,14 +1,17 @@
+// @vitest-environment jsdom
 // manifest-ui: the drawing library is not in the first load, and a game with no Manifest block loads nothing of it.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { chooseViewMode } from "../../../main/screens/manifest/viewMode";
 import { worldCard } from "../../../main/screens/shell/TopCards";
-import { selectWorldTab } from "../../../main/screens/shell/worldTab";
-import { spainWithoutManifest } from "../../support";
+import { type ManifestViewMode, type WorldTab, worldTabChosen } from "../../../main/state/uiSlice";
+import { spainWithoutManifest } from "../../support/support";
 import { front, planningStore, red, resetScreen, started } from "./harness";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/shell";
+import "../../../main/i18n/en/manifestScreen";
 
 const loaded = vi.hoisted(() => ({ library: false }));
 vi.mock("@xyflow/react", async (importActual) => {
@@ -16,7 +19,11 @@ vi.mock("@xyflow/react", async (importActual) => {
   return importActual();
 });
 
-afterEach(() => { cleanup(); resetScreen(); loaded.library = false; });
+afterEach(() => {
+  cleanup();
+  resetScreen();
+  loaded.library = false;
+});
 
 const root = resolve("src/main");
 
@@ -34,7 +41,9 @@ function staticGraph(entry: string): ReadonlySet<string> {
         continue;
       }
       const base = join(dirname(file), specifier);
-      const found = [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+      const found = [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")].find(
+        (candidate) => existsSync(candidate) && statSync(candidate).isFile()
+      );
       if (found !== undefined) visit(found);
     }
   };
@@ -53,44 +62,46 @@ describe("the first load", () => {
   });
 
   it("reaches the library only through the one file that imports it, and that is reached only dynamically", () => {
-    const importing = [...graph].filter((file) => file.startsWith(root)).filter((file) => readFileSync(file, "utf8").includes("@xyflow"));
+    const importing = [...graph]
+      .filter((file) => file.startsWith(root))
+      .filter((file) => readFileSync(file, "utf8").includes("@xyflow"));
     expect(importing).toEqual([]);
-    expect(readFileSync(join(root, "screens/manifest/ManifestScreen.tsx"), "utf8")).toContain('import("./ManifestTree")');
+    expect(readFileSync(join(root, "screens/manifest/ManifestScreen.tsx"), "utf8")).toContain(
+      'import("./ManifestTree")'
+    );
     expect(readFileSync(join(root, "screens/shell/WorldTabs.tsx"), "utf8")).toContain('import("./world/ManifestSlot")');
   });
 });
 
 describe("loading", () => {
-  const open = (scenario = front) => {
-    const store = planningStore();
+  const open = (tab: WorldTab, view?: ManifestViewMode, scenario = front) => {
+    const store = planningStore(started(), view);
+    store.dispatch(worldTabChosen(tab));
     render(<Provider store={store}>{worldCard({ scenario, state: started(), viewer: red }, "World").body}</Provider>);
   };
 
   it("loads nothing of it for a game with no Manifest block: the tab is not there, Standing opens", () => {
-    render(<>{worldCard({ scenario: spainWithoutManifest(), state: started(), viewer: undefined }, "World").body}</>);
+    render(
+      <Provider store={planningStore()}>
+        {worldCard({ scenario: spainWithoutManifest(), state: started(), viewer: undefined }, "World").body}
+      </Provider>
+    );
     expect(screen.queryByRole("tab", { name: "Manifest" })).toBeNull();
-    expect(screen.getByRole("tab", { name: "Standing" })).toHaveAttribute("aria-selected", "true");
-    expect(loaded.library).toBe(false);
-    selectWorldTab("manifest");
+    expect(screen.getByRole("tab", { name: t("shell.world.standing") })).toHaveAttribute("aria-selected", "true");
     expect(loaded.library).toBe(false);
   });
 
   it("loads the library only when the tree is shown: not for Standing, not for the list", async () => {
-    selectWorldTab("standing");
-    open();
+    open("standing");
     expect(loaded.library).toBe(false);
     cleanup();
-    chooseViewMode("list");
-    selectWorldTab("manifest");
-    open();
-    expect(await screen.findByRole("group", { name: "Manifest items" })).toBeInTheDocument();
+    open("manifest", "list");
+    expect(await screen.findByRole("group", { name: t("manifestScreen.listLabel") })).toBeInTheDocument();
     expect(loaded.library).toBe(false);
   });
 
   it("loads it for the tree", async () => {
-    chooseViewMode("tree");
-    selectWorldTab("manifest");
-    open();
+    open("manifest", "tree");
     expect(await screen.findByRole("group", { name: /^Manifest tree/u })).toBeInTheDocument();
     expect(loaded.library).toBe(true);
   });

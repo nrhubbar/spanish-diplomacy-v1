@@ -1,15 +1,15 @@
 import type { FactionId, SubTerritoryId, TerritoryId, UnitId } from "../../ids";
 import type { WithdrawOrder } from "../orders";
 
-/** Contested ground and sub-territory outcomes (P1-P8, C1, $8), owned by `m3r1-sub-territories` (phases 6-8). */
+/** Contested ground and sub-territory outcomes. */
 
-/** C1, P6: a Withdraw order carried its unit out of a contested territory. */
+/** A Withdraw order carried its unit out of a contested territory. */
 export interface WithdrewOutcome {
   readonly kind: "withdrew";
   readonly order: WithdrawOrder;
 }
 
-/** P6: a forced retreat or a Withdraw had no path through the mover's own sub-territories, so the unit surrendered. */
+/** A forced retreat or a Withdraw had no path through the mover's own sub-territories, so the unit surrendered. */
 export interface PathSurrenderOutcome {
   readonly factionId: FactionId;
   readonly from: TerritoryId;
@@ -19,7 +19,7 @@ export interface PathSurrenderOutcome {
   readonly unitId: UnitId;
 }
 
-/** $8: rail in an attacker-held sub-territory dropped when its territory became contested. */
+/** Rail in an attacker-held sub-territory dropped when its territory became contested. */
 export interface RailDamagedOutcome {
   readonly after: number;
   readonly before: number;
@@ -29,16 +29,16 @@ export interface RailDamagedOutcome {
 
 /** Why a sub-territory changed hands. */
 export type SubTerritoryChangeCause =
-  /** P3: an army entered a territory the enemy held whole, with no enemy army there. */
+  /** An army entered a territory the enemy held whole, with no enemy army there. */
   | "occupation"
-  /** P4: a graded battle result's ground. */
+  /** A graded battle result's ground. */
   | "battle"
-  /** R2 (replacing the one-a-turn sweep): the end-of-turn flip of a territory only one side has ground armies in. */
+  /** The end-of-turn flip of a territory only one side has ground armies in. */
   | "sweep"
   /** A signed treaty handed the ground over. */
   | "treaty";
 
-/** P2-P4: one sub-territory that changed hands this turn, reported in `TurnResolutionResult`. */
+/** One sub-territory that changed hands this turn, reported in `TurnResolutionResult`. */
 export interface SubTerritoryChange {
   readonly after: FactionId;
   readonly before: FactionId;
@@ -51,7 +51,7 @@ export interface SubTerritoryChange {
 }
 
 /**
- * R1: a side's ground in a contested territory split, or a pocket lost ground, leaving these
+ * A side's ground in a contested territory split, or a pocket lost ground, leaving these
  * armies in a pocket of these sub-territories. Produced at step 8 (`partition/steps.ts` `settlePockets`).
  */
 export interface PocketCutOutcome {
@@ -64,7 +64,7 @@ export interface PocketCutOutcome {
 }
 
 /**
- * R2: at the end of the turn only one side had ground armies in the territory, so it flipped
+ * At the end of the turn only one side had ground armies in the territory, so it flipped
  * whole to that side. Produced at step 8 (`partition/steps.ts` `flipWhole`).
  */
 export interface TerritoryFlippedOutcome {
@@ -78,8 +78,4 @@ export interface TerritoryFlippedOutcome {
 
 /** Every outcome of this area. Adding a kind here is all the union needs. */
 export type ContestedTurnOutcome =
-  | WithdrewOutcome
-  | PathSurrenderOutcome
-  | RailDamagedOutcome
-  | PocketCutOutcome
-  | TerritoryFlippedOutcome;
+  WithdrewOutcome | PathSurrenderOutcome | RailDamagedOutcome | PocketCutOutcome | TerritoryFlippedOutcome;

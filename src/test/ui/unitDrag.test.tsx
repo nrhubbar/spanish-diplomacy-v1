@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
@@ -12,17 +13,33 @@ import { calloutBox, placeMarkers } from "../../main/map/callouts";
 import { intersects } from "../../main/map/placement";
 import type { LandGrid } from "../../main/map/shapes";
 import { columnSize, type OpenStack, stackColumns, unitCardMetrics } from "../../main/map/stacks";
-import { cancelDrag, currentDrag, dragging, holdDelay, placeAt, pressUnits, setDropHandler } from "../../main/map/unitDrag";
-import { markerDragUnits, stackCardOf, strengthShare, unitCardView, valuesLabel } from "../../main/presentation/unitCard";
+import {
+  cancelDrag,
+  currentDrag,
+  dragging,
+  holdDelay,
+  placeAt,
+  pressUnits,
+  setDropHandler
+} from "../../main/map/unitDrag";
+import {
+  markerDragUnits,
+  stackCardOf,
+  strengthShare,
+  unitCardView,
+  valuesLabel
+} from "../../main/presentation/card/unitCard";
 import { resultText, verdictText } from "../../main/screens/DragLayer";
 import { t } from "../../main/i18n";
-import { chooseProposalTarget, undoDrop } from "../../main/state/gameSlice";
+import { chooseProposalTarget, undoDrop } from "../../main/state/gameActions";
 import { canUndoDrop, undoDropPlan } from "../../main/state/planning/dropUndo";
 import { type PlanningSession, unitKey } from "../../main/state/planning";
 import { dropUnits, dropVerdict, toFlip } from "../../main/state/planning/dragOrder";
 import type { Session } from "../../main/state/session";
-import { draftOf, type DraftShape } from "../drafts";
-import { faction, move, spain, spainId, territory, testGame, testRegistry, testStore, unit } from "../support";
+import { draftOf, type DraftShape } from "../support/drafts";
+import { faction, move, spain, spainId, territory, testGame, testRegistry, testStore, unit } from "../support/support";
+import "../../main/i18n/en/card";
+import "../../main/i18n/en/drag";
 
 /** jsdom lays nothing out: what is under a screen point is the test's to say. */
 function pointAt(find: (x: number, y: number) => Element | null): void {
@@ -42,13 +59,22 @@ const start = initialGameState(scenario);
 const republic = faction("republic");
 const madrid = territory("madrid");
 const own = (place: TerritoryId, game: GameState = start): readonly UnitId[] =>
-  Object.values(game.units).filter((each) => each.territoryId === place && each.factionId === republic).map((each) => each.id);
+  Object.values(game.units)
+    .filter((each) => each.territoryId === place && each.factionId === republic)
+    .map((each) => each.id);
 
 function planning(state: GameState = start, shape: DraftShape = {}): PlanningSession {
   return {
     draft: draftOf({ selectedUnitIds: [], ...shape }),
     factionId: republic,
-    game: { assignments: { [faction("north")]: "computer", [republic]: "local-human", [faction("south")]: "computer" }, history: [], ready: [], scenarioId: spainId, gameId: testGame, state: { ...state, turnNumber: 2 } },
+    game: {
+      assignments: { [faction("north")]: "computer", [republic]: "local-human", [faction("south")]: "computer" },
+      history: [],
+      ready: [],
+      scenarioId: spainId,
+      gameId: testGame,
+      state: { ...state, turnNumber: 2 }
+    },
     phase: "planning"
   };
 }
@@ -62,11 +88,22 @@ function placeWhere(test: (verdict: ReturnType<typeof dropVerdict>) => boolean):
 }
 
 /** A pointer event as jsdom can carry one (it has no PointerEvent). */
-function pointer(type: string, target: EventTarget, { id = 1, kind = "mouse", x, y }: { readonly id?: number; readonly kind?: string; readonly x: number; readonly y: number }): void {
+function pointer(
+  type: string,
+  target: EventTarget,
+  {
+    id = 1,
+    kind = "mouse",
+    x,
+    y
+  }: { readonly id?: number; readonly kind?: string; readonly x: number; readonly y: number }
+): void {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
   Object.defineProperty(event, "pointerId", { value: id });
   Object.defineProperty(event, "pointerType", { value: kind });
-  act(() => { target.dispatchEvent(event); });
+  act(() => {
+    target.dispatchEvent(event);
+  });
 }
 
 describe("Revision 3: the small unit card (item 21)", () => {
@@ -98,13 +135,30 @@ describe("Revision 3: the small unit card (item 21)", () => {
 
   it("takes the scenario's designation when it gives one, and shows a weakened unit's full values", () => {
     const first = start.units[own(madrid)[0]!]!;
-    const named = { ...scenario, index: { ...scenario.index, units: new Map([...scenario.index.units].map(([id, entry]) => [id, id === first.id ? { ...entry, designation: "1st" } : entry])) } };
+    const named = {
+      ...scenario,
+      index: {
+        ...scenario.index,
+        units: new Map(
+          [...scenario.index.units].map(([id, entry]) => [
+            id,
+            id === first.id ? { ...entry, designation: "1st" } : entry
+          ])
+        )
+      }
+    };
     expect(unitCardView(named, start, first).shortName).toBe("1st");
-    const weak = unitCardView(scenario, start, { ...first, morale: { ...first.morale, demoralized: true }, strength: 1 });
+    const weak = unitCardView(scenario, start, {
+      ...first,
+      morale: { ...first.morale, demoralized: true },
+      strength: 1
+    });
     expect(weak.demoralized).toBe(true);
     expect(weak.share).toBeLessThan(1);
     expect(valuesLabel(8, 11)).toBe("8-11");
-    expect([strengthShare(5, 10), strengthShare(20, 10), strengthShare(-1, 10), strengthShare(5, 0)]).toEqual([0.5, 1, 0, 0]);
+    expect([strengthShare(5, 10), strengthShare(20, 10), strengthShare(-1, 10), strengthShare(5, 0)]).toEqual([
+      0.5, 1, 0, 0
+    ]);
     expect(stackCardOf(scenario, start, "nobody" as UnitId)).toBeUndefined();
     expect(stackCardOf(scenario, start, first.id)?.unitId).toBe(first.id);
     expect(markerDragUnits(scenario, start, republic, madrid)).toEqual(own(madrid));
@@ -112,18 +166,47 @@ describe("Revision 3: the small unit card (item 21)", () => {
 });
 
 describe("Revision 3: an opened stack's column beside its place (item 21)", () => {
-  const sea: LandGrid = { bounds: { height: 1000, width: 1000, x: 0, y: 0 }, cell: 1000, cells: new Uint8Array(1), columns: 1, rows: 1 };
-  const stack = (id: string, count: number): OpenStack => ({ sides: [{ color: "red", factionId: republic, units: Array.from({ length: count }, (_, index) => ({ selected: false, symbol: undefined, toggleable: true, unitId: `${id}-${String(index)}` as UnitId })) }], territoryId: territory(id) });
+  const sea: LandGrid = {
+    bounds: { height: 1000, width: 1000, x: 0, y: 0 },
+    cell: 1000,
+    cells: new Uint8Array(1),
+    columns: 1,
+    rows: 1
+  };
+  const stack = (id: string, count: number): OpenStack => ({
+    sides: [
+      {
+        color: "red",
+        factionId: republic,
+        units: Array.from({ length: count }, (_, index) => ({
+          selected: false,
+          symbol: undefined,
+          toggleable: true,
+          unitId: `${id}-${String(index)}` as UnitId
+        }))
+      }
+    ],
+    territoryId: territory(id)
+  });
 
   it("is one card wide and as tall as its cards", () => {
-    expect(columnSize(1)).toEqual({ height: unitCardMetrics.height + 2 * unitCardMetrics.padding, width: unitCardMetrics.width + 2 * unitCardMetrics.padding });
-    expect(columnSize(3).height).toBe(3 * unitCardMetrics.height + 2 * unitCardMetrics.gap + 2 * unitCardMetrics.padding);
+    expect(columnSize(1)).toEqual({
+      height: unitCardMetrics.height + 2 * unitCardMetrics.padding,
+      width: unitCardMetrics.width + 2 * unitCardMetrics.padding
+    });
+    expect(columnSize(3).height).toBe(
+      3 * unitCardMetrics.height + 2 * unitCardMetrics.gap + 2 * unitCardMetrics.padding
+    );
   });
 
   it("sits clear of the markers and of the other columns, joined to its place by a leader line", () => {
     const spot = { x: 500, y: 500 };
     const marker = { height: 20, width: 60, x: 470, y: 490 };
-    const columns = stackColumns([stack("madrid", 4), stack("aragon", 2)], () => spot, 1, { avoid: [marker], gap: 6, land: sea });
+    const columns = stackColumns([stack("madrid", 4), stack("aragon", 2)], () => spot, 1, {
+      avoid: [marker],
+      gap: 6,
+      land: sea
+    });
     const first = columns.get(territory("madrid"))!;
     const second = columns.get(territory("aragon"))!;
     expect(first.box.height).toBe(columnSize(4).height);
@@ -133,15 +216,36 @@ describe("Revision 3: an opened stack's column beside its place (item 21)", () =
     expect(first.leader.from).toEqual(spot);
     // The line ends on the column's edge, at its nearest point to the place.
     const { to } = first.leader;
-    expect(to.x >= first.box.x && to.x <= first.box.x + first.box.width && to.y >= first.box.y && to.y <= first.box.y + first.box.height).toBe(true);
+    expect(
+      to.x >= first.box.x &&
+        to.x <= first.box.x + first.box.width &&
+        to.y >= first.box.y &&
+        to.y <= first.box.y + first.box.height
+    ).toBe(true);
     // Columns scale with the zoom: at twice the pixels a map unit, half the map units.
-    expect(stackColumns([stack("madrid", 4)], () => spot, 2, { avoid: [], focus: { height: 1000, width: 1000, x: 0, y: 0 }, gap: 6, land: sea }).get(territory("madrid"))!.box.width).toBe(columnSize(4).width / 2);
+    expect(
+      stackColumns([stack("madrid", 4)], () => spot, 2, {
+        avoid: [],
+        focus: { height: 1000, width: 1000, x: 0, y: 0 },
+        gap: 6,
+        land: sea
+      }).get(territory("madrid"))!.box.width
+    ).toBe(columnSize(4).width / 2);
   });
 
   it("is drawn even where every spot is taken, on the one that covers least", () => {
     const everything = { height: 10_000, width: 10_000, x: -5000, y: -5000 };
-    expect(calloutBox({ x: 0, y: 0 }, { height: 10, width: 10 }, [everything], { gap: 1, land: sea, rings: 2 })).toBeUndefined();
-    expect(calloutBox({ x: 0, y: 0 }, { height: 10, width: 10 }, [everything], { crowded: true, gap: 1, land: sea, rings: 2 })).toBeDefined();
+    expect(
+      calloutBox({ x: 0, y: 0 }, { height: 10, width: 10 }, [everything], { gap: 1, land: sea, rings: 2 })
+    ).toBeUndefined();
+    expect(
+      calloutBox({ x: 0, y: 0 }, { height: 10, width: 10 }, [everything], {
+        crowded: true,
+        gap: 1,
+        land: sea,
+        rings: 2
+      })
+    ).toBeDefined();
   });
 });
 
@@ -178,25 +282,36 @@ describe("Revision 3: what a drop does (item 1)", () => {
 
   it("sends units from several places at once, each from where it stands", () => {
     const attack = placeWhere((verdict) => verdict.kind === "order" && verdict.relation === "attack");
-    const others = scenario.territories.map((each) => each.id).filter((id) => id !== madrid && id !== attack && own(id).length > 0);
+    const others = scenario.territories
+      .map((each) => each.id)
+      .filter((id) => id !== madrid && id !== attack && own(id).length > 0);
     const second = others.find((id) => dropVerdict(scenario, session, [...units, ...own(id)], attack).kind === "order");
     expect(second).toBeDefined();
     const verdict = dropVerdict(scenario, session, [...units, ...own(second!)], attack);
-    expect(verdict.kind === "order" ? new Set(verdict.groups.map((group) => group.from)) : undefined).toEqual(new Set([madrid, second]));
+    expect(verdict.kind === "order" ? new Set(verdict.groups.map((group) => group.from)) : undefined).toEqual(
+      new Set([madrid, second])
+    );
   });
 
   it("ticks exactly the units dragged", () => {
-    const opened: PlanningSession = { ...session, draft: { ...session.draft, cursor: { subject: { kind: "place", territoryId: madrid } } } };
-    // Revision 3 (item 11): nothing is ticked on opening, so only the dragged unit flips; ticked, the others flip off.
+    const opened: PlanningSession = {
+      ...session,
+      draft: { ...session.draft, cursor: { subject: { kind: "place", territoryId: madrid } } }
+    };
+    // Nothing is ticked on opening, so only the dragged unit flips; ticked, the others flip off.
     expect(toFlip(scenario, opened, units.slice(0, 1))).toEqual(units.slice(0, 1));
-    const all: PlanningSession = { ...opened, draft: { ...opened.draft, cursor: { ...opened.draft.cursor, chosenUnitIds: units } } };
+    const all: PlanningSession = {
+      ...opened,
+      draft: { ...opened.draft, cursor: { ...opened.draft.cursor, chosenUnitIds: units } }
+    };
     expect(new Set(toFlip(scenario, all, units.slice(0, 1)))).toEqual(new Set(units.slice(1)));
   });
 });
 
 describe("Revision 3: the drop gives the order at once, with Undo (item 1, item 13)", () => {
   const attack = (): TerritoryId => placeWhere((verdict) => verdict.kind === "order" && verdict.relation === "attack");
-  const entries = (store: ReturnType<typeof testStore>) => (store.getState().game.session as PlanningSession).draft.plan.entries;
+  const entries = (store: ReturnType<typeof testStore>) =>
+    (store.getState().game.session as PlanningSession).draft.plan.entries;
 
   it("dispatches the steps a player takes, gives the order, and Undo takes it back", () => {
     const store = testStore({ game: { session: planning() } });
@@ -208,7 +323,9 @@ describe("Revision 3: the drop gives the order at once, with Undo (item 1, item 
     expect(result.count).toBe(units.length);
     expect(result.undo.before).toEqual([]);
     expect(result.undo.given.map((entry) => entry.key)).toEqual(units.map(unitKey));
-    expect(entries(store).filter((entry) => entry.order.kind === "move" && entry.order.to === target)).toHaveLength(units.length);
+    expect(entries(store).filter((entry) => entry.order.kind === "move" && entry.order.to === target)).toHaveLength(
+      units.length
+    );
     // No proposal is left open.
     expect((store.getState().game.session as PlanningSession).draft.cursor.proposal).toBeUndefined();
     expect(canUndoDrop((store.getState().game.session as PlanningSession).draft.plan, result.undo)).toBe(true);
@@ -253,25 +370,36 @@ describe("Revision 3: the drop gives the order at once, with Undo (item 1, item 
 
   it("gives a drop from several places whole or not at all, and says so", () => {
     const target = attack();
-    const others = scenario.territories.map((each) => each.id).filter((id) => id !== madrid && id !== target && own(id).length > 0);
+    const others = scenario.territories
+      .map((each) => each.id)
+      .filter((id) => id !== madrid && id !== target && own(id).length > 0);
     const second = others.find((id) => {
       const verdict = dropVerdict(scenario, planning(), [...own(madrid), ...own(id)], target);
       return verdict.kind === "order" && verdict.groups.length === 2;
     })!;
     const store = testStore({ game: { session: planning() } });
     const before = (store.getState().game.session as PlanningSession).draft;
-    // The second place's order fails to go through: as if its target were refused there (a tap gives the order, Revision 3).
+    // The second place's order fails to go through: as if its target were refused there (a tap gives the order).
     let picks = 0;
-    const dispatch = (action: Parameters<typeof store.dispatch>[0]) => (chooseProposalTarget.match(action) && (picks += 1) === 2 ? undefined : store.dispatch(action));
-    const result = dropUnits([...own(madrid), ...own(second)], target)(dispatch, store.getState, { registry: testRegistry() });
+    const dispatch = (action: Parameters<typeof store.dispatch>[0]) =>
+      chooseProposalTarget.match(action) && (picks += 1) === 2 ? undefined : store.dispatch(action);
+    const result = dropUnits([...own(madrid), ...own(second)], target)(dispatch, store.getState, {
+      registry: testRegistry()
+    });
     expect(result).toEqual({ kind: "refused", rolledBack: { ordered: 1, places: 2 } });
     const after = (store.getState().game.session as PlanningSession).draft;
     expect(after.plan).toEqual(before.plan);
     expect(after.cursor).toEqual(before.cursor);
-    expect(resultText(scenario, result as Extract<typeof result, { kind: "refused" }>, target, t)).toMatch(/^Nothing ordered to .+: only 1 of 2 places could send their units, so none went\.$/u);
-    expect(resultText(scenario, { kind: "refused", reason: "Too far.", rolledBack: { ordered: 0, places: 1 } }, target, t)).toMatch(/^Nothing ordered to .+\. Too far\.$/u);
+    expect(resultText(scenario, result as Extract<typeof result, { kind: "refused" }>, target, t)).toMatch(
+      /^Nothing ordered to .+: only 1 of 2 places could send their units, so none went\.$/u
+    );
+    expect(
+      resultText(scenario, { kind: "refused", reason: "Too far.", rolledBack: { ordered: 0, places: 1 } }, target, t)
+    ).toMatch(/^Nothing ordered to .+\. Too far\.$/u);
     expect(resultText(scenario, { kind: "refused" }, target, t)).toMatch(/ is out of reach$/u);
-    expect(resultText(scenario, { count: 2, kind: "given", undo: { before: [], given: [] } }, target, t)).toMatch(/^2 units ordered to /u);
+    expect(resultText(scenario, { count: 2, kind: "given", undo: { before: [], given: [] } }, target, t)).toMatch(
+      /^2 units ordered to /u
+    );
   });
 
   it("does nothing outside planning", () => {
@@ -286,7 +414,8 @@ describe("Revision 3: the drag itself (item 1)", () => {
   it("starts only past the threshold, finds the place under the pointer, drops there, and swallows the click", () => {
     const dropped = vi.fn();
     const stop = setDropHandler(dropped);
-    document.body.innerHTML = '<div class="map-surface"><div data-territory-id="toledo"><span id="in"></span></div></div><button id="card"></button>';
+    document.body.innerHTML =
+      '<div class="map-surface"><div data-territory-id="toledo"><span id="in"></span></div></div><button id="card"></button>';
     const inside = document.getElementById("in")!;
     const card = document.getElementById("card")!;
     expect(placeAt(200, 0)).toBeUndefined();
@@ -303,7 +432,9 @@ describe("Revision 3: the drag itself (item 1)", () => {
     expect(dragging()).toBe(false);
     const clicked = vi.fn();
     card.addEventListener("click", clicked);
-    act(() => { card.click(); });
+    act(() => {
+      card.click();
+    });
     expect(clicked).not.toHaveBeenCalled();
     // Let go off the map, or after leaving the place: no drop, even though a place was labelled.
     pressUnits({ button: 0, clientX: 0, clientY: 0, pointerId: 1, pointerType: "mouse" }, () => [unit("a")]);
@@ -333,11 +464,15 @@ describe("Revision 3: the drag itself (item 1)", () => {
     vi.useFakeTimers();
     const dropped = vi.fn();
     const stop = setDropHandler(dropped);
-    const press = (kind = "mouse", hold = false): void => { pressUnits({ button: 0, clientX: 0, clientY: 0, pointerId: 1, pointerType: kind }, () => [unit("a")], { hold }); };
+    const press = (kind = "mouse", hold = false): void => {
+      pressUnits({ button: 0, clientX: 0, clientY: 0, pointerId: 1, pointerType: kind }, () => [unit("a")], { hold });
+    };
     press();
     pointer("pointermove", document.body, { x: 50, y: 0 });
     expect(dragging()).toBe(true);
-    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
     expect(dragging()).toBe(false);
     pointer("pointermove", document.body, { x: 80, y: 0 });
     pointer("pointerup", document.body, { x: 80, y: 0 });
@@ -355,7 +490,9 @@ describe("Revision 3: the drag itself (item 1)", () => {
     pointer("pointermove", document.body, { kind: "touch", x: 0, y: 50 });
     expect(dragging()).toBe(false);
     press("touch", true);
-    act(() => { vi.advanceTimersByTime(400); });
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
     pointer("pointermove", document.body, { kind: "touch", x: 0, y: 50 });
     expect(dragging()).toBe(true);
     const scroll = new Event("touchmove", { cancelable: true });
@@ -394,9 +531,9 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
     await screen.findByRole("application", { name: /map/u }, { timeout: 55_000 });
     await user.click(document.querySelector<HTMLElement>('.map-region[data-territory-id="madrid"]')!);
     const card = screen.getByRole("complementary", { name: "Madrid" });
-    const list = within(card).getByRole("list", { name: "No order yet" });
+    const list = within(card).getByRole("list", { name: t("card.groupNone") });
     const ticks = within(list).getAllByRole("checkbox");
-    // Revision 3 (item 11): nothing is ticked on opening; tick every unit by hand.
+    // Nothing is ticked on opening; tick every unit by hand.
     for (const each of ticks) if (!(each as HTMLInputElement).checked) await user.click(each);
     // A tap still ticks.
     const before = (ticks[0] as HTMLInputElement).checked;
@@ -415,8 +552,12 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
     const rows = list.querySelectorAll<HTMLElement>(".unit-pick");
     pointer("pointerdown", rows[1]!, { x: 10, y: 10 });
     pointer("pointermove", rows[1]!, { x: 300, y: 10 });
-    expect(document.querySelector(".drag-ghost")).toHaveTextContent(new RegExp(`^${String(ticks.length - 1)} units`, "u"));
-    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+    expect(document.querySelector(".drag-ghost")).toHaveTextContent(
+      new RegExp(`^${String(ticks.length - 1)} units`, "u")
+    );
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
     pointer("pointerup", region, { x: 300, y: 10 });
     const row = rows[0]!;
     pointer("pointerdown", row, { x: 10, y: 10 });
@@ -432,11 +573,14 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
     // One status line for a drop, with one Undo: the card's own line stays quiet.
     expect(document.querySelector(".card-feedback")).toBeNull();
     expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
-    const moves = (): number => (store.getState().game.session as PlanningSession).draft.plan.entries.filter((entry) => entry.order.kind === "move").length;
+    const moves = (): number =>
+      (store.getState().game.session as PlanningSession).draft.plan.entries.filter(
+        (entry) => entry.order.kind === "move"
+      ).length;
     expect(moves()).toBe(1);
     await user.click(within(status).getByRole("button", { name: "Undo" }));
     expect(moves()).toBe(0);
-    expect(status).toHaveTextContent("Order taken back");
+    expect(status).toHaveTextContent(t("drag.undone"));
   });
 
   it("drops nothing when Escape is pressed mid-drag", async () => {
@@ -449,8 +593,12 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
     expect(marker).toHaveAttribute("data-draggable", "true");
     pointer("pointerdown", marker, { x: 10, y: 10 });
     pointer("pointermove", marker, { x: 300, y: 10 });
-    expect(document.querySelector(".drag-ghost")).toHaveTextContent(new RegExp(`^${String(own(madrid).length)} units`, "u"));
-    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+    expect(document.querySelector(".drag-ghost")).toHaveTextContent(
+      new RegExp(`^${String(own(madrid).length)} units`, "u")
+    );
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
     expect(document.querySelector(".drag-ghost")).toBeNull();
     pointer("pointerup", region, { x: 300, y: 10 });
     expect((store.getState().game.session as PlanningSession).draft.plan.entries).toEqual([]);
@@ -497,22 +645,64 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
 });
 
 describe("Revision 3: markers are placed as before the callout search was shared", () => {
-  const land: LandGrid = { bounds: { height: 100, width: 100, x: 0, y: 0 }, cell: 25, cells: Uint8Array.from([1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0]), columns: 4, rows: 4 };
-  const request = (id: string, x: number, y: number, room: number) => ({ size: { height: 20, width: 48 }, spot: { point: { x, y }, room }, territoryId: territory(id) });
-  const requests = [request("a", 30, 30, 20), request("b", 40, 35, 1), request("c", 45, 40, 0), request("d", 20, 60, 2), request("e", 50, 50, 0), request("f", 35, 38, 0)];
-  const options = (rings: number) => ({ aspect: 2.4, focus: { height: 80, width: 80, x: 0, y: 0 }, gap: 4, land, rings });
-  const corners = (layout: ReturnType<typeof placeMarkers>) => layout.placements.map((each) => [each.territoryId, Number(each.box.x.toFixed(3)), Number(each.box.y.toFixed(3)), each.inside]);
+  const land: LandGrid = {
+    bounds: { height: 100, width: 100, x: 0, y: 0 },
+    cell: 25,
+    cells: Uint8Array.from([1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0]),
+    columns: 4,
+    rows: 4
+  };
+  const request = (id: string, x: number, y: number, room: number) => ({
+    size: { height: 20, width: 48 },
+    spot: { point: { x, y }, room },
+    territoryId: territory(id)
+  });
+  const requests = [
+    request("a", 30, 30, 20),
+    request("b", 40, 35, 1),
+    request("c", 45, 40, 0),
+    request("d", 20, 60, 2),
+    request("e", 50, 50, 0),
+    request("f", 35, 38, 0)
+  ];
+  const options = (rings: number) => ({
+    aspect: 2.4,
+    focus: { height: 80, width: 80, x: 0, y: 0 },
+    gap: 4,
+    land,
+    rings
+  });
+  const corners = (layout: ReturnType<typeof placeMarkers>) =>
+    layout.placements.map((each) => [
+      each.territoryId,
+      Number(each.box.x.toFixed(3)),
+      Number(each.box.y.toFixed(3)),
+      each.inside
+    ]);
 
   it("keeps every marker where the old search put it", () => {
     // Recorded from the search before it was shared with the stack columns.
     expect(corners(placeMarkers(requests, 1, options(3)))).toEqual([
-      ["a", 6, 20, true], ["b", 35.9, -10.107, false], ["c", 21, 44, false], ["d", -32, 50, false], ["e", 78, 40, false], ["f", 40.084, 85.281, false]
+      ["a", 6, 20, true],
+      ["b", 35.9, -10.107, false],
+      ["c", 21, 44, false],
+      ["d", -32, 50, false],
+      ["e", 78, 40, false],
+      ["f", 40.084, 85.281, false]
     ]);
     expect(corners(placeMarkers(requests, 2.5, options(3)))).toEqual([
-      ["a", 20.4, 26, true], ["b", 41.6, 31, false], ["c", 39.686, 41.174, false], ["d", 2.48, 59.96, false], ["e", 44.686, 51.174, false], ["f", 17.48, 37.96, false]
+      ["a", 20.4, 26, true],
+      ["b", 41.6, 31, false],
+      ["c", 39.686, 41.174, false],
+      ["d", 2.48, 59.96, false],
+      ["e", 44.686, 51.174, false],
+      ["f", 17.48, 37.96, false]
     ]);
     const crowded = placeMarkers(requests, 0.5, options(1));
-    expect(corners(crowded)).toEqual([["a", -18, 10, true], ["d", 11.598, 59.799, false]]);
+    expect(corners(crowded)).toEqual([
+      ["a", -18, 10, true],
+      ["d", 11.598, 59.799, false]
+    ]);
     expect(crowded.hidden).toEqual(["b", "c", "e", "f"]);
     expect(crowded.placements[1]?.leader).toEqual({ from: { x: 20, y: 60 }, to: { x: 20, y: 60 } });
   });

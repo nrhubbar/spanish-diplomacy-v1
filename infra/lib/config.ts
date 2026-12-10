@@ -7,7 +7,7 @@ export const config = {
     /** Existing account-wide provider, shared with other repositories. Imported, never managed. */
     oidcProviderArn: "arn:aws:iam::756988898359:oidc-provider/token.actions.githubusercontent.com",
     repository: "nrhubbar/spanish-diplomacy-v1"
-  },
+  }
 } as const;
 
 export type StageName = "dev" | "prod";
@@ -41,7 +41,20 @@ export interface StageConfig {
   readonly extraOrigins: readonly string[];
   /** Origins that only the API's CORS list admits (not sign-in return pages). */
   readonly extraCorsOrigins: readonly string[];
+  /**
+   * Managed policies the owner applies by hand from `bootstrap/` (the boundary and the CloudFormation
+   * execution policies). The deploy job compares their live default versions with the files first.
+   */
+  readonly managedPolicies: readonly ManagedPolicyFile[];
 }
+
+export interface ManagedPolicyFile {
+  readonly name: string;
+  /** The committed document, under `infra/bootstrap/`. */
+  readonly file: string;
+}
+
+export const managedPolicyArn = (name: string): string => `arn:aws:iam::${config.env.account}:policy/${name}`;
 
 export const stages: Readonly<Record<StageName, StageConfig>> = {
   prod: {
@@ -56,7 +69,9 @@ export const stages: Readonly<Record<StageName, StageConfig>> = {
     gated: false,
     authDomainPrefix: "spanish-diplomacy-prod",
     extraOrigins: [],
-    extraCorsOrigins: []
+    extraCorsOrigins: [],
+    // Prod uses the stock bootstrap: nothing hand-applied to compare.
+    managedPolicies: []
   },
   dev: {
     name: "dev",
@@ -71,7 +86,12 @@ export const stages: Readonly<Record<StageName, StageConfig>> = {
     authDomainPrefix: "spanish-diplomacy-dev",
     // `npm run dev:remote`: the local page against dev.
     extraOrigins: ["http://localhost:5173"],
-    extraCorsOrigins: ["http://127.0.0.1:5173"]
+    extraCorsOrigins: ["http://127.0.0.1:5173"],
+    managedPolicies: [
+      { name: "spanish-diplomacy-dev-boundary", file: "dev-boundary-policy.json" },
+      { name: "spanish-diplomacy-dev-cfn-exec", file: "dev-cfn-exec-policy.json" },
+      { name: "spanish-diplomacy-dev-cfn-exec-data", file: "dev-cfn-exec-data-policy.json" }
+    ]
   }
 };
 
@@ -96,7 +116,8 @@ export const gateParameterNames = {
  * `cdk synth` needs no secrets; the workflow refuses to deploy while one is empty.
  */
 /** SecretsManager secret the owner creates per stage: the Google OAuth client secret Cognito signs in with. */
-export const googleSecretName = (stage: StageConfig): string => `spanish-diplomacy/${stage.name}/cognito-google-client-secret`;
+export const googleSecretName = (stage: StageConfig): string =>
+  `spanish-diplomacy/${stage.name}/cognito-google-client-secret`;
 
 /**
  * SecretsManager secret the owner creates per stage: the web push signing key (VAPID private key,
@@ -122,10 +143,18 @@ export interface DeployParams {
 export function paramsFromEnv(env: NodeJS.ProcessEnv = process.env): DeployParams {
   const alarm = env["ALARM_EMAIL"]?.trim();
   return {
-    devAllowedEmails: (env["DEV_GATE_ALLOWED_EMAILS"] ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e !== ""),
+    devAllowedEmails: (env["DEV_GATE_ALLOWED_EMAILS"] ?? "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter((e) => e !== ""),
     devGoogleClientId: env["DEV_GATE_GOOGLE_CLIENT_ID"]?.trim() || "unset.apps.googleusercontent.com",
-    devGatePublicKey: env["DEV_GATE_PUBLIC_KEY"]?.replaceAll("\\n", "\n").trim() || "-----BEGIN PUBLIC KEY-----\nUNSET\n-----END PUBLIC KEY-----",
-    apiAllowedEmails: (env["API_ALLOWED_EMAILS"] ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e !== ""),
+    devGatePublicKey:
+      env["DEV_GATE_PUBLIC_KEY"]?.replaceAll("\\n", "\n").trim() ||
+      "-----BEGIN PUBLIC KEY-----\nUNSET\n-----END PUBLIC KEY-----",
+    apiAllowedEmails: (env["API_ALLOWED_EMAILS"] ?? "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter((e) => e !== ""),
     apiGoogleClientId: env["API_GOOGLE_CLIENT_ID"]?.trim() || "unset.apps.googleusercontent.com",
     alarmEmail: alarm === undefined || alarm === "" ? undefined : alarm
   };

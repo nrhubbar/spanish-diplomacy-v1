@@ -1,9 +1,30 @@
+import { requireSubTerritory, subTerritoriesOf } from "./lookup";
 import { chatView } from "./chat/view";
+import { assertNever } from "./exhaustive";
+import { type AllFields, withoutUndefined } from "./objects";
 import { diplomacyView, openBooksFor } from "./diplomacy/view";
-import type { BuildProject, FactionId, FactionManifest, GameState, GeneralsState, ManifestState, Order, QueueItem, RaisedUnitDefinition, Scenario, SubTerritoryId, SubTerritoryState, TerritoryId, TrainingItem, TurnOutcome, UnitId, UnitState } from "./types";
+import type {
+  BuildProject,
+  FactionId,
+  FactionManifest,
+  GameState,
+  GeneralsState,
+  ManifestState,
+  Order,
+  QueueItem,
+  RaisedUnitDefinition,
+  Scenario,
+  SubTerritoryId,
+  SubTerritoryState,
+  TerritoryId,
+  TrainingItem,
+  TurnOutcome,
+  UnitId,
+  UnitState
+} from "./types";
 
 /**
- * $6, U4: the game state as one faction may see it. Other factions' treasuries, build queue
+ * The game state as one faction may see it. Other factions' treasuries, build queue
  * items and units in training are hidden, except where the viewer's recon reveals them this
  * turn: a revealed territory shows its holders' balances and its queues and training. The
  * viewer's own reveals stay; other factions' reveals are dropped. Everything on the board
@@ -13,22 +34,33 @@ import type { BuildProject, FactionId, FactionManifest, GameState, GeneralsState
 export function viewFor(scenario: Scenario, state: GameState, viewer: FactionId | undefined): GameState {
   const reveals = activeReveals(state, viewer);
   const revealed = new Set<TerritoryId>(reveals.map((reveal) => reveal.territoryId));
-  const territoryOf = (subTerritoryId: SubTerritoryId): TerritoryId | undefined => scenario.index.subTerritories.get(subTerritoryId)?.territoryId;
+  const territoryOf = (subTerritoryId: SubTerritoryId): TerritoryId | undefined =>
+    requireSubTerritory(scenario, subTerritoryId).territoryId;
   // An open-books treaty shows the shown side's treasury, queues and units in training to its viewer.
   const books = new Set<FactionId>(openBooksFor(state, viewer));
-  const visibleFactions = new Set<FactionId>([...(viewer === undefined ? [] : [viewer]), ...books, ...[...revealed].flatMap((territoryId) => holdersOf(scenario, state, territoryId))]);
+  const visibleFactions = new Set<FactionId>([
+    ...(viewer === undefined ? [] : [viewer]),
+    ...books,
+    ...[...revealed].flatMap((territoryId) => holdersOf(scenario, state, territoryId))
+  ]);
 
   const subTerritories: Record<SubTerritoryId, SubTerritoryState> = {};
   for (const [id, site] of Object.entries(state.subTerritories) as [SubTerritoryId, SubTerritoryState][]) {
     const territoryId = territoryOf(id);
     const open = territoryId !== undefined && revealed.has(territoryId);
-    subTerritories[id] = siteView(site, open ? site.queue : site.queue.filter((item) => item.factionId === viewer || books.has(item.factionId)));
+    subTerritories[id] = siteView(
+      site,
+      open ? site.queue : site.queue.filter((item) => item.factionId === viewer || books.has(item.factionId))
+    );
   }
   const { carry } = state;
-  const visible: VisibleFields = {
+  const visible: AllFields<GameState> = {
     builtLinks: state.builtLinks,
     // The carry is the viewer's own bookkeeping; nobody else's shows.
-    carry: carry === undefined ? undefined : Object.fromEntries(Object.entries(carry).filter(([factionId]) => factionId === viewer)),
+    carry:
+      carry === undefined
+        ? undefined
+        : Object.fromEntries(Object.entries(carry).filter(([factionId]) => factionId === viewer)),
     casualties: state.casualties,
     chat: chatView(state.chat, viewer),
     cityControl: state.cityControl,
@@ -43,13 +75,19 @@ export function viewFor(scenario: Scenario, state: GameState, viewer: FactionId 
     reveals,
     standingRoles: state.standingRoles,
     subTerritories,
-    training: state.training.filter((item) => item.factionId === viewer || books.has(item.factionId) || revealed.has(item.territoryId)).map(trainingView),
-    treasuries: Object.fromEntries(Object.entries(state.treasuries).filter(([factionId]) => visibleFactions.has(factionId as FactionId))),
+    training: state.training
+      .filter((item) => item.factionId === viewer || books.has(item.factionId) || revealed.has(item.territoryId))
+      .map(trainingView),
+    treasuries: Object.fromEntries(
+      Object.entries(state.treasuries).filter(([factionId]) => visibleFactions.has(factionId as FactionId))
+    ),
     turnNumber: state.turnNumber,
-    units: Object.fromEntries((Object.entries(state.units) as [UnitId, UnitState][]).map(([id, unit]) => [id, unitView(unit)])),
+    units: Object.fromEntries(
+      (Object.entries(state.units) as [UnitId, UnitState][]).map(([id, unit]) => [id, unitView(unit)])
+    ),
     weather: state.weather
   };
-  return Object.fromEntries(Object.entries(visible).filter(([, value]) => value !== undefined)) as unknown as GameState;
+  return withoutUndefined<GameState>(visible);
 }
 
 /*
@@ -77,21 +115,39 @@ function unitView(unit: UnitState): UnitState {
 function manifestView(manifest: ManifestState | undefined, viewer: FactionId | undefined): ManifestState | undefined {
   if (manifest === undefined) return undefined;
   // How a finished item came is the owner's: a treaty may be secret, so `traded` and `from` would tell of it.
-  const doneView = (entry: FactionManifest, own: boolean): FactionManifest["done"] => Object.fromEntries(Object.entries(entry.done).map(([id, done]) => [id, {
-    ...(done.bypassed === undefined ? {} : { bypassed: done.bypassed }),
-    count: done.count,
-    ...(!own || done.from === undefined ? {} : { from: done.from }),
-    ...(!own || done.traded === undefined ? {} : { traded: done.traded }),
-    turn: done.turn
-  }]));
-  const factions = Object.fromEntries((Object.entries(manifest.factions) as [FactionId, FactionManifest][]).map(([factionId, entry]) => [factionId, factionId === viewer
-    ? { done: doneView(entry, true), progress: { ...entry.progress }, slots: [...entry.slots] }
-    : { done: doneView(entry, false), progress: {}, slots: entry.slots.map(() => null) }]));
+  const doneView = (entry: FactionManifest, own: boolean): FactionManifest["done"] =>
+    Object.fromEntries(
+      Object.entries(entry.done).map(([id, done]) => [
+        id,
+        {
+          ...(done.bypassed === undefined ? {} : { bypassed: done.bypassed }),
+          count: done.count,
+          ...(!own || done.from === undefined ? {} : { from: done.from }),
+          ...(!own || done.traded === undefined ? {} : { traded: done.traded }),
+          turn: done.turn
+        }
+      ])
+    );
+  const factions = Object.fromEntries(
+    (Object.entries(manifest.factions) as [FactionId, FactionManifest][]).map(([factionId, entry]) => [
+      factionId,
+      factionId === viewer
+        ? { done: doneView(entry, true), progress: { ...entry.progress }, slots: [...entry.slots] }
+        : { done: doneView(entry, false), progress: {}, slots: entry.slots.map(() => null) }
+    ])
+  );
   return { factions, held: { ...manifest.held } };
 }
 
 function generalsView(general: GeneralsState): GeneralsState {
-  return { nextIndex: general.nextIndex, pending: general.pending.map((entry) => ({ arrivesOnTurn: entry.arrivesOnTurn, factionId: entry.factionId, generalId: entry.generalId })) };
+  return {
+    nextIndex: general.nextIndex,
+    pending: general.pending.map((entry) => ({
+      arrivesOnTurn: entry.arrivesOnTurn,
+      factionId: entry.factionId,
+      generalId: entry.generalId
+    }))
+  };
 }
 
 function raisedView(definition: RaisedUnitDefinition): RaisedUnitDefinition {
@@ -119,19 +175,36 @@ function projectView(project: BuildProject): BuildProject {
 }
 
 function queueView(item: QueueItem): QueueItem {
-  return { factionId: item.factionId, paid: { ...item.paid }, progress: item.progress, project: projectView(item.project) };
+  return {
+    factionId: item.factionId,
+    paid: { ...item.paid },
+    progress: item.progress,
+    project: projectView(item.project)
+  };
 }
 
 function siteView(site: SubTerritoryState, queue: readonly QueueItem[]): SubTerritoryState {
-  return { buildings: [...site.buildings], development: { ...site.development }, holder: site.holder, port: site.port, queue: queue.map(queueView), rail: site.rail };
+  return {
+    buildings: [...site.buildings],
+    development: { ...site.development },
+    holder: site.holder,
+    port: site.port,
+    queue: queue.map(queueView),
+    rail: site.rail
+  };
 }
 
 function trainingView(item: TrainingItem): TrainingItem {
-  return { factionId: item.factionId, paid: { ...item.paid }, paused: item.paused, territoryId: item.territoryId, turnsLeft: item.turnsLeft, typeId: item.typeId, unitId: item.unitId };
+  return {
+    factionId: item.factionId,
+    paid: { ...item.paid },
+    paused: item.paused,
+    territoryId: item.territoryId,
+    turnsLeft: item.turnsLeft,
+    typeId: item.typeId,
+    unitId: item.unitId
+  };
 }
-
-/** Every part of the state, named one by one, so a new part cannot be added without deciding who sees it. */
-type VisibleFields = { readonly [K in keyof Required<GameState>]: GameState[K] | undefined };
 
 function activeReveals(state: GameState, viewer: FactionId | undefined): GameState["reveals"] {
   return state.reveals.filter((reveal) => reveal.viewerFactionId === viewer && reveal.untilTurn >= state.turnNumber);
@@ -155,7 +228,8 @@ function located(factionIds: readonly FactionId[], territoryId: TerritoryId | un
 }
 
 function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): Privacy | undefined {
-  const at = (subTerritoryId: SubTerritoryId): TerritoryId | undefined => scenario.index.subTerritories.get(subTerritoryId)?.territoryId;
+  const at = (subTerritoryId: SubTerritoryId): TerritoryId | undefined =>
+    requireSubTerritory(scenario, subTerritoryId).territoryId;
   switch (outcome.kind) {
     case "upkeep":
     case "manifest-started":
@@ -194,7 +268,9 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
     case "statement-broken":
       return { factionIds: outcome.audience, scope: "owner" };
     case "promise-broken":
-      return outcome.breach.secret === true ? { factionIds: [outcome.breach.breaker, ...outcome.breach.against], scope: "owner" } : undefined;
+      return outcome.breach.secret === true
+        ? { factionIds: [outcome.breach.breaker, ...outcome.breach.against], scope: "owner" }
+        : undefined;
     case "passage-revoked":
       return { factionIds: [outcome.by, outcome.to], scope: "owner" };
     case "ultimatum-orders":
@@ -223,12 +299,14 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
     case "recon":
     case "grounded":
     case "rejected-order":
-      // The order's own rule (CT-53): a grounded or refused order is as private as the order.
+      // The order's own rule: a grounded or refused order is as private as the order.
       return orderPrivacy(scenario, state, outcome.order);
     case "interception":
       // A shot-down recon names the territory it flew over: only the fighters and the fliers see it.
-      return outcome.reconFactionIds === undefined ? undefined : { factionIds: [outcome.factionId, ...outcome.reconFactionIds], scope: "owner" };
-    // Public: on the board, or every side's to see (CT-46). Listed one by one, so a new kind
+      return outcome.reconFactionIds === undefined
+        ? undefined
+        : { factionIds: [outcome.factionId, ...outcome.reconFactionIds], scope: "owner" };
+    // Public: on the board, or every side's to see. Listed one by one, so a new kind
     // cannot be added without deciding who sees it.
     case "air-battle":
     case "air-support":
@@ -276,7 +354,13 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
 }
 
 /** Whether a viewer may see data with this privacy, given the territories its recon reveals now. */
-function opens(scenario: Scenario, state: GameState, privacy: Privacy | undefined, viewer: FactionId | undefined, revealed: readonly TerritoryId[]): boolean {
+function opens(
+  scenario: Scenario,
+  state: GameState,
+  privacy: Privacy | undefined,
+  viewer: FactionId | undefined,
+  revealed: readonly TerritoryId[]
+): boolean {
   if (privacy?.scope === "outsiders") return viewer === undefined || !privacy.factionIds.includes(viewer);
   if (privacy === undefined || (viewer !== undefined && privacy.factionIds.includes(viewer))) return true;
   switch (privacy.scope) {
@@ -285,72 +369,97 @@ function opens(scenario: Scenario, state: GameState, privacy: Privacy | undefine
     case "territory":
       return revealed.includes(privacy.territoryId);
     case "holders":
-      return revealed.some((territoryId) => holdersOf(scenario, state, territoryId).some((holder) => privacy.factionIds.includes(holder)));
+      return revealed.some((territoryId) =>
+        holdersOf(scenario, state, territoryId).some((holder) => privacy.factionIds.includes(holder))
+      );
   }
 }
 
 /**
- * $6, U4: the outcomes one faction may see. Outcomes carrying another faction's private data
+ * The outcomes one faction may see. Outcomes carrying another faction's private data
  * (balances, income, queued builds, training, replenishment) are left out unless the viewer's
  * recon reveals that territory, or, for income, a territory that faction holds. Recon results,
  * grounded recon included, reach only their flier. With no viewer only public outcomes are
- * left. Every Milestone 2 outcome is public.
+ * left. Every outcome is public.
  */
-export function outcomesFor(scenario: Scenario, state: GameState, outcomes: readonly TurnOutcome[], viewer: FactionId | undefined): readonly TurnOutcome[] {
+export function outcomesFor(
+  scenario: Scenario,
+  state: GameState,
+  outcomes: readonly TurnOutcome[],
+  viewer: FactionId | undefined
+): readonly TurnOutcome[] {
   const revealed = activeReveals(state, viewer).map((reveal) => reveal.territoryId);
   return outcomes.filter((outcome) => opens(scenario, state, privacyOf(scenario, state, outcome), viewer, revealed));
 }
 
 /** Whose private plans an order carries: purchases, replenishment and recon. Moves and visible actions are public. */
 function orderPrivacy(scenario: Scenario, state: GameState, order: Order): Privacy | undefined {
-  if (isPublicOrder(order)) return undefined;
   const factionIds = [order.factionId];
   switch (order.kind) {
+    case "move":
+    case "withdraw":
+    case "sack":
+      return undefined;
     case "recruit":
       return located(factionIds, order.territoryId);
     case "build":
+      // A refused order may name ground the scenario lacks; it stays its owner's.
       return located(factionIds, scenario.index.subTerritories.get(order.subTerritoryId)?.territoryId);
     case "replenish":
-      // m6: a unit that died this turn has no place left, so its Replenish stays its owner's.
+      // A unit that died this turn has no place left, so its Replenish stays its owner's.
       return located(factionIds, state.units[order.unitId]?.territoryId);
-    default:
-      // A Disband until it resolves, and recon: its target is the flier's alone, whatever the viewer's own recon reveals.
+    case "disband":
+    case "manifest":
+      // A Disband until it resolves, and a manifest card, are the owner's alone.
       return { factionIds, scope: "owner" };
+    case "air-mission":
+      // Recon's target is the flier's alone, whatever the viewer's own recon reveals.
+      return isPublicOrder(order) ? undefined : { factionIds, scope: "owner" };
+    default:
+      return assertNever(order, "order kind");
   }
 }
 
 /**
- * $6, T6: whether every other faction sees this order once the turn is revealed: moves and
- * visible actions (withdraw, sack, raid, interception and support), not purchases,
- * replenishment or recon. Hold counts read only public orders, so hidden ones never show.
+ * Whether every other faction sees this order once the turn is revealed: moves and
+ * visible actions (withdraw, sack, raid, patrol and support), not purchases,
+ * replenishment, disbanding, manifest cards or recon. Hold counts read only public orders, so hidden ones never show.
  */
 export function isPublicOrder(order: Order): boolean {
   switch (order.kind) {
+    case "move":
+    case "withdraw":
+    case "sack":
+      return true;
     case "recruit":
     case "build":
     case "replenish":
     case "disband":
-      return false;
     case "manifest":
       return false;
     case "air-mission":
       return order.mission.kind !== "recon";
     default:
-      return true;
+      return assertNever(order, "order kind");
   }
 }
 
 /**
- * $6, U4: the submitted orders one faction may see once a turn is revealed (B13). Moves and
+ * The submitted orders one faction may see once a turn is revealed. Moves and
  * other visible actions stay; other factions' purchases and replenishment stay hidden unless
  * the viewer's recon reveals that territory, and their recon stays hidden.
  */
-export function ordersFor(scenario: Scenario, state: GameState, orders: readonly Order[], viewer: FactionId | undefined): readonly Order[] {
+export function ordersFor(
+  scenario: Scenario,
+  state: GameState,
+  orders: readonly Order[],
+  viewer: FactionId | undefined
+): readonly Order[] {
   const revealed = activeReveals(state, viewer).map((reveal) => reveal.territoryId);
   return orders.filter((order) => opens(scenario, state, orderPrivacy(scenario, state, order), viewer, revealed));
 }
 
-/** U4: whether the viewer's recon reveals this territory now (a viewer's state from `viewFor` keeps only its own reveals). */
+/** Whether the viewer's recon reveals this territory now (a viewer's state from `viewFor` keeps only its own reveals). */
 export function isRevealed(state: GameState, viewer: FactionId | undefined, territoryId: TerritoryId): boolean {
   return activeReveals(state, viewer).some((reveal) => reveal.territoryId === territoryId);
 }
@@ -358,8 +467,9 @@ export function isRevealed(state: GameState, viewer: FactionId | undefined, terr
 /** The factions holding any part of a territory: its controller, or its sub-territories' holders. */
 function holdersOf(scenario: Scenario, state: GameState, territoryId: TerritoryId): readonly FactionId[] {
   const control = state.control[territoryId];
-  const fromControl = control === undefined ? [] : control.kind === "controlled" ? [control.factionId] : control.factionIds;
-  const fromSites = (scenario.index.subTerritoriesByTerritory.get(territoryId) ?? []).flatMap((sub) => {
+  const fromControl =
+    control === undefined ? [] : control.kind === "controlled" ? [control.factionId] : control.factionIds;
+  const fromSites = subTerritoriesOf(scenario, territoryId).flatMap((sub) => {
     const holder = state.subTerritories[sub.id]?.holder;
     return holder === undefined ? [] : [holder];
   });

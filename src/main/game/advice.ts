@@ -7,7 +7,10 @@ export type { AskerAdvice };
 
 export type Advice =
   | { readonly advice: readonly AskerAdvice[]; readonly ok: true }
-  | { readonly ok: false; readonly refusal: DiplomacyRefusal | { readonly code: "not-your-seat" | "turn-ended" | "unavailable" } };
+  | {
+      readonly ok: false;
+      readonly refusal: DiplomacyRefusal | { readonly code: "not-your-seat" | "turn-ended" | "unavailable" };
+    };
 
 /**
  * The host's answer to "what would each computer say to this draft?", asked by a person. The draft is
@@ -23,8 +26,13 @@ export function adviseOnDraft(scenario: Scenario, record: GameRecord, asker: Fac
   const seats = record.seats as Readonly<Partial<Record<FactionId, GameRecord["seats"][FactionId]>>>;
   if (seats[asker]?.kind !== "human") return { ok: false, refusal: { code: "not-your-seat" } };
   const saved = record.orders[asker];
-  if (record.status !== "planning" || saved === undefined || saved.ended) return { ok: false, refusal: { code: "turn-ended" } };
-  const committed = new Set(Object.entries(record.orders).filter(([id, orders]) => orders !== undefined && orders.ended && seats[id as FactionId]?.kind === "human").map(([id]) => id as FactionId));
+  if (record.status !== "planning" || saved === undefined || saved.ended)
+    return { ok: false, refusal: { code: "turn-ended" } };
+  const committed = new Set(
+    Object.entries(record.orders)
+      .filter(([id, orders]) => orders !== undefined && orders.ended && seats[id as FactionId]?.kind === "human")
+      .map(([id]) => id as FactionId)
+  );
   const ordered = new Set<UnitId>(saved.orders.flatMap((order) => ("unitId" in order ? [order.unitId] : [])));
   const refusal = checkDraftBody(scenario, record.state, asker, body, ordered, committed);
   if (refusal !== undefined) return { ok: false, refusal };

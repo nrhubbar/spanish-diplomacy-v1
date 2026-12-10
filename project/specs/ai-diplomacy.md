@@ -103,7 +103,7 @@ Spain's breaks are the computer's decisions (gain against trust cost). Europe's 
 
 ## 5. Seams
 - `chat-engine` reads: `scenario.ai.diplomacy.factions[id]` (`temperament.deception`, `temperament.candour`, `outlook`, wants, fears, patron), `TurnRecord.reasons` and `FactionOrders.reasons` (the log of what it kept and broke), `scoreTreaty(view, faction, draft, { sway })` with `sway` the tone, at most 2, and `markForComputers(scenario, state, computers, rolls)`. Stated intentions are the chat engine's own log.
-- `diplomacy-ui` uses: `treatyViewFor(scenario, state, faction)`, `scoreTreaty`, `verdictOf`, `whatWouldItTake(view, faction, draft, { asker })`, `applyEdit`, and the words in `presentation/aiDiplomacyWords.ts` (`loadAiDiplomacyWords`, `reasonLine`, `headlineLine`, `suggestionLine`, `recordLine`, `outlookText`).
+- `diplomacy-ui` uses: `treatyViewFor(scenario, state, faction)`, `scoreTreaty`, `verdictOf`, `whatWouldItTake(view, faction, draft, { asker })`, `applyEdit`, and the words in `presentation/diplomacy/aiReasonWords.ts` (`loadAiDiplomacyWords`, `reasonLine`, `headlineLine`, `suggestionLine`, `recordLine`, `outlookText`).
 
 
 ## 6. A computer's score is the host's to give (for `diplomacy-ui`)

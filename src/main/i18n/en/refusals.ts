@@ -1,7 +1,7 @@
 import { addMessages } from "../index";
 
 /**
- * The engine's refusals in words (`presentation/refusals.ts`): short, the reason that applies,
+ * The engine's refusals in words (`presentation/words/refusals.ts`): short, the reason that applies,
  * never the whole rule. Loaded at start: the order screens need them.
  */
 export const refusals = addMessages({
@@ -19,7 +19,8 @@ export const refusals = addMessages({
   "refusals.enemyGroundOnTheWay": "Only the last step of a move may enter enemy or contested ground.",
   "refusals.footOnly": "Only foot units can cross where there is no road.",
   "refusals.fullStrength": "This unit is at full strength and in good order.",
-  "refusals.fullStrengthDemoralized": "This unit is at full strength. It recovers its morale by resting, or with a general's rally.",
+  "refusals.fullStrengthDemoralized":
+    "This unit is at full strength. It recovers its morale by resting, or with a general's rally.",
   "refusals.groundedByWeather": "Grounded by the weather.",
   "refusals.lanePortNotHeld": "A unit can sail only from the lane's port, and your side must hold it.",
   "refusals.laneUsed": "One unit a turn can storm the coast along this lane.",
@@ -69,10 +70,12 @@ export const refusals = addMessages({
   "refusals.projectUnavailable": "Not available in this scenario.",
   "refusals.raidOwnGround": "Raids target ground another side holds.",
   "refusals.railFull": "Rail has no places left at {station} this turn.",
-  "refusals.railShort": "Rail has only {left, plural, one {# place} other {# places}} left at {station} this turn, and {places} units would board.",
+  "refusals.railShort":
+    "Rail has only {left, plural, one {# place} other {# places}} left at {station} this turn, and {places} units would board.",
   "refusals.reconOwnGround": "Recon looks at ground another side holds.",
   "refusals.recruitContested": "{territory} is contested. No new units can be recruited there.",
-  "refusals.recruitFull": "At most {slots, plural, one {# new unit} other {# new units}} a turn can be recruited there.",
+  "refusals.recruitFull":
+    "At most {slots, plural, one {# new unit} other {# new units}} a turn can be recruited there.",
   "refusals.recruitNotHeld": "You must hold {territory} to recruit there.",
   "refusals.recruitingUnavailable": "Recruiting is not part of this scenario.",
   "refusals.replenishContested": "{territory} is contested. Units replenish only in uncontested ground.",

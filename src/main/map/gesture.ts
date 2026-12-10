@@ -39,7 +39,13 @@ export function pointerMove(
     const [startA, startB] = then;
     const startDistance = Math.max(1, distance(startA, startB));
     const center = midpoint(startA, startB);
-    const camera = zoomCameraAt(start.camera, start.camera.zoom * (distance(a, b) / startDistance), center, viewport, bounds);
+    const camera = zoomCameraAt(
+      start.camera,
+      start.camera.zoom * (distance(a, b) / startDistance),
+      center,
+      viewport,
+      bounds
+    );
     return { camera, state: { moved: true, pointers, start } };
   }
 
@@ -50,11 +56,15 @@ export function pointerMove(
   const moved = state.moved || Math.hypot(deltaX, deltaY) > dragThreshold;
   if (!moved) return { state: { ...state, pointers } };
   const scale = pixelsPerUnit(start.camera, viewport, bounds);
-  const camera = clampCamera({
-    ...start.camera,
-    centerX: start.camera.centerX - deltaX / scale,
-    centerY: start.camera.centerY - deltaY / scale
-  }, bounds, viewport);
+  const camera = clampCamera(
+    {
+      ...start.camera,
+      centerX: start.camera.centerX - deltaX / scale,
+      centerY: start.camera.centerY - deltaY / scale
+    },
+    bounds,
+    viewport
+  );
   return { camera, state: { moved: true, pointers, start } };
 }
 

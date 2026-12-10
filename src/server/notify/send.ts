@@ -10,7 +10,16 @@ export interface PushResponse {
   readonly body?: { readonly cancel: () => Promise<void> | void } | null;
   readonly status: number;
 }
-export type PushFetch = (url: string, init: { readonly body: Buffer; readonly headers: Readonly<Record<string, string>>; readonly method: "POST"; readonly redirect: "manual"; readonly signal: AbortSignal }) => Promise<PushResponse>;
+export type PushFetch = (
+  url: string,
+  init: {
+    readonly body: Buffer;
+    readonly headers: Readonly<Record<string, string>>;
+    readonly method: "POST";
+    readonly redirect: "manual";
+    readonly signal: AbortSignal;
+  }
+) => Promise<PushResponse>;
 
 export interface NotifyDeps {
   readonly fetch: PushFetch;
@@ -49,11 +58,22 @@ export interface NotifySummary {
 }
 
 /** The three things the payload may say. Wording belongs to the service worker. */
-export function payloadFor(gameId: GameId, turn: { readonly ended: boolean; readonly nextTurn: number; readonly resolvedTurn: number }): NotificationPayload {
-  return turn.ended ? { gameId, kind: "final", turnNumber: turn.resolvedTurn } : { gameId, kind: "turn", turnNumber: turn.nextTurn };
+export function payloadFor(
+  gameId: GameId,
+  turn: { readonly ended: boolean; readonly nextTurn: number; readonly resolvedTurn: number }
+): NotificationPayload {
+  return turn.ended
+    ? { gameId, kind: "final", turnNumber: turn.resolvedTurn }
+    : { gameId, kind: "turn", turnNumber: turn.nextTurn };
 }
 
-async function sendOne(deps: NotifyDeps, keys: VapidKeys, subscription: PushSubscription, body: Uint8Array, signal: AbortSignal): Promise<"failed" | "gone" | "sent"> {
+async function sendOne(
+  deps: NotifyDeps,
+  keys: VapidKeys,
+  subscription: PushSubscription,
+  body: Uint8Array,
+  signal: AbortSignal
+): Promise<"failed" | "gone" | "sent"> {
   // The list is checked again at the moment of the call, so an old row cannot widen it.
   const url = allowedEndpoint(subscription.endpoint);
   if (url === undefined) return "gone";
@@ -72,10 +92,11 @@ async function sendOne(deps: NotifyDeps, keys: VapidKeys, subscription: PushSubs
     redirect: "manual",
     signal
   });
+  // Only the status matters: the body is let go unread. One that cannot be cancelled has nothing to free, and is not a failure.
   try {
     await response.body?.cancel();
   } catch {
-    // Nothing to free.
+    // As above.
   }
   // 403 is a push service refusing this subscription's key: as dead as gone.
   if (response.status === 404 || response.status === 410 || response.status === 403) return "gone";
@@ -88,7 +109,10 @@ async function sendOne(deps: NotifyDeps, keys: VapidKeys, subscription: PushSubs
  * `totalTimeoutMs`: a push service that stalls costs its own call (aborted at `sendTimeoutMs`),
  * not the turn. A subscription the push service calls gone (404 or 410) is deleted.
  */
-export async function sendTurnNotifications(deps: NotifyDeps, turn: { readonly ended: boolean; readonly gameId: GameId; readonly nextTurn: number; readonly resolvedTurn: number }): Promise<NotifySummary> {
+export async function sendTurnNotifications(
+  deps: NotifyDeps,
+  turn: { readonly ended: boolean; readonly gameId: GameId; readonly nextTurn: number; readonly resolvedTurn: number }
+): Promise<NotifySummary> {
   const everything = new AbortController();
   const total = deps.totalTimeoutMs ?? 1500;
   let timer: NodeJS.Timeout | undefined;
@@ -103,8 +127,16 @@ export async function sendTurnNotifications(deps: NotifyDeps, turn: { readonly e
   const run = async (): Promise<void> => {
     const stored = await deps.store.loadGame(turn.gameId, { now: deps.now(), turns: "none" });
     if (stored === undefined) return;
-    const players = [...new Set(Object.values(stored.record.seats).flatMap((seat) => (seat.kind === "human" ? [seat.playerId] : [])))] as PlayerId[];
-    const jobs = (await Promise.all(players.map(async (playerId) => (await deps.push.list(playerId)).map((subscription) => ({ playerId, subscription }))))).flat();
+    const players = [
+      ...new Set(Object.values(stored.record.seats).flatMap((seat) => (seat.kind === "human" ? [seat.playerId] : [])))
+    ] as PlayerId[];
+    const jobs = (
+      await Promise.all(
+        players.map(async (playerId) =>
+          (await deps.push.list(playerId)).map((subscription) => ({ playerId, subscription }))
+        )
+      )
+    ).flat();
     if (jobs.length === 0) return;
     const keys = await deps.vapid();
     const body = Buffer.from(JSON.stringify(payloadFor(turn.gameId, turn)));
@@ -129,7 +161,11 @@ export async function sendTurnNotifications(deps: NotifyDeps, turn: { readonly e
     };
     await Promise.all(Array.from({ length: Math.min(limit, jobs.length) }, worker));
   };
-  const expiry = new Promise<"late">((resolve) => { timer = setTimeout(() => { resolve("late"); }, total); });
+  const expiry = new Promise<"late">((resolve) => {
+    timer = setTimeout(() => {
+      resolve("late");
+    }, total);
+  });
   try {
     const outcome = await Promise.race([run().then(() => "done" as const), expiry]);
     if (outcome === "late") everything.abort();
@@ -140,6 +176,13 @@ export async function sendTurnNotifications(deps: NotifyDeps, turn: { readonly e
     clearTimeout(timer);
   }
   const summary: NotifySummary = { ...counts };
-  deps.log({ action: "notify", ...summary, ...(Object.keys(errors).length === 0 ? {} : { errors }), gameId: turn.gameId, stage: deps.stage, turn: turn.resolvedTurn });
+  deps.log({
+    action: "notify",
+    ...summary,
+    ...(Object.keys(errors).length === 0 ? {} : { errors }),
+    gameId: turn.gameId,
+    stage: deps.stage,
+    turn: turn.resolvedTurn
+  });
   return summary;
 }

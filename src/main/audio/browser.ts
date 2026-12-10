@@ -9,8 +9,12 @@ import { createWebAudioOutput } from "./webAudio";
 function listenToMediaKeys(store: AppStore): void {
   if (!("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({ title: APP_IDENTITY.name });
-  navigator.mediaSession.setActionHandler("pause", () => { store.dispatch(setMuted({ channel: "music", muted: true })); });
-  navigator.mediaSession.setActionHandler("play", () => { store.dispatch(setMuted({ channel: "music", muted: false })); });
+  navigator.mediaSession.setActionHandler("pause", () => {
+    store.dispatch(setMuted({ channel: "music", muted: true }));
+  });
+  navigator.mediaSession.setActionHandler("play", () => {
+    store.dispatch(setMuted({ channel: "music", muted: false }));
+  });
 }
 
 /** Loaded after the first screen, so sound is no part of the first download. Returns a stop. */

@@ -18,7 +18,7 @@ export interface WaterType {
 }
 
 /**
- * Open seas are capitals, widely spaced (W5); gulfs and bays are smaller, in upper and lower case.
+ * Open seas are capitals, widely spaced; gulfs and bays are smaller, in upper and lower case.
  * Glyph widths are the widest measured across the serif stack and its fallbacks (Iowan Old Style
  * about 0.68 em for capitals and 0.45 em otherwise; Georgia up to 0.75 and 0.52), rounded up.
  */
@@ -28,8 +28,16 @@ export const waterLabelType: Readonly<Record<WaterTier, WaterType>> = {
   detail: { fontSize: 14, glyphEm: 0.56, halo: 2.6, letterSpacing: 0.8, lift: 0, uppercase: false, widest: 0.8 }
 };
 
-/** River names run just above their river, from the operational zoom (R5). */
-export const riverLabelType: WaterType = { fontSize: 14, glyphEm: 0.56, halo: 2.6, letterSpacing: 0.9, lift: 4, uppercase: false, widest: 0.9 };
+/** River names run just above their river, from the operational zoom. */
+export const riverLabelType: WaterType = {
+  fontSize: 14,
+  glyphEm: 0.56,
+  halo: 2.6,
+  letterSpacing: 0.9,
+  lift: 4,
+  uppercase: false,
+  widest: 0.9
+};
 
 const tierOrder: Readonly<Record<WaterTier, number>> = { overview: 0, operational: 1, detail: 2 };
 
@@ -47,12 +55,15 @@ export function textWidth(text: string, type: WaterType, letterSpacing = type.le
 
 /** Spacing that spreads a name over most of a curve `length` pixels long, between the type's limits. */
 export function spreadSpacing(text: string, type: WaterType, length: number): number {
-  const spread = (length * 0.8 / text.length) - type.fontSize * type.glyphEm;
+  const spread = (length * 0.8) / text.length - type.fontSize * type.glyphEm;
   return Math.min(type.widest, Math.max(type.letterSpacing, spread));
 }
 
 /** The point and unit direction `distance` along a curve (clamped to its ends). */
-export function alongCurve(points: readonly MapPoint[], distance: number): { readonly point: MapPoint; readonly direction: MapPoint } {
+export function alongCurve(
+  points: readonly MapPoint[],
+  distance: number
+): { readonly point: MapPoint; readonly direction: MapPoint } {
   let remaining = Math.max(0, distance);
   for (let index = 1; index < points.length; index += 1) {
     const a = points[index - 1];
@@ -131,22 +142,33 @@ export interface WaterView {
  * The water names to draw: those in their tier that fit wholly in the unobstructed part of the
  * screen and touch no counter, land label, or control, the same rule as the neutral context labels.
  */
-export function visibleWater(map: MapPackage, { level, obstacles, scale, toScreen, viewport }: WaterView): VisibleWater {
-  const fits = (footprint: readonly ScreenRect[] | undefined): boolean => footprint !== undefined && clearOnScreen(footprint, viewport, obstacles);
+export function visibleWater(
+  map: MapPackage,
+  { level, obstacles, scale, toScreen, viewport }: WaterView
+): VisibleWater {
+  const fits = (footprint: readonly ScreenRect[] | undefined): boolean =>
+    footprint !== undefined && clearOnScreen(footprint, viewport, obstacles);
   const labels = map.waterLabels.flatMap((label): PlacedWaterLabel[] => {
     if (!waterTierShown(label.tier, level)) return [];
     const type = waterLabelType[label.tier];
     const text = displayText(label.text, type);
-    if (label.kind === "point") return fits(pointFootprint(toScreen(label), text, type)) ? [{ label, letterSpacing: type.letterSpacing }] : [];
+    if (label.kind === "point")
+      return fits(pointFootprint(toScreen(label), text, type)) ? [{ label, letterSpacing: type.letterSpacing }] : [];
     for (const curve of label.curves) {
       const letterSpacing = spreadSpacing(text, type, curve.length * scale);
-      if (fits(curveFootprint(curve, text, type, scale, toScreen, letterSpacing))) return [{ curve, label, letterSpacing }];
+      if (fits(curveFootprint(curve, text, type, scale, toScreen, letterSpacing)))
+        return [{ curve, label, letterSpacing }];
     }
     return [];
   });
-  const riverLabels = level === "overview" ? [] : map.rivers.flatMap((river) => {
-    const { label } = river;
-    return label !== undefined && fits(curveFootprint(label, river.name, riverLabelType, scale, toScreen)) ? [{ ...river, label }] : [];
-  });
+  const riverLabels =
+    level === "overview"
+      ? []
+      : map.rivers.flatMap((river) => {
+          const { label } = river;
+          return label !== undefined && fits(curveFootprint(label, river.name, riverLabelType, scale, toScreen))
+            ? [{ ...river, label }]
+            : [];
+        });
   return { labels, riverLabels };
 }

@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 /**
- * Keeps a pressed control where it was on the screen through the change its press makes (Revision
- * 2: the Recruit list doesn't move under the hand). Revision 3 put the queue above the list, so an
+ * Keeps a pressed control where it was on the screen through the change its press makes (the Recruit list doesn't move under the hand). The queue sits above the list, so an
  * order can add a queue row above the control; the card's scroll then takes up what it added.
  * Call the returned function with the control before dispatching.
  */
@@ -16,5 +15,7 @@ export function useHoldStill(): (control: Element) => void {
     const moved = hold.control.getBoundingClientRect().top - hold.top;
     if (scroller !== null && moved !== 0) scroller.scrollTop += moved;
   });
-  return (control) => { held.current = { control, top: control.getBoundingClientRect().top }; };
+  return (control) => {
+    held.current = { control, top: control.getBoundingClientRect().top };
+  };
 }

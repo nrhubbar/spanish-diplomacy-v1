@@ -1,7 +1,7 @@
 import { Duration, Stack, type StackProps } from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
-import { config, type StageConfig } from "./config.ts";
+import { config, managedPolicyArn, type StageConfig } from "./config.ts";
 
 export interface GithubDeployStackProps extends StackProps {
   readonly stage: StageConfig;
@@ -20,7 +20,11 @@ export class GithubDeployStack extends Stack {
   constructor(scope: Construct, id: string, props: GithubDeployStackProps) {
     super(scope, id, props);
 
-    const provider = iam.OpenIdConnectProvider.fromOpenIdConnectProviderArn(this, "GithubOidc", config.github.oidcProviderArn);
+    const provider = iam.OpenIdConnectProvider.fromOpenIdConnectProviderArn(
+      this,
+      "GithubOidc",
+      config.github.oidcProviderArn
+    );
     const { repository } = config.github;
     const { environment, deployRoleName, name, cdkQualifier } = props.stage;
 
@@ -37,10 +41,23 @@ export class GithubDeployStack extends Stack {
     });
 
     const { account, region } = config.env;
-    this.deployRole.addToPolicy(new iam.PolicyStatement({
-      sid: "AssumeCdkBootstrapRoles",
-      actions: ["sts:AssumeRole", "sts:TagSession"],
-      resources: [`arn:aws:iam::${account}:role/cdk-${cdkQualifier}-*-role-${account}-${region}`]
-    }));
+    this.deployRole.addToPolicy(
+      new iam.PolicyStatement({
+        sid: "AssumeCdkBootstrapRoles",
+        actions: ["sts:AssumeRole", "sts:TagSession"],
+        resources: [`arn:aws:iam::${account}:role/cdk-${cdkQualifier}-*-role-${account}-${region}`]
+      })
+    );
+    // The deploy job first checks that the hand-applied policies' live versions match the committed files
+    // (scripts/check-managed-policies.ts), so a deploy never finds a missing grant halfway through.
+    const { managedPolicies } = props.stage;
+    if (managedPolicies.length > 0)
+      this.deployRole.addToPolicy(
+        new iam.PolicyStatement({
+          sid: "ReadManagedPolicies",
+          actions: ["iam:GetPolicy", "iam:GetPolicyVersion"],
+          resources: managedPolicies.map((p) => managedPolicyArn(p.name))
+        })
+      );
   }
 }

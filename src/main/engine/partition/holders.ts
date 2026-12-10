@@ -1,9 +1,9 @@
+import { requireSubTerritory, subTerritoriesOf } from "../lookup";
 import type {
   CityId,
   FactionId,
   GameState,
   Scenario,
-  SubTerritoryDefinition,
   SubTerritoryId,
   SubTerritoryState,
   TerritoryControl,
@@ -11,7 +11,7 @@ import type {
 } from "../types";
 
 /**
- * W2, W6, P1, P7: who holds what. Under the `provinces` partition module a territory's control
+ * Who holds what. Under the `provinces` partition module a territory's control
  * is derived from its sub-territories' holders: one holder controls it whole, two or more
  * contest it. These helpers are pure and shared by the engine, the UI and the computer player.
  */
@@ -23,29 +23,41 @@ export function isPartitioned(scenario: Scenario): boolean {
   return scenario.rules.partition === "provinces" && scenario.subTerritories.length > 0;
 }
 
-/** A territory's sub-territories in scenario order. */
-export function subTerritoriesOf(scenario: Scenario, territoryId: TerritoryId): readonly SubTerritoryDefinition[] {
-  return scenario.index.subTerritoriesByTerritory.get(territoryId) ?? [];
-}
-
 /** The holder of a sub-territory: its state, or its start holder when the state has none. */
-export function holderOf(scenario: Scenario, holdings: Holdings, subTerritoryId: SubTerritoryId): FactionId | undefined {
-  return holdings[subTerritoryId]?.holder ?? scenario.index.subTerritories.get(subTerritoryId)?.startHolder;
+export function holderOf(
+  scenario: Scenario,
+  holdings: Holdings,
+  subTerritoryId: SubTerritoryId
+): FactionId | undefined {
+  return holdings[subTerritoryId]?.holder ?? requireSubTerritory(scenario, subTerritoryId).startHolder;
 }
 
 /** The factions holding sub-territories in a territory, in scenario faction order. */
 export function holdersIn(scenario: Scenario, holdings: Holdings, territoryId: TerritoryId): readonly FactionId[] {
-  const present = new Set(subTerritoriesOf(scenario, territoryId).flatMap((sub) => holderOf(scenario, holdings, sub.id) ?? []));
+  const present = new Set(
+    subTerritoriesOf(scenario, territoryId).flatMap((sub) => holderOf(scenario, holdings, sub.id) ?? [])
+  );
   return scenario.factions.map((faction) => faction.id).filter((id) => present.has(id));
 }
 
 /** The sub-territories of a territory one faction holds, in scenario order. */
-export function heldBy(scenario: Scenario, holdings: Holdings, territoryId: TerritoryId, factionId: FactionId): readonly SubTerritoryId[] {
-  return subTerritoriesOf(scenario, territoryId).filter((sub) => holderOf(scenario, holdings, sub.id) === factionId).map((sub) => sub.id);
+export function heldBy(
+  scenario: Scenario,
+  holdings: Holdings,
+  territoryId: TerritoryId,
+  factionId: FactionId
+): readonly SubTerritoryId[] {
+  return subTerritoriesOf(scenario, territoryId)
+    .filter((sub) => holderOf(scenario, holdings, sub.id) === factionId)
+    .map((sub) => sub.id);
 }
 
-/** W6: one holder controls a territory whole; two or more contest it. Undefined for a territory without sub-territories. */
-function territoryControlFrom(scenario: Scenario, holdings: Holdings, territoryId: TerritoryId): TerritoryControl | undefined {
+/** One holder controls a territory whole; two or more contest it. Undefined for a territory without sub-territories. */
+function territoryControlFrom(
+  scenario: Scenario,
+  holdings: Holdings,
+  territoryId: TerritoryId
+): TerritoryControl | undefined {
   const holders = holdersIn(scenario, holdings, territoryId);
   const [only] = holders;
   if (only === undefined) return undefined;
@@ -53,7 +65,7 @@ function territoryControlFrom(scenario: Scenario, holdings: Holdings, territoryI
 }
 
 /**
- * P2, P7: territory and city control derived from the holders. A city follows the holder of its
+ * Territory and city control derived from the holders. A city follows the holder of its
  * own sub-territory. Territories and cities without sub-territories keep `previous`.
  */
 export function controlFromHolders(
@@ -75,17 +87,26 @@ export function controlFromHolders(
 }
 
 /**
- * W6, C1, C8: a territory is contested when two or more factions hold sub-territories in it.
+ * A territory is contested when two or more factions hold sub-territories in it.
  * Exposed for every slice that pauses or forbids something in contested ground (training,
  * Replenish, Recruit, build queues). Without sub-territories it falls back to the state's control.
  */
-export function isContested(scenario: Scenario, state: Pick<GameState, "control" | "subTerritories">, territoryId: TerritoryId): boolean {
+export function isContested(
+  scenario: Scenario,
+  state: Pick<GameState, "control" | "subTerritories">,
+  territoryId: TerritoryId
+): boolean {
   if (subTerritoriesOf(scenario, territoryId).length === 0) return state.control[territoryId]?.kind === "contested";
   return holdersIn(scenario, state.subTerritories, territoryId).length > 1;
 }
 
-/** P7: true when one faction holds every sub-territory of the territory (or controls it, without sub-territories). */
-export function holdsWhole(scenario: Scenario, state: Pick<GameState, "control" | "subTerritories">, territoryId: TerritoryId, factionId: FactionId): boolean {
+/** True when one faction holds every sub-territory of the territory (or controls it, without sub-territories). */
+export function holdsWhole(
+  scenario: Scenario,
+  state: Pick<GameState, "control" | "subTerritories">,
+  territoryId: TerritoryId,
+  factionId: FactionId
+): boolean {
   if (subTerritoriesOf(scenario, territoryId).length === 0) {
     const control = state.control[territoryId];
     return control?.kind === "controlled" && control.factionId === factionId;

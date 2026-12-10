@@ -6,14 +6,22 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 const directory = new URL("../assets/maps/", import.meta.url);
 const manifestUrl = new URL("checksums.json", directory);
 const files = (await readdir(directory)).filter((name) => /\.(svg|png|jpg|webp)$/.test(name)).sort();
-const actual = Object.fromEntries(await Promise.all(files.map(async (name) => [
-  name,
-  createHash("sha256").update(await readFile(new URL(name, directory))).digest("hex")
-])));
+const actual = Object.fromEntries(
+  await Promise.all(
+    files.map(async (name) => [
+      name,
+      createHash("sha256")
+        .update(await readFile(new URL(name, directory)))
+        .digest("hex")
+    ])
+  )
+);
 
 if (process.argv.includes("--check")) {
   const expected = JSON.parse(await readFile(manifestUrl, "utf8"));
-  const drift = [...new Set([...Object.keys(expected), ...Object.keys(actual)])].filter((name) => expected[name] !== actual[name]);
+  const drift = [...new Set([...Object.keys(expected), ...Object.keys(actual)])].filter(
+    (name) => expected[name] !== actual[name]
+  );
   if (drift.length > 0) {
     console.error(`Asset checksums differ: ${drift.join(", ")}`);
     process.exit(1);

@@ -68,11 +68,12 @@ export function pathRings(data: string): readonly Ring[] {
     const relative = command === lower;
     for (let group = 0; group < values.length; group += arity) {
       const last = (offset: number): number => values[group + arity - offset] ?? 0;
-      const next: MapPoint = lower === "h"
-        ? { x: (relative ? at.x : 0) + last(1), y: at.y }
-        : lower === "v"
-          ? { x: at.x, y: (relative ? at.y : 0) + last(1) }
-          : { x: (relative ? at.x : 0) + last(2), y: (relative ? at.y : 0) + last(1) };
+      const next: MapPoint =
+        lower === "h"
+          ? { x: (relative ? at.x : 0) + last(1), y: at.y }
+          : lower === "v"
+            ? { x: at.x, y: (relative ? at.y : 0) + last(1) }
+            : { x: (relative ? at.x : 0) + last(2), y: (relative ? at.y : 0) + last(1) };
       // Pairs after a moveto's first are linetos (SVG 1.1, 9.3.3).
       if (lower === "m" && group === 0) {
         close();
@@ -121,10 +122,17 @@ function* segments(shape: Shape): Generator<readonly [MapPoint, MapPoint]> {
 /** Whether a point lies in the shape, even-odd. */
 export function insideShape(shape: Shape, point: MapPoint): boolean {
   const { bounds } = shape;
-  if (point.x < bounds.x || point.y < bounds.y || point.x > bounds.x + bounds.width || point.y > bounds.y + bounds.height) return false;
+  if (
+    point.x < bounds.x ||
+    point.y < bounds.y ||
+    point.x > bounds.x + bounds.width ||
+    point.y > bounds.y + bounds.height
+  )
+    return false;
   let inside = false;
   for (const [a, b] of segments(shape)) {
-    if ((a.y > point.y) !== (b.y > point.y) && point.x < a.x + ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y)) inside = !inside;
+    if (a.y > point.y !== b.y > point.y && point.x < a.x + ((point.y - a.y) * (b.x - a.x)) / (b.y - a.y))
+      inside = !inside;
   }
   return inside;
 }
@@ -175,14 +183,19 @@ export function markerSpot(shape: Shape, aspect: number, preferred: readonly Map
   const grid = (centre: MapPoint, width: number, height: number, steps: number): void => {
     for (let row = 0; row < steps; row += 1) {
       for (let column = 0; column < steps; column += 1) {
-        consider({ x: centre.x - width / 2 + ((column + 0.5) * width) / steps, y: centre.y - height / 2 + ((row + 0.5) * height) / steps });
+        consider({
+          x: centre.x - width / 2 + ((column + 0.5) * width) / steps,
+          y: centre.y - height / 2 + ((row + 0.5) * height) / steps
+        });
       }
     }
   };
   grid(best.point, bounds.width, bounds.height, 12);
   for (const refine of [6, 18]) grid(best.point, bounds.width / refine, bounds.height / refine, 6);
   // A preferred point keeps the marker by its city when it has nearly as much room.
-  const favourite = preferred.map((point) => ({ point, room: roomAt(shape, point, aspect) })).find(({ room }) => room >= best.room * 0.8 && room > 0);
+  const favourite = preferred
+    .map((point) => ({ point, room: roomAt(shape, point, aspect) }))
+    .find(({ room }) => room >= best.room * 0.8 && room > 0);
   return favourite ?? best;
 }
 
@@ -215,7 +228,10 @@ function segmentMeetsBox(a: MapPoint, b: MapPoint, box: MapRect): boolean {
   let low = 0;
   let high = 1;
   const edges: readonly (readonly [number, number])[] = [
-    [-dx, a.x - box.x], [dx, box.x + box.width - a.x], [-dy, a.y - box.y], [dy, box.y + box.height - a.y]
+    [-dx, a.x - box.x],
+    [dx, box.x + box.width - a.x],
+    [-dy, a.y - box.y],
+    [dy, box.y + box.height - a.y]
   ];
   for (const [p, q] of edges) {
     if (p === 0) {
@@ -252,7 +268,7 @@ export function landGrid(shapes: Iterable<Shape>, bounds: MapRect, across = 192)
       const y = bounds.y + (row + 0.5) * cell;
       const crossings: number[] = [];
       for (const [a, b] of segments(shape)) {
-        if ((a.y > y) !== (b.y > y)) crossings.push(a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y));
+        if (a.y > y !== b.y > y) crossings.push(a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y));
       }
       crossings.sort((left, right) => left - right);
       for (let pair = 0; pair + 1 < crossings.length; pair += 2) {

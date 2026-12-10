@@ -64,18 +64,22 @@ export class DevGate extends Construct {
       }
     });
     const { account, region } = config.env;
-    fn.addToRolePolicy(new iam.PolicyStatement({
-      actions: ["ssm:GetParameter"],
-      resources: Object.values(gateParameterNames).map((name) => `arn:aws:ssm:${region}:${account}:parameter${name}`)
-    }));
+    fn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: ["ssm:GetParameter"],
+        resources: Object.values(gateParameterNames).map((name) => `arn:aws:ssm:${region}:${account}:parameter${name}`)
+      })
+    );
 
     const url = fn.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.AWS_IAM });
     this.authOrigin = origins.FunctionUrlOrigin.withOriginAccessControl(url);
-    this.errorResponses = [{
-      httpStatus: 403,
-      responseHttpStatus: 403,
-      responsePagePath: "/_auth/signin",
-      ttl: Duration.seconds(0)
-    }];
+    this.errorResponses = [
+      {
+        httpStatus: 403,
+        responseHttpStatus: 403,
+        responsePagePath: "/_auth/signin",
+        ttl: Duration.seconds(0)
+      }
+    ];
   }
 }

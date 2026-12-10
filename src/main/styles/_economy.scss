@@ -1,5 +1,6 @@
-// The economy (X1, X3, X7, X8): header resource chips, the Build tab's sub-territory cards and
-// the focused sub-territory's build list. Owned by m3r1-economy-builds.
+// The economy: header resource chips, the Build tab's sub-territory cards and
+// the focused sub-territory's build list.
+@use "tokens" as *;
 
 .economy-icon {
   flex: none;
@@ -8,7 +9,7 @@
   vertical-align: -0.15em;
 }
 
-// X1: Funds and Manpower chips with next turn's income.
+// Funds and Manpower chips with next turn's income.
 .resource-chip-wrap {
   position: relative;
 
@@ -55,14 +56,14 @@
 }
 
 .resource-income {
-  // B2: darker than --success, so it keeps 4.5:1 on the chip's hover background.
+  // Darker than --success, so it keeps 4.5:1 on the chip's hover background.
   color: hsla(144, 47%, 27%, 1);
   font-variant-numeric: tabular-nums;
 }
 
 .resource-detail {
   position: absolute;
-  z-index: 30;
+  z-index: $z-cover;
   top: calc(100% + 6px);
   right: 0;
   width: min(22rem, calc(100vw - 2rem));
@@ -73,7 +74,7 @@
   border: 1px solid var(--rule);
   border-radius: 8px;
   background: var(--paper);
-  box-shadow: 0 6px 18px hsla(25, 20%, 12%, 0.18);
+  box-shadow: 0 6px 18px palette(ink, 0.18);
   font-size: 0.85rem;
 
   p {
@@ -99,9 +100,9 @@
   font-style: italic;
 }
 
-// X1 on a phone: smaller chips. The row itself (timer, Funds, Manpower, then readiness) is
-// m3r1-weather-timer's `.header-meter` layout; each chip's root carries that class.
-@media (width <= 720px) {
+// On a phone: smaller chips. The row itself (timer, Funds, Manpower, then readiness) is
+// the `.header-meter` layout; each chip's root carries that class.
+@media #{$bp-narrow-economy} {
   .resource-chip {
     gap: 0.25rem;
     padding: 0.15rem 0.55rem;
@@ -116,7 +117,7 @@
 
 .pips {
   display: inline-flex;
-  gap: 2px;
+  gap: $space-1;
 }
 
 .pip {

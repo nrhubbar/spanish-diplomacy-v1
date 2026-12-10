@@ -15,7 +15,11 @@ export interface ExpiredGame {
   readonly id: string;
 }
 
-export async function purgeExpired(store: Pick<GameStore, "purgeGame">, games: readonly ExpiredGame[], log: Log): Promise<{ readonly failed: readonly string[] }> {
+export async function purgeExpired(
+  store: Pick<GameStore, "purgeGame">,
+  games: readonly ExpiredGame[],
+  log: Log
+): Promise<{ readonly failed: readonly string[] }> {
   const failed: string[] = [];
   for (const game of games) {
     try {

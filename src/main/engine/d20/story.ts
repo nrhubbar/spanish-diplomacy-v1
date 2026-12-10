@@ -31,7 +31,11 @@ export interface PendingGroup {
  * read into it when the report is made (`tellStory`).
  */
 export interface PendingStory {
-  readonly armies: readonly { readonly factionId: FactionId; readonly planned: PlannedEnding; readonly unitId: UnitId }[];
+  readonly armies: readonly {
+    readonly factionId: FactionId;
+    readonly planned: PlannedEnding;
+    readonly unitId: UnitId;
+  }[];
   readonly contested: boolean;
   readonly crises: readonly Crisis[];
   readonly defence: number;
@@ -69,7 +73,13 @@ export function settleHoldingGroup(
       endings.set(member, secretAccess(board, holder, member, territoryId) ? "held" : "guest");
     } else {
       endings.set(member, "contested");
-      crises.push({ deadlineTurn: board.turnNumber + (scenario.diplomacy?.crisisTurns ?? 1), holder, other: member, territoryId, turn: board.turnNumber });
+      crises.push({
+        deadlineTurn: board.turnNumber + (scenario.diplomacy?.crisisTurns ?? 1),
+        holder,
+        other: member,
+        territoryId,
+        turn: board.turnNumber
+      });
     }
   }
   return { crises, endings };
@@ -79,10 +89,18 @@ export function settleHoldingGroup(
  * The story of a battle with several sides, with the turn's retreats read in: an army that left
  * went home, was pushed back, or surrendered; one its battles destroyed is destroyed.
  */
-export function tellStory(story: PendingStory, battles: readonly BattleOutcome[], settled: readonly Settled[]): BattleStoryOutcome {
-  const indexes = new Set(story.groups.flatMap((group) => (group.battleIndex === undefined ? [] : [group.battleIndex])));
+export function tellStory(
+  story: PendingStory,
+  battles: readonly BattleOutcome[],
+  settled: readonly Settled[]
+): BattleStoryOutcome {
+  const indexes = new Set(
+    story.groups.flatMap((group) => (group.battleIndex === undefined ? [] : [group.battleIndex]))
+  );
   const own = battles.filter((_battle, index) => indexes.has(index));
-  const destroyed = new Set(own.flatMap((battle) => battle.losses.filter((loss) => loss.destroyed).map((loss) => loss.unitId)));
+  const destroyed = new Set(
+    own.flatMap((battle) => battle.losses.filter((loss) => loss.destroyed).map((loss) => loss.unitId))
+  );
   const menLost = new Map<UnitId, number>();
   for (const battle of own) {
     for (const loss of battle.losses) menLost.set(loss.unitId, (menLost.get(loss.unitId) ?? 0) + loss.men);
@@ -100,26 +118,41 @@ export function tellStory(story: PendingStory, battles: readonly BattleOutcome[]
     }
     return went.kind === "retreated" ? { kind: "pushed-back", to: went.to } : { kind: "home", to: went.leaving.from };
   };
-  const armies = story.armies.map(({ factionId, planned, unitId }): ArmyStory => ({ ending: endingOf(planned, unitId), factionId, unitId }));
+  const armies = story.armies.map(({ factionId, planned, unitId }): ArmyStory => ({
+    ending: endingOf(planned, unitId),
+    factionId,
+    unitId
+  }));
 
   const ofSide = (factionId: FactionId) => armies.filter((army) => army.factionId === factionId);
   const losses = (factionId: FactionId) => ({
-    armiesLost: ofSide(factionId).filter((army) => army.ending.kind === "destroyed" || army.ending.kind === "surrendered").length,
+    armiesLost: ofSide(factionId).filter(
+      (army) => army.ending.kind === "destroyed" || army.ending.kind === "surrendered"
+    ).length,
     demoralized: ofSide(factionId).filter((army) => demoralized.has(army.unitId)).length,
     menLost: ofSide(factionId).reduce((sum, army) => sum + (menLost.get(army.unitId) ?? 0), 0)
   });
   const split = story.groups.length > 1;
   const sides: BattleSideStory[] = [
-    ...story.defenders.map((side): BattleSideStory => ({ combinedWith: [], factionId: side.factionId, role: side.guest ? "guest" : "defender", split: false, value: side.value, ...losses(side.factionId) })),
-    ...story.groups.flatMap((group, index) => group.sides.map((side): BattleSideStory => ({
-      combinedWith: group.sides.filter((other) => other.factionId !== side.factionId).map((other) => other.factionId),
+    ...story.defenders.map((side): BattleSideStory => ({
+      combinedWith: [],
       factionId: side.factionId,
-      group: index,
-      role: "attacker",
-      split,
-      value: side.attack,
+      role: side.guest ? "guest" : "defender",
+      split: false,
+      value: side.value,
       ...losses(side.factionId)
-    })))
+    })),
+    ...story.groups.flatMap((group, index) =>
+      group.sides.map((side): BattleSideStory => ({
+        combinedWith: group.sides.filter((other) => other.factionId !== side.factionId).map((other) => other.factionId),
+        factionId: side.factionId,
+        group: index,
+        role: "attacker",
+        split,
+        value: side.attack,
+        ...losses(side.factionId)
+      }))
+    )
   ];
   const order = new Map(sides.map((side, index) => [side.factionId, index]));
   return {
@@ -135,7 +168,18 @@ export function tellStory(story: PendingStory, battles: readonly BattleOutcome[]
         ...(group.battleIndex === undefined ? {} : { battleIndex: group.battleIndex }),
         defence: group.defence,
         factionIds: group.sides.map((side) => side.factionId),
-        ...(battle === undefined ? {} : { roll: { column: battle.column, die: battle.die, grade: battle.grade, ground: battle.ground, oddsLabel: battle.oddsLabel, score: battle.score } }),
+        ...(battle === undefined
+          ? {}
+          : {
+              roll: {
+                column: battle.column,
+                die: battle.die,
+                grade: battle.grade,
+                ground: battle.ground,
+                oddsLabel: battle.oddsLabel,
+                score: battle.score
+              }
+            }),
         won: group.won
       };
     }),

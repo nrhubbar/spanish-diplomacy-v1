@@ -27,7 +27,12 @@ export function isDetail(pictures: number, layer: number): boolean {
 }
 
 export function startRelief(pictures: number, renderer: ReliefRenderer): Relief {
-  return { placeholder: false, renderer, settled: renderer === "images", stages: Array.from({ length: pictures }, () => "pending") };
+  return {
+    placeholder: false,
+    renderer,
+    settled: renderer === "images",
+    stages: Array.from({ length: pictures }, () => "pending")
+  };
 }
 
 function withStage(relief: Relief, layer: number, stage: PictureStage): Relief {
@@ -36,7 +41,8 @@ function withStage(relief: Relief, layer: number, stage: PictureStage): Relief {
 
 export function nextRelief(relief: Relief, event: ReliefEvent): Relief {
   switch (event.kind) {
-    case "settled": return { ...relief, settled: true };
+    case "settled":
+      return { ...relief, settled: true };
     case "images-only": {
       const images = { ...startRelief(relief.stages.length, "images"), placeholder: relief.placeholder };
       return relief.placeholder ? withStage(images, 0, "shown") : images;
@@ -44,22 +50,33 @@ export function nextRelief(relief: Relief, event: ReliefEvent): Relief {
     case "arrived":
     case "faded":
     case "failed": {
-      if (event.by !== relief.renderer) return event.by === "images" && event.kind === "arrived" ? { ...relief, placeholder: true } : relief;
+      if (event.by !== relief.renderer)
+        return event.by === "images" && event.kind === "arrived" ? { ...relief, placeholder: true } : relief;
       if (event.kind === "failed") return withStage(relief, event.layer, "failed");
-      return withStage(relief, event.layer, event.kind === "arrived" && isDetail(relief.stages.length, event.layer) ? "arrived" : "shown");
+      return withStage(
+        relief,
+        event.layer,
+        event.kind === "arrived" && isDetail(relief.stages.length, event.layer) ? "arrived" : "shown"
+      );
     }
   }
 }
 
 /** The pictures whose turn it is: the overview, then the rest, and the detailed one once it is wanted. */
 export function picturesToLoad(relief: Relief, detailWanted: boolean): readonly number[] {
-  return [...relief.stages.keys()].filter((layer) =>
-    relief.stages[layer] === "pending" && (layer === 0 || (relief.settled && (detailWanted || !isDetail(relief.stages.length, layer)))));
+  return [...relief.stages.keys()].filter(
+    (layer) =>
+      relief.stages[layer] === "pending" &&
+      (layer === 0 || (relief.settled && (detailWanted || !isDetail(relief.stages.length, layer))))
+  );
 }
 
 /** Every picture meant to be shown now is. Without its detailed picture the relief is whole, only coarser. */
 export function reliefRefined(relief: Relief, detailWanted: boolean): boolean {
-  return relief.stages.every((stage, layer) => stage === "shown" || (isDetail(relief.stages.length, layer) && (!detailWanted || stage === "failed")));
+  return relief.stages.every(
+    (stage, layer) =>
+      stage === "shown" || (isDetail(relief.stages.length, layer) && (!detailWanted || stage === "failed"))
+  );
 }
 
 export function detailProgress(relief: Relief, detailWanted: boolean): DetailProgress {

@@ -30,7 +30,13 @@ describe("harness statistics", () => {
     expect(t95(1)).toBe(12.7062);
     expect(t95(19)).toBe(2.093);
     expect(t95(30)).toBe(2.0423);
-    for (const [df, exact] of [[31, 2.0395], [40, 2.0211], [60, 2.0003], [120, 1.9799], [1000, 1.9623]] as const) {
+    for (const [df, exact] of [
+      [31, 2.0395],
+      [40, 2.0211],
+      [60, 2.0003],
+      [120, 1.9799],
+      [1000, 1.9623]
+    ] as const) {
       expect(Math.abs(t95(df) - exact)).toBeLessThan(1e-4);
     }
     expect(() => t95(0)).toThrow(RangeError);
@@ -42,7 +48,16 @@ describe("harness statistics", () => {
     expect(quantile([1, 2, 3, 4], 0.5)).toBe(2.5);
     expect(quantile([7], 0.9)).toBe(7);
     expect(distribution([])).toBeNull();
-    expect(distribution([3, 1, 2])).toEqual({ max: 3, mean: 2, median: 2, min: 1, p10: 1.2, p25: 1.5, p75: 2.5, p90: 2.8 });
+    expect(distribution([3, 1, 2])).toEqual({
+      max: 3,
+      mean: 2,
+      median: 2,
+      min: 1,
+      p10: 1.2,
+      p25: 1.5,
+      p75: 2.5,
+      p90: 2.8
+    });
     expect(round(1 / 3)).toBe(0.3333);
   });
 });

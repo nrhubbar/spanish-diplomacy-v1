@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import type { Crisis, CrisisEndedOutcome, FactionId, Scenario, TerritoryId } from "../engine/types";
-import { type CrisisNotice, crisisNotices } from "../presentation/crisis";
+import { type CrisisNotice, crisisNotices } from "../presentation/diplomacy/crisis";
 import "../i18n/en/crisis";
 import { useT } from "../i18n/useT";
 
@@ -22,7 +22,15 @@ interface CrisisBannerProps {
  * A crisis the viewer is in, folded to a line so the map keeps its room: who, where, by when, and what settles it, with a button to open the
  * place and one to draw up Military Access. A crisis that ended says how, once.
  */
-export function CrisisBanner({ ended, onDraw, onOpenPlace, open, prefill = true, scenario, viewer }: CrisisBannerProps): JSX.Element | null {
+export function CrisisBanner({
+  ended,
+  onDraw,
+  onOpenPlace,
+  open,
+  prefill = true,
+  scenario,
+  viewer
+}: CrisisBannerProps): JSX.Element | null {
   const t = useT();
   const notices = crisisNotices(scenario, viewer, open, ended, prefill);
   if (notices.length === 0) return null;
@@ -36,8 +44,24 @@ export function CrisisBanner({ ended, onDraw, onOpenPlace, open, prefill = true,
           </summary>
           <p>{notice.text}</p>
           <div className="crisis-banner-actions">
-            <button onClick={() => { onOpenPlace(notice.place); }} type="button">{notice.openLabel}</button>
-            {notice.drawLabel === undefined ? null : <button onClick={() => { onDraw(notice); }} type="button">{notice.drawLabel}</button>}
+            <button
+              onClick={() => {
+                onOpenPlace(notice.place);
+              }}
+              type="button"
+            >
+              {notice.openLabel}
+            </button>
+            {notice.drawLabel === undefined ? null : (
+              <button
+                onClick={() => {
+                  onDraw(notice);
+                }}
+                type="button"
+              >
+                {notice.drawLabel}
+              </button>
+            )}
           </div>
         </details>
       ))}

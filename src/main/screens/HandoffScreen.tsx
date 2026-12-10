@@ -1,8 +1,8 @@
 import type { JSX } from "react";
 import { requireFaction } from "../engine/lookup";
 import { useAppDispatch, useRegistry, useSessionIn } from "../hooks";
-import { turnLabel } from "../presentation/turn";
-import { beginPlanning } from "../state/gameSlice";
+import { turnLabel } from "../presentation/turn/calendar";
+import { beginPlanning } from "../state/gameActions";
 import "../i18n/en/app";
 import { useT } from "../i18n/useT";
 
@@ -26,7 +26,14 @@ export function HandoffScreen(): JSX.Element {
           : t("app.handoff.next", { from: from.name, side: next.name })}
       </p>
       <div className="screen-actions">
-        <button onClick={() => { dispatch(beginPlanning()); }} type="button">{t("app.handoff.continue", { side: next.name })}</button>
+        <button
+          onClick={() => {
+            dispatch(beginPlanning());
+          }}
+          type="button"
+        >
+          {t("app.handoff.continue", { side: next.name })}
+        </button>
       </div>
     </main>
   );

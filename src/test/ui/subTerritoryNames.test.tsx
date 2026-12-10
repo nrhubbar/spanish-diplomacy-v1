@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
@@ -9,9 +10,9 @@ import { mapFit } from "../../main/map/mapFit";
 import { markerMetrics, referenceSize } from "../../main/map/markers";
 import { prepareGeometry } from "../../main/map/markup";
 import { type MapView, staticMapView } from "../../main/map/view";
-import { territoryName } from "../../main/presentation/text";
+import { territoryName } from "../../main/presentation/words/names";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
-import { shippedRegistry, spainId, testRegistry } from "../support";
+import { shippedRegistry, spainId, testRegistry } from "../support/support";
 
 afterEach(cleanup);
 
@@ -74,11 +75,15 @@ describe("Revision 2: the measured names per map", () => {
     const cordoba = base.map.subTerritories!.entries.get(sub("cordoba"))!;
     const sevilla = base.map.subTerritories!.entries.get(sub("sevilla"))!;
     const andalucia = [...base.map.territories].find(([, entry]) => entry.label.x !== cordoba.label.x)!;
-    const entries = new Map([...base.map.subTerritories!.entries]
-      .filter(([id]) => id !== sub("cordoba"))
-      .map(([id, entry]) => [id, id === sub("sevilla") ? { ...sevilla, label: andalucia[1].label } : entry]));
+    const entries = new Map(
+      [...base.map.subTerritories!.entries]
+        .filter(([id]) => id !== sub("cordoba"))
+        .map(([id, entry]) => [id, id === sub("sevilla") ? { ...sevilla, label: andalucia[1].label } : entry])
+    );
     const map = { ...base.map, subTerritories: { ...base.map.subTerritories!, entries } };
-    const names = base.scenario.subTerritories.filter((each) => each.id === sub("cordoba") || each.id === sub("sevilla"));
+    const names = base.scenario.subTerritories.filter(
+      (each) => each.id === sub("cordoba") || each.id === sub("sevilla")
+    );
     const clear = cachedClear({ map, scenario: base.scenario }, names, 14);
     expect(clear.has(sub("cordoba"))).toBe(false);
     expect(clear.get(sub("sevilla"))).toBe(Number.POSITIVE_INFINITY);
@@ -86,7 +91,12 @@ describe("Revision 2: the measured names per map", () => {
 });
 
 /** The names drawn by the layer, at this scale, with the deepest zoom at `maxScale`. */
-function namesShown(pkg: ScenarioPackage, scale: number, maxScale: number, options: { readonly borders?: boolean; readonly view?: MapView } = {}): readonly (string | null)[] {
+function namesShown(
+  pkg: ScenarioPackage,
+  scale: number,
+  maxScale: number,
+  options: { readonly borders?: boolean; readonly view?: MapView } = {}
+): readonly (string | null)[] {
   const { container, unmount } = render(
     <svg>
       <SubTerritoryLayer
@@ -111,7 +121,12 @@ function namesShown(pkg: ScenarioPackage, scale: number, maxScale: number, optio
 function namedDistricts({ map, scenario }: ScenarioPackage): readonly string[] {
   return scenario.subTerritories
     .filter((each) => map.subTerritories?.entries.has(each.id) === true)
-    .filter((each) => !(scenario.index.territories.get(each.territoryId)?.capitalSubTerritoryId === each.id && each.cityIds.length > 0))
+    .filter(
+      (each) =>
+        !(
+          scenario.index.territories.get(each.territoryId)?.capitalSubTerritoryId === each.id && each.cityIds.length > 0
+        )
+    )
     .map((each) => each.name);
 }
 
@@ -136,11 +151,16 @@ describe("Revision 2: district names on the map", () => {
     expect([...namesShown(pkg, 0.01, 0.01)].sort()).toEqual([...namedDistricts(pkg)].sort());
   });
 
-  it.each([["Spain", spainId], ["Europe", "third-coalition-1805" as ScenarioId]])("shows every district name of %s at or before the map's deepest zoom", async (_label, id) => {
+  it.each([
+    ["Spain", spainId],
+    ["Europe", "third-coalition-1805" as ScenarioId]
+  ])("shows every district name of %s at or before the map's deepest zoom", async (_label, id) => {
     const registry = shippedRegistry();
     const pkg = registry.require(id);
     const assets = await registry.loadAssets(id);
-    const geometry = prepareGeometry(assets.geometrySvg, pkg.map, (territoryId) => territoryName(pkg.scenario, territoryId));
+    const geometry = prepareGeometry(assets.geometrySvg, pkg.map, (territoryId) =>
+      territoryName(pkg.scenario, territoryId)
+    );
     const fit = mapFit(pkg.map, geometry.shapes, referenceSize(markerMetrics(14)));
     const viewport: Viewport = { height: 704, insetBottom: 0, insetRight: 0, width: 1280 };
     const bounds = { content: pkg.map.viewBox, deepestScale: fit.deepestScale, focus: pkg.map.focus };

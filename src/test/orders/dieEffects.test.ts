@@ -1,12 +1,16 @@
-// Revision 3 (items 7, 8, 10, 14): the die's effects in one reading, the passes in one cell, a
+// The die's effects in one reading, the passes in one cell, a
 // unit's details as tables, and another side's forces as table rows and small cards.
 import { describe, expect, it } from "vitest";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/card";
 import { initialGameState } from "../../main/engine/resolution";
 import type { CombatModifier, GameState, UnitId } from "../../main/engine/types";
-import { dieEffect, dieEffects, unitDieEffects } from "../../main/presentation/dieEffects";
-import { enemySides, factGrid, passesInto, smallUnitCards, unitEffects, unitStats } from "../../main/presentation/placeCard";
-import { moveForecast } from "../../main/presentation/forecast";
-import { faction, spainWithAir, territory, tiny, unit } from "../support";
+import { dieEffect, dieEffects, unitDieEffects } from "../../main/presentation/battle/dieEffects";
+import { enemySides } from "../../main/presentation/card/forces";
+import { factGrid, passesInto } from "../../main/presentation/card/placeFacts";
+import { smallUnitCards, unitEffects, unitStats } from "../../main/presentation/card/unitFacts";
+import { moveForecast } from "../../main/presentation/orders/forecast";
+import { faction, spainWithAir, territory, tiny, unit } from "../support/support";
 
 const scenario = spainWithAir();
 const start = initialGameState(scenario);
@@ -34,10 +38,25 @@ describe("die effects", () => {
       { kind: "amphibious", roll: -2 },
       { kind: "pass", name: "Somosierra", roll: -2 },
       { factionId: republic, kind: "air-support", role: "attack", roll: 2, unitIds: [] },
-      { buildingId: "nowhere" as never, kind: "building", roll: -2, subTerritoryId: "x" as never }
+      { buildingId: "fortifications" as never, kind: "building", roll: -2, subTerritoryId: "x" as never }
     ];
     const effects = modifiers.map((modifier) => dieEffect(scenario, modifier));
-    expect(effects.map((effect) => effect.kind)).toEqual(["works", "resistance", "odds", "odds", "general", "general", "barricades", "arms", "fatigue", "weather", "amphibious", "pass", "air", "fort"]);
+    expect(effects.map((effect) => effect.kind)).toEqual([
+      "works",
+      "resistance",
+      "odds",
+      "odds",
+      "general",
+      "general",
+      "barricades",
+      "arms",
+      "fatigue",
+      "weather",
+      "amphibious",
+      "pass",
+      "air",
+      "fort"
+    ]);
     expect(effects.every((effect) => effect.name !== "" && effect.note !== "")).toBe(true);
     expect(effects.map((effect) => effect.value)).toEqual(modifiers.map((modifier) => modifier.roll));
     expect(effects[0]?.name).toBe("Dug in, level 2");
@@ -45,11 +64,15 @@ describe("die effects", () => {
     expect(effects[9]?.weatherId).toBe("mud");
     expect(effects[11]?.name).toBe("Somosierra pass");
     expect(effects[13]?.name).toBe("Fortifications");
-    expect(effects[6]?.name).toBe("Barricades");
+    expect(effects[6]?.name).toBe(t("card.factBarricades"));
   });
 
   it("leave out what changes nothing, and add up the rest", () => {
-    const { effects, total } = dieEffects(scenario, [{ kind: "barricades", roll: -2 }, { kind: "amphibious", roll: 0 }, { kind: "odds-overflow", roll: 1 }]);
+    const { effects, total } = dieEffects(scenario, [
+      { kind: "barricades", roll: -2 },
+      { kind: "amphibious", roll: 0 },
+      { kind: "odds-overflow", roll: 1 }
+    ]);
     expect(effects.map((effect) => effect.kind)).toEqual(["barricades", "odds"]);
     expect(total).toBe(-1);
   });
@@ -64,8 +87,16 @@ describe("die effects", () => {
   });
 
   it("are the attack's in its forecast", () => {
-    const madridUnits = Object.values(start.units).filter((each) => each.factionId === republic && each.territoryId === madrid && each.id !== fighters);
-    const orders = madridUnits.map((each) => ({ factionId: republic, from: madrid, kind: "move" as const, to: castilla, unitId: each.id }));
+    const madridUnits = Object.values(start.units).filter(
+      (each) => each.factionId === republic && each.territoryId === madrid && each.id !== fighters
+    );
+    const orders = madridUnits.map((each) => ({
+      factionId: republic,
+      from: madrid,
+      kind: "move" as const,
+      to: castilla,
+      unitId: each.id
+    }));
     const view = moveForecast(scenario, start, republic, "invade", castilla, [], orders);
     expect(view.die?.length).toBeGreaterThan(0);
     expect(moveForecast(scenario, start, republic, "invade", castilla, [], []).die).toBeUndefined();
@@ -88,23 +119,47 @@ describe("the mountain passes (item 10)", () => {
 describe("a unit's details (item 14)", () => {
   it("are its attack, defence, men of full strength, fatigue, morale, moves and upkeep in each resource", () => {
     const stats = unitStats(scenario, start, wadRas);
-    expect(stats.map((stat) => stat.kind)).toEqual(["attack", "defence", "men", "fatigue", "morale", "moves", "money", "people"]);
-    expect(stats.find((stat) => stat.kind === "fatigue")?.value).toBe(`0 of ${String(scenario.d20.fatigue.demoralizedLevel)}`);
-    expect(stats.find((stat) => stat.kind === "morale")?.value).toBe("Steady");
-    const low = { ...start, units: { ...start.units, [wadRas]: { ...start.units[wadRas]!, morale: { ...start.units[wadRas]!.morale, demoralized: true } } } };
-    expect(unitStats(scenario, low, wadRas).find((stat) => stat.kind === "morale")?.value).toBe("Demoralized");
+    expect(stats.map((stat) => stat.kind)).toEqual([
+      "attack",
+      "defence",
+      "men",
+      "fatigue",
+      "morale",
+      "moves",
+      "money",
+      "people"
+    ]);
+    expect(stats.find((stat) => stat.kind === "fatigue")?.value).toBe(
+      `0 of ${String(scenario.d20.fatigue.demoralizedLevel)}`
+    );
+    expect(stats.find((stat) => stat.kind === "morale")?.value).toBe(t("card.moraleSteady"));
+    const low = {
+      ...start,
+      units: {
+        ...start.units,
+        [wadRas]: { ...start.units[wadRas]!, morale: { ...start.units[wadRas]!.morale, demoralized: true } }
+      }
+    };
+    expect(unitStats(scenario, low, wadRas).find((stat) => stat.kind === "morale")?.value).toBe(t("card.demoralized"));
     const men = stats.find((stat) => stat.kind === "men")!;
     expect(men.bar?.max).toBeGreaterThanOrEqual(men.bar!.value);
     expect(men.value).toMatch(/^[\d,]+ of [\d,]+$/u);
-    expect(stats.find((stat) => stat.kind === "moves")?.label).toBe("Moves");
+    expect(stats.find((stat) => stat.kind === "moves")?.label).toBe(t("card.factMoves"));
     expect(stats.find((stat) => stat.kind === "money")?.label).toBe("Funds upkeep");
-    expect(unitStats(scenario, start, fighters).find((stat) => stat.kind === "moves")?.label).toBe("Range");
+    expect(unitStats(scenario, start, fighters).find((stat) => stat.kind === "moves")?.label).toBe(t("card.factRange"));
     expect(unitStats(scenario, start, "nobody" as UnitId)).toEqual([]);
     // No economy: no upkeep rows, and the effect lines leave upkeep to the table when asked.
     const small = tiny();
     const [first] = Object.values(initialGameState(small).units);
-    expect(unitStats(small, initialGameState(small), first!.id).map((stat) => stat.kind)).toEqual(["attack", "defence", "men", "fatigue", "morale", "moves"]);
-    expect(unitEffects(scenario, start, wadRas, false)).toEqual(["No special effects."]);
+    expect(unitStats(small, initialGameState(small), first!.id).map((stat) => stat.kind)).toEqual([
+      "attack",
+      "defence",
+      "men",
+      "fatigue",
+      "morale",
+      "moves"
+    ]);
+    expect(unitEffects(scenario, start, wadRas, false)).toEqual([t("card.effectNone")]);
   });
 });
 
@@ -115,7 +170,9 @@ describe("another side's forces (item 8)", () => {
     expect(sides[0]).toMatchObject({ attack: 8, factionId: north, side: "Northern Insurgent Command" });
     expect(sides[0]!.units).toBeGreaterThan(0);
     expect(enemySides(scenario, start, republic, madrid)).toEqual([]);
-    const theirs = Object.values(start.units).filter((each) => each.territoryId === castilla && each.factionId === north);
+    const theirs = Object.values(start.units).filter(
+      (each) => each.territoryId === castilla && each.factionId === north
+    );
     const cards = smallUnitCards(scenario, start, theirs);
     expect(cards).toHaveLength(theirs.length);
     expect(cards[0]).toMatchObject({ unitId: theirs[0]!.id });

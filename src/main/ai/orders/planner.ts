@@ -11,7 +11,7 @@ export interface ComputerPlayerContext {
   readonly previousOutcomes?: readonly TurnOutcome[];
 }
 
-/** What every order planner (H5) is given: the faction's own view of the board, and its memory. */
+/** What every order planner is given: the faction's own view of the board, and its memory. */
 export interface PlanningContext {
   readonly factionId: FactionId;
   readonly memory: ComputerPlayerContext;
@@ -24,5 +24,5 @@ export interface PlanningContext {
   readonly state: GameState;
 }
 
-/** H5: one planner per order kind, under `ai/orders/<kind>.ts`. */
+/** One planner per order kind, under `ai/orders/<kind>.ts`. */
 export type OrderPlanner<Planned extends Order> = (context: PlanningContext) => readonly Planned[];

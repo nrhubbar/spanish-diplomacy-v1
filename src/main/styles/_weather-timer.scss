@@ -1,79 +1,36 @@
-// m3r1-weather-timer: weather icons, chips and forecast (T3), the turn timer and its pause
-// cover (T5, T6), readiness chips (T6), the setup timer choice, and the header's meter row (X1).
+// Weather icons, chips and forecast, the turn timer and its pause
+// cover, readiness chips, the setup timer choice, and the header's meter row.
+@use "tokens" as *;
 
 // Weather tones: each outcome also has its own icon shape and written name, never colour alone.
 .weather-icon {
   flex: none;
   vertical-align: -0.15em;
 
-  &[data-weather="clear"] { color: hsla(43, 89%, 38%, 1); }
-  &[data-weather="hot"] { color: hsla(16, 71%, 41%, 1); }
-  &[data-weather="rain"] { color: var(--focus); }
-  &[data-weather="mud"] { color: hsla(30, 42%, 30%, 1); }
-  &[data-weather="snow"] { color: hsla(206, 35%, 47%, 1); }
-  &[data-weather="severe-cold"] { color: hsla(211, 51%, 28%, 1); }
-}
-
-.weather-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 650;
-  white-space: nowrap;
-
-  &[data-icon-only="true"] {
-    padding: 0.1rem 0.3rem;
+  &[data-weather="clear"] {
+    color: hsla(43, 89%, 38%, 1);
   }
-}
-
-// The territory heading's meta row (above the pane tabs): weather, income, recruiting chips.
-.territory-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0.25rem 0 0.5rem;
-}
-
-.territory-meta:empty {
-  display: none;
-}
-
-.territory-weather {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.weather-forecast {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
-  background: var(--paper-deep);
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  font-weight: 600;
+  &[data-weather="hot"] {
+    color: hsla(16, 71%, 41%, 1);
+  }
+  &[data-weather="rain"] {
+    color: var(--focus);
+  }
+  &[data-weather="mud"] {
+    color: hsla(30, 42%, 30%, 1);
+  }
+  &[data-weather="snow"] {
+    color: hsla(206, 35%, 47%, 1);
+  }
+  &[data-weather="severe-cold"] {
+    color: hsla(211, 51%, 28%, 1);
+  }
 }
 
 .forecast-entry {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-}
-
-.odds-chip .weather-icon {
-  margin-left: 0.35rem;
 }
 
 // The turn timer: a dark chip with the clock, amber in the last minute, red in the last ten seconds.
@@ -125,11 +82,11 @@
   }
 }
 
-// Q-TIMER-4: the pause covers everything, like the handoff screen.
+// The pause covers everything, like the handoff screen.
 .pause-cover {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: $z-cover;
   display: grid;
   place-items: center;
   padding: 1rem;
@@ -142,7 +99,7 @@
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
-  box-shadow: 0 1.25rem 3rem hsla(25, 20%, 12%, 0.12);
+  box-shadow: 0 1.25rem 3rem palette(ink, 0.12);
 
   h2 {
     margin: 0.2rem 0 0.5rem;
@@ -212,90 +169,6 @@
   font-size: 0.8rem;
 }
 
-// T6: readiness chips read "REP planning" and "NIC ready".
-.status-chips {
-  .chip-abbreviation {
-    display: inline;
-    text-decoration: underline dotted;
-  }
-
-  .chip-state {
-    font-weight: 500;
-  }
-}
-
-// X1, U1: the top bar. The date and readiness sit by the title, then the meters (timer, Funds,
-// Manpower; each carries `header-meter`), then the actions (Last turn, Recruitment, Building,
-// End Turn) and the menu. The first meter pushes the rest to the right.
-.game-header {
-  flex-wrap: nowrap;
-
-  > .header-meter {
-    order: 2;
-  }
-
-  > .game-header-title + .header-meter {
-    margin-left: auto;
-  }
-
-  > .game-header-actions {
-    order: 3;
-  }
-
-  > .header-meter ~ .game-header-actions {
-    margin-left: 0;
-  }
-}
-
-// Between a phone and a wide screen the bar wraps to a second row, and the meters drop their
-// visible names, so nothing is ever wider than the window.
-@media (max-width: 1400px) {
-  .game-header {
-    flex-wrap: wrap;
-
-    .resource-name {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-  }
-}
-
-// Phone (X1, Q-UX-12, M1): the title and the menu, then one compact row of meters and actions.
-// The meters keep a small gap and drop their visible names (the icon carries the name; screen
-// readers still hear it). End Turn moves to the pane's bar (U1, `_shell.scss`).
-@media (max-width: 720px) {
-  .game-header {
-    column-gap: 0.35rem;
-
-    > .game-header-title {
-      flex: 1 1 100%;
-    }
-
-    > .header-meter {
-      margin-left: 0 !important;
-    }
-
-    > .game-header-actions {
-      flex: 1 1 auto;
-      justify-content: flex-end;
-      margin-left: auto;
-    }
-
-    .timer-chip {
-      font-size: 0.82rem;
-    }
-
-    // The phone rule in _notifications hides the name outright; keep it for screen readers.
-    .status-chips .chip-name.visually-hidden {
-      display: inline;
-    }
-  }
-}
-
 // The turn report's conditions.
 .turn-conditions ul {
   margin: 0.25rem 0;
@@ -319,4 +192,6 @@
 .time-ran-out-list li {
   font-weight: 650;
 }
-.pause-card button { margin-top: 0.75rem; }
+.pause-card button {
+  margin-top: 0.75rem;
+}

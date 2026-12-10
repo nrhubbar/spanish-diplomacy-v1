@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 import { useT } from "../i18n/useT";
 import "../i18n/en/common";
-import { signedTenths } from "../presentation/numbers";
+import { signedTenths } from "../presentation/words/numbers";
 import { LineIcon } from "./LineIcon";
 
 /** The die's face, drawn once for every chip. */
@@ -15,7 +15,7 @@ export function DieIcon({ label }: { readonly label?: string }): JSX.Element {
 }
 
 /**
- * Revision 3 (item 7): a small die and a signed number, for anything that changes a battle's
+ * A small die and a signed number, for anything that changes a battle's
  * roll. Values read as the attacker's roll: + helps the attacker, − the defender. A value of 0
  * still shows ("+0"), so a fact that could change the roll always says so.
  */

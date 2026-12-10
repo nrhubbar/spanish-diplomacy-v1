@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { isMissionAction } from "../../main/engine/actions";
@@ -7,10 +8,10 @@ import { AirLayer } from "../../main/map/layers/AirLayer";
 import { staticMapView } from "../../main/map/view";
 import { chooseAllUnits, offersHere, openSubject, type PlanningSession } from "../../main/state/planning";
 import { emptyDraft } from "../../main/state/session";
-import { faction, shippedRegistry, spainId, spainWithAir, territory, unit, testGame } from "../support";
-import { shapeOf } from "../drafts";
+import { faction, shippedRegistry, spainId, spainWithAir, territory, unit, testGame } from "../support/support";
+import { shapeOf } from "../support/drafts";
 
-/** U14: air on the map. Note 7's cases are copied from the `m3r2-probe` branch's `uiBugs.test.tsx`. */
+/** Air on the map. */
 
 afterEach(cleanup);
 
@@ -30,10 +31,24 @@ describe("note 7: a bomber raid's order line ends at the target sub-territory", 
     const start = initialGameState(scenario);
     const toScreen = (point: { readonly x: number; readonly y: number }) => point;
     const scenarioPackage = { ...pkg, scenario };
-    const raid: AirMissionOrder = { factionId: faction("republic"), kind: "air-mission", mission: { kind: "raid", subTerritoryId: "burgos" as SubTerritoryId }, unitId: unit("rep-breguet-bombers") };
+    const raid: AirMissionOrder = {
+      factionId: faction("republic"),
+      kind: "air-mission",
+      mission: { kind: "raid", subTerritoryId: "burgos" as SubTerritoryId },
+      unitId: unit("rep-breguet-bombers")
+    };
     const view = { ...staticMapView, plannedAirMissions: [raid] };
-    const { container } = render(<AirLayer game={start} level="detail" scenarioPackage={scenarioPackage} toScreen={toScreen} unitSymbols={new Map()} view={view} />);
-    const line = container.querySelector(".air-mission-line[data-mission=\"raid\"]");
+    const { container } = render(
+      <AirLayer
+        game={start}
+        level="detail"
+        scenarioPackage={scenarioPackage}
+        toScreen={toScreen}
+        unitSymbols={new Map()}
+        view={view}
+      />
+    );
+    const line = container.querySelector('.air-mission-line[data-mission="raid"]');
     expect(line).not.toBeNull();
     const end = { x: Number(line?.getAttribute("x2")), y: Number(line?.getAttribute("y2")) };
     const territoryLabel = pkg.map.territories.get(territory("castilla-y-leon"))?.label;
@@ -50,11 +65,28 @@ describe("note 7: a bomber raid's order line ends at the target sub-territory", 
     const start = initialGameState(scenario);
     const toScreen = (point: { readonly x: number; readonly y: number }) => point;
     const scenarioPackage = { ...pkg, scenario };
-    const support: AirMissionOrder = { factionId: faction("republic"), kind: "air-mission", mission: { kind: "support", territoryId: territory("castilla-la-mancha") }, unitId: unit("rep-breguet-bombers") };
-    const { container } = render(<AirLayer game={start} level="detail" scenarioPackage={scenarioPackage} toScreen={toScreen} unitSymbols={new Map()} view={{ ...staticMapView, plannedAirMissions: [support] }} />);
-    const line = container.querySelector(".air-mission-line[data-mission=\"support\"]");
+    const support: AirMissionOrder = {
+      factionId: faction("republic"),
+      kind: "air-mission",
+      mission: { kind: "support", territoryId: territory("castilla-la-mancha") },
+      unitId: unit("rep-breguet-bombers")
+    };
+    const { container } = render(
+      <AirLayer
+        game={start}
+        level="detail"
+        scenarioPackage={scenarioPackage}
+        toScreen={toScreen}
+        unitSymbols={new Map()}
+        view={{ ...staticMapView, plannedAirMissions: [support] }}
+      />
+    );
+    const line = container.querySelector('.air-mission-line[data-mission="support"]');
     const label = pkg.map.territories.get(territory("castilla-la-mancha"))?.label;
-    expect({ x: Number(line?.getAttribute("x2")), y: Number(line?.getAttribute("y2")) }).toEqual({ x: label?.x, y: label?.y });
+    expect({ x: Number(line?.getAttribute("x2")), y: Number(line?.getAttribute("y2")) }).toEqual({
+      x: label?.x,
+      y: label?.y
+    });
   });
 
   it("falls back to the territory's label on a map without sub-territories", () => {
@@ -65,11 +97,28 @@ describe("note 7: a bomber raid's order line ends at the target sub-territory", 
     const map = { ...pkg.map };
     delete (map as { subTerritories?: unknown }).subTerritories;
     const scenarioPackage = { ...pkg, map, scenario };
-    const raid: AirMissionOrder = { factionId: faction("republic"), kind: "air-mission", mission: { kind: "raid", subTerritoryId: "burgos" as SubTerritoryId }, unitId: unit("rep-breguet-bombers") };
-    const { container } = render(<AirLayer game={start} level="detail" scenarioPackage={scenarioPackage} toScreen={toScreen} unitSymbols={new Map()} view={{ ...staticMapView, plannedAirMissions: [raid] }} />);
-    const line = container.querySelector(".air-mission-line[data-mission=\"raid\"]");
+    const raid: AirMissionOrder = {
+      factionId: faction("republic"),
+      kind: "air-mission",
+      mission: { kind: "raid", subTerritoryId: "burgos" as SubTerritoryId },
+      unitId: unit("rep-breguet-bombers")
+    };
+    const { container } = render(
+      <AirLayer
+        game={start}
+        level="detail"
+        scenarioPackage={scenarioPackage}
+        toScreen={toScreen}
+        unitSymbols={new Map()}
+        view={{ ...staticMapView, plannedAirMissions: [raid] }}
+      />
+    );
+    const line = container.querySelector('.air-mission-line[data-mission="raid"]');
     const label = pkg.map.territories.get(territory("castilla-y-leon"))?.label;
-    expect({ x: Number(line?.getAttribute("x2")), y: Number(line?.getAttribute("y2")) }).toEqual({ x: label?.x, y: label?.y });
+    expect({ x: Number(line?.getAttribute("x2")), y: Number(line?.getAttribute("y2")) }).toEqual({
+      x: label?.x,
+      y: label?.y
+    });
   });
 });
 
@@ -80,12 +129,30 @@ describe("aircraft on the map (U-11)", () => {
     const start = initialGameState(scenario);
     const toScreen = (point: { readonly x: number; readonly y: number }) => point;
     const bomber = unit("rep-breguet-bombers");
-    const { container } = render(<AirLayer game={start} level="detail" scenarioPackage={scenarioPackage} toScreen={toScreen} unitSymbols={new Map()} view={{ ...staticMapView, selectedAircraftId: bomber }} />);
+    const { container } = render(
+      <AirLayer
+        game={start}
+        level="detail"
+        scenarioPackage={scenarioPackage}
+        toScreen={toScreen}
+        unitSymbols={new Map()}
+        view={{ ...staticMapView, selectedAircraftId: bomber }}
+      />
+    );
     const ring = container.querySelector(".air-range-ring");
     expect(ring).not.toBeNull();
     expect(Number(ring?.getAttribute("r"))).toBeGreaterThan(0);
     cleanup();
-    const { container: none } = render(<AirLayer game={start} level="detail" scenarioPackage={scenarioPackage} toScreen={toScreen} unitSymbols={new Map()} view={staticMapView} />);
+    const { container: none } = render(
+      <AirLayer
+        game={start}
+        level="detail"
+        scenarioPackage={scenarioPackage}
+        toScreen={toScreen}
+        unitSymbols={new Map()}
+        view={staticMapView}
+      />
+    );
     expect(none).toBeEmptyDOMElement();
   });
 });
@@ -95,7 +162,11 @@ describe("U14: opening an aircraft offers only air orders", () => {
   const bomber = unit("rep-breguet-bombers");
 
   it("leaves no ground units chosen, so its card offers no ground orders", () => {
-    const withArmies = chooseAllUnits(scenario, openSubject(planning(initialGameState(scenario)), { kind: "place", territoryId: territory("madrid") }), true);
+    const withArmies = chooseAllUnits(
+      scenario,
+      openSubject(planning(initialGameState(scenario)), { kind: "place", territoryId: territory("madrid") }),
+      true
+    );
     expect(shapeOf(withArmies).selectedUnitIds.length).toBeGreaterThan(0);
     const picked = openSubject(withArmies, { kind: "unit", unitId: bomber });
     expect(shapeOf(picked).selectedAircraftId).toBe(bomber);

@@ -19,7 +19,9 @@ async function waitFor(address: string, what: string): Promise<void> {
   for (let attempt = 0; attempt < 120; attempt++) {
     try {
       if ((await fetch(address)).ok) return;
-    } catch { /* not up yet */ }
+    } catch {
+      /* not up yet */
+    }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   throw new Error(`${what} did not start`);
@@ -28,14 +30,19 @@ async function waitFor(address: string, what: string): Promise<void> {
 /** The local API on a free port: resolves with its address once it says it is ready. */
 function startApi(): Promise<{ readonly child: ChildProcess; readonly url: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, ["scripts/dev-server.ts"], { env: { ...process.env, DEV_SERVER_PORT: "0" }, stdio: ["ignore", "pipe", "inherit"] });
+    const child = spawn(process.execPath, ["scripts/dev-server.ts"], {
+      env: { ...process.env, DEV_SERVER_PORT: "0" },
+      stdio: ["ignore", "pipe", "inherit"]
+    });
     let seen = "";
     child.stdout.on("data", (chunk: Buffer) => {
       seen += chunk.toString();
       const match = /ready on (http:\/\/\S+)/u.exec(seen);
       if (match?.[1] !== undefined) resolve({ child, url: match[1] });
     });
-    child.on("exit", () => { reject(new Error("the local API stopped before it was ready")); });
+    child.on("exit", () => {
+      reject(new Error("the local API stopped before it was ready"));
+    });
   });
 }
 
@@ -54,16 +61,24 @@ function startProxy(port: number, target: string): Promise<Server> {
       outgoing.end();
       return;
     }
-    const forwarded = httpRequest({ headers: incoming.headers, host: to.hostname, method: incoming.method, path: incoming.url, port: to.port }, (answer) => {
-      outgoing.writeHead(answer.statusCode ?? 502, { ...answer.headers, ...cors });
-      answer.pipe(outgoing);
+    const forwarded = httpRequest(
+      { headers: incoming.headers, host: to.hostname, method: incoming.method, path: incoming.url, port: to.port },
+      (answer) => {
+        outgoing.writeHead(answer.statusCode ?? 502, { ...answer.headers, ...cors });
+        answer.pipe(outgoing);
+      }
+    );
+    forwarded.on("error", () => {
+      outgoing.writeHead(502, cors);
+      outgoing.end();
     });
-    forwarded.on("error", () => { outgoing.writeHead(502, cors); outgoing.end(); });
     incoming.pipe(forwarded);
   });
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(port, "127.0.0.1", () => { resolve(server); });
+    server.listen(port, "127.0.0.1", () => {
+      resolve(server);
+    });
   });
 }
 
@@ -73,10 +88,23 @@ export async function startOnline(): Promise<OnlineHarness> {
   const api = await startApi();
   const proxy = await startProxy(apiPort, api.url);
   const apiUrl = `http://127.0.0.1:${String(apiPort)}`;
-  const app = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(appPort), "--strictPort", "--mode", "e2e"], {
-    env: { ...process.env, VITE_API_URL: apiUrl, VITE_AUTH_MODE: "dev" },
-    stdio: "ignore"
-  });
+  const app = spawn(
+    process.execPath,
+    [
+      "node_modules/vite/bin/vite.js",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      String(appPort),
+      "--strictPort",
+      "--mode",
+      "e2e"
+    ],
+    {
+      env: { ...process.env, VITE_API_URL: apiUrl, VITE_AUTH_MODE: "dev" },
+      stdio: "ignore"
+    }
+  );
   const appUrl = `http://127.0.0.1:${String(appPort)}/assets/`;
   try {
     await waitFor(appUrl, "the app");
@@ -93,7 +121,11 @@ export async function startOnline(): Promise<OnlineHarness> {
       app.kill();
       api.child.kill();
       proxy.closeAllConnections();
-      await new Promise<void>((done) => { proxy.close(() => { done(); }); });
+      await new Promise<void>((done) => {
+        proxy.close(() => {
+          done();
+        });
+      });
     }
   };
 }

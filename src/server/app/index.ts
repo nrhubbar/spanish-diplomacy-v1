@@ -9,7 +9,7 @@ import { createHttp, maxBodyBytes, type HttpCall, type HttpReply } from "./http"
 import type { Platform } from "./ports";
 import { pushNotifier } from "./push";
 import { purgeExpired, type ExpiredGame } from "./purge";
-import { createSocketApp, socketDepsOf, type SocketApp } from "./socket";
+import { createAuthorizer, createSocketApp, socketDepsOf, type Authorizer, type SocketApp } from "./socket";
 import { createSweep, settledResolve, type TurnEvent, type TurnSummary } from "./turn";
 
 export type { HttpCall, HttpReply } from "./http";
@@ -33,7 +33,8 @@ export interface App {
    * notifications that started. Safe to call any number of times.
    */
   readonly resolve: (gameId: GameId) => Promise<ResolveResult>;
-  readonly socket: SocketApp;
+  /** The socket: its connections and messages, and the check of a connect's token. */
+  readonly socket: Authorizer & SocketApp;
   /** The clock's wake-up: resolves the named game if it is ready, then every game whose deadline has passed. Throws if any game fails. */
   readonly sweep: (event?: TurnEvent) => Promise<TurnSummary>;
 }
@@ -43,15 +44,35 @@ export function createApp(platform: Platform): App {
   const { clock, log, settings, store } = platform;
   const { stage } = settings;
   const socketDeps = socketDepsOf(platform);
-  const changed = settings.socketPush ? async (change: GameChange): Promise<void> => { await notifyGameChanged(socketDeps, change); } : undefined;
-  const notifier = pushNotifier({ clock, log, push: platform.push, secrets: platform.secrets, sender: platform.pushSender, settings, store });
+  const changed = settings.socketPush
+    ? async (change: GameChange): Promise<void> => {
+        await notifyGameChanged(socketDeps, change);
+      }
+    : undefined;
+  const notifier = pushNotifier({
+    clock,
+    log,
+    push: platform.push,
+    secrets: platform.secrets,
+    sender: platform.pushSender,
+    settings,
+    store
+  });
   // After a commit, tell the game's watchers (no state: they fetch it) and the players' devices. Each runs on its own: one failing never stops the other.
   const afterCommit = composeAfterCommit([
-    changed === undefined ? undefined : async (turn: CommittedTurn) => {
-      await changed({ gameId: turn.gameId, kind: "turn-resolved", turnNumber: turn.nextTurn, version: turn.version });
-      // Pacts and the ledger after a resolution go to everyone watching: only what a spectator could read changed.
-      if (turn.standing) await changed({ gameId: turn.gameId, kind: "trust", turnNumber: turn.nextTurn, version: turn.version });
-    },
+    changed === undefined
+      ? undefined
+      : async (turn: CommittedTurn) => {
+          await changed({
+            gameId: turn.gameId,
+            kind: "turn-resolved",
+            turnNumber: turn.nextTurn,
+            version: turn.version
+          });
+          // Pacts and the ledger after a resolution go to everyone watching: only what a spectator could read changed.
+          if (turn.standing)
+            await changed({ gameId: turn.gameId, kind: "trust", turnNumber: turn.nextTurn, version: turn.version });
+        },
     notifier?.afterCommit
   ]);
   const turnDeps: TurnDeps = {
@@ -60,11 +81,7 @@ export function createApp(platform: Platform): App {
     entropy: () => fetchEntropy(platform.entropy),
     log,
     now: clock,
-    scenarios: (id) => {
-      const found = platform.scenarios(id);
-      if (found === undefined) throw new Error(`Unknown scenario "${id}".`);
-      return found;
-    },
+    scenarios: platform.scenarios,
     stage,
     store
   };
@@ -85,7 +102,7 @@ export function createApp(platform: Platform): App {
     http: createHttp(deps),
     purge: (games) => purgeExpired(store, games, log),
     resolve,
-    socket: createSocketApp(platform),
+    socket: { ...createAuthorizer(platform), ...createSocketApp(platform) },
     sweep: (event = {}) => sweep(event)
   };
 }

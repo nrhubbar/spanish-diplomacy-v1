@@ -1,15 +1,15 @@
 import type { JSX, ReactNode } from "react";
 import { OrderIcon } from "../../components/icons/orderIcons";
-import type { Odds } from "../../presentation/forecast";
+import type { Odds } from "../../presentation/orders/forecast";
 
-/** One row of a pick list (pattern 2): every choice is a list of same-sized rows. */
+/** One row of a pick list: every choice is a list of same-sized rows. */
 export interface PickRow {
   /** Controls at the row's end (Remove); the row itself is then not a button. */
   readonly actions?: ReactNode;
   readonly detail?: string;
-  /** Revision 3: more under the row, inside its list item (Change route and its routes). */
+  /** More under the row, inside its list item (Change route and its routes). */
   readonly extra?: ReactNode;
-  /** Revision 2: the icon before a row's words, by order kind or button name (`OrderIcon`). */
+  /** The icon before a row's words, by order kind or button name (`OrderIcon`). */
   readonly icon?: string;
   readonly id: string;
   /** The same number as the target's pin on the map. */
@@ -27,20 +27,28 @@ export interface PickRow {
 function RowText({ row }: { readonly row: PickRow }): JSX.Element {
   return (
     <>
-      {row.number === undefined ? null : <span aria-hidden="true" className="pick-number">{row.number}</span>}
+      {row.number === undefined ? null : (
+        <span aria-hidden="true" className="pick-number">
+          {row.number}
+        </span>
+      )}
       {row.icon === undefined ? null : <OrderIcon kind={row.icon} />}
       <span className="pick-text">
         <span className="pick-title">{row.title}</span>
         {row.detail === undefined || row.detail === "" ? null : <span className="pick-detail">{row.detail}</span>}
         {row.reason === undefined ? null : <span className="pick-reason">{row.reason}</span>}
       </span>
-      {row.odds === undefined ? null : <span className="odds-tag" data-tone={row.odds.tone}>{row.odds.text}</span>}
+      {row.odds === undefined ? null : (
+        <span className="odds-tag" data-tone={row.odds.tone}>
+          {row.odds.text}
+        </span>
+      )}
     </>
   );
 }
 
 /**
- * Pattern 2: a list of same-sized rows, each at least a finger high. A row is one button, or
+ * A list of same-sized rows, each at least a finger high. A row is one button, or
  * its text with its own buttons at the end. A greyed row says its one reason in words.
  */
 export function PickList({ label, rows }: { readonly label: string; readonly rows: readonly PickRow[] }): JSX.Element {
@@ -72,8 +80,16 @@ export function PickList({ label, rows }: { readonly label: string; readonly row
   );
 }
 
-/** Revision 2: Remove, its icon then its word, named for what it removes. */
-export function RemoveButton({ label, name, onRemove }: { readonly label: string; readonly name: string; readonly onRemove: () => void }): JSX.Element {
+/** Remove, its icon then its word, named for what it removes. */
+export function RemoveButton({
+  label,
+  name,
+  onRemove
+}: {
+  readonly label: string;
+  readonly name: string;
+  readonly onRemove: () => void;
+}): JSX.Element {
   return (
     <button aria-label={name} className="row-button" onClick={onRemove} type="button">
       <OrderIcon kind="remove" />

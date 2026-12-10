@@ -15,19 +15,20 @@ if (target.kind === "skip") {
 }
 
 export default defineConfig({
-  test: target.kind === "skip"
-    ? { include: [], passWithNoTests: true }
-    : {
-        environment: "node",
-        // A deployed stage throttles at 10 calls a second for everyone: the suites take turns there.
-        fileParallelism: target.kind !== "dev",
-        globalSetup: ["integration/global-setup.ts"],
-        hookTimeout: 180_000,
-        include: ["integration/suites/**/*.api.ts"],
-        pool: "forks",
-        reporters: ["default"],
-        setupFiles: ["integration/setup.ts"],
-        // One test is a whole game or a turn clock: far more than a unit. Generous, because a busy machine runs it slowly and a longer limit only lengthens a test that would fail.
-        testTimeout: 300_000
-      }
+  test:
+    target.kind === "skip"
+      ? { include: [], passWithNoTests: true }
+      : {
+          environment: "node",
+          // A deployed stage throttles at 10 calls a second for everyone: the suites take turns there.
+          fileParallelism: target.kind !== "dev",
+          globalSetup: ["integration/global-setup.ts"],
+          hookTimeout: 180_000,
+          include: ["integration/suites/**/*.api.ts"],
+          pool: "forks",
+          reporters: ["default"],
+          setupFiles: ["integration/setup.ts"],
+          // One test is a whole game or a turn clock: far more than a unit. Generous, because a busy machine runs it slowly and a longer limit only lengthens a test that would fail.
+          testTimeout: 300_000
+        }
 });

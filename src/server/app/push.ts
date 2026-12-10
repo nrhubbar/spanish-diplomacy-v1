@@ -8,7 +8,9 @@ export function vapidFromSecret(secretId: string, secrets: Secrets): () => Promi
   let loaded: Promise<VapidKeys> | undefined;
   return () => {
     loaded ??= secrets.read(secretId).then((text) => vapidKeys(text.trim()));
-    loaded.catch(() => { loaded = undefined; });
+    loaded.catch(() => {
+      loaded = undefined;
+    });
     return loaded;
   };
 }
@@ -59,7 +61,9 @@ export function pushNotifier(env: PushEnvironment): PushNotifier | undefined {
     },
     settle: async () => {
       let timer: NodeJS.Timeout | undefined;
-      const late = new Promise<void>((resolve) => { timer = setTimeout(resolve, webPush.budgetMs ?? 3000); });
+      const late = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, webPush.budgetMs ?? 3000);
+      });
       await Promise.race([Promise.allSettled([...pending]), late]);
       clearTimeout(timer);
       cutoff.abort();

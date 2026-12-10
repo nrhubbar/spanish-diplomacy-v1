@@ -4,7 +4,7 @@ import { checkBuildable, checkLinks } from "./linkChecks";
 
 type SubTerritoryDocument = ScenarioDocument["subTerritories"][number];
 
-/** Rules L16, L18, L19, L28 and L29: sub-territories, their data, borders and links, and connection entries. */
+/** Sub-territories: their data, borders and links, and connection entries. */
 export function checkSubTerritories(document: ScenarioDocument, issues: Issues): void {
   const subTerritories = new Map(document.subTerritories.map((sub) => [sub.id, sub]));
   const factions = idSet(document.factions);
@@ -16,7 +16,9 @@ export function checkSubTerritories(document: ScenarioDocument, issues: Issues):
     const path = `subTerritories[${index}]`;
     issues.ref(`${path}.territoryId`, sub.territoryId, territories, "territory");
     issues.ref(`${path}.startHolder`, sub.startHolder, factions, "faction");
-    sub.sources.forEach((source) => { issues.ref(`${path}.sources`, source.sourceId, sources, "source"); });
+    sub.sources.forEach((source) => {
+      issues.ref(`${path}.sources`, source.sourceId, sources, "source");
+    });
   });
 
   const capitals = new Set<string>();
@@ -28,8 +30,10 @@ export function checkSubTerritories(document: ScenarioDocument, issues: Issues):
     }
     capitals.add(territory.capitalSubTerritoryId);
     const capital = subTerritories.get(territory.capitalSubTerritoryId);
-    if (capital === undefined) issues.ref(`${path}.capitalSubTerritoryId`, territory.capitalSubTerritoryId, subTerritories, "sub-territory");
-    else if (capital.territoryId !== territory.id) issues.add(`${path}.capitalSubTerritoryId: "${capital.id}" is not in "${territory.id}" (L16)`);
+    if (capital === undefined)
+      issues.ref(`${path}.capitalSubTerritoryId`, territory.capitalSubTerritoryId, subTerritories, "sub-territory");
+    else if (capital.territoryId !== territory.id)
+      issues.add(`${path}.capitalSubTerritoryId: "${capital.id}" is not in "${territory.id}" (L16)`);
   });
 
   const cityHosts = new Map<string, string[]>();
@@ -41,16 +45,25 @@ export function checkSubTerritories(document: ScenarioDocument, issues: Issues):
     }
     const host = subTerritories.get(city.subTerritoryId);
     if (host === undefined) issues.ref(`${path}.subTerritoryId`, city.subTerritoryId, subTerritories, "sub-territory");
-    else if (host.territoryId !== city.territoryId) issues.add(`${path}.subTerritoryId: "${host.id}" is not in "${city.territoryId}" (L16)`);
+    else if (host.territoryId !== city.territoryId)
+      issues.add(`${path}.subTerritoryId: "${host.id}" is not in "${city.territoryId}" (L16)`);
     cityHosts.set(city.subTerritoryId, [...(cityHosts.get(city.subTerritoryId) ?? []), city.id]);
   });
 
-  document.subTerritories.forEach((sub, index) => { checkSiteData(document, sub, `subTerritories[${index}]`, { capital: capitals.has(sub.id), city: cityHosts.has(sub.id) }, issues); });
+  document.subTerritories.forEach((sub, index) => {
+    checkSiteData(
+      document,
+      sub,
+      `subTerritories[${index}]`,
+      { capital: capitals.has(sub.id), city: cityHosts.has(sub.id) },
+      issues
+    );
+  });
   checkBorders(document, subTerritories, issues);
   checkLinks(document, issues);
 }
 
-/** L18: development, buildings and improvement levels fit the catalogues. */
+/** Development, buildings and improvement levels fit the catalogues. */
 function checkSiteData(
   document: ScenarioDocument,
   sub: SubTerritoryDocument,
@@ -63,8 +76,10 @@ function checkSiteData(
   for (const [id, level] of Object.entries(sub.development)) {
     const track = tracks.get(id);
     if (track === undefined) issues.ref(`${path}.development`, id, tracks, "development track");
-    else if (level > track.maxLevel) issues.add(`${path}.development.${id}: level ${String(level)} is above ${String(track.maxLevel)} (L18)`);
-    else if (track.cityOnly && level > 0 && !site.city) issues.add(`${path}.development.${id}: "${id}" needs a city in "${sub.id}" (L18)`);
+    else if (level > track.maxLevel)
+      issues.add(`${path}.development.${id}: level ${String(level)} is above ${String(track.maxLevel)} (L18)`);
+    else if (track.cityOnly && level > 0 && !site.city)
+      issues.add(`${path}.development.${id}: "${id}" needs a city in "${sub.id}" (L18)`);
   }
   for (const id of sub.buildings) {
     const building = buildings.get(id);
@@ -72,20 +87,27 @@ function checkSiteData(
       issues.ref(`${path}.buildings`, id, buildings, "building");
       continue;
     }
-    if (building.capitalOnly && !site.capital) issues.add(`${path}.buildings: "${id}" is built only in a capital (L18)`);
+    if (building.capitalOnly && !site.capital)
+      issues.add(`${path}.buildings: "${id}" is built only in a capital (L18)`);
     if (building.cityOnly && !site.city) issues.add(`${path}.buildings: "${id}" needs a city (L18)`);
     if (building.upgradeOf !== undefined && !sub.buildings.includes(building.upgradeOf)) {
       issues.add(`${path}.buildings: "${id}" needs "${building.upgradeOf}" first (L18)`);
     }
   }
-  if (new Set(sub.buildings).size !== sub.buildings.length) issues.add(`${path}.buildings: a building is listed twice (L18)`);
+  if (new Set(sub.buildings).size !== sub.buildings.length)
+    issues.add(`${path}.buildings: a building is listed twice (L18)`);
   checkBuildable(document, sub, path, site, issues);
   const improvements = document.improvements;
-  if (improvements !== undefined && sub.port > improvements.port.maxLevel) issues.add(`${path}.port: above ${String(improvements.port.maxLevel)} (L18)`);
+  if (improvements !== undefined && sub.port > improvements.port.maxLevel)
+    issues.add(`${path}.port: above ${String(improvements.port.maxLevel)} (L18)`);
 }
 
-/** L19: borders join two known sub-territories once; connection entries lie on their own side. */
-function checkBorders(document: ScenarioDocument, subTerritories: ReadonlyMap<string, SubTerritoryDocument>, issues: Issues): void {
+/** Borders join two known sub-territories once; connection entries lie on their own side. */
+function checkBorders(
+  document: ScenarioDocument,
+  subTerritories: ReadonlyMap<string, SubTerritoryDocument>,
+  issues: Issues
+): void {
   const seen = new Set<string>();
   document.subTerritoryBorders.forEach(([a, b], index) => {
     const path = `subTerritoryBorders[${index}]`;
@@ -105,7 +127,8 @@ function checkBorders(document: ScenarioDocument, subTerritories: ReadonlyMap<st
     connection.entry.forEach((id, side) => {
       const sub = subTerritories.get(id);
       if (sub === undefined) issues.ref(`${path}.entry`, id, subTerritories, "sub-territory");
-      else if (sub.territoryId !== connection.between[side]) issues.add(`${path}.entry: "${id}" is not in "${connection.between[side] ?? ""}" (L19)`);
+      else if (sub.territoryId !== connection.between[side])
+        issues.add(`${path}.entry: "${id}" is not in "${connection.between[side] ?? ""}" (L19)`);
     });
   });
 }

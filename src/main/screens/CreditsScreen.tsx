@@ -1,38 +1,78 @@
-import type { JSX } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { type JSX, type ReactNode, Suspense } from "react";
+import { BackButton } from "../components/BackButton";
+import { gated } from "../components/GameLoading";
+import { LucideIcon } from "../components/icons/lucide";
 import { credits } from "../audio/credits";
 import { useSession } from "../hooks";
-import { paths, routeForSession } from "../state/routing";
+import { routeForSession } from "../state/routing";
 import "../i18n/en/home";
 import { useT } from "../i18n/useT";
+import { SoftwareCredits } from "./shell/SoftwareCredits";
 
-/** Who made the music and sounds. Back returns to Settings when it was opened there. */
+// The map sources come with the game; where it cannot load the section is whole without them, and the next visit tries again.
+const MapCredits = gated(() => import("./shell/MapCredits"), { quiet: true });
+
+function Section({
+  children,
+  summary,
+  title
+}: {
+  readonly children: ReactNode;
+  readonly summary: string;
+  readonly title: string;
+}): JSX.Element {
+  return (
+    <details className="credit-section">
+      <summary>
+        <h2>{title}</h2>
+        <small>{summary}</small>
+      </summary>
+      <div className="credit-body">{children}</div>
+    </details>
+  );
+}
+
+/** Everything the game uses that has a source or a licence, in closed sections. */
 export function CreditsScreen(): JSX.Element {
   const t = useT();
-  const navigate = useNavigate();
   const session = useSession();
-  const opened: unknown = useLocation().state;
-  const back = opened === paths.settings ? paths.settings : routeForSession(session);
 
   return (
-    <main className="screen card-screen" aria-labelledby="credits-title">
+    <main className="screen card-screen credits-screen" aria-labelledby="credits-title">
+      <BackButton to={routeForSession(session)} top />
       <p className="screen-kicker">{t("home.credits.kicker")}</p>
-      <h1 id="credits-title">{t("home.credits")}</h1>
-      {credits.map(({ lines, title }) => (
-        <section aria-label={title} className="settings-section" key={title}>
-          <h2>{title}</h2>
+      <h1 id="credits-title">
+        <LucideIcon name="scroll-text" />
+        {t("home.credits")}
+      </h1>
+      {credits.map(({ key, lines }) => (
+        <Section key={key} summary={t(`home.credits.${key}Summary`)} title={t(`home.credits.${key}`)}>
           {lines.map((line) => (
             <p key={line.map(({ text }) => text).join("")}>
-              {line.map(({ text, url }, at) => (url === undefined
-                ? text
-                : <a href={url} key={at} rel="noreferrer" target="_blank">{text}</a>))}
+              {line.map(({ text, url }, at) =>
+                url === undefined ? (
+                  text
+                ) : (
+                  <a href={url} key={at} rel="noreferrer" target="_blank">
+                    {text}
+                  </a>
+                )
+              )}
             </p>
           ))}
-        </section>
+        </Section>
       ))}
-      <div className="screen-actions">
-        <button className="secondary-button" onClick={() => { void navigate(back); }} type="button">{t("home.back")}</button>
-      </div>
+      <Section summary={t("home.credits.mapsSummary")} title={t("home.credits.maps")}>
+        <Suspense fallback={null}>
+          <MapCredits />
+        </Suspense>
+      </Section>
+      <Section summary={t("home.credits.iconsSummary")} title={t("home.credits.icons")}>
+        <p>{t("home.credits.iconsBody")}</p>
+        <p>{t("home.credits.iconsFeather")}</p>
+        <p>{t("home.credits.fonts")}</p>
+      </Section>
+      <SoftwareCredits />
     </main>
   );
 }

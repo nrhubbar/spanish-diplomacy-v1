@@ -4,7 +4,7 @@ import type { DiplomacyRefusal } from "../refusals";
 import type { StatementBrokenOutcome } from "../chat";
 import type { Crisis } from "./battle";
 
-/** Treaty outcomes (phase B1). Codes and ids only; `presentation` words them. */
+/** Treaty outcomes. Codes and ids only; `presentation` words them. */
 
 /** Why a draft did not become a treaty. */
 export type TreatyFailure =

@@ -6,19 +6,52 @@ import type { Clause, DraftBody, FactionId, Order, TurnOutcome, TurnResolutionRe
 import { applyCommand, createGame, drawEntropy } from "../../main/game/service";
 import type { GameCommand, GameId, GameRecord, PlayerId, Seat } from "../../main/game/types";
 import { seededEntropy } from "../../sim/entropy";
-import { territory } from "../support";
-import { body, brokenIn, pactOf, diplomacyOf, drafted, ledgerOf, marked, north, republic, south, start, submit, trustNow, turn, withTreasury, world } from "./fixture";
+import { territory } from "../support/support";
+import {
+  body,
+  brokenIn,
+  pactOf,
+  diplomacyOf,
+  drafted,
+  ledgerOf,
+  marked,
+  north,
+  republic,
+  south,
+  start,
+  submit,
+  trustNow,
+  turn,
+  withTreasury,
+  world
+} from "./fixture";
 
 const scenario = world();
 const board = start(scenario);
 const place = territory("castilla-y-leon");
-const march: Order = { factionId: republic, from: territory("madrid"), kind: "move", to: place, unitId: "rep-wad-ras-1" as never };
+const march: Order = {
+  factionId: republic,
+  from: territory("madrid"),
+  kind: "move",
+  to: place,
+  unitId: "rep-wad-ras-1" as never
+};
 const demand: Clause = { from: north, territoryIds: [place], to: republic, type: "passage" };
-const ultimatum = (orders: readonly Order[] = [march], extra: Partial<DraftBody> = {}): DraftBody => body([republic, north], [demand], 2, { ultimatum: { orders, threat: place }, ...extra });
+const ultimatum = (orders: readonly Order[] = [march], extra: Partial<DraftBody> = {}): DraftBody =>
+  body([republic, north], [demand], 2, { ultimatum: { orders, threat: place }, ...extra });
 const sent = (orders: readonly Order[] = [march]) => drafted(scenario, board, republic, ultimatum(orders));
 /** Whether the unit went into the fight or a move this turn (a unit that stood still has only a no-move line). */
-const movedUnit = (result: TurnResolutionResult, unitId: string): boolean => result.outcomes.some((outcome) => outcome.kind !== "no-move" && outcome.kind !== "fatigue" && outcome.kind !== "upkeep" && JSON.stringify(outcome).includes(`"${unitId}"`) && ("order" in outcome || outcome.kind === "battle"));
-const ordersOutcome = (result: TurnResolutionResult) => result.outcomes.find((outcome) => outcome.kind === "ultimatum-orders");
+const movedUnit = (result: TurnResolutionResult, unitId: string): boolean =>
+  result.outcomes.some(
+    (outcome) =>
+      outcome.kind !== "no-move" &&
+      outcome.kind !== "fatigue" &&
+      outcome.kind !== "upkeep" &&
+      JSON.stringify(outcome).includes(`"${unitId}"`) &&
+      ("order" in outcome || outcome.kind === "battle")
+  );
+const ordersOutcome = (result: TurnResolutionResult) =>
+  result.outcomes.find((outcome) => outcome.kind === "ultimatum-orders");
 const kinds = (result: TurnResolutionResult): readonly string[] => result.outcomes.map((outcome) => outcome.kind);
 
 describe("answering an ultimatum", () => {
@@ -28,8 +61,20 @@ describe("answering an ultimatum", () => {
     expect(movedUnit(result, "rep-wad-ras-1")).toBe(true);
     expect(kinds(result)).toContain("war-declared");
     expect(diplomacyOf(result.finalState).wars).toEqual([[north, republic]]);
-    expect(result.outcomes.find((outcome) => outcome.kind === "ultimatum-answered")).toEqual({ author: republic, draftId: id, kind: "ultimatum-answered", parties: [republic, north], refusedBy: [north] });
-    expect(ordersOutcome(result)).toEqual({ author: republic, draftId: id, kind: "ultimatum-orders", ordersDropped: 0, ordersRun: 1 });
+    expect(result.outcomes.find((outcome) => outcome.kind === "ultimatum-answered")).toEqual({
+      author: republic,
+      draftId: id,
+      kind: "ultimatum-answered",
+      parties: [republic, north],
+      refusedBy: [north]
+    });
+    expect(ordersOutcome(result)).toEqual({
+      author: republic,
+      draftId: id,
+      kind: "ultimatum-orders",
+      ordersDropped: 0,
+      ordersRun: 1
+    });
     expect(diplomacyOf(result.finalState).treaties).toEqual([]);
   });
 
@@ -38,7 +83,9 @@ describe("answering an ultimatum", () => {
       const { id, state } = sent();
       const result = turn(scenario, marked(state, id, given));
       expect(diplomacyOf(result.finalState).wars).toEqual([[north, republic]]);
-      expect(result.outcomes.find((outcome) => outcome.kind === "ultimatum-answered")).toMatchObject({ refusedBy: [north] });
+      expect(result.outcomes.find((outcome) => outcome.kind === "ultimatum-answered")).toMatchObject({
+        refusedBy: [north]
+      });
       expect(ordersOutcome(result)).toMatchObject({ ordersRun: 1 });
     }
   });
@@ -57,13 +104,28 @@ describe("answering an ultimatum", () => {
   it("counts a signed ultimatum whose treaty fails at reveal as refused: its orders run, the war comes, and the report says so", () => {
     // The north has 2 Funds and is asked for 5, which is under the gift cap but more than it holds.
     const costly: Clause = { amount: 5, from: north, resourceId: "funds" as never, to: republic, type: "transfer" };
-    const { id, state } = drafted(scenario, withTreasury(board, north, { funds: 2 }), republic, body([republic, north], [costly], 2, { ultimatum: { orders: [march], threat: place } }));
+    const { id, state } = drafted(
+      scenario,
+      withTreasury(board, north, { funds: 2 }),
+      republic,
+      body([republic, north], [costly], 2, { ultimatum: { orders: [march], threat: place } })
+    );
     const result = turn(scenario, marked(state, id, { [north]: "signed" }));
-    expect(result.outcomes.find((outcome) => outcome.kind === "treaty-failed")).toMatchObject({ draftId: id, reason: { code: "payment-short" } });
+    expect(result.outcomes.find((outcome) => outcome.kind === "treaty-failed")).toMatchObject({
+      draftId: id,
+      reason: { code: "payment-short" }
+    });
     expect(diplomacyOf(result.finalState).treaties).toEqual([]);
     expect(movedUnit(result, "rep-wad-ras-1")).toBe(true);
     expect(diplomacyOf(result.finalState).wars).toEqual([[north, republic]]);
-    expect(result.outcomes.find((outcome) => outcome.kind === "ultimatum-answered")).toEqual({ author: republic, draftId: id, kind: "ultimatum-answered", parties: [republic, north], refusedBy: [north], unpaid: [north] });
+    expect(result.outcomes.find((outcome) => outcome.kind === "ultimatum-answered")).toEqual({
+      author: republic,
+      draftId: id,
+      kind: "ultimatum-answered",
+      parties: [republic, north],
+      refusedBy: [north],
+      unpaid: [north]
+    });
     expect(ordersOutcome(result)).toMatchObject({ ordersDropped: 0, ordersRun: 1 });
   });
 
@@ -77,7 +139,10 @@ describe("answering an ultimatum", () => {
   it("enters the ultimatum in the ledger, and the war, by name; war ends any treaty between the two", () => {
     const { id, state } = sent([]);
     const result = turn(scenario, marked(state, id, { [north]: "refused" }));
-    expect(ledgerOf(result.finalState)?.entries).toEqual([{ change: -10, from: republic, kind: "ultimatum", to: north, turn: 1 }, { change: 0, from: republic, kind: "war", to: north, turn: 1 }]);
+    expect(ledgerOf(result.finalState)?.entries).toEqual([
+      { change: -10, from: republic, kind: "ultimatum", to: north, turn: 1 },
+      { change: 0, from: republic, kind: "war", to: north, turn: 1 }
+    ]);
     expect(trustNow(result.finalState, north, republic)).toBe(41);
   });
 
@@ -86,11 +151,16 @@ describe("answering an ultimatum", () => {
     const { id, state } = sent([]);
     const withPact = { ...state, diplomacy: { ...diplomacyOf(state), pacts: [trio] } };
     const result = turn(scenario, marked(withPact, id, { [north]: "refused" }));
-    expect(brokenIn(result)).toEqual([{ against: [north, south], breaker: republic, kind: "left-without-notice", ref: "p1", turn: 1 }]);
+    expect(brokenIn(result)).toEqual([
+      { against: [north, south], breaker: republic, kind: "left-without-notice", ref: "p1", turn: 1 }
+    ]);
     expect(diplomacyOf(result.finalState).pacts?.[0]?.members).toEqual([north, south]);
     expect(trustNow(result.finalState, north, republic)).toBe(1);
     expect(trustNow(result.finalState, south, republic)).toBe(10);
-    expect(result.outcomes.find((outcome) => outcome.kind === "pact-left")).toMatchObject({ cause: "war", member: republic });
+    expect(result.outcomes.find((outcome) => outcome.kind === "pact-left")).toMatchObject({
+      cause: "war",
+      member: republic
+    });
     expect(diplomacyOf(result.finalState).pacts?.[0]?.id).toBe("p1");
   });
 
@@ -107,7 +177,13 @@ describe("answering an ultimatum", () => {
     const { id, state } = sent();
     const own: Order = { ...march, to: territory("castilla-la-mancha") };
     const result = turn(scenario, marked(state, id, { [north]: "refused" }), [submit(republic, [own])]);
-    expect(result.outcomes.filter((outcome) => "order" in outcome && outcome.order.kind === "move" && outcome.order.unitId === "rep-wad-ras-1").map((outcome) => "order" in outcome && outcome.order.kind === "move" && outcome.order.to)).toEqual([territory("castilla-la-mancha")]);
+    expect(
+      result.outcomes
+        .filter(
+          (outcome) => "order" in outcome && outcome.order.kind === "move" && outcome.order.unitId === "rep-wad-ras-1"
+        )
+        .map((outcome) => "order" in outcome && outcome.order.kind === "move" && outcome.order.to)
+    ).toEqual([territory("castilla-la-mancha")]);
     expect(ordersOutcome(result)).toMatchObject({ ordersDropped: 1, ordersRun: 0 });
     expect(result.outcomes.some((outcome) => outcome.kind === "invalid-order")).toBe(false);
   });
@@ -134,7 +210,9 @@ describe("what the target and the others may see", () => {
 
   it("is identical to the target whether or not orders are attached", () => {
     const bluff = drafted(scenario, board, republic, ultimatum([]));
-    expect(diplomacyView(bluff.state.diplomacy, north)?.drafts[0]?.ultimatum).toEqual(diplomacyView(state.diplomacy, north)?.drafts[0]?.ultimatum);
+    expect(diplomacyView(bluff.state.diplomacy, north)?.drafts[0]?.ultimatum).toEqual(
+      diplomacyView(state.diplomacy, north)?.drafts[0]?.ultimatum
+    );
   });
 
   it("shows even a public draft's orders to no one but the sender, and keeps marks hidden until results", () => {
@@ -151,7 +229,8 @@ describe("what the target and the others may see", () => {
     const bystander = viewFor(scenario, result.finalState, south).diplomacy;
     expect(bystander?.wars).toEqual([[north, republic]]);
     expect(bystander?.trust?.entries.map((entry) => entry.kind)).toEqual(["ultimatum", "war"]);
-    const reports = (viewer: FactionId): readonly string[] => outcomesFor(scenario, result.finalState, result.outcomes, viewer).map((outcome: TurnOutcome) => outcome.kind);
+    const reports = (viewer: FactionId): readonly string[] =>
+      outcomesFor(scenario, result.finalState, result.outcomes, viewer).map((outcome: TurnOutcome) => outcome.kind);
     expect(reports(south)).toContain("war-declared");
     expect(reports(south)).not.toContain("ultimatum-answered");
     expect(reports(north)).toContain("ultimatum-answered");
@@ -172,12 +251,16 @@ describe("what an ultimatum may carry", () => {
   it("refuses orders that are not the sender's, not moves, twice for a unit, too many, unlawful, or for a unit already ordered", () => {
     expect(ok(ultimatum([{ ...march, factionId: north }]))).toBe("ultimatum-order-not-yours");
     expect(ok(ultimatum([{ ...march, unitId: "north-san-marcial-22" as never }]))).toBe("ultimatum-order-invalid");
-    expect(ok(ultimatum([{ factionId: republic, kind: "disband", unitId: "rep-wad-ras-1" as never }]))).toBe("ultimatum-order-kind");
+    expect(ok(ultimatum([{ factionId: republic, kind: "disband", unitId: "rep-wad-ras-1" as never }]))).toBe(
+      "ultimatum-order-kind"
+    );
     expect(ok(ultimatum([march, { ...march, to: territory("aragon") }]))).toBe("ultimatum-unit-twice");
     expect(ok(ultimatum(Array.from({ length: 4 }, () => march)))).toBe("ultimatum-too-many-orders");
     expect(ok(ultimatum([{ ...march, to: territory("galicia") }]))).toBe("ultimatum-order-invalid");
     expect(ok(ultimatum(), new Set(["rep-wad-ras-1" as never]))).toBe("unit-already-ordered");
-    expect(ok(body([republic, north], [demand], 2, { ultimatum: { orders: [], threat: "atlantis" as never } }))).toBe("unknown-territory");
+    expect(ok(body([republic, north], [demand], 2, { ultimatum: { orders: [], threat: "atlantis" as never } }))).toBe(
+      "unknown-territory"
+    );
   });
 
   it("is the sender's alone to change or mark; the target answers with a mark", () => {
@@ -188,7 +271,10 @@ describe("what an ultimatum may carry", () => {
     };
     expect(amend(north)).toBe("ultimatum-author");
     expect(amend(republic)).toBe("accepted");
-    expect(markDraft(state, republic, id, "refused", 1)).toMatchObject({ ok: false, refusal: { code: "ultimatum-author" } });
+    expect(markDraft(state, republic, id, "refused", 1)).toMatchObject({
+      ok: false,
+      refusal: { code: "ultimatum-author" }
+    });
     expect(markDraft(state, north, id, "signed", 1).ok).toBe(true);
     const plain = drafted(scenario, board, republic, body([republic, north], [demand]));
     const attach = amendDraft(scenario, plain.state, north, plain.id, ultimatum(), new Set(), 1);
@@ -203,34 +289,80 @@ describe("what an ultimatum may carry", () => {
 describe("through the game service: whose seat sends it", () => {
   const [ana, ben] = ["ana" as PlayerId, "ben" as PlayerId];
   const human = (playerId: PlayerId): Seat => ({ kind: "human", playerId });
-  const record = (): GameRecord => createGame(scenario, { gameId: "g" as GameId, scenarioVersion: "v", seats: { [republic]: human(ana), [north]: human(ben), [south]: { kind: "computer" } }, timerMinutes: 0 }, 0, seededEntropy(1)());
+  const record = (): GameRecord =>
+    createGame(
+      scenario,
+      {
+        gameId: "g" as GameId,
+        scenarioVersion: "v",
+        seats: { [republic]: human(ana), [north]: human(ben), [south]: { kind: "computer" } },
+        timerMinutes: 0
+      },
+      0,
+      seededEntropy(1)()
+    );
   const entropy = () => drawEntropy(seededEntropy(2));
   const send = (game: GameRecord, player: PlayerId, factionId: FactionId, orders: readonly Order[]): string => {
-    const command: GameCommand = { body: ultimatum(orders), factionId, kind: "draft-treaty", turnNumber: game.state.turnNumber };
+    const command: GameCommand = {
+      body: ultimatum(orders),
+      factionId,
+      kind: "draft-treaty",
+      turnNumber: game.state.turnNumber
+    };
     const result = applyCommand(scenario, game, player, command, 0, entropy());
-    return result.ok ? "accepted" : result.refusal.code === "bad-treaty" ? result.refusal.refusal.code : result.refusal.code;
+    return result.ok
+      ? "accepted"
+      : result.refusal.code === "bad-treaty"
+        ? result.refusal.refusal.code
+        : result.refusal.code;
   };
 
   it("refuses an ultimatum in another side's name, and attached orders for units the sender does not own", () => {
     const game = record();
     expect(send(game, ben, republic, [march])).toBe("not-your-seat");
-    expect(send(game, ana, republic, [{ ...march, factionId: north, unitId: "north-san-marcial-22" as never }])).toBe("ultimatum-order-not-yours");
-    expect(send(game, ana, republic, [{ ...march, unitId: "north-san-marcial-22" as never }])).toBe("ultimatum-order-invalid");
+    expect(send(game, ana, republic, [{ ...march, factionId: north, unitId: "north-san-marcial-22" as never }])).toBe(
+      "ultimatum-order-not-yours"
+    );
+    expect(send(game, ana, republic, [{ ...march, unitId: "north-san-marcial-22" as never }])).toBe(
+      "ultimatum-order-invalid"
+    );
     expect(send(game, ana, republic, [march])).toBe("accepted");
   });
 
   it("refuses attaching a unit the sender has already ordered in its saved orders", () => {
     const game = record();
-    const saved = applyCommand(scenario, game, ana, { factionId: republic, kind: "save-orders", orders: [{ ...march, to: territory("castilla-la-mancha") }], revision: 1, turnNumber: 1 }, 0, entropy());
+    const saved = applyCommand(
+      scenario,
+      game,
+      ana,
+      {
+        factionId: republic,
+        kind: "save-orders",
+        orders: [{ ...march, to: territory("castilla-la-mancha") }],
+        revision: 1,
+        turnNumber: 1
+      },
+      0,
+      entropy()
+    );
     expect(saved.ok).toBe(true);
     if (saved.ok) expect(send(saved.record, ana, republic, [march])).toBe("unit-already-ordered");
   });
 
   it("lets a computer target answer by its plain policy: it yields to a demand it can meet", () => {
     const game = record();
-    const command: GameCommand = { body: body([republic, south], [{ from: south, territoryIds: [territory("ceuta")], to: republic, type: "passage" }], 2, { ultimatum: { orders: [] } }), factionId: republic, kind: "draft-treaty", turnNumber: 1 };
+    const command: GameCommand = {
+      body: body(
+        [republic, south],
+        [{ from: south, territoryIds: [territory("ceuta")], to: republic, type: "passage" }],
+        2,
+        { ultimatum: { orders: [] } }
+      ),
+      factionId: republic,
+      kind: "draft-treaty",
+      turnNumber: 1
+    };
     const sentOne = applyCommand(scenario, game, ana, command, 0, entropy());
     expect(sentOne.ok).toBe(true);
   });
 });
-

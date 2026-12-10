@@ -9,17 +9,18 @@ export interface SubmissionStatus {
   readonly ready: boolean;
 }
 
-/** Ready flags only; never the content of another faction's orders (M2 section 7.4). */
+/** Ready flags only; never the content of another faction's orders. */
 export function selectSubmissionStatus(scenario: Scenario, session: Session): readonly SubmissionStatus[] {
   if (session.phase === "idle" || session.phase === "setup") return [];
   return scenario.factions.map((faction) => ({
     abbreviation: faction.abbreviation,
     factionId: faction.id,
     name: faction.name,
-    ready: session.phase !== "planning" && session.phase !== "handoff"
-      ? true
-      // T6: a local computer player is always ready.
-      : session.game.ready.includes(faction.id) || session.game.assignments[faction.id] === "computer"
+    ready:
+      session.phase !== "planning" && session.phase !== "handoff"
+        ? true
+        : // A local computer player is always ready.
+          session.game.ready.includes(faction.id) || session.game.assignments[faction.id] === "computer"
   }));
 }
 
@@ -28,7 +29,7 @@ export interface RevealedOrders {
   readonly orders: readonly MoveOrder[];
 }
 
-/** Orders become visible only after resolution (B13). */
+/** Orders become visible only after resolution. */
 export function selectRevealedOrders(session: Session): readonly RevealedOrders[] {
   if (session.phase !== "resolution" && session.phase !== "game-over") return [];
   const byFaction = new Map<FactionId, MoveOrder[]>();

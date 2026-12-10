@@ -2,17 +2,24 @@ import type { UnknownAction } from "@reduxjs/toolkit";
 import { moveOrdersAlong, type TargetRef } from "../../engine/actions";
 import type { Order, Scenario, UnitId, UnitOrder } from "../../engine/types";
 import type { ScenarioRegistry } from "../../scenarios/registry";
-import { chooseProposalTarget, proposeAction, restoreDraft, takeBackUnitOrders, toggleUnitChoice } from "../gameSlice";
+import {
+  chooseProposalTarget,
+  proposeAction,
+  restoreDraft,
+  takeBackUnitOrders,
+  toggleUnitChoice
+} from "../gameActions";
 import type { Session } from "../session";
 import type { PlanningSession } from "./draft";
 import { unitKey } from "./plan";
-import { offerFor, placeUnitIds, proposalTargets } from "./proposal";
+import { offerFor, proposalTargets } from "./offers";
+import { placeUnitIds } from "./ticks";
 import { entriesFor } from "./dropUndo";
 import { toFlip } from "./dragOrder";
 export { takeBackOrders } from "./takeBack";
 
 /**
- * Revision 4 (item 4, the owner's C1): a place's units grouped by their orders. Change order (the
+ * A place's units grouped by their orders. Change order (the
  * swap button) takes a unit's order back and ticks it in No order yet, ready for another, with
  * Undo; a unit dragged onto another group is given that group's order, by the same steps a player
  * takes by hand.
@@ -26,7 +33,13 @@ export function stepsFor(order: UnitOrder): { readonly action: string; readonly 
       return { action: order.kind, target: { kind: "territory", territoryId: order.to } };
     case "air-mission": {
       const { mission } = order;
-      return { action: mission.kind, target: mission.kind === "raid" ? { kind: "district", subTerritoryId: mission.subTerritoryId } : { kind: "territory", territoryId: mission.territoryId } };
+      return {
+        action: mission.kind,
+        target:
+          mission.kind === "raid"
+            ? { kind: "district", subTerritoryId: mission.subTerritoryId }
+            : { kind: "territory", territoryId: mission.territoryId }
+      };
     }
     default:
       return { action: order.kind };
@@ -38,7 +51,11 @@ export function sameOrder(order: Order | undefined, sample: UnitOrder): boolean 
   if (order?.kind !== sample.kind) return false;
   switch (sample.kind) {
     case "move":
-      return order.kind === "move" && order.to === sample.to && JSON.stringify(order.legs ?? []) === JSON.stringify(sample.legs ?? []);
+      return (
+        order.kind === "move" &&
+        order.to === sample.to &&
+        JSON.stringify(order.legs ?? []) === JSON.stringify(sample.legs ?? [])
+      );
     case "withdraw":
       return order.kind === "withdraw" && order.to === sample.to;
     case "air-mission":
@@ -49,10 +66,17 @@ export function sameOrder(order: Order | undefined, sample: UnitOrder): boolean 
 }
 
 /** The route of the open Move whose orders follow the group's own route, if it is offered. */
-function routeOf(session: PlanningSession, scenario: Scenario, sample: UnitOrder, target: TargetRef): number | undefined {
+function routeOf(
+  session: PlanningSession,
+  scenario: Scenario,
+  sample: UnitOrder,
+  target: TargetRef
+): number | undefined {
   if (sample.kind !== "move") return undefined;
   const routes = offerFor(proposalTargets(scenario, session), target)?.routes ?? [];
-  const at = routes.findIndex((choice) => sameOrder(moveOrdersAlong(session.factionId, [sample.unitId], choice.route)[0], sample));
+  const at = routes.findIndex((choice) =>
+    sameOrder(moveOrdersAlong(session.factionId, [sample.unitId], choice.route)[0], sample)
+  );
   return at < 0 ? undefined : at;
 }
 
@@ -70,7 +94,11 @@ interface Extra {
  * player's other ticks stay ticked either way.
  */
 export function giveGroupOrder(unitIds: readonly UnitId[], sample: UnitOrder | undefined) {
-  return (dispatch: (action: UnknownAction) => unknown, getState: () => { readonly game: { readonly session: Session } }, { registry }: Extra): void => {
+  return (
+    dispatch: (action: UnknownAction) => unknown,
+    getState: () => { readonly game: { readonly session: Session } },
+    { registry }: Extra
+  ): void => {
     const planning = (): PlanningSession | undefined => {
       const { session } = getState().game;
       return session.phase === "planning" ? session : undefined;
@@ -100,16 +128,33 @@ export function giveGroupOrder(unitIds: readonly UnitId[], sample: UnitOrder | u
     const after = now();
     const said = after.draft.feedback;
     const keys = unitIds.map(unitKey);
-    if (!unitIds.every((id) => sameOrder(after.draft.plan.entries.find((entry) => entry.key === unitKey(id))?.order, sample))) {
+    if (
+      !unitIds.every((id) =>
+        sameOrder(after.draft.plan.entries.find((entry) => entry.key === unitKey(id))?.order, sample)
+      )
+    ) {
       // Not given whole: nothing changes, and the game's reason stays.
-      dispatch(restoreDraft({ ...before.draft, ...(said === undefined || said === before.draft.feedback ? {} : { feedback: said }) }));
+      dispatch(
+        restoreDraft({
+          ...before.draft,
+          ...(said === undefined || said === before.draft.feedback ? {} : { feedback: said })
+        })
+      );
       return;
     }
     const undo = {
-      before: before.draft.plan.entries.filter((entry) => keys.includes(entry.key) || !after.draft.plan.entries.some((each) => each.key === entry.key)),
+      before: before.draft.plan.entries.filter(
+        (entry) => keys.includes(entry.key) || !after.draft.plan.entries.some((each) => each.key === entry.key)
+      ),
       given: entriesFor(after.draft.plan, keys)
     };
     const feedback = said?.code === "order-given" || said?.code === "replenish-planned" ? { ...said, undo } : said;
-    dispatch(restoreDraft({ cursor: { ...after.draft.cursor, chosenUnitIds: others }, plan: after.draft.plan, ...(feedback === undefined ? {} : { feedback }) }));
+    dispatch(
+      restoreDraft({
+        cursor: { ...after.draft.cursor, chosenUnitIds: others },
+        plan: after.draft.plan,
+        ...(feedback === undefined ? {} : { feedback })
+      })
+    );
   };
 }

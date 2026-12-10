@@ -6,9 +6,9 @@ export interface Provided {
   readonly capabilities: Capabilities;
   /** A second server whose clock runs 600 times faster (local only): its 10-minute timer is one second of turn. */
   readonly fastUrl?: string;
-  /** Local only: a server whose StartSeat and StopSeat are held for a random moment (races go both ways). */
-  readonly jitterUrl?: string;
-  /** Local only: a server whose End Turn cannot resolve inline (only the sweep resolves). */
+  /** Local only: a server that answers racing calls in the order a test names, and shows and holds its sweep (`DEV_TEST_SEAMS`). */
+  readonly orderedUrl?: string;
+  /** Local only: a server whose End Turn cannot resolve inline (only the sweep resolves); it shows and holds its sweep too. */
   readonly downUrl?: string;
   readonly kind: "dev" | "local";
   /** Dev only: how to get each person's token. */

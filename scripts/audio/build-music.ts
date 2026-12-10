@@ -30,7 +30,13 @@ const seconds = (value: number): number => Math.round(value * 1000) / 1000;
 
 mkdirSync(out, { recursive: true });
 try {
-  run(join(musicDir, ".venv/bin/python"), ["-I", join(import.meta.dirname, "render-tracks.py"), musicDir, join(musicDir, "supermix_v2_out/cues.json"), work]);
+  run(join(musicDir, ".venv/bin/python"), [
+    "-I",
+    join(import.meta.dirname, "render-tracks.py"),
+    musicDir,
+    join(musicDir, "supermix_v2_out/cues.json"),
+    work
+  ]);
   const rendered = JSON.parse(readFileSync(join(work, "rendered.json"), "utf8")) as RenderedTrack[];
   const manifest = rendered.map((track) => {
     const id = fileNames[track.track];
@@ -39,13 +45,28 @@ try {
     const level = loudnormFilter(measure(wav), target);
     const encode = (extension: string, codec: readonly string[]): string => {
       const file = join(out, `${id}.${extension}`);
-      run("ffmpeg", ["-hide_banner", "-y", "-i", wav, "-af", `${level},aresample=48000`, "-map_metadata", "-1", "-fflags", "+bitexact", ...codec, file]);
+      run("ffmpeg", [
+        "-hide_banner",
+        "-y",
+        "-i",
+        wav,
+        "-af",
+        `${level},aresample=48000`,
+        "-map_metadata",
+        "-1",
+        "-fflags",
+        "+bitexact",
+        ...codec,
+        file
+      ]);
       return file;
     };
     const ogg = encode("ogg", ["-c:a", "libopus", "-b:a", "64k", "-vbr", "on", "-application", "audio"]);
     const m4a = encode("m4a", ["-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart"]);
     const heard = measure(ogg);
-    console.log(`${id}: ${track.seconds.toFixed(1)} s, ${heard.input_i.toFixed(1)} LUFS, ${heard.input_tp.toFixed(1)} dBTP, ${String(statSync(ogg).size)} B ogg, ${String(statSync(m4a).size)} B m4a`);
+    console.log(
+      `${id}: ${track.seconds.toFixed(1)} s, ${heard.input_i.toFixed(1)} LUFS, ${heard.input_tp.toFixed(1)} dBTP, ${String(statSync(ogg).size)} B ogg, ${String(statSync(m4a).size)} B m4a`
+    );
     return { id, overlapSeconds: seconds(track.overlapNext), seconds: seconds(track.seconds), title: track.title };
   });
   writeFileSync(join(out, "tracks.json"), `${JSON.stringify(manifest, undefined, 2)}\n`);

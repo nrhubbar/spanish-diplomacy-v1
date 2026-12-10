@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { cardHost, openFold, selectTerritory, startGame } from "./turn";
 
-// Milestone 5 (rail-reasons): every tooltip is readable and tied to its icon. On a 390-wide phone
+// Every tooltip is readable and tied to its icon. On a 390-wide phone
 // each one of the place card's facts grid, the train-capacity icon of a unit that can't join a
 // move, and the info pane of a unit type is opened by a tap, and must sit wholly inside the
 // screen with nothing covering it (`elementFromPoint` at its centre and corners); Escape closes it.
@@ -29,7 +29,13 @@ async function readable(page: Page, trigger: Locator, words?: RegExp): Promise<v
   // Nothing covers it: at its centre and just inside each corner, the top element is the note.
   const covered = await tip.evaluate((el) => {
     const rect = el.getBoundingClientRect();
-    const points = [[0.5, 0.5], [0.05, 0.1], [0.95, 0.1], [0.05, 0.9], [0.95, 0.9]] as const;
+    const points = [
+      [0.5, 0.5],
+      [0.05, 0.1],
+      [0.95, 0.1],
+      [0.05, 0.9],
+      [0.95, 0.9]
+    ] as const;
     return points.filter(([x, y]) => {
       const hit = document.elementFromPoint(rect.left + rect.width * x, rect.top + rect.height * y);
       return hit === null || !el.contains(hit);
@@ -37,7 +43,9 @@ async function readable(page: Page, trigger: Locator, words?: RegExp): Promise<v
   });
   expect(covered, "points of the note another element covers").toBe(0);
   // Text cut off inside the note itself.
-  expect(await tip.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  expect(
+    await tip.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)
+  ).toBe(true);
   await page.keyboard.press("Escape");
   await expect(tip).toHaveCount(0);
   await expect(trigger).not.toHaveAttribute("aria-describedby", /.+/);
@@ -57,12 +65,16 @@ test("every icon of the place card's facts grid opens a note that can be read", 
   await page.screenshot({ path: `${shots}/facts-grid.png` });
 });
 
-test("a unit the trains leave behind is greyed with a train and a slash, and its note can be read", async ({ page }) => {
+test("a unit the trains leave behind is greyed with a train and a slash, and its note can be read", async ({
+  page
+}) => {
   // Madrid opens with four units and six train places; this game's stations board half as many.
   await page.route(/\/spanish-civil-war-1936\/scenario\.json/, async (route) => {
     const response = await route.fetch();
     const body = await response.text();
-    const fewer = body.replace('"unitsPerLevel":2', '"unitsPerLevel":1').replace('"rail-capacity","@data":{"units":2}', '"rail-capacity","@data":{"units":1}');
+    const fewer = body
+      .replace('"unitsPerLevel":2', '"unitsPerLevel":1')
+      .replace('"rail-capacity","@data":{"units":2}', '"rail-capacity","@data":{"units":1}');
     expect(fewer).not.toBe(body);
     await route.fulfill({ body: fewer, response });
   });
@@ -71,7 +83,9 @@ test("a unit the trains leave behind is greyed with a train and a slash, and its
   const card = cardHost(page);
   await card.getByRole("button", { exact: true, name: "Reinforce" }).click();
   await expect(card.getByRole("heading", { name: "Reinforce Valencia" })).toBeVisible();
-  const madrid = card.locator('details.fold[data-section="force"]').filter({ has: page.locator("summary", { hasText: "From Madrid" }) });
+  const madrid = card
+    .locator('details.fold[data-section="force"]')
+    .filter({ has: page.locator("summary", { hasText: "From Madrid" }) });
   await madrid.locator("> summary").click();
   const left = madrid.locator("li[data-blocked='rail']");
   await expect(left).not.toHaveCount(0);
@@ -84,11 +98,16 @@ test("a unit the trains leave behind is greyed with a train and a slash, and its
   await page.screenshot({ path: `${shots}/train-capacity.png` });
   await page.keyboard.press("Escape");
   // Its info pane has the reason as a row.
-  await left.first().getByRole("button", { name: /^Details of / }).click();
+  await left
+    .first()
+    .getByRole("button", { name: /^Details of / })
+    .click();
   await expect(left.first().locator("tr[data-stat='blocked']")).toContainText("Madrid is out of train capacity");
 });
 
-test("a unit type's and a building's info pane fit the screen, scroll inside, and keep the list where it was", async ({ page }) => {
+test("a unit type's and a building's info pane fit the screen, scroll inside, and keep the list where it was", async ({
+  page
+}) => {
   await startGame(page);
   await selectTerritory(page, "madrid", { units: false });
   const card = cardHost(page);
@@ -105,12 +124,16 @@ test("a unit type's and a building's info pane fit the screen, scroll inside, an
   expect(before).not.toBeNull();
   const view = page.viewportSize() ?? { height: 0, width: 0 };
   const box = await pane.boundingBox();
-  expect((box?.x ?? -1)).toBeGreaterThanOrEqual(0);
+  expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(view.width);
-  expect((box?.y ?? -1)).toBeGreaterThanOrEqual(0);
+  expect(box?.y ?? -1).toBeGreaterThanOrEqual(0);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(view.height);
   // Every row's words are inside the pane's width: nothing is cut off sideways.
-  expect(await pane.evaluate((el) => Array.from(el.querySelectorAll("th, td")).filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length)).toBe(0);
+  expect(
+    await pane.evaluate(
+      (el) => Array.from(el.querySelectorAll("th, td")).filter((cell) => cell.scrollWidth > cell.clientWidth + 1).length
+    )
+  ).toBe(0);
   await expect(pane.getByRole("table", { name: "Artillery group" })).toContainText("Bonus");
   await readable(page, pane.getByRole("button", { name: "Cost: what this means" }), /Cost/u);
   await page.screenshot({ path: `${shots}/unit-info-pane.png` });
@@ -127,7 +150,7 @@ test("a unit type's and a building's info pane fit the screen, scroll inside, an
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("table")).toContainText("Build time");
   const sheetBox = await sheet.boundingBox();
-  expect((sheetBox?.x ?? -1)).toBeGreaterThanOrEqual(0);
+  expect(sheetBox?.x ?? -1).toBeGreaterThanOrEqual(0);
   expect((sheetBox?.x ?? 0) + (sheetBox?.width ?? 0)).toBeLessThanOrEqual(view.width);
   expect((sheetBox?.y ?? 0) + (sheetBox?.height ?? 0)).toBeLessThanOrEqual(view.height);
   await page.screenshot({ path: `${shots}/building-info-pane.png` });

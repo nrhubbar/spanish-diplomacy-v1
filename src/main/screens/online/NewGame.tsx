@@ -1,15 +1,17 @@
 import { type SyntheticEvent, type JSX, useId, useState } from "react";
+import { BackButton } from "../../components/BackButton";
 import { useNavigate } from "react-router";
 import type { ScenarioId } from "../../engine/types";
 import { onlineTimerMinutes } from "../../game/clock";
 import { useRegistry } from "../../hooks";
 import type { Remote } from "../../remote";
-import { paths } from "../../state/routing";
+import { onlinePaths } from "../../state/routing";
 import { record } from "../../telemetry";
 import "../../i18n/en/online";
 import { useT } from "../../i18n/useT";
-import { Progress, useDoing, useHeadingFocus } from "./common";
-import { timerWords } from "./time";
+import { Progress, useHeadingFocus } from "./common";
+import { useRemoteAction } from "./remoteAction";
+import { timerWords } from "../../presentation/screens/online/time";
 
 /** New game: the scenario, your side, how long each turn lasts; Create makes the lobby. */
 export function NewGame({ remote }: { readonly remote: Remote }): JSX.Element {
@@ -17,9 +19,9 @@ export function NewGame({ remote }: { readonly remote: Remote }): JSX.Element {
   const navigate = useNavigate();
   const registry = useRegistry();
   const heading = useHeadingFocus();
-  const doing = useDoing();
+  const doing = useRemoteAction();
   const group = useId();
-  const scenarios = registry.list();
+  const scenarios = registry.list().filter((summary) => summary.listed);
   const [scenarioId, setScenarioId] = useState<ScenarioId | undefined>(scenarios[0]?.id);
   const [factionId, setFactionId] = useState<string | undefined>(undefined);
   const [minutes, setMinutes] = useState<number>(0);
@@ -29,28 +31,53 @@ export function NewGame({ remote }: { readonly remote: Remote }): JSX.Element {
   const create = (event: SyntheticEvent): void => {
     event.preventDefault();
     if (scenario === undefined || side === undefined) return;
-    void doing.run(t("online.new.creating"), () => remote.client.online.create({ factionId: side, scenarioId: scenario.id, timerMinutes: minutes })).then((game) => {
-      if (game !== undefined) record("game-created", { players: 1, scenario: game.scenarioId });
-      if (game !== undefined) void navigate(`${paths.online}/game/${game.gameId}`, { replace: true });
-    });
+    void doing
+      .run(t("online.new.creating"), () =>
+        remote.client.online.create({ factionId: side, scenarioId: scenario.id, timerMinutes: minutes })
+      )
+      .then((game) => {
+        if (game !== undefined) record("game-created", { players: 1, scenario: game.scenarioId });
+        if (game !== undefined) void navigate(onlinePaths.game(game.gameId), { replace: true });
+      });
   };
 
   return (
     <main aria-labelledby="online-new-title" className="screen card-screen online-screen">
-      <h1 id="online-new-title" ref={heading} tabIndex={-1}>{t("online.new.title")}</h1>
+      <h1 id="online-new-title" ref={heading} tabIndex={-1}>
+        {t("online.new.title")}
+      </h1>
       <form className="online-form" onSubmit={create}>
         {scenarios.length > 1 ? (
           <label className="online-field">
             {t("online.new.scenario")}
-            <select onChange={(event) => { setScenarioId(event.target.value as ScenarioId); setFactionId(undefined); }} value={scenarioId}>
-              {scenarios.map((summary) => <option key={summary.id} value={summary.id}>{summary.name}</option>)}
+            <select
+              onChange={(event) => {
+                setScenarioId(event.target.value as ScenarioId);
+                setFactionId(undefined);
+              }}
+              value={scenarioId}
+            >
+              {scenarios.map((summary) => (
+                <option key={summary.id} value={summary.id}>
+                  {summary.name}
+                </option>
+              ))}
             </select>
           </label>
         ) : null}
         <label className="online-field">
           {t("online.new.side")}
-          <select onChange={(event) => { setFactionId(event.target.value); }} value={side}>
-            {scenario?.factions.map((faction) => <option key={faction.id} value={faction.id}>{faction.name}</option>)}
+          <select
+            onChange={(event) => {
+              setFactionId(event.target.value);
+            }}
+            value={side}
+          >
+            {scenario?.factions.map((faction) => (
+              <option key={faction.id} value={faction.id}>
+                {faction.name}
+              </option>
+            ))}
           </select>
         </label>
         <fieldset className="timer-choice online-timer">
@@ -58,7 +85,15 @@ export function NewGame({ remote }: { readonly remote: Remote }): JSX.Element {
           <div className="timer-options">
             {onlineTimerMinutes.map((choice) => (
               <label className="timer-option" key={choice}>
-                <input checked={minutes === choice} name={group} onChange={() => { setMinutes(choice); }} type="radio" value={choice} />
+                <input
+                  checked={minutes === choice}
+                  name={group}
+                  onChange={() => {
+                    setMinutes(choice);
+                  }}
+                  type="radio"
+                  value={choice}
+                />
                 <span>{timerWords(choice)}</span>
               </label>
             ))}
@@ -67,8 +102,14 @@ export function NewGame({ remote }: { readonly remote: Remote }): JSX.Element {
         </fieldset>
         <Progress busy={doing.busy} problem={doing.problem} />
         <div className="screen-actions">
-          <button aria-disabled={doing.busy !== undefined} disabled={doing.busy !== undefined || side === undefined} type="submit">{t("online.new.create")}</button>
-          <button className="secondary-button" onClick={() => { void navigate(paths.online); }} type="button">{t("online.back")}</button>
+          <button
+            aria-disabled={doing.busy !== undefined}
+            disabled={doing.busy !== undefined || side === undefined}
+            type="submit"
+          >
+            {t("online.new.create")}
+          </button>
+          <BackButton to={onlinePaths.games} />
         </div>
       </form>
     </main>

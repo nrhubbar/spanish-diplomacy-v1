@@ -30,17 +30,46 @@ export const europeSeats = ["france", "united-kingdom", "prussia", "russia", "au
  * started. A lobby can be deleted; a started game is left to expire (90 days), so suites that
  * start games say so on the dev stage by their names.
  */
-export async function openLobby(host: Player, scenarioId: string, others: readonly Seat[], hostFaction: string, timerMinutes = 0): Promise<Table> {
+export async function openLobby(
+  host: Player,
+  scenarioId: string,
+  others: readonly Seat[],
+  hostFaction: string,
+  timerMinutes = 0
+): Promise<Table> {
   const made = expectShape(await host.createGame({ factionId: hostFaction, scenarioId, timerMinutes }), gameReply).game;
   const inviteCode = made.inviteCode;
   if (inviteCode === undefined) throw new Error("The host was not shown the invite code.");
-  for (const seat of others) expectShape(await seat.player.associateSeat({ factionId: seat.factionId, gameId: made.gameId, inviteCode }), gameReply);
-  return { gameId: made.gameId, host, inviteCode, scenarioId, seats: [{ factionId: hostFaction, player: host }, ...others] };
+  for (const seat of others)
+    expectShape(
+      await seat.player.associateSeat({ factionId: seat.factionId, gameId: made.gameId, inviteCode }),
+      gameReply
+    );
+  return {
+    gameId: made.gameId,
+    host,
+    inviteCode,
+    scenarioId,
+    seats: [{ factionId: hostFaction, player: host }, ...others]
+  };
 }
 
-/** `openLobby`, then StartGame. */
-export async function startTable(host: Player, scenarioId: string, others: readonly Seat[], hostFaction: string, timerMinutes = 0): Promise<Table> {
+/** Every guest of a lobby presses Ready (the host's Start is the host's own). */
+export async function readyGuests(table: Pick<Table, "gameId" | "seats">): Promise<void> {
+  for (const seat of table.seats.slice(1))
+    expectShape(await seat.player.readySeat({ gameId: table.gameId, ready: true }), gameReply);
+}
+
+/** `openLobby`, then every guest's Ready, then StartGame. */
+export async function startTable(
+  host: Player,
+  scenarioId: string,
+  others: readonly Seat[],
+  hostFaction: string,
+  timerMinutes = 0
+): Promise<Table> {
   const table = await openLobby(host, scenarioId, others, hostFaction, timerMinutes);
+  await readyGuests(table);
   expectShape(await host.startGame({ gameId: table.gameId }), gameReply);
   return table;
 }
@@ -59,20 +88,32 @@ export interface Waiting {
  * server answers "unchanged" cheaply). Never sleeps for a fixed time: it pauses 80 ms between
  * unchanged answers, which is polling, and ends the moment the state is right.
  */
-export async function untilGame(viewer: Player, gameId: string, what: string, done: (game: Game) => boolean, { timeoutMs }: Waiting = {}): Promise<Game> {
+export async function untilGame(
+  viewer: Player,
+  gameId: string,
+  what: string,
+  done: (game: Game) => boolean,
+  { timeoutMs }: Waiting = {}
+): Promise<Game> {
   const stop = timeoutMs === undefined ? Infinity : Date.now() + timeoutMs;
   let known: number | undefined;
   let last: Game | undefined;
   for (;;) {
     const reply = await viewer.getGame({ gameId, ...(known === undefined ? {} : { knownVersion: known }) });
-    if (reply.status !== 200) throw new Error(`Waiting for ${what}: GetGame answered HTTP ${String(reply.status)} ${JSON.stringify(reply.body)}`);
+    if (reply.status !== 200)
+      throw new Error(
+        `Waiting for ${what}: GetGame answered HTTP ${String(reply.status)} ${JSON.stringify(reply.body)}`
+      );
     const body = reply.body as { unchanged?: true };
     if (body.unchanged !== true) {
       last = expectShape(reply, gameReply).game;
       known = last.version;
       if (done(last)) return last;
     }
-    if (Date.now() > stop) throw new Error(`Waited ${String(timeoutMs)} ms for ${what}. Last seen: ${last === undefined ? "nothing" : `turn ${String(last.turnNumber)}, ${last.status}, version ${String(last.version)}`}`);
+    if (Date.now() > stop)
+      throw new Error(
+        `Waited ${String(timeoutMs)} ms for ${what}. Last seen: ${last === undefined ? "nothing" : `turn ${String(last.turnNumber)}, ${last.status}, version ${String(last.version)}`}`
+      );
     await new Promise((resolve) => setTimeout(resolve, 80));
   }
 }
@@ -112,21 +153,45 @@ export interface PlayOptions extends FindOptions {
  * seats go one after another (a person's saves can race another's; the concurrency suite does
  * that on purpose), the last End Turn resolves the turn.
  */
-export async function playTurn(table: Table, seats: readonly Seat[], turnNumber: number, options: PlayOptions = {}): Promise<Played[]> {
+export async function playTurn(
+  table: Table,
+  seats: readonly Seat[],
+  turnNumber: number,
+  options: PlayOptions = {}
+): Promise<Played[]> {
   const played: Played[] = [];
   for (const { factionId, player } of seats) {
     expectShape(await unlessBusy(() => player.startSeat({ factionId, gameId: table.gameId, turnNumber })), gameReply);
-    const found = options.empty?.includes(factionId) === true ? { attacks: 0, orders: [], revision: 0, trials: { accepted: 0, refused: 0 } } : await findOrders(player, table.gameId, factionId, turnNumber, table.scenarioId, options);
-    const stopped = expectShape(await unlessBusy(() => player.stopSeat({ factionId, gameId: table.gameId, revision: found.revision, turnNumber })), gameReply).game;
+    const found =
+      options.empty?.includes(factionId) === true
+        ? { attacks: 0, orders: [], revision: 0, trials: { accepted: 0, refused: 0 } }
+        : await findOrders(player, table.gameId, factionId, turnNumber, table.scenarioId, options);
+    const stopped = expectShape(
+      await unlessBusy(() =>
+        player.stopSeat({ factionId, gameId: table.gameId, revision: found.revision, turnNumber })
+      ),
+      gameReply
+    ).game;
     // Unless that End Turn was the last and resolved the turn (the new turn is then being planned).
-    if (stopped.turnNumber === turnNumber) expect(stopped.seats.find((seat) => seat.factionId === factionId)?.planning, `${factionId} still planning after End Turn`).toBe(false);
-    played.push({ attacks: found.attacks, factionId, moves: found.orders.filter((order) => order.kind === "move").length, trials: found.trials.accepted + found.trials.refused });
+    if (stopped.turnNumber === turnNumber)
+      expect(
+        stopped.seats.find((seat) => seat.factionId === factionId)?.planning,
+        `${factionId} still planning after End Turn`
+      ).toBe(false);
+    played.push({
+      attacks: found.attacks,
+      factionId,
+      moves: found.orders.filter((order) => order.kind === "move").length,
+      trials: found.trials.accepted + found.trials.refused
+    });
   }
   if (options.noWait !== true) {
     const after = await untilTurn(table.host, table.gameId, turnNumber + 1);
     if (after.status === "ENDED" && options.mayEnd !== true) {
       const last = await table.host.getTurn({ gameId: table.gameId, turnNumber: after.turnNumber });
-      throw new Error(`The game ended on a victory after turn ${String(turnNumber)}. Last report: ${JSON.stringify((last.body as { turn?: { report?: { victory?: unknown; progress?: unknown } } }).turn?.report).slice(0, 700)}`);
+      throw new Error(
+        `The game ended on a victory after turn ${String(turnNumber)}. Last report: ${JSON.stringify((last.body as { turn?: { report?: { victory?: unknown; progress?: unknown } } }).turn?.report).slice(0, 700)}`
+      );
     }
   }
   return played;
@@ -158,10 +223,14 @@ export async function tidy(table: Table): Promise<void> {
 export function expectRefusal(reply: Reply, code: string, status?: number): void {
   const listed = codes[code]?.status;
   const expected = status ?? (typeof listed === "number" ? listed : undefined);
-  expect(codeOf(reply), `${reply.action} -> HTTP ${String(reply.status)} ${JSON.stringify(reply.body).slice(0, 300)}`).toBe(code);
+  expect(
+    codeOf(reply),
+    `${reply.action} -> HTTP ${String(reply.status)} ${JSON.stringify(reply.body).slice(0, 300)}`
+  ).toBe(code);
   if (expected !== undefined) expect(reply.status, `${reply.action} refused "${code}"`).toBe(expected);
   expectShape(reply, refusalSchema, reply.status);
 }
 
 /** A game where the host is the only person: every other seat is a computer, so End Turn resolves the turn at once. */
-export const soloGame = (host: Player, scenarioId = spain, hostFaction = "republic"): Promise<Table> => startTable(host, scenarioId, [], hostFaction);
+export const soloGame = (host: Player, scenarioId = spain, hostFaction = "republic"): Promise<Table> =>
+  startTable(host, scenarioId, [], hostFaction);

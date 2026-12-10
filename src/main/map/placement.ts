@@ -69,24 +69,44 @@ export function placeCounterStacks(
     // last resort (anchors sit near coasts, where "above" is often the sea).
     const side = width / 2 + metrics.gap + 4;
     const candidates = [
-      { dx: 0, dy: 0 }, { dx: 0, dy: step }, { dx: side, dy: -step }, { dx: -side, dy: -step },
-      { dx: side, dy: step }, { dx: -side, dy: step }, { dx: 0, dy: 2 * step }, { dx: 0, dy: 3 * step },
-      { dx: 0, dy: 4 * step }, { dx: 0, dy: -2 * step - height },
+      { dx: 0, dy: 0 },
+      { dx: 0, dy: step },
+      { dx: side, dy: -step },
+      { dx: -side, dy: -step },
+      { dx: side, dy: step },
+      { dx: -side, dy: step },
+      { dx: 0, dy: 2 * step },
+      { dx: 0, dy: 3 * step },
+      { dx: 0, dy: 4 * step },
+      { dx: 0, dy: -2 * step - height },
       // Crowded fronts: further out to each side, then diagonally.
-      ...[2, 3].flatMap((reach) => [-1, 0, 1, 2, 3].flatMap((rowsDown) => [
-        { dx: reach * side, dy: rowsDown * step },
-        { dx: -reach * side, dy: rowsDown * step }
-      ]))
+      ...[2, 3].flatMap((reach) =>
+        [-1, 0, 1, 2, 3].flatMap((rowsDown) => [
+          { dx: reach * side, dy: rowsDown * step },
+          { dx: -reach * side, dy: rowsDown * step }
+        ])
+      )
     ];
-    const at = (candidate: { dx: number; dy: number }): ScreenRect => ({ ...base, x: base.x + candidate.dx, y: base.y + candidate.dy });
+    const at = (candidate: { dx: number; dy: number }): ScreenRect => ({
+      ...base,
+      x: base.x + candidate.dx,
+      y: base.y + candidate.dy
+    });
     // With no free slot, take the one that covers the least of its neighbours.
-    const offset = candidates.find((candidate) => !blocked(at(candidate)))
-      ?? candidates.reduce((best, candidate) => (overlap(at(candidate), [...placed, ...obstacles]) < overlap(at(best), [...placed, ...obstacles]) ? candidate : best));
+    const offset =
+      candidates.find((candidate) => !blocked(at(candidate))) ??
+      candidates.reduce((best, candidate) =>
+        overlap(at(candidate), [...placed, ...obstacles]) < overlap(at(best), [...placed, ...obstacles])
+          ? candidate
+          : best
+      );
     const box = { ...base, x: base.x + offset.dx, y: base.y + offset.dy };
     placed.push(box);
     maxDisplacement = Math.max(maxDisplacement, Math.hypot(offset.dx, offset.dy));
 
-    ids.forEach((id, index) => { positions.set(id, positionInStack(box, index, ids.length, metrics)); });
+    ids.forEach((id, index) => {
+      positions.set(id, positionInStack(box, index, ids.length, metrics));
+    });
   }
   return { maxDisplacement, positions };
 }
@@ -95,7 +115,10 @@ export function placeCounterStacks(
 export function stackSize(count: number, metrics: CounterMetrics): ScreenSize {
   const columns = Math.min(metrics.perRow, count);
   const rows = Math.ceil(count / metrics.perRow);
-  return { height: rows * metrics.height + (rows - 1) * metrics.gap, width: columns * metrics.width + (columns - 1) * metrics.gap };
+  return {
+    height: rows * metrics.height + (rows - 1) * metrics.gap,
+    width: columns * metrics.width + (columns - 1) * metrics.gap
+  };
 }
 
 /** The top-left corner of one counter in its stack's box; a short last row is centred. */
@@ -138,9 +161,19 @@ export interface ScreenSize {
  * scenery (neighbouring land, water) are hidden instead of cut or covered; panning or zooming
  * brings them back. Everything is in screen pixels.
  */
-export function clearOnScreen(footprint: readonly ScreenRect[], viewport: ScreenSize, counters: readonly ScreenRect[]): boolean {
-  return footprint.every((rect) => rect.x >= 0 && rect.y >= 0 && rect.x + rect.width <= viewport.width && rect.y + rect.height <= viewport.height
-    && !counters.some((counter) => intersects(rect, counter)));
+export function clearOnScreen(
+  footprint: readonly ScreenRect[],
+  viewport: ScreenSize,
+  counters: readonly ScreenRect[]
+): boolean {
+  return footprint.every(
+    (rect) =>
+      rect.x >= 0 &&
+      rect.y >= 0 &&
+      rect.x + rect.width <= viewport.width &&
+      rect.y + rect.height <= viewport.height &&
+      !counters.some((counter) => intersects(rect, counter))
+  );
 }
 
 /** The neutral context labels to draw: those that fit entirely on screen and touch no counter. */
@@ -153,6 +186,10 @@ export function visibleContextLabels<Label extends MapPoint & { readonly text: s
   return labels.filter((label) => {
     const at = toScreen(label);
     const width = label.text.length * (contextLabelType.fontSize * contextGlyphEm + contextLabelType.letterSpacing);
-    return clearOnScreen([{ height: contextLabelType.fontSize, width, x: at.x - width / 2, y: at.y - contextLabelType.fontSize }], viewport, counters);
+    return clearOnScreen(
+      [{ height: contextLabelType.fontSize, width, x: at.x - width / 2, y: at.y - contextLabelType.fontSize }],
+      viewport,
+      counters
+    );
   });
 }

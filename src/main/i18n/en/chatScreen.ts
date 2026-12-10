@@ -3,7 +3,7 @@ import { addMessages } from "../index";
 /**
  * Talk on the Diplomacy tab: the entries (Talk, Table, Groups), a conversation, the composer, the
  * fixed questions, mute and report, new groups. What a computer says, a question as the list words it and why
- * talk was refused are the engine's words (`presentation/chat`, loaded when a conversation opens).
+ * talk was refused are the engine's words (`presentation/diplomacy/chat`, loaded when a conversation opens).
  * Plain, short, no "and" in a label.
  */
 export const chatScreen = addMessages({
@@ -55,11 +55,9 @@ export const chatScreen = addMessages({
 
   "chatScreen.composerLabel": "Write a message",
   "chatScreen.send": "Send",
-  "chatScreen.sendTo": "Send to {name}",
   "chatScreen.limit": "{count} of {max} letters",
   "chatScreen.firstNote": "Talk does not change the game. Only orders and signed treaties do.",
   "chatScreen.nextTurn": "You can talk again next turn.",
-  "chatScreen.computerNote": "A computer answers the questions from the list.",
   "chatScreen.personNote": "A person reads this and answers in their own words.",
   "chatScreen.noOneToAsk": "There is no computer here to ask.",
 
@@ -67,14 +65,11 @@ export const chatScreen = addMessages({
   "chatScreen.askTitle": "Ask {name}",
   "chatScreen.askWho": "Ask whom?",
   "chatScreen.askLabel": "Ask {name}: {question}",
-  "chatScreen.askCancel": "Close the list",
   "chatScreen.aboutOther": "About another side",
   "chatScreen.joinAgainst": "Join against whom?",
   "chatScreen.about": "Who is it about?",
   "chatScreen.pickBack": "Back to the questions",
-  "chatScreen.questionAttackMe": "Will you attack me?",
   "chatScreen.questionAttackOther": "Will you attack another side?",
-  "chatScreen.questionKeepMe": "Will you keep your promise to me?",
   "chatScreen.questionKeepOther": "Will you keep your promise to another side?",
   "chatScreen.questionJoinOther": "Would you join us against another side?",
 
@@ -92,12 +87,12 @@ export const chatScreen = addMessages({
   "chatScreen.muted": "{name} is muted. Their messages are hidden.",
   "chatScreen.showMuted": "Show muted",
   "chatScreen.showMutedLabel": "Show the messages from {name}",
-  "chatScreen.justMuted": "Muted. Their messages are hidden.",
 
   "chatScreen.groupsTitle": "Your groups",
   "chatScreen.gone": "That conversation has closed.",
   "chatScreen.noGroups": "You are in no group yet.",
   "chatScreen.groupRow": "Group with {members}",
+  "chatScreen.groupRowUnread": "Group with {members} New messages.",
   "chatScreen.newGroup": "New group",
   "chatScreen.newGroupTitle": "New group",
   "chatScreen.newGroupRange": "Choose {min} to {max} sides to join you. Who is in it cannot change.",

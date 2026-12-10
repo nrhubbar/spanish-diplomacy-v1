@@ -2,14 +2,24 @@ import { applyBuildOrder, plannedSpend, validateBuildOrder, withBuildOrders } fr
 import { addResources, subtractResources, treasuryOf } from "../../engine/resources";
 import { upkeepProblem } from "../../engine/economy/upkeep";
 import type { BuildOrder, GameState, Order, Scenario } from "../../engine/types";
-import { refusedFeedback } from "../../presentation/feedback";
+import { refusedFeedback } from "../../presentation/orders/feedback";
 import { withoutProposal } from "./cursor";
-import { type Draft, entriesOfKind, ordersOfKind, type Plan, type PlanKey, planOrders, removeKeys, unitKey, withOrders } from "./plan";
+import {
+  type Draft,
+  entriesOfKind,
+  ordersOfKind,
+  type Plan,
+  type PlanKey,
+  planOrders,
+  removeKeys,
+  unitKey,
+  withOrders
+} from "./plan";
 import { basketCost } from "./recruitment";
 import { feedback, type PlanningSession, withPlan } from "./draft";
 
 /**
- * $5: Build orders planned this turn, in the plan under `build:<site>:<slot>` keys. They are paid
+ * Build orders planned this turn, in the plan under `build:<site>:<slot>` keys. They are paid
  * at reveal, before Recruit and Replenish orders; the pane previews them as queued and paid,
  * against what the Recruit basket leaves.
  */
@@ -26,9 +36,22 @@ export function plannedBuilds(session: { readonly draft: Draft }): readonly Buil
 export function previewState(scenario: Scenario, session: PlanningSession): GameState {
   const { state } = session.game;
   const balance = treasuryOf(state, session.factionId);
-  const afterBasket: GameState = state.treasuries[session.factionId] === undefined
-    ? state
-    : { ...state, treasuries: { ...state.treasuries, [session.factionId]: subtractResources(balance, addResources(basketCost(scenario, session), plannedSpend(scenario, ordersOfKind(session.draft.plan, "manifest"), state))) } };
+  const afterBasket: GameState =
+    state.treasuries[session.factionId] === undefined
+      ? state
+      : {
+          ...state,
+          treasuries: {
+            ...state.treasuries,
+            [session.factionId]: subtractResources(
+              balance,
+              addResources(
+                basketCost(scenario, session),
+                plannedSpend(scenario, ordersOfKind(session.draft.plan, "manifest"), state)
+              )
+            )
+          }
+        };
   return withBuildOrders(scenario, afterBasket, plannedBuilds(session));
 }
 
@@ -52,8 +75,12 @@ export function planBuild(scenario: Scenario, session: PlanningSession, order: B
  */
 export function withoutEntries(scenario: Scenario, session: PlanningSession, keys: readonly PlanKey[]): Plan {
   const removed = new Set(keys);
-  const disbandGone = session.draft.plan.entries.some((entry) => removed.has(entry.key) && entry.order.kind === "disband");
-  const plan = disbandGone ? withoutUnpaidBasket(scenario, session, removeKeys(session.draft.plan, keys)) : removeKeys(session.draft.plan, keys);
+  const disbandGone = session.draft.plan.entries.some(
+    (entry) => removed.has(entry.key) && entry.order.kind === "disband"
+  );
+  const plan = disbandGone
+    ? withoutUnpaidBasket(scenario, session, removeKeys(session.draft.plan, keys))
+    : removeKeys(session.draft.plan, keys);
   if (!keys.some((key) => key.startsWith("build:"))) return plan;
   return withoutUnfittedBuilds(scenario, session, plan);
 }
@@ -65,7 +92,8 @@ function withoutUnpaidBasket(scenario: Scenario, session: PlanningSession, plan:
   const misfits: PlanKey[] = [];
   for (const { key, order } of plan.entries) {
     if (!basket(order)) continue;
-    if (upkeepProblem(scenario, session.game.state, session.factionId, [...kept, order]) === undefined) kept.push(order);
+    if (upkeepProblem(scenario, session.game.state, session.factionId, [...kept, order]) === undefined)
+      kept.push(order);
     else misfits.push(key);
   }
   return removeKeys(plan, misfits);
@@ -73,7 +101,16 @@ function withoutUnpaidBasket(scenario: Scenario, session: PlanningSession, plan:
 
 function withoutUnfittedBuilds(scenario: Scenario, session: PlanningSession, plan: Plan): Plan {
   const builds = entriesOfKind(plan, "build");
-  let state = previewState(scenario, { ...session, draft: { ...session.draft, plan: removeKeys(plan, builds.map((entry) => entry.key)) } });
+  let state = previewState(scenario, {
+    ...session,
+    draft: {
+      ...session.draft,
+      plan: removeKeys(
+        plan,
+        builds.map((entry) => entry.key)
+      )
+    }
+  });
   const misfits: PlanKey[] = [];
   for (const { key, order } of builds) {
     const applied = applyBuildOrder(scenario, state, order);
@@ -84,7 +121,7 @@ function withoutUnfittedBuilds(scenario: Scenario, session: PlanningSession, pla
 }
 
 /**
- * Contract 2.1, U-15: Remove. The one way to take orders out of the plan, by their keys, for
+ * Remove. The one way to take orders out of the plan, by their keys, for
  * every kind (a group move's row removes every key in it). An open proposal about one of the
  * units closes, and what was said goes.
  */

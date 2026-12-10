@@ -9,7 +9,7 @@ export interface AlertsStackProps extends StackProps {
 }
 
 /**
- * One SNS topic per stage that emails the owner. Later cards (the API, the store) point their
+ * One SNS topic per stage that emails the owner. The monitoring stack points its
  * CloudWatch alarms at `topic`; AWS sends a confirmation mail on first deploy.
  */
 export class AlertsStack extends Stack {

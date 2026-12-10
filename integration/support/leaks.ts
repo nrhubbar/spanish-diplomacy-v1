@@ -11,7 +11,8 @@
  *    32 random bytes written either way. Ids and words in this API have hyphens, and the longest
  *    id is far shorter.
  */
-const secretKey = /^(entropy|seeds?|nonces?|salt|streams?|rng|rngstate|randomness|random|bytes|rollstream|rollseed|diceseed|dicebytes|resolveentropy)$/iu;
+const secretKey =
+  /^(entropy|seeds?|nonces?|salt|streams?|rng|rngstate|randomness|random|bytes|rollstream|rollseed|diceseed|dicebytes|resolveentropy)$/iu;
 const hex = /^[0-9a-f]{48,}$/iu;
 const base64 = /^[A-Za-z0-9+/]{43,}={0,2}$/u;
 
@@ -21,20 +22,35 @@ const base64 = /^[A-Za-z0-9+/]{43,}={0,2}$/u;
  */
 export function scanForMarkers(value: unknown, markers: readonly string[], where = "reply"): string[] {
   const text = typeof value === "string" ? value : JSON.stringify(value);
-  return markers.filter((marker) => marker !== "" && text.includes(marker)).map((marker) => `${where} holds "${marker}"`);
+  return markers
+    .filter((marker) => marker !== "" && text.includes(marker))
+    .map((marker) => `${where} holds "${marker}"`);
 }
 
 export function scanForLeaks(value: unknown, path = "$"): string[] {
-  if (typeof value === "string") return hex.test(value) || base64.test(value) ? [`${path} is a long hex or base64 string`] : [];
+  if (typeof value === "string")
+    return hex.test(value) || base64.test(value) ? [`${path} is a long hex or base64 string`] : [];
   if (Array.isArray(value)) {
     const found: string[] = [];
-    if (value.length >= 16 && value.every((item) => typeof item === "number" && Number.isInteger(item) && item >= 0 && item <= 255)) found.push(`${path} is a list of ${String(value.length)} byte-sized numbers`);
-    value.forEach((item, index) => { found.push(...scanForLeaks(item, `${path}[${String(index)}]`)); });
+    if (
+      value.length >= 16 &&
+      value.every((item) => typeof item === "number" && Number.isInteger(item) && item >= 0 && item <= 255)
+    )
+      found.push(`${path} is a list of ${String(value.length)} byte-sized numbers`);
+    value.forEach((item, index) => {
+      found.push(...scanForLeaks(item, `${path}[${String(index)}]`));
+    });
     return found;
   }
   if (typeof value === "object" && value !== null) {
     // The engine's view keeps an empty `next` (the id counters, never in it): anything in it is a counter that leaked.
-    return Object.entries(value).flatMap(([key, item]) => [...(secretKey.test(key) ? [`${path}.${key} is named like randomness`] : []), ...(key === "next" && typeof item === "object" && item !== null && Object.keys(item as object).length > 0 ? [`${path}.next holds a counter`] : []), ...scanForLeaks(item, `${path}.${key}`)]);
+    return Object.entries(value).flatMap(([key, item]) => [
+      ...(secretKey.test(key) ? [`${path}.${key} is named like randomness`] : []),
+      ...(key === "next" && typeof item === "object" && item !== null && Object.keys(item as object).length > 0
+        ? [`${path}.next holds a counter`]
+        : []),
+      ...scanForLeaks(item, `${path}.${key}`)
+    ]);
   }
   return [];
 }

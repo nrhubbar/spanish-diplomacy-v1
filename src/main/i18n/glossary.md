@@ -1,6 +1,6 @@
 # Glossary
 
-One word for each thing, in every catalog. Taken from the text audit (`project/milestones/milestone-4-ideation/research/02-text-audit.md`) and the owner's answers (U-22 to U-27). `src/test/i18nCatalogs.test.ts` checks the banned column.
+One word for each thing, in every catalog. Taken from the text audit (`project/milestones/milestone-4-ideation/research/02-text-audit.md`) and the owner's answers (U-22 to U-27). `src/test/i18n/catalogs.test.ts` checks the banned column.
 
 ## Things
 
@@ -33,7 +33,7 @@ One word for each thing, in every catalog. Taken from the text audit (`project/m
 ## Spelling and form
 
 - British spelling: defence, colour, travelled, neighbouring, armour, manoeuvre. Keep the `-ize` the game already uses: demoralized, recognize.
-- Numbers as digits, with the language's grouping (1,480). Signed modifiers with a true minus (`−2`) from `presentation/glyphs.ts` or `signed()`.
+- Numbers as digits, with the language's grouping (1,480). Signed modifiers with a true minus (`−2`) from `presentation/words/glyphs.ts` or `signed()`.
 - Words for a thumb: tap, drag, pinch. Never click, hover, press or a key's name.
 - Era words (Motor, Rail, lorries, aircraft) come from scenario data. Text shared by every scenario uses none of them: Europe 1805 has no aircraft, trucks or rail.
 

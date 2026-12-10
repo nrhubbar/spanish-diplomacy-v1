@@ -13,7 +13,11 @@ export const APP_IDENTITY = {
   ink: { h: 25, l: 12, s: 20 }
 } as const;
 
-interface Hsl { readonly h: number; readonly l: number; readonly s: number }
+interface Hsl {
+  readonly h: number;
+  readonly l: number;
+  readonly s: number;
+}
 
 /**
  * The same colour as #rrggbb. Only the manifest needs this: operating systems and install
@@ -26,7 +30,9 @@ export function hexText({ h, l, s }: Hsl): string {
   const channel = (n: number): string => {
     const k = (n + h / 30) % 12;
     const value = light - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-    return Math.round(value * 255).toString(16).padStart(2, "0");
+    return Math.round(value * 255)
+      .toString(16)
+      .padStart(2, "0");
   };
   return `#${channel(0)}${channel(8)}${channel(4)}`;
 }

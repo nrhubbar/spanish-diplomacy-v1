@@ -19,9 +19,10 @@ async function settle<Value>(loaders: Readonly<Record<string, () => Promise<Valu
 }
 
 export async function loadBuiltInRegistry(...extra: readonly PackageSources[]): Promise<ScenarioRegistry> {
-  const [maps, plugins, scenarios] = await Promise.all([settle(lazy.maps), settle(lazy.plugins), settle(lazy.scenarios)]);
-  const registry = createScenarioRegistry({ ...builtInAssetSources, maps, plugins, scenarios }, ...extra);
-  // Manifest wording ships only with a game that has Manifesting.
-  if (registry.list().some((summary) => registry.require(summary.id).scenario.manifest !== undefined)) await import("../presentation/manifestWords");
-  return registry;
+  const [maps, plugins, scenarios] = await Promise.all([
+    settle(lazy.maps),
+    settle(lazy.plugins),
+    settle(lazy.scenarios)
+  ]);
+  return createScenarioRegistry({ ...builtInAssetSources, maps, plugins, scenarios }, ...extra);
 }

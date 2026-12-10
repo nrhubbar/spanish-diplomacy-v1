@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import "../i18n/en/hostRefusals";
 import "../i18n/en/remote";
-import { registerOnlineWords } from "../presentation/hostRefusals";
+import { registerOnlineWords } from "../presentation/words/hostRefusals";
 
 /** What an online game says for every code it can answer with; no code ever reaches the screen. */
 export function onlineRefusalText(refusal: { readonly code: string; readonly reason?: string }): string | undefined {
@@ -19,7 +19,15 @@ export function onlineRefusalText(refusal: { readonly code: string; readonly rea
     case "game-ended":
       return t("remote.gameEnded");
     case "game-stopped":
-      return refusal.reason === "host" ? t("remote.gameStopped.host") : refusal.reason === "idle" ? t("remote.gameStopped.idle") : refusal.reason === "needs-version" ? t("remote.gameStopped.needsVersion") : refusal.reason === "too-large" ? t("remote.gameStopped.tooLarge") : t("remote.gameStopped.plain");
+      return refusal.reason === "host"
+        ? t("remote.gameStopped.host")
+        : refusal.reason === "idle"
+          ? t("remote.gameStopped.idle")
+          : refusal.reason === "needs-version"
+            ? t("remote.gameStopped.needsVersion")
+            : refusal.reason === "too-large"
+              ? t("remote.gameStopped.tooLarge")
+              : t("remote.gameStopped.plain");
     case "in-lobby":
       return t("remote.notStarted");
     case "internal":
@@ -34,6 +42,8 @@ export function onlineRefusalText(refusal: { readonly code: string; readonly rea
       return t("remote.notHost");
     case "not-lobby":
       return t("remote.notLobby");
+    case "not-ready":
+      return t("remote.notReady");
     case "not-started":
       return t("remote.notStarted");
     case "not-your-seat":

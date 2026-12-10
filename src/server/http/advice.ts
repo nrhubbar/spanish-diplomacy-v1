@@ -1,8 +1,10 @@
-import type { FactionId, Reason } from "../../main/engine/types";
+import type { Reason } from "../../main/engine/types";
 import { adviseOnDraft } from "../../main/game/advice";
+import type { ParsedRequest } from "../../main/game/api";
 import { parseCommand } from "../../main/game/commandSchema";
-import { findGame, isReply, malformed, notPlaying, ok, refuse } from "./actions";
-import { parseBody } from "./schemas";
+import { notPlaying } from "../../main/game/online";
+import { findGame } from "./load";
+import { isReply, ok, refuse } from "./reply";
 import type { Caller, Deps, Reply } from "./types";
 
 /**
@@ -23,21 +25,27 @@ const reasonShape = (reason: Reason): Reason => ({
   ...(reason.side === undefined ? {} : { side: reason.side })
 });
 
-export async function adviseTreaty(deps: Deps, caller: Caller, input: unknown): Promise<Reply> {
-  const body = parseBody("AdviseTreaty", input);
-  if (body === undefined) return malformed();
-  const parsed = parseCommand({ body: body.body, factionId: body.factionId, kind: "draft-treaty", turnNumber: body.turnNumber });
-  if (!parsed.ok || parsed.command.kind !== "draft-treaty") return malformed();
-  const found = await findGame(deps, caller, body, "none", true);
+export async function adviseTreaty(deps: Deps, caller: Caller, body: ParsedRequest<"AdviseTreaty">): Promise<Reply> {
+  const parsed = parseCommand({
+    body: body.body,
+    factionId: body.factionId,
+    kind: "draft-treaty",
+    turnNumber: body.turnNumber
+  });
+  if (!parsed.ok || parsed.command.kind !== "draft-treaty") return refuse("malformed");
+  const found = await findGame(deps, caller, body, "play");
   if (isReply(found)) return found;
   const { record } = found;
-  const factionId = body.factionId as FactionId;
+  const { factionId } = body;
   const stopped = notPlaying(record);
-  if (stopped !== undefined) return stopped;
+  if (stopped !== undefined) return refuse(stopped.code);
   if (!found.seats.includes(factionId)) return refuse("not-your-seat");
   if (body.turnNumber !== record.state.turnNumber) return refuse("wrong-turn");
   const advice = adviseOnDraft(found.scenario, record, factionId, parsed.command.body);
-  if (!advice.ok) return advice.refusal.code === "not-your-seat" || advice.refusal.code === "turn-ended" ? refuse(advice.refusal.code) : refuse("bad-treaty", advice.refusal);
+  if (!advice.ok)
+    return advice.refusal.code === "not-your-seat" || advice.refusal.code === "turn-ended"
+      ? refuse(advice.refusal.code)
+      : refuse("bad-treaty", advice.refusal);
   return ok({
     advice: advice.advice.map((one) => ({
       faction: one.faction,

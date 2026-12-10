@@ -15,7 +15,12 @@ export type LonLat = readonly [number, number];
 type Rgb = readonly [number, number, number];
 
 /** Lambert conformal conic centred on 50N 15E, standard parallels 40N and 60N. Map units are kilometres. */
-export const projection: LambertConformalConic = { centralMeridian: 15, originLatitude: 50, radius: 6371.0088, standardParallels: [40, 60] };
+export const projection: LambertConformalConic = {
+  centralMeridian: 15,
+  originLatitude: 50,
+  radius: 6371.0088,
+  standardParallels: [40, 60]
+};
 
 /** Morocco to the North Cape, the Atlantic to the Caucasus. The camera never pans its centre outside it. */
 export const viewBox: Rect = { x: -2700, y: -2500, width: 5300, height: 4800 };
@@ -52,7 +57,9 @@ export const outputs = {
 } as const;
 
 /** Places too small for a region of their own, drawn as a circle of this radius (km). */
-export const enclaves: Readonly<Record<string, { readonly labelOffset: { readonly x: number; readonly y: number }; readonly radius: number }>> = {
+export const enclaves: Readonly<
+  Record<string, { readonly labelOffset: { readonly x: number; readonly y: number }; readonly radius: number }>
+> = {
   gibraltar: { labelOffset: { x: 0, y: 34 }, radius: 14 },
   malta: { labelOffset: { x: 0, y: 34 }, radius: 16 }
 };
@@ -61,36 +68,108 @@ export const enclaves: Readonly<Record<string, { readonly labelOffset: { readonl
 export const handBorders: readonly (readonly [string, string])[] = [["gibraltar", "cadiz"]];
 
 /** Sea crossings inside one territory, so that its sub-territories form one connected whole. */
-export const seaLinks: readonly (readonly [string, string])[] = [["candia", "rhodes"], ["norrkoping", "visby"]];
+export const seaLinks: readonly (readonly [string, string])[] = [
+  ["candia", "rhodes"],
+  ["norrkoping", "visby"]
+];
 
 /** Sea connections between territories, named by the sub-territory whose port is used at each end. */
 export const seaCrossings: readonly (readonly [string, string])[] = [
   // The Channel, the North Sea and the Atlantic
-  ["boulogne", "london"], ["brest", "plymouth"], ["brest", "cork"], ["antwerp", "london"], ["amsterdam", "london"],
-  ["amsterdam", "york"], ["bremen", "norwich"], ["kiel", "norwich"], ["copenhagen", "norwich"], ["dublin", "york"],
-  ["belfast", "edinburgh"], ["edinburgh", "christiansand"], ["plymouth", "corunna"], ["plymouth", "lisbon"],
-  ["plymouth", "gibraltar"], ["bordeaux", "corunna"], ["la-rochelle", "bilbao"], ["lisbon", "cadiz"], ["lisbon", "tangier"],
+  ["boulogne", "london"],
+  ["brest", "plymouth"],
+  ["brest", "cork"],
+  ["antwerp", "london"],
+  ["amsterdam", "london"],
+  ["amsterdam", "york"],
+  ["bremen", "norwich"],
+  ["kiel", "norwich"],
+  ["copenhagen", "norwich"],
+  ["dublin", "york"],
+  ["belfast", "edinburgh"],
+  ["edinburgh", "christiansand"],
+  ["plymouth", "corunna"],
+  ["plymouth", "lisbon"],
+  ["plymouth", "gibraltar"],
+  ["bordeaux", "corunna"],
+  ["la-rochelle", "bilbao"],
+  ["lisbon", "cadiz"],
+  ["lisbon", "tangier"],
   // The Baltic
-  ["kiel", "copenhagen"], ["aarhus", "christiansand"], ["aarhus", "gothenburg"], ["copenhagen", "malmo"],
-  ["copenhagen", "stralsund"], ["copenhagen", "christiania"], ["malmo", "stralsund"], ["visby", "riga"], ["stockholm", "abo"],
-  ["stockholm", "reval"], ["helsingfors", "reval"], ["helsingfors", "petersburg"], ["danzig", "visby"], ["stettin", "copenhagen"],
-  ["konigsberg", "riga"], ["umea", "uleaborg"], ["stettin", "stralsund"],
+  ["kiel", "copenhagen"],
+  ["aarhus", "christiansand"],
+  ["aarhus", "gothenburg"],
+  ["copenhagen", "malmo"],
+  ["copenhagen", "stralsund"],
+  ["copenhagen", "christiania"],
+  ["malmo", "stralsund"],
+  ["visby", "riga"],
+  ["stockholm", "abo"],
+  ["stockholm", "reval"],
+  ["helsingfors", "reval"],
+  ["helsingfors", "petersburg"],
+  ["danzig", "visby"],
+  ["stettin", "copenhagen"],
+  ["konigsberg", "riga"],
+  ["umea", "uleaborg"],
+  ["stettin", "stralsund"],
   // The western Mediterranean
-  ["gibraltar", "tangier"], ["gibraltar", "palma"], ["gibraltar", "valletta"], ["cadiz", "tangier"], ["palma", "barcelona"],
-  ["palma", "valencia"], ["palma", "algiers"], ["cartagena", "oran"], ["marseille", "ajaccio"], ["marseille", "palma"],
-  ["marseille", "algiers"], ["genoa", "bastia"], ["bastia", "leghorn"], ["ajaccio", "sassari"], ["cagliari", "palermo"],
-  ["cagliari", "tunis"], ["naples", "palermo"], ["naples", "cagliari"], ["palermo", "tunis"], ["messina", "valletta"],
-  ["valletta", "tripoli"], ["valletta", "tunis"], ["valletta", "corfu"], ["valletta", "candia"], ["valletta", "alexandria"],
+  ["gibraltar", "tangier"],
+  ["gibraltar", "palma"],
+  ["gibraltar", "valletta"],
+  ["cadiz", "tangier"],
+  ["palma", "barcelona"],
+  ["palma", "valencia"],
+  ["palma", "algiers"],
+  ["cartagena", "oran"],
+  ["marseille", "ajaccio"],
+  ["marseille", "palma"],
+  ["marseille", "algiers"],
+  ["genoa", "bastia"],
+  ["bastia", "leghorn"],
+  ["ajaccio", "sassari"],
+  ["cagliari", "palermo"],
+  ["cagliari", "tunis"],
+  ["naples", "palermo"],
+  ["naples", "cagliari"],
+  ["palermo", "tunis"],
+  ["messina", "valletta"],
+  ["valletta", "tripoli"],
+  ["valletta", "tunis"],
+  ["valletta", "corfu"],
+  ["valletta", "candia"],
+  ["valletta", "alexandria"],
   ["marseille", "valletta"],
   // The Adriatic, the Aegean and the Levant
-  ["venice", "zara"], ["ancona", "zara"], ["trieste", "ancona"], ["bari", "scutari"], ["bari", "corfu"], ["corfu", "scutari"],
-  ["corfu", "tripolitza"], ["athens", "candia"], ["athens", "smyrna"], ["salonica", "smyrna"], ["rhodes", "smyrna"],
-  ["candia", "alexandria"], ["candia", "benghazi"], ["rhodes", "nicosia"], ["nicosia", "acre"],
-  ["nicosia", "alexandria"], ["alexandria", "acre"], ["salonica", "athens"],
+  ["venice", "zara"],
+  ["ancona", "zara"],
+  ["trieste", "ancona"],
+  ["bari", "scutari"],
+  ["bari", "corfu"],
+  ["corfu", "scutari"],
+  ["corfu", "tripolitza"],
+  ["athens", "candia"],
+  ["athens", "smyrna"],
+  ["salonica", "smyrna"],
+  ["rhodes", "smyrna"],
+  ["candia", "alexandria"],
+  ["candia", "benghazi"],
+  ["rhodes", "nicosia"],
+  ["nicosia", "acre"],
+  ["nicosia", "alexandria"],
+  ["alexandria", "acre"],
+  ["salonica", "athens"],
   // The Black Sea
-  ["constantinople", "sevastopol"], ["constantinople", "odessa"], ["odessa", "sevastopol"], ["odessa", "varna"],
-  ["kaffa", "yekaterinodar"], ["kaffa", "trebizond"], ["kastamonu", "sevastopol"], ["kutaisi", "kaffa"],
-  ["kutaisi", "trebizond"], ["constantinople", "trebizond"]
+  ["constantinople", "sevastopol"],
+  ["constantinople", "odessa"],
+  ["odessa", "sevastopol"],
+  ["odessa", "varna"],
+  ["kaffa", "yekaterinodar"],
+  ["kaffa", "trebizond"],
+  ["kastamonu", "sevastopol"],
+  ["kutaisi", "kaffa"],
+  ["kutaisi", "trebizond"],
+  ["constantinople", "trebizond"]
 ];
 
 export const contextLabels: readonly { readonly text: string; readonly at: LonLat }[] = [
@@ -105,13 +184,59 @@ export const contextLabels: readonly { readonly text: string; readonly at: LonLa
 ];
 
 /** Straight names at a point; a name with two points follows the line between them. */
-export const waterLabels: readonly { readonly text: string; readonly tier: "overview" | "operational" | "detail"; readonly at: readonly LonLat[] }[] = [
-  { text: "Atlantic Ocean", tier: "overview", at: [[-14.5, 41], [-14.5, 50]] },
-  { text: "North Sea", tier: "overview", at: [[1.2, 55.5], [6.2, 56.8]] },
-  { text: "Norwegian Sea", tier: "overview", at: [[-2, 65], [8, 67.5]] },
-  { text: "Mediterranean Sea", tier: "overview", at: [[15.5, 35.1], [24, 33.7]] },
-  { text: "Black Sea", tier: "overview", at: [[30.2, 43.1], [38.2, 43.1]] },
-  { text: "Baltic Sea", tier: "overview", at: [[16.2, 55.5], [19.8, 57.3]] },
+export const waterLabels: readonly {
+  readonly text: string;
+  readonly tier: "overview" | "operational" | "detail";
+  readonly at: readonly LonLat[];
+}[] = [
+  {
+    text: "Atlantic Ocean",
+    tier: "overview",
+    at: [
+      [-14.5, 41],
+      [-14.5, 50]
+    ]
+  },
+  {
+    text: "North Sea",
+    tier: "overview",
+    at: [
+      [1.2, 55.5],
+      [6.2, 56.8]
+    ]
+  },
+  {
+    text: "Norwegian Sea",
+    tier: "overview",
+    at: [
+      [-2, 65],
+      [8, 67.5]
+    ]
+  },
+  {
+    text: "Mediterranean Sea",
+    tier: "overview",
+    at: [
+      [15.5, 35.1],
+      [24, 33.7]
+    ]
+  },
+  {
+    text: "Black Sea",
+    tier: "overview",
+    at: [
+      [30.2, 43.1],
+      [38.2, 43.1]
+    ]
+  },
+  {
+    text: "Baltic Sea",
+    tier: "overview",
+    at: [
+      [16.2, 55.5],
+      [19.8, 57.3]
+    ]
+  },
   { text: "Bay of Biscay", tier: "operational", at: [[-4.6, 45.3]] },
   { text: "English Channel", tier: "operational", at: [[-2.4, 49.95]] },
   { text: "Irish Sea", tier: "detail", at: [[-5, 53.7]] },
@@ -129,7 +254,9 @@ export const waterLabels: readonly { readonly text: string; readonly tier: "over
 ];
 
 /** Rivers drawn, by their Natural Earth names. `main` rivers show at every zoom. */
-export const rivers: Readonly<Record<string, { readonly name: string; readonly rank: "main" | "tributary"; readonly source: readonly string[] }>> = {
+export const rivers: Readonly<
+  Record<string, { readonly name: string; readonly rank: "main" | "tributary"; readonly source: readonly string[] }>
+> = {
   danube: { name: "Danube", rank: "main", source: ["Donau", "Danube"] },
   rhine: { name: "Rhine", rank: "main", source: ["Rhine", "Rhein", "Rhin", "Waal"] },
   elbe: { name: "Elbe", rank: "main", source: ["Elbe"] },
@@ -181,7 +308,16 @@ export const art = {
     [2700, [202, 186, 158]],
     [3500, [236, 230, 216]]
   ] satisfies (readonly [number, Rgb])[],
-  relief: { ambient: 0.1, broadExaggeration: 22, broadRadius: 9, broadWeight: 0.55, brightest: 1.3, darkest: 0.42, exaggeration: 11, ridge: 0.14 },
+  relief: {
+    ambient: 0.1,
+    broadExaggeration: 22,
+    broadRadius: 9,
+    broadWeight: 0.55,
+    brightest: 1.3,
+    darkest: 0.42,
+    exaggeration: 11,
+    ridge: 0.14
+  },
   /** Land outside the game: cooler and greyer, so the playable board reads as gold. */
   neutral: { lift: 10, saturation: 0.22, tint: [0.86, 0.93, 1.04] satisfies Rgb, tone: 0.82 },
   lake: [86, 124, 172] satisfies Rgb,

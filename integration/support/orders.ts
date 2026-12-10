@@ -34,14 +34,24 @@ export interface FindOptions {
   readonly trials?: number;
 }
 
-export async function findOrders(player: Player, gameId: string, factionId: string, turnNumber: number, scenarioId: string, options: FindOptions = {}): Promise<Found> {
+export async function findOrders(
+  player: Player,
+  gameId: string,
+  factionId: string,
+  turnNumber: number,
+  scenarioId: string,
+  options: FindOptions = {}
+): Promise<Found> {
   const turn = expectShape(await player.getTurn({ factionId, gameId, turnNumber }), currentTurnReply).turn;
   const board = turn.board;
   let revision = turn.orders?.revision ?? 0;
   const own = Object.values(board.units).filter((unit) => unit.factionId === factionId);
   const targets = Object.keys(board.control);
   // Attacks first: where this seat does not hold the ground alone.
-  const ordered = [...targets.filter((id) => !holdsAlone(board, factionId, id)), ...targets.filter((id) => holdsAlone(board, factionId, id))];
+  const ordered = [
+    ...targets.filter((id) => !holdsAlone(board, factionId, id)),
+    ...targets.filter((id) => holdsAlone(board, factionId, id))
+  ];
   const wanted = options.moves ?? 3;
   const budget = options.trials ?? 150;
   const accepted: { attack: boolean; order: Order }[] = [];
@@ -57,7 +67,10 @@ export async function findOrders(player: Player, gameId: string, factionId: stri
       spent.accepted += 1;
       return true;
     }
-    if (codeOf(reply) !== "bad-orders") throw new Error(`A trial move was refused with something other than bad-orders: HTTP ${String(reply.status)} ${JSON.stringify(reply.body)}`);
+    if (codeOf(reply) !== "bad-orders")
+      throw new Error(
+        `A trial move was refused with something other than bad-orders: HTTP ${String(reply.status)} ${JSON.stringify(reply.body)}`
+      );
     learned.set(key, false);
     spent.refused += 1;
     return false;
@@ -67,7 +80,10 @@ export async function findOrders(player: Player, gameId: string, factionId: stri
     if (accepted.length >= wanted || spent.accepted + spent.refused >= budget) break;
     const from = unit.territoryId;
     const known = (to: string): boolean | undefined => learned.get(`${scenarioId}|${unit.id}|${from}>${to}`);
-    const candidates = [...ordered.filter((to) => known(to) === true), ...ordered.filter((to) => to !== from && known(to) === undefined)];
+    const candidates = [
+      ...ordered.filter((to) => known(to) === true),
+      ...ordered.filter((to) => to !== from && known(to) === undefined)
+    ];
     for (const to of candidates) {
       if (spent.accepted + spent.refused >= budget) break;
       const order: Order = { factionId, from, kind: "move", to, unitId: unit.id };
@@ -83,7 +99,13 @@ export async function findOrders(player: Player, gameId: string, factionId: stri
   let attacks = 0;
   let saved: readonly Order[] = [];
   if (accepted.length > 0) {
-    const reply = await player.createOrders({ gameId, factionId, orders: accepted.map((item) => item.order), revision: revision + 1, turnNumber });
+    const reply = await player.createOrders({
+      gameId,
+      factionId,
+      orders: accepted.map((item) => item.order),
+      revision: revision + 1,
+      turnNumber
+    });
     if (reply.status === 200) {
       const kept = expectShape(reply, ordersReply).orders;
       revision = kept.revision;
@@ -92,8 +114,14 @@ export async function findOrders(player: Player, gameId: string, factionId: stri
     } else {
       // Two moves that cannot stand together: keep the first alone.
       const first = accepted[0];
-      const retry = first === undefined ? undefined : await player.createOrders({ gameId, factionId, orders: [first.order], revision: revision + 1, turnNumber });
-      if (retry === undefined || retry.status !== 200) throw new Error(`Orders accepted one at a time were refused again: HTTP ${String(reply.status)} ${JSON.stringify(reply.body)}`);
+      const retry =
+        first === undefined
+          ? undefined
+          : await player.createOrders({ gameId, factionId, orders: [first.order], revision: revision + 1, turnNumber });
+      if (retry === undefined || retry.status !== 200)
+        throw new Error(
+          `Orders accepted one at a time were refused again: HTTP ${String(reply.status)} ${JSON.stringify(reply.body)}`
+        );
       const kept = expectShape(retry, ordersReply).orders;
       revision = kept.revision;
       saved = kept.orders;

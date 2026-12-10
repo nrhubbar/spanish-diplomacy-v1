@@ -27,11 +27,18 @@ export function connect(url: string, timeoutMs = 15_000): Promise<Watch> {
     let taken = 0;
     let wake: (() => void) | undefined;
     let opened = false;
-    const timer = setTimeout(() => { socket.close(); reject(new Error(`The socket did not open within ${String(timeoutMs)} ms.`)); }, timeoutMs);
+    const timer = setTimeout(() => {
+      socket.close();
+      reject(new Error(`The socket did not open within ${String(timeoutMs)} ms.`));
+    }, timeoutMs);
     socket.addEventListener("message", (event) => {
       const raw = String(event.data);
       let parsed: unknown;
-      try { parsed = JSON.parse(raw); } catch { parsed = undefined; }
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        parsed = undefined;
+      }
       const checked = socketMessage.safeParse(parsed);
       expect(scanForLeaks(parsed), "a socket frame carries a secret").toEqual([]);
       if (checked.success) seen.push(checked.data);
@@ -42,28 +49,49 @@ export function connect(url: string, timeoutMs = 15_000): Promise<Watch> {
       opened = true;
       clearTimeout(timer);
       resolve({
-        close: () => { socket.close(); },
-        next: (what, match = () => true, wait = 15_000) => new Promise((done, fail) => {
-          const stop = setTimeout(() => { wake = undefined; fail(new Error(`No socket message for "${what}" within ${String(wait)} ms. Received: ${JSON.stringify(seen.slice(taken))}`)); }, wait);
-          const look = (): void => {
-            while (taken < seen.length) {
-              const message = seen[taken++] as SocketMessage;
-              if (match(message)) { clearTimeout(stop); wake = undefined; done(message); return; }
-            }
-            wake = look;
-          };
-          look();
-        }),
+        close: () => {
+          socket.close();
+        },
+        next: (what, match = () => true, wait = 15_000) =>
+          new Promise((done, fail) => {
+            const stop = setTimeout(() => {
+              wake = undefined;
+              fail(
+                new Error(
+                  `No socket message for "${what}" within ${String(wait)} ms. Received: ${JSON.stringify(seen.slice(taken))}`
+                )
+              );
+            }, wait);
+            const look = (): void => {
+              while (taken < seen.length) {
+                const message = seen[taken++] as SocketMessage;
+                if (match(message)) {
+                  clearTimeout(stop);
+                  wake = undefined;
+                  done(message);
+                  return;
+                }
+              }
+              wake = look;
+            };
+            look();
+          }),
         seen,
-        send: (message) => { socket.send(typeof message === "string" ? message : JSON.stringify(message)); },
+        send: (message) => {
+          socket.send(typeof message === "string" ? message : JSON.stringify(message));
+        },
         strays
       });
     });
-    const refused = (): void => { clearTimeout(timer); if (!opened) reject(new Error("The server refused the connection.")); };
+    const refused = (): void => {
+      clearTimeout(timer);
+      if (!opened) reject(new Error("The server refused the connection."));
+    };
     socket.addEventListener("error", refused);
     socket.addEventListener("close", refused);
   });
 }
 
 /** The socket address for one person: the token travels in the query string (a browser cannot set headers). */
-export const socketAddress = (base: string, authorization: string): string => `${base}?token=${encodeURIComponent(authorization.replace(/^Bearer /u, ""))}`;
+export const socketAddress = (base: string, authorization: string): string =>
+  `${base}?token=${encodeURIComponent(authorization.replace(/^Bearer /u, ""))}`;

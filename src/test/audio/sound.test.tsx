@@ -1,10 +1,13 @@
+// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../main/app";
-import type { SoundOutput } from "../../main/audio/director";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/home";
+import type { MusicMode, SoundOutput } from "../../main/audio/director";
 import { storageKey } from "../../main/state/soundLevels";
 import { startSound } from "../../main/audio/start";
 import { storedSound } from "../../main/audio/stored";
@@ -15,15 +18,27 @@ import { RegistryContext } from "../../main/hooks";
 import { useDetailWanted } from "../../main/map/useDetailWanted";
 import { NotificationShelf } from "../../main/notifications/NotificationShelf";
 import { SettingsScreen } from "../../main/screens/SettingsScreen";
-import { setLevel, setMuted } from "../../main/state/audioSlice";
-import { beginPlanning, endTurn, exitGame, openSetup, setActorKind, startGame } from "../../main/state/gameSlice";
+import { buttonClicked, setLevel, setMuted } from "../../main/state/audioSlice";
+import { beginPlanning, endTurn, exitGame, openSetup, setActorKind, startGame } from "../../main/state/gameActions";
 import { type AppStore, createAppStore } from "../../main/state/store";
 import { act, renderHook } from "@testing-library/react";
-import { faction, seedNextGame, testRegistry, testStore } from "../support";
+import { faction, seedNextGame, testRegistry, testStore } from "../support/support";
 
 function sound(connection?: ConnectionHint, stored: Record<string, string> = {}, betweenMs = 5000) {
-  const output = { duckMusic: vi.fn(), play: vi.fn<SoundOutput["play"]>(() => true), setEffectsGain: vi.fn(), setMusic: vi.fn(), stop: vi.fn(), unlock: vi.fn() } satisfies SoundOutput;
-  const storage = () => ({ getItem: (key: string) => stored[key] ?? null, setItem: (key: string, value: string) => { stored[key] = value; } });
+  const output = {
+    duckMusic: vi.fn(),
+    play: vi.fn<SoundOutput["play"]>(() => true),
+    setEffectsGain: vi.fn(),
+    setMusic: vi.fn(),
+    stop: vi.fn(),
+    unlock: vi.fn()
+  } satisfies SoundOutput;
+  const storage = () => ({
+    getItem: (key: string) => stored[key] ?? null,
+    setItem: (key: string, value: string) => {
+      stored[key] = value;
+    }
+  });
   const store = testStore({ audio: storedSound(storage, connection) });
   let now = 0;
   const stop = startSound({
@@ -35,13 +50,16 @@ function sound(connection?: ConnectionHint, stored: Record<string, string> = {},
     store
   });
   stops.push(stop);
-  const musicOn = () => output.setMusic.mock.lastCall?.[0] as boolean;
-  return { musicOn, output, store, stored };
+  const musicMode = () => output.setMusic.mock.lastCall?.[0] as MusicMode;
+  /** The game's music, not the menu's. */
+  const musicOn = () => musicMode() === "game";
+  return { musicMode, musicOn, output, store, stored };
 }
 
 function campaign(store: AppStore, humans: readonly string[] = ["republic"]): void {
   store.dispatch(openSetup());
-  for (const id of ["republic", "north", "south"]) store.dispatch(setActorKind({ factionId: faction(id), kind: humans.includes(id) ? "local-human" : "computer" }));
+  for (const id of ["republic", "north", "south"])
+    store.dispatch(setActorKind({ factionId: faction(id), kind: humans.includes(id) ? "local-human" : "computer" }));
   seedNextGame("7");
   store.dispatch(startGame());
   store.dispatch(beginPlanning());
@@ -53,17 +71,62 @@ afterEach(() => {
   cleanup();
 });
 
+describe("sound outside a game", () => {
+  it("plays the menu music outside a game and the game's music in one", () => {
+    const { musicMode, store } = sound();
+    expect(musicMode()).toBe("menu");
+    store.dispatch(openSetup());
+    expect(musicMode()).toBe("menu");
+    campaign(store);
+    expect(musicMode()).toBe("game");
+    store.dispatch(exitGame());
+    expect(musicMode()).toBe("menu");
+  });
+
+  it("is silent in a hidden tab and when music is muted", () => {
+    const { musicMode, store } = sound();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(musicMode()).toBe("off");
+    hidden.mockRestore();
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(musicMode()).toBe("menu");
+    store.dispatch(setMuted({ channel: "music", muted: true }));
+    expect(musicMode()).toBe("off");
+  });
+
+  it("does not announce the music for the menu's track, only for the game's", () => {
+    const { store } = sound();
+    expect(store.getState().notifications.notifications).toEqual([]);
+    campaign(store);
+    expect(store.getState().notifications.notifications).toHaveLength(1);
+  });
+
+  it("sounds a button click at the Effects level", () => {
+    const { output, store } = sound();
+    store.dispatch(buttonClicked());
+    expect(output.play.mock.calls.map(([play]) => play.cue)).toEqual(["click"]);
+    store.dispatch(setMuted({ channel: "effects", muted: true }));
+    store.dispatch(buttonClicked());
+    expect(output.play).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("sound in a game", () => {
   it("starts music with the first campaign, with a notice that can mute it, once", async () => {
     const { musicOn, store, stored } = sound();
     expect(musicOn()).toBe(false);
     campaign(store);
     expect(musicOn()).toBe(true);
-    render(<Provider store={store}><NotificationShelf /></Provider>);
-    expect(screen.getByText("Music is on. Turn it down or off in Settings.")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Mute music" }));
+    render(
+      <Provider store={store}>
+        <NotificationShelf />
+      </Provider>
+    );
+    expect(screen.getByText(t("home.notice.musicOn"))).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: t("home.notice.muteMusic") }));
     expect(musicOn()).toBe(false);
-    expect(screen.queryByRole("button", { name: "Mute music" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("home.notice.muteMusic") })).toBeNull();
     expect(stored[storageKey]).toContain('"noticeSeen":true');
     store.dispatch(setMuted({ channel: "music", muted: false }));
     expect(store.getState().notifications.notifications).toEqual([]);
@@ -125,7 +188,9 @@ describe("sound in a game", () => {
     for (const stop of stops.splice(0)) stop();
     document.dispatchEvent(new Event("pointerdown"));
     expect(output.unlock).toHaveBeenCalledTimes(1);
-    const blocked = (): never => { throw new Error("blocked"); };
+    const blocked = (): never => {
+      throw new Error("blocked");
+    };
     stops.push(startSound({ document, now: () => 0, output, registry: testRegistry(), storage: blocked, store }));
     store.dispatch(setLevel({ channel: "music", level: 15 }));
     expect(store.getState().audio.levels.music.level).toBe(15);
@@ -133,10 +198,20 @@ describe("sound in a game", () => {
   });
 
   it("keeps a level the player changed before sound had loaded", () => {
-    const stored: Record<string, string> = { [storageKey]: JSON.stringify({ levels: { effects: { level: 20, muted: false } } }) };
-    const storage = () => ({ getItem: (key: string) => stored[key] ?? null, setItem: (key: string, value: string) => { stored[key] = value; } });
+    const stored: Record<string, string> = {
+      [storageKey]: JSON.stringify({ levels: { effects: { level: 20, muted: false } } })
+    };
+    const storage = () => ({
+      getItem: (key: string) => stored[key] ?? null,
+      setItem: (key: string, value: string) => {
+        stored[key] = value;
+      }
+    });
     const { output } = sound();
-    const store = createAppStore({ preloadedState: { audio: storedSound(storage, undefined) }, registry: testRegistry() });
+    const store = createAppStore({
+      preloadedState: { audio: storedSound(storage, undefined) },
+      registry: testRegistry()
+    });
     expect(store.getState().audio.levels.effects.level).toBe(20);
     store.dispatch(setLevel({ channel: "effects", level: 45 }));
     stops.push(startSound({ document, now: () => 0, output, registry: testRegistry(), storage, store }));
@@ -148,7 +223,15 @@ describe("sound in a game", () => {
 describe("sound controls", () => {
   it("sets, mutes and resets each channel on its own, and plays a tick on release", async () => {
     const { output, store } = sound();
-    render(<Provider store={store}><RegistryContext value={testRegistry()}><MemoryRouter initialEntries={["/settings"]}><App /></MemoryRouter></RegistryContext></Provider>);
+    render(
+      <Provider store={store}>
+        <RegistryContext value={testRegistry()}>
+          <MemoryRouter initialEntries={["/settings"]}>
+            <App />
+          </MemoryRouter>
+        </RegistryContext>
+      </Provider>
+    );
     const effects = screen.getByRole("slider", { name: "Effects" });
     fireEvent.change(effects, { target: { value: "35" } });
     fireEvent.pointerUp(effects);
@@ -162,16 +245,20 @@ describe("sound controls", () => {
     expect(screen.getByRole("button", { name: "Mute master" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Reset sound" }));
     expect(effects).toHaveValue("80");
-    await userEvent.click(screen.getByRole("button", { name: "Credits" }));
-    expect(await screen.findByRole("heading", { name: "Credits" })).toBeVisible();
-    expect(screen.getAllByRole("link", { name: "CC BY 4.0" })[0]).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
   });
 
   it("says that it is saving data, and reaches Credits from the start screen and back", async () => {
     const { store } = sound({ effectiveType: "2g" });
-    const at = (path: string) => render(<Provider store={store}><RegistryContext value={testRegistry()}><MemoryRouter initialEntries={[path]}><App /></MemoryRouter></RegistryContext></Provider>);
+    const at = (path: string) =>
+      render(
+        <Provider store={store}>
+          <RegistryContext value={testRegistry()}>
+            <MemoryRouter initialEntries={[path]}>
+              <App />
+            </MemoryRouter>
+          </RegistryContext>
+        </Provider>
+      );
     at("/settings");
     expect(screen.getByText(/Data saver is on/)).toBeVisible();
     cleanup();
@@ -182,25 +269,48 @@ describe("sound controls", () => {
   });
 
   it("is in Settings and not in More, which leads there (N9)", () => {
-    render(<Provider store={testStore()}><MemoryRouter><MoreList /></MemoryRouter></Provider>);
+    render(
+      <Provider store={testStore()}>
+        <MemoryRouter>
+          <MoreList />
+        </MemoryRouter>
+      </Provider>
+    );
     expect(screen.queryAllByRole("slider")).toEqual([]);
     cleanup();
-    render(<Provider store={testStore()}><RegistryContext value={testRegistry()}><MemoryRouter><SettingsScreen /></MemoryRouter></RegistryContext></Provider>);
+    render(
+      <Provider store={testStore()}>
+        <RegistryContext value={testRegistry()}>
+          <MemoryRouter>
+            <SettingsScreen />
+          </MemoryRouter>
+        </RegistryContext>
+      </Provider>
+    );
     expect(within(screen.getByRole("region", { name: "Sound" })).getAllByRole("slider")).toHaveLength(3);
   });
 });
 
 describe("the detailed map picture", () => {
   const rect = (width: number): MapRect => ({ height: 10, width, x: 0, y: 0 });
-  const layers = [{ bounds: rect(3000), url: "a" }, { bounds: rect(1000), url: "b" }];
+  const layers = [
+    { bounds: rect(3000), url: "a" },
+    { bounds: rect(1000), url: "b" }
+  ];
   it("is wanted after a quiet moment, or at once when zoomed in, and then stays wanted", () => {
     vi.useFakeTimers();
     const quiet = renderHook(({ view }) => useDetailWanted(layers, view), { initialProps: { view: rect(900) } });
-    act(() => { vi.advanceTimersByTime(3000); });
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
     quiet.rerender({ view: rect(901) });
-    act(() => { vi.advanceTimersByTime(3000); });
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
     expect(quiet.result.current).toBe(false);
-    act(() => { vi.advanceTimersByTime(1100); });
+    act(() => {
+      vi.advanceTimersByTime(1100);
+    });
     expect(quiet.result.current).toBe(true);
     const zoomed = renderHook(({ view }) => useDetailWanted(layers, view), { initialProps: { view: rect(300) } });
     zoomed.rerender({ view: rect(900) });

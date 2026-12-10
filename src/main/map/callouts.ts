@@ -46,10 +46,13 @@ export interface CalloutOptions {
 export const defaultCalloutRings = 3;
 
 /** Sixteen directions, starting due east and going round. */
-const directions = Array.from({ length: 16 }, (_, index) => ({ x: Math.cos((index * Math.PI) / 8), y: Math.sin((index * Math.PI) / 8) }));
+const directions = Array.from({ length: 16 }, (_, index) => ({
+  x: Math.cos((index * Math.PI) / 8),
+  y: Math.sin((index * Math.PI) / 8)
+}));
 
 /**
- * U-12: every marker at this scale (screen pixels per map unit). A marker that fits its
+ * Every marker at this scale (screen pixels per map unit). A marker that fits its
  * territory sits inside, at its spot; those never overlap, as territories don't. The others, in
  * the order given, become callouts beside their territory: the free candidate that covers least
  * land (the sea and open space first), then the nearest. A callout never overlaps another
@@ -59,23 +62,44 @@ const directions = Array.from({ length: 16 }, (_, index) => ({ x: Math.cos((inde
 export function placeMarkers(requests: readonly MarkerRequest[], scale: number, options: CalloutOptions): MarkerLayout {
   const placements: MarkerPlacement[] = [];
   const hidden: TerritoryId[] = [];
-  const sizeOf = (request: MarkerRequest) => ({ height: request.size.height / scale, width: request.size.width / scale });
-  const centred = (point: MapPoint, size: { readonly height: number; readonly width: number }): MapRect =>
-    ({ ...size, x: point.x - size.width / 2, y: point.y - size.height / 2 });
+  const sizeOf = (request: MarkerRequest) => ({
+    height: request.size.height / scale,
+    width: request.size.width / scale
+  });
+  const centred = (point: MapPoint, size: { readonly height: number; readonly width: number }): MapRect => ({
+    ...size,
+    x: point.x - size.width / 2,
+    y: point.y - size.height / 2
+  });
   const fits = (request: MarkerRequest) => scale >= fitScale(request.spot, options.aspect, request.size);
   for (const request of requests) {
-    if (fits(request)) placements.push({ box: centred(request.spot.point, sizeOf(request)), inside: true, territoryId: request.territoryId });
+    if (fits(request))
+      placements.push({
+        box: centred(request.spot.point, sizeOf(request)),
+        inside: true,
+        territoryId: request.territoryId
+      });
   }
   const gap = options.gap / scale;
   for (const request of requests) {
     if (fits(request)) continue;
     const from = request.spot.point;
-    const box = calloutBox(from, sizeOf(request), placements.map((placed) => placed.box), { ...options, gap });
+    const box = calloutBox(
+      from,
+      sizeOf(request),
+      placements.map((placed) => placed.box),
+      { ...options, gap }
+    );
     if (box === undefined) {
       hidden.push(request.territoryId);
       continue;
     }
-    placements.push({ box, inside: false, leader: { from, to: nearestPoint(box, from) }, territoryId: request.territoryId });
+    placements.push({
+      box,
+      inside: false,
+      leader: { from, to: nearestPoint(box, from) },
+      territoryId: request.territoryId
+    });
   }
   return { folds: foldHidden(requests, hidden, placements), hidden, placements };
 }
@@ -84,15 +108,30 @@ type CalloutBoxOptions = Pick<CalloutOptions, "focus" | "gap" | "land" | "rings"
 type BoxSize = { readonly height: number; readonly width: number };
 
 /**
- * U-12: where a box set out beside a point goes, in map units: of the candidates in `rings`
+ * Where a box set out beside a point goes, in map units: of the candidates in `rings`
  * rings of sixteen directions, the free one (clear of `avoid` by `gap`) that covers least land
  * (the sea and open space first), then the nearest. Undefined when none is free, unless
- * `crowded` is set: then the one that covers least of `avoid` (Revision 3: an opened stack's
+ * `crowded` is set: then the one that covers least of `avoid` (an opened stack's
  * column of unit cards is always drawn).
  */
-export function calloutBox(from: MapPoint, size: BoxSize, avoid: readonly MapRect[], options: CalloutBoxOptions & { readonly crowded: true }): MapRect;
-export function calloutBox(from: MapPoint, size: BoxSize, avoid: readonly MapRect[], options: CalloutBoxOptions): MapRect | undefined;
-export function calloutBox(from: MapPoint, size: BoxSize, avoid: readonly MapRect[], options: CalloutBoxOptions): MapRect | undefined {
+export function calloutBox(
+  from: MapPoint,
+  size: BoxSize,
+  avoid: readonly MapRect[],
+  options: CalloutBoxOptions & { readonly crowded: true }
+): MapRect;
+export function calloutBox(
+  from: MapPoint,
+  size: BoxSize,
+  avoid: readonly MapRect[],
+  options: CalloutBoxOptions
+): MapRect | undefined;
+export function calloutBox(
+  from: MapPoint,
+  size: BoxSize,
+  avoid: readonly MapRect[],
+  options: CalloutBoxOptions
+): MapRect | undefined {
   const { gap } = options;
   let best: { readonly box: MapRect; readonly score: number } | undefined;
   for (let ring = 0; ring < options.rings; ring += 1) {
@@ -107,8 +146,11 @@ export function calloutBox(from: MapPoint, size: BoxSize, avoid: readonly MapRec
       const covered = avoid.filter((other) => intersects(padded, other));
       if (covered.length > 0 && options.crowded !== true) continue;
       // Land costs two rings of distance: a callout goes a little further to sit over the sea.
-      const score = landShare(options.land, box) * 2 + ring + (options.focus === undefined || within(box, options.focus) ? 0 : 1)
-        + (covered.length === 0 ? 0 : 100 + overlapShare(box, covered));
+      const score =
+        landShare(options.land, box) * 2 +
+        ring +
+        (options.focus === undefined || within(box, options.focus) ? 0 : 1) +
+        (covered.length === 0 ? 0 : 100 + overlapShare(box, covered));
       if (best === undefined || score < best.score) best = { box, score };
     }
   }
@@ -126,7 +168,7 @@ function overlapShare(box: MapRect, others: readonly MapRect[]): number {
 }
 
 /**
- * U-12 (rubric: you know where you stand): each hidden marker is counted on the drawn marker
+ * Each hidden marker is counted on the drawn marker
  * nearest its territory's spot (among those on screen, when given), the first placed winning a tie.
  */
 export function foldHidden(
@@ -144,7 +186,10 @@ export function foldHidden(
     let nearest = Number.POSITIVE_INFINITY;
     for (const placement of placements) {
       if (within !== undefined && !intersects(placement.box, within)) continue;
-      const distance = Math.hypot(placement.box.x + placement.box.width / 2 - spot.x, placement.box.y + placement.box.height / 2 - spot.y);
+      const distance = Math.hypot(
+        placement.box.x + placement.box.width / 2 - spot.x,
+        placement.box.y + placement.box.height / 2 - spot.y
+      );
       if (distance < nearest) {
         nearest = distance;
         host = placement;
@@ -167,7 +212,12 @@ function landShare(land: LandGrid, box: MapRect): number {
 }
 
 function within(box: MapRect, area: MapRect): boolean {
-  return box.x >= area.x && box.y >= area.y && box.x + box.width <= area.x + area.width && box.y + box.height <= area.y + area.height;
+  return (
+    box.x >= area.x &&
+    box.y >= area.y &&
+    box.x + box.width <= area.x + area.width &&
+    box.y + box.height <= area.y + area.height
+  );
 }
 
 /** The point of the box nearest to a point outside it. */

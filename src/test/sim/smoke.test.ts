@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { scenarioSources } from "../../sim/engine";
 import { earlyWinTurn } from "../../sim/game";
 import { defaultTurnLimit, type RunPlan, runInProcess } from "../../sim/run";
-import { spainId } from "../support";
+import { spainId } from "../support/support";
 
-// H2: the 10-game smoke run that replaced the 200-game soak in npm test. It plays the Spain
+// The 10-game smoke run that replaced the 200-game soak in npm test. It plays the Spain
 // scenario through the same harness core as `npm run sim`, and checks structure, determinism,
-// S1 and S3 only. Balance (win shares, freeze and stall rates) is measured by `npm run sim`
+// the stall and freeze checks only. Balance (win shares, freeze and stall rates) is measured by `npm run sim`
 // and reported, never asserted here.
 describe("harness smoke run on the Spain scenario", () => {
   const sources = scenarioSources();

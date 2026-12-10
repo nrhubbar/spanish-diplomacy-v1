@@ -1,5 +1,5 @@
 /**
- * U-29: one engine query for what a faction can do here and where it can go, in codes. The
+ * One engine query for what a faction can do here and where it can go, in codes. The
  * place card, the target lists, the forecast and the computer player's tests all read these.
  */
 export type {

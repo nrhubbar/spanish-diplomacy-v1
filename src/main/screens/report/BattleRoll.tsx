@@ -1,20 +1,26 @@
 import type { JSX } from "react";
 import type { BattleOutcome, Scenario } from "../../engine/types";
 import { RollLedger } from "../../components/RollLedger";
-import { battleLedger } from "../../presentation/battleLedger";
-import { columnLabel } from "../../presentation/battleText";
-import { battleBands, gradeEffect } from "../../presentation/grades";
+import { battleLedger } from "../../presentation/battle/ledger";
+import { columnLabel } from "../../presentation/battle/text";
+import { battleBands, gradeEffect } from "../../presentation/battle/grades";
 import { WhoFought } from "./WhoFought";
 import "../../i18n/en/battle";
 import { useT } from "../../i18n/useT";
 
 /**
- * D8, D7: a d20 battle's roll. The odds and column, the die, then one ledger of everything that
+ * A d20 battle's roll. The odds and column, the die, then one ledger of everything that
  * changed it, the total and the outcome; then the column as bands, each with its score range,
  * grade and effect, with the band the outcome hit outlined. Only the battle's own column is shown
- * (Q-D20-3 note). Who fought folds out below.
+ *. Who fought folds out below.
  */
-export function BattleRoll({ battle, scenario }: { readonly battle: BattleOutcome; readonly scenario: Scenario }): JSX.Element {
+export function BattleRoll({
+  battle,
+  scenario
+}: {
+  readonly battle: BattleOutcome;
+  readonly scenario: Scenario;
+}): JSX.Element {
   const t = useT();
   const ledger = battleLedger(scenario, battle);
   const bands = battleBands(scenario, battle);
@@ -26,7 +32,9 @@ export function BattleRoll({ battle, scenario }: { readonly battle: BattleOutcom
       </p>
       <p className="battle-die">
         <span className="visually-hidden">{t("battle.dieRoll", { die: String(battle.die) })}</span>
-        <span aria-hidden="true" className="d20-face">{String(battle.die)}</span>
+        <span aria-hidden="true" className="d20-face">
+          {String(battle.die)}
+        </span>
       </p>
       <RollLedger chips rows={ledger.rows} total={ledger.total} />
       <p className="battle-outcome">
@@ -35,15 +43,28 @@ export function BattleRoll({ battle, scenario }: { readonly battle: BattleOutcom
         {ledger.clamp === undefined ? null : <span className="battle-outcome-clamp">{` (${ledger.clamp})`}</span>}
       </p>
       <table className="battle-bands">
-        <caption className="visually-hidden">{t("battle.bandsCaption", { column: columnLabel(battle.column) })}</caption>
+        <caption className="visually-hidden">
+          {t("battle.bandsCaption", { column: columnLabel(battle.column) })}
+        </caption>
         <thead className="visually-hidden">
-          <tr><th scope="col">{t("battle.score")}</th><th scope="col">{t("battle.result")}</th><th scope="col">{t("battle.effect")}</th></tr>
+          <tr>
+            <th scope="col">{t("battle.score")}</th>
+            <th scope="col">{t("battle.result")}</th>
+            <th scope="col">{t("battle.effect")}</th>
+          </tr>
         </thead>
         <tbody>
           {bands.map(({ band, grade, hit, range }) => (
-            <tr aria-current={hit ? "true" : undefined} className={hit ? "battle-band battle-band-hit" : "battle-band"} data-ground={String(grade.ground)} key={band.from}>
+            <tr
+              aria-current={hit ? "true" : undefined}
+              className={hit ? "battle-band battle-band-hit" : "battle-band"}
+              data-ground={String(grade.ground)}
+              key={band.from}
+            >
               <td className="battle-band-range">{range}</td>
-              <th className="battle-band-grade" scope="row">{grade.name}</th>
+              <th className="battle-band-grade" scope="row">
+                {grade.name}
+              </th>
               <td className="battle-band-effect">{gradeEffect(grade)}</td>
             </tr>
           ))}

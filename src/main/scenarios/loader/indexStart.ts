@@ -10,11 +10,26 @@ const side = (id: string): FactionId => id as FactionId;
 function startClause(clause: StartClauseDocument): StartClause {
   switch (clause.kind) {
     case "non-aggression":
-      return { members: clause.members.map(side), ...(clause.pact === undefined ? {} : { pact: clause.pact }), type: "non-aggression" };
+      return {
+        members: clause.members.map(side),
+        ...(clause.pact === undefined ? {} : { pact: clause.pact }),
+        type: "non-aggression"
+      };
     case "subsidy":
-      return { amount: clause.amount, from: side(clause.from), resourceId: clause.resourceId as ResourceId, to: side(clause.to), type: "subsidy" };
+      return {
+        amount: clause.amount,
+        from: side(clause.from),
+        resourceId: clause.resourceId as ResourceId,
+        to: side(clause.to),
+        type: "subsidy"
+      };
     case "passage":
-      return { from: side(clause.from), territoryIds: clause.territoryIds.map((id) => id as TerritoryId), to: side(clause.to), type: "passage" };
+      return {
+        from: side(clause.from),
+        territoryIds: clause.territoryIds.map((id) => id as TerritoryId),
+        to: side(clause.to),
+        type: "passage"
+      };
     case "trade-agreement":
       return { a: side(clause.a), b: side(clause.b), type: "trade-agreement" };
     case "open-books":
@@ -22,10 +37,15 @@ function startClause(clause: StartClauseDocument): StartClause {
   }
 }
 
-/** Note 7: the scenario's starting wars and treaties, as the engine reads them. */
+/** The scenario's starting wars and treaties, as the engine reads them. */
 export function indexStart(start: StartDocument): DiplomacyStart {
   return {
-    treaties: start.treaties.map((treaty) => ({ clauses: treaty.clauses.map(startClause), endTurn: treaty.endTurn, id: treaty.id, parties: treaty.parties.map(side) })),
+    treaties: start.treaties.map((treaty) => ({
+      clauses: treaty.clauses.map(startClause),
+      endTurn: treaty.endTurn,
+      id: treaty.id,
+      parties: treaty.parties.map(side)
+    })),
     wars: start.wars.map(({ between: [a, b] }) => [side(a), side(b)] as const)
   };
 }

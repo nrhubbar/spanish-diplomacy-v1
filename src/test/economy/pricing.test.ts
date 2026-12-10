@@ -9,12 +9,13 @@ import {
   UnknownPricedTypeError,
   paybackTurns,
   roundPrice,
-  suggestedPrice,
+  suggestedPrice
 } from "../../main/engine/economy/pricing";
 
 /** Each row is one worked example in project/specs/price-table.md. */
 const ctx = { constants: DEFAULT_PRICE_CONSTANTS };
-const price = (item: PricedItem, constants: PriceConstants = DEFAULT_PRICE_CONSTANTS): number => suggestedPrice(item, { constants });
+const price = (item: PricedItem, constants: PriceConstants = DEFAULT_PRICE_CONSTANTS): number =>
+  suggestedPrice(item, { constants });
 
 describe("price table: standing modifiers (worked examples)", () => {
   it.each<[string, PricedItem, number]>([
@@ -22,8 +23,12 @@ describe("price table: standing modifiers (worked examples)", () => {
     ["defence-roll: fortifications, 2 points", { type: "defence-roll", points: 2, scope: 1 }, 4],
     ["command-bonus: one point, all battles", { type: "command-bonus", points: 1, scope: 1 }, 2],
     ["rally: one Manpower restored a turn", { type: "rally", manpowerPerTurn: 1 }, 5],
-    ["replenish-discount: 25% of 8 Funds a turn", { type: "replenish-discount", discount: 0.25, replenishSpendFunds: 8 }, 9],
-    ["recruit-slots: one slot, 1 Funds a turn through it", { type: "recruit-slots", slots: 1, spendPerSlotFunds: 1 }, 5],
+    [
+      "replenish-discount: 25% of 8 Funds a turn",
+      { type: "replenish-discount", discount: 0.25, replenishSpendFunds: 8 },
+      9
+    ],
+    ["recruit-slots: one slot, 1 Funds a turn through it", { type: "recruit-slots", slots: 1, spendPerSlotFunds: 1 }, 5]
   ])("%s", (_name, item, expected) => {
     expect(price(item)).toBe(expected);
   });
@@ -33,11 +38,31 @@ describe("price table: new effect types (worked examples)", () => {
   it.each<[string, PricedItem, number]>([
     ["grant-units: two units at 8 Funds-equivalent", { type: "grant-units", units: [{ count: 2, costFunds: 8 }] }, 16],
     ["grant-stock: 12 Funds now", { type: "grant-stock", funds: 12, manpower: 0 }, 12],
-    ["grant-building: fortifications in two parts, 5 each", { type: "grant-building", sites: 2, buildingCostFunds: 5 }, 10],
-    ["unlocks-recruit: 10 Funds a turn, 0.75 against 0.667 attack per Fund", { type: "unlocks-recruit", spendFundsPerTurn: 10, attackPerFundNew: 0.75, attackPerFundBest: 4 / 6 }, 6],
-    ["cost-modifier: militia 4 to 3 Funds, one bought a turn", { type: "cost-modifier", savingPerUnitFunds: 1, boughtPerTurn: 1 }, 5],
-    ["battle-grade-modifier: 5 points, 110 Funds a turn, one attack in five", { type: "battle-grade-modifier", pointsSaved: 5, armyFundsPerTurn: 110, checkedShare: 0.2 }, 5],
-    ["manifest-slots: Foreign Office, next item worth 2.2 a turn", { type: "manifest-slots", slots: 1, slotValuePerTurn: 2.2 }, 10],
+    [
+      "grant-building: fortifications in two parts, 5 each",
+      { type: "grant-building", sites: 2, buildingCostFunds: 5 },
+      10
+    ],
+    [
+      "unlocks-recruit: 10 Funds a turn, 0.75 against 0.667 attack per Fund",
+      { type: "unlocks-recruit", spendFundsPerTurn: 10, attackPerFundNew: 0.75, attackPerFundBest: 4 / 6 },
+      6
+    ],
+    [
+      "cost-modifier: militia 4 to 3 Funds, one bought a turn",
+      { type: "cost-modifier", savingPerUnitFunds: 1, boughtPerTurn: 1 },
+      5
+    ],
+    [
+      "battle-grade-modifier: 5 points, 110 Funds a turn, one attack in five",
+      { type: "battle-grade-modifier", pointsSaved: 5, armyFundsPerTurn: 110, checkedShare: 0.2 },
+      5
+    ],
+    [
+      "manifest-slots: Foreign Office, next item worth 2.2 a turn",
+      { type: "manifest-slots", slots: 1, slotValuePerTurn: 2.2 },
+      10
+    ]
   ])("%s", (_name, item, expected) => {
     expect(price(item)).toBe(expected);
   });
@@ -48,15 +73,27 @@ describe("price table: clause types (worked examples)", () => {
     ["funds-or-manpower: 6 Funds and 2 Manpower, face value", { type: "funds-or-manpower", funds: 6, manpower: 2 }, 8],
     ["hand-over-ground: income 3 a turn, 5 turns", { type: "hand-over-ground", incomeFundsPerTurn: 3 }, 15],
     ["give-manifest-item: on plan", { type: "give-manifest-item", itemPrice: 5, onPlan: true }, 5],
-    ["give-manifest-item: not on plan, half of 5 rounds up", { type: "give-manifest-item", itemPrice: 5, onPlan: false }, 3],
+    [
+      "give-manifest-item: not on plan, half of 5 rounds up",
+      { type: "give-manifest-item", itemPrice: 5, onPlan: false },
+      3
+    ],
     ["passage: threat 2 a turn for 3 turns", { type: "passage", threatFundsPerTurn: 2, turns: 3 }, 6],
-    ["trade-agreement: smaller partner has 8 Funds, gain 1 a turn", { type: "trade-agreement", smallerPartnerIncomeFunds: 8 }, 5],
+    [
+      "trade-agreement: smaller partner has 8 Funds, gain 1 a turn",
+      { type: "trade-agreement", smallerPartnerIncomeFunds: 8 },
+      5
+    ],
     ["subsidy: 2 Funds a turn", { type: "subsidy", fundsPerTurn: 2 }, 9],
-    ["non-aggression: threat 6 a turn, 10 turns, trust 50", { type: "non-aggression", threatFundsPerTurn: 6, turns: 10, trust: 50 }, 3],
+    [
+      "non-aggression: threat 6 a turn, 10 turns, trust 50",
+      { type: "non-aggression", threatFundsPerTurn: 6, turns: 10, trust: 50 },
+      3
+    ],
     ["joint-attack: target income 4 a turn", { type: "joint-attack", targetIncomeFunds: 4 }, 10],
     ["act-for-me: action costs the actor 7", { type: "act-for-me", actionCostFunds: 7 }, 7],
     ["leave-pact: pact worth 2 a turn", { type: "leave-pact", pactValueFundsPerTurn: 2 }, 9],
-    ["open-books: one Funds a turn", { type: "open-books" }, 5],
+    ["open-books: one Funds a turn", { type: "open-books" }, 5]
   ])("%s", (_name, item, expected) => {
     expect(price(item)).toBe(expected);
   });
@@ -117,7 +154,9 @@ describe("rounding", () => {
   });
 
   it("prices an unlock no better than the best recruitable unit at 0", () => {
-    expect(price({ type: "unlocks-recruit", spendFundsPerTurn: 10, attackPerFundNew: 0.5, attackPerFundBest: 0.667 })).toBe(0);
+    expect(
+      price({ type: "unlocks-recruit", spendFundsPerTurn: 10, attackPerFundNew: 0.5, attackPerFundBest: 0.667 })
+    ).toBe(0);
   });
 });
 
@@ -127,14 +166,23 @@ describe("monotonicity: a stronger effect never costs less", () => {
     ["defence-roll", (n) => ({ type: "defence-roll", points: n, scope: 1 })],
     ["command-bonus", (n) => ({ type: "command-bonus", points: n, scope: 1 })],
     ["rally", (n) => ({ type: "rally", manpowerPerTurn: n })],
-    ["replenish-discount", (n) => ({ type: "replenish-discount", discount: Math.min(n, 10) / 10, replenishSpendFunds: 8 })],
+    [
+      "replenish-discount",
+      (n) => ({ type: "replenish-discount", discount: Math.min(n, 10) / 10, replenishSpendFunds: 8 })
+    ],
     ["recruit-slots", (n) => ({ type: "recruit-slots", slots: n, spendPerSlotFunds: 1 })],
     ["grant-units", (n) => ({ type: "grant-units", units: [{ count: n, costFunds: 8 }] })],
     ["grant-stock", (n) => ({ type: "grant-stock", funds: n, manpower: 0 })],
     ["grant-building", (n) => ({ type: "grant-building", sites: n, buildingCostFunds: 5 })],
-    ["unlocks-recruit", (n) => ({ type: "unlocks-recruit", spendFundsPerTurn: n, attackPerFundNew: 0.75, attackPerFundBest: 4 / 6 })],
+    [
+      "unlocks-recruit",
+      (n) => ({ type: "unlocks-recruit", spendFundsPerTurn: n, attackPerFundNew: 0.75, attackPerFundBest: 4 / 6 })
+    ],
     ["cost-modifier", (n) => ({ type: "cost-modifier", savingPerUnitFunds: n, boughtPerTurn: 1 })],
-    ["battle-grade-modifier", (n) => ({ type: "battle-grade-modifier", pointsSaved: n, armyFundsPerTurn: 110, checkedShare: 0.2 })],
+    [
+      "battle-grade-modifier",
+      (n) => ({ type: "battle-grade-modifier", pointsSaved: n, armyFundsPerTurn: 110, checkedShare: 0.2 })
+    ],
     ["manifest-slots", (n) => ({ type: "manifest-slots", slots: 1, slotValuePerTurn: n })],
     ["funds-or-manpower", (n) => ({ type: "funds-or-manpower", funds: n, manpower: 0 })],
     ["hand-over-ground", (n) => ({ type: "hand-over-ground", incomeFundsPerTurn: n })],
@@ -144,7 +192,7 @@ describe("monotonicity: a stronger effect never costs less", () => {
     ["non-aggression", (n) => ({ type: "non-aggression", threatFundsPerTurn: n, turns: 10, trust: 50 })],
     ["joint-attack", (n) => ({ type: "joint-attack", targetIncomeFunds: n })],
     ["act-for-me", (n) => ({ type: "act-for-me", actionCostFunds: n })],
-    ["leave-pact", (n) => ({ type: "leave-pact", pactValueFundsPerTurn: n })],
+    ["leave-pact", (n) => ({ type: "leave-pact", pactValueFundsPerTurn: n })]
   ];
 
   it.each(sweeps)("%s", (_name, make) => {
@@ -174,8 +222,14 @@ describe("refusals", () => {
     ["negative sites", { type: "grant-building", sites: -1, buildingCostFunds: 1 }],
     ["zero best ratio", { type: "unlocks-recruit", spendFundsPerTurn: 1, attackPerFundNew: 1, attackPerFundBest: 0 }],
     ["negative saving", { type: "cost-modifier", savingPerUnitFunds: -1, boughtPerTurn: 1 }],
-    ["points saved above 100", { type: "battle-grade-modifier", pointsSaved: 101, armyFundsPerTurn: 1, checkedShare: 0.5 }],
-    ["checked share above one", { type: "battle-grade-modifier", pointsSaved: 5, armyFundsPerTurn: 1, checkedShare: 2 }],
+    [
+      "points saved above 100",
+      { type: "battle-grade-modifier", pointsSaved: 101, armyFundsPerTurn: 1, checkedShare: 0.5 }
+    ],
+    [
+      "checked share above one",
+      { type: "battle-grade-modifier", pointsSaved: 5, armyFundsPerTurn: 1, checkedShare: 2 }
+    ],
     ["negative manifest slots", { type: "manifest-slots", slots: -1, slotValuePerTurn: 1 }],
     ["negative funds", { type: "funds-or-manpower", funds: -1, manpower: 0 }],
     ["negative income", { type: "hand-over-ground", incomeFundsPerTurn: -1 }],
@@ -186,7 +240,7 @@ describe("refusals", () => {
     ["trust above 100", { type: "non-aggression", threatFundsPerTurn: 1, turns: 1, trust: 101 }],
     ["negative joint-attack target", { type: "joint-attack", targetIncomeFunds: -1 }],
     ["negative action cost", { type: "act-for-me", actionCostFunds: -1 }],
-    ["negative pact value", { type: "leave-pact", pactValueFundsPerTurn: -1 }],
+    ["negative pact value", { type: "leave-pact", pactValueFundsPerTurn: -1 }]
   ])("refuses %s", (_name, item) => {
     expect(() => price(item)).toThrow(PriceInputError);
   });

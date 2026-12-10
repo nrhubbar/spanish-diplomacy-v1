@@ -2,6 +2,7 @@
 // here to the game's look: flat, the app's fonts and colours, none of the library's chrome) or a
 // list of the same items, and the detail panel. Every item has an icon, an outline and a word, so
 // no state is told by colour alone. Touch targets keep 56/64 px, a fine pointer 44/52 (the size tokens).
+@use "tokens" as *;
 
 .manifest {
   display: grid;
@@ -22,7 +23,7 @@
 .manifest-note,
 .manifest-hint {
   margin: 0;
-  padding: 2px 4px;
+  padding: $space-1 $space-2;
   color: var(--ink-soft);
   line-height: 1.35;
 }
@@ -54,7 +55,7 @@
 
   &[data-empty] {
     align-content: center;
-    padding: 4px 10px;
+    padding: $space-2 $space-5;
     border-style: dashed;
     color: var(--ink-soft);
   }
@@ -69,7 +70,7 @@
   gap: 0;
   width: 100%;
   min-height: var(--tap, 56px);
-  padding: 4px 10px;
+  padding: $space-2 $space-5;
   border: 0;
   border-radius: 9px;
   background: transparent;
@@ -212,10 +213,10 @@
   display: grid;
   grid-template-rows: auto auto 1fr;
   align-content: start;
-  gap: 4px;
+  gap: $space-2;
   width: 100%;
   height: 100%;
-  padding: 10px 12px;
+  padding: $space-5 $space-6;
   overflow: hidden;
   border: 3px solid var(--ink);
   border-radius: 14px;
@@ -242,7 +243,7 @@
 
 .manifest-node-top {
   display: flex;
-  gap: 8px;
+  gap: $space-4;
   align-items: flex-start;
 }
 
@@ -314,12 +315,12 @@
   width: 100%;
   height: 100%;
   border-radius: 18px;
-  background: hsla(42, 46%, 88%, 0.7);
+  background: palette(paper-deep, 0.7);
   pointer-events: none;
 
   span {
     display: block;
-    padding: 8px 14px;
+    padding: $space-4 $space-7;
     font: 700 24px/1.2 var(--serif);
     color: var(--ink-soft);
   }
@@ -356,7 +357,7 @@
     flex: 1 1 0;
     min-width: var(--tap, 56px);
     min-height: var(--tap, 56px);
-    padding: 0 8px;
+    padding: 0 $space-4;
     border: 1px solid var(--rule);
     border-radius: 10px;
     background: var(--paper);
@@ -374,7 +375,7 @@
 // The tree goes on past this edge: a fade and an arrow say so, so a cut item is not taken for the end.
 .manifest-cue {
   position: absolute;
-  z-index: 2;
+  z-index: $z-sticky;
   display: grid;
   place-items: center;
   color: var(--ink-soft);
@@ -398,40 +399,48 @@
 
   &[data-edge="right"] {
     right: 0;
-    background: linear-gradient(to right, hsla(43, 33%, 85%, 0), hsla(43, 33%, 85%, 0.95));
+    background: linear-gradient(to right, palette(canvas, 0), palette(canvas, 0.95));
 
-    &::after { content: "\203A"; }
+    &::after {
+      content: "\203A";
+    }
   }
 
   &[data-edge="left"] {
     left: 0;
-    background: linear-gradient(to left, hsla(43, 33%, 85%, 0), hsla(43, 33%, 85%, 0.95));
+    background: linear-gradient(to left, palette(canvas, 0), palette(canvas, 0.95));
 
-    &::after { content: "\2039"; }
+    &::after {
+      content: "\2039";
+    }
   }
 
   &[data-edge="bottom"] {
     bottom: 0;
-    background: linear-gradient(to bottom, hsla(43, 33%, 85%, 0), hsla(43, 33%, 85%, 0.95));
+    background: linear-gradient(to bottom, palette(canvas, 0), palette(canvas, 0.95));
 
-    &::after { content: "\2304"; }
+    &::after {
+      content: "\2304";
+    }
   }
 
   &[data-edge="top"] {
     top: 0;
-    background: linear-gradient(to top, hsla(43, 33%, 85%, 0), hsla(43, 33%, 85%, 0.95));
+    background: linear-gradient(to top, palette(canvas, 0), palette(canvas, 0.95));
 
-    &::after { content: "\2303"; }
+    &::after {
+      content: "\2303";
+    }
   }
 }
 
 // The list.
 .manifest-list {
   display: grid;
-  gap: 8px;
+  gap: $space-4;
 
   h3 {
-    margin: 4px 2px;
+    margin: $space-2 $space-1;
     font: 700 var(--text-body, 16px) var(--serif);
   }
 
@@ -447,11 +456,11 @@
 .manifest-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: $space-5;
   align-items: center;
   width: 100%;
   min-height: var(--tap, 56px);
-  padding: 6px 10px;
+  padding: $space-3 $space-5;
   border-radius: 10px;
   color: var(--ink);
   font: inherit;
@@ -479,8 +488,8 @@
 // The detail panel.
 .manifest-panel {
   display: grid;
-  gap: 4px;
-  padding: 2px 10px 10px;
+  gap: $space-2;
+  padding: $space-1 $space-5 $space-5;
   border: 1px solid var(--rule);
   border-radius: 12px;
   background: var(--paper);
@@ -498,7 +507,7 @@
   }
 
   ul {
-    margin: 2px 0 0;
+    margin: $space-1 0 0;
     padding-left: 1.1rem;
   }
 }
@@ -530,17 +539,13 @@
 
 .manifest-state {
   display: flex;
-  gap: 8px;
+  gap: $space-4;
   align-items: flex-start;
   line-height: 1.3;
 
   .manifest-icon {
-    margin-top: 2px;
+    margin-top: $space-1;
   }
-}
-
-.manifest-facts {
-  font-weight: 700;
 }
 
 .manifest-actions {
@@ -554,7 +559,7 @@
 }
 
 .manifest-refusal {
-  padding: 8px 10px;
+  padding: $space-4 $space-5;
   border-left: 5px solid var(--disband);
   border-radius: 6px;
   background: var(--paper-deep);
@@ -564,18 +569,18 @@
 
 .manifest-lists {
   display: grid;
-  gap: 8px;
+  gap: $space-4;
 }
 
 .manifest-needs {
   display: grid;
-  gap: 4px;
+  gap: $space-2;
   padding: 0;
   list-style: none;
 
   li {
     display: flex;
-    gap: 8px;
+    gap: $space-4;
     align-items: flex-start;
     min-height: 28px;
   }
@@ -594,7 +599,7 @@
   display: block;
   width: 100%;
   min-height: var(--tap, 56px);
-  padding: 4px 0;
+  padding: $space-2 0;
   border: 0;
   background: transparent;
   color: var(--accent-dark);
@@ -605,7 +610,7 @@
 }
 
 // A docked pane is as tall as the screen: the tree takes more of it.
-@media (min-width: 900px), (orientation: landscape) {
+@media #{$bp-docked} {
   .manifest-canvas {
     height: clamp(240px, 42dvh, 520px);
   }
@@ -628,8 +633,8 @@
 .manifest-panel[data-compact="true"] {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: $space-3;
+  padding: $space-3 $space-4;
 }
 
 .manifest-compact-text {
@@ -652,7 +657,7 @@
 .manifest-compact-button {
   min-width: var(--tap, 56px);
   min-height: var(--tap, 56px);
-  padding: 0 10px;
+  padding: 0 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
@@ -667,7 +672,7 @@
 }
 
 // A short screen: the second-slot note waits for List or a taller one, so the tree has room.
-@media (max-height: 700px) {
+@media #{$bp-short} {
   .manifest-slots-block > .manifest-note {
     display: none;
   }

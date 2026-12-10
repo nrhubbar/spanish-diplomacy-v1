@@ -1,4 +1,4 @@
-import { onGroundBoard } from "../air/pieces";
+import { onGroundBoard } from "../units/lookup";
 import { placeAt, replaceArmies, requireArmy } from "../board";
 import { classifyMoves } from "../orders";
 import type { Phase } from "../phases/draft";
@@ -35,7 +35,7 @@ export interface Army {
   readonly orders: readonly [MoveOrder, ...MoveOrder[]];
 }
 
-/** W4: the valid moves grouped into armies, in the order their first unit was ordered. */
+/** The valid moves grouped into armies, in the order their first unit was ordered. */
 export function armiesOf(scenarioKey: (order: MoveOrder) => string, orders: readonly MoveOrder[]): readonly Army[] {
   const groups = new Map<string, [MoveOrder, ...MoveOrder[]]>();
   for (const order of orders) {
@@ -48,19 +48,27 @@ export function armiesOf(scenarioKey: (order: MoveOrder) => string, orders: read
 }
 
 /** The route an army's orders take from the start-of-turn state, as checked at reveal. */
-export function armyRoute(scenario: Scenario, state: GameState, orders: readonly [MoveOrder, ...MoveOrder[]]): RouteCheck {
+export function armyRoute(
+  scenario: Scenario,
+  state: GameState,
+  orders: readonly [MoveOrder, ...MoveOrder[]]
+): RouteCheck {
   const [first] = orders;
   const unitIds = orders.map((order) => order.unitId);
   const { allMobile } = transportOf(scenario, state, unitIds);
-  return describeRoute(scenario, state, first.factionId, first.from, legsOf(scenario, first), allMobile, undefined, unitIds);
+  return describeRoute(scenario, state, first.factionId, first.from, legsOf(scenario, first), { allMobile, unitIds });
 }
 
 /**
  * The route each planned move would take, for a planning estimate that knows how every attacker
- * travels: the moves are grouped into armies (W4) and described as at reveal. A move with no
+ * travels: the moves are grouped into armies and described as at reveal. A move with no
  * route has no entry.
  */
-export function routesOfMoves(scenario: Scenario, state: GameState, moves: readonly MoveOrder[]): ReadonlyMap<UnitId, MoveRoute> {
+export function routesOfMoves(
+  scenario: Scenario,
+  state: GameState,
+  moves: readonly MoveOrder[]
+): ReadonlyMap<UnitId, MoveRoute> {
   const routes = new Map<UnitId, MoveRoute>();
   for (const army of armiesOf((order) => armyKey(scenario, order), moves)) {
     const check = armyRoute(scenario, state, army.orders);
@@ -99,17 +107,21 @@ export function judgeArmies(
     const cause = ((): HeldBackCause | undefined => {
       if (!check.ok) return { reason: "allowance" };
       const { route } = check;
-      if (unitIds.some((unitId) => advancing.has(unitId)) && !hasFighter(scenario, state.raised, unitIds)) return { reason: "cannot-fight" };
-      if (!fitsAllowance(route.cost, route.steps, armyAllowance(scenario, state, first.factionId, first.from, unitIds))) return { reason: "allowance" };
+      if (unitIds.some((unitId) => advancing.has(unitId)) && !hasFighter(scenario, state.raised, unitIds))
+        return { reason: "cannot-fight" };
+      if (!fitsAllowance(route.cost, route.steps, armyAllowance(scenario, state, first.factionId, first.from, unitIds)))
+        return { reason: "allowance" };
       const claims = routeClaims(route);
       const rail = railShortage(scenario, state, { places, route }, { departures });
       if (rail !== undefined) return { rail, reason: "rail-full" };
-      // A port lands only its holder's armies, so landings count per port (M5).
+      // A port lands only its holder's armies, so landings count per port.
       const landingKey = claims.landing;
-      if (landingKey !== undefined && (landings.get(landingKey) ?? 0) >= portLandings(scenario, route.sea?.level ?? 0)) return { reason: "port-landings" };
+      if (landingKey !== undefined && (landings.get(landingKey) ?? 0) >= portLandings(scenario, route.sea?.level ?? 0))
+        return { reason: "port-landings" };
       const laneKey = claims.amphibious === undefined ? undefined : `${first.factionId}|${claims.amphibious}`;
       if (laneKey !== undefined && (lanes.get(laneKey) ?? 0) >= 1) return { reason: "amphibious-lane" };
-      if (claims.departure !== undefined) departures.set(claims.departure, (departures.get(claims.departure) ?? 0) + places);
+      if (claims.departure !== undefined)
+        departures.set(claims.departure, (departures.get(claims.departure) ?? 0) + places);
       if (landingKey !== undefined) landings.set(landingKey, (landings.get(landingKey) ?? 0) + 1);
       if (laneKey !== undefined) lanes.set(laneKey, (lanes.get(laneKey) ?? 0) + 1);
       return undefined;
@@ -123,31 +135,36 @@ export function judgeArmies(
  * screens, so an order is refused when it is given and not at the reveal. Armies are checked only
  * under `allowance`; elsewhere every move stands on its own.
  */
-export function judgePlannedMoves(scenario: Scenario, state: GameState, orders: readonly MoveOrder[], describe?: (orders: Army["orders"]) => RouteCheck): readonly JudgedArmy[] {
+export function judgePlannedMoves(
+  scenario: Scenario,
+  state: GameState,
+  orders: readonly MoveOrder[],
+  describe?: (orders: Army["orders"]) => RouteCheck
+): readonly JudgedArmy[] {
   if (scenario.rules.movement !== "allowance") return [];
-  // D17: aircraft are set aside before the armies are judged (a rebase flies on its own).
+  // Aircraft are set aside before the armies are judged (a rebase flies on its own).
   const ground = orders.filter((order) => onGroundBoard(scenario, state.raised, order.unitId));
   const advancing = new Set(classifyMoves(scenario, state, state.units, ground).advances.map((order) => order.unitId));
   return judgeArmies(scenario, state, ground, advancing, describe);
 }
 
 /**
- * Step 1, the `allowance` module's part (M1, M3, M5). Each order's legs were checked on their
- * own; here the moves are grouped into armies (W4) and checked as armies: the route must fit the
+ * Step 1, the `allowance` module's part. Each order's legs were checked on their
+ * own; here the moves are grouped into armies and checked as armies: the route must fit the
  * army's allowance, and its boarding capital's trains, landing port or sea lane must have room. The
- * trains take an army whole, a place for each of its units, or not at all (D5). Armies
- * are served in the order their first unit was ordered. D27.1: an army with no unit that can
+ * trains take an army whole, a place for each of its units, or not at all. Armies
+ * are served in the order their first unit was ordered. An army with no unit that can
  * fight (generals, trucks, anti-air) may not advance; it may only reinforce its own side. Aircraft
  * are left to the air module's part of this step. An army that cannot go stays where it is, with
  * its standing order; nothing is disbanded. The rest are
- * sorted again into reinforcements and advances (M11).
+ * sorted again into reinforcements and advances.
  */
 export const checkArmies: Phase = (draft) => {
   const { scenario, start } = draft.input;
   const held: MoveHeldBackOutcome[] = [];
   const routes = new Map<UnitId, MoveRoute>();
   const heldUnits = new Set<UnitId>();
-  // D17: aircraft are set aside at this step (a rebase flies on its own, `setAside`): no army checks.
+  // Aircraft are set aside at this step (a rebase flies on its own, `setAside`): no army checks.
   const ground = draft.orders.valid.filter((order) => onGroundBoard(scenario, start.raised, order.unitId));
   const advancing = new Set(classifyMoves(scenario, start, draft.armies, ground).advances.map((order) => order.unitId));
   for (const { army, cause, check } of judgeArmies(scenario, start, ground, advancing)) {
@@ -157,7 +174,14 @@ export const checkArmies: Phase = (draft) => {
       for (const unitId of unitIds) routes.set(unitId, check.route);
     } else {
       for (const unitId of unitIds) heldUnits.add(unitId);
-      held.push({ factionId: first.factionId, from: first.from, kind: "move-held-back", ...(cause ?? { reason: "allowance" as const }), to: first.to, unitIds });
+      held.push({
+        factionId: first.factionId,
+        from: first.from,
+        kind: "move-held-back",
+        ...(cause ?? { reason: "allowance" as const }),
+        to: first.to,
+        unitIds
+      });
     }
   }
   const valid = draft.orders.valid.filter((order) => !heldUnits.has(order.unitId));
@@ -176,7 +200,8 @@ export const checkArmies: Phase = (draft) => {
 function legsTo(route: MoveRoute, stop: TerritoryId): readonly MoveLeg[] {
   const legs: MoveLeg[] = [];
   for (const leg of route.legs) {
-    if (leg.kind === "rail" && route.rail?.through.includes(stop) === true) return [...legs, { kind: "rail", to: stop }];
+    if (leg.kind === "rail" && route.rail?.through.includes(stop) === true)
+      return [...legs, { kind: "rail", to: stop }];
     legs.push(leg);
     if (leg.to === stop) return legs;
   }
@@ -184,15 +209,15 @@ function legsTo(route: MoveRoute, stop: TerritoryId): readonly MoveLeg[] {
 }
 
 /**
- * Step 3, the `allowance` module's part (M2-M5, Q-UX-I3, T4).
+ * Step 3, the `allowance` module's part.
  * - An army whose route stops in a territory (`transit`) that another faction's army is
  *   entering this turn stops at the first such territory and defends it as a reinforcement.
- *   A rail ride is stopped at any territory the train passes as well as at its end (Q-MR-16).
+ *   A rail ride is stopped at any territory the train passes as well as at its end.
  * - Every other move that is not a reinforcement goes to the territory its last leg starts
  *   from, and from there it is an ordinary one-step move for the meeting and territory battles
  *   (steps 4 and 5): a bounced army returns there.
- * - Reinforcements arrive (M11).
- * Frostbite (T4) is the weather module's step-9 part (`m3r1-weather-timer`, WT-5).
+ * - Reinforcements arrive.
+ * Frostbite is the weather module's step-9 part.
  */
 export const moveAlongRoutes: Phase = (draft) => {
   const { scenario } = draft.input;
@@ -215,18 +240,35 @@ export const moveAlongRoutes: Phase = (draft) => {
     const route = routes.get(order.unitId);
     if (route === undefined || route.transit.length === 0) continue;
     const key = armyKey(scenario, order);
-    const stop = route.transit.find((territoryId) => [...(entering.get(territoryId) ?? [])].some((factionId) => factionId !== order.factionId));
+    const stop = route.transit.find((territoryId) =>
+      [...(entering.get(territoryId) ?? [])].some((factionId) => factionId !== order.factionId)
+    );
     if (stop !== undefined) {
       replaced.set(order.unitId, { ...order, legs: legsTo(route, stop), to: stop });
       intercepted.add(order.unitId);
       const by = [...(entering.get(stop) ?? [])].filter((factionId) => factionId !== order.factionId).sort();
       const outcome = interceptions.get(key);
-      interceptions.set(key, { byFactionIds: by, factionId: order.factionId, from: order.from, kind: "move-intercepted", stoppedAt: stop, to: order.to, unitIds: [...(outcome?.unitIds ?? []), order.unitId] });
+      interceptions.set(key, {
+        byFactionIds: by,
+        factionId: order.factionId,
+        from: order.from,
+        kind: "move-intercepted",
+        stoppedAt: stop,
+        to: order.to,
+        unitIds: [...(outcome?.unitIds ?? []), order.unitId]
+      });
       continue;
     }
     if (route.legs.length === 1) continue;
     const transit = transits.get(key);
-    transits.set(key, { factionId: order.factionId, from: order.from, kind: "move-transit", legs: route.legs, to: order.to, unitIds: [...(transit?.unitIds ?? []), order.unitId] });
+    transits.set(key, {
+      factionId: order.factionId,
+      from: order.from,
+      kind: "move-transit",
+      legs: route.legs,
+      to: order.to,
+      unitIds: [...(transit?.unitIds ?? []), order.unitId]
+    });
     if (!reinforcing.has(order.unitId)) {
       const last = route.legs[route.legs.length - 1];
       if (last === undefined) continue;
@@ -247,8 +289,14 @@ export const moveAlongRoutes: Phase = (draft) => {
   for (const [unitId, staging] of staged) origins.set(unitId, staging);
 
   let armies = draft.armies;
-  armies = replaceArmies(armies, [...staged].map(([unitId, staging]) => placeAt(requireArmy(armies, unitId), staging)));
-  armies = replaceArmies(armies, reinforcements.map((order) => placeAt(requireArmy(armies, order.unitId), order.to)));
+  armies = replaceArmies(
+    armies,
+    [...staged].map(([unitId, staging]) => placeAt(requireArmy(armies, unitId), staging))
+  );
+  armies = replaceArmies(
+    armies,
+    reinforcements.map((order) => placeAt(requireArmy(armies, order.unitId), order.to))
+  );
 
   return {
     ...draft,

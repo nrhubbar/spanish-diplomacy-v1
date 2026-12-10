@@ -18,20 +18,28 @@ import "./scratch";
  */
 export const landItems: Phase = (draft) => {
   const given = draft.scratch.diplomacy?.items ?? [];
-  const first = draft.systems.manifest;
+  const first = draft.areaState.manifest;
   if (given.length === 0 || first === undefined) return draft;
   const { scenario } = draft.input;
   let manifest: ManifestState = first;
-  let { treasuries } = draft.systems;
+  let { treasuries } = draft.areaState;
   for (const { from, itemId, to } of given) {
     const item = itemOf(scenario, itemId);
     const entry = entryOf({ manifest }, to);
-    if (item === undefined || entry.done[itemId] !== undefined || closedBy(scenario, { manifest }, to, itemId).length > 0) continue;
+    if (
+      item === undefined ||
+      entry.done[itemId] !== undefined ||
+      closedBy(scenario, { manifest }, to, itemId).length > 0
+    )
+      continue;
     if (entry.progress[itemId] !== undefined) treasuries = adjustTreasury(treasuries, to, item.cost);
     const progress = Object.fromEntries(Object.entries(entry.progress).filter(([id]) => id !== itemId));
     const slots = entry.slots.map((held) => (held === itemId ? null : held));
-    const done = { ...entry.done, [itemId]: { count: 1, from, traded: true as const, turn: draft.input.start.turnNumber } };
+    const done = {
+      ...entry.done,
+      [itemId]: { count: 1, from, traded: true as const, turn: draft.input.start.turnNumber }
+    };
     manifest = { ...manifest, factions: { ...manifest.factions, [to]: { done, progress, slots } } };
   }
-  return { ...draft, systems: { ...draft.systems, manifest, treasuries } };
+  return { ...draft, areaState: { ...draft.areaState, manifest, treasuries } };
 };

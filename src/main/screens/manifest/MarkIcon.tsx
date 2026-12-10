@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import type { Mark } from "./model";
+import type { Mark } from "../../presentation/screens/manifest/model";
 
 /** One small picture for each mark, drawn in the text's colour on a 24-unit grid: the shape that tells the marks apart without colour. */
 const paths: Readonly<Record<Mark, string>> = {

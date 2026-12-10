@@ -1,18 +1,31 @@
-// @vitest-environment node
 import { createECDH, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { allowedEndpoint } from "../../../server/notify/endpoint";
-import { encryptPayload, fromB64, publicKeyOf, validKeys, vapidAuthorization, vapidKeys } from "../../../server/notify/webpush";
+import {
+  encryptPayload,
+  fromB64,
+  publicKeyOf,
+  validKeys,
+  vapidAuthorization,
+  vapidKeys
+} from "../../../server/notify/webpush";
 import { decrypt, fakeBrowser, verifyVapid } from "./support";
 
 describe("message encryption (RFC 8291)", () => {
   it("reproduces the RFC's own example byte for byte", () => {
     const sender = createECDH("prime256v1");
     sender.setPrivateKey(fromB64("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"));
-    const body = encryptPayload(Buffer.from("When I grow up, I want to be a watermelon"), {
-      auth: "BTBZMqHH6r4Tts7J_aSIgg", p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4"
-    }, { ephemeral: sender, salt: fromB64("DGv6ra1nlYgDCS1FRnbzlw") });
-    expect(body.toString("base64url")).toBe("DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN");
+    const body = encryptPayload(
+      Buffer.from("When I grow up, I want to be a watermelon"),
+      {
+        auth: "BTBZMqHH6r4Tts7J_aSIgg",
+        p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4"
+      },
+      { ephemeral: sender, salt: fromB64("DGv6ra1nlYgDCS1FRnbzlw") }
+    );
+    expect(body.toString("base64url")).toBe(
+      "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN"
+    );
   });
 
   it("decrypts with the subscription's keys, and with nobody else's", () => {
@@ -28,7 +41,9 @@ describe("message encryption (RFC 8291)", () => {
     expect(validKeys(good)).toBe(true);
     expect(validKeys({ ...good, auth: randomBytes(8).toString("base64url") })).toBe(false);
     expect(validKeys({ ...good, p256dh: randomBytes(65).toString("base64url") })).toBe(false);
-    expect(validKeys({ ...good, p256dh: Buffer.concat([Buffer.from([4]), randomBytes(64)]).toString("base64url") })).toBe(false);
+    expect(
+      validKeys({ ...good, p256dh: Buffer.concat([Buffer.from([4]), randomBytes(64)]).toString("base64url") })
+    ).toBe(false);
     expect(validKeys({ ...good, p256dh: "AAAA" })).toBe(false);
   });
 });
@@ -41,9 +56,18 @@ describe("VAPID (RFC 8292)", () => {
   it("derives the public key and signs a token that verifies, for the push service's origin", () => {
     expect(keys.publicKey).toBe(ecdh.getPublicKey().toString("base64url"));
     expect(publicKeyOf(keys.privateKey)).toBe(keys.publicKey);
-    const header = vapidAuthorization(new URL("https://fcm.googleapis.com/fcm/send/xyz?q=1"), keys, "mailto:ops@example.com", 1_800_000_000_000);
+    const header = vapidAuthorization(
+      new URL("https://fcm.googleapis.com/fcm/send/xyz?q=1"),
+      keys,
+      "mailto:ops@example.com",
+      1_800_000_000_000
+    );
     const claims = verifyVapid(header, keys.publicKey);
-    expect(claims).toEqual({ aud: "https://fcm.googleapis.com", exp: 1_800_000_000 + 43_200, sub: "mailto:ops@example.com" });
+    expect(claims).toEqual({
+      aud: "https://fcm.googleapis.com",
+      exp: 1_800_000_000 + 43_200,
+      sub: "mailto:ops@example.com"
+    });
   });
 
   it("is refused by another key", () => {

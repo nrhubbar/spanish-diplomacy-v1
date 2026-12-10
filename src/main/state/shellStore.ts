@@ -1,7 +1,7 @@
 import { combineReducers, configureStore, type Reducer, type UnknownAction } from "@reduxjs/toolkit";
 import type { GameClient } from "../game/client";
 import type { ScenarioRegistry } from "../scenarios/registry";
-import { tutorialReducer } from "../tutorial/slice";
+import { tutorialReducer } from "./tutorialSlice";
 import { createAudioMiddleware } from "./audioMiddleware";
 import { audioSlice } from "./audioSlice";
 import { type CommandSource, createClientMiddleware } from "./clientMiddleware";
@@ -9,10 +9,11 @@ import { displaySlice } from "./displaySlice";
 import { commandRefused, viewReceived } from "./gameActions";
 import type { GameState } from "./gameSlice";
 import { mapAssetsSlice, type ThunkExtra } from "./mapAssetsSlice";
-import { notificationMiddleware } from "./notificationMiddleware";
-import { notificationReducer } from "./notificationSlice";
+import { createNoticeMiddleware } from "./noticeMiddleware";
+import { type HostRefusal, notificationReducer } from "./notificationSlice";
 import type { RootState } from "./store";
 import { timerSlice } from "./timerSlice";
+import { uiScopeMiddleware, uiSlice } from "./uiSlice";
 import type { commandsFor } from "./commands";
 
 /**
@@ -26,7 +27,8 @@ export const shellReducers = {
   mapAssets: mapAssetsSlice.reducer,
   notifications: notificationReducer,
   timer: timerSlice.reducer,
-  tutorial: tutorialReducer
+  tutorial: tutorialReducer,
+  ui: uiSlice.reducer
 };
 
 const idle: GameState = { session: { phase: "idle" } };
@@ -36,6 +38,8 @@ const waitingGame: Reducer<GameState> = (state = idle) => state;
 /** What loading the game gives the store. */
 export interface GameParts {
   readonly commandsFor: typeof commandsFor;
+  /** How the game words a refused command the player should read; undefined for the rest. */
+  readonly refusalText: (refusal: HostRefusal) => string | undefined;
   /** The whole root reducer: the shell's slices and the game's. State already held (a preloaded game, the display) carries over. */
   readonly reducer: Reducer<RootState, UnknownAction, Partial<RootState>>;
   readonly registry: ScenarioRegistry;
@@ -64,18 +68,39 @@ export function createShellStore({ client, game, preloadedState }: ShellStoreOpt
     }
   };
   const source: CommandSource = () => held?.commandsFor;
-  const reducer: Reducer<RootState, UnknownAction, Partial<RootState>> = game?.reducer ?? (combineReducers({ ...shellReducers, game: waitingGame }) as unknown as Reducer<RootState, UnknownAction, Partial<RootState>>);
+  const reducer: Reducer<RootState, UnknownAction, Partial<RootState>> = game?.reducer ??
+  (combineReducers({ ...shellReducers, game: waitingGame }) as unknown as Reducer<
+    RootState,
+    UnknownAction,
+    Partial<RootState>
+  >);
   const store = configureStore({
-    // m4: in hot-seat play the extension would show one player's plans to the next.
+    // In hot-seat play the extension would show one player's plans to the next.
     devTools: import.meta.env.DEV,
     reducer,
     middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware({ thunk: { extraArgument: extra } }).prepend(notificationMiddleware.middleware, audio.middleware).concat(createClientMiddleware(client, source)),
+      getDefaultMiddleware({ thunk: { extraArgument: extra } })
+        .prepend(
+          createNoticeMiddleware(() => held?.refusalText),
+          audio.middleware
+        )
+        .concat(createClientMiddleware(client, source), uiScopeMiddleware),
     ...(preloadedState === undefined ? {} : { preloadedState })
   });
-  client?.subscribe((event) => { store.dispatch(event.kind === "view" ? viewReceived(event.view) : commandRefused({ refusal: event.refusal, ...(event.turnNumber === undefined ? {} : { turnNumber: event.turnNumber }) })); });
+  client?.subscribe((event) => {
+    store.dispatch(
+      event.kind === "view"
+        ? viewReceived(event.view)
+        : commandRefused({
+            refusal: event.refusal,
+            ...(event.turnNumber === undefined ? {} : { turnNumber: event.turnNumber })
+          })
+    );
+  });
   return Object.assign(store, {
     listenToActions: audio.listen,
+    /** A refused command in the game's words, for the shelf; undefined before the game loads. */
+    refusalText: (refusal: HostRefusal): string | undefined => held?.refusalText(refusal),
     /** The game has loaded: its reducers join the store, keeping the state it holds. */
     provideGame: (parts: GameParts): void => {
       held = parts;

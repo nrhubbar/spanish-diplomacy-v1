@@ -3,8 +3,8 @@ import { planningMapView } from "../../main/screens/planningMapView";
 import { initialGameState } from "../../main/engine/resolution";
 import type { AirMissionOrder, SackOrder, SubTerritoryId, TerritoryId } from "../../main/engine/types";
 import type { PlanningSession } from "../../main/state/planning";
-import { faction, move, spainId, spainWithAir, territory, unit, testGame } from "../support";
-import { draftOf, type DraftShape } from "../drafts";
+import { faction, move, spainId, spainWithAir, territory, unit, testGame } from "../support/support";
+import { draftOf, type DraftShape } from "../support/drafts";
 
 const scenario = spainWithAir();
 const start = initialGameState(scenario);
@@ -12,7 +12,12 @@ const republic = faction("republic");
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 
 function session(draft: DraftShape = {}): PlanningSession {
-  return { draft: draftOf({ ...draft }), factionId: republic, game: { assignments: {}, history: [], ready: [], scenarioId: spainId, gameId: testGame, state: start }, phase: "planning" };
+  return {
+    draft: draftOf({ ...draft }),
+    factionId: republic,
+    game: { assignments: {}, history: [], ready: [], scenarioId: spainId, gameId: testGame, state: start },
+    phase: "planning"
+  };
 }
 
 describe("the planning map's view (O1, C1, U2, X3)", () => {
@@ -29,17 +34,32 @@ describe("the planning map's view (O1, C1, U2, X3)", () => {
   });
 
   it("carries the open place, its chosen units and the pins, and draws a Withdraw as its move and only air missions", () => {
-    const raid: AirMissionOrder = { factionId: republic, kind: "air-mission", mission: { kind: "raid", subTerritoryId: sub("burgos") }, unitId: unit("rep-breguet-bombers") };
+    const raid: AirMissionOrder = {
+      factionId: republic,
+      kind: "air-mission",
+      mission: { kind: "raid", subTerritoryId: sub("burgos") },
+      unitId: unit("rep-breguet-bombers")
+    };
     const sack: SackOrder = { factionId: republic, kind: "sack", unitId: unit("rep-general-miaja") };
-    const withdraw = { factionId: republic, from: territory("andalucia"), kind: "withdraw" as const, to: territory("murcia"), unitId: unit("rep-vitoria-8") };
+    const withdraw = {
+      factionId: republic,
+      from: territory("andalucia"),
+      kind: "withdraw" as const,
+      to: territory("murcia"),
+      unitId: unit("rep-vitoria-8")
+    };
     const march = move("republic", "rep-wad-ras-1", "madrid", "castilla-la-mancha");
     const pins = new Map<TerritoryId, number>([[territory("castilla-la-mancha"), 1]]);
-    const view = planningMapView(scenario, session({
-      airOrders: [raid, sack],
-      orders: [march, withdraw],
-      selectedTerritoryId: territory("madrid"),
-      selectedUnitIds: [unit("rep-covadonga-4")]
-    }), pins);
+    const view = planningMapView(
+      scenario,
+      session({
+        airOrders: [raid, sack],
+        orders: [march, withdraw],
+        selectedTerritoryId: territory("madrid"),
+        selectedUnitIds: [unit("rep-covadonga-4")]
+      }),
+      pins
+    );
     expect(view.destinationPins).toBe(pins);
     expect(view.destinationIds).toEqual(["castilla-la-mancha"]);
     expect(view.selectedTerritoryId).toBe("madrid");

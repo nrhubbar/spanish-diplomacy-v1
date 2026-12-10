@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------------------------
-// d20 combat (m3r1-d20-combat, D8): the battle card's score line and the column's bands, and the
-// Fatigue pill on units (X7).
+// d20 combat: the battle card's score line and the column's bands, and the
+// Fatigue pill on units.
 // ---------------------------------------------------------------------------------------------
+@use "tokens" as *;
 
 // A d20 drawn as a small faceted badge; the number beside it carries the value for readers.
 .d20-face {
@@ -38,7 +39,7 @@
   font-size: 0.85rem;
 }
 
-// D7: the units behind each side's strength, below the bands.
+// The units behind each side's strength, below the bands.
 .who-fought {
   margin-top: 0.6rem;
   overflow: hidden;
@@ -60,7 +61,7 @@
   th,
   td {
     padding: 0.35rem 0.6rem;
-    border-top: 1px solid hsla(25, 20%, 12%, 0.12);
+    border-top: 1px solid palette(ink, 0.12);
     overflow-wrap: anywhere;
     text-align: left;
     vertical-align: top;
@@ -120,9 +121,15 @@
     border-left: 4px solid var(--band);
   }
 
-  &[data-ground="1"] { --band: hsla(208, 28%, 70%, 1); }
-  &[data-ground="2"] { --band: hsla(209, 29%, 61%, 1); }
-  &[data-ground="all"] { --band: var(--focus); }
+  &[data-ground="1"] {
+    --band: hsla(208, 28%, 70%, 1);
+  }
+  &[data-ground="2"] {
+    --band: hsla(209, 29%, 61%, 1);
+  }
+  &[data-ground="all"] {
+    --band: var(--focus);
+  }
 }
 
 .battle-band-range {
@@ -153,10 +160,4 @@
   td:last-child {
     border-right: 2px solid var(--ink);
   }
-}
-
-
-.status-chip[data-tone="fatigue"] {
-  border-color: hsla(36, 75%, 47%, 0.7);
-  color: hsla(34, 82%, 26%, 1);
 }

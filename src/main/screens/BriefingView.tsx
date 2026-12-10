@@ -4,7 +4,7 @@ import { requireFaction } from "../engine/lookup";
 import type { FactionId, GameState, Scenario } from "../engine/types";
 import { cssVariables } from "../components/style";
 import { selectVictoryStanding, type VictoryMeasure } from "../state/selectors";
-import { goalLines, playsForShare } from "../presentation/goals";
+import { goalLines, playsForShare } from "../presentation/turn/goals";
 import "../i18n/en/app";
 import "../i18n/en/goals";
 import "../i18n/en/home";
@@ -17,7 +17,7 @@ interface BriefingViewProps {
 }
 
 /**
- * The Briefing pane body (B2): the faction's objective, live progress toward victory, the
+ * The Briefing pane body: the faction's objective, live progress toward victory, the
  * turn-1 intelligence report, and the map controls. The rules are on the Rules page.
  */
 export function BriefingView({ factionId, scenario, state }: BriefingViewProps): JSX.Element {
@@ -65,7 +65,9 @@ export function GoalList({ factionId, scenario, state }: BriefingViewProps): JSX
       {goalLines(scenario, state, factionId).map((line, index) => (
         // Keyed by place in the goal's fixed order: two conditions may read the same.
         <li data-held={line.holds} key={index}>
-          <span aria-hidden="true" className="goal-tick">{line.holds ? "\u2713" : "\u25cb"}</span>
+          <span aria-hidden="true" className="goal-tick">
+            {line.holds ? "\u2713" : "\u25cb"}
+          </span>
           <span className="visually-hidden">{t(line.holds ? "goals.held" : "goals.notHeld")}: </span>
           {line.text}
         </li>
@@ -75,14 +77,28 @@ export function GoalList({ factionId, scenario, state }: BriefingViewProps): JSX
 }
 
 /** One measure of the standing toward victory, as words and a meter (the Briefing, the turn card). */
-export function StandingMeter({ label, measure }: { readonly label: string; readonly measure: VictoryMeasure }): JSX.Element {
+export function StandingMeter({
+  label,
+  measure
+}: {
+  readonly label: string;
+  readonly measure: VictoryMeasure;
+}): JSX.Element {
   const t = useT();
   const { held, needed, total } = measure;
   const summary = t("app.briefing.standing", { held, needed, total });
   return (
     <div className="meter">
-      <span className="meter-label"><strong>{label}</strong>{t("app.briefing.meterValue", { standing: summary })}</span>
-      <meter aria-label={t("app.briefing.meter", { label, standing: summary })} max={needed} min={0} value={Math.min(held, needed)} />
+      <span className="meter-label">
+        <strong>{label}</strong>
+        {t("app.briefing.meterValue", { standing: summary })}
+      </span>
+      <meter
+        aria-label={t("app.briefing.meter", { label, standing: summary })}
+        max={needed}
+        min={0}
+        value={Math.min(held, needed)}
+      />
     </div>
   );
 }

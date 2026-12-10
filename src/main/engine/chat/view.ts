@@ -25,8 +25,10 @@ export function chatView(chat: ChatState | undefined, viewer: FactionId | undefi
       messages: channel.messages.filter((message) => !muted.has(message.author)).map(messageView),
       next: channel.next
     }));
-  const mutes = viewer === undefined ? [] : chat.mutes.filter((entry) => entry.by === viewer).map((entry) => ({ ...entry }));
-  const reports = viewer === undefined ? [] : chat.reports.filter((entry) => entry.by === viewer).map((entry) => ({ ...entry }));
+  const mutes =
+    viewer === undefined ? [] : chat.mutes.filter((entry) => entry.by === viewer).map((entry) => ({ ...entry }));
+  const reports =
+    viewer === undefined ? [] : chat.reports.filter((entry) => entry.by === viewer).map((entry) => ({ ...entry }));
   if (channels.length === 0 && mutes.length === 0 && reports.length === 0) return undefined;
   return { channels, mutes, reports };
 }
@@ -44,7 +46,11 @@ function messageView(message: ChatMessage): ChatMessage {
 }
 
 function askView(body: AskBody): AskBody {
-  return { intent: body.intent, ...(body.subject === undefined ? {} : { subject: body.subject }), ...(body.to === undefined ? {} : { to: body.to }) };
+  return {
+    intent: body.intent,
+    ...(body.subject === undefined ? {} : { subject: body.subject }),
+    ...(body.to === undefined ? {} : { to: body.to })
+  };
 }
 
 function replyView(body: ReplyBody): ReplyBody {

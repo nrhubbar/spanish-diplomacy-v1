@@ -47,12 +47,17 @@ export function resolveTarget(env: Env): Target {
   const kind = env["INTEGRATION_TARGET"] ?? "local";
   if (kind === "local") {
     const store = env["INTEGRATION_STORE"] ?? "memory";
-    if (store !== "memory" && store !== "dynamo") throw new Error(`INTEGRATION_STORE must be "memory" or "dynamo", not "${store}".`);
+    if (store !== "memory" && store !== "dynamo")
+      throw new Error(`INTEGRATION_STORE must be "memory" or "dynamo", not "${store}".`);
     return { kind: "local", store };
   }
   if (kind !== "dev") throw new Error(`INTEGRATION_TARGET must be "local" or "dev", not "${kind}".`);
   const apiUrl = (env["INTEGRATION_API_URL"] ?? "").replace(/\/+$/u, "");
-  if (apiUrl === "") return { kind: "skip", reason: "INTEGRATION_API_URL is not set (the dev stage is not deployed, or its url was not given)" };
+  if (apiUrl === "")
+    return {
+      kind: "skip",
+      reason: "INTEGRATION_API_URL is not set (the dev stage is not deployed, or its url was not given)"
+    };
   const clientId = env["INTEGRATION_COGNITO_CLIENT_ID"] ?? "";
   const people: Credentials[] = [];
   for (const n of [1, 2, 3]) {
@@ -62,7 +67,12 @@ export function resolveTarget(env: Env): Target {
     if (idToken !== "") people.push({ idToken });
     else if (email !== "" && password !== "" && clientId !== "") people.push({ email, password });
   }
-  if (people.length < 2) return { kind: "skip", reason: "fewer than two dev test users are configured (INTEGRATION_TOKEN_1..3, or INTEGRATION_COGNITO_CLIENT_ID with INTEGRATION_USER_n_EMAIL and _PASSWORD): the user pool is Google-only until the test-user follow-up in integration/README.md is approved" };
+  if (people.length < 2)
+    return {
+      kind: "skip",
+      reason:
+        "fewer than two dev test users are configured (INTEGRATION_TOKEN_1..3, or INTEGRATION_COGNITO_CLIENT_ID with INTEGRATION_USER_n_EMAIL and _PASSWORD): the user pool is Google-only until the test-user follow-up in integration/README.md is approved"
+    };
   const socketUrl = env["INTEGRATION_SOCKET_URL"] ?? "";
   return {
     apiUrl,

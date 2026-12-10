@@ -1,4 +1,12 @@
-import type { FactionId, GameState, Order, Scenario, StatedIntention, StatementBrokenOutcome, TurnOutcome } from "../../engine/types";
+import type {
+  FactionId,
+  GameState,
+  Order,
+  Scenario,
+  StatedIntention,
+  StatementBrokenOutcome,
+  TurnOutcome
+} from "../../engine/types";
 import { attacksOf } from "./plan";
 
 /**
@@ -14,16 +22,32 @@ import { attacksOf } from "./plan";
 
 /** Whether a promise broken is one the whole audience could see: a public breach, or one of an agreement every listener is party to. A secret breach neither adds a line nor takes one away. */
 const visible = (outcome: TurnOutcome, audience: readonly FactionId[]): boolean =>
-  outcome.kind === "promise-broken" && (outcome.breach.secret !== true || audience.every((side) => side === outcome.breach.breaker || outcome.breach.against.includes(side)));
+  outcome.kind === "promise-broken" &&
+  (outcome.breach.secret !== true ||
+    audience.every((side) => side === outcome.breach.breaker || outcome.breach.against.includes(side)));
 
-function broken(entry: StatedIntention, audience: readonly FactionId[], attacked: ReadonlyMap<FactionId, number>, outcomes: readonly TurnOutcome[]): boolean {
+function broken(
+  entry: StatedIntention,
+  audience: readonly FactionId[],
+  attacked: ReadonlyMap<FactionId, number>,
+  outcomes: readonly TurnOutcome[]
+): boolean {
   switch (entry.intent) {
     case "attack":
       return entry.claim === "yes" ? !attacked.has(entry.side) : attacked.has(entry.side);
     case "join":
       return entry.claim === "yes" && !attacked.has(entry.side);
     case "keep":
-      return entry.claim === "yes" && outcomes.some((outcome) => outcome.kind === "promise-broken" && visible(outcome, audience) && outcome.breach.breaker === entry.speaker && outcome.breach.against.includes(entry.side));
+      return (
+        entry.claim === "yes" &&
+        outcomes.some(
+          (outcome) =>
+            outcome.kind === "promise-broken" &&
+            visible(outcome, audience) &&
+            outcome.breach.breaker === entry.speaker &&
+            outcome.breach.against.includes(entry.side)
+        )
+      );
     default:
       return false;
   }
@@ -32,11 +56,19 @@ function broken(entry: StatedIntention, audience: readonly FactionId[], attacked
 /** Who heard a statement, as it was fixed when it was made: never read from a channel that may be gone, never widened. */
 function heardBy(scenario: Scenario, entry: StatedIntention): readonly FactionId[] {
   if (entry.channelKind === "table") return scenario.factions.map((faction) => faction.id);
-  return entry.audience ?? scenario.factions.map((faction) => faction.id).filter((id) => id === entry.speaker || id === entry.to);
+  return (
+    entry.audience ??
+    scenario.factions.map((faction) => faction.id).filter((id) => id === entry.speaker || id === entry.to)
+  );
 }
 
 /** The outcomes for the statements of the turn that was just resolved. `before` is the board it began on. */
-export function judgeStatements(scenario: Scenario, before: GameState, orders: Readonly<Partial<Record<FactionId, readonly Order[]>>>, outcomes: readonly TurnOutcome[]): readonly StatementBrokenOutcome[] {
+export function judgeStatements(
+  scenario: Scenario,
+  before: GameState,
+  orders: Readonly<Partial<Record<FactionId, readonly Order[]>>>,
+  outcomes: readonly TurnOutcome[]
+): readonly StatementBrokenOutcome[] {
   const log = (before.chat?.log ?? []).filter((entry) => entry.turn === before.turnNumber);
   if (log.length === 0) return [];
   const attacked = new Map<FactionId, ReadonlyMap<FactionId, number>>();
@@ -47,9 +79,28 @@ export function judgeStatements(scenario: Scenario, before: GameState, orders: R
     const audience = heardBy(scenario, entry);
     if (!broken(entry, audience, mine, outcomes)) continue;
     // One line for each statement to each audience: the same words in another channel, or to another group, are another statement.
-    const duplicate = found.some((other) => other.speaker === entry.speaker && other.to === entry.to && other.intent === entry.intent && other.claim === entry.claim && other.side === entry.side && other.channel === entry.channelKind && JSON.stringify(other.audience) === JSON.stringify(audience));
+    const duplicate = found.some(
+      (other) =>
+        other.speaker === entry.speaker &&
+        other.to === entry.to &&
+        other.intent === entry.intent &&
+        other.claim === entry.claim &&
+        other.side === entry.side &&
+        other.channel === entry.channelKind &&
+        JSON.stringify(other.audience) === JSON.stringify(audience)
+    );
     if (duplicate) continue;
-    found.push({ audience, channel: entry.channelKind, claim: entry.claim, intent: entry.intent, kind: "statement-broken", side: entry.side, speaker: entry.speaker, stated: entry.turn, to: entry.to });
+    found.push({
+      audience,
+      channel: entry.channelKind,
+      claim: entry.claim,
+      intent: entry.intent,
+      kind: "statement-broken",
+      side: entry.side,
+      speaker: entry.speaker,
+      stated: entry.turn,
+      to: entry.to
+    });
   }
   return found;
 }

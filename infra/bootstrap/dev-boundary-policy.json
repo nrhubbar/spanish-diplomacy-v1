@@ -93,6 +93,19 @@
       "Effect": "Allow",
       "Action": "execute-api:ManageConnections",
       "Resource": "arn:aws:execute-api:us-east-1:756988898359:*/dev/POST/@connections/*"
+    },
+    {
+      "Sid": "DeployRoleReadsDevPolicies",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion"
+      ],
+      "Resource": [
+        "arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-boundary",
+        "arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec",
+        "arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec-data"
+      ]
     }
   ]
 }

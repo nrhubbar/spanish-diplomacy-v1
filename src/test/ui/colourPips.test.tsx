@@ -1,13 +1,17 @@
-// Milestone 5 (map-levels): the plain colour pip kept behind `flagPips`, for the play-tester to compare.
+// @vitest-environment jsdom
+// The plain colour pip kept behind `flagPips`, for the play-tester to compare.
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
 import { MarkerLayer } from "../../main/map/MarkerLayer";
 import { markerMetrics, strongestForce, territoryMarkers } from "../../main/map/markers";
 import { mapWords } from "../../main/screens/MapScreenFrame";
-import { spain } from "../support";
+import { spain } from "../support/support";
 
-vi.mock("../../main/map/detail", async (original) => ({ ...(await original<typeof import("../../main/map/detail")>()), flagPips: false }));
+vi.mock("../../main/map/detail", async (original) => ({
+  ...(await original<typeof import("../../main/map/detail")>()),
+  flagPips: false
+}));
 
 afterEach(cleanup);
 

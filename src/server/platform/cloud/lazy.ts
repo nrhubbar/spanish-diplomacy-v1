@@ -6,15 +6,22 @@
  */
 export function lazyPort<T extends object>(load: () => Promise<T>): T {
   let real: Promise<T> | undefined;
-  const loaded = (): Promise<T> => (real ??= load().catch((error: unknown) => {
-    real = undefined; // A failed load is tried again at the next call.
-    throw error;
-  }));
-  return new Proxy({}, {
-    get: (_target, name) => (typeof name === "string" && name !== "then" ? async (...args: unknown[]) => {
-      const method = (await loaded() as Record<string, ((...rest: unknown[]) => unknown) | undefined>)[name];
-      if (typeof method !== "function") throw new Error(`The adapter has no method "${name}".`);
-      return method(...args);
-    } : undefined)
-  }) as T;
+  const loaded = (): Promise<T> =>
+    (real ??= load().catch((error: unknown) => {
+      real = undefined; // A failed load is tried again at the next call.
+      throw error;
+    }));
+  return new Proxy(
+    {},
+    {
+      get: (_target, name) =>
+        typeof name === "string" && name !== "then"
+          ? async (...args: unknown[]) => {
+              const method = ((await loaded()) as Record<string, ((...rest: unknown[]) => unknown) | undefined>)[name];
+              if (typeof method !== "function") throw new Error(`The adapter has no method "${name}".`);
+              return method(...args);
+            }
+          : undefined
+    }
+  ) as T;
 }

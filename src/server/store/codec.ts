@@ -33,9 +33,11 @@ export const maxPlainBytes = 3_000_000;
 /** Throws `too-large` when the JSON is past the plain cap, or the gzipped body is past the item limit. */
 export function pack(value: unknown, what: string): Uint8Array {
   const text = JSON.stringify(value);
-  if (byteLength(text) > maxPlainBytes) throw new StoreError("too-large", `${what} is larger than ${String(maxPlainBytes)} bytes before it is compressed.`);
+  if (byteLength(text) > maxPlainBytes)
+    throw new StoreError("too-large", `${what} is larger than ${String(maxPlainBytes)} bytes before it is compressed.`);
   const packed = gzipSync(Buffer.from(text, "utf8"), { level: 6 });
-  if (packed.length > itemLimitBytes) throw new StoreError("too-large", `${what} is larger than ${String(itemLimitBytes)} bytes once compressed.`);
+  if (packed.length > itemLimitBytes)
+    throw new StoreError("too-large", `${what} is larger than ${String(itemLimitBytes)} bytes once compressed.`);
   return new Uint8Array(packed.buffer, packed.byteOffset, packed.length);
 }
 
@@ -51,12 +53,15 @@ export const byteLength = (text: string): number => new TextEncoder().encode(tex
 
 /** Throws `too-large` for a piece that no longer fits an item. */
 export function sized(text: string, what: string): string {
-  if (byteLength(text) > itemLimitBytes) throw new StoreError("too-large", `${what} is larger than ${String(itemLimitBytes)} bytes.`);
+  if (byteLength(text) > itemLimitBytes)
+    throw new StoreError("too-large", `${what} is larger than ${String(itemLimitBytes)} bytes.`);
   return text;
 }
 
 export function splitRecord(record: GameRecord): Parts {
-  const game = Object.fromEntries(Object.entries(record).filter(([name]) => name !== "report" && name !== "turns")) as GameBody;
+  const game = Object.fromEntries(
+    Object.entries(record).filter(([name]) => name !== "report" && name !== "turns")
+  ) as GameBody;
   return record.report === undefined ? { game } : { game, report: record.report };
 }
 
@@ -65,7 +70,9 @@ export function joinRecord(parts: Parts, turns: readonly TurnRecord[]): GameReco
 }
 
 export function summaryOf(record: GameRecord, meta: GameMeta, playerId: PlayerId, expiresAt: number): GameSummary {
-  const factions = Object.entries(record.seats).flatMap(([faction, seat]) => (seat.kind === "human" && seat.playerId === playerId ? [faction] : []));
+  const factions = Object.entries(record.seats).flatMap(([faction, seat]) =>
+    seat.kind === "human" && seat.playerId === playerId ? [faction] : []
+  );
   return {
     createdAt: meta.createdAt,
     expiresAt,
@@ -93,7 +100,8 @@ export const expiryFor = (now: number): number => Math.floor(now / 1000) + reten
 /** A channel and a place: the checks every adapter makes before it keeps an entry. */
 export function checkItem(channel: string, sequence: number): void {
   if (!/^[a-z][a-z0-9-]{0,99}$/u.test(channel)) throw new StoreError("bad-item", `"${channel}" is not a channel name.`);
-  if (!Number.isSafeInteger(sequence) || sequence < 0 || sequence >= 1e12) throw new StoreError("bad-item", `${String(sequence)} is not a place in a channel.`);
+  if (!Number.isSafeInteger(sequence) || sequence < 0 || sequence >= 1e12)
+    throw new StoreError("bad-item", `${String(sequence)} is not a place in a channel.`);
 }
 
 export const pad = (value: number, width: number): string => String(value).padStart(width, "0");
@@ -103,7 +111,8 @@ export const listKey = (meta: GameMeta, gameId: GameId): string => `${pad(meta.c
 
 export function pageSize(limit: number | undefined, fallback: number, max: number): number {
   const size = limit ?? fallback;
-  if (!Number.isInteger(size) || size < 1 || size > max) throw new StoreError("bad-item", `A page holds 1 to ${String(max)} items.`);
+  if (!Number.isInteger(size) || size < 1 || size > max)
+    throw new StoreError("bad-item", `A page holds 1 to ${String(max)} items.`);
   return size;
 }
 
@@ -122,12 +131,20 @@ export const expired = (expiresAt: number, now: number): boolean => expiresAt <=
 
 /** A save is the next version, not any other: a caller that gets this wrong has a bug, not a race. */
 export function checkVersion(record: GameRecord, expectedVersion: number): void {
-  if (record.version !== expectedVersion + 1) throw new StoreError("bad-version", `Version ${String(record.version)} does not follow ${String(expectedVersion)}.`);
+  if (record.version !== expectedVersion + 1)
+    throw new StoreError(
+      "bad-version",
+      `Version ${String(record.version)} does not follow ${String(expectedVersion)}.`
+    );
 }
 
 /** New turns follow the stored ones one by one, from turn 1. Checked once the stored version is known to be the caller's. */
 export function checkTurns(storedTurns: number, newTurns: readonly TurnRecord[]): void {
   newTurns.forEach((turn, index) => {
-    if (turn.turnNumber !== storedTurns + index + 1) throw new StoreError("bad-item", `Turn ${String(turn.turnNumber)} does not follow ${String(storedTurns + index)} stored turns.`);
+    if (turn.turnNumber !== storedTurns + index + 1)
+      throw new StoreError(
+        "bad-item",
+        `Turn ${String(turn.turnNumber)} does not follow ${String(storedTurns + index)} stored turns.`
+      );
   });
 }

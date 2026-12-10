@@ -5,7 +5,11 @@ import type { FactionId, GameState, Scenario, TurnOutcome } from "./types";
  * each pair once, in scenario order. Public, like the reports of the battles. Read by Manifest
  * setback items, which open only against a hostile side.
  */
-export function foughtAfter(scenario: Scenario, start: Pick<GameState, "fought">, outcomes: readonly TurnOutcome[]): Pick<GameState, "fought"> {
+export function foughtAfter(
+  scenario: Scenario,
+  start: Pick<GameState, "fought">,
+  outcomes: readonly TurnOutcome[]
+): Pick<GameState, "fought"> {
   const order = (id: FactionId): number => scenario.factions.findIndex((faction) => faction.id === id);
   const key = (pair: readonly [FactionId, FactionId]): string => `${pair[0]}|${pair[1]}`;
   const pairs = new Map<string, readonly [FactionId, FactionId]>((start.fought ?? []).map((pair) => [key(pair), pair]));
@@ -14,7 +18,8 @@ export function foughtAfter(scenario: Scenario, start: Pick<GameState, "fought">
     for (const attacker of new Set(outcome.attacker.armies.map((army) => army.factionId))) {
       for (const defender of new Set(outcome.defender.armies.map((army) => army.factionId))) {
         if (attacker === defender) continue;
-        const pair: readonly [FactionId, FactionId] = order(attacker) <= order(defender) ? [attacker, defender] : [defender, attacker];
+        const pair: readonly [FactionId, FactionId] =
+          order(attacker) <= order(defender) ? [attacker, defender] : [defender, attacker];
         pairs.set(key(pair), pair);
       }
     }

@@ -1,14 +1,13 @@
 import { type JSX, useCallback } from "react";
 import type { FactionDefinition } from "../../engine/types";
 import { Flag } from "../../components/Flag";
-import { useAppDispatch } from "../../hooks";
+import { useAppDispatch, useAppSelector } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
 import { sendTreatyCommand, type TreatyCommand } from "../../state/gameActions";
-import { clearTreatyRefusal, useTreatyRefusal } from "./refusals";
 import { useDiplomacy } from "./context";
-import { trustWords } from "./words";
-import { refusalWords } from "./words";
+import { trustWords } from "../../presentation/screens/diplomacy/words";
+import { refusalWords } from "../../presentation/screens/diplomacy/words";
 
 /** A short bar and its words: how far a side trusts you. The bar is not the only way to read it. */
 export function TrustBar({ trust }: { readonly trust: number }): JSX.Element {
@@ -30,21 +29,32 @@ export function SideBadge({ faction }: { readonly faction: FactionDefinition }):
   );
 }
 
-/** Sends a treaty command to the host, and clears what it last refused. */
+/** Sends a treaty command to the host; sending clears what it last refused (`ui` slice). */
 export function useTreaty(): (command: TreatyCommand) => void {
   const dispatch = useAppDispatch();
-  return useCallback((command) => {
-    clearTreatyRefusal();
-    dispatch(sendTreatyCommand(command));
-  }, [dispatch]);
+  return useCallback(
+    (command) => {
+      dispatch(sendTreatyCommand(command));
+    },
+    [dispatch]
+  );
 }
 
 /** What the host last turned down, said in place. */
 export function RefusalLine(): JSX.Element | null {
   const t = useT();
   const { scenario } = useDiplomacy();
-  const refused = useTreatyRefusal();
+  const refused = useAppSelector((root) => root.ui.view.treaty.refused);
   if (refused === undefined) return null;
-  const text = refused.kind === "treaty" ? refusalWords(scenario, refused.refusal) : refused.code === "turn-ended" ? t("diplomacyScreen.ended") : t("diplomacyScreen.otherRefusal");
-  return <p className="dip-refusal" role="alert">{text}</p>;
+  const text =
+    refused.kind === "treaty"
+      ? refusalWords(scenario, refused.refusal)
+      : refused.code === "turn-ended"
+        ? t("diplomacyScreen.ended")
+        : t("diplomacyScreen.otherRefusal");
+  return (
+    <p className="dip-refusal" role="alert">
+      {text}
+    </p>
+  );
 }

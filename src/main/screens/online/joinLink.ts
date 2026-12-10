@@ -33,7 +33,11 @@ export function takeJoinCode(store: Store = window.sessionStorage): string | und
  * The code in `?join=` of the address the app was opened with, kept for the join screen; the
  * address is cleaned so a reload does not join again. Undefined when there is none.
  */
-export function joinCodeFromAddress(where: Pick<Location, "hash" | "pathname" | "search">, clean: (address: string) => void, store: Store = window.sessionStorage): string | undefined {
+export function joinCodeFromAddress(
+  where: Pick<Location, "hash" | "pathname" | "search">,
+  clean: (address: string) => void,
+  store: Store = window.sessionStorage
+): string | undefined {
   const given = new URLSearchParams(where.search).get("join");
   const code = given === null ? "" : cleanCode(given);
   if (given === null) return undefined;
@@ -60,7 +64,11 @@ const lastKey = "spanish-diplomacy.lastgame";
 
 /** The online game this device was last in: Start offers the way back to it, through sign-in if need be. */
 export function rememberLastGame(gameId: string, store: Store = window.localStorage): void {
-  try { store.setItem(lastKey, gameId); } catch { /* No storage: there is no cue, only a tap more. */ }
+  try {
+    store.setItem(lastKey, gameId);
+  } catch {
+    /* No storage: there is no cue, only a tap more. */
+  }
 }
 
 export function lastGame(store: Pick<Storage, "getItem"> = window.localStorage): string | undefined {
@@ -74,7 +82,11 @@ export function lastGame(store: Pick<Storage, "getItem"> = window.localStorage):
 
 /** Signing out on purpose forgets it. */
 export function forgetLastGame(store: Pick<Storage, "removeItem"> = window.localStorage): void {
-  try { store.removeItem(lastKey); } catch { /* Nothing was kept. */ }
+  try {
+    store.removeItem(lastKey);
+  } catch {
+    /* Nothing was kept. */
+  }
 }
 
 const readPrefix = "spanish-diplomacy.read.";
@@ -82,11 +94,24 @@ const thirtyDays = 30 * 24 * 60 * 60 * 1000;
 
 /** The newest turn whose report this device's player has read in a game, or 0. Marks are "turn@time". */
 export function readMark(gameId: string, store: Pick<Storage, "getItem"> = window.localStorage): number {
-  try { return Number((store.getItem(`${readPrefix}${gameId}`) ?? "0").split("@")[0]) || 0; } catch { return 0; }
+  try {
+    return Number((store.getItem(`${readPrefix}${gameId}`) ?? "0").split("@")[0]) || 0;
+  } catch {
+    return 0;
+  }
 }
 
-export function writeReadMark(gameId: string, turn: number, now = Date.now(), store: Pick<Storage, "setItem"> = window.localStorage): void {
-  try { store.setItem(`${readPrefix}${gameId}`, `${String(turn)}@${String(now)}`); } catch { /* No storage: the report shows again. */ }
+export function writeReadMark(
+  gameId: string,
+  turn: number,
+  now = Date.now(),
+  store: Pick<Storage, "setItem"> = window.localStorage
+): void {
+  try {
+    store.setItem(`${readPrefix}${gameId}`, `${String(turn)}@${String(now)}`);
+  } catch {
+    /* No storage: the report shows again. */
+  }
 }
 
 /** Marks of games not seen for 30 days are dropped, so a device does not keep them for ever. */
@@ -97,5 +122,7 @@ export function purgeReadMarks(now = Date.now(), store: Storage = window.localSt
       const seen = Number((store.getItem(key) ?? "").split("@")[1]);
       if (!Number.isFinite(seen) || now - seen > thirtyDays) store.removeItem(key);
     }
-  } catch { /* Left as it was. */ }
+  } catch {
+    /* Left as it was. */
+  }
 }

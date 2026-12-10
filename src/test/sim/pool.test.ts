@@ -18,9 +18,15 @@ function fakeWorkers(options: FakeOptions) {
     let onError: (error: Error) => void = () => undefined;
     let onExit: (code: number) => void = () => undefined;
     return {
-      onError: (listener) => { onError = listener; },
-      onExit: (listener) => { onExit = listener; },
-      onMessage: (listener) => { onMessage = listener; },
+      onError: (listener) => {
+        onError = listener;
+      },
+      onExit: (listener) => {
+        onExit = listener;
+      },
+      onMessage: (listener) => {
+        onMessage = listener;
+      },
       post: ({ task }: ToWorker<number>) => {
         setTimeout(() => {
           if (task === options.crashOn) onError(new Error("worker crashed"));
@@ -68,7 +74,9 @@ describe("worker pool", () => {
 
   it("rejects instead of hanging when a worker exits with a game unfinished", async () => {
     const exiting = fakeWorkers({ delay: () => 0, exitOn: 1 });
-    await expect(runPool([0, 1, 2], 2, exiting.spawn)).rejects.toThrow("A worker thread exited (code 3) with game 2 of 3 unfinished.");
+    await expect(runPool([0, 1, 2], 2, exiting.spawn)).rejects.toThrow(
+      "A worker thread exited (code 3) with game 2 of 3 unfinished."
+    );
     expect(exiting.terminated).toHaveLength(2);
   });
 });

@@ -32,23 +32,52 @@ export interface SuggestOptions extends ScoreOptions {
   readonly most?: number;
 }
 
-const order: readonly SuggestionCode[] = ["shorter", "longer", "drop-clause", "add-trade", "add-books", "add-promise", "raise-payment", "add-payment"];
+const order: readonly SuggestionCode[] = [
+  "shorter",
+  "longer",
+  "drop-clause",
+  "add-trade",
+  "add-books",
+  "add-promise",
+  "raise-payment",
+  "add-payment"
+];
 
 /** Whether the draft stands under the engine's own clause rules, as the computer sees the board. */
 function valid(view: TreatyView, draft: DraftBody): boolean {
   const rules = view.scenario.diplomacy;
   if (rules === undefined || draft.clauses.length === 0 || draft.clauses.length > rules.limits.maxClauses) return false;
-  const context: ClauseContext = { lifetime: draft.lifetime, parties: draft.parties, rules, scenario: view.scenario, state: view.state, viewer: view.self };
+  const context: ClauseContext = {
+    lifetime: draft.lifetime,
+    parties: draft.parties,
+    rules,
+    scenario: view.scenario,
+    state: view.state,
+    viewer: view.self
+  };
   return checkClauses(context, draft.clauses) === undefined;
 }
 
-export function whatWouldItTake(view: TreatyView, faction: FactionId, draft: DraftBody, options: SuggestOptions = {}): readonly Suggestion[] {
+export function whatWouldItTake(
+  view: TreatyView,
+  faction: FactionId,
+  draft: DraftBody,
+  options: SuggestOptions = {}
+): readonly Suggestion[] {
   const rules = view.scenario.diplomacy;
   if (rules === undefined || view.scenario.ai.diplomacy === undefined) return [];
   // A draft outside the scenario's own limits has nothing to suggest, and no work is done on it.
-  if (!Number.isInteger(draft.lifetime) || draft.lifetime < 1 || draft.lifetime > rules.limits.maxLifetime || draft.clauses.length > rules.limits.maxClauses || draft.parties.length > rules.limits.maxParties) return [];
+  if (
+    !Number.isInteger(draft.lifetime) ||
+    draft.lifetime < 1 ||
+    draft.lifetime > rules.limits.maxLifetime ||
+    draft.clauses.length > rules.limits.maxClauses ||
+    draft.parties.length > rules.limits.maxParties
+  )
+    return [];
   const scored = (candidate: DraftBody): number => scoreTreaty(view, faction, candidate, options).score;
-  const signs = (candidate: DraftBody): boolean => verdictOf(view.scenario, scored(candidate)) === "sign" && valid(view, candidate);
+  const signs = (candidate: DraftBody): boolean =>
+    verdictOf(view.scenario, scored(candidate)) === "sign" && valid(view, candidate);
   if (verdictOf(view.scenario, scored(draft)) === "sign") return [];
   const asker = options.asker ?? draft.parties.find((party) => party !== faction);
   const found: Suggestion[] = [];
@@ -58,45 +87,74 @@ export function whatWouldItTake(view: TreatyView, faction: FactionId, draft: Dra
   };
 
   // Lifetime: the nearest passing length each way.
-  for (const lifetime of [...Array.from({ length: draft.lifetime - 1 }, (_, i) => draft.lifetime - 1 - i), ...Array.from({ length: rules.limits.maxLifetime - draft.lifetime }, (_, i) => draft.lifetime + 1 + i)]) {
+  for (const lifetime of [
+    ...Array.from({ length: draft.lifetime - 1 }, (_, i) => draft.lifetime - 1 - i),
+    ...Array.from({ length: rules.limits.maxLifetime - draft.lifetime }, (_, i) => draft.lifetime + 1 + i)
+  ]) {
     const code = lifetime < draft.lifetime ? "shorter" : "longer";
     if (!found.some((entry) => entry.code === code)) offer(code, { kind: "lifetime", lifetime });
   }
   // Drop a clause.
-  if (draft.clauses.length > 1) draft.clauses.forEach((_, index) => { offer("drop-clause", { index, kind: "drop" }); });
+  if (draft.clauses.length > 1)
+    draft.clauses.forEach((_, index) => {
+      offer("drop-clause", { index, kind: "drop" });
+    });
 
   if (asker !== undefined) {
     const resourceId = rules.trade.resourceId;
     const payment = (amount: number, index?: number): Clause => {
       const old = index === undefined ? undefined : draft.clauses[index];
-      return { amount, from: asker, resourceId: (old !== undefined && "resourceId" in old ? old.resourceId : resourceId), to: faction, type: old?.type === "subsidy" ? "subsidy" : "transfer" };
+      return {
+        amount,
+        from: asker,
+        resourceId: old !== undefined && "resourceId" in old ? old.resourceId : resourceId,
+        to: faction,
+        type: old?.type === "subsidy" ? "subsidy" : "transfer"
+      };
     };
     // Raise a payment the asker already offers, or add one.
-    const raised = draft.clauses.findIndex((clause) => (clause.type === "transfer" || clause.type === "subsidy") && clause.from === asker && clause.to === faction);
-    const candidate = (amount: number): DraftBody => applyEdit(draft, raised >= 0 ? { clause: payment(amount, raised), index: raised, kind: "raise" } : { clause: payment(amount), kind: "add" });
+    const raised = draft.clauses.findIndex(
+      (clause) =>
+        (clause.type === "transfer" || clause.type === "subsidy") && clause.from === asker && clause.to === faction
+    );
+    const candidate = (amount: number): DraftBody =>
+      applyEdit(
+        draft,
+        raised >= 0
+          ? { clause: payment(amount, raised), index: raised, kind: "raise" }
+          : { clause: payment(amount), kind: "add" }
+      );
     // No more than the engine lets the asker give (the gift cap, the clause limits).
     const room = highestPassing(rules.limits.maxAmount, (amount) => valid(view, candidate(amount)));
     const lowest = room === undefined ? undefined : lowestPassing(room, (amount) => signs(candidate(amount)));
     if (lowest !== undefined) {
-      const edit: Edit = raised >= 0 ? { clause: payment(lowest, raised), index: raised, kind: "raise" } : { clause: payment(lowest), kind: "add" };
+      const edit: Edit =
+        raised >= 0
+          ? { clause: payment(lowest, raised), index: raised, kind: "raise" }
+          : { clause: payment(lowest), kind: "add" };
       offer(raised >= 0 ? "raise-payment" : "add-payment", edit);
     }
     // Something else the asker can add: a trade agreement, a promise of peace, an open book.
     const trade: Clause = { a: asker, b: faction, type: "trade-agreement" };
     const peace: Clause = { members: [asker, faction], type: "non-aggression" };
     const books: Clause = { shown: asker, type: "open-books", viewer: faction };
-    if (!draft.clauses.some((clause) => clause.type === "trade-agreement")) offer("add-trade", { clause: trade, kind: "add" });
-    if (!draft.clauses.some((clause) => clause.type === "non-aggression")) offer("add-promise", { clause: peace, kind: "add" });
-    if (!draft.clauses.some((clause) => clause.type === "open-books")) offer("add-books", { clause: books, kind: "add" });
+    if (!draft.clauses.some((clause) => clause.type === "trade-agreement"))
+      offer("add-trade", { clause: trade, kind: "add" });
+    if (!draft.clauses.some((clause) => clause.type === "non-aggression"))
+      offer("add-promise", { clause: peace, kind: "add" });
+    if (!draft.clauses.some((clause) => clause.type === "open-books"))
+      offer("add-books", { clause: books, kind: "add" });
   }
   found.sort((a, b) => order.indexOf(a.code) - order.indexOf(b.code) || b.score - a.score);
   const seen = new Set<string>();
-  return found.filter((entry) => {
-    const key = JSON.stringify(entry.edit);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).slice(0, options.most ?? 5);
+  return found
+    .filter((entry) => {
+      const key = JSON.stringify(entry.edit);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, options.most ?? 5);
 }
 
 /** The smallest whole amount from 1 to `high` that passes, searching as if more always helps (the edit is checked at the end). */

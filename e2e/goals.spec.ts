@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { holdOutGoals, noGoalsHold, playOneTurnAsTwo } from "./goalsFixture";
-import { cardHost, startGame } from "./turn";
+import { cardHost, startGame, topBar } from "./turn";
 
-// Per-faction goals (decision 31): the goal panel behind the turn chip, each side's goal in Sides
+// Per-faction goals: the goal panel behind the turn chip, each side's goal in Sides
 // (World's Standing tab), and the results screen with several winners or nobody.  Their captures are in capture.spec.ts.
 
 test("the turn chip's goal panel lists the goal's conditions, each with its tick", async ({ page }) => {
@@ -22,7 +22,7 @@ test("the turn chip's goal panel lists the goal's conditions, each with its tick
 
 test("Sides gives each side's goal in one line", async ({ page }) => {
   await startGame(page);
-  await page.locator(".top-bar").getByRole("button", { name: /World/ }).click();
+  await topBar(page).getByRole("button", { name: /World/ }).click();
   const host = cardHost(page);
   await host.getByRole("tab", { exact: true, name: "Standing" }).click();
   const goals = host.locator(".score-list .score-goal");
@@ -32,7 +32,7 @@ test("Sides gives each side's goal in one line", async ({ page }) => {
 
 test("Europe's Sides list gives different goals to different sides", async ({ page }) => {
   await startGame(page, "Europe, September 1805");
-  await page.locator(".top-bar").getByRole("button", { name: /World/ }).click();
+  await topBar(page).getByRole("button", { name: /World/ }).click();
   const host = cardHost(page);
   await host.getByRole("tab", { exact: true, name: "Standing" }).click();
   const goals = host.locator(".score-list .score-goal");
@@ -44,7 +44,12 @@ test("Europe's Sides list gives different goals to different sides", async ({ pa
 test("two sides whose hold-out goals hold on the last turn share the victory", async ({ page }) => {
   await holdOutGoals(page);
   await playOneTurnAsTwo(page);
-  await expect(page.getByRole("heading", { level: 1, name: /^(Red League and Blue Union|Blue Union and Red League) share victory$/ })).toBeAttached();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: /^(Red League and Blue Union|Blue Union and Red League) share victory$/
+    })
+  ).toBeAttached();
   await expect(page.getByText(/^The game reached its last turn\. .+ held their goals\.$/)).toBeAttached();
   await expect(page.getByRole("button", { name: /^Plan turn/ })).toHaveCount(0);
 });

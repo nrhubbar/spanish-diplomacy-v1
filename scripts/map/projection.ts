@@ -27,10 +27,11 @@ export function lambertConformalConic(definition: LambertConformalConic): Projec
   const origin = definition.originLatitude * degree;
   const meridian = definition.centralMeridian * degree;
   const tangent = (latitude: number): number => Math.tan(Math.PI / 4 + latitude / 2);
-  const cone = first === second
-    ? Math.sin(first)
-    : Math.log(Math.cos(first) / Math.cos(second)) / Math.log(tangent(second) / tangent(first));
-  const scale = definition.radius * Math.cos(first) * tangent(first) ** cone / cone;
+  const cone =
+    first === second
+      ? Math.sin(first)
+      : Math.log(Math.cos(first) / Math.cos(second)) / Math.log(tangent(second) / tangent(first));
+  const scale = (definition.radius * Math.cos(first) * tangent(first) ** cone) / cone;
   const originRadius = scale / tangent(origin) ** cone;
 
   return {
@@ -52,11 +53,15 @@ export function lambertConformalConic(definition: LambertConformalConic): Projec
 }
 
 /** Longitude/latitude to Web Mercator pixel coordinates at a tile zoom (256-pixel tiles). */
-export function webMercatorPixel(longitude: number, latitude: number, zoom: number): { readonly x: number; readonly y: number } {
+export function webMercatorPixel(
+  longitude: number,
+  latitude: number,
+  zoom: number
+): { readonly x: number; readonly y: number } {
   const size = 256 * 2 ** zoom;
   const phi = latitude * degree;
   return {
-    x: (longitude + 180) / 360 * size,
-    y: (1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2 * size
+    x: ((longitude + 180) / 360) * size,
+    y: ((1 - Math.log(Math.tan(phi) + 1 / Math.cos(phi)) / Math.PI) / 2) * size
   };
 }

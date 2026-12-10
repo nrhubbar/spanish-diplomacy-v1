@@ -3,7 +3,7 @@ import type { SubTerritoryId } from "../../engine/types";
 import { builtInAssetSources } from "../../scenarios/assetSources";
 
 /**
- * X2: the sub-territory paths live in a separate SVG (D12) that loads only when a map layer
+ * The sub-territory paths live in a separate SVG that loads only when a map layer
  * first needs it, so neither the initial chunk nor the map's first paint waits for it.
  */
 export type SubTerritoryPaths = ReadonlyMap<SubTerritoryId, string>;
@@ -31,12 +31,19 @@ function loaderFor(svgPath: string, sources: Readonly<Record<string, RawLoader>>
   return Object.entries(sources).find(([path]) => normalizeSourcePath(path) === wanted)?.[1];
 }
 
-function loadSubTerritoryPaths(svgPath: string, sources: Readonly<Record<string, RawLoader>> = builtInAssetSources.rawAssets): Promise<SubTerritoryPaths> {
+function loadSubTerritoryPaths(
+  svgPath: string,
+  sources: Readonly<Record<string, RawLoader>> = builtInAssetSources.rawAssets
+): Promise<SubTerritoryPaths> {
   const cached = cache.get(svgPath);
   if (cached !== undefined) return cached;
   const load = loaderFor(svgPath, sources);
-  const pending = (load === undefined ? Promise.resolve(new Map<SubTerritoryId, string>()) : load().then(parseSubTerritoryPaths))
-    .then((paths) => { loaded.set(svgPath, paths); return paths; });
+  const pending = (
+    load === undefined ? Promise.resolve(new Map<SubTerritoryId, string>()) : load().then(parseSubTerritoryPaths)
+  ).then((paths) => {
+    loaded.set(svgPath, paths);
+    return paths;
+  });
   pending.catch(() => cache.delete(svgPath));
   cache.set(svgPath, pending);
   return pending;
@@ -44,12 +51,21 @@ function loadSubTerritoryPaths(svgPath: string, sources: Readonly<Record<string,
 
 /** The paths once loaded; undefined while loading, or when `svgPath` is undefined (no sub-territories, or not needed yet). */
 export function useSubTerritoryPaths(svgPath: string | undefined): SubTerritoryPaths | undefined {
-  const [paths, setPaths] = useState<SubTerritoryPaths | undefined>(() => (svgPath === undefined ? undefined : loaded.get(svgPath)));
+  const [paths, setPaths] = useState<SubTerritoryPaths | undefined>(() =>
+    svgPath === undefined ? undefined : loaded.get(svgPath)
+  );
   useEffect(() => {
     if (svgPath === undefined) return undefined;
     let live = true;
-    loadSubTerritoryPaths(svgPath).then((result) => { if (live) setPaths(result); }, () => undefined);
-    return () => { live = false; };
+    loadSubTerritoryPaths(svgPath).then(
+      (result) => {
+        if (live) setPaths(result);
+      },
+      () => undefined
+    );
+    return () => {
+      live = false;
+    };
   }, [svgPath]);
-  return svgPath === undefined ? undefined : paths ?? loaded.get(svgPath);
+  return svgPath === undefined ? undefined : (paths ?? loaded.get(svgPath));
 }

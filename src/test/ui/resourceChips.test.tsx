@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
@@ -5,27 +6,71 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Ledger } from "../../main/components/header/Ledger";
 import { ResourceChips } from "../../main/components/header/ResourceChips";
 import { initialGameState } from "../../main/engine/resolution";
-import type { FactionId, GameState, ResourceId, Scenario, SubTerritoryId, TerritoryId, UnitTypeId } from "../../main/engine/types";
+import type {
+  FactionId,
+  GameState,
+  ResourceId,
+  Scenario,
+  SubTerritoryId,
+  TerritoryId,
+  UnitTypeId
+} from "../../main/engine/types";
 import { RegistryContext } from "../../main/hooks";
-import { ledgersFor } from "../../main/presentation/ledger";
+import { ledgersFor } from "../../main/presentation/economy/ledger";
 import type { PlanningSession } from "../../main/state/planning";
 import { emptyDraft, type Draft } from "../../main/state/session";
-import { faction, spain, spainId, spainWithAir, territory, testRegistry, testStore, testGame } from "../support";
-import { draftOf } from "../drafts";
+import {
+  faction,
+  spain,
+  spainId,
+  spainWithAir,
+  territory,
+  testRegistry,
+  testStore,
+  testGame
+} from "../support/support";
+import { draftOf } from "../support/drafts";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/app";
 
 afterEach(cleanup);
 
 const republic = faction("republic");
 
-function renderChips(state: GameState, options: { readonly draft?: Draft; readonly onOpenPlace?: (id: TerritoryId) => void; readonly scenario?: Scenario; readonly viewer?: FactionId | undefined } = {}) {
-  const session: PlanningSession = { draft: options.draft ?? emptyDraft, factionId: republic, game: { assignments: { [republic]: "local-human" }, history: [], ready: [], scenarioId: spainId, gameId: testGame, state }, phase: "planning" };
+function renderChips(
+  state: GameState,
+  options: {
+    readonly draft?: Draft;
+    readonly onOpenPlace?: (id: TerritoryId) => void;
+    readonly scenario?: Scenario;
+    readonly viewer?: FactionId | undefined;
+  } = {}
+) {
+  const session: PlanningSession = {
+    draft: options.draft ?? emptyDraft,
+    factionId: republic,
+    game: {
+      assignments: { [republic]: "local-human" },
+      history: [],
+      ready: [],
+      scenarioId: spainId,
+      gameId: testGame,
+      state
+    },
+    phase: "planning"
+  };
   const store = testStore({ game: { session } });
   const user = userEvent.setup();
   const viewer = "viewer" in options ? options.viewer : republic;
   const { container } = render(
     <Provider store={store}>
       <RegistryContext value={testRegistry()}>
-        <ResourceChips onOpenPlace={options.onOpenPlace} scenario={options.scenario ?? spain()} state={state} {...(viewer === undefined ? {} : { viewer })} />
+        <ResourceChips
+          onOpenPlace={options.onOpenPlace}
+          scenario={options.scenario ?? spain()}
+          state={state}
+          {...(viewer === undefined ? {} : { viewer })}
+        />
       </RegistryContext>
     </Provider>
   );
@@ -55,7 +100,9 @@ describe("the resource chips (X1, EB-12)", () => {
     const table = within(detail).getByRole("table");
     const rows = within(table).getAllByRole("row");
     expect(rows.at(-1)?.textContent).toBe(`Next turn${String(next)}`);
-    expect(within(table).getByRole("rowheader", { name: /^Builds under way/u }).textContent).toBe("Builds under way none");
+    expect(within(table).getByRole("rowheader", { name: /^Builds under way/u }).textContent).toBe(
+      "Builds under way none"
+    );
     expect(within(table).getByRole("rowheader", { name: /^Replenish/u }).textContent).toBe("Replenish none planned");
     expect(within(table).getByRole("rowheader", { name: /^Upkeep/u }).textContent).toBe("Upkeep 17 units");
     // A contested territory's loss is on its own row, which pays nothing.
@@ -65,7 +112,7 @@ describe("the resource chips (X1, EB-12)", () => {
     expect(detail.textContent).toContain("You hold 40.");
     expect(detail.textContent).not.toContain("This turn's Build and Recruit orders spend");
     const others = within(detail).getByRole("list", { name: "Other sides" });
-    expect(within(others).getAllByText("hidden")).toHaveLength(2);
+    expect(within(others).getAllByText(t("app.chip.hidden"))).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: /^Funds /u }));
     expect(screen.queryByRole("region")).toBeNull();
   });
@@ -74,17 +121,30 @@ describe("the resource chips (X1, EB-12)", () => {
     const onOpenPlace = vi.fn<(id: TerritoryId) => void>();
     const { user } = renderChips(start, { onOpenPlace });
     await user.click(screen.getByRole("button", { name: /^Funds /u }));
-    await user.click(within(screen.getByRole("region", { name: "Funds detail" })).getByRole("button", { name: "Close" }));
+    await user.click(
+      within(screen.getByRole("region", { name: "Funds detail" })).getByRole("button", { name: "Close" })
+    );
     expect(screen.queryByRole("region")).toBeNull();
     expect(screen.getByRole("button", { name: /^Funds /u })).toHaveAttribute("aria-expanded", "false");
     await user.click(screen.getByRole("button", { name: /^Funds /u }));
-    await user.click(within(screen.getByRole("region", { name: "Funds detail" })).getByRole("button", { name: "Madrid" }));
+    await user.click(
+      within(screen.getByRole("region", { name: "Funds detail" })).getByRole("button", { name: "Madrid" })
+    );
     expect(onOpenPlace).toHaveBeenCalledWith(territory("madrid"));
     expect(screen.queryByRole("region")).toBeNull();
   });
 
   it("reads Manpower in full, recon-revealed balances, and this turn's Recruit orders on the balance", async () => {
-    const draft: Draft = draftOf({ recruits: [{ factionId: republic, kind: "recruit", territoryId: territory("madrid"), unitTypeId: "militia-column" as UnitTypeId }] });
+    const draft: Draft = draftOf({
+      recruits: [
+        {
+          factionId: republic,
+          kind: "recruit",
+          territoryId: territory("madrid"),
+          unitTypeId: "militia-column" as UnitTypeId
+        }
+      ]
+    });
     const { user } = renderChips(start, { draft });
     expect(screen.getByRole("button", { name: /^Manpower 7k /u })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Manpower /u }));
@@ -94,7 +154,9 @@ describe("the resource chips (X1, EB-12)", () => {
   });
 
   it("takes this turn's Replenish orders off next turn, so the total still matches the chip", async () => {
-    const worn = Object.values(start.units).find((unit) => unit.factionId === republic && unit.territoryId === territory("madrid"))!;
+    const worn = Object.values(start.units).find(
+      (unit) => unit.factionId === republic && unit.territoryId === territory("madrid")
+    )!;
     const state: GameState = { ...start, units: { ...start.units, [worn.id]: { ...worn, strength: 1 } } };
     const plain = renderChips(state);
     const before = Number(plain.container.querySelector(".resource-income")?.textContent.replace("+", ""));
@@ -108,7 +170,9 @@ describe("the resource chips (X1, EB-12)", () => {
     expect(Number(after.replace("\u2212", "-").replace("+", ""))).toBeLessThan(before);
     await user.click(chip);
     const table = within(screen.getByRole("region", { name: "Funds detail" })).getByRole("table");
-    expect(within(table).getByRole("rowheader", { name: /^Replenish/u }).textContent).toBe("Replenish 1 unit, planned this turn");
+    expect(within(table).getByRole("rowheader", { name: /^Replenish/u }).textContent).toBe(
+      "Replenish 1 unit, planned this turn"
+    );
     expect(within(table).getAllByRole("row").at(-1)?.textContent).toBe(`Next turn${after}`);
   });
 
@@ -117,21 +181,29 @@ describe("the resource chips (X1, EB-12)", () => {
     const onlyMadrid: GameState = {
       ...start,
       raidCuts: [{ factionId: faction("republic"), subTerritoryId: madrid, turnNumber: start.turnNumber }],
-      subTerritories: Object.fromEntries(Object.entries(start.subTerritories).map(([id, site]) => {
-        const entry = scenario.index.subTerritories.get(id as SubTerritoryId);
-        if (entry?.territoryId === "madrid" || entry?.territoryId === "andalucia") return [id, site];
-        return [id, { ...site, holder: faction("north") }];
-      }))
+      subTerritories: Object.fromEntries(
+        Object.entries(start.subTerritories).map(([id, site]) => {
+          const entry = scenario.index.subTerritories.get(id as SubTerritoryId);
+          if (entry?.territoryId === "madrid" || entry?.territoryId === "andalucia") return [id, site];
+          return [id, { ...site, holder: faction("north") }];
+        })
+      )
     };
     const { user } = renderChips(onlyMadrid);
     const next = screen.getByRole("button", { name: /^Funds /u }).querySelector(".resource-income")?.textContent;
     await user.click(screen.getByRole("button", { name: /^Funds /u }));
     const table = within(screen.getByRole("region", { name: "Funds detail" })).getByRole("table");
-    const heads = within(table).getAllByRole("rowheader").map((head) => head.textContent);
+    const heads = within(table)
+      .getAllByRole("rowheader")
+      .map((head) => head.textContent);
     expect(heads[0]).toBe("Madrid");
     expect(heads).toContain("Raids cut for a turn");
     expect(heads.some((head) => /^Andaluc\u00eda \d+\/\d+ held$/u.test(head))).toBe(true);
-    const values = within(table).getAllByRole("row").slice(0, -1).filter((row) => row.getAttribute("data-kind") !== "line").map((row) => Number(row.querySelector(".ledger-value")?.textContent.replace("\u2212", "-")));
+    const values = within(table)
+      .getAllByRole("row")
+      .slice(0, -1)
+      .filter((row) => row.getAttribute("data-kind") !== "line")
+      .map((row) => Number(row.querySelector(".ledger-value")?.textContent.replace("\u2212", "-")));
     const sum = values.reduce((total, value) => total + value, 0);
     expect(sum < 0 ? `\u2212${String(Math.abs(sum))}` : `+${String(sum)}`).toBe(next);
   });
@@ -139,7 +211,11 @@ describe("the resource chips (X1, EB-12)", () => {
   it("renders nothing without a viewer, without the economy, or without the viewer's treasury", () => {
     expect(renderChips(start, { viewer: undefined }).container.querySelector(".resource-chip")).toBeNull();
     cleanup();
-    expect(renderChips(start, { scenario: { ...scenario, rules: { ...scenario.rules, economy: "none" } } }).container.querySelector(".resource-chip")).toBeNull();
+    expect(
+      renderChips(start, {
+        scenario: { ...scenario, rules: { ...scenario.rules, economy: "none" } }
+      }).container.querySelector(".resource-chip")
+    ).toBeNull();
     cleanup();
     expect(renderChips({ ...start, treasuries: {} }).container.querySelector(".resource-chip")).toBeNull();
   });
@@ -148,11 +224,15 @@ describe("the resource chips (X1, EB-12)", () => {
 describe("the Upkeep row (D1)", () => {
   it("folds its lines away and back", async () => {
     const scenario = spainWithAir();
-    const ledger = ledgersFor(scenario, initialGameState(scenario), republic, []).find((entry) => entry.resourceId === ("manpower" as ResourceId))!;
+    const ledger = ledgersFor(scenario, initialGameState(scenario), republic, []).find(
+      (entry) => entry.resourceId === ("manpower" as ResourceId)
+    )!;
     render(<Ledger ledger={ledger} scenario={scenario} />);
     const fold = screen.getByRole("button", { name: "Upkeep" });
     expect(fold.getAttribute("aria-expanded")).toBe("true");
-    expect(within(screen.getByRole("table")).getByRole("row", { name: /^Militia column, \d+ at 1\.5k/u })).toBeDefined();
+    expect(
+      within(screen.getByRole("table")).getByRole("row", { name: /^Militia column, \d+ at 1\.5k/u })
+    ).toBeDefined();
     await userEvent.setup().click(fold);
     expect(screen.queryByRole("row", { name: /^Militia column/u })).toBeNull();
   });

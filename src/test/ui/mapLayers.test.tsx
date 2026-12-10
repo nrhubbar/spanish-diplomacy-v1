@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
@@ -28,8 +29,19 @@ import type { ScenarioPackage } from "../../main/scenarios/loader";
 import { mapLayersChosen } from "../../main/state/mapLayersSlice";
 import { paths } from "../../main/state/routing";
 import { emptyDraft } from "../../main/state/session";
-import { standingBattle } from "../battleFixtures";
-import { faction, shippedRegistry, spainId, territory, testRegistry, testStore, unit, testGame } from "../support";
+import { standingBattle } from "../support/battleFixtures";
+import {
+  faction,
+  shippedRegistry,
+  spainId,
+  territory,
+  testRegistry,
+  testStore,
+  unit,
+  testGame
+} from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/shell";
 
 afterEach(() => {
   cleanup();
@@ -53,7 +65,17 @@ describe("the map's hit areas (U-10)", () => {
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(704);
     const pkg = shippedRegistry().require(spainId);
     const assets = await shippedRegistry().loadAssets(spainId);
-    const result = render(<CampaignMap assets={assets} game={initialGameState(pkg.scenario)} layers={layers} scenarioPackage={pkg} view={view} viewer={faction("republic")} words={mapWords(pkg.scenario)} />);
+    const result = render(
+      <CampaignMap
+        assets={assets}
+        game={initialGameState(pkg.scenario)}
+        layers={layers}
+        scenarioPackage={pkg}
+        view={view}
+        viewer={faction("republic")}
+        words={mapWords(pkg.scenario)}
+      />
+    );
     await screen.findByRole("application", { name: /map/u });
     return { ...result, pkg };
   }
@@ -67,7 +89,9 @@ describe("the map's hit areas (U-10)", () => {
     // Every marker is a picture of its territory's forces, never a button of its own.
     expect(screen.queryAllByRole("button", { name: /units/u })).toEqual([]);
     const madrid = document.querySelector<HTMLElement>('.map-marker[data-territory-id="madrid"]')!;
-    expect(madrid).toHaveAccessibleName(/^Madrid\. Republican Government: \d+ units, attack \d+, defence \d+, 2 aircraft$/u);
+    expect(madrid).toHaveAccessibleName(
+      /^Madrid\. Republican Government: \d+ units, attack \d+, defence \d+, 2 aircraft$/u
+    );
     await userEvent.click(madrid);
     expect(onSelectTerritory).toHaveBeenLastCalledWith("madrid", "mouse");
     // A marker drawn at a smaller level (a box or a pip) is part of its territory too; one drawn as nothing is no target.
@@ -76,7 +100,7 @@ describe("the map's hit areas (U-10)", () => {
     expect(onSelectTerritory).toHaveBeenLastCalledWith(small.dataset["territoryId"], "mouse");
     await userEvent.click(document.querySelector<HTMLElement>(".battle-icon")!);
     expect(onSelectTerritory).toHaveBeenLastCalledWith("asturias", "mouse");
-    // U-8: a right-click opens the place, as a tap does.
+    // A right-click opens the place, as a tap does.
     fireEvent.contextMenu(document.querySelector('.map-region[data-territory-id="galicia"]')!);
     expect(onSelectTerritory).toHaveBeenLastCalledWith("galicia", "mouse");
     fireEvent.click(document.querySelector(".map-surface")!);
@@ -89,7 +113,9 @@ describe("the map's hit areas (U-10)", () => {
   it("draws one marker per territory with forces, the selected one marked, and no unit counters", async () => {
     const { pkg } = await renderSpain({ ...staticMapView, selectedTerritoryId: territory("madrid") });
     const places = new Set(Object.values(initialGameState(pkg.scenario).units).map((entry) => entry.territoryId));
-    const drawn = [...document.querySelectorAll<HTMLElement>(".map-marker")].map((marker) => marker.dataset["territoryId"]);
+    const drawn = [...document.querySelectorAll<HTMLElement>(".map-marker")].map(
+      (marker) => marker.dataset["territoryId"]
+    );
     expect(new Set(drawn).size).toBe(drawn.length);
     expect(drawn.every((id) => places.has(id as never))).toBe(true);
     expect(document.querySelector('.map-marker[data-selected="true"]')).toHaveAttribute("data-territory-id", "madrid");
@@ -130,15 +156,27 @@ describe("the map's hit areas (U-10)", () => {
     const pkg = shippedRegistry().require(id);
     const assets = await shippedRegistry().loadAssets(id);
     const onSelectTerritory = vi.fn();
-    render(<CampaignMap assets={assets} game={initialGameState(pkg.scenario)} layers={defaultLayers} scenarioPackage={pkg} view={{ ...staticMapView, onSelectTerritory }} words={mapWords(pkg.scenario)} />);
+    render(
+      <CampaignMap
+        assets={assets}
+        game={initialGameState(pkg.scenario)}
+        layers={defaultLayers}
+        scenarioPackage={pkg}
+        view={{ ...staticMapView, onSelectTerritory }}
+        words={mapWords(pkg.scenario)}
+      />
+    );
     const map = await screen.findByRole("application", { name: /map/u });
-    const levels = (): string[] => [...document.querySelectorAll<HTMLElement>(".map-marker")].map((marker) => marker.dataset["level"] ?? "");
+    const levels = (): string[] =>
+      [...document.querySelectorAll<HTMLElement>(".map-marker")].map((marker) => marker.dataset["level"] ?? "");
     const out = levels();
     expect(out.length).toBeGreaterThan(20);
     // Zoomed out on a phone most places draw a pip at most, and every one still has its spoken name.
-    const small = (levels_: readonly string[]): number => levels_.filter((level) => level === "3" || level === "4").length;
+    const small = (levels_: readonly string[]): number =>
+      levels_.filter((level) => level === "3" || level === "4").length;
     expect(small(out)).toBeGreaterThan(out.length / 2);
-    for (const marker of document.querySelectorAll<HTMLElement>(".map-marker")) expect(marker).toHaveAccessibleName(/units?, attack \d+, defence \d+|aircraft/u);
+    for (const marker of document.querySelectorAll<HTMLElement>(".map-marker"))
+      expect(marker).toHaveAccessibleName(/units?, attack \d+, defence \d+|aircraft/u);
     expect(document.querySelector(".marker-fold")).toBeNull();
     for (let press = 0; press < 10; press += 1) fireEvent.keyDown(map, { key: "+" });
     expect(small(levels())).toBeLessThan(small(out));
@@ -201,12 +239,18 @@ describe("layer presets and switches (U13)", () => {
     const idle = { ...staticMapView };
     expect(autoLayers(idle)).toEqual([]);
     expect(autoLayers({ ...idle, selectedUnitIds: units("a") })).toEqual(["rail"]);
-    expect(autoLayers({ ...idle, destinationIds: [territory("madrid")], selectedUnitIds: units("a") })).toEqual(["rail", "roads", "order-lines"]);
+    expect(autoLayers({ ...idle, destinationIds: [territory("madrid")], selectedUnitIds: units("a") })).toEqual([
+      "rail",
+      "roads",
+      "order-lines"
+    ]);
     expect(autoLayers({ ...idle, selectedAircraftId: unit("plane") })).toEqual(["order-lines"]);
     // Destinations without a selection (a report's highlights) switch nothing on.
     expect(autoLayers({ ...idle, destinationIds: [territory("madrid")] })).toEqual([]);
     const economy = presetLayers("economy");
-    expect(shownLayers(economy, { ...idle, destinationIds: [territory("madrid")], selectedUnitIds: units("a") })).toEqual(["sub-territories", "rail", "roads", "order-lines"]);
+    expect(
+      shownLayers(economy, { ...idle, destinationIds: [territory("madrid")], selectedUnitIds: units("a") })
+    ).toEqual(["sub-territories", "rail", "roads", "order-lines"]);
     expect(shownLayers(economy, idle)).toEqual(economy);
   });
 
@@ -225,8 +269,6 @@ describe("layer presets and switches (U13)", () => {
     expect(main.dash).toBeUndefined();
     expect(track.dash).toBeDefined();
   });
-
-
 });
 
 describe("roads and passes from the links (U8)", () => {
@@ -247,9 +289,15 @@ describe("roads and passes from the links (U8)", () => {
     const bare: LinkDefinition = { ...first!, modifiers: [{ kind: "rail", level: "single" }] };
     const passOnly: LinkDefinition = { ...first!, modifiers: [{ kind: "pass", name: "Test" }] };
     const nowhere: LinkDefinition = { ...first!, a: sub("nowhere"), modifiers: [{ kind: "road", level: "main" }] };
-    const withLinks = (links: readonly LinkDefinition[], extra: Partial<Scenario> = {}): Scenario => ({ ...scenario, ...extra, links });
+    const withLinks = (links: readonly LinkDefinition[], extra: Partial<Scenario> = {}): Scenario => ({
+      ...scenario,
+      ...extra,
+      links
+    });
     expect(roadSegments(withLinks([bare, nowhere]), map)).toEqual([]);
-    expect(roadSegments(withLinks([passOnly], { linkModifiers: {} }), map)).toEqual([expect.objectContaining({ level: undefined, pass: "Test" })]);
+    expect(roadSegments(withLinks([passOnly], { linkModifiers: {} }), map)).toEqual([
+      expect.objectContaining({ level: undefined, pass: "Test" })
+    ]);
     expect(roadSegments(scenario, withoutSubTerritories(map))).toEqual([]);
     expect(passTitle("Pajares", undefined)).toBe("Pajares");
     expect(roadKinds(withLinks([bare]))).toEqual({ main: false, pass: false, track: false });
@@ -275,12 +323,26 @@ describe("roads and passes from the links (U8)", () => {
 
   it("draws nothing without roads on the map, and marks a road-less pass without a line", () => {
     const scenarioPackage = spainPackage();
-    const { container } = render(<svg><RoadLayer scenarioPackage={{ ...scenarioPackage, map: withoutSubTerritories(scenarioPackage.map) }} toScreen={(point) => point} /></svg>);
+    const { container } = render(
+      <svg>
+        <RoadLayer
+          scenarioPackage={{ ...scenarioPackage, map: withoutSubTerritories(scenarioPackage.map) }}
+          toScreen={(point) => point}
+        />
+      </svg>
+    );
     expect(container.querySelector(".road-layer")).toBeNull();
     cleanup();
     const [first] = scenarioPackage.scenario.links;
-    const scenario = { ...scenarioPackage.scenario, links: [{ ...first!, modifiers: [{ kind: "pass" as const, name: "Test" }] }] };
-    const { container: passOnly } = render(<svg><RoadLayer scenarioPackage={{ ...scenarioPackage, scenario }} toScreen={(point) => point} /></svg>);
+    const scenario = {
+      ...scenarioPackage.scenario,
+      links: [{ ...first!, modifiers: [{ kind: "pass" as const, name: "Test" }] }]
+    };
+    const { container: passOnly } = render(
+      <svg>
+        <RoadLayer scenarioPackage={{ ...scenarioPackage, scenario }} toScreen={(point) => point} />
+      </svg>
+    );
     expect(passOnly.querySelector(".road-line")).toBeNull();
     expect(passOnly.querySelector(".road-pass")).not.toBeNull();
   });
@@ -290,7 +352,13 @@ describe("the legend follows the layers (U13)", () => {
   it("names roads and passes only with Roads on, and drops rail, order lines and battles when off", () => {
     const { scenario } = spainPackage();
     const state = initialGameState(scenario);
-    const order = { factionId: faction("republic"), from: territory("madrid"), kind: "move" as const, to: territory("castilla-la-mancha"), unitId: unit("x") };
+    const order = {
+      factionId: faction("republic"),
+      from: territory("madrid"),
+      kind: "move" as const,
+      to: territory("castilla-la-mancha"),
+      unitId: unit("x")
+    };
     const view = { ...staticMapView, plannedOrders: [order] };
     const orders = legendEntries(scenario, state, view);
     expect(orders).toEqual(expect.arrayContaining(["planned", "rail"]));
@@ -299,8 +367,8 @@ describe("the legend follows the layers (U13)", () => {
     expect(logistics).toEqual(expect.arrayContaining(["rail", "main-road", "track", "pass"]));
     expect(logistics).not.toContain("planned");
     render(<MapLegend game={state} layers={presetLayers("logistics")} scenario={scenario} view={view} />);
-    expect(screen.getByText("Main road")).toBeInTheDocument();
-    expect(screen.getByText("Mountain pass").querySelector(".legend-pass")).not.toBeNull();
+    expect(screen.getByText(t("shell.legend.mainRoad"))).toBeInTheDocument();
+    expect(screen.getByText(t("shell.legend.pass")).querySelector(".legend-pass")).not.toBeNull();
   });
 });
 
@@ -310,7 +378,21 @@ describe("the map layers (U13)", () => {
     const { scenario } = registry.require(spainId);
     const store = testStore({
       briefing: { autoOpenedFor: scenario.factions.map((entry) => entry.id) },
-      game: { session: { draft: emptyDraft, factionId: faction("republic"), game: { assignments: {}, history: [], ready: [], scenarioId: spainId, gameId: testGame, state: initialGameState(scenario) }, phase: "planning" } }
+      game: {
+        session: {
+          draft: emptyDraft,
+          factionId: faction("republic"),
+          game: {
+            assignments: {},
+            history: [],
+            ready: [],
+            scenarioId: spainId,
+            gameId: testGame,
+            state: initialGameState(scenario)
+          },
+          phase: "planning"
+        }
+      }
     });
     render(
       <Provider store={store}>
@@ -322,10 +404,12 @@ describe("the map layers (U13)", () => {
       </Provider>
     );
     await screen.findByRole("application", { name: /map/u });
-    // The switches move under More (U-6); the map draws the store's choice, and no toolbar of its own.
+    // The switches move under More; the map draws the store's choice, and no toolbar of its own.
     expect(screen.queryByText("Layers")).toBeNull();
     expect(document.querySelector(".road-layer")).toBeNull();
-    act(() => { store.dispatch(mapLayersChosen(presetLayers("logistics"))); });
+    act(() => {
+      store.dispatch(mapLayersChosen(presetLayers("logistics")));
+    });
     expect(document.querySelector(".road-layer")).not.toBeNull();
   });
 });

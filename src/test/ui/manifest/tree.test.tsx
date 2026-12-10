@@ -1,21 +1,41 @@
+// @vitest-environment jsdom
 // manifest-ui: the drawn tree: its items as buttons, the zoom levels, the keyboard, the controls.
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ManifestScreen from "../../../main/screens/manifest/ManifestScreen";
-import { chooseViewMode } from "../../../main/screens/manifest/viewMode";
-import { openManifestItem } from "../../../main/screens/manifest/selection";
-import { front, inStore, item, planningStore, planOf, red, resetScreen, started, withEntry, withFunds } from "./harness";
+import { manifestItemOpened } from "../../../main/state/uiSlice";
+import {
+  front,
+  inStore,
+  item,
+  planningStore,
+  planOf,
+  red,
+  resetScreen,
+  started,
+  withEntry,
+  withFunds
+} from "./harness";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/manifestScreen";
 
-beforeEach(() => { localStorage.clear(); });
-afterEach(() => { cleanup(); resetScreen(); vi.unstubAllGlobals(); });
+beforeEach(() => {
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  resetScreen();
+  vi.unstubAllGlobals();
+});
 
 async function drawn(state = started()) {
-  chooseViewMode("tree");
-  const store = planningStore(state);
+  const store = planningStore(state, "tree");
   inStore(store, <ManifestScreen scenario={front} state={state} viewer={red} />);
   const tree = await screen.findByRole("group", { name: /^Manifest tree/u });
-  await waitFor(() => { expect(tree.querySelectorAll("[data-manifest-item]").length).toBeGreaterThan(10); });
+  await waitFor(() => {
+    expect(tree.querySelectorAll("[data-manifest-item]").length).toBeGreaterThan(10);
+  });
   return { store, tree, user: userEvent.setup() };
 }
 
@@ -26,14 +46,23 @@ const level = (tree: HTMLElement): string | null => tree.getAttribute("data-leve
 
 describe("the tree", () => {
   it("draws every item as a button that says its state, and every branch with its name", async () => {
-    const { tree } = await drawn(withEntry(started(), { done: { drill: { count: 1, turn: 1 } }, progress: { volunteers: 1 }, slots: [item("volunteers"), null] }));
+    const { tree } = await drawn(
+      withEntry(started(), {
+        done: { drill: { count: 1, turn: 1 } },
+        progress: { volunteers: 1 },
+        slots: [item("volunteers"), null]
+      })
+    );
     expect(node(tree, "Parade drill, done")).toBeInTheDocument();
     expect(node(tree, "Foreign volunteers, in progress, 1 of 2 turns")).toBeInTheDocument();
     expect(node(tree, "Anti-tank guns, locked")).toBeInTheDocument();
-    for (const name of ["Army", "State", "Common technology", "Foreign aid"]) expect(within(tree).getByText(name)).toBeInTheDocument();
+    for (const name of ["Army", "State", "Common technology", "Foreign aid"])
+      expect(within(tree).getByText(name)).toBeInTheDocument();
     expect(tree.querySelectorAll(".manifest-edge").length).toBeGreaterThan(0);
     // Each state has an icon and a word of its own, so none is told by colour.
-    const marks = new Set(Array.from(tree.querySelectorAll("[data-manifest-item]")).map((node) => node.getAttribute("data-mark")));
+    const marks = new Set(
+      Array.from(tree.querySelectorAll("[data-manifest-item]")).map((node) => node.getAttribute("data-mark"))
+    );
     expect(marks.size).toBeGreaterThan(3);
     for (const node of Array.from(tree.querySelectorAll("[data-manifest-item]"))) {
       expect(node.querySelector("svg.manifest-icon")).not.toBeNull();
@@ -46,22 +75,26 @@ describe("the tree", () => {
     expect(screen.getByText("Tap an item to see its price and what it needs.")).toBeInTheDocument();
     fireEvent.click(node(tree, "Parade drill, available, 1 turn"));
     expect(screen.getByRole("region", { name: "Parade drill" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Start" }));
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.start") }));
     expect(planOf(store)).toHaveLength(1);
     expect(node(tree, "Parade drill, starts this turn, ready on turn 1")).toBeDefined();
-    await user.click(screen.getByRole("button", { name: "Close details" }));
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.close") }));
     expect(screen.getByText("Tap an item to see its price and what it needs.")).toBeInTheDocument();
   });
 
   it("starts at a level that shows names, and the buttons change the view and the level", async () => {
     const { tree, user } = await drawn();
     expect(level(tree)).toBe("mid");
-    await user.click(screen.getByRole("button", { name: "Zoom in" }));
-    await user.click(screen.getByRole("button", { name: "Zoom out" }));
-    await user.click(screen.getByRole("button", { name: "Show the whole tree" }));
-    await waitFor(() => { expect(level(tree)).toBe("far"); });
-    await user.click(screen.getByRole("button", { name: "Fit the screen to your next options" }));
-    await waitFor(() => { expect(level(tree)).toBe("mid"); });
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.zoomIn") }));
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.zoomOut") }));
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.allLabel") }));
+    await waitFor(() => {
+      expect(level(tree)).toBe("far");
+    });
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.fitLabel") }));
+    await waitFor(() => {
+      expect(level(tree)).toBe("mid");
+    });
   });
 
   it("is moved by the keyboard: plus and minus zoom, Home fits, arrows pan", async () => {
@@ -97,14 +130,16 @@ describe("the tree", () => {
     const { tree, user } = await drawn();
     const drill = node(tree, "Parade drill, available, 1 turn");
     fireEvent.click(drill);
-    await user.click(screen.getByRole("button", { name: "Start" }));
-    expect(screen.getByRole("button", { name: "Take back this order" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.start") }));
+    expect(screen.getByRole("button", { name: t("manifestScreen.takeBackLabel") })).toHaveFocus();
     expect(node(tree, /^Parade drill, starts this turn/u)).toBeInTheDocument();
   });
 
   it("brings an item asked for from the report into view and opens it", async () => {
-    await drawn();
-    act(() => { openManifestItem(item("anti-tank")); });
+    const { store } = await drawn();
+    act(() => {
+      store.dispatch(manifestItemOpened(item("anti-tank")));
+    });
     expect(await screen.findByRole("region", { name: "Anti-tank guns" })).toBeInTheDocument();
   });
 
@@ -117,9 +152,9 @@ describe("the tree", () => {
       expect(panel).toHaveAttribute("data-compact", "true");
       expect(panel).not.toHaveTextContent("Recruits march in step");
       expect(document.querySelector(".manifest")).toHaveAttribute("data-open", "compact");
-      await user.click(within(panel).getByRole("button", { name: "Start" }));
+      await user.click(within(panel).getByRole("button", { name: t("manifestScreen.start") }));
       expect(planOf(store)).toHaveLength(1);
-      await user.click(screen.getByRole("button", { name: "Take back this order" }));
+      await user.click(screen.getByRole("button", { name: t("manifestScreen.takeBackLabel") }));
       expect(planOf(store)).toHaveLength(0);
       await user.click(screen.getByRole("button", { name: "Details" }));
       expect(screen.getByRole("region", { name: "Parade drill" })).toHaveTextContent("Recruits march in step");
@@ -136,11 +171,11 @@ describe("the tree", () => {
     try {
       const { tree } = await drawn(withFunds(started(), 0));
       fireEvent.click(node(tree, "Infiltration tactics, available, 1 turn"));
-      expect(screen.getByRole("button", { name: "Start" })).toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByRole("button", { name: t("manifestScreen.start") })).toHaveAttribute("aria-disabled", "true");
       expect(screen.getByText("Not enough Funds.")).toBeInTheDocument();
       fireEvent.click(node(tree, "Volunteer columns, locked"));
       expect(screen.getByText("Needs Parade drill.")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+      expect(screen.queryByRole("button", { name: t("manifestScreen.start") })).toBeNull();
     } finally {
       delete document.documentElement.dataset["size"];
     }
@@ -149,7 +184,7 @@ describe("the tree", () => {
   it("reads the less-motion setting for its moves", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     const { user } = await drawn();
-    await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.zoomIn") }));
     fireEvent.keyDown(screen.getByRole("group", { name: /^Manifest tree/u }), { key: "Home" });
   });
 });

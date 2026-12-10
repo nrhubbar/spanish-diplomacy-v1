@@ -12,20 +12,23 @@ import type {
 } from "./types";
 
 /**
- * M1, M9: validates any order against the start-of-turn state. Each order kind belongs to the
+ * Validates any order against the start-of-turn state. Each order kind belongs to the
  * selected module that validates it (`RuleHooks.validateOrder`): Move to the movement module,
- * Recruit and Replenish to recruitment, Build to economy, Withdraw to partition, air missions and
- * Sack to air. A kind no selected module owns is not available. An order its owner accepts may
- * still be refused by another module's `orderVerdict` (C1: no move leaves contested ground).
+ * Recruit and Replenish to recruitment, Build to economy, Withdraw to partition, air missions to
+ * air, Sack to generals, a manifest card to Manifesting. A kind no module owns is not available. An order its owner accepts may
+ * still be refused by another module's `orderVerdict` (no move leaves contested ground).
  */
 export function validateOrder(scenario: Scenario, state: GameState, order: Order): ValidationResult {
-  const owned = hookedValidateOrder({ order, scenario, state }) ?? { ok: false, refusal: { code: "order-unavailable" } };
+  const owned = hookedValidateOrder({ order, scenario, state }) ?? {
+    ok: false,
+    refusal: { code: "order-unavailable" }
+  };
   if (!owned.ok) return owned;
   const verdict = hookedOrderVerdict({ order, scenario, state });
   return verdict === undefined || verdict.ok ? { ok: true } : verdict;
 }
 
-/** M1, M9: a Move order, as `validateOrder` judges it; planning calls this for every destination. */
+/** A Move order, as `validateOrder` judges it; planning calls this for every destination. */
 export function validateMoveOrder(scenario: Scenario, state: GameState, order: MoveOrder): ValidationResult {
   return validateOrder(scenario, state, order);
 }
@@ -79,13 +82,16 @@ export function legalDestinations(
   return candidates.filter((to) =>
     unitIds.every((unitId) => {
       const unit = state.units[unitId];
-      return unit !== undefined && validateMoveOrder(scenario, state, {
-        factionId,
-        from: unit.territoryId,
-        kind: "move",
-        to,
-        unitId
-      }).ok;
+      return (
+        unit !== undefined &&
+        validateMoveOrder(scenario, state, {
+          factionId,
+          from: unit.territoryId,
+          kind: "move",
+          to,
+          unitId
+        }).ok
+      );
     })
   );
 }

@@ -1,13 +1,26 @@
 import { abandonDraft, amendDraft, createDraft, markDraft } from "../engine/diplomacy/drafts";
 import { setIntent } from "../engine/diplomacy/intents";
 import { applyBuildOrder } from "../engine/economy/catalogue";
-import { recruitSlots } from "../engine/recruitment/rules";
+import { recruitSlots } from "../engine/recruitment/sites";
 import { canAfford, subtractResources } from "../engine/resources";
 import { entryOf, itemOf } from "../engine/manifest/items";
 import { slotCount } from "../engine/manifest/slots";
 import { manifestRefusal, priceToStart } from "../engine/manifest/status";
 import { recruitPrice } from "../engine/manifest/effects";
-import type { BuildOrder, ChatRefusal, DiplomacyRefusal, ManifestOrder, FactionId, GameState, Order, RecruitOrder, Resources, Scenario, UnitId, ValidationResult } from "../engine/types";
+import type {
+  BuildOrder,
+  ChatRefusal,
+  DiplomacyRefusal,
+  ManifestOrder,
+  FactionId,
+  GameState,
+  Order,
+  RecruitOrder,
+  Resources,
+  Scenario,
+  UnitId,
+  ValidationResult
+} from "../engine/types";
 import { validateSubmission } from "../engine/validation";
 import type { PlayerCommand } from "./types";
 
@@ -24,14 +37,21 @@ export const ordersPerPlace = 4;
  *   duplicate, a contradicting level or a cost the treasury cannot cover is refused;
  * - Recruits within each territory's slots and what is left of the treasury.
  */
-export function checkOrders(scenario: Scenario, state: GameState, factionId: FactionId, orders: readonly Order[]): ValidationResult {
+export function checkOrders(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  orders: readonly Order[]
+): ValidationResult {
   const alone = validateSubmission(scenario, state, factionId, { factionId, orders });
   if (!alone.ok) return alone;
   const own = Object.values(state.units).filter((unit) => unit.factionId === factionId).length;
   const placed = orders.filter((order) => order.kind === "recruit" || order.kind === "build").length;
   const manifests = orders.filter((order): order is ManifestOrder => order.kind === "manifest");
-  if (manifests.length > slotCount(scenario, state, factionId)) return { ok: false, refusal: { code: "manifest-no-such-slot", slots: slotCount(scenario, state, factionId) } };
-  if (orders.length - placed - manifests.length > own || placed > ordersPerPlace * placesHeld(state, factionId)) return { ok: false, refusal: { code: "order-unavailable" } };
+  if (manifests.length > slotCount(scenario, state, factionId))
+    return { ok: false, refusal: { code: "manifest-no-such-slot", slots: slotCount(scenario, state, factionId) } };
+  if (orders.length - placed - manifests.length > own || placed > ordersPerPlace * placesHeld(state, factionId))
+    return { ok: false, refusal: { code: "order-unavailable" } };
 
   const builds = orders.filter((order): order is BuildOrder => order.kind === "build");
   let board = state;
@@ -54,26 +74,49 @@ export function checkOrders(scenario: Scenario, state: GameState, factionId: Fac
   // Manifest orders pay after Build and Recruit orders, as reveal does; the items already running are the board's.
   let manifest = state.manifest;
   for (const order of manifests) {
-    const refusal = manifestRefusal(scenario, { ...state, ...(manifest === undefined ? {} : { manifest }), treasuries: { ...state.treasuries, [factionId]: balance } }, order);
+    const refusal = manifestRefusal(
+      scenario,
+      {
+        ...state,
+        ...(manifest === undefined ? {} : { manifest }),
+        treasuries: { ...state.treasuries, [factionId]: balance }
+      },
+      order
+    );
     if (refusal !== undefined) return { ok: false, refusal };
     const item = itemOf(scenario, order.itemId);
     if (item === undefined || manifest === undefined) continue;
     const entry = entryOf({ manifest }, factionId);
     balance = subtractResources(balance, priceToStart(state, factionId, item));
-    manifest = { ...manifest, factions: { ...manifest.factions, [factionId]: { ...entry, progress: { ...entry.progress, [item.id]: entry.progress[item.id] ?? 0 }, slots: entry.slots.map((held, slot) => (slot === order.slot ? item.id : held)) } } };
+    manifest = {
+      ...manifest,
+      factions: {
+        ...manifest.factions,
+        [factionId]: {
+          ...entry,
+          progress: { ...entry.progress, [item.id]: entry.progress[item.id] ?? 0 },
+          slots: entry.slots.map((held, slot) => (slot === order.slot ? item.id : held))
+        }
+      }
+    };
   }
   return { ok: true };
 }
 
 /** Territories and sub-territories the faction holds, or controls with others. */
 function placesHeld(state: GameState, factionId: FactionId): number {
-  const territories = Object.values(state.control).filter((control) => (control.kind === "controlled" ? control.factionId === factionId : control.factionIds.includes(factionId))).length;
+  const territories = Object.values(state.control).filter((control) =>
+    control.kind === "controlled" ? control.factionId === factionId : control.factionIds.includes(factionId)
+  ).length;
   const sites = Object.values(state.subTerritories).filter((site) => site.holder === factionId).length;
   return territories + sites;
 }
 
-/** The treaty commands (phase B1). The sender is the faction the host has matched to the player. */
-export type TreatyCommand = Extract<PlayerCommand, { readonly kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" }>;
+/** The treaty commands. The sender is the faction the host has matched to the player. */
+export type TreatyCommand = Extract<
+  PlayerCommand,
+  { readonly kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" }
+>;
 
 /**
  * Judges a treaty command against the board being planned on, for its sender alone: a draft must
@@ -84,13 +127,28 @@ export type TreatyCommand = Extract<PlayerCommand, { readonly kind: "abandon-tre
  * An ultimatum's attached orders may not use a unit in `ordered`, the units the sender's saved orders already use.
  * Returns the next board, or the refusal.
  */
-export function checkTreatyCommand(scenario: Scenario, state: GameState, command: TreatyCommand, committed: ReadonlySet<FactionId>, ordered: ReadonlySet<UnitId> = new Set()): { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly refusal: DiplomacyRefusal } {
+export function checkTreatyCommand(
+  scenario: Scenario,
+  state: GameState,
+  command: TreatyCommand,
+  committed: ReadonlySet<FactionId>,
+  ordered: ReadonlySet<UnitId> = new Set()
+): { readonly ok: true; readonly state: GameState } | { readonly ok: false; readonly refusal: DiplomacyRefusal } {
   const result = (() => {
     switch (command.kind) {
       case "draft-treaty":
         return command.draftId === undefined
           ? createDraft(scenario, state, command.factionId, command.body, ordered, committed)
-          : amendDraft(scenario, state, command.factionId, command.draftId, command.body, committed, command.revision ?? -1, ordered);
+          : amendDraft(
+              scenario,
+              state,
+              command.factionId,
+              command.draftId,
+              command.body,
+              committed,
+              command.revision ?? -1,
+              ordered
+            );
       case "mark-treaty":
         return markDraft(state, command.factionId, command.draftId, command.mark, command.revision);
       case "abandon-treaty":
@@ -102,8 +160,11 @@ export function checkTreatyCommand(scenario: Scenario, state: GameState, command
   return result.ok ? { ok: true, state: result.state } : result;
 }
 
-/** The talk commands (phase B2). The sender is the faction the host has matched to the player. */
-export type ChatCommand = Extract<PlayerCommand, { readonly kind: "chat-ask" | "chat-mute" | "chat-open-group" | "chat-report" | "chat-say" }>;
+/** The talk commands. The sender is the faction the host has matched to the player. */
+export type ChatCommand = Extract<
+  PlayerCommand,
+  { readonly kind: "chat-ask" | "chat-mute" | "chat-open-group" | "chat-report" | "chat-say" }
+>;
 
 /**
  * What a talk command must be before the board's chat is asked: the scenario has chat; every side
@@ -112,7 +173,11 @@ export type ChatCommand = Extract<PlayerCommand, { readonly kind: "chat-ask" | "
  * only a person (`people` holds the factions people play). Membership, size and rate are the chat
  * rules' (`engine/chat/rules.ts`), which hold the state they count in. Returns the refusal, or nothing.
  */
-export function checkChatCommand(scenario: Scenario, command: ChatCommand, people: ReadonlySet<FactionId>): ChatRefusal | undefined {
+export function checkChatCommand(
+  scenario: Scenario,
+  command: ChatCommand,
+  people: ReadonlySet<FactionId>
+): ChatRefusal | undefined {
   if (scenario.voices === undefined) return { code: "chat-unavailable" };
   const known = (id: FactionId | undefined): boolean => id === undefined || scenario.index.factions.has(id);
   switch (command.kind) {
@@ -120,13 +185,16 @@ export function checkChatCommand(scenario: Scenario, command: ChatCommand, peopl
       return known(command.to) ? undefined : { code: "unknown-side" };
     case "chat-ask": {
       if (!known(command.subject) || !known(command.to)) return { code: "unknown-side" };
-      if (command.to !== undefined && (command.to === command.factionId || command.subject === command.to)) return { code: "nobody-to-ask" };
+      if (command.to !== undefined && (command.to === command.factionId || command.subject === command.to))
+        return { code: "nobody-to-ask" };
       return command.intent === "join" && command.subject === undefined ? { code: "unknown-side" } : undefined;
     }
     case "chat-open-group":
       return command.members.every((id) => known(id)) ? undefined : { code: "unknown-side" };
     case "chat-mute":
-      return known(command.target) && people.has(command.target) && command.target !== command.factionId ? undefined : { code: "not-a-person" };
+      return known(command.target) && people.has(command.target) && command.target !== command.factionId
+        ? undefined
+        : { code: "not-a-person" };
     case "chat-report":
       return undefined;
   }

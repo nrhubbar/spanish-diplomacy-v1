@@ -1,6 +1,6 @@
-// Checks the owner-owned budgets in project/budgets.json (tasks H8).
+// Checks the owner-owned budgets in project/budgets.json.
 //   npm run budgets:check                  the initial chunk of build/dist (run `npm run build` first)
-//   npm run budgets:check -- --sim <dir>   also a harness run's summary.json (H7)
+//   npm run budgets:check -- --sim <dir>   also a harness run's summary.json
 // Exits 1 when a measured budget is missed. A miss is reported to the owner, never fixed by
 // raising the budget.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -23,9 +23,12 @@ if (!existsSync(html)) {
   process.exit(2);
 }
 const page = readFileSync(html, "utf8");
-const scripts = [...page.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"/g), ...page.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)]
-  .map((match) => match[1]);
-const gzipKb = scripts.reduce((sum, src) => sum + gzipSync(readFileSync(join(dist, src.replace(/^\//, "")))).length, 0) / 1000;
+const scripts = [
+  ...page.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"/g),
+  ...page.matchAll(/<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)
+].map((match) => match[1]);
+const gzipKb =
+  scripts.reduce((sum, src) => sum + gzipSync(readFileSync(join(dist, src.replace(/^\//, "")))).length, 0) / 1000;
 const chunk = budgets.initialChunk.maxGzipKb;
 report("initial chunk", gzipKb <= chunk, `${gzipKb.toFixed(2)} kB gzip against ${chunk} kB (${scripts.join(", ")})`);
 
@@ -40,18 +43,34 @@ const forbidden = [
   [/^src\/main\/presentation\//, "src/main/presentation/"],
   [/^src\/main\/map\//, "src/main/map/"],
   [/^src\/main\/remote\//, "src/main/remote/"],
-  [/^src\/main\/tutorial\/(?!eligibility\.ts$|memory\.ts$|slice\.ts$)/, "src/main/tutorial/ (beyond eligibility.ts, memory.ts, slice.ts)"],
+  [
+    /^src\/main\/tutorial\/(?!eligibility\.ts$|memory\.ts$|slice\.ts$)/,
+    "src/main/tutorial/ (beyond eligibility.ts, memory.ts, slice.ts)"
+  ],
   [/^src\/main\/state\/(store|gameSlice|commands|planning\/)/, "the game's store, reducer and planning (state/)"],
   [/^src\/main\/runtime\/install/, "src/main/runtime/install"],
   [/(^|\/)node_modules\/zod\//, "zod"]
 ];
 const modules = scripts.flatMap((src) => {
   const map = join(dist, `${src.replace(/^\//, "")}.map`);
-  return existsSync(map) ? JSON.parse(readFileSync(map, "utf8")).sources.map((source) => source.replace(/^(?:\.\.\/)+(?:spanish-diplomacy-v1[^/]*\/)?/, "")) : [];
+  return existsSync(map)
+    ? JSON.parse(readFileSync(map, "utf8")).sources.map((source) =>
+        source.replace(/^(?:\.\.\/)+(?:spanish-diplomacy-v1[^/]*\/)?/, "")
+      )
+    : [];
 });
-const intruders = modules.flatMap((module) => forbidden.filter(([pattern]) => pattern.test(module)).map(([, name]) => `${module} (${name})`));
-report("first load holds the shell only", modules.length > 0 && intruders.length === 0,
-  modules.length === 0 ? "no source maps to read (build with sourcemap)" : intruders.length === 0 ? `${modules.length} modules, none of the game's` : `game code in first load: ${intruders.slice(0, 8).join(", ")}${intruders.length > 8 ? ` and ${intruders.length - 8} more` : ""}`);
+const intruders = modules.flatMap((module) =>
+  forbidden.filter(([pattern]) => pattern.test(module)).map(([, name]) => `${module} (${name})`)
+);
+report(
+  "first load holds the shell only",
+  modules.length > 0 && intruders.length === 0,
+  modules.length === 0
+    ? "no source maps to read (build with sourcemap)"
+    : intruders.length === 0
+      ? `${modules.length} modules, none of the game's`
+      : `game code in first load: ${intruders.slice(0, 8).join(", ")}${intruders.length > 8 ? ` and ${intruders.length - 8} more` : ""}`
+);
 
 // The game, for information (no budget): what `loadGame()` brings in. The install chunk's static closure is
 // the code; the first tap also fetches every scenario's map, scenario and plugin chunks and the
@@ -68,21 +87,28 @@ if (install.length === 1) {
       const code = readFileSync(join(dist, "assets", file), "utf8");
       for (const [, name] of code.matchAll(/(?:^|[;\n])\s*import[^'"]*?from\s*["']\.\/([^"']+)["']/g)) walk(name);
       for (const [, name] of code.matchAll(/(?:^|[;\n])\s*import\s*["']\.\/([^"']+)["']/g)) walk(name);
-      if (followDynamic && root) for (const [, name] of code.matchAll(/(?:\bimport\(|["'`])(?:\.\/|assets\/)([A-Za-z0-9_.-]+\.js)["'`]/g)) walk(name);
+      if (followDynamic && root)
+        for (const [, name] of code.matchAll(/(?:\bimport\(|["'`])(?:\.\/|assets\/)([A-Za-z0-9_.-]+\.js)["'`]/g))
+          walk(name);
     };
     walk(install[0], true);
     const files = [...seen].filter((name) => !initialNames.has(name));
-    return { files, kb: files.reduce((sum, name) => sum + gzipSync(readFileSync(join(dist, "assets", name))).length, 0) / 1000 };
+    return {
+      files,
+      kb: files.reduce((sum, name) => sum + gzipSync(readFileSync(join(dist, "assets", name))).length, 0) / 1000
+    };
   };
   const code = closure(false);
   const first = closure(true);
-  const round = (kb) => Math.ceil(kb * 1.15 / 5) * 5;
+  const round = (kb) => Math.ceil((kb * 1.15) / 5) * 5;
   lines.push(`info   game chunk, static closure (${code.files.length} files): ${code.kb.toFixed(2)} kB gzip`);
-  lines.push(`info   game on the first tap, with every scenario's map, scenario and plugin chunk and the wording (${first.files.length} files): ${first.kb.toFixed(2)} kB gzip. No budget is set; the owner may want one near ${round(first.kb)} kB (15% headroom, rounded up to 5).`);
+  lines.push(
+    `info   game on the first tap, with every scenario's map, scenario and plugin chunk and the wording (${first.files.length} files): ${first.kb.toFixed(2)} kB gzip. No budget is set; the owner may want one near ${round(first.kb)} kB (15% headroom, rounded up to 5).`
+  );
   if (process.env["BUDGETS_LIST"] !== undefined) console.log(first.files.join(" "));
 }
 
-// A harness run (H7), when one is named: the first object in its summary with games, freezes and wins.
+// A harness run, when one is named: the first object in its summary with games, freezes and wins.
 const simIndex = process.argv.indexOf("--sim");
 if (simIndex !== -1) {
   const summary = JSON.parse(readFileSync(join(process.argv[simIndex + 1], "summary.json"), "utf8"));
@@ -103,11 +129,19 @@ if (simIndex !== -1) {
   const { games, maxFreezeRate, minWinShareOfDecided } = budgets.harness;
   const decided = metrics.decided ?? Object.values(metrics.wins).reduce((sum, entry) => sum + (entry.wins ?? entry), 0);
   report("harness games", metrics.games >= games, `${metrics.games} games against ${games}`);
-  report("freeze rate", metrics.freezes / metrics.games <= maxFreezeRate, `${(metrics.freezes / metrics.games).toFixed(3)} against ${maxFreezeRate}`);
+  report(
+    "freeze rate",
+    metrics.freezes / metrics.games <= maxFreezeRate,
+    `${(metrics.freezes / metrics.games).toFixed(3)} against ${maxFreezeRate}`
+  );
   for (const [faction, entry] of Object.entries(metrics.wins)) {
     const wins = typeof entry === "number" ? entry : entry.wins;
     const share = decided === 0 ? 0 : wins / decided;
-    report(`win share, ${faction}`, share >= minWinShareOfDecided, `${share.toFixed(3)} of decided games against ${minWinShareOfDecided}`);
+    report(
+      `win share, ${faction}`,
+      share >= minWinShareOfDecided,
+      `${share.toFixed(3)} of decided games against ${minWinShareOfDecided}`
+    );
   }
 }
 

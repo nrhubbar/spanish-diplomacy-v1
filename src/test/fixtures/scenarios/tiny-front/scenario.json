@@ -4,8 +4,8 @@
   "id": "tiny-front",
   "name": "Tiny Front (test fixture)",
   "snapshotLabel": "Day 1",
-  "ruleset": "m3-modular",
-  "rules": { "economy": "none", "recruitment": "none", "weather": "none", "movement": "single-step", "partition": "none", "air": "none" },
+  "ruleset": "rule-modules",
+  "rules": { "economy": "none", "recruitment": "none", "weather": "none", "movement": "single-step", "partition": "none", "air": "none", "generals": "none" },
   "map": "./map.json",
   "victory": { "territoryShare": 0.6, "cityShare": 1, "tieBreak": ["territories", "cities"] },
   "d20": {

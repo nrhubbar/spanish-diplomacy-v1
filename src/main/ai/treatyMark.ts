@@ -1,4 +1,14 @@
-import type { Clause, FactionId, GameState, Intent, Mark, ResourceId, Scenario, TreatyDraft, TrustRules } from "../engine/types";
+import type {
+  Clause,
+  FactionId,
+  GameState,
+  Intent,
+  Mark,
+  ResourceId,
+  Scenario,
+  TreatyDraft,
+  TrustRules
+} from "../engine/types";
 import { trustOf } from "../engine/diplomacy/trust";
 import { diplomacyOf, withDiplomacy } from "../engine/diplomacy/state";
 import type { RollSource } from "../engine/rolls";
@@ -49,7 +59,12 @@ function sumsFor(clauses: readonly Clause[], factionId: FactionId): Sums {
 function payNow(state: GameState, factionId: FactionId, clauses: readonly Clause[]): boolean {
   const needed = new Map<ResourceId, number>();
   for (const clause of clauses) {
-    const paid = clause.type === "transfer" && clause.from === factionId ? clause : clause.type === "act-for-me" && clause.payer === factionId ? clause : undefined;
+    const paid =
+      clause.type === "transfer" && clause.from === factionId
+        ? clause
+        : clause.type === "act-for-me" && clause.payer === factionId
+          ? clause
+          : undefined;
     if (paid !== undefined) needed.set(paid.resourceId, (needed.get(paid.resourceId) ?? 0) + paid.amount);
   }
   return [...needed].every(([resourceId, amount]) => (state.treasuries[factionId]?.[resourceId] ?? 0) >= amount);
@@ -73,7 +88,14 @@ function promisesFrom(clauses: readonly Clause[], factionId: FactionId): boolean
   });
 }
 
-const promises: ReadonlySet<Clause["type"]> = new Set(["non-aggression", "joint-attack", "act-for-me", "leave-pact", "open-books", "subsidy"]);
+const promises: ReadonlySet<Clause["type"]> = new Set([
+  "non-aggression",
+  "joint-attack",
+  "act-for-me",
+  "leave-pact",
+  "open-books",
+  "subsidy"
+]);
 
 /** Whether a faction trusts a side no more than its wary line: it then makes no promises with it. */
 const wary = (state: GameState, rules: TrustRules, factionId: FactionId, others: readonly FactionId[]): boolean =>
@@ -86,21 +108,39 @@ const wary = (state: GameState, rules: TrustRules, factionId: FactionId, others:
  * holds a promise, and still signs one that holds only binding clauses.
  */
 export function standInMark(state: GameState, factionId: FactionId, draft: TreatyDraft, rules?: TrustRules): Mark {
-  if (rules !== undefined && draft.clauses.some((clause) => promises.has(clause.type)) && wary(state, rules, factionId, draft.parties)) return "refused";
+  if (
+    rules !== undefined &&
+    draft.clauses.some((clause) => promises.has(clause.type)) &&
+    wary(state, rules, factionId, draft.parties)
+  )
+    return "refused";
   if (draft.ultimatum !== undefined) return payNow(state, factionId, draft.clauses) ? "signed" : "refused";
   const sums = sumsFor(draft.clauses, factionId);
-  return !promisesFrom(draft.clauses, factionId) && payNow(state, factionId, draft.clauses) && sums.given <= sums.received && sums.concessions <= sums.gains ? "signed" : "refused";
+  return !promisesFrom(draft.clauses, factionId) &&
+    payNow(state, factionId, draft.clauses) &&
+    sums.given <= sums.received &&
+    sums.concessions <= sums.gains
+    ? "signed"
+    : "refused";
 }
 
 /** The notices a computer player gives: it ends any pact or treaty with a side it has come to distrust (a first, plain policy). */
-export function standInNotices(state: GameState, rules: TrustRules, computers: readonly FactionId[]): readonly Intent[] {
+export function standInNotices(
+  state: GameState,
+  rules: TrustRules,
+  computers: readonly FactionId[]
+): readonly Intent[] {
   const diplomacy = state.diplomacy ?? { drafts: [], next: {}, treaties: [] };
   const found: Intent[] = [];
   for (const factionId of computers) {
-    const agreements = [...(diplomacy.pacts ?? []).map((pact) => ({ id: pact.id, members: pact.members })), ...diplomacy.treaties.map((treaty) => ({ id: treaty.id, members: treaty.parties }))];
+    const agreements = [
+      ...(diplomacy.pacts ?? []).map((pact) => ({ id: pact.id, members: pact.members })),
+      ...diplomacy.treaties.map((treaty) => ({ id: treaty.id, members: treaty.parties }))
+    ];
     for (const agreement of agreements) {
       const queued = (diplomacy.intents ?? []).some((intent) => intent.by === factionId && intent.id === agreement.id);
-      if (agreement.members.includes(factionId) && !queued && wary(state, rules, factionId, agreement.members)) found.push({ by: factionId, how: "notice", id: agreement.id });
+      if (agreement.members.includes(factionId) && !queued && wary(state, rules, factionId, agreement.members))
+        found.push({ by: factionId, how: "notice", id: agreement.id });
     }
   }
   return found;
@@ -110,21 +150,33 @@ export function standInNotices(state: GameState, rules: TrustRules, computers: r
  * A computer's mark on a draft: by the scorer when the scenario gives the computer players
  * diplomacy data (`ai.diplomacy`), else by the plain stand-in rule above.
  */
-export function computerMark(scenario: Scenario, state: GameState, factionId: FactionId, draft: TreatyDraft, random?: () => number): Mark {
+export function computerMark(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  draft: TreatyDraft,
+  random?: () => number
+): Mark {
   if (scenario.ai.diplomacy === undefined) return standInMark(state, factionId, draft, scenario.diplomacy?.trust);
-  // Talk (M5, B2): the tone of what the draft's author said to this computer shifts its SCORE by up to 2 Funds, either way. The close-call band is 1, so it is
+  // Talk: the tone of what the draft's author said to this computer shifts its SCORE by up to 2 Funds, either way. The close-call band is 1, so it is
   // not only a close call that can tip: a firm decision within 2 points of the line can, too (a score of -1.5 with +2 signs three times in four; +1 with -2 never signs).
   // A veto cannot be tipped, and the shift is never more than 2.
   const sway = swayFor(scenario, state, factionId, draft.author);
   if (sway === 0) return markWithReasons(scenario, state, factionId, draft, random).mark;
   // Never a veto: a draft the computer would refuse outright (a promise with a side it distrusts, a gift above the cap, a pact partner to attack) is not tipped by talk.
   // The first reading takes no draw from the stream, so the stream stays where it would have been.
-  const vetoed = markWithReasons(scenario, state, factionId, draft, () => 0.5).score.reasons.some((reason) => reason.code.startsWith("veto-"));
+  const vetoed = markWithReasons(scenario, state, factionId, draft, () => 0.5).score.reasons.some((reason) =>
+    reason.code.startsWith("veto-")
+  );
   return markWithReasons(scenario, state, factionId, draft, random, vetoed ? {} : { sway }).mark;
 }
 
 /** The notices the computer players give: with a side they distrust, or where staying no longer pays. */
-export function computerNotices(scenario: Scenario, state: GameState, computers: readonly FactionId[]): readonly Intent[] {
+export function computerNotices(
+  scenario: Scenario,
+  state: GameState,
+  computers: readonly FactionId[]
+): readonly Intent[] {
   if (scenario.ai.diplomacy !== undefined) return scoredNotices(scenario, state, computers);
   const rules = scenario.diplomacy?.trust;
   return rules === undefined ? [] : standInNotices(state, rules, computers);
@@ -136,7 +188,12 @@ export function computerNotices(scenario: Scenario, state: GameState, computers:
  * seeded stream when `rolls` is given (the service gives the resolution's), else by a draw that
  * depends on the board and the draft alone.
  */
-export function markForComputers(scenario: Scenario, state: GameState, computers: readonly FactionId[], rolls?: RollSource): GameState {
+export function markForComputers(
+  scenario: Scenario,
+  state: GameState,
+  computers: readonly FactionId[],
+  rolls?: RollSource
+): GameState {
   const diplomacy = diplomacyOf(state);
   const notices = computerNotices(scenario, state, computers);
   if (diplomacy.drafts.length === 0 && notices.length === 0) return state;
@@ -150,7 +207,9 @@ export function markForComputers(scenario: Scenario, state: GameState, computers
   };
   const drafts = diplomacy.drafts.map((draft): TreatyDraft => {
     const marks = { ...draft.marks };
-    for (const id of draft.parties) if (computers.includes(id) && marks[id] === undefined) marks[id] = computerMark(scenario, state, id, draft, streamOf(id));
+    for (const id of draft.parties)
+      if (computers.includes(id) && marks[id] === undefined)
+        marks[id] = computerMark(scenario, state, id, draft, streamOf(id));
     return { ...draft, marks };
   });
   return withDiplomacy(state, { ...diplomacy, drafts, intents: [...(diplomacy.intents ?? []), ...notices] });

@@ -1,6 +1,6 @@
 import { type JSX, lazy, Suspense } from "react";
 import { useAppSelector } from "../hooks";
-import { guideLive } from "./slice";
+import { guideLive } from "../state/tutorialSlice";
 import type { TutorialProps } from "./Tutorial";
 
 const Tutorial = lazy(() => import("./Tutorial"));
@@ -12,5 +12,9 @@ const Tutorial = lazy(() => import("./Tutorial"));
 export function TutorialLoader(props: TutorialProps): JSX.Element | null {
   const live = useAppSelector((state) => guideLive(state));
   if (!live) return null;
-  return <Suspense fallback={null}><Tutorial {...props} /></Suspense>;
+  return (
+    <Suspense fallback={null}>
+      <Tutorial {...props} />
+    </Suspense>
+  );
 }

@@ -18,36 +18,36 @@ import type { ManifestState } from "./manifest";
 import type { LinkModifier } from "./links";
 import type { TerritoryControl, UnitDefinition } from "./scenario";
 
-/** C6: a demoralized army fights at reduced values and recovers after a turn of rest (O4). */
+/** A demoralized army fights at reduced values and recovers after a turn of rest. */
 export interface Morale {
   readonly demoralized: boolean;
   /** Complete turns of rest since the army was last demoralized. Zero while not demoralized. */
   readonly quietTurns: number;
 }
 
-/** One unit: its own men, morale, fatigue and position (C4, W4). */
+/** One unit: its own men, morale, fatigue and position. */
 export interface UnitState {
   readonly cityId?: CityId;
   readonly factionId: FactionId;
-  /** C6: the fatigue track, 0 up to the scenario's demoralizing level. */
+  /** The fatigue track, 0 up to the scenario's demoralizing level. */
   readonly fatigue: number;
   readonly id: UnitId;
   readonly morale: Morale;
-  /** Men now. Starts at the definition's `strength`; only Replenish raises it (R5). */
+  /** Men now. Starts at the definition's `strength`; only Replenish raises it. */
   readonly strength: number;
-  /** R1: where the army stands inside a contested territory (its pocket), kept only there. */
+  /** Where the army stands inside a contested territory (its pocket), kept only there. */
   readonly subTerritoryId?: SubTerritoryId;
   readonly territoryId: TerritoryId;
 }
 
-/** C7: works a territory holds for the faction that holds it. */
+/** Works a territory holds for the faction that holds it. */
 export interface Fortification {
   readonly factionId: FactionId;
   /** Defence roll bonus, from 1 up to the scenario's digging-in cap. */
   readonly level: number;
 }
 
-/** $5: what a build queue item makes. */
+/** What a build queue item makes. */
 export type BuildProject =
   | { readonly buildingId: BuildingId; readonly kind: "building" }
   | { readonly developmentId: DevelopmentId; readonly kind: "development" }
@@ -57,12 +57,12 @@ export type BuildProject =
 /** A project built in a sub-territory: everything but link works. */
 export type SiteProject = Exclude<BuildProject, LinkProject>;
 
-/** R7: the works a link may take: a new rail line, a rail upgrade (single to main), a road upgrade. */
+/** The works a link may take: a new rail line, a rail upgrade (single to main), a road upgrade. */
 export const linkWorks = ["new-rail", "rail-upgrade", "road-upgrade"] as const;
 export type LinkWork = (typeof linkWorks)[number];
 
 /**
- * R7: works on the link between bordering sub-territories `a` and `b`, queued in one of them
+ * Works on the link between bordering sub-territories `a` and `b`, queued in one of them
  * (the Build order's `subTerritoryId`). Prices and turns are the scenario's `linkProjects`. A
  * finished work changes the link's modifiers in `GameState.builtLinks`.
  */
@@ -73,7 +73,7 @@ export interface LinkProject {
   readonly work: LinkWork;
 }
 
-/** $5: one queued item, paid in full when queued. Only the first item of a queue progresses. */
+/** One queued item, paid in full when queued. Only the first item of a queue progresses. */
 export interface QueueItem {
   /** Who paid; a refund for an unstarted item goes back to them. */
   readonly factionId: FactionId;
@@ -83,7 +83,7 @@ export interface QueueItem {
   readonly progress: number;
 }
 
-/** W2, $3-$5, M3: a sub-territory in play. */
+/** A sub-territory in play. */
 export interface SubTerritoryState {
   readonly buildings: readonly BuildingId[];
   readonly development: Readonly<Record<DevelopmentId, number>>;
@@ -93,11 +93,11 @@ export interface SubTerritoryState {
   readonly rail: number;
 }
 
-/** R4, R7, C8: a unit in training. It appears as `unitId` when its turns run out. */
+/** A unit in training. It appears as `unitId` when its turns run out. */
 export interface TrainingItem {
   readonly factionId: FactionId;
   readonly paid: Resources;
-  /** C8: training paused while its territory is contested. */
+  /** Training paused while its territory is contested. */
   readonly paused: boolean;
   readonly territoryId: TerritoryId;
   readonly turnsLeft: number;
@@ -106,20 +106,22 @@ export interface TrainingItem {
 }
 
 /**
- * R6: a unit raised in play has no scenario definition, so the state carries it, with what its
+ * A unit raised in play has no scenario definition, so the state carries it, with what its
  * name is made from: a recruited unit's number among its side's units of the type (none while it
- * trains, m7), or the general a replacement is (D7). `presentation/text.ts` writes the name.
+ * trains), or the general a replacement is. `presentation/text.ts` writes the name.
  */
-export type RaisedUnitDefinition = Pick<UnitDefinition, "factionId" | "fullStrength" | "generalId" | "id" | "type"> & { readonly serial?: number };
+export type RaisedUnitDefinition = Pick<UnitDefinition, "factionId" | "fullStrength" | "generalId" | "id" | "type"> & {
+  readonly serial?: number;
+};
 
-/** T2: this turn's weather. The forecast (T3) is derived from next turn's season tables. */
+/** This turn's weather. The forecast is derived from next turn's season tables. */
 export interface WeatherState {
   readonly outcomes: Readonly<Record<WeatherZoneId, WeatherId>>;
-  /** The single d20 roll read against every zone's table (Q-WX-1). */
+  /** The single d20 roll read against every zone's table. */
   readonly roll: number;
 }
 
-/** D7: a replacement general on his way, after a death or a sacking. */
+/** A replacement general on his way, after a death or a sacking. */
 export interface PendingGeneral {
   /** The turn he starts in the faction's seat territory: he appears there at the end of the turn before. */
   readonly arrivesOnTurn: number;
@@ -127,7 +129,7 @@ export interface PendingGeneral {
   readonly generalId: GeneralId;
 }
 
-/** U5: where each faction is in its roster of generals. */
+/** Where each faction is in its roster of generals. */
 export interface GeneralsState {
   /** Index into the faction's roster of the next general to bring in. */
   readonly nextIndex: number;
@@ -135,23 +137,23 @@ export interface GeneralsState {
   readonly pending: readonly PendingGeneral[];
 }
 
-/** U4: what a recon flight showed a viewer, until the end of `untilTurn`. */
+/** What a recon flight showed a viewer, until the end of `untilTurn`. */
 export interface ReconReveal {
   readonly territoryId: TerritoryId;
   readonly untilTurn: number;
   readonly viewerFactionId: FactionId;
 }
 
-/** U3: a raid's one-turn income cut on a sub-territory. */
+/** A raid's one-turn income cut on a sub-territory. */
 export interface RaidCut {
-  /** B3: the faction raided, the sub-territory's holder when the raid flew; only its income is cut. */
+  /** The faction raided, the sub-territory's holder when the raid flew; only its income is cut. */
   readonly factionId: FactionId;
   readonly subTerritoryId: SubTerritoryId;
   readonly turnNumber: number;
 }
 
 /**
- * Item 23 (M27): who fights a standing battle in a contested territory. The side whose move made
+ * Who fights a standing battle in a contested territory. The side whose move made
  * the place contested attacks; the side it attacked defends. Reinforcing, losses and morale never
  * change them. A third side that stays after its own assault joins as a further attacker.
  */
@@ -200,14 +202,14 @@ export interface GameState {
   readonly raised: Readonly<Record<UnitId, RaisedUnitDefinition>>;
   readonly reveals: readonly ReconReveal[];
   /**
-   * Item 23: the fixed sides of each contested territory's standing battle, kept until only one
+   * The fixed sides of each contested territory's standing battle, kept until only one
    * side has units there. Public, like the units. Absent: none.
    */
   readonly standingRoles?: Readonly<Record<TerritoryId, StandingRole>>;
   /** Every sub-territory, keyed by id. Empty without sub-territories. */
   readonly subTerritories: Readonly<Record<SubTerritoryId, SubTerritoryState>>;
   readonly training: readonly TrainingItem[];
-  /** $6: each faction's balances. Hidden from other viewers (per-viewer filtering). Empty without an economy. */
+  /** Each faction's balances. Hidden from other viewers (per-viewer filtering). Empty without an economy. */
   readonly treasuries: Readonly<Record<FactionId, Resources>>;
   /**
    * Thousandths of a point each faction owes on top of its whole treasury, shared by income,
@@ -216,7 +218,7 @@ export interface GameState {
    */
   readonly carry?: Readonly<Record<FactionId, Resources>>;
   /**
-   * R7: links whose modifiers changed in play (a new railway, an upgraded road or line), keyed
+   * Links whose modifiers changed in play (a new railway, an upgraded road or line), keyed
    * by `linkKey`; each entry replaces the scenario's modifiers for that link. Absent: none changed.
    */
   readonly builtLinks?: Readonly<Record<string, readonly LinkModifier[]>>;

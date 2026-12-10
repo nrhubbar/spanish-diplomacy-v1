@@ -1,12 +1,13 @@
 import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { TerrainFallback } from "../state/notificationSlice";
 import { requireFaction } from "../engine/lookup";
 import type { FactionId, GameState, Scenario, ScenarioId } from "../engine/types";
 import { useAppDispatch, useAppSelector, useMapAssets, useScenarioPackage } from "../hooks";
 import { CampaignMap, type MapCover, type MapWords } from "../map/CampaignMap";
 import { markerRowText, type TerritoryMarker } from "../map/markers";
 import type { MapView } from "../map/view";
-import { territoryName } from "../presentation/text";
-import { unitName } from "../presentation/unitName";
+import { territoryName } from "../presentation/words/names";
+import { unitName } from "../presentation/words/names";
 import { addInfoNotification } from "../state/notificationSlice";
 import { type CardContent, CardHost } from "./shell/CardHost";
 import { t } from "../i18n";
@@ -19,14 +20,14 @@ interface MapScreenFrameProps {
   /** A strip between the top bar and the map: a crisis the viewer is in. */
   readonly banner?: ReactNode;
   readonly bottomBar: ReactNode;
-  /** The card shown; undefined leaves the host empty and the map fills the screen (U-7). */
+  /** The card shown; undefined leaves the host empty and the map fills the screen. */
   readonly card: CardContent | undefined;
-  /** Each turn starts framed on the viewer's own ground (Revision 3, item 20): the planning screen. */
+  /** Each turn starts framed on the viewer's own ground: the planning screen. */
   readonly frameHome?: boolean;
   readonly game: GameState;
   readonly label: string;
   readonly onCloseCard: () => void;
-  /** A layer over the whole screen: Menu's dialog (Revision 3, item 9). */
+  /** A layer over the whole screen: Menu's dialog. */
   readonly overlay?: ReactNode;
   readonly scenarioId: ScenarioId;
   readonly topBar: ReactNode;
@@ -40,10 +41,12 @@ function rowWords(scenario: Scenario, row: TerritoryMarker["rows"][number], word
   const side = requireFaction(scenario, row.factionId).name;
   if (row.count === 0) return words("shell.map.rowOnlyAircraft", { aircraft: row.aircraft, side });
   const values = { attack: row.attack, defence: row.defence, side, units: row.count };
-  return row.aircraft === 0 ? words("shell.map.row", values) : words("shell.map.rowAircraft", { ...values, aircraft: row.aircraft });
+  return row.aircraft === 0
+    ? words("shell.map.row", values)
+    : words("shell.map.rowAircraft", { ...values, aircraft: row.aircraft });
 }
 
-/** Revision 4 (item 7): a contested place's rows say who attacks and who defends. */
+/** A contested place's rows say who attacks and who defends. */
 function roleWords(row: TerritoryMarker["rows"][number], spoken: string, words: typeof t): string {
   if (row.role === undefined) return spoken;
   return words(row.role === "attacker" ? "shell.map.attacker" : "shell.map.defender", { row: spoken });
@@ -55,10 +58,11 @@ export function mapWords(scenario: Scenario, words: typeof t = t): MapWords {
     drag: { card: words("drag.hint"), marker: words("drag.hintMarker") },
     instructions: words("shell.map.instructions"),
     label: words("shell.map.label", { scenario: scenario.name }),
-    marker: (marker: TerritoryMarker) => words("shell.map.marker", {
-      place: territoryName(scenario, marker.territoryId),
-      rows: marker.rows.map((row) => roleWords(row, rowWords(scenario, row, words), words)).join(". ")
-    }),
+    marker: (marker: TerritoryMarker) =>
+      words("shell.map.marker", {
+        place: territoryName(scenario, marker.territoryId),
+        rows: marker.rows.map((row) => roleWords(row, rowWords(scenario, row, words), words)).join(". ")
+      }),
     stack: (territoryId) => words("shell.map.stack", { place: territoryName(scenario, territoryId) }),
     unit: (unitId) => unitName(scenario, unitId)
   };
@@ -70,11 +74,24 @@ export const markerText = (marker: TerritoryMarker): string => marker.rows.map((
 const noCover: MapCover = { bottom: 0, right: 0 };
 
 /**
- * The game layout (M4 U-6, U-7): the one-row top bar, the map, the card host over the map, and
+ * The game layout: the one-row top bar, the map, the card host over the map, and
  * the bottom bar. The card host floats over the map, so opening a card never reframes the map;
  * the map is told what it covers and pans the chosen place clear of it.
  */
-export function MapScreenFrame({ banner, bottomBar, card, frameHome = false, game, label, onCloseCard, overlay, scenarioId, topBar, view, viewer }: MapScreenFrameProps): JSX.Element {
+export function MapScreenFrame({
+  banner,
+  bottomBar,
+  card,
+  frameHome = false,
+  game,
+  label,
+  onCloseCard,
+  overlay,
+  scenarioId,
+  topBar,
+  view,
+  viewer
+}: MapScreenFrameProps): JSX.Element {
   const dispatch = useAppDispatch();
   const scenarioPackage = useScenarioPackage(scenarioId);
   const assets = useMapAssets(scenarioId);
@@ -82,11 +99,14 @@ export function MapScreenFrame({ banner, bottomBar, card, frameHome = false, gam
   const translate = useT();
   const words = useMemo(() => mapWords(scenarioPackage.scenario, translate), [scenarioPackage.scenario, translate]);
   const notified = useRef(false);
-  const onTerrainFallback = useCallback((reason: string) => {
-    if (notified.current) return;
-    notified.current = true;
-    dispatch(addInfoNotification(reason));
-  }, [dispatch]);
+  const onTerrainFallback = useCallback(
+    (reason: TerrainFallback) => {
+      if (notified.current) return;
+      notified.current = true;
+      dispatch(addInfoNotification({ code: "renderer-fallback", reason }));
+    },
+    [dispatch]
+  );
   const [stage, setStage] = useState<HTMLElement | null>(null);
   const [host, setHost] = useState<HTMLElement | null>(null);
   const cover = useCover(stage, host);
@@ -95,10 +115,19 @@ export function MapScreenFrame({ banner, bottomBar, card, frameHome = false, gam
     <main aria-label={label} className="game-screen">
       {/* The screen's name for assistive technology; the bars say the rest on screen. */}
       <h1 className="visually-hidden">{label}</h1>
-      {banner === undefined ? topBar : <div className="game-top">{topBar}{banner}</div>}
+      {banner === undefined ? (
+        topBar
+      ) : (
+        <div className="game-top">
+          {topBar}
+          {banner}
+        </div>
+      )}
       <div className="game-stage" data-card={card !== undefined} ref={setStage}>
         {assets === undefined ? (
-          <div className="map-loading" role="status">{t("app.loadingMap")}</div>
+          <div className="map-loading" role="status">
+            {t("app.loadingMap")}
+          </div>
         ) : (
           <CampaignMap
             assets={assets}
@@ -131,13 +160,17 @@ function useCover(stage: HTMLElement | null, host: HTMLElement | null): MapCover
       const outer = stage.getBoundingClientRect();
       const inner = host.getBoundingClientRect();
       const docked = inner.left - outer.left > 1;
-      const next = docked ? { bottom: 0, right: Math.max(0, outer.right - inner.left) } : { bottom: Math.max(0, outer.bottom - inner.top), right: 0 };
+      const next = docked
+        ? { bottom: 0, right: Math.max(0, outer.right - inner.left) }
+        : { bottom: Math.max(0, outer.bottom - inner.top), right: 0 };
       setCover((current) => (current.bottom === next.bottom && current.right === next.right ? current : next));
     };
     const observer = new ResizeObserver(measure);
     observer.observe(host);
     observer.observe(stage);
-    return () => { observer.disconnect(); };
+    return () => {
+      observer.disconnect();
+    };
   }, [host, stage]);
   return host === null ? noCover : cover;
 }

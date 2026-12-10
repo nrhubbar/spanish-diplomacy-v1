@@ -40,7 +40,7 @@ export * from "./outcomes/moves";
 export * from "./outcomes/recruitment";
 export * from "./outcomes/weather";
 
-/** Outcomes of the Milestone 2 rules. */
+/** Outcomes of the original rules. */
 export type MilestoneTwoOutcome =
   | SuccessfulMoveOutcome
   | BouncedMoveOutcome
@@ -52,7 +52,7 @@ export type MilestoneTwoOutcome =
   | RecoveredOutcome
   | BattleOutcome;
 
-/** Outcomes of the Milestone 3 systems: one union per area file. */
+/** Outcomes of the systems: one union per area file. */
 export type SystemOutcome =
   | BattleStoryOutcome
   | WeatherTurnOutcome
@@ -88,7 +88,7 @@ export interface VictoryProgress {
   readonly territoryThreshold: number;
 }
 
-/** How a game ended (decision 31). Present on a turn's result only when the game is over. */
+/** How a game ended. Present on a turn's result only when the game is over. */
 export interface VictoryResult {
   /** `goal`: a goal that ends the game held. `end-turn`: the scenario's last turn was played. */
   readonly ended: "goal" | "end-turn";
@@ -102,7 +102,7 @@ export interface TurnResolutionResult {
   readonly finalState: GameState;
   readonly outcomes: readonly TurnOutcome[];
   readonly progress: readonly VictoryProgress[];
-  /** P2-P4: sub-territories that changed hands, including the contested sweep. Empty without sub-territories. */
+  /** Sub-territories that changed hands, including the contested sweep. Empty without sub-territories. */
   readonly subTerritoryChanges: readonly SubTerritoryChange[];
   readonly submittedOrders: readonly Order[];
   readonly victory?: VictoryResult;

@@ -1,8 +1,19 @@
 import { z } from "zod";
-import { basisShape, citationSchema, factionModifierSchema, markerEntry, positiveWholeSchema, shareSchema, slugSchema, textSchema, typedEntry, wholeSchema } from "./coreSchema.ts";
+import {
+  basisShape,
+  citationSchema,
+  factionModifierSchema,
+  markerEntry,
+  positiveWholeSchema,
+  shareSchema,
+  slugSchema,
+  textSchema,
+  typedEntry,
+  wholeSchema
+} from "./coreSchema.ts";
 
 /**
- * Milestone 3 systems with their own blocks: the d20 battle rules, weather, the calendar, air,
+ * systems with their own blocks: the d20 battle rules, weather, the calendar, air,
  * generals, and the computer players' profiles. Literal lists must equal their copies in
  * `engine/types` (a unit test checks).
  */
@@ -22,7 +33,9 @@ const gradeSchema = z.strictObject({
     demoralized: demoralizedSchema,
     weakestDestroyed: z.boolean().default(false)
   }),
-  ground: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal("all")]).meta({ description: "P4: sub-territories that change hands." })
+  ground: z
+    .union([z.literal(0), z.literal(1), z.literal(2), z.literal("all")])
+    .meta({ description: "P4: sub-territories that change hands." })
 });
 
 export const d20Schema = z
@@ -42,7 +55,10 @@ export const d20Schema = z
     }),
     fatigue: z.strictObject({ fatiguedLevel: positiveWholeSchema, demoralizedLevel: positiveWholeSchema }),
     breakUpShare: shareSchema.meta({ description: "D6: a unit below this share of its full strength is destroyed." }),
-    factionModifiers: z.array(factionModifierSchema).default([]).meta({ description: "Named roll modifiers for particular factions." }),
+    factionModifiers: z
+      .array(factionModifierSchema)
+      .default([])
+      .meta({ description: "Named roll modifiers for particular factions." }),
     ...basisShape
   })
   .meta({ description: "The d20 battle rules." });
@@ -62,7 +78,12 @@ const bandSchema = z.strictObject({ outcome: slugSchema, upTo: z.number().int().
 export const weatherSchema = z
   .strictObject({
     outcomes: z.array(
-      z.strictObject({ id: slugSchema, name: textSchema, attackRoll: signedRoll.nonpositive(), effects: z.array(weatherEffectSchema).default([]) })
+      z.strictObject({
+        id: slugSchema,
+        name: textSchema,
+        attackRoll: signedRoll.nonpositive(),
+        effects: z.array(weatherEffectSchema).default([])
+      })
     ),
     seasons: z.array(z.strictObject({ id: slugSchema, name: textSchema, months: z.array(monthSchema).min(1) })).min(1),
     zones: z
@@ -71,7 +92,9 @@ export const weatherSchema = z
           id: slugSchema,
           name: textSchema,
           coastal: z.boolean(),
-          tables: z.record(slugSchema, z.array(bandSchema).min(1)).meta({ description: "Per season: bands from the best weather to the worst, the last ending at 20." })
+          tables: z
+            .record(slugSchema, z.array(bandSchema).min(1))
+            .meta({ description: "Per season: bands from the best weather to the worst, the last ending at 20." })
         })
       )
       .min(1),
@@ -79,7 +102,7 @@ export const weatherSchema = z
   })
   .meta({ description: "T2: one d20 roll a turn, read against each zone's seasonal table." });
 
-/** T1: the turn lengths the calendar knows: a season (4 a year), a month (12) or half a month (24). */
+/** The turn lengths the calendar knows: a season (4 a year), a month (12) or half a month (24). */
 export const turnsPerYearValues = [4, 12, 24] as const;
 
 export const calendarSchema = z.strictObject({
@@ -87,12 +110,18 @@ export const calendarSchema = z.strictObject({
     .strictObject({
       year: z.number().int(),
       month: monthSchema,
-      half: z.enum(["early", "late"]).optional().meta({ description: "With half-month turns, the half of the month turn 1 falls in. Absent: early." })
+      half: z
+        .enum(["early", "late"])
+        .optional()
+        .meta({ description: "With half-month turns, the half of the month turn 1 falls in. Absent: early." })
     })
-    .meta({ description: "Turn 1. With season turns, the month a season starts in (December, March, June or September)." }),
-  turnsPerYear: z
-    .literal(turnsPerYearValues)
-    .meta({ description: "How long a turn is: 24, half a month (\"Late July 1936\"); 12, a month (\"July 1936\"); 4, a season (\"Autumn 1936\")." }),
+    .meta({
+      description: "Turn 1. With season turns, the month a season starts in (December, March, June or September)."
+    }),
+  turnsPerYear: z.literal(turnsPerYearValues).meta({
+    description:
+      'How long a turn is: 24, half a month ("Late July 1936"); 12, a month ("July 1936"); 4, a season ("Autumn 1936").'
+  }),
   ...basisShape
 });
 
@@ -100,19 +129,29 @@ export const raidOutcomeSchema = z.enum(["air-eliminated", "nothing-hit", "incom
 
 export const airSchema = z.strictObject({
   battleTable: z
-    .array(z.strictObject({
-      aircraftLost: z.strictObject({ attacker: wholeSchema, defender: wholeSchema }).meta({ description: "How many aircraft over the battle each side loses, at most as many as it has there." }),
-      name: textSchema,
-      support: z.enum(["attacker", "defender", "none"]).meta({ description: "Whose Air Support applies; the other side's does not." }),
-      upTo: z.number().int().min(0).max(20)
-    }))
+    .array(
+      z.strictObject({
+        aircraftLost: z
+          .strictObject({ attacker: wholeSchema, defender: wholeSchema })
+          .meta({ description: "How many aircraft over the battle each side loses, at most as many as it has there." }),
+        name: textSchema,
+        support: z
+          .enum(["attacker", "defender", "none"])
+          .meta({ description: "Whose Air Support applies; the other side's does not." }),
+        upTo: z.number().int().min(0).max(20)
+      })
+    )
     .min(1)
-    .meta({ description: "R11: what an air battle's score (0 to 20, higher better for the attacker) gives: whose Air Support applies, and the aircraft each side loses." }),
+    .meta({
+      description:
+        "R11: what an air battle's score (0 to 20, higher better for the attacker) gives: whose Air Support applies, and the aircraft each side loses."
+    }),
   raidTable: z.array(z.strictObject({ outcome: raidOutcomeSchema, upTo: z.number().int().min(1).max(20) })).min(1),
   interceptRoll: signedRoll.negative(),
   reconTurns: positiveWholeSchema,
-  supportMax: positiveWholeSchema.optional().meta({ description: "R11: the most aircraft whose Air Support counts for one side of a battle; absent means no cap." }),
-  generalDeathRoll: z.number().int().min(0).max(20).optional().meta({ description: "U5: a general whose army is destroyed or routed dies on a d20 at or under this." }),
+  supportMax: positiveWholeSchema.optional().meta({
+    description: "R11: the most aircraft whose Air Support counts for one side of a battle; absent means no cap."
+  }),
   ...basisShape
 });
 
@@ -121,23 +160,46 @@ export const traitEffectSchema = z.discriminatedUnion("@type", [
   markerEntry("no-rally")
 ]);
 
-/** L21: how many generals each faction's roster holds (Revision 2: 3 to 12). */
+/** How many generals each faction's roster holds (3 to 12). */
 export const rosterSize = { max: 12, min: 3 } as const;
 
 export const generalsSchema = z.strictObject({
   traits: z.array(z.strictObject({ id: slugSchema, name: textSchema, effects: z.array(traitEffectSchema).min(1) })),
   roster: z
-    .array(z.strictObject({ id: slugSchema, name: textSchema, factionId: slugSchema, trait: slugSchema, sources: z.array(citationSchema).default([]) }))
+    .array(
+      z.strictObject({
+        id: slugSchema,
+        name: textSchema,
+        factionId: slugSchema,
+        trait: slugSchema,
+        sources: z.array(citationSchema).default([])
+      })
+    )
     .min(rosterSize.min)
-    .meta({ description: `U5: each faction's commanders in roster order, ${String(rosterSize.min)} to ${String(rosterSize.max)} per faction (L21).` }),
-  replacementTurns: positiveWholeSchema
-    .default(1)
-    .meta({ description: "D7: turns from the turn a general dies or is sacked to the turn the next one on the roster starts in the faction's capital: 1, the next turn." }),
+    .meta({
+      description: `U5: each faction's commanders in roster order, ${String(rosterSize.min)} to ${String(rosterSize.max)} per faction (L21).`
+    }),
+  deathRoll: z
+    .number()
+    .int()
+    .min(0)
+    .max(20)
+    .default(0)
+    .meta({ description: "A general whose army is destroyed or routed dies on a d20 at or under this; 0, never." }),
+  replacementTurns: positiveWholeSchema.default(1).meta({
+    description:
+      "D7: turns from the turn a general dies or is sacked to the turn the next one on the roster starts in the faction's capital: 1, the next turn."
+  }),
   ...basisShape
 });
 
 const weight = z.number();
 const nonNegativeSchema = z.number().min(0);
+
+const stanceSchema = z.enum(["fight", "hold"]).optional().meta({
+  description:
+    "hold: never attacks. Its units move only within ground it controls; it flies no raids, and Air Support only over ground it controls. Absent means fight."
+});
 
 const computerSchema = z.strictObject({
   approachObjective: weight,
@@ -154,48 +216,102 @@ const offensiveSchema = z.strictObject({
   focus: weight,
   stallStep: weight,
   stallCap: wholeSchema,
-  thrift: nonNegativeSchema.optional().meta({ description: "Cost per point of attack value sent into an attack on defended ground, so the least force that still scores best goes. Absent: 0." })
+  thrift: nonNegativeSchema.optional().meta({
+    description:
+      "Cost per point of attack value sent into an attack on defended ground, so the least force that still scores best goes. Absent: 0."
+  })
 });
 const aiAirSchema = z.strictObject({
-  supportChance: shareSchema.meta({ description: "R11: the least chance that an attack's Air Support applies after the air battle, for aircraft to fly it." })
+  supportChance: shareSchema.meta({
+    description:
+      "R11: the least chance that an attack's Air Support applies after the air battle, for aircraft to fly it."
+  })
 });
 const stakesSchema = z.strictObject({
   city: weight,
   objective: weight,
   territory: weight,
-  income: nonNegativeSchema.optional().meta({ description: "Added to the stake of a territory a rival holds whole, per point of income a turn it pays the rival (every resource alike), which any ground taken there stops. Absent: 0." })
+  income: nonNegativeSchema.optional().meta({
+    description:
+      "Added to the stake of a territory a rival holds whole, per point of income a turn it pays the rival (every resource alike), which any ground taken there stops. Absent: 0."
+  })
 });
 const recruitsSchema = z.strictObject({
-  delayDrag: weight.meta({ description: "How much each turn until a unit can fight lowers its worth: it is divided by one plus this for each turn." }),
-  fightersPerSupport: positiveWholeSchema.meta({ description: "Own units that can fight for each support unit (cannot-attack-alone), at least." }),
-  quickTakeChance: shareSchema.meta({ description: "At this chance or more that a rival near victory takes a site, units that train in one turn come first there." }),
-  upkeepHorizon: positiveWholeSchema.meta({ description: "Turns of upkeep counted in a unit's price, and of income and upkeep in what the faction can spend on recruits." }),
-  upkeepTurns: positiveWholeSchema.meta({ description: "Turns of upkeep the Recruit orders leave in stock, at today's income, for what the unit types' upkeep takes." }),
+  delayDrag: weight.meta({
+    description:
+      "How much each turn until a unit can fight lowers its worth: it is divided by one plus this for each turn."
+  }),
+  fightersPerSupport: positiveWholeSchema.meta({
+    description: "Own units that can fight for each support unit (cannot-attack-alone), at least."
+  }),
+  quickTakeChance: shareSchema.meta({
+    description:
+      "At this chance or more that a rival near victory takes a site, units that train in one turn come first there."
+  }),
+  upkeepHorizon: positiveWholeSchema.meta({
+    description:
+      "Turns of upkeep counted in a unit's price, and of income and upkeep in what the faction can spend on recruits."
+  }),
+  upkeepTurns: positiveWholeSchema.meta({
+    description:
+      "Turns of upkeep the Recruit orders leave in stock, at today's income, for what the unit types' upkeep takes."
+  }),
   aircraftPerTurn: wholeSchema.optional().meta({ description: "Aircraft recruited a turn, at most. Absent: 1." }),
-  maxUnits: wholeSchema.optional().meta({ description: "Units that can fight, on the map and in training, at which the faction recruits nothing more of any type; it still replenishes. Absent: no limit." }),
-  trucksPerTurn: wholeSchema.optional().meta({ description: "Transport units that cannot fight recruited a turn, at most. Absent: 1." }),
-  typeWorth: z.record(slugSchema, nonNegativeSchema).optional().meta({ description: "What a unit type's worth is multiplied by, per type id; 0 is never recruited. A type not listed, and all of them when absent: 1." }),
-  variety: shareSchema.optional().meta({ description: "The share of its worth a unit type loses as the faction's force already holds it: half of this share at an even split of the force over the types, nearing all of it beyond. Absent: 0." })
+  maxUnits: wholeSchema.optional().meta({
+    description:
+      "Units that can fight, on the map and in training, at which the faction recruits nothing more of any type; it still replenishes. Absent: no limit."
+  }),
+  trucksPerTurn: wholeSchema
+    .optional()
+    .meta({ description: "Transport units that cannot fight recruited a turn, at most. Absent: 1." }),
+  typeWorth: z.record(slugSchema, nonNegativeSchema).optional().meta({
+    description:
+      "What a unit type's worth is multiplied by, per type id; 0 is never recruited. A type not listed, and all of them when absent: 1."
+  }),
+  variety: shareSchema.optional().meta({
+    description:
+      "The share of its worth a unit type loses as the faction's force already holds it: half of this share at an even split of the force over the types, nearing all of it beyond. Absent: 0."
+  })
 });
 const alarmSchema = z.strictObject({
   critical: weight,
   perStep: weight,
-  riskFloor: shareSchema.meta({ description: "The least share of own losses and of the danger at home that count when attacking a rival near victory." }),
-  spendSteps: wholeSchema.meta({ description: "At this many steps or fewer short of victory, a rival makes the faction spend without a Build reserve, and on the quickest units where they can reach it." }),
+  riskFloor: shareSchema.meta({
+    description:
+      "The least share of own losses and of the danger at home that count when attacking a rival near victory."
+  }),
+  spendSteps: wholeSchema.meta({
+    description:
+      "At this many steps or fewer short of victory, a rival makes the faction spend without a Build reserve, and on the quickest units where they can reach it."
+  }),
   steps: wholeSchema
 });
 const withdrawSchema = z.strictObject({ hopelessTakeChance: shareSchema, lastStandTakeChance: shareSchema });
 const buildsSchema = z.strictObject({
-  spendShare: shareSchema.meta({ description: "Share of each resource left after Recruit orders that builds may spend." }),
-  reserveShare: shareSchema.meta({ description: "M5: share of each resource that builds cost which Recruit orders leave unspent; at least the price of the development item saved for." }),
-  developmentShare: shareSchema.meta({ description: "M5: the most of a resource's balance the saved-for development item may take; above it, Recruit orders come first." }),
-  developmentProjects: wholeSchema.meta({ description: "M5: development items the faction keeps queued. While it has fewer, Recruit orders leave the best one's price and Build orders buy it first." }),
+  spendShare: shareSchema.meta({
+    description: "Share of each resource left after Recruit orders that builds may spend."
+  }),
+  reserveShare: shareSchema.meta({
+    description:
+      "M5: share of each resource that builds cost which Recruit orders leave unspent; at least the price of the development item saved for."
+  }),
+  developmentShare: shareSchema.meta({
+    description:
+      "M5: the most of a resource's balance the saved-for development item may take; above it, Recruit orders come first."
+  }),
+  developmentProjects: wholeSchema.meta({
+    description:
+      "M5: development items the faction keeps queued. While it has fewer, Recruit orders leave the best one's price and Build orders buy it first."
+  }),
   maxOrdersPerTurn: wholeSchema.meta({ description: "Build orders a turn." }),
-  itemsPerEmptyQueue: positiveWholeSchema.meta({ description: "New items a sub-territory with an empty queue may take in a turn." })
+  itemsPerEmptyQueue: positiveWholeSchema.meta({
+    description: "New items a sub-territory with an empty queue may take in a turn."
+  })
 });
 
-/** E7: one computer player's weights. The loader also reads a seat's persona against it, merged over the faction's own profile (L30). */
+/** One computer player's weights. The loader also reads a seat's persona against it, merged over the faction's own profile. */
 export const aiProfileSchema = z.strictObject({
+  stance: stanceSchema,
   computer: computerSchema,
   offensive: offensiveSchema,
   air: aiAirSchema,
@@ -203,11 +319,14 @@ export const aiProfileSchema = z.strictObject({
   recruits: recruitsSchema,
   victoryAlarm: alarmSchema,
   withdraw: withdrawSchema,
-  builds: buildsSchema.optional().meta({ description: "EB-15: the computer player's Build budget. Required with an economy module (L27)." })
+  builds: buildsSchema
+    .optional()
+    .meta({ description: "EB-15: the computer player's Build budget. Required with an economy module (L27)." })
 });
 
 /** Any part of a profile: the fields a persona changes. */
 const aiOverridesSchema = z.strictObject({
+  stance: stanceSchema,
   computer: computerSchema.partial().optional(),
   offensive: offensiveSchema.partial().optional(),
   air: aiAirSchema.partial().optional(),
@@ -218,99 +337,184 @@ const aiOverridesSchema = z.strictObject({
   builds: buildsSchema.partial().optional()
 });
 
-
 const unit = z.number().min(0).max(1);
 const points = z.number().min(0).max(1000);
 
-/** M5 Diplomacy: one faction's motives. Ids are checked by the loader against the scenario's own. */
+/** Diplomacy: one faction's motives. Ids are checked by the loader against the scenario's own. */
 const aiMotivesSchema = z.strictObject({
-  outlook: textSchema.meta({ description: "A plain one-line outlook for screens, with no ids: 'wary of France, hungry for Silesia'." }),
-  wants: z.array(z.strictObject({ territory: slugSchema, value: points })).default([]).meta({ description: "Ground it covets and what each is worth to it in Funds. Its objectives not listed count at scorer.objectiveWant." }),
-  fears: z.array(z.strictObject({ faction: slugSchema, weight: unit })).default([]).meta({ description: "How much it fears each side, 0 to 1." }),
+  outlook: textSchema.meta({
+    description: "A plain one-line outlook for screens, with no ids: 'wary of France, hungry for Silesia'."
+  }),
+  wants: z
+    .array(z.strictObject({ territory: slugSchema, value: points }))
+    .default([])
+    .meta({
+      description:
+        "Ground it covets and what each is worth to it in Funds. Its objectives not listed count at scorer.objectiveWant."
+    }),
+  fears: z
+    .array(z.strictObject({ faction: slugSchema, weight: unit }))
+    .default([])
+    .meta({ description: "How much it fears each side, 0 to 1." }),
   patron: slugSchema.optional().meta({ description: "A side it leans on." }),
   opposeLeader: unit.meta({ description: "How hard it marks down treaties that help the leader, 0 to 1." }),
   treasuryNeed: unit.meta({ description: "How short of money it is, 0 to 1." }),
   temperament: z.strictObject({
-    promises: z.number().min(0.25).max(2).meta({ description: "How much it values a promise made to it against a gain it can count (1 is even)." }),
+    promises: z
+      .number()
+      .min(0.25)
+      .max(2)
+      .meta({ description: "How much it values a promise made to it against a gain it can count (1 is even)." }),
     margin: points.meta({ description: "Funds of profit it asks before it signs." }),
     breakThreshold: points.meta({ description: "What a break must gain beyond the trust it costs." }),
     deception: unit.meta({ description: "How readily it hedges or lies about its plans (read by the chat engine)." }),
-    candour: unit.meta({ description: "How truthfully it explains what it has already done (read by the chat engine)." })
+    candour: unit.meta({
+      description: "How truthfully it explains what it has already done (read by the chat engine)."
+    })
   })
 });
 
-/** M5 Diplomacy: the computer players' treaty data. */
-export const aiDiplomacySchema = z.strictObject({
-  scorer: z.strictObject({
-    closeCall: points.meta({ description: "A score this close to zero is decided by a seeded roll." }),
-    needBoost: z.number().min(0).max(5).meta({ description: "Money it gives costs this much more at full treasury need." }),
-    promiseWeight: unit.meta({ description: "The price table's promise weight: the share of the threat a promise covers each turn at full trust." }),
-    patronBonus: points.meta({ description: "Added to a treaty that has the faction's patron as a party." }),
-    objectiveWant: points.meta({ description: "What an objective territory is worth to it when its motives do not list it." }),
-    passageUse: points.meta({ description: "What a passage given to it is worth each turn." }),
-    unitThreat: points.meta({ description: "Funds a turn one unit next to ground threatens." }),
-    temptation: unit.meta({ description: "Share of a neighbour's income a turn it gives up by promising not to attack." }),
-    pactValue: points.meta({ description: "What a pact is worth a turn for each other member." }),
-    visionValue: points.meta({ description: "A coalition's shared sight, a turn." }),
-    warPenalty: points.meta({ description: "A treaty with a side at war with it is marked down by this." }),
-    jointCost: points.meta({ description: "What carrying out a promised attack costs it." }),
-    actionCost: points.meta({ description: "Cost of an attack it is paid to make, for each thousand men of the defence it must beat." }),
-    riskPerBreak: unit.meta({ description: "Each break by a promiser in the public ledger takes this share of its promises' worth." }),
-    riskCap: unit.meta({ description: "The most share of a promise's worth that breaks take away." }),
-    veto: points.meta({ description: "Marked off a treaty it will not sign whatever it pays: a promise from a side it distrusts, a gift above the cap." }),
-    horizon: positiveWholeSchema.max(30).meta({ description: "Turns that count when valuing what a treaty pays or costs each turn." })
-  }),
-  leader: z.strictObject({
-    margin: unit.meta({ description: "The lead over second place, as a share of the victory threshold, at which the leader brake begins." }),
-    full: unit.meta({ description: "The lead at which the brake is at full strength." }),
-    gain: unit.meta({ description: "Share of the leader's gain from a treaty that is marked down, at full strength." }),
-    coldness: points.meta({ description: "Points off any treaty that has the leader as a party, at full strength." }),
-    aimed: points.meta({ description: "Points added to an attack on the leader's ground in a joint attack, at full strength." })
-  }),
-  breaks: z.strictObject({
-    trustPrice: points.meta({ description: "Funds one point of trust is worth for each turn of the horizon." }),
-    horizon: positiveWholeSchema.max(30).meta({ description: "Turns of lost trust counted against a break." }),
-    earlyTurns: wholeSchema.max(30).meta({ description: "Before this turn a break costs extra." }),
-    earlyBonus: points.meta({ description: "Extra a break must gain before the early turn." }),
-    noticeBelow: z.number().min(-1000).max(1000).meta({ description: "An agreement it scores this low or lower is ended with notice, the clean way out." }),
-    oddsFloor: unit.meta({ description: "The least chance of winning a break counts on." })
-  }),
-  drafting: z.strictObject({
-    perTurn: positiveWholeSchema.max(4).meta({ description: "New drafts one computer side makes in a turn, at most." }),
-    cooldown: positiveWholeSchema.max(20).meta({ description: "Turns a refused proposal to the same side is not made again." }),
-    lifetime: positiveWholeSchema.max(99).meta({ description: "Turns a treaty it drafts stays in force." }),
-    partners: positiveWholeSchema.max(30).meta({ description: "How many of the most promising sides it weighs a treaty with each turn: friends and neighbours first." }),
-    minScore: points.meta({ description: "The least score every computer party must give a draft for it to be sent." }),
-    subsidy: points.meta({ description: "Funds a turn it offers as a subsidy to draw a friend close." })
-  }),
-  ultimatum: z.strictObject({
-    warBase: points.meta({ description: "Funds a war costs it before anything is at stake." }),
-    repeatTurns: positiveWholeSchema.max(30).meta({ description: "Turns of the public ledger counted for repeated demands." }),
-    repeatPenalty: points.meta({ description: "Funds added to the price of yielding for each ultimatum from the same side it already yielded to." }),
-    every: positiveWholeSchema.max(30).meta({ description: "Turns between ultimatums it sends." }),
-    firstTurn: positiveWholeSchema.max(30).meta({ description: "The first turn it may send one." }),
-    minRatio: z.number().min(0).max(20).meta({ description: "The least ratio of its force near the target to the target's, to send an ultimatum." }),
-    credibilityCap: unit.meta({ description: "The most a threat is ever believed, however strong the force." }),
-    forceScale: z.number().min(0.1).max(20).meta({ description: "Force ratio on the named ground at which a threat is believed half as much as the cap." }),
-    refuseAfter: positiveWholeSchema.max(30).meta({ description: "After this many yes answers to the same side in the window, it refuses that side's demands outright." })
-  }),
-  factions: z.record(slugSchema, aiMotivesSchema).meta({ description: "One entry per faction, keyed by faction id." }),
-  ...basisShape
-}).meta({ description: "M5 Diplomacy: how the computer players weigh, draft, keep and break treaties." });
+/** Diplomacy: the computer players' treaty data. */
+export const aiDiplomacySchema = z
+  .strictObject({
+    scorer: z.strictObject({
+      closeCall: points.meta({ description: "A score this close to zero is decided by a seeded roll." }),
+      needBoost: z
+        .number()
+        .min(0)
+        .max(5)
+        .meta({ description: "Money it gives costs this much more at full treasury need." }),
+      promiseWeight: unit.meta({
+        description:
+          "The price table's promise weight: the share of the threat a promise covers each turn at full trust."
+      }),
+      patronBonus: points.meta({ description: "Added to a treaty that has the faction's patron as a party." }),
+      objectiveWant: points.meta({
+        description: "What an objective territory is worth to it when its motives do not list it."
+      }),
+      passageUse: points.meta({ description: "What a passage given to it is worth each turn." }),
+      unitThreat: points.meta({ description: "Funds a turn one unit next to ground threatens." }),
+      temptation: unit.meta({
+        description: "Share of a neighbour's income a turn it gives up by promising not to attack."
+      }),
+      pactValue: points.meta({ description: "What a pact is worth a turn for each other member." }),
+      visionValue: points.meta({ description: "A coalition's shared sight, a turn." }),
+      warPenalty: points.meta({ description: "A treaty with a side at war with it is marked down by this." }),
+      jointCost: points.meta({ description: "What carrying out a promised attack costs it." }),
+      actionCost: points.meta({
+        description: "Cost of an attack it is paid to make, for each thousand men of the defence it must beat."
+      }),
+      riskPerBreak: unit.meta({
+        description: "Each break by a promiser in the public ledger takes this share of its promises' worth."
+      }),
+      riskCap: unit.meta({ description: "The most share of a promise's worth that breaks take away." }),
+      veto: points.meta({
+        description:
+          "Marked off a treaty it will not sign whatever it pays: a promise from a side it distrusts, a gift above the cap."
+      }),
+      horizon: positiveWholeSchema
+        .max(30)
+        .meta({ description: "Turns that count when valuing what a treaty pays or costs each turn." })
+    }),
+    leader: z.strictObject({
+      margin: unit.meta({
+        description:
+          "The lead over second place, as a share of the victory threshold, at which the leader brake begins."
+      }),
+      full: unit.meta({ description: "The lead at which the brake is at full strength." }),
+      gain: unit.meta({
+        description: "Share of the leader's gain from a treaty that is marked down, at full strength."
+      }),
+      coldness: points.meta({ description: "Points off any treaty that has the leader as a party, at full strength." }),
+      aimed: points.meta({
+        description: "Points added to an attack on the leader's ground in a joint attack, at full strength."
+      })
+    }),
+    breaks: z.strictObject({
+      trustPrice: points.meta({ description: "Funds one point of trust is worth for each turn of the horizon." }),
+      horizon: positiveWholeSchema.max(30).meta({ description: "Turns of lost trust counted against a break." }),
+      earlyTurns: wholeSchema.max(30).meta({ description: "Before this turn a break costs extra." }),
+      earlyBonus: points.meta({ description: "Extra a break must gain before the early turn." }),
+      noticeBelow: z
+        .number()
+        .min(-1000)
+        .max(1000)
+        .meta({ description: "An agreement it scores this low or lower is ended with notice, the clean way out." }),
+      oddsFloor: unit.meta({ description: "The least chance of winning a break counts on." })
+    }),
+    drafting: z.strictObject({
+      perTurn: positiveWholeSchema
+        .max(4)
+        .meta({ description: "New drafts one computer side makes in a turn, at most." }),
+      cooldown: positiveWholeSchema
+        .max(20)
+        .meta({ description: "Turns a refused proposal to the same side is not made again." }),
+      lifetime: positiveWholeSchema.max(99).meta({ description: "Turns a treaty it drafts stays in force." }),
+      partners: positiveWholeSchema.max(30).meta({
+        description:
+          "How many of the most promising sides it weighs a treaty with each turn: friends and neighbours first."
+      }),
+      minScore: points.meta({
+        description: "The least score every computer party must give a draft for it to be sent."
+      }),
+      subsidy: points.meta({ description: "Funds a turn it offers as a subsidy to draw a friend close." })
+    }),
+    ultimatum: z.strictObject({
+      warBase: points.meta({ description: "Funds a war costs it before anything is at stake." }),
+      repeatTurns: positiveWholeSchema
+        .max(30)
+        .meta({ description: "Turns of the public ledger counted for repeated demands." }),
+      repeatPenalty: points.meta({
+        description: "Funds added to the price of yielding for each ultimatum from the same side it already yielded to."
+      }),
+      every: positiveWholeSchema.max(30).meta({ description: "Turns between ultimatums it sends." }),
+      firstTurn: positiveWholeSchema.max(30).meta({ description: "The first turn it may send one." }),
+      minRatio: z
+        .number()
+        .min(0)
+        .max(20)
+        .meta({ description: "The least ratio of its force near the target to the target's, to send an ultimatum." }),
+      credibilityCap: unit.meta({ description: "The most a threat is ever believed, however strong the force." }),
+      forceScale: z.number().min(0.1).max(20).meta({
+        description: "Force ratio on the named ground at which a threat is believed half as much as the cap."
+      }),
+      refuseAfter: positiveWholeSchema.max(30).meta({
+        description:
+          "After this many yes answers to the same side in the window, it refuses that side's demands outright."
+      })
+    }),
+    factions: z
+      .record(slugSchema, aiMotivesSchema)
+      .meta({ description: "One entry per faction, keyed by faction id." }),
+    ...basisShape
+  })
+  .meta({ description: "M5 Diplomacy: how the computer players weigh, draft, keep and break treaties." });
 
 export const aiSchema = z
   .strictObject({
-    profiles: z.record(slugSchema, aiProfileSchema).meta({ description: "E7: one profile per faction, keyed by faction id (L23)." }),
+    profiles: z
+      .record(slugSchema, aiProfileSchema)
+      .meta({ description: "E7: one profile per faction, keyed by faction id (L23)." }),
     personas: z
-      .record(slugSchema, z.strictObject({
-        name: textSchema,
-        note: textSchema.optional().meta({ description: "What the persona plays for, in a sentence." }),
-        overrides: aiOverridesSchema.meta({ description: "The profile fields the persona changes; it keeps every other field of its seat's own profile." })
-      }))
+      .record(
+        slugSchema,
+        z.strictObject({
+          name: textSchema,
+          note: textSchema.optional().meta({ description: "What the persona plays for, in a sentence." }),
+          overrides: aiOverridesSchema.meta({
+            description: "The profile fields the persona changes; it keeps every other field of its seat's own profile."
+          })
+        })
+      )
       .optional()
       .meta({ description: "Strategies a computer player may be given to play, for the simulation harness (L30)." }),
-    diplomacy: aiDiplomacySchema.optional().meta({ description: "M5 Diplomacy: the computer players' treaty motives and numbers. Absent: they make no treaties of their own." }),
-    seats: z.record(slugSchema, slugSchema).optional().meta({ description: "The persona each faction plays, by faction id; a faction not named plays its own profile (L30)." }),
+    diplomacy: aiDiplomacySchema.optional().meta({
+      description:
+        "M5 Diplomacy: the computer players' treaty motives and numbers. Absent: they make no treaties of their own."
+    }),
+    seats: z.record(slugSchema, slugSchema).optional().meta({
+      description: "The persona each faction plays, by faction id; a faction not named plays its own profile (L30)."
+    }),
     ...basisShape
   })
   .meta({ description: "E7: the computer players' weights per faction." });

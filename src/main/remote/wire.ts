@@ -1,7 +1,17 @@
 import { z } from "zod";
 import type { AskerAdvice } from "../game/advice";
-import type { ChatChannel, ChatMute, ChatReport, FactionId, ReportReason, GameState, Order, ScenarioId, TurnOutcome } from "../engine/types";
-import { onlineRefusalCodes, type OnlineGame } from "../game/client";
+import type {
+  ChatChannel,
+  ChatMute,
+  ChatReport,
+  FactionId,
+  GameState,
+  Order,
+  ScenarioId,
+  TurnOutcome
+} from "../engine/types";
+import type { ApiAction } from "../game/api";
+import { onlineRefusalCodes, type HostReport, type OnlineGame } from "../game/client";
 import type { FactionOrders, GameId, TurnReport } from "../game/types";
 
 /**
@@ -19,21 +29,13 @@ const seat = z.object({
   factionId: text,
   // A value this client does not know reads as the safest one, so a newer server never makes a reply unreadable.
   holder: z.enum(["COMPUTER", "OPEN", "PERSON"]).catch("COMPUTER"),
+  host: z.literal(true).exactOptional(),
   mine: z.boolean(),
   planning: z.boolean(),
+  ready: z.literal(true).exactOptional(),
   reopenable: z.boolean().exactOptional(),
   requested: z.boolean().exactOptional()
 });
-
-/** A report as the host reads it: an opaque handle and the turn, and the rest only for a channel the host's own seat can read. */
-export interface HostReport {
-  readonly by?: FactionId;
-  readonly channel?: string;
-  readonly handle: string;
-  readonly id?: string;
-  readonly reason?: ReportReason;
-  readonly turn: number;
-}
 
 /** One seat's own talk, as `GetGame` and the talk actions send it. */
 export interface ChatSeen {
@@ -69,7 +71,14 @@ export function toOnlineGame(game: z.infer<typeof gameSchema>): OnlineGame {
     ...(rest as Omit<typeof kept, "chat" | "chatReports">),
     gameId: game.gameId as GameId,
     scenarioId: game.scenarioId as ScenarioId,
-    seats: game.seats.map(({ reopenable, requested, ...seen }) => ({ ...seen, factionId: seen.factionId as FactionId, ...(reopenable === undefined ? {} : { reopenable }), ...(requested === undefined ? {} : { requested }) })),
+    seats: game.seats.map(({ host, ready, reopenable, requested, ...seen }) => ({
+      ...seen,
+      host: host === true,
+      ready: ready === true,
+      factionId: seen.factionId as FactionId,
+      ...(reopenable === undefined ? {} : { reopenable }),
+      ...(requested === undefined ? {} : { requested })
+    })),
     ...(deadline === undefined ? {} : { deadline }),
     ...(inviteCode === undefined ? {} : { inviteCode }),
     ...(reason === undefined ? {} : { reason })
@@ -124,13 +133,16 @@ export const replies = {
   ListGames: z.object({ games: z.array(z.unknown()), nextToken: z.string().exactOptional() }),
   ListTurns: z.object({ nextToken: z.string().exactOptional(), turns: z.array(turnSchema) }),
   MarkDraft: treatyReply,
+  ReadySeat: z.object({ game: gameSchema }),
   RequestSeat: z.object({ game: gameSchema }),
   StartGame: z.object({ game: gameSchema }),
   StartSeat: z.object({ game: gameSchema }),
   StopGame: z.object({ game: gameSchema }),
   StopSeat: z.object({ game: gameSchema })
-} as const;
+} as const satisfies Partial<Record<ApiAction, z.ZodType>>;
+/** The actions this client calls: every one but the push subscriptions, which the browser's push code sends. */
 export type Action = keyof typeof replies;
+export type { HostReport };
 
 /** A refusal body: a code, and for some, more. */
 export const refusalSchema = z.object({
@@ -142,7 +154,8 @@ export const refusalSchema = z.object({
 
 const known: ReadonlySet<string> = new Set(onlineRefusalCodes);
 /** A code this client has words for; anything else is the server's `internal`. */
-export const knownCode = (code: string): (typeof onlineRefusalCodes)[number] => (known.has(code) ? (code as (typeof onlineRefusalCodes)[number]) : "internal");
+export const knownCode = (code: string): (typeof onlineRefusalCodes)[number] =>
+  known.has(code) ? (code as (typeof onlineRefusalCodes)[number]) : "internal";
 
 /**
  * What the socket sends: `watching` (the answer to `watch`, with the game's version), `game-changed`
@@ -150,14 +163,26 @@ export const knownCode = (code: string): (typeof onlineRefusalCodes)[number] => 
  * tolerated), `refused` and `pong`.
  */
 export const socketMessage = z.union([
-  z.object({ gameId: text, kind: z.string().exactOptional(), turnNumber: whole.exactOptional(), type: z.literal("game-changed"), version: whole }),
+  z.object({
+    gameId: text,
+    kind: z.string().exactOptional(),
+    turnNumber: whole.exactOptional(),
+    type: z.literal("game-changed"),
+    version: whole
+  }),
   z.object({ gameId: text, turnNumber: whole.exactOptional(), type: z.literal("watching"), version: whole }),
   z.object({ type: z.literal("refused") }),
   z.object({ type: z.literal("pong") })
 ]);
 
 export type SocketMessage =
-  | { readonly gameId: string; readonly kind?: string; readonly turnNumber?: number; readonly type: "game-changed"; readonly version: number }
+  | {
+      readonly gameId: string;
+      readonly kind?: string;
+      readonly turnNumber?: number;
+      readonly type: "game-changed";
+      readonly version: number;
+    }
   | { readonly gameId: string; readonly turnNumber?: number; readonly type: "watching"; readonly version: number }
   | { readonly type: "pong" }
   | { readonly type: "refused" };

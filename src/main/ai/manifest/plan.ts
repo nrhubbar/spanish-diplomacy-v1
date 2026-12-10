@@ -68,14 +68,25 @@ export const planManifest: OrderPlanner<ManifestOrder> = (context) => {
   const entry = entryOf(state, factionId);
   const orders: ManifestOrder[] = [];
   const taken = new Set<number>(context.planned.flatMap((order) => (order.kind === "manifest" ? [order.slot] : [])));
-  const started = new Set<ItemId>(context.planned.flatMap((order) => (order.kind === "manifest" ? [order.itemId] : [])));
+  const started = new Set<ItemId>(
+    context.planned.flatMap((order) => (order.kind === "manifest" ? [order.itemId] : []))
+  );
 
-  const affordable = (item: ManifestItem): boolean => canAfford(balanceLeft({ ...context, planned: [...context.planned, ...orders] }), priceToStart(state, factionId, item));
+  const affordable = (item: ManifestItem): boolean =>
+    canAfford(
+      balanceLeft({ ...context, planned: [...context.planned, ...orders] }),
+      priceToStart(state, factionId, item)
+    );
   const startable = (item: ManifestItem): boolean => {
     const status = itemStatus(scenario, state, factionId, item);
     if (status.state !== "open" && status.state !== "paused") return false;
     if (started.has(item.id) || !affordable(item)) return false;
-    return !starves(context, [...context.planned, ...orders], { factionId, itemId: item.id, kind: "manifest", slot: 0 });
+    return !starves(context, [...context.planned, ...orders], {
+      factionId,
+      itemId: item.id,
+      kind: "manifest",
+      slot: 0
+    });
   };
   const give = (item: ManifestItem, slot: number): void => {
     orders.push({ factionId, itemId: item.id, kind: "manifest", slot });
@@ -85,12 +96,16 @@ export const planManifest: OrderPlanner<ManifestOrder> = (context) => {
 
   const progressOf = (slot: number): number => entry.progress[entry.slots[slot] as ItemId] ?? 0;
   const leastProgress = (): number | undefined =>
-    Array.from({ length: slots }, (_, slot) => slot).filter((slot) => !taken.has(slot)).sort((a, b) => progressOf(a) - progressOf(b) || a - b)[0];
+    Array.from({ length: slots }, (_, slot) => slot)
+      .filter((slot) => !taken.has(slot))
+      .sort((a, b) => progressOf(a) - progressOf(b) || a - b)[0];
 
   // A setback item opens only under threat: it takes a free slot, or the slot of the item with the least progress.
   for (const item of scenario.manifest.items.filter((candidate) => candidate.setback)) {
     if (!startable(item)) continue;
-    const free = Array.from({ length: slots }, (_, slot) => slot).find((slot) => entry.slots[slot] === null && !taken.has(slot));
+    const free = Array.from({ length: slots }, (_, slot) => slot).find(
+      (slot) => entry.slots[slot] === null && !taken.has(slot)
+    );
     const slot = free ?? leastProgress();
     if (slot !== undefined) give(item, slot);
   }
@@ -98,9 +113,15 @@ export const planManifest: OrderPlanner<ManifestOrder> = (context) => {
   // A slot is free when it is empty, or its item can never land: it waits for ground the faction no longer holds.
   const waiting = (slot: number): boolean => {
     const working = itemOf(scenario, entry.slots[slot] as ItemId);
-    return working !== undefined && (entry.progress[working.id] ?? 0) >= working.turns - 1 && placeNeeds(scenario, state, factionId, working).length > 0;
+    return (
+      working !== undefined &&
+      (entry.progress[working.id] ?? 0) >= working.turns - 1 &&
+      placeNeeds(scenario, state, factionId, working).length > 0
+    );
   };
-  const free = Array.from({ length: slots }, (_, slot) => slot).filter((slot) => (entry.slots[slot] === null || waiting(slot)) && !taken.has(slot));
+  const free = Array.from({ length: slots }, (_, slot) => slot).filter(
+    (slot) => (entry.slots[slot] === null || waiting(slot)) && !taken.has(slot)
+  );
   if (free.length === 0) return orders;
   const plan = chosenPlan(context);
   for (const item of wanted(context, plan)) {

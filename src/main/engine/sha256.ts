@@ -15,7 +15,8 @@ function rootBits(prime: number, root: number): number {
 
 const primes = ((): readonly number[] => {
   const found: number[] = [];
-  for (let candidate = 2; found.length < 64; candidate += 1) if (found.every((prime) => candidate % prime !== 0)) found.push(candidate);
+  for (let candidate = 2; found.length < 64; candidate += 1)
+    if (found.every((prime) => candidate % prime !== 0)) found.push(candidate);
   return found;
 })();
 const roundConstants = primes.map((prime) => rootBits(prime, 3));
@@ -27,13 +28,29 @@ const at = (values: readonly number[], index: number): number => values[index] ?
 function padded(message: Bytes): Bytes {
   const zeros = (blockBytes * 2 - 9 - (message.length % blockBytes)) % blockBytes;
   const bits = message.length * 8;
-  const length = [0, 0, 0, Math.floor(bits / 0x100000000), bits >>> 24, (bits >>> 16) & 255, (bits >>> 8) & 255, bits & 255];
+  const length = [
+    0,
+    0,
+    0,
+    Math.floor(bits / 0x100000000),
+    bits >>> 24,
+    (bits >>> 16) & 255,
+    (bits >>> 8) & 255,
+    bits & 255
+  ];
   return [...message, 0x80, ...Array.from({ length: zeros }, () => 0), ...length];
 }
 
 function compress(hash: readonly number[], block: Bytes): readonly number[] {
-  const words = Array.from({ length: 16 }, (_, index) =>
-    ((at(block, index * 4) << 24) | (at(block, index * 4 + 1) << 16) | (at(block, index * 4 + 2) << 8) | at(block, index * 4 + 3)) >>> 0);
+  const words = Array.from(
+    { length: 16 },
+    (_, index) =>
+      ((at(block, index * 4) << 24) |
+        (at(block, index * 4 + 1) << 16) |
+        (at(block, index * 4 + 2) << 8) |
+        at(block, index * 4 + 3)) >>>
+      0
+  );
   for (let index = 16; index < 64; index += 1) {
     const early = at(words, index - 15);
     const late = at(words, index - 2);
@@ -55,11 +72,13 @@ function compress(hash: readonly number[], block: Bytes): readonly number[] {
 function digest(message: Bytes): readonly number[] {
   const bytes = padded(message);
   let hash: readonly number[] = initialHash;
-  for (let start = 0; start < bytes.length; start += blockBytes) hash = compress(hash, bytes.slice(start, start + blockBytes));
+  for (let start = 0; start < bytes.length; start += blockBytes)
+    hash = compress(hash, bytes.slice(start, start + blockBytes));
   return hash;
 }
 
-const bytesOf = (words: readonly number[]): Bytes => words.flatMap((word) => [word >>> 24, (word >>> 16) & 255, (word >>> 8) & 255, word & 255]);
+const bytesOf = (words: readonly number[]): Bytes =>
+  words.flatMap((word) => [word >>> 24, (word >>> 16) & 255, (word >>> 8) & 255, word & 255]);
 
 /** A string's UTF-8 bytes. */
 export function utf8(text: string): Bytes {

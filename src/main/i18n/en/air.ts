@@ -12,6 +12,10 @@ export const air = addMessages({
   "air.ledgerYours": "your Air Support, {roll}",
   "air.ledgerTheirs": "the defenders' Air Support",
   "air.ledgerNone": "no Air Support",
+  "air.ledgerResult": "{name}, {chance}: {gives}",
+  "air.ledgerResultLoss": "{name}, {chance}: {gives}, and you lose {aircraft}",
+  "air.ledgerResults": "The air battle's results",
+  "air.ledgerAverage": "average, air battle first",
   "air.antiAir": "Anti-air in {territory}",
   "air.attackers": "attackers",
   "air.defenders": "defenders",
@@ -61,7 +65,8 @@ export const air = addMessages({
   "air.resultNothingHit": "Nothing hit",
 
   "air.recon": "Recon over {territory}. Its treasury, builds and recruits are visible until turn {turn}.",
-  "air.intercepted": "{lost, plural, =0 {Fighters intercepted enemy aircraft over {territory}.} other {Fighters shot down # enemy aircraft over {territory}.}}",
+  "air.intercepted":
+    "{lost, plural, =0 {Fighters intercepted enemy aircraft over {territory}.} other {Fighters shot down # enemy aircraft over {territory}.}}",
   "air.supportNoBattle": "{unit} flew Air Support over {territory}. No battle was fought there.",
   "air.supportUncounted": "{unit} flew Air Support at {territory}. It did not count.",
   "air.supportGiven": "{unit} gave Air Support in the battle for {territory}.",

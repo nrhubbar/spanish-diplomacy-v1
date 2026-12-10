@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 // Patterns 1 to 3 on screen: the place card, the pick lists and the forecast, Invade, Recruit,
-// Build, the air missions and Sack, and the Orders list that ends the turn (U-5, U-15 to U-21). The steps here
-// are the ones `project/milestones/milestone-4-rev-1-ui-guide.md` lists for the e2e specs.
+// Build, the air missions and Sack, and the Orders list that ends the turn. The steps here
+// are the ones the e2e specs use.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
@@ -15,21 +16,35 @@ import { moveOrdersAlong } from "../../main/engine/actions";
 import { ForceFolds, TargetList } from "../../main/screens/cards/ProposalCards";
 import { targetRowsOf } from "../../main/screens/cards/proposalViews";
 import { cancelDrag, dragging, pressUnits } from "../../main/map/unitDrag";
-import { commandRefused, toggleUnitChoice } from "../../main/state/gameSlice";
+import { commandRefused, toggleUnitChoice } from "../../main/state/gameActions";
 import { offerFor, type PlanningSession, propose, proposalTargets, withCursor } from "../../main/state/planning";
 import { emptyDraft, type Session } from "../../main/state/session";
 import { spainMidGame } from "../actions/sweep";
-import { faction, shippedRegistry, spainId, testGame, testStore, territory, unit } from "../support";
+import { faction, shippedRegistry, spainId, testGame, testStore, territory, unit } from "../support/support";
 
 afterEach(cleanup);
 
 const republic = faction("republic");
 
-function planningStore(registry: ScenarioRegistry = shippedRegistry(), scenarioId: ScenarioId = spainId, factionId = republic, state?: GameState) {
+function planningStore(
+  registry: ScenarioRegistry = shippedRegistry(),
+  scenarioId: ScenarioId = spainId,
+  factionId = republic,
+  state?: GameState
+) {
   const scenario = registry.require(scenarioId).scenario;
-  const assignments = Object.fromEntries(scenario.factions.map((each) => [each.id, each.id === factionId ? "local-human" as const : "computer" as const]));
+  const assignments = Object.fromEntries(
+    scenario.factions.map((each) => [each.id, each.id === factionId ? ("local-human" as const) : ("computer" as const)])
+  );
   // Turn 2: the Briefing opens by itself only on turn 1.
-  const game = { assignments, gameId: testGame, history: [], ready: [], scenarioId, state: { ...(state ?? initialGameState(scenario)), turnNumber: 2 } };
+  const game = {
+    assignments,
+    gameId: testGame,
+    history: [],
+    ready: [],
+    scenarioId,
+    state: { ...(state ?? initialGameState(scenario)), turnNumber: 2 }
+  };
   const session: Session = { draft: emptyDraft, factionId, game, phase: "planning" };
   return testStore({ game: { session } }, registry);
 }
@@ -52,7 +67,8 @@ const card = (): HTMLElement => screen.getByRole("complementary");
 /** What the game said to the last change, at the top of the card (the Recruit section's counts are statuses too). */
 const said = (): HTMLElement => card().querySelector<HTMLElement>(".card-feedback")!;
 const region = (id: string): Element => document.querySelector(`.map-region[data-territory-id="${id}"]`)!;
-const planned = (store: ReturnType<typeof planningStore>) => (store.getState().game.session as PlanningSession).draft.plan.entries.map((entry) => entry.order);
+const planned = (store: ReturnType<typeof planningStore>) =>
+  (store.getState().game.session as PlanningSession).draft.plan.entries.map((entry) => entry.order);
 
 async function openPlace(user: ReturnType<typeof userEvent.setup>, id: string): Promise<void> {
   await screen.findByRole("application", { name: /map/u });
@@ -60,7 +76,7 @@ async function openPlace(user: ReturnType<typeof userEvent.setup>, id: string): 
   await screen.findByRole("complementary");
 }
 
-/** Opens a fold of the card by its section, when the card has it (Revision 4: a place with units of the side has Units, with the order rows inside, and no Orders). */
+/** Opens a fold of the card by its section, when the card has it (a place with units of the side has Units, with the order rows inside, and no Orders). */
 async function openFold(user: ReturnType<typeof userEvent.setup>, section: string): Promise<void> {
   const fold = card().querySelector<HTMLDetailsElement>(`details[data-section="${section}"]`);
   if (fold !== null && !fold.open) await user.click(fold.querySelector("summary")!);
@@ -77,21 +93,26 @@ function press(type: string, target: EventTarget, x: number, y: number): void {
   const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
   Object.defineProperty(event, "pointerId", { value: 1 });
   Object.defineProperty(event, "pointerType", { value: "mouse" });
-  act(() => { target.dispatchEvent(event); });
+  act(() => {
+    target.dispatchEvent(event);
+  });
 }
 
 /** An order group of the Units section, by the words of its heading. */
 const group = (name: string | RegExp): HTMLElement => within(card()).getByRole("region", { name });
 
 /** A fact of the facts grid, by the name its icon's button is read by. */
-const fact = (name: string) => within(card()).getByRole("button", { name: `${name}: what this means` }).closest(".fact");
+const fact = (name: string) =>
+  within(card())
+    .getByRole("button", { name: `${name}: what this means` })
+    .closest(".fact");
 
 describe("pattern 1: the place card (U-5, U-20)", () => {
   it("opens on a tap as one scroll: who holds it, the facts grid, Units ticked, Orders as rows", async () => {
     const { store, user } = renderOrders();
     await openPlace(user, "madrid");
     expect(within(card()).getByRole("heading", { name: "Madrid" })).toBeVisible();
-    // Revision 3 (item 4): the holder's flag and name, no "Yours".
+    // The holder's flag and name, no "Yours".
     expect(card().querySelector(".card-holder")).toHaveTextContent("Republican Government");
     expect(card().querySelector(".card-holder svg.flag")).not.toBeNull();
     // The facts grid: each icon a button with its meaning, the figure beside it, a die chip where it changes the roll.
@@ -101,8 +122,8 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
     expect(fact("Barricades")).toHaveTextContent("−2 on the die");
     await user.click(within(card()).getByRole("button", { name: "Barricades: what this means" }));
     expect(screen.getByRole("tooltip")).toHaveTextContent(/Street fighting/u);
-    // Revision 4 (item 4): one Units section, its units grouped by order; nothing is ticked.
-    // Milestone 5 (units-fold): it is a fold, closed when the card opens; one tap opens it.
+    // One Units section, its units grouped by order; nothing is ticked.
+    // It is a fold, closed when the card opens; one tap opens it.
     expect(card().querySelector('details[data-section="orders"]')).toBeNull();
     const fold = card().querySelector<HTMLDetailsElement>('details[data-section="units"]')!;
     expect(fold.open).toBe(false);
@@ -116,7 +137,7 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
     const ticks = within(units).getAllByRole("checkbox");
     expect(ticks).toHaveLength(7);
     expect(ticks.filter((tick) => (tick as HTMLInputElement).checked)).toHaveLength(0);
-    // Revision 4 (item 6): each row its NATO marker (not the small map card), name, attack-defence, then Details.
+    // Each row its NATO marker (not the small map card), name, attack-defence, then Details.
     expect(units.querySelectorAll(".nato-marker")).toHaveLength(7);
     expect(units.querySelector(".unit-card")).toBeNull();
     expect(units.querySelector(".unit-values")).toHaveTextContent(/^\d+-\d+$/u);
@@ -154,9 +175,12 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
     await user.click(fighters);
     expect(within(orders).getByRole("button", { name: "Patrol" })).toBeVisible();
     // Nothing ticked: the card says what to do.
-    for (const tick of within(units).getAllByRole("checkbox").filter((each) => (each as HTMLInputElement).checked)) await user.click(tick);
+    for (const tick of within(units)
+      .getAllByRole("checkbox")
+      .filter((each) => (each as HTMLInputElement).checked))
+      await user.click(tick);
     expect(within(card()).getByText("Tick the units to order.")).toBeVisible();
-    // Details open a unit's one table under its row (R4-5): its figures, then its die effects attacking and defending.
+    // Details open a unit's one table under its row: its figures, then its die effects attacking and defending.
     const details = within(units).getByRole("button", { name: /^Details of General/u });
     expect(details).toHaveAttribute("aria-expanded", "false");
     await user.click(details);
@@ -180,8 +204,10 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
     const { store, user } = renderOrders();
     await openPlace(user, "asturias");
     expect(within(card()).getByText("Contested. No income, no building, no recruiting.")).toBeVisible();
-    // Revision 4 (item 7): who attacks and who defends, in a banner and on each side's table.
-    expect(card().querySelector(".standing-banner")).toHaveTextContent("Republican Government attacks, Northern Insurgent Command defends. The same each turn until one side leaves.");
+    // Who attacks and who defends, in a banner and on each side's table.
+    expect(card().querySelector(".standing-banner")).toHaveTextContent(
+      "Republican Government attacks, Northern Insurgent Command defends. The same each turn until one side leaves."
+    );
     await openFold(user, "enemy");
     const north = within(card()).getByRole("table", { name: /^Northern Insurgent Command/u });
     expect(north.querySelector('caption .role-badge[data-role="defender"]')).toHaveTextContent("Defender");
@@ -192,11 +218,21 @@ describe("pattern 1: the place card (U-5, U-20)", () => {
     expect(within(card()).queryByRole("button", { name: /^Recruit/u })).toBeNull();
     await user.click(within(card()).getByRole("button", { name: "Withdraw" }));
     expect(within(card()).getByRole("heading", { name: "Withdraw from Asturias" })).toBeVisible();
-    // Revision 3 (item 13): a tap on the target gives the order at once.
-    await user.click(within(card()).getAllByRole("button").find((button) => button.classList.contains("pick-row") && button.getAttribute("aria-disabled") === null)!);
+    // A tap on the target gives the order at once.
+    await user.click(
+      within(card())
+        .getAllByRole("button")
+        .find((button) => button.classList.contains("pick-row") && button.getAttribute("aria-disabled") === null)!
+    );
     const session = store.getState().game.session as PlanningSession;
-    const there = Object.values(session.game.state.units).filter((each) => each.factionId === republic && each.territoryId === "asturias" && !/fighters|bombers/u.test(each.id)).map((each) => each.id);
-    expect(planned(store).map((order) => [order.kind, "unitId" in order ? order.unitId : undefined])).toEqual(there.map((id) => ["withdraw", id]));
+    const there = Object.values(session.game.state.units)
+      .filter(
+        (each) => each.factionId === republic && each.territoryId === "asturias" && !/fighters|bombers/u.test(each.id)
+      )
+      .map((each) => each.id);
+    expect(planned(store).map((order) => [order.kind, "unitId" in order ? order.unitId : undefined])).toEqual(
+      there.map((id) => ["withdraw", id])
+    );
   });
 });
 
@@ -241,8 +277,12 @@ describe("the Units fold (Milestone 5, units-fold)", () => {
     const { store, user } = renderOrders();
     await openPlace(user, "madrid");
     expect(fold().open).toBe(false);
-    const unitId = Object.values((store.getState().game.session as PlanningSession).game.state.units).find((each) => each.territoryId === "madrid" && each.factionId === republic)!.id;
-    act(() => { store.dispatch(toggleUnitChoice(unitId)); });
+    const unitId = Object.values((store.getState().game.session as PlanningSession).game.state.units).find(
+      (each) => each.territoryId === "madrid" && each.factionId === republic
+    )!.id;
+    act(() => {
+      store.dispatch(toggleUnitChoice(unitId));
+    });
     expect(fold().open).toBe(true);
   });
 
@@ -250,7 +290,9 @@ describe("the Units fold (Milestone 5, units-fold)", () => {
     const { store, user } = renderOrders();
     await openPlace(user, "madrid");
     expect(fold().open).toBe(false);
-    const unitId = Object.values((store.getState().game.session as PlanningSession).game.state.units).find((each) => each.territoryId === "madrid" && each.factionId === republic)!.id;
+    const unitId = Object.values((store.getState().game.session as PlanningSession).game.state.units).find(
+      (each) => each.territoryId === "madrid" && each.factionId === republic
+    )!.id;
     pressUnits({ button: 0, clientX: 0, clientY: 0, pointerId: 1, pointerType: "mouse" }, () => [unitId]);
     press("pointermove", document.body, 80, 0);
     expect(dragging()).toBe(true);
@@ -270,7 +312,9 @@ describe("pattern 2: Move or attack, given on a tap on the target (U-15, U-19, R
     expect(castilla).toHaveTextContent(/Attack/u);
     expect(castilla).toHaveTextContent(/≈ \d+:\d+ · \d+%/u);
     const number = castilla.querySelector(".pick-number")?.textContent;
-    expect(document.querySelector('.pin-layer .target-pin[data-territory-id="castilla-y-leon"]')?.textContent).toBe(number);
+    expect(document.querySelector('.pin-layer .target-pin[data-territory-id="castilla-y-leon"]')?.textContent).toBe(
+      number
+    );
     await user.click(castilla);
     expect(planned(store)).toHaveLength(5);
     // The card returns to the place and says what was ordered, with Undo.
@@ -284,7 +328,7 @@ describe("pattern 2: Move or attack, given on a tap on the target (U-15, U-19, R
     await user.click(within(card()).getByRole("button", { name: "Move or attack" }));
     await user.click(region("castilla-y-leon"));
     expect(planned(store)).toHaveLength(5);
-    // Revision 4 (item 4): the units ordered stand in a group of their own, with its odds and Remove.
+    // The units ordered stand in a group of their own, with its odds and Remove.
     const attack = group(/^Attack Castilla y León/u);
     expect(within(attack).getByRole("heading")).toHaveTextContent(/^Attack Castilla y León5 · ≈ \d+:\d+ · \d+%$/u);
     expect(within(group(/^No order yet/u)).queryByRole("button", { name: /^Tick all/u })).toBeNull();
@@ -304,18 +348,26 @@ describe("pattern 2: Move or attack, given on a tap on the target (U-15, U-19, R
     const [swap] = within(rows).getAllByRole("button", { name: /^Change the order of /u });
     await user.click(swap!);
     expect(planned(store)).toHaveLength(4);
-    expect(within(said()).getByRole("status")).toHaveTextContent(/has no order now\. It is ticked, ready for another\.$/u);
+    expect(within(said()).getByRole("status")).toHaveTextContent(
+      /has no order now\. It is ticked, ready for another\.$/u
+    );
     const none = group(/^No order yet/u);
     expect(within(none).getByRole("heading")).toHaveTextContent("3 · 1 ticked");
     expect(within(none).getByRole("checkbox", { checked: true })).toBeVisible();
     // Its Undo puts the order back; Change order again takes it.
     await user.click(within(said()).getByRole("button", { name: "Undo" }));
     expect(planned(store)).toHaveLength(5);
-    await user.click(within(within(group(/^Attack Castilla y León/u)).getByRole("list")).getAllByRole("button", { name: /^Change the order of /u })[0]!);
+    await user.click(
+      within(within(group(/^Attack Castilla y León/u)).getByRole("list")).getAllByRole("button", {
+        name: /^Change the order of /u
+      })[0]!
+    );
     expect(planned(store)).toHaveLength(4);
     // Unticked, it drags alone; another unit ticked by hand stays ticked through the drop.
     await user.click(none.querySelector<HTMLInputElement>(`.unit-row[data-unit-id="${unitId}"] input`)!);
-    const other = within(group(/^No order yet/u)).getAllByRole("checkbox", { checked: false }).find((tick) => tick.closest(`[data-unit-id="${unitId}"]`) === null)!;
+    const other = within(group(/^No order yet/u))
+      .getAllByRole("checkbox", { checked: false })
+      .find((tick) => tick.closest(`[data-unit-id="${unitId}"]`) === null)!;
     await user.click(other);
     // Dragged onto the attack's group, it is given the same order, with Undo.
     const moved = none.querySelector<HTMLElement>(`.unit-row[data-unit-id="${unitId}"] .unit-pick`)!;
@@ -332,7 +384,9 @@ describe("pattern 2: Move or attack, given on a tap on the target (U-15, U-19, R
     expect(planned(store)).toHaveLength(5);
     expect(within(said()).getByRole("status")).toHaveTextContent("1 unit ordered to Castilla y León.");
     expect(other).toBeChecked();
-    expect(within(group(/^Attack Castilla y León/u)).getByRole("heading")).toHaveTextContent(/^Attack Castilla y León5/u);
+    expect(within(group(/^Attack Castilla y León/u)).getByRole("heading")).toHaveTextContent(
+      /^Attack Castilla y León5/u
+    );
     // Dragged onto No order yet, it loses its order again.
     const back = group(/^Attack Castilla y León/u).querySelector<HTMLElement>(".unit-pick")!;
     const empty = group(/^No order yet/u);
@@ -364,17 +418,29 @@ describe("pattern 2: Move or attack, given on a tap on the target (U-15, U-19, R
     const state = spainMidGame();
     const cavalry = unit("r_north_cavalry-regiment_1");
     const base = planningStore(registry, spainId, faction("north"), state).getState().game.session as PlanningSession;
-    const open = withCursor(base, { chosenUnitIds: [cavalry], subject: { kind: "place", territoryId: state.units[cavalry]!.territoryId } });
+    const open = withCursor(base, {
+      chosenUnitIds: [cavalry],
+      subject: { kind: "place", territoryId: state.units[cavalry]!.territoryId }
+    });
     const session = propose(scenario, open, "move");
     const store = testStore({ game: { session } }, registry);
     const user = userEvent.setup();
-    render(<Provider store={store}><TargetList label="Targets" rows={targetRowsOf(scenario, session)} scenario={scenario} session={session} /></Provider>);
+    render(
+      <Provider store={store}>
+        <TargetList label="Targets" rows={targetRowsOf(scenario, session)} scenario={scenario} session={session} />
+      </Provider>
+    );
     // A row with one way there has no Change route; Madrid has more than one.
-    expect(screen.getAllByRole("button", { name: /^Change route to /u }).length).toBeLessThan(screen.getAllByRole("listitem").length);
+    expect(screen.getAllByRole("button", { name: /^Change route to /u }).length).toBeLessThan(
+      screen.getAllByRole("listitem").length
+    );
     await user.click(screen.getByRole("button", { name: "Change route to Madrid" }));
     const [, other] = within(screen.getByRole("list", { name: "Change route to Madrid" })).getAllByRole("button");
     await user.click(other!);
-    const offer = offerFor(proposalTargets(scenario, session), { kind: "territory", territoryId: territory("madrid") })!;
+    const offer = offerFor(proposalTargets(scenario, session), {
+      kind: "territory",
+      territoryId: territory("madrid")
+    })!;
     expect(planned(store)).toEqual(moveOrdersAlong(faction("north"), [cavalry], offer.routes[1]!.route));
     expect(screen.queryByRole("list", { name: "Change route to Madrid" })).toBeNull();
   });
@@ -385,9 +451,9 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     const { store, user } = renderOrders();
     await openPlace(user, "castilla-y-leon");
     expect(card().querySelector(".card-holder")).toHaveTextContent("Northern Insurgent Command");
-    // Revision 3 (item 8): the enemy forces as a table per side, with who could join and the most
+    // The enemy forces as a table per side, with who could join and the most
     // they could defend with, then their units as small cards with More, and no tick.
-    // Revision 4 (item 8): closed at first, its heading giving their units, attack-defence and the most they could defend with.
+    // Closed at first, its heading giving their units, attack-defence and the most they could defend with.
     const enemy = card().querySelector('[data-section="enemy"]') as HTMLDetailsElement;
     expect(enemy.open).toBe(false);
     expect(enemy.querySelector(".fold-count")).toHaveTextContent(/^\d+ units? · \d+-\d+ · up to \d+$/u);
@@ -398,7 +464,11 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     const units = within(enemy).getByRole("list", { name: "Units of Northern Insurgent Command" });
     expect(within(units).getAllByRole("listitem").length).toBeGreaterThan(0);
     // Their rows are not the map's small card (`.unit-card`), whose fixed size would squash them.
-    expect(within(units).getAllByRole("listitem").every((item) => item.matches(".enemy-unit"))).toBe(true);
+    expect(
+      within(units)
+        .getAllByRole("listitem")
+        .every((item) => item.matches(".enemy-unit"))
+    ).toBe(true);
     expect(units.querySelector(".unit-card")).toBeNull();
     expect(within(enemy).queryByRole("checkbox")).toBeNull();
     // Invade: a section of its own, open, how many are ticked in its heading; the odds, the sending places set in and closed, On the die, Give the order.
@@ -406,7 +476,11 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     expect(invade.open).toBe(true);
     expect(invade.querySelector(".fold-count")).toHaveTextContent(/^0 of \d+ ticked$/u);
     expect(within(invade).getByRole("heading", { name: "Invade Castilla y León" })).toBeInTheDocument();
-    expect([...invade.querySelectorAll<HTMLDetailsElement>('.buy-districts > details[data-section="force"]')].every((fold) => !fold.open)).toBe(true);
+    expect(
+      [...invade.querySelectorAll<HTMLDetailsElement>('.buy-districts > details[data-section="force"]')].every(
+        (fold) => !fold.open
+      )
+    ).toBe(true);
     // What changes the die for this attack: closed, its total in its heading.
     const die = invade.querySelector<HTMLDetailsElement>('details[data-section="die"]')!;
     expect(die.open).toBe(false);
@@ -432,7 +506,9 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     await user.click(tick);
     expect(within(card()).getByRole("button", { name: "Remove Cantabria" })).toHaveAttribute("aria-pressed", "true");
     await user.click(within(card()).getByRole("button", { name: /^Give the order/u }));
-    expect(planned(store)).toEqual([expect.objectContaining({ kind: "move", to: "castilla-y-leon", unitId: "rep-santander-column" })]);
+    expect(planned(store)).toEqual([
+      expect.objectContaining({ kind: "move", to: "castilla-y-leon", unitId: "rep-santander-column" })
+    ]);
     expect(within(card()).getByRole("heading", { name: "Castilla y León" })).toBeVisible();
     await openFold(user, "orders");
     expect(within(card()).getByRole("button", { name: "Remove Cantabria to Castilla y León" })).toBeVisible();
@@ -456,9 +532,13 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     await user.click(region("castilla-y-leon"));
     expect(invade().querySelector(".fold-count")).toHaveTextContent(/^1 of \d+ ticked$/u);
     expect(within(card()).getByRole("list", { name: "From Cantabria" }).querySelector("input")).toBeChecked();
-    expect(within(invade()).getByRole("button", { name: /^Give the order/u })).toHaveTextContent("The ticked units are already ordered.");
+    expect(within(invade()).getByRole("button", { name: /^Give the order/u })).toHaveTextContent(
+      "The ticked units are already ordered."
+    );
     // A unit with no order to this place stays unticked.
-    const [other] = within(card()).getAllByRole("list").filter((list) => list.getAttribute("aria-label") !== "From Cantabria" && list.querySelector("input") !== null);
+    const [other] = within(card())
+      .getAllByRole("list")
+      .filter((list) => list.getAttribute("aria-label") !== "From Cantabria" && list.querySelector("input") !== null);
     expect(other?.querySelector("input")).not.toBeChecked();
     // Unticking takes the order out of the plan.
     await user.click(within(card()).getByRole("list", { name: "From Cantabria" }).querySelector("input")!);
@@ -470,9 +550,13 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     const { store, user } = renderOrders();
     await openPlace(user, "asturias");
     await tickAll(user);
-    const [add] = within(card()).getAllByRole("button", { name: /^Add / }).filter((button) => button.getAttribute("aria-disabled") === null);
+    const [add] = within(card())
+      .getAllByRole("button", { name: /^Add / })
+      .filter((button) => button.getAttribute("aria-disabled") === null);
     await user.click(add!);
-    const withdraw = within(within(card()).getByRole("list", { name: "Orders" })).getByRole("button", { name: /^Withdraw/u });
+    const withdraw = within(within(card()).getByRole("list", { name: "Orders" })).getByRole("button", {
+      name: /^Withdraw/u
+    });
     expect(withdraw).toHaveAttribute("aria-disabled", "true");
     expect(withdraw).toHaveTextContent("Give the invasion's order first, or untick its units.");
     await user.click(withdraw);
@@ -486,8 +570,20 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     const scenario = registry.require(spainId).scenario;
     const store = planningStore(registry);
     const session = store.getState().game.session as PlanningSession;
-    const blocked = [{ availability: { ok: false as const, refusal: { code: "out-of-reach" as const } }, from: territory("cantabria"), routes: [], unitIds: [unit("rep-santander-column")] }];
-    render(<Provider store={store}><ForceFolds forces={[]} picked={new Set()} scenario={scenario} session={session} /><ForceFolds forces={blocked} picked={new Set()} scenario={scenario} session={session} /></Provider>);
+    const blocked = [
+      {
+        availability: { ok: false as const, refusal: { code: "out-of-reach" as const } },
+        from: territory("cantabria"),
+        routes: [],
+        unitIds: [unit("rep-santander-column")]
+      }
+    ];
+    render(
+      <Provider store={store}>
+        <ForceFolds forces={[]} picked={new Set()} scenario={scenario} session={session} />
+        <ForceFolds forces={blocked} picked={new Set()} scenario={scenario} session={session} />
+      </Provider>
+    );
     expect(screen.getByText("None of your forces can reach it this turn.")).toBeVisible();
     expect(screen.getByRole("button", { name: /^Add Cantabria/u })).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByRole("checkbox")).toBeNull();
@@ -499,7 +595,9 @@ describe("Invade and Reinforce (U-5: the invasion screen)", () => {
     await openFold(user, "orders");
     await user.click(within(card()).getByRole("button", { name: /^Reinforce/u }));
     expect(within(card()).getByRole("heading", { name: "Reinforce Madrid" })).toBeVisible();
-    const [add] = within(card()).getAllByRole("button", { name: /^Add / }).filter((button) => button.getAttribute("aria-disabled") === null);
+    const [add] = within(card())
+      .getAllByRole("button", { name: /^Add / })
+      .filter((button) => button.getAttribute("aria-disabled") === null);
     await user.click(add!);
     await user.click(within(card()).getByRole("button", { name: /^Give the order/u }));
     expect(planned(store).every((order) => order.kind === "move" && order.to === "madrid")).toBe(true);
@@ -518,7 +616,9 @@ describe("one-tap and loss orders (U-15)", () => {
     await user.click(within(recruit as HTMLElement).getByRole("button", { name: "One fewer Infantry regiment" }));
     expect(planned(store)).toEqual([]);
     const build = card().querySelector('details[data-section="build"]') as HTMLElement;
-    const [add] = within(build).getAllByRole("button", { name: /^Add / }).filter((button) => button.getAttribute("aria-disabled") === null);
+    const [add] = within(build)
+      .getAllByRole("button", { name: /^Add / })
+      .filter((button) => button.getAttribute("aria-disabled") === null);
     await user.click(add!);
     expect(planned(store).map((order) => order.kind)).toEqual(["build"]);
     await user.click(within(build).getAllByRole("button", { name: /^Remove / })[0]!);
@@ -549,7 +649,9 @@ describe("one-tap and loss orders (U-15)", () => {
     await user.click(within(card()).getByRole("button", { name: /^Patrol/u }));
     expect(within(card()).getByRole("heading", { name: "Patrol" })).toBeVisible();
     // A tap on the target gives the mission at once.
-    await user.click(within(within(card()).getByRole("list", { name: "Patrol" })).getByRole("button", { name: /^Madrid/u }));
+    await user.click(
+      within(within(card()).getByRole("list", { name: "Patrol" })).getByRole("button", { name: /^Madrid/u })
+    );
     expect(planned(store).map((order) => order.kind)).toEqual(["air-mission"]);
     expect(within(card()).getByRole("heading", { name: "Madrid" })).toBeVisible();
     await openFold(user, "orders");
@@ -565,14 +667,26 @@ describe("one-tap and loss orders (U-15)", () => {
   it("opens an aircraft's own card from Still to do, with its flights as rows", async () => {
     const { user } = renderOrders();
     await screen.findByRole("application", { name: /map/u });
-    await user.click(within(screen.getByRole("navigation", { name: "Republican Government" })).getByRole("button", { name: "End turn" }));
-    await user.click(within(within(card()).getByRole("list", { name: "Still to do" })).getByRole("button", { name: /^Hispano-Nieuport.* on the ground/u }));
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Republican Government" })).getByRole("button", {
+        name: "End turn"
+      })
+    );
+    await user.click(
+      within(within(card()).getByRole("list", { name: "Still to do" })).getByRole("button", {
+        name: /^Hispano-Nieuport.* on the ground/u
+      })
+    );
     expect(within(card()).getByText(/ at Madrid$/u)).toBeVisible();
-    // Revision 3 (item 14): its details as a table with the facts' icons, then its effects on the die.
-    expect(within(within(card()).getByRole("table", { name: "Unit" })).getByRole("rowheader", { name: /Range/u })).toBeVisible();
+    // Its details as a table with the facts' icons, then its effects on the die.
+    expect(
+      within(within(card()).getByRole("table", { name: "Unit" })).getByRole("rowheader", { name: /Range/u })
+    ).toBeVisible();
     expect(within(card()).getByText(/^Range \d+ territories\./u)).toBeVisible();
     await user.click(within(card()).getByRole("button", { name: /^Patrol/u }));
-    await user.click(within(within(card()).getByRole("list", { name: "Patrol" })).getByRole("button", { name: /^Madrid/u }));
+    await user.click(
+      within(within(card()).getByRole("list", { name: "Patrol" })).getByRole("button", { name: /^Madrid/u })
+    );
     // Back on its own card, the order given with Remove.
     expect(within(card()).getByText("Flies this turn")).toBeVisible();
     await user.click(within(card()).getByRole("button", { name: /^Remove Hispano-Nieuport/u }));
@@ -588,7 +702,9 @@ describe("one-tap and loss orders (U-15)", () => {
     await openFold(user, "orders");
     await user.click(within(card()).getByRole("checkbox", { name: /^Breguet/u }));
     await user.click(within(card()).getByRole("button", { name: /^Raid/u }));
-    await user.click(within(within(card()).getByRole("list", { name: "Raid" })).getByRole("button", { name: /Castilla y León/u }));
+    await user.click(
+      within(within(card()).getByRole("list", { name: "Raid" })).getByRole("button", { name: /Castilla y León/u })
+    );
     expect(within(card()).getByRole("heading", { name: "Which district?" })).toBeVisible();
     await user.click(within(card()).getByRole("button", { name: /Burgos/u }));
     expect(planned(store)).toEqual([expect.objectContaining({ mission: { kind: "raid", subTerritoryId: "burgos" } })]);
@@ -600,7 +716,11 @@ describe("pattern 3: the Orders list (U-17, U-18)", () => {
     const { store, user } = renderOrders();
     await screen.findByRole("application", { name: /map/u });
     const bar = screen.getByRole("navigation", { name: "Republican Government" });
-    expect(within(bar).getAllByRole("button").map((button) => button.textContent)).toEqual(["Map", "Orders", "Report", "End turn"]);
+    expect(
+      within(bar)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+    ).toEqual(["Map", "Orders", "Report", "End turn"]);
     await user.click(within(bar).getByRole("button", { name: "End turn" }));
     expect(within(card()).getByRole("heading", { name: "Orders" })).toBeVisible();
     const todo = within(card()).getByRole("list", { name: "Still to do" });
@@ -613,7 +733,11 @@ describe("pattern 3: the Orders list (U-17, U-18)", () => {
     await tickAll(user);
     await user.click(within(card()).getByRole("button", { name: "Dig in" }));
     await user.click(within(bar).getByRole("button", { name: /^Orders/u }));
-    expect(within(within(card()).getByRole("list", { name: "Still to do" })).queryByRole("button", { name: "Madrid: 4 units, no orders" })).toBeNull();
+    expect(
+      within(within(card()).getByRole("list", { name: "Still to do" })).queryByRole("button", {
+        name: "Madrid: 4 units, no orders"
+      })
+    ).toBeNull();
     await user.click(within(bar).getByRole("button", { name: /^Orders/u }));
     expect(screen.queryByRole("complementary")).toBeNull();
     await user.click(within(bar).getByRole("button", { name: "End turn" }));
@@ -626,7 +750,11 @@ describe("pattern 3: the Orders list (U-17, U-18)", () => {
     await openPlace(user, "madrid");
     await tickAll(user);
     await user.click(within(card()).getByRole("button", { name: "Move or attack" }));
-    await user.click(within(within(card()).getByRole("list", { name: "Move from Madrid" })).getByRole("button", { name: /Castilla y León/u }));
+    await user.click(
+      within(within(card()).getByRole("list", { name: "Move from Madrid" })).getByRole("button", {
+        name: /Castilla y León/u
+      })
+    );
     const bar = screen.getByRole("navigation", { name: "Republican Government" });
     await user.click(within(bar).getByRole("button", { name: /^Orders/u }));
     const moves = within(card()).getByRole("list", { name: "Moves" });
@@ -651,7 +779,9 @@ describe("the card host on the planning screen (U-7)", () => {
     await user.click(within(bar).getByRole("button", { name: /^Orders/u }));
     await user.click(within(bar).getByRole("button", { name: /^Orders/u }));
     expect(screen.queryByRole("complementary")).toBeNull();
-    act(() => { store.dispatch(commandRefused({ refusal: { code: "bad-orders", refusal: { code: "unknown-unit" } } })); });
+    act(() => {
+      store.dispatch(commandRefused({ refusal: { code: "bad-orders", refusal: { code: "unknown-unit" } } }));
+    });
     expect(said()).toHaveTextContent("Unknown unit.");
   });
 });
@@ -662,17 +792,27 @@ describe("what the cards say beyond their rows", () => {
     await openPlace(user, "madrid");
     await tickAll(user);
     await user.click(within(card()).getByRole("button", { name: "Move or attack" }));
-    await user.click(within(within(card()).getByRole("list", { name: "Move from Madrid" })).getByRole("button", { name: /Castilla y León/u }));
+    await user.click(
+      within(within(card()).getByRole("list", { name: "Move from Madrid" })).getByRole("button", {
+        name: /Castilla y León/u
+      })
+    );
     await user.click(within(card()).getByRole("checkbox", { name: /^Breguet/u }));
     await user.click(within(card()).getByRole("button", { name: /^Air Support/u }));
-    await user.click(within(within(card()).getByRole("list", { name: "Air Support" })).getByRole("button", { name: /^Castilla y León/u }));
+    await user.click(
+      within(within(card()).getByRole("list", { name: "Air Support" })).getByRole("button", {
+        name: /^Castilla y León/u
+      })
+    );
     expect(planned(store)).toHaveLength(6);
     const bar = screen.getByRole("navigation", { name: "Republican Government" });
     await user.click(within(bar).getByRole("button", { name: /^Orders/u }));
     // The order given before is old news here; only what Remove did beyond its row is said.
     expect(within(card()).queryByRole("status")).toBeNull();
     await user.click(within(card()).getByRole("button", { name: "Remove Madrid to Castilla y León" }));
-    expect(said()).toHaveTextContent("Air Support over Castilla y León is cancelled too. None of your units go there now.");
+    expect(said()).toHaveTextContent(
+      "Air Support over Castilla y León is cancelled too. None of your units go there now."
+    );
     expect(planned(store)).toEqual([]);
   });
 
@@ -687,7 +827,15 @@ describe("what the cards say beyond their rows", () => {
   it("shows the units in training in the place's Recruit section", async () => {
     const registry = shippedRegistry();
     const state = initialGameState(registry.require(spainId).scenario);
-    const item = { factionId: republic, paid: {}, paused: false, territoryId: territory("madrid"), turnsLeft: 1, typeId: "infantry-regiment" as never, unitId: unit("r_republic_infantry-regiment_9") };
+    const item = {
+      factionId: republic,
+      paid: {},
+      paused: false,
+      territoryId: territory("madrid"),
+      turnsLeft: 1,
+      typeId: "infantry-regiment" as never,
+      unitId: unit("r_republic_infantry-regiment_9")
+    };
     const { user } = renderOrders(planningStore(registry, spainId, republic, { ...state, training: [item] }));
     await openPlace(user, "madrid");
     const recruit = card().querySelector('details[data-section="recruit"]') as HTMLElement;

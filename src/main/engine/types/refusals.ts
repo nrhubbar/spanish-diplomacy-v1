@@ -8,7 +8,7 @@ import type { ManifestRefusal } from "./manifest";
  * refusals apart switches on the code. Outcomes keep refusals, so a saved game holds no English.
  */
 
-/** D5: a boarding capital whose trains have too few places left for an army. */
+/** A boarding capital whose trains have too few places left for an army. */
 export interface RailShortage {
   readonly boarding: SubTerritoryId;
   /** Places left, fewer than the army needs. */
@@ -47,7 +47,7 @@ export type OrderRefusal =
   | Plain<"unit-of-another-faction">
   | Plain<"unknown-unit">;
 
-/** M1-M5, R5: moves, the routes they take, and staying (O1, O5). */
+/** Moves, the routes they take, and staying. */
 export type MovementRefusal =
   | Plain<"cannot-fight-alone">
   | Plain<"demoralized-attack">
@@ -60,9 +60,13 @@ export type MovementRefusal =
   | Plain<"motor-contested-ground">
   | Plain<"motor-needs-road">
   | Plain<"motor-needs-trucks">
-  | (Plain<"motor-pass-closed"> & { /** The two ends of the link that crosses the pass. */ readonly link: readonly [SubTerritoryId, SubTerritoryId] })
+  | (Plain<"motor-pass-closed"> & {
+      /** The two ends of the link that crosses the pass. */ readonly link: readonly [SubTerritoryId, SubTerritoryId];
+    })
   | (Plain<"motor-too-far"> & { readonly territories: number })
-  | (Plain<"move-needs-building"> & { /** A building the destination lacks for this unit's type (`moveRequires`). */ readonly buildingId: BuildingId })
+  | (Plain<"move-needs-building"> & {
+      /** A building the destination lacks for this unit's type (`moveRequires`). */ readonly buildingId: BuildingId;
+    })
   | Plain<"not-connected">
   | Plain<"no-border-from-pocket">
   | Plain<"no-rail-line">
@@ -79,7 +83,7 @@ export type MovementRefusal =
   | Plain<"sea-closed">
   | Plain<"unit-cannot-move">;
 
-/** C1, P6: contested ground. */
+/** Contested ground. */
 export type ContestedRefusal =
   | Plain<"move-in-contested-ground">
   | Plain<"unit-cannot-withdraw">
@@ -87,7 +91,7 @@ export type ContestedRefusal =
   | Plain<"withdraw-not-contested">
   | Plain<"withdraw-target">;
 
-/** U2-U5: air missions and generals. */
+/** Air missions and generals. */
 export type AirRefusal =
   | Plain<"grounded-by-weather">
   | Plain<"mission-needs-aircraft">
@@ -100,7 +104,7 @@ export type AirRefusal =
   | Plain<"target-out-of-range">
   | Plain<"unknown-target">;
 
-/** $5, R7: Build orders and link works. */
+/** Build orders and link works. */
 export type BuildRefusal =
   | Plain<"already-built">
   | Plain<"already-queued">
@@ -119,19 +123,23 @@ export type BuildRefusal =
   | Plain<"no-railway">
   | AtSite<"not-buildable-here">
   | Plain<"project-unavailable">
-  | (Plain<"resources-short"> & { readonly short: readonly { readonly amount: number; readonly resourceId: ResourceId }[] })
+  | (Plain<"resources-short"> & {
+      readonly short: readonly { readonly amount: number; readonly resourceId: ResourceId }[];
+    })
   | Plain<"site-captured">
   | AtSite<"site-not-held">
   | Plain<"unknown-site">;
 
-/** R2-R7, D1: Recruit, Replenish and Disband orders, and why one that was paid for came to nothing. */
+/** Recruit, Replenish and Disband orders, and why one that was paid for came to nothing. */
 export type RecruitmentRefusal =
   | Plain<"capital-fell-before-training">
   | Plain<"capital-fell-in-training">
   | Plain<"full-strength">
   | Plain<"full-strength-demoralized">
   | Plain<"payment-short-at-reveal">
-  | (Plain<"recruit-locked"> & { /** R2, R3: everything that locks the type there, in order. */ readonly refusals: readonly Refusal[] })
+  | (Plain<"recruit-locked"> & {
+      /** Everything that locks the type there, in order. */ readonly refusals: readonly Refusal[];
+    })
   | InTerritory<"recruit-contested">
   | InTerritory<"recruit-not-held">
   | Plain<"recruiting-unavailable">
@@ -151,7 +159,7 @@ export type RecruitmentRefusal =
   | Plain<"unknown-unit-type">
   | (Plain<"upkeep-short"> & { readonly resourceIds: readonly ResourceId[] });
 
-/** Treaty drafts and marks (phase B1). */
+/** Treaty drafts and marks. */
 export type DiplomacyRefusal =
   | Plain<"clause-not-allowed">
   | Plain<"clause-party-unknown">
@@ -167,7 +175,10 @@ export type DiplomacyRefusal =
   | Plain<"duplicate-party">
   | Plain<"ground-garrisoned">
   | Plain<"ground-not-held">
-  | (Plain<"gift-cap"> & { /** Most the giver may give, in this resource, net of what it gets back. */ readonly max: number; readonly resourceId: ResourceId })
+  | (Plain<"gift-cap"> & {
+      /** Most the giver may give, in this resource, net of what it gets back. */ readonly max: number;
+      readonly resourceId: ResourceId;
+    })
   | Plain<"item-already-held">
   | Plain<"item-closed">
   | Plain<"item-not-for-receiver">
@@ -208,6 +219,14 @@ export type DiplomacyRefusal =
   | Plain<"ultimatum-unit-twice">
   | Plain<"unit-already-ordered">;
 
-export type Refusal = ManifestRefusal | AirRefusal | BuildRefusal | ContestedRefusal | DiplomacyRefusal | MovementRefusal | OrderRefusal | RecruitmentRefusal;
+export type Refusal =
+  | ManifestRefusal
+  | AirRefusal
+  | BuildRefusal
+  | ContestedRefusal
+  | DiplomacyRefusal
+  | MovementRefusal
+  | OrderRefusal
+  | RecruitmentRefusal;
 
 export type RefusalCode = Refusal["code"];

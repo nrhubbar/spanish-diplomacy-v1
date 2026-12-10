@@ -23,7 +23,9 @@ if (!existsSync(join(folder, "questions.json"))) throw new Error(`no questions.j
 const read = (file) => readFileSync(join(folder, file), "utf8");
 const optional = (file) => (existsSync(join(folder, file)) ? read(file) : "");
 const questions = JSON.parse(read("questions.json"));
-const { mockups = {} } = existsSync(join(folder, "mockups.mjs")) ? await import(pathToFileURL(join(folder, "mockups.mjs")).href) : {};
+const { mockups = {} } = existsSync(join(folder, "mockups.mjs"))
+  ? await import(pathToFileURL(join(folder, "mockups.mjs")).href)
+  : {};
 
 const html = read("content.html").replace(/\{\{mock:(\w+)\}\}/g, (_, key) => {
   if (!mockups[key]) throw new Error(`no mockup ${key}`);
@@ -34,30 +36,55 @@ const toc = ["<ol>"];
 let content = "";
 parts.forEach((part, index) => {
   const key = part[1];
-  const body = html.slice(part.index + part[0].length, index + 1 < parts.length ? parts[index + 1].index : html.length).trim();
+  const body = html
+    .slice(part.index + part[0].length, index + 1 < parts.length ? parts[index + 1].index : html.length)
+    .trim();
   const heading = (body.match(/<h[12]>(.+?)<\/h[12]>/) || [])[1];
-  if (heading) toc.push(`<li><a href="#${key}"><span>${heading}</span><span class="count"${questions.some((q) => q.idea === key) ? ` data-toc-idea="${key}"` : ""}></span></a></li>`);
+  if (heading)
+    toc.push(
+      `<li><a href="#${key}"><span>${heading}</span><span class="count"${questions.some((q) => q.idea === key) ? ` data-toc-idea="${key}"` : ""}></span></a></li>`
+    );
   content += `<section class="sheet${index === 0 ? " masthead-sheet masthead" : ""}" id="${key}">\n${body}\n</section>\n`;
 });
 toc.push("</ol>");
 for (const q of questions) if (!content.includes(`data-idea="${q.idea}"`)) throw new Error(`no section for ${q.idea}`);
 
 let page = readFileSync(join(here, "questions-template.html"), "utf8");
-const swap = (from, to) => { if (!page.includes(from)) throw new Error(`template changed: ${from.slice(0, 40)}`); page = page.replace(from, () => to); };
+const swap = (from, to) => {
+  if (!page.includes(from)) throw new Error(`template changed: ${from.slice(0, 40)}`);
+  page = page.replace(from, () => to);
+};
 const key = `questions-${basename(folder)}-v1`;
 swap("<title>Milestone 3 Ideation</title>", `<title>${title}</title>`);
 swap('var KEY = "m3-ideation-answers-v1";', `var KEY = "${key}";`);
 swap('["# Milestone 3 ideation answers", ""]', JSON.stringify([`# ${title}: answers`, ""]));
-swap("lg.appendChild(head); fs.appendChild(lg);", 'lg.appendChild(head); if (q.context) lg.appendChild(el("p", "q-ctx", q.context)); fs.appendChild(lg);');
-swap("</style>", `.q .q-ctx { font-size: 0.84rem; color: var(--ink-soft); margin: 0 0 8px; max-width: 72ch; }\n${optional("page.css")}\n</style>`);
+swap(
+  "lg.appendChild(head); fs.appendChild(lg);",
+  'lg.appendChild(head); if (q.context) lg.appendChild(el("p", "q-ctx", q.context)); fs.appendChild(lg);'
+);
+swap(
+  "</style>",
+  `.q .q-ctx { font-size: 0.84rem; color: var(--ink-soft); margin: 0 0 8px; max-width: 72ch; }\n${optional("page.css")}\n</style>`
+);
 // Short-answer questions (no options): a larger box labelled as the answer, and no "(no option chosen)" line.
-swap('var nl = el("label", "notes-label", "Other / notes");', 'var short = !(q.options && q.options.length); var nl = el("label", "notes-label", short ? "Your answer" : "Other / notes");');
-swap('ta.rows = 1; ta.placeholder = "Optional: another option, a condition, or a reason";', 'ta.rows = short ? 3 : 1; ta.placeholder = short ? "Type your answer" : "Optional: another option, a condition, or a reason";');
-swap('lines.push("  - Answer: " + (picked.length ? picked.join("; ") : "(no option chosen)"));', 'if (q.options && q.options.length) lines.push("  - Answer: " + (picked.length ? picked.join("; ") : "(no option chosen)"));');
+swap(
+  'var nl = el("label", "notes-label", "Other / notes");',
+  'var short = !(q.options && q.options.length); var nl = el("label", "notes-label", short ? "Your answer" : "Other / notes");'
+);
+swap(
+  'ta.rows = 1; ta.placeholder = "Optional: another option, a condition, or a reason";',
+  'ta.rows = short ? 3 : 1; ta.placeholder = short ? "Type your answer" : "Optional: another option, a condition, or a reason";'
+);
+swap(
+  'lines.push("  - Answer: " + (picked.length ? picked.join("; ") : "(no option chosen)"));',
+  'if (q.options && q.options.length) lines.push("  - Answer: " + (picked.length ? picked.join("; ") : "(no option chosen)"));'
+);
 swap("{{TOC}}", toc.join("\n"));
 swap("{{CONTENT}}", content);
 swap("{{QUESTIONS_JSON}}", JSON.stringify(questions).replace(/</g, "\\u003c"));
 swap("{{WIDGETS_JS}}", "window.M3W = {};");
 const out = join(folder, "questions.html");
 writeFileSync(out, page);
-console.log(`wrote ${out}: ${questions.length} questions, ${parts.length} sections, ${(page.length / 1024).toFixed(0)} KB`);
+console.log(
+  `wrote ${out}: ${questions.length} questions, ${parts.length} sections, ${(page.length / 1024).toFixed(0)} KB`
+);

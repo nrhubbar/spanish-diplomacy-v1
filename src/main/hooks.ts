@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { ScenarioId } from "./engine/types";
+import type { GameClient } from "./game/client";
 import type { ScenarioPackage } from "./scenarios/loader";
 import type { MapAssets, ScenarioRegistry } from "./scenarios/registry";
 import { loadMapAssets } from "./state/mapAssetsSlice";
@@ -11,6 +12,17 @@ export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 export const useAppSelector = useSelector.withTypes<RootState>();
 
 export const RegistryContext = createContext<ScenarioRegistry | undefined>(undefined);
+
+/**
+ * The store's client (the in-process host, or the open online game's), for the asks a screen waits
+ * on rather than sending into the store: a computer's advice, an online game's talk. Undefined where
+ * a screen is drawn without one; it is then refused as having no seat open.
+ */
+export const GameClientContext = createContext<GameClient | undefined>(undefined);
+
+export function useGameClient(): GameClient | undefined {
+  return useContext(GameClientContext);
+}
 
 export function useRegistry(): ScenarioRegistry {
   const registry = useContext(RegistryContext);
@@ -26,7 +38,10 @@ export function useSession(): Session {
   return useAppSelector((state) => state.game.session);
 }
 
-function inPhase<P extends Phase>(session: Session, phases: readonly P[]): session is Extract<Session, { readonly phase: P }> {
+function inPhase<P extends Phase>(
+  session: Session,
+  phases: readonly P[]
+): session is Extract<Session, { readonly phase: P }> {
   const allowed: readonly Phase[] = phases;
   return allowed.includes(session.phase);
 }

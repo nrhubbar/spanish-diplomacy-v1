@@ -1,19 +1,4 @@
-// Orders: the army list's lines, the planned order list and the report's groups. The order
-// buttons live in the pane's selection bar (U4, _shell.scss).
-
-.formation-name {
-  font-size: 0.9rem;
-}
-
-.formation-meta {
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  font-weight: 500;
-}
-
-.other-formations {
-  font-size: 0.85rem;
-}
+@use "tokens" as *;
 
 .order-list li,
 .change-list li {
@@ -22,7 +7,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.4rem 0.55rem;
-  border: 1px solid hsla(25, 20%, 12%, 0.14);
+  border: 1px solid palette(ink, 0.14);
   border-radius: 6px;
   background: hsla(0, 0%, 100%, 0.55);
   font-size: 0.86rem;
@@ -77,16 +62,6 @@
   background: var(--disband);
 }
 
-.progress-list li {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.5rem 0.6rem;
-  border-left: 4px solid var(--faction-color);
-  border-radius: 4px;
-  background: hsla(0, 0%, 100%, 0.5);
-  font-size: 0.86rem;
-}
-
 .meter {
   display: grid;
   gap: 0.15rem;
@@ -134,12 +109,6 @@
   font-size: 0.95rem;
   font-style: italic;
   line-height: 1.45;
-}
-
-.briefing-list {
-  margin-top: 0.4rem;
-  font-size: 0.88rem;
-  line-height: 1.4;
 }
 
 .revealed-group {

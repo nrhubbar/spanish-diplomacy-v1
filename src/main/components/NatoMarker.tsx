@@ -12,7 +12,9 @@ const signs: Readonly<Record<UnitSymbol, JSX.Element>> = {
   artillery: <circle className="nato-solid" cx="300" cy="200" r="70" />,
   cavalry: <path d="M595 5 5 395" />,
   "fixed-wing": <path className="nato-solid" d="M150 130 300 200 150 270ZM450 130 300 200 450 270Z" />,
-  headquarters: <path className="nato-solid" d="M300 95 327 170H405L342 217 365 292 300 247 235 292 258 217 195 170H273Z" />,
+  headquarters: (
+    <path className="nato-solid" d="M300 95 327 170H405L342 217 365 292 300 247 235 292 258 217 195 170H273Z" />
+  ),
   infantry: <path d="M5 5 595 395M595 5 5 395" />,
   militia: <path d="M5 5 595 395M595 5 5 395" strokeDasharray="6 4" />,
   security: <path d="M5 5 595 395M595 5 5 395M300 115 428 200 300 285 172 200Z" />,
@@ -22,7 +24,14 @@ const signs: Readonly<Record<UnitSymbol, JSX.Element>> = {
 export function NatoMarker({ color, symbol }: { readonly color?: string; readonly symbol?: UnitSymbol }): JSX.Element {
   const style = color === undefined ? undefined : ({ "--marker-fill": color } as CSSProperties);
   return (
-    <svg aria-hidden="true" className="nato-marker" data-symbol={symbol} focusable="false" style={style} viewBox="0 0 600 400">
+    <svg
+      aria-hidden="true"
+      className="nato-marker"
+      data-symbol={symbol}
+      focusable="false"
+      style={style}
+      viewBox="0 0 600 400"
+    >
       <rect className="nato-frame" height="390" width="590" x="5" y="5" />
       {symbol === undefined ? null : <g className="nato-sign">{signs[symbol]}</g>}
     </svg>

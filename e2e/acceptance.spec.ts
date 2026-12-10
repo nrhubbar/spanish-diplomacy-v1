@@ -2,14 +2,31 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import sharp from "sharp";
 import { zoomFullyOn } from "./mapCamera";
-import { bar, cardHost, chooseMove, endTurn, giveOrderTo, menuDialog, noOrderYet, openMenuPage, selectTerritory, sendOrders, startButton, tickAll, tickAllBox, unitGroup, unitsSection } from "./turn";
+import {
+  bar,
+  cardHost,
+  chooseMove,
+  endTurn,
+  giveOrderTo,
+  menuDialog,
+  noOrderYet,
+  openMenuPage,
+  selectTerritory,
+  sendOrders,
+  startButton,
+  tickAll,
+  tickAllBox,
+  topBar,
+  unitGroup,
+  unitsSection
+} from "./turn";
 
-// User-story acceptance tests (Revision 5, section 8.2). They assert what a player sees and
+// User-story acceptance tests. They assert what a player sees and
 // never inspect Redux state.
 
 async function openSetup(page: Page): Promise<void> {
   await page.goto("./");
-  await page.getByRole("button", { exact: true, name: "Create game" }).click();
+  await page.getByRole("button", { exact: true, name: "Local" }).click();
   await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
 }
 
@@ -33,9 +50,15 @@ async function ordersList(page: Page) {
 }
 
 async function expectAccessible(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = results.violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
-  expect(serious.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)).toEqual([]);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  const serious = results.violations.filter(
+    (violation) => violation.impact === "serious" || violation.impact === "critical"
+  );
+  expect(
+    serious.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(" ")).join(", ")}`)
+  ).toEqual([]);
 }
 
 test("plays a mixed local and computer turn straight through to the results", async ({ page }) => {
@@ -43,11 +66,11 @@ test("plays a mixed local and computer turn straight through to the results", as
   await expectAccessible(page);
   await start(page);
   await mapReady(page);
-  await expect(page.locator(".top-bar")).toHaveAttribute("aria-label", /Turn 1 . Late July 1936/);
+  await expect(topBar(page)).toHaveAttribute("aria-label", /Turn 1 . Late July 1936/);
   await expectAccessible(page);
   await selectTerritory(page, "madrid");
-  // Revision 3: opening a place ticks nothing. Madrid holds four ground armies and General Miaja
-  // (m3r1-air-generals), whom Tick all ticks; its two aircraft fly on their own. Revision 4: all
+  // Opening a place ticks nothing. Madrid holds four ground armies and General Miaja,
+  // whom Tick all ticks; its two aircraft fly on their own. All
   // seven wait in No order yet, which counts the ticked once one is (the compact pass).
   const waiting = noOrderYet(card(page, "Madrid")).getByRole("heading");
   await expect(waiting).toHaveText(/^No order yet\D*7$/);
@@ -71,7 +94,7 @@ test("plays a mixed local and computer turn straight through to the results", as
   const report = card(page, "Turn report");
   await expect(report.getByRole("heading", { name: "What happened" })).toBeVisible();
   await expectAccessible(page);
-  // Spain fights standing battles every turn (M27), so the first report always lists battles. The
+  // Spain fights standing battles every turn, so the first report always lists battles. The
   // worst one's card, folded open with every explanation open, is checked as well.
   const battle = report.locator("details.battle-card").first();
   await battle.locator("> summary").click();
@@ -83,7 +106,7 @@ test("plays a mixed local and computer turn straight through to the results", as
   await expectAccessible(page);
   await page.getByRole("button", { exact: true, name: "Start planning" }).click();
   await mapReady(page);
-  await expect(page.locator(".top-bar")).toHaveAttribute("aria-label", /Turn 2 . Early August 1936/);
+  await expect(topBar(page)).toHaveAttribute("aria-label", /Turn 2 . Early August 1936/);
 });
 
 test("writes the odds approximately on the targets, the forecast and the Orders list (A1, A2)", async ({ page }) => {
@@ -94,16 +117,22 @@ test("writes the odds approximately on the targets, the forecast and the Orders 
   await chooseMove(page);
   // Madrid's armies would meet the Northern command in Castilla y Le\u00f3n.
   const odds = /^\u2248 \d+:\d+ \u00b7 \d+%$/;
-  const row = cardHost(page).getByRole("list", { name: "Move from Madrid" }).getByRole("button", { name: /^Castilla y Le\u00f3n/ });
+  const row = cardHost(page)
+    .getByRole("list", { name: "Move from Madrid" })
+    .getByRole("button", { name: /^Castilla y Le\u00f3n/ });
   await expect(row.locator(".odds-tag")).toHaveText(odds);
   await expectAccessible(page);
-  // Revision 3 (item 13): the tap gives the order at once; the odds were on the row.
+  // The tap gives the order at once; the odds were on the row.
   await row.click();
   await expect(card(page, "Madrid").getByRole("status")).toContainText("Castilla y Le\u00f3n");
-  // Revision 4: the order's group in Units carries the same odds in its heading.
-  await expect(unitGroup(card(page, "Madrid"), "Attack Castilla y Le\u00f3n").locator(".group-count")).toHaveText(/^5 \u00b7 \u2248 \d+:\d+ \u00b7 \d+%$/);
-  await expect((await ordersList(page)).getByRole("list", { name: "Moves" })).toContainText(/Madrid to Castilla y Le\u00f3n.*\u2248 \d+:\d+ \u00b7 \d+%/);
-  // A2: what the odds are made of is one line of the Rules, in Menu.
+  // The order's group in Units carries the same odds in its heading.
+  await expect(unitGroup(card(page, "Madrid"), "Attack Castilla y Le\u00f3n").locator(".group-count")).toHaveText(
+    /^5 \u00b7 \u2248 \d+:\d+ \u00b7 \d+%$/
+  );
+  await expect((await ordersList(page)).getByRole("list", { name: "Moves" })).toContainText(
+    /Madrid to Castilla y Le\u00f3n.*\u2248 \d+:\d+ \u00b7 \d+%/
+  );
+  // What the odds are made of is one line of the Rules, in Menu.
   const menu = await openMenuPage(page, "Rules");
   await expect(menu).toContainText("Attack against defence gives the odds.");
   await expectAccessible(page);
@@ -113,7 +142,7 @@ test("keeps the Briefing in Menu, and stays accessible (B1, B4)", async ({ page 
   await openSetup(page);
   await start(page);
   await mapReady(page);
-  // U-7: the map alone at rest, even on turn 1.
+  // The map alone at rest, even on turn 1.
   await expect(cardHost(page)).toHaveCount(0);
   const briefing = await openMenuPage(page, "Briefing");
   await expect(briefing.getByRole("heading", { name: "Objective" })).toBeVisible();
@@ -140,7 +169,10 @@ test("passes the device privately between three local players", async ({ page })
   await page.locator("#actor-north").selectOption("local-human");
   await page.locator("#actor-south").selectOption("local-human");
   await start(page);
-  for (const [name, next] of [["Republican Government", "Northern Insurgent Command"], ["Northern Insurgent Command", "Southern Insurgent Command"]] as const) {
+  for (const [name, next] of [
+    ["Republican Government", "Northern Insurgent Command"],
+    ["Northern Insurgent Command", "Southern Insurgent Command"]
+  ] as const) {
     await expect(page.getByRole("heading", { name: `Pass to ${name}` })).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("button", { name: `Continue to ${name}` }).click();
@@ -215,12 +247,15 @@ test("plays a turn with the keyboard alone (B3)", async ({ page }) => {
   await page.keyboard.press("Enter");
   // Focus moves into the new card instead of being lost with the button that opened it.
   await expect(cardHost(page).locator(":focus")).toHaveCount(1);
-  // A target's row gives the order at once (Revision 3, item 13).
-  await cardHost(page).getByRole("list", { name: "Move from Madrid" }).getByRole("button", { name: /^Castilla-La Mancha/ }).focus();
+  // A target's row gives the order at once.
+  await cardHost(page)
+    .getByRole("list", { name: "Move from Madrid" })
+    .getByRole("button", { name: /^Castilla-La Mancha/ })
+    .focus();
   await page.keyboard.press("Enter");
   await expect(cardHost(page).locator(":focus")).toHaveCount(1);
   await expect(madrid.getByRole("status")).toHaveText("5 units ordered to Castilla-La Mancha.");
-  // No zoom buttons (U-13): the map takes plus and minus.
+  // No zoom buttons: the map takes plus and minus.
   const surface = page.locator(".map-surface");
   await surface.focus();
   await page.keyboard.press("+");
@@ -249,7 +284,13 @@ test("moves the Army of Africa across the Strait (B1, OD-7)", async ({ page }) =
   const report = card(page, "Turn report");
   // The player's own side's lines are under its own heading.
   const own = report.getByRole("region", { name: /^Southern Insurgent Command \(you\)/ });
-  await expect(own.getByText(/Tercio Legion No\. 2 \(Banderas IV-VI\).*(reinforced Andaluc\u00eda from Ceuta|Ceuta to Andaluc\u00eda)/).first()).toBeAttached();
+  await expect(
+    own
+      .getByText(
+        /Tercio Legion No\. 2 \(Banderas IV-VI\).*(reinforced Andaluc\u00eda from Ceuta|Ceuta to Andaluc\u00eda)/
+      )
+      .first()
+  ).toBeAttached();
   await expect(report.getByText(/impossible order/)).toHaveCount(0);
 });
 
@@ -300,10 +341,17 @@ test("pinches to zoom with real touch events", async ({ page, browserName, isMob
   const cdp = await page.context().newCDPSession(page);
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 3;
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", spread: number) => cdp.send("Input.dispatchTouchEvent", {
-    touchPoints: type === "touchEnd" ? [] : [{ id: 1, x: cx - spread, y: cy }, { id: 2, x: cx + spread, y: cy }],
-    type
-  });
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", spread: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      touchPoints:
+        type === "touchEnd"
+          ? []
+          : [
+              { id: 1, x: cx - spread, y: cy },
+              { id: 2, x: cx + spread, y: cy }
+            ],
+      type
+    });
   await touch("touchStart", 30);
   for (const spread of [45, 60, 80, 100]) await touch("touchMove", spread);
   await touch("touchEnd", 0);
@@ -313,8 +361,14 @@ test("pinches to zoom with real touch events", async ({ page, browserName, isMob
 test("falls back to the flat map when WebGL is unavailable", async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function getContext(this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-      return type.startsWith("webgl") ? null : (original as (...args: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+    HTMLCanvasElement.prototype.getContext = function getContext(
+      this: HTMLCanvasElement,
+      type: string,
+      ...rest: unknown[]
+    ) {
+      return type.startsWith("webgl")
+        ? null
+        : (original as (...args: unknown[]) => RenderingContext | null).call(this, type, ...rest);
     } as typeof HTMLCanvasElement.prototype.getContext;
   });
   await openSetup(page);
@@ -337,7 +391,7 @@ test("falls back to the flat map when the WebGL context is lost", async ({ page,
     context?.getExtension("WEBGL_lose_context")?.loseContext();
   });
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", "image-fallback");
-  await expect(page.getByText(/showing the flat map/)).toBeVisible();
+  await expect(page.getByText(/Showing the flat map/)).toBeVisible();
 });
 
 test("draws the relief coastline exactly under the region coastline at full zoom", async ({ page }) => {
@@ -347,9 +401,18 @@ test("draws the relief coastline exactly under the region coastline at full zoom
   await zoomFullyOn(page, "Valencia");
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-detail", "shown", { timeout: 15000 });
   // Leave only the relief visible; the vector layer keeps its geometry for the measurements.
-  await page.addStyleTag({ content: ".map-vector, .marker-layer, .pin-layer, .card-host { visibility: hidden !important; }" });
+  await page.addStyleTag({
+    content: ".map-vector, .marker-layer, .pin-layer, .card-host { visibility: hidden !important; }"
+  });
   // Two frames, so the hidden layers are gone from the screenshot.
-  await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => { requestAnimationFrame(resolve); }); }));
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(resolve);
+        });
+      })
+  );
 
   // Points 1.2 km either side of the bound regions' coastline, in screen pixels. A misregistration
   // of a texel or two would leave land color on the sea side or sea color on the land side.
@@ -359,9 +422,15 @@ test("draws the relief coastline exactly under the region coastline at full zoom
     if (!(svg instanceof SVGSVGElement) || surface === undefined) throw new Error("no map");
     const matrix = svg.getScreenCTM();
     if (matrix === null) throw new Error("no screen transform");
-    const regions = [...svg.querySelectorAll("path.map-region")].filter((path): path is SVGPathElement => path instanceof SVGPathElement);
+    const regions = [...svg.querySelectorAll("path.map-region")].filter(
+      (path): path is SVGPathElement => path instanceof SVGPathElement
+    );
     const inAnyRegion = (point: DOMPoint): boolean => regions.some((region) => region.isPointInFill(point));
-    const onScreen = (point: DOMPoint): boolean => point.x > surface.left + 20 && point.x < surface.right - 20 && point.y > surface.top + 20 && point.y < surface.bottom - 20;
+    const onScreen = (point: DOMPoint): boolean =>
+      point.x > surface.left + 20 &&
+      point.x < surface.right - 20 &&
+      point.y > surface.top + 20 &&
+      point.y < surface.bottom - 20;
     const found: { land: { x: number; y: number }; sea: { x: number; y: number } }[] = [];
     for (const path of regions) {
       const length = path.getTotalLength();
@@ -376,8 +445,12 @@ test("draws the relief coastline exactly under the region coastline at full zoom
         const land = at(1.2 * side);
         const sea = at(-1.2 * side);
         // Skip capes, spits, lagoons, and estuaries: each probe must sit at least 1 km from any other shore.
-        const around = (centre: DOMPoint): DOMPoint[] => Array.from({ length: 8 }, (_, index) =>
-          new DOMPoint(centre.x + Math.cos(index * Math.PI / 4), centre.y + Math.sin(index * Math.PI / 4)));
+        const around = (centre: DOMPoint): DOMPoint[] =>
+          Array.from(
+            { length: 8 },
+            (_, index) =>
+              new DOMPoint(centre.x + Math.cos((index * Math.PI) / 4), centre.y + Math.sin((index * Math.PI) / 4))
+          );
         if (!around(land).every((point) => path.isPointInFill(point)) || around(sea).some(inAnyRegion)) continue;
         const landOnScreen = land.matrixTransform(matrix);
         const seaOnScreen = sea.matrixTransform(matrix);
@@ -390,7 +463,10 @@ test("draws the relief coastline exactly under the region coastline at full zoom
   expect(pairs.length).toBeGreaterThanOrEqual(20);
 
   const scale = await page.evaluate(() => window.devicePixelRatio);
-  const { data, info } = await sharp(await page.screenshot()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(await page.screenshot())
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const color = ({ x, y }: { x: number; y: number }): [number, number, number] => {
     const offset = (Math.round(y * scale) * info.width + Math.round(x * scale)) * info.channels;
     return [data[offset] ?? 0, data[offset + 1] ?? 0, data[offset + 2] ?? 0];
@@ -413,7 +489,10 @@ test("keeps marker text legible at the operational zoom (V5, U-3)", async ({ pag
   for (let step = 0; step < 2; step += 1) await page.keyboard.press("+");
   await expect(surface).toHaveAttribute("data-semantic-level", "operational");
   // Nothing smaller than the small text size, 14 px.
-  const size = await page.locator(".map-marker-row").first().evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+  const size = await page
+    .locator(".map-marker-row")
+    .first()
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
   expect(size).toBeGreaterThanOrEqual(14);
 });
 
@@ -431,7 +510,9 @@ test("keeps the relief it has when the detailed picture cannot be loaded", async
 });
 
 test("is refined without the detailed picture where the browser saves data", async ({ page }) => {
-  await page.addInitScript(() => { Object.defineProperty(navigator, "connection", { value: { saveData: true } }); });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", { value: { saveData: true } });
+  });
   await openSetup(page);
   await start(page);
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-refined", "true", { timeout: 15000 });

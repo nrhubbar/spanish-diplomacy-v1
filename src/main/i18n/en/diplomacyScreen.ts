@@ -7,7 +7,8 @@ import { addMessages } from "../index";
  */
 export const diplomacyScreen = addMessages({
   "diplomacyScreen.noSide": "Choose a side to see its treaties.",
-  "diplomacyScreen.chosen": "Chosen",
+  "diplomacyScreen.chosenSide": "{side}, Chosen",
+  "diplomacyScreen.attachLine": "{unit}: {place}",
   "diplomacyScreen.sidesHeading": "Other sides",
   "diplomacyScreen.groupHead": "{stance} ({count})",
   "diplomacyScreen.otherSides": "Neutral sides ({count})",
@@ -19,13 +20,11 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.stance.rival": "Rivals",
   "diplomacyScreen.stance.war": "At war",
   "diplomacyScreen.trust": "Trusts you {trust} of 100",
-  "diplomacyScreen.trustBarLabel": "Trust in you",
   "diplomacyScreen.pacts": "{count, plural, one {# pact} other {# pacts}}",
   "diplomacyScreen.treaties": "{count, plural, one {# treaty} other {# treaties}}",
   "diplomacyScreen.rowLabel": "{name}. {stance}. {trust}.",
-  "diplomacyScreen.rowShared": " {shared}.",
+  "diplomacyScreen.rowShared": "{shared}.",
   "diplomacyScreen.draftRowLabel": "A treaty with {others}. {terms} {mark}.",
-  "diplomacyScreen.rowHint": "Opens its card.",
 
   "diplomacyScreen.back": "All sides",
   "diplomacyScreen.stanceLine": "{stance}. {trust}.",
@@ -33,7 +32,6 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.nothingInForce": "No treaty is in force with this side.",
   "diplomacyScreen.treatyUntil": "Until turn {turn}",
   "diplomacyScreen.pactsHeading": "Pacts you share",
-  "diplomacyScreen.nothingShared": "You share no pact.",
   "diplomacyScreen.pactLine": "{type}, until turn {turn}. With {members}.",
   "diplomacyScreen.pactType.coalition": "Coalition",
   "diplomacyScreen.pactType.defensive": "Defensive pact",
@@ -68,13 +66,11 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.noticeGiven": "You gave notice. It ends on turn {turn}.",
   "diplomacyScreen.leftNow": "You will leave at once.",
   "diplomacyScreen.takeBack": "Take it back",
-  "diplomacyScreen.endHeading": "End an agreement",
 
   "diplomacyScreen.builderTitle": "Propose a treaty",
   "diplomacyScreen.whoHeading": "Who is it with?",
   "diplomacyScreen.withCount": "{count} sides",
   "diplomacyScreen.whoLimit": "Up to {max} sides, you too.",
-  "diplomacyScreen.whoChip": "{name}",
   "diplomacyScreen.askHeading": "You ask",
   "diplomacyScreen.offerHeading": "You offer",
   "diplomacyScreen.nothingYet": "Nothing yet.",
@@ -84,12 +80,10 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.menuLabel": "Choose one",
   "diplomacyScreen.remove": "Remove",
   "diplomacyScreen.removeLabel": "Remove: {clause}",
-  "diplomacyScreen.noChoice": "Nothing here can be added yet.",
   "diplomacyScreen.with": "With",
   "diplomacyScreen.amount": "Amount",
   "diplomacyScreen.less": "Less",
   "diplomacyScreen.more": "More",
-  "diplomacyScreen.amountValue": "{amount} {resource}",
   "diplomacyScreen.ground": "Ground",
   "diplomacyScreen.places": "Places",
   "diplomacyScreen.addPlace": "Add a place",
@@ -133,7 +127,6 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.sent": "Sent. It is under Waiting.",
   "diplomacyScreen.ended": "Your turn is over. Treaties wait for the next one.",
   "diplomacyScreen.otherRefusal": "The host would not take it. Try again.",
-  "diplomacyScreen.cannotSend": "{reason}",
 
   "diplomacyScreen.opinionsHeading": "What would they say?",
   "diplomacyScreen.adviceUnavailable": "That answer is not available right now. Try again.",
@@ -146,7 +139,6 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.reasonsHeading": "Why",
   "diplomacyScreen.fixesHeading": "What could change that",
   "diplomacyScreen.noFix": "Nothing small would change that.",
-  "diplomacyScreen.fixApplied": "Changed. Look again at what they would say.",
 
   "diplomacyScreen.draftTitle": "A treaty waiting",
   "diplomacyScreen.waitingFor": "With {others}.",
@@ -159,7 +151,6 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.sign": "Sign",
   "diplomacyScreen.refuse": "Refuse",
   "diplomacyScreen.withdraw": "Withdraw",
-  "diplomacyScreen.takeItBack": "Take it back",
   "diplomacyScreen.changeTerms": "Change the terms",
   "diplomacyScreen.termsHeading": "The terms",
   "diplomacyScreen.changed": "The terms changed and every mark was cleared. Read them again.",
@@ -169,11 +160,11 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.yourUltimatum": "Your demand with a threat.",
   "diplomacyScreen.threatens": "It threatens {place}.",
   "diplomacyScreen.yourOrdersWait": "Your attached orders run only if they refuse.",
-  "diplomacyScreen.since": "Waiting",
 
   "diplomacyScreen.demand": "Make a demand with a threat",
   "diplomacyScreen.demandTitle": "A demand with a threat",
-  "diplomacyScreen.demandIntro": "Say what you want from {side}. The orders you attach run only if {side} refuses. Refusing means war.",
+  "diplomacyScreen.demandIntro":
+    "Say what you want from {side}. The orders you attach run only if {side} refuses. Refusing means war.",
   "diplomacyScreen.demandOrders": "Orders to attach",
   "diplomacyScreen.demandNoOrders": "Give a move or an air mission first. Then it can be attached.",
   "diplomacyScreen.demandMax": "Up to {max}.",
@@ -181,21 +172,17 @@ export const diplomacyScreen = addMessages({
   "diplomacyScreen.demandThreat": "Threatened place",
   "diplomacyScreen.demandThreatNone": "None named",
   "diplomacyScreen.demandSend": "Send the demand",
-  "diplomacyScreen.demandNeedAsk": "Ask for something first.",
   "diplomacyScreen.demandWar": "If {side} refuses, you are at war.",
 
   "diplomacyScreen.breachTitle": "Break your promise?",
   "diplomacyScreen.breachLine": "This would break your promise to {names} ({what}).",
   "diplomacyScreen.breachWhat": "{type}: {how}",
-  "diplomacyScreen.breachTrust": "{victim} would trust you {victimPoints} points less, and other sides {othersPoints} less.",
+  "diplomacyScreen.breachTrust":
+    "{victim} would trust you {victimPoints} points less, and other sides {othersPoints} less.",
   "diplomacyScreen.breachVictims": "the sides you wrong",
   "diplomacyScreen.breachAsk": "Give the order anyway?",
   "diplomacyScreen.breachGive": "Give it anyway",
   "diplomacyScreen.breachCancel": "Cancel",
   "diplomacyScreen.breachLeave": "Leave anyway",
-  "diplomacyScreen.breachWhat.treaty": "a treaty",
-  "diplomacyScreen.breachSecret": "Only they would know.",
-
-  "diplomacyScreen.reportOpenSide": "Opens the side's card.",
-  "diplomacyScreen.reportOpenTreaties": "Opens Diplomacy."
+  "diplomacyScreen.breachWhat.treaty": "a treaty"
 });

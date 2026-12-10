@@ -1,5 +1,17 @@
 import type { RandomSource } from "../../engine/random";
-import type { AskBody, ChatBand, ChatChannelKind, ChatIntent, Claim, FactionId, LineIntent, ReplyBody, StatedIntention, ToneClaim, VoicesRules } from "../../engine/types";
+import type {
+  AskBody,
+  ChatBand,
+  ChatChannelKind,
+  ChatIntent,
+  Claim,
+  FactionId,
+  LineIntent,
+  ReplyBody,
+  StatedIntention,
+  ToneClaim,
+  VoicesRules
+} from "../../engine/types";
 import { motivesOf, trustIn, type TreatyView } from "../diplomacy/facts";
 import { channelViewOf } from "./channelView";
 import { choose } from "./choose";
@@ -38,7 +50,13 @@ const intentions: ReadonlySet<ChatIntent> = new Set(["attack", "join", "keep"]);
 
 export { bandOf };
 
-const bodyOf = (question: Question, intent: LineIntent, band: ChatBand, statement: Statement, variant: number): ReplyBody => ({
+const bodyOf = (
+  question: Question,
+  intent: LineIntent,
+  band: ChatBand,
+  statement: Statement,
+  variant: number
+): ReplyBody => ({
   band,
   claim: statement.claim,
   intent,
@@ -51,8 +69,21 @@ const bodyOf = (question: Question, intent: LineIntent, band: ChatBand, statemen
 });
 
 /** What it already told this asker about the same thing this turn, in any channel: it does not contradict itself. */
-function earlier(said: readonly StatedIntention[], self: FactionId, question: Question, subject: FactionId, turn: number): StatedIntention | undefined {
-  return said.find((entry) => entry.speaker === self && entry.turn === turn && entry.to === question.asker && entry.intent === question.ask.intent && entry.side === subject);
+function earlier(
+  said: readonly StatedIntention[],
+  self: FactionId,
+  question: Question,
+  subject: FactionId,
+  turn: number
+): StatedIntention | undefined {
+  return said.find(
+    (entry) =>
+      entry.speaker === self &&
+      entry.turn === turn &&
+      entry.to === question.asker &&
+      entry.intent === question.ask.intent &&
+      entry.side === subject
+  );
 }
 
 /**
@@ -66,7 +97,16 @@ function earlier(said: readonly StatedIntention[], self: FactionId, question: Qu
  * of whether it was lied to; and once the share is spent every answer to that asker for those three
  * is a hedge, truths and lies alike.
  */
-export function answerQuestion(computer: TreatyView, rules: VoicesRules, self: FactionId, question: Question, own: Own, said: readonly StatedIntention[], random: RandomSource, room = true): Given {
+export function answerQuestion(
+  computer: TreatyView,
+  rules: VoicesRules,
+  self: FactionId,
+  question: Question,
+  own: Own,
+  said: readonly StatedIntention[],
+  random: RandomSource,
+  room = true
+): Given {
   const view = channelViewOf(computer, question.audience, question.channelKind);
   const turn = view.state.turnNumber;
   const trust = trustIn(view, self, question.asker);
@@ -77,34 +117,85 @@ export function answerQuestion(computer: TreatyView, rules: VoicesRules, self: F
   const spread = random();
   const plan: Plan = planAnswer(view, self, question.asker, question.ask, own, { spread });
   let place = 0;
-  const chosen = choose(rules, motives, plan, band, trust, trustIn(view, question.asker, self), () => firstThree[place++] as number);
+  const chosen = choose(
+    rules,
+    motives,
+    plan,
+    band,
+    trust,
+    trustIn(view, question.asker, self),
+    () => firstThree[place++] as number
+  );
   const voice = voiceOf(rules, self);
   const atTheTable = question.channelKind === "table";
-  const variantOf = (intent: LineIntent, claim: Claim): number => Math.min(lineCount(rules, voice, intent, claim, band, atTheTable) - 1, Math.floor(chosen.variant * lineCount(rules, voice, intent, claim, band, atTheTable)));
+  const variantOf = (intent: LineIntent, claim: Claim): number =>
+    Math.min(
+      lineCount(rules, voice, intent, claim, band, atTheTable) - 1,
+      Math.floor(chosen.variant * lineCount(rules, voice, intent, claim, band, atTheTable))
+    );
   const { intent } = question.ask;
-  const plain = (claim: "hedge" | "refuse"): Given => ({ body: bodyOf(question, intent, band, { claim, side: question.asker }, variantOf(intent, claim)) });
+  const plain = (claim: "hedge" | "refuse"): Given => ({
+    body: bodyOf(question, intent, band, { claim, side: question.asker }, variantOf(intent, claim))
+  });
   if (chosen.choice === "refuse") return plain("refuse");
   if (intentions.has(intent) && !room) return plain("hedge");
   // Repeating a question gets the same claim as before: it does not contradict itself, and its lie stays one lie.
   const subject = question.ask.subject ?? question.asker;
   const before = earlier(said, self, question, subject, turn);
-  const here = said.some((entry) => entry.speaker === self && entry.turn === turn && entry.to === question.asker && entry.intent === question.ask.intent && entry.side === subject && entry.channel === question.channel);
+  const here = said.some(
+    (entry) =>
+      entry.speaker === self &&
+      entry.turn === turn &&
+      entry.to === question.asker &&
+      entry.intent === question.ask.intent &&
+      entry.side === subject &&
+      entry.channel === question.channel
+  );
   const options = [plan.truth, ...(plan.falsehood === undefined ? [] : [plan.falsehood])];
   const repeated = before === undefined ? undefined : options.find((option) => option.claim === before.claim);
   if (chosen.choice === "hedge" && repeated === undefined) return plain("hedge");
-  const stated: Statement = repeated ?? (chosen.choice === "lie" && plan.falsehood !== undefined ? plan.falsehood : plan.truth);
+  const stated: Statement =
+    repeated ?? (chosen.choice === "lie" && plan.falsehood !== undefined ? plan.falsehood : plan.truth);
   const body = bodyOf(question, intent, band, stated, variantOf(intent, stated.claim));
   // Said again in the same channel it is the same statement; said in another channel it is a statement to that audience, and is logged for it.
   if (!intentions.has(intent) || here) return { body };
   return {
     body,
-    statement: { ...(question.channelKind === "group" ? { audience: question.audience } : {}), channel: question.channel, channelKind: question.channelKind, claim: stated.claim, intent, message: question.message, side: stated.side as FactionId, speaker: self, to: question.asker, truth: stated === plan.truth, turn }
+    statement: {
+      ...(question.channelKind === "group" ? { audience: question.audience } : {}),
+      channel: question.channel,
+      channelKind: question.channelKind,
+      claim: stated.claim,
+      intent,
+      message: question.message,
+      side: stated.side as FactionId,
+      speaker: self,
+      to: question.asker,
+      truth: stated === plan.truth,
+      turn
+    }
   };
 }
 
 /** A short acknowledgement of a tone, from the computer toward the speaker. */
-export function acknowledge(view: TreatyView, rules: VoicesRules, self: FactionId, speaker: FactionId, message: string, tone: ToneClaim, random: RandomSource, atTheTable = false): ReplyBody {
+export function acknowledge(
+  view: TreatyView,
+  rules: VoicesRules,
+  self: FactionId,
+  speaker: FactionId,
+  message: string,
+  tone: ToneClaim,
+  random: RandomSource,
+  atTheTable = false
+): ReplyBody {
   const band = bandOf(rules, trustIn(view, self, speaker));
   const count = lineCount(rules, voiceOf(rules, self), "talk", tone, band, atTheTable);
-  return { band, claim: tone, intent: "talk", side: speaker, to: message, variant: Math.min(count - 1, Math.floor(random() * count)) };
+  return {
+    band,
+    claim: tone,
+    intent: "talk",
+    side: speaker,
+    to: message,
+    variant: Math.min(count - 1, Math.floor(random() * count))
+  };
 }

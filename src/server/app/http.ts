@@ -28,13 +28,20 @@ export interface HttpReply {
 export const maxBodyBytes = 512 * 1024;
 
 /** The verified subject, or nothing for one that cannot be a player id. */
-const subject = (sub: string | undefined): PlayerId | undefined => (typeof sub === "string" && sub.length > 0 && sub.length <= 128 ? (sub as PlayerId) : undefined);
+const subject = (sub: string | undefined): PlayerId | undefined =>
+  typeof sub === "string" && sub.length > 0 && sub.length <= 128 ? (sub as PlayerId) : undefined;
 
 export function createHttp(deps: Deps): (call: HttpCall) => Promise<HttpReply> {
   return async (call) => {
     // A call refused before any action runs still logs its one line.
     const refusal = (code: string, status = statusOfCode(code)): HttpReply => {
-      deps.log({ action: "none", durationMs: 0, outcome: code, stage: deps.stage, time: new Date(deps.now()).toISOString() });
+      deps.log({
+        action: "none",
+        durationMs: 0,
+        outcome: code,
+        stage: deps.stage,
+        time: new Date(deps.now()).toISOString()
+      });
       return { body: { code }, status };
     };
     const playerId = subject(call.sub);

@@ -35,7 +35,7 @@ export interface MapTerritory {
   readonly unitAnchor: MapPoint;
 }
 
-/** X2: where a sub-territory's name and capital star are drawn; its path is in the lazy `svgPath`. */
+/** Where a sub-territory's name and capital star are drawn; its path is in the lazy `svgPath`. */
 export interface MapSubTerritory {
   readonly capital: MapPoint;
   readonly label: MapPoint;
@@ -60,8 +60,11 @@ export interface MapPackage {
   readonly regions: ReadonlyMap<string, TerritoryId>;
   readonly rivers: readonly MapRiver[];
   readonly stripSelectors: readonly string[];
-  /** X2: the sub-territory geometry (one path per id, read even-odd) and its label and capital points. */
-  readonly subTerritories?: { readonly entries: ReadonlyMap<SubTerritoryId, MapSubTerritory>; readonly svgPath: string };
+  /** The sub-territory geometry (one path per id, read even-odd) and its label and capital points. */
+  readonly subTerritories?: {
+    readonly entries: ReadonlyMap<SubTerritoryId, MapSubTerritory>;
+    readonly svgPath: string;
+  };
   readonly terrain?: { readonly layers: readonly TerrainLayerSource[] };
   readonly territories: ReadonlyMap<TerritoryId, MapTerritory>;
   readonly unitSymbolPaths: ReadonlyMap<UnitTypeId, string>;
@@ -90,7 +93,7 @@ export interface PackageInput {
   readonly assetPaths: ReadonlySet<string>;
   readonly mapDocument: unknown;
   readonly mapPath: string;
-  /** The rule modules known to this package: the built-in ones plus its plugin's (E3). */
+  /** The rule modules known to this package: the built-in ones plus its plugin's. */
   readonly modules?: ModuleRegistry;
   readonly scenarioDocument: unknown;
   readonly scenarioPath: string;
@@ -98,7 +101,11 @@ export interface PackageInput {
 
 export type RulesInput = Pick<PackageInput, "modules" | "scenarioDocument" | "scenarioPath">;
 
-function readRules({ modules = builtInModuleRegistry, scenarioDocument, scenarioPath }: RulesInput): { readonly document: ScenarioDocument; readonly scenario: Scenario; readonly version: string } {
+function readRules({ modules = builtInModuleRegistry, scenarioDocument, scenarioPath }: RulesInput): {
+  readonly document: ScenarioDocument;
+  readonly scenario: Scenario;
+  readonly version: string;
+} {
   const parsed = scenarioSchema.safeParse(scenarioDocument);
   if (!parsed.success) throw new PackageValidationError(scenarioPath, formatZodIssues(parsed.error));
   const issues = checkScenario(parsed.data, modules);
@@ -115,7 +122,7 @@ export function loadRules(input: RulesInput): Pick<ScenarioPackage, "scenario" |
   return { scenario, version };
 }
 
-/** Validates a scenario and its map (rules L1-L25 except SVG element checks) and indexes them. */
+/** Validates a scenario and its map (every check except the SVG element checks) and indexes them. */
 export function loadPackage(input: PackageInput): ScenarioPackage {
   const map = mapSchema.safeParse(input.mapDocument);
   const { document, scenario, version } = readRules(input);
@@ -137,7 +144,7 @@ function fingerprint(text: string): string {
   return [low, high].map((lane) => lane.toString(16).padStart(8, "0")).join("");
 }
 
-/** L10 (geometry part): every bound region must exist as an element in the SVG. */
+/** Every bound region must exist as an element in the SVG. */
 export function checkGeometry(map: MapPackage, svgSource: string): readonly string[] {
   return [...map.regions.keys()].flatMap((regionId) =>
     svgSource.includes(`id="${regionId}"`) ? [] : [`map.regions.${regionId}: element not found in ${map.geometryPath}`]
@@ -162,18 +169,20 @@ function checkScenario(document: ScenarioDocument, modules: ModuleRegistry): rea
 function checkStartingPosition(scenario: Scenario): readonly string[] {
   const refused = startProblems(scenario).map(startIssue);
   if (refused.length > 0) return refused;
-  // L9 reads the board with the starting wars and treaties: a goal they meet at once would end the game on turn 1.
+  // The goal check reads the board with the starting wars and treaties: a goal they meet at once would end the game on turn 1.
   const start = initialGameState(scenario);
   const progress = victoryProgress(scenario, start);
   return scenario.factions.flatMap(({ id }) => {
     if (!goalEnds(scenario, id) || !goalHolds(scenario, start, id, progress)) return [];
-    return [goalOf(scenario, id) === undefined
-      ? `victory: faction "${id}" starts at or above a victory threshold (L9)`
-      : `victory.goals.${id}: the goal holds at the start, so the game would end on turn 1 (L9)`];
+    return [
+      goalOf(scenario, id) === undefined
+        ? `victory: faction "${id}" starts at or above a victory threshold (L9)`
+        : `victory.goals.${id}: the goal holds at the start, so the game would end on turn 1 (L9)`
+    ];
   });
 }
 
-/** Note 7: the starting treaties the engine's own clause rules and limits leave out, judged on the board without them. */
+/** The starting treaties the engine's own clause rules and limits leave out, judged on the board without them. */
 function startProblems(scenario: Scenario): readonly StartProblem[] {
   const rules = scenario.diplomacy;
   if (rules?.start === undefined) return [];

@@ -2,7 +2,7 @@ import type { TerritoryId, UnitId } from "../engine/types";
 import { dragThreshold } from "./gesture";
 
 /**
- * Revision 3 (item 1): units dragged onto a place. A press on a unit card (on the map or in the
+ * Units dragged onto a place. A press on a unit card (on the map or in the
  * card's Units list) or on a place's marker becomes a drag once the pointer travels past the
  * map's own drag threshold, so a tap still ticks or opens. A finger in a list that scrolls holds
  * still a moment first, so a swipe still scrolls. While dragging, the place under the pointer is
@@ -40,7 +40,9 @@ export function currentDrag(): UnitDrag | undefined {
 
 export function subscribeDrag(listener: () => void): () => void {
   listeners.add(listener);
-  return () => { listeners.delete(listener); };
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 /** Whether a drag has started: the map leaves the pointer alone (no pan) while one has. */
@@ -63,7 +65,10 @@ export function setDropHandler(handler: DropHandler): () => void {
 function hitAt(x: number, y: number): { readonly known: boolean; readonly place?: TerritoryId } {
   if (typeof document.elementFromPoint !== "function") return { known: false };
   const hit = document.elementFromPoint(x, y);
-  const value = hit?.closest(".map-surface") == null ? undefined : hit.closest("[data-territory-id]")?.getAttribute("data-territory-id");
+  const value =
+    hit?.closest(".map-surface") == null
+      ? undefined
+      : hit.closest("[data-territory-id]")?.getAttribute("data-territory-id");
   return value === null || value === undefined ? { known: true } : { known: true, place: value as TerritoryId };
 }
 
@@ -79,7 +84,9 @@ function swallowClick(): void {
     event.preventDefault();
   };
   window.addEventListener("click", swallow, { capture: true, once: true });
-  window.setTimeout(() => { window.removeEventListener("click", swallow, { capture: true }); }, 0);
+  window.setTimeout(() => {
+    window.removeEventListener("click", swallow, { capture: true });
+  }, 0);
 }
 
 /** Ends whatever press or drag is under way, dropping nothing. */
@@ -100,7 +107,7 @@ export interface PressOptions {
   /** A finger must hold still first (a list that scrolls, a map that pans). */
   readonly hold?: boolean;
   /**
-   * Revision 4 (item 4): where the drag ended when that was not on a place of the map's, for a
+   * Where the drag ended when that was not on a place of the map's, for a
    * drop target of the card's own (an order group of the place's Units).
    */
   readonly onRelease?: (unitIds: readonly UnitId[], x: number, y: number) => void;
@@ -119,7 +126,11 @@ export function pressUnits(event: PressEvent, unitIds: () => readonly UnitId[], 
   const waitForHold = options.hold === true && event.pointerType === "touch";
   let held = !waitForHold;
   let cancelled = false;
-  const timer = waitForHold ? window.setTimeout(() => { held = true; }, holdDelay) : undefined;
+  const timer = waitForHold
+    ? window.setTimeout(() => {
+        held = true;
+      }, holdDelay)
+    : undefined;
 
   const begin = (x: number, y: number): void => {
     const ids = unitIds();

@@ -16,7 +16,13 @@ import type { ChatState, FactionId, ToneEntry, VoicesRules } from "../types";
 export const maxSway = 2;
 
 /** The sway a speaker has with a computer on a turn, in Funds, for the treaty score's `talk` line. */
-export function swayOf(chat: ChatState | undefined, rules: VoicesRules, to: FactionId, from: FactionId, turn: number): number {
+export function swayOf(
+  chat: ChatState | undefined,
+  rules: VoicesRules,
+  to: FactionId,
+  from: FactionId,
+  turn: number
+): number {
   if (chat?.tone === undefined) return 0;
   let sum = 0;
   for (const entry of chat.tone) {
@@ -28,15 +34,26 @@ export function swayOf(chat: ChatState | undefined, rules: VoicesRules, to: Fact
 }
 
 /** Adds `delta` points of tone from a speaker to a computer for a turn, bounded for the turn, and forgets what has faded. */
-export function withTone(chat: ChatState, rules: VoicesRules, to: FactionId, from: FactionId, delta: number, turn: number): ChatState {
+export function withTone(
+  chat: ChatState,
+  rules: VoicesRules,
+  to: FactionId,
+  from: FactionId,
+  delta: number,
+  turn: number
+): ChatState {
   const reach = rules.tone.fade.length;
   const live = (chat.tone ?? []).filter((entry) => turn - entry.turn < reach);
   const found = live.find((entry) => entry.to === to && entry.from === from && entry.turn === turn);
   const points = Math.max(-rules.tone.perTurn, Math.min(rules.tone.perTurn, (found?.points ?? 0) + delta));
   const entry: ToneEntry = { from, points, to, turn };
-  const next = found === undefined ? [...live, entry] : live.map((candidate) => (candidate === found ? entry : candidate));
+  const next =
+    found === undefined ? [...live, entry] : live.map((candidate) => (candidate === found ? entry : candidate));
   // Bounded per speaker: each speaker keeps its own newest `tonePerSeat` records and nobody's tone evicts another speaker's, so the whole is bounded by the seats.
-  const mine = next.filter((entry) => entry.from === from).map((entry, place) => ({ entry, place })).sort((a, b) => b.entry.turn - a.entry.turn || b.place - a.place);
+  const mine = next
+    .filter((entry) => entry.from === from)
+    .map((entry, place) => ({ entry, place }))
+    .sort((a, b) => b.entry.turn - a.entry.turn || b.place - a.place);
   const dropped = new Set(mine.slice(rules.limits.tonePerSeat).map((held) => held.entry));
   return { ...chat, tone: dropped.size === 0 ? next : next.filter((entry) => !dropped.has(entry)) };
 }

@@ -35,35 +35,48 @@ const dedupe = (list, key) => {
  * scenario's own `sources` list. Returns `{ block, sources }`.
  */
 export function assemble(document, dir = partsDir) {
-  const common = existsSync(join(dir, "common.json")) ? readJson(join(dir, "common.json")) : { branches: [], items: [], sources: [] };
+  const common = existsSync(join(dir, "common.json"))
+    ? readJson(join(dir, "common.json"))
+    : { branches: [], items: [], sources: [] };
   const order = document.factions.map((faction) => faction.id);
   const known = new Set(order);
-  const names = readdirSync(dir).filter((name) => name.endsWith(".json")).sort();
+  const names = readdirSync(dir)
+    .filter((name) => name.endsWith(".json"))
+    .sort();
   const rivalries = names.filter((name) => name.startsWith("rivalry-")).map((name) => readJson(join(dir, name)));
   const sides = names
     .filter((name) => name !== "common.json" && !name.startsWith("rivalry-"))
     .map((name) => ({ name, part: readJson(join(dir, name)) }));
   for (const { name, part } of sides) {
-    if (part.factionId !== name.slice(0, -5) || !known.has(part.factionId)) throw new Error(`${name}: factionId must be the file name and a faction of the scenario`);
+    if (part.factionId !== name.slice(0, -5) || !known.has(part.factionId))
+      throw new Error(`${name}: factionId must be the file name and a faction of the scenario`);
   }
   sides.sort((a, b) => order.indexOf(a.part.factionId) - order.indexOf(b.part.factionId));
   const parts = [common, ...rivalries, ...sides.map((side) => side.part)];
-  const branches = dedupe(parts.flatMap((part) => part.branches ?? []), (branch) => branch.id);
+  const branches = dedupe(
+    parts.flatMap((part) => part.branches ?? []),
+    (branch) => branch.id
+  );
   const items = parts.flatMap((part) => part.items ?? []);
   const defined = new Set(branches.map((branch) => branch.id));
-  for (const item of items) if (!defined.has(item.branch)) throw new Error(`item "${item.id}" is in branch "${item.branch}", which no file defines`);
+  for (const item of items)
+    if (!defined.has(item.branch))
+      throw new Error(`item "${item.id}" is in branch "${item.branch}", which no file defines`);
   const declared = new Map();
   for (const part of parts) {
     for (const source of part.sources ?? []) {
       const earlier = declared.get(source.id);
-      if (earlier !== undefined && JSON.stringify(earlier) !== JSON.stringify(source)) throw new Error(`source "${source.id}" is declared twice with different text`);
+      if (earlier !== undefined && JSON.stringify(earlier) !== JSON.stringify(source))
+        throw new Error(`source "${source.id}" is declared twice with different text`);
       declared.set(source.id, source);
     }
   }
   const block = {
     branches,
     items,
-    plans: sides.filter((side) => side.part.plan !== undefined).map((side) => ({ id: side.part.plan.id, factionId: side.part.factionId, items: side.part.plan.items })),
+    plans: sides
+      .filter((side) => side.part.plan !== undefined)
+      .map((side) => ({ id: side.part.plan.id, factionId: side.part.factionId, items: side.part.plan.items })),
     slots: common.slots ?? { base: 1, max: 2 },
     sources: []
   };
@@ -86,7 +99,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else {
     const next = render(withBlock(document, block, sources));
     if (process.argv.includes("--check")) {
-      if (next !== text) { console.error("scenario.json is out of date: run npm run manifest:build:1805"); process.exit(1); }
+      if (next !== text) {
+        console.error("scenario.json is out of date: run npm run manifest:build:1805");
+        process.exit(1);
+      }
     } else if (next !== text) {
       writeFileSync(scenarioPath, next);
       console.log(`wrote the manifest block: ${block.items.length} items, ${block.plans.length} plans`);

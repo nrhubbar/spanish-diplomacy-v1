@@ -30,11 +30,23 @@ export interface RunTiming {
 export type TimingLine = GameTiming | RunTiming;
 
 /** Why a game's time is not what it would take alone; written with every run. */
-export const contentionNote = "Worker threads play games at the same time and share the machine's cores, memory and anything else running on it, so a game's time includes waiting for them, and the first game of each worker runs before the code is warm. The times are for planning runs, not for comparing code.";
+export const contentionNote =
+  "Worker threads play games at the same time and share the machine's cores, memory and anything else running on it, so a game's time includes waiting for them, and the first game of each worker runs before the code is warm. The times are for planning runs, not for comparing code.";
 
 /** The run's timings, games in `games.jsonl` order and the run last. */
-export function timingLines(plan: RunPlan, played: readonly PlayedGame[], run: Pick<RunTiming, "cores" | "totalMilliseconds" | "workers">): readonly TimingLine[] {
-  const games = played.map(({ line, milliseconds, worker }): GameTiming => ({ kind: "game", variant: line.variant, seed: line.seed, turns: line.turns, milliseconds, worker }));
+export function timingLines(
+  plan: RunPlan,
+  played: readonly PlayedGame[],
+  run: Pick<RunTiming, "cores" | "totalMilliseconds" | "workers">
+): readonly TimingLine[] {
+  const games = played.map(({ line, milliseconds, worker }): GameTiming => ({
+    kind: "game",
+    variant: line.variant,
+    seed: line.seed,
+    turns: line.turns,
+    milliseconds,
+    worker
+  }));
   return [
     ...orderLines(plan, games),
     {

@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { cast, expectShape, type Player } from "../support/driver";
-import { allGames, expectRefusal, getGame, openLobby, playTurn, spain, startTable, turnOf, untilGame, untilTurn, type Seat } from "../support/game";
+import {
+  allGames,
+  expectRefusal,
+  getGame,
+  openLobby,
+  playTurn,
+  spain,
+  startTable,
+  turnOf,
+  untilGame,
+  untilTurn,
+  type Seat
+} from "../support/game";
 import { findOrders } from "../support/orders";
 import { currentTurnReply, deletedReply, gameReply, ordersReply } from "../support/schemas";
 import { currentTarget } from "../support/target";
@@ -16,11 +28,17 @@ describe.skipIf(people < 2)("lifecycle", () => {
     const lobby = await openLobby(ana, spain, [{ factionId: "north", player: bea }], "republic");
     expect(await getGame(ana, lobby.gameId)).toMatchObject({ status: "LOBBY" });
     if (people >= 3) {
-      expect(expectShape(await cy.associateSeat({ factionId: "south", gameId: lobby.gameId, inviteCode: lobby.inviteCode }), gameReply).game.seats.every((seat) => seat.holder === "PERSON")).toBe(true);
+      expect(
+        expectShape(
+          await cy.associateSeat({ factionId: "south", gameId: lobby.gameId, inviteCode: lobby.inviteCode }),
+          gameReply
+        ).game.seats.every((seat) => seat.holder === "PERSON")
+      ).toBe(true);
       // Everyone is in: the host's own invite is no use to the host.
       expectRefusal(await ana.associateSeat({ factionId: "south", gameId: lobby.gameId }), "seat-taken");
       expectShape(await cy.disassociateSeat({ factionId: "south", gameId: lobby.gameId }), gameReply);
     }
+    expectShape(await bea.readySeat({ gameId: lobby.gameId, ready: true }), gameReply);
     const started = expectShape(await ana.startGame({ gameId: lobby.gameId }), gameReply).game;
     expect(started.seats.map((seat) => seat.holder)).toEqual(["PERSON", "PERSON", "COMPUTER"]);
     // No seats can be taken or given back once it is under way.
@@ -34,10 +52,17 @@ describe.skipIf(people < 2)("lifecycle", () => {
     const view = await getGame(ana, lobby.gameId);
     expect(view).toMatchObject({ host: true, inviteCode: lobby.inviteCode });
     expect(view.seats.map((seat) => seat.mine)).toEqual([false, false, false]);
+    expectShape(await bea.readySeat({ gameId: lobby.gameId, ready: true }), gameReply);
     expect(expectShape(await ana.startGame({ gameId: lobby.gameId }), gameReply).game.status).toBe("PLAYING");
     // The game waits for its one person; the host, with no seat, cannot send for them.
-    expectRefusal(await ana.stopSeat({ factionId: "north", gameId: lobby.gameId, revision: 0, turnNumber: 1 }), "not-your-seat");
-    expectShape(await bea.stopSeat({ factionId: "north", gameId: lobby.gameId, revision: 0, turnNumber: 1 }), gameReply);
+    expectRefusal(
+      await ana.stopSeat({ factionId: "north", gameId: lobby.gameId, revision: 0, turnNumber: 1 }),
+      "not-your-seat"
+    );
+    expectShape(
+      await bea.stopSeat({ factionId: "north", gameId: lobby.gameId, revision: 0, turnNumber: 1 }),
+      gameReply
+    );
     expect((await untilTurn(ana, lobby.gameId, 2)).turnNumber).toBe(2);
   });
 
@@ -51,21 +76,37 @@ describe.skipIf(people < 2)("lifecycle", () => {
       expectRefusal(await player.getGame({ inviteCode: lobby.inviteCode }), "unknown-game");
       expect((await allGames(player)).map((game) => game.gameId)).not.toContain(lobby.gameId);
     }
-    expectRefusal(await bea.associateSeat({ factionId: "north", gameId: lobby.gameId, inviteCode: lobby.inviteCode }), "unknown-game");
+    expectRefusal(
+      await bea.associateSeat({ factionId: "north", gameId: lobby.gameId, inviteCode: lobby.inviteCode }),
+      "unknown-game"
+    );
   });
 
   it.skipIf(people < 3)("hands a computer seat to a third person in the middle of the game", async () => {
     const [ana, bea, cy] = cast(target, "takeover", ["ana", "bea", "cy"]) as [Player, Player, Player];
-    const seats: Seat[] = [{ factionId: "republic", player: ana }, { factionId: "north", player: bea }];
+    const seats: Seat[] = [
+      { factionId: "republic", player: ana },
+      { factionId: "north", player: bea }
+    ];
     const table = await startTable(ana, spain, [seats[1] as Seat], "republic");
     await playTurn(table, seats, 1);
     // Turn 2: cy asks for the south from the computer; only the host's yes gives it.
-    const asked = expectShape(await cy.requestSeat({ factionId: "south", gameId: table.gameId, inviteCode: table.inviteCode }), gameReply).game;
-    expect(asked.seats.find((seat) => seat.factionId === "south")).toMatchObject({ holder: "COMPUTER", requested: true });
+    const asked = expectShape(
+      await cy.requestSeat({ factionId: "south", gameId: table.gameId, inviteCode: table.inviteCode }),
+      gameReply
+    ).game;
+    expect(asked.seats.find((seat) => seat.factionId === "south")).toMatchObject({
+      holder: "COMPUTER",
+      requested: true
+    });
     expectRefusal(await cy.getTurn({ factionId: "south", gameId: table.gameId, turnNumber: 2 }), "unknown-game");
     expectShape(await ana.approveSeat({ factionId: "south", gameId: table.gameId }), gameReply);
     const mine = await getGame(cy, table.gameId);
-    expect(mine.seats.find((seat) => seat.factionId === "south")).toMatchObject({ holder: "PERSON", mine: true, planning: true });
+    expect(mine.seats.find((seat) => seat.factionId === "south")).toMatchObject({
+      holder: "PERSON",
+      mine: true,
+      planning: true
+    });
     expect(mine.inviteCode, "a seat holder is shown the invite code").toBe(table.inviteCode);
     expect((await allGames(cy)).map((game) => game.gameId)).toContain(table.gameId);
     // The computer's draft is theirs to change, from revision 0.
@@ -76,9 +117,21 @@ describe.skipIf(people < 2)("lifecycle", () => {
     expect((await getGame(ana, table.gameId)).turnNumber).toBe(2);
     const found = await findOrders(cy, table.gameId, "south", 2, spain, { moves: 1 });
     expect(found.orders.length).toBeGreaterThan(0);
-    expectShape(await cy.stopSeat({ factionId: "south", gameId: table.gameId, revision: found.revision, turnNumber: 2 }), gameReply);
+    expectShape(
+      await cy.stopSeat({ factionId: "south", gameId: table.gameId, revision: found.revision, turnNumber: 2 }),
+      gameReply
+    );
     expect((await untilTurn(ana, table.gameId, 3)).turnNumber).toBe(3);
-    expect((await untilGame(cy, table.gameId, "turn 3 planned by three", (game) => game.seats.filter((seat) => seat.planning).length === 3)).turnNumber).toBe(3);
+    expect(
+      (
+        await untilGame(
+          cy,
+          table.gameId,
+          "turn 3 planned by three",
+          (game) => game.seats.filter((seat) => seat.planning).length === 3
+        )
+      ).turnNumber
+    ).toBe(3);
   });
 
   it("pauses a solo game with its orders kept, refuses play while paused, and resumes it with the clock", async () => {
@@ -91,29 +144,63 @@ describe.skipIf(people < 2)("lifecycle", () => {
     expect(stopped).toMatchObject({ reason: "host", status: "STOPPED" });
     expect(stopped.deadline, "a paused game has no deadline").toBeUndefined();
     expect((await allGames(ana)).find((game) => game.gameId === table.gameId)?.status).toBe("STOPPED");
-    expectRefusal(await ana.createOrders({ factionId: "republic", gameId: table.gameId, orders: [], revision: found.revision + 1, turnNumber: 1 }), "game-stopped");
-    expectRefusal(await ana.stopSeat({ factionId: "republic", gameId: table.gameId, revision: found.revision, turnNumber: 1 }), "game-stopped");
-    expect((await turnOf(ana, table.gameId, "republic", 1)).orders?.orders, "orders kept while paused").toEqual(found.orders);
+    expectRefusal(
+      await ana.createOrders({
+        factionId: "republic",
+        gameId: table.gameId,
+        orders: [],
+        revision: found.revision + 1,
+        turnNumber: 1
+      }),
+      "game-stopped"
+    );
+    expectRefusal(
+      await ana.stopSeat({ factionId: "republic", gameId: table.gameId, revision: found.revision, turnNumber: 1 }),
+      "game-stopped"
+    );
+    expect((await turnOf(ana, table.gameId, "republic", 1)).orders?.orders, "orders kept while paused").toEqual(
+      found.orders
+    );
     const resumed = expectShape(await ana.startGame({ gameId: table.gameId }), gameReply).game;
     expect(resumed.status).toBe("PLAYING");
     expect(resumed.reason).toBeUndefined();
     expect(resumed.deadline, "the clock runs again").toBeTypeOf("number");
-    expect((await turnOf(ana, table.gameId, "republic", 1)).orders).toEqual({ orders: found.orders, revision: found.revision });
+    expect((await turnOf(ana, table.gameId, "republic", 1)).orders).toEqual({
+      orders: found.orders,
+      revision: found.revision
+    });
     // And the game plays on: one more save, then End Turn resolves the turn.
-    expectShape(await ana.createOrders({ factionId: "republic", gameId: table.gameId, orders: [], revision: found.revision + 1, turnNumber: 1 }), ordersReply);
-    expectShape(await ana.stopSeat({ factionId: "republic", gameId: table.gameId, revision: found.revision + 1, turnNumber: 1 }), gameReply);
+    expectShape(
+      await ana.createOrders({
+        factionId: "republic",
+        gameId: table.gameId,
+        orders: [],
+        revision: found.revision + 1,
+        turnNumber: 1
+      }),
+      ordersReply
+    );
+    expectShape(
+      await ana.stopSeat({ factionId: "republic", gameId: table.gameId, revision: found.revision + 1, turnNumber: 1 }),
+      gameReply
+    );
     expect((await untilTurn(ana, table.gameId, 2)).turnNumber).toBe(2);
   });
 
   it.skipIf(!fast)("stops a game nobody acts in after three turns, and starts it again on request", async () => {
     const [ana] = cast(target, "idle", ["ana"], { fast: true }) as [Player];
     const table = await startTable(ana, spain, [], "republic", 10);
-    const stopped = await untilGame(ana, table.gameId, "the idle stop", (game) => game.status === "STOPPED", { timeoutMs: 60_000 });
+    const stopped = await untilGame(ana, table.gameId, "the idle stop", (game) => game.status === "STOPPED", {
+      timeoutMs: 60_000
+    });
     expect(stopped.reason).toBe("idle");
     // Three turns went by with nobody sending: 1, 2 and 3 are on record and turn 4 is waiting.
     expect(stopped.turnNumber).toBe(4);
     expect(stopped.deadline).toBeUndefined();
-    expectRefusal(await ana.stopSeat({ factionId: "republic", gameId: table.gameId, revision: 0, turnNumber: 4 }), "game-stopped");
+    expectRefusal(
+      await ana.stopSeat({ factionId: "republic", gameId: table.gameId, revision: 0, turnNumber: 4 }),
+      "game-stopped"
+    );
     const resumed = expectShape(await ana.startGame({ gameId: table.gameId }), gameReply).game;
     expect(resumed).toMatchObject({ status: "PLAYING", turnNumber: 4 });
     expect(resumed.reason).toBeUndefined();

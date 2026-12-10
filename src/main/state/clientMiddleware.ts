@@ -18,7 +18,8 @@ export function createClientMiddleware(client: GameClient | undefined, source: C
     const result = next(action);
     const after = api.getState() as Commanding;
     revision = Math.max(revision, after.game.view?.saved?.revision ?? 0) + 1;
-    for (const command of commandsFor(before, after, action as Parameters<typeof commandsFor>[2], revision)) client?.send(command);
+    for (const command of commandsFor(before, after, action as Parameters<typeof commandsFor>[2], revision))
+      client?.send(command);
     return result;
   };
 }

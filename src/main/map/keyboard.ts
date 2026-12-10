@@ -7,7 +7,7 @@ export type MapKeyIntent =
   | { readonly kind: "zoom-in" }
   | { readonly kind: "zoom-out" };
 
-/** How far a quick tap of a pan key moves the map, in screen pixels (K1). */
+/** How far a quick tap of a pan key moves the map, in screen pixels. */
 export const panStepPixels = 60;
 
 export function mapKeyIntent(key: string): MapKeyIntent | undefined {
@@ -46,7 +46,7 @@ export function mapKeyIntent(key: string): MapKeyIntent | undefined {
 }
 
 /**
- * Smooth keyboard panning (K1). The view moves at `cruiseSpeed` screen pixels per second
+ * Smooth keyboard panning. The view moves at `cruiseSpeed` screen pixels per second
  * after a linear ease-in of `easeMs`; a frame never integrates more than `maxFrameMs`, so a
  * late frame cannot jump.
  */
@@ -126,12 +126,17 @@ export function easedDistance(from: number, to: number): number {
  */
 export function advancePan(state: PanState, frameMs: number): PanStep {
   const unique = new Set([...state.keys.values()].map((key) => key.direction));
-  const sum = [...unique].reduce((total, direction) => ({ x: total.x + panVectors[direction].x, y: total.y + panVectors[direction].y }), { x: 0, y: 0 });
+  const sum = [...unique].reduce(
+    (total, direction) => ({ x: total.x + panVectors[direction].x, y: total.y + panVectors[direction].y }),
+    { x: 0, y: 0 }
+  );
   const length = Math.hypot(sum.x, sum.y);
-  const along = (key: PanKey): number => (length === 0 ? 0 : (panVectors[key.direction].x * sum.x + panVectors[key.direction].y * sum.y) / length);
+  const along = (key: PanKey): number =>
+    length === 0 ? 0 : (panVectors[key.direction].x * sum.x + panVectors[key.direction].y * sum.y) / length;
   // A released key that no longer moves the view (cancelled by its opposite) has nothing left to glide.
   const live = [...state.keys].filter(([, key]) => key.held || along(key) > 0);
-  if (length === 0) return { deltaX: 0, deltaY: 0, state: live.length === 0 ? idlePan : { elapsed: 0, keys: new Map(live) } };
+  if (length === 0)
+    return { deltaX: 0, deltaY: 0, state: live.length === 0 ? idlePan : { elapsed: 0, keys: new Map(live) } };
   const dt = Math.min(Math.max(frameMs, 0), panMotion.maxFrameMs);
   let distance = easedDistance(state.elapsed, state.elapsed + dt);
   if (live.every(([, key]) => !key.held)) {
@@ -152,7 +157,7 @@ export function advancePan(state: PanState, frameMs: number): PanStep {
 export type KeyTarget = "editable" | "native-control" | "map";
 
 /**
- * B3: native buttons and form controls keep their own Enter/Space activation, and editable
+ * Native buttons and form controls keep their own Enter/Space activation, and editable
  * fields keep every key. Only map surfaces (the map itself and SVG territories) get "select".
  */
 export function shouldHandleMapKey(intent: MapKeyIntent, target: KeyTarget): boolean {

@@ -53,7 +53,8 @@ export function simplifyRing(ring: Ring, tolerance: number): Point[] {
   const points = [...ring];
   const first = points[0];
   const last = points[points.length - 1];
-  if (first !== undefined && last !== undefined && points.length > 1 && first.x === last.x && first.y === last.y) points.pop();
+  if (first !== undefined && last !== undefined && points.length > 1 && first.x === last.x && first.y === last.y)
+    points.pop();
   if (points.length < 4) return points;
   const keep = new Uint8Array(points.length);
   keep[0] = 1;
@@ -86,7 +87,8 @@ export function containsPoint(rings: readonly Ring[], point: Point): boolean {
     for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index, index += 1) {
       const a = ring[index] as Point;
       const b = ring[previous] as Point;
-      if ((a.y > point.y) !== (b.y > point.y) && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+      if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x)
+        inside = !inside;
     }
   }
   return inside;
@@ -115,7 +117,13 @@ export function poleOfInaccessibility(rings: readonly Ring[], precision: number)
   const minX = Math.min(...xs);
   const minY = Math.min(...ys);
   const size = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY);
-  interface Cell { readonly x: number; readonly y: number; readonly half: number; readonly distance: number; readonly potential: number }
+  interface Cell {
+    readonly x: number;
+    readonly y: number;
+    readonly half: number;
+    readonly distance: number;
+    readonly potential: number;
+  }
   const cell = (x: number, y: number, half: number): Cell => {
     const point = { x, y };
     const distance = (containsPoint(rings, point) ? 1 : -1) * distanceToEdges(rings, point);

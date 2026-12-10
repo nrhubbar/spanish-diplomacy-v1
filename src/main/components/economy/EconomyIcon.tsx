@@ -1,29 +1,13 @@
 import type { JSX } from "react";
+import type { EconomyIconName } from "../../presentation/screens/icons";
 import type { BuildingDefinition, BuildProject, DevelopmentDefinition, ResourceId, Scenario } from "../../engine/types";
 
 /**
- * X8: small line icons for resources, development, improvements and buildings. They are drawn in
+ * Small line icons for resources, development, improvements and buildings. They are drawn in
  * `currentColor` on a 16-unit grid and hidden from assistive technology; the text beside them
  * carries the meaning. Code never names a scenario's ids: a building's icon comes from its first
  * effect, a development track's from whether it needs a city and which resource it yields.
  */
-export type EconomyIconName =
-  | "coin"
-  | "people"
-  | "wheat"
-  | "pick"
-  | "chimney"
-  | "rail"
-  | "anchor"
-  | "flag"
-  | "crate"
-  | "cross"
-  | "fort"
-  | "plane"
-  | "runway"
-  | "junction"
-  | "skull"
-  | "star";
 
 const paths: Readonly<Record<EconomyIconName, string>> = {
   anchor: "M8 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3M8 5.5v8M5 7.5h6M3 10c0 2.2 2.2 3.5 5 3.5s5-1.3 5-3.5",
@@ -34,20 +18,45 @@ const paths: Readonly<Record<EconomyIconName, string>> = {
   flag: "M3.5 14V2.5M3.5 3h8l-2 2.5 2 2.5h-8",
   fort: "M2.5 14V6h2v1.5h2V6h3v1.5h2V6h2v8zM6.5 14v-3h3v3",
   junction: "M3 14 8 2l5 12M4.5 10.5h7M6 7h4M8 10.5 13 14",
-  people: "M5.5 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4M2 13c0-2.2 1.6-4 3.5-4S9 10.8 9 13M11 4a1.7 1.7 0 1 1 0 3.4A1.7 1.7 0 0 1 11 4M10 9.2c.3-.1.7-.2 1-.2 1.7 0 3 1.6 3 3.6",
+  people:
+    "M5.5 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4M2 13c0-2.2 1.6-4 3.5-4S9 10.8 9 13M11 4a1.7 1.7 0 1 1 0 3.4A1.7 1.7 0 0 1 11 4M10 9.2c.3-.1.7-.2 1-.2 1.7 0 3 1.6 3 3.6",
   pick: "M3 13 10 6M6.5 3.5c2.5-1 5-.5 6.5 1-1.5-.5-3.5-.5-5 .5zM8 5l3 3",
-  plane: "M8 1.5c.6 0 1 .6 1 1.5v3.5l5 3v1.5l-5-1.5V13l1.5 1.2V15L8 14.3 5.5 15v-.8L7 13V9.5L2 11V9.5l5-3V3c0-.9.4-1.5 1-1.5",
+  plane:
+    "M8 1.5c.6 0 1 .6 1 1.5v3.5l5 3v1.5l-5-1.5V13l1.5 1.2V15L8 14.3 5.5 15v-.8L7 13V9.5L2 11V9.5l5-3V3c0-.9.4-1.5 1-1.5",
   rail: "M5 1.5 3 14.5M11 1.5l2 13M3.8 4h8.4M3.4 7.5h9.2M3 11h10",
-  runway: "M8 1.5c.5 0 .8.5.8 1.2V5l3.7 2.2v1.2L8.8 7.3v2.2l1.2.9v.8L8 10.7l-2 .5v-.8l1.2-.9V7.3L3.5 8.4V7.2L7.2 5V2.7c0-.7.3-1.2.8-1.2M2 14.5h12",
-  skull: "M4 6a4 4 0 1 1 8 0c0 1.3-.6 2.2-1.5 2.8v1.7h-5V8.8C4.6 8.2 4 7.3 4 6M6.2 6.1h.5M9.3 6.1h.5M8 7.7v.4M2.8 11.2l10.4 3M13.2 11.2l-10.4 3",
+  runway:
+    "M8 1.5c.5 0 .8.5.8 1.2V5l3.7 2.2v1.2L8.8 7.3v2.2l1.2.9v.8L8 10.7l-2 .5v-.8l1.2-.9V7.3L3.5 8.4V7.2L7.2 5V2.7c0-.7.3-1.2.8-1.2M2 14.5h12",
+  skull:
+    "M4 6a4 4 0 1 1 8 0c0 1.3-.6 2.2-1.5 2.8v1.7h-5V8.8C4.6 8.2 4 7.3 4 6M6.2 6.1h.5M9.3 6.1h.5M8 7.7v.4M2.8 11.2l10.4 3M13.2 11.2l-10.4 3",
   star: "m8 1.8 1.8 4 4.3.4-3.3 2.9 1 4.2L8 11.1l-3.8 2.2 1-4.2-3.3-2.9 4.3-.4z",
-  wheat: "M8 14.5V5M8 8c-2 0-3-1.2-3-3 2 0 3 1.2 3 3M8 8c2 0 3-1.2 3-3-2 0-3 1.2-3 3M8 11c-2 0-3-1.2-3-3 2 0 3 1.2 3 3M8 11c2 0 3-1.2 3-3-2 0-3 1.2-3 3M8 5c-.8-.8-.8-2.2 0-3 .8.8.8 2.2 0 3"
+  wheat:
+    "M8 14.5V5M8 8c-2 0-3-1.2-3-3 2 0 3 1.2 3 3M8 8c2 0 3-1.2 3-3-2 0-3 1.2-3 3M8 11c-2 0-3-1.2-3-3 2 0 3 1.2 3 3M8 11c2 0 3-1.2 3-3-2 0-3 1.2-3 3M8 5c-.8-.8-.8-2.2 0-3 .8.8.8 2.2 0 3"
 };
 
-export function EconomyIcon({ className, name }: { readonly className?: string; readonly name: EconomyIconName }): JSX.Element {
+export function EconomyIcon({
+  className,
+  name
+}: {
+  readonly className?: string;
+  readonly name: EconomyIconName;
+}): JSX.Element {
   return (
-    <svg aria-hidden="true" className={`economy-icon${className === undefined ? "" : ` ${className}`}`} focusable="false" height="16" viewBox="0 0 16 16" width="16">
-      <path d={paths[name]} fill={name === "star" ? "currentColor" : "none"} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.3" />
+    <svg
+      aria-hidden="true"
+      className={`economy-icon${className === undefined ? "" : ` ${className}`}`}
+      focusable="false"
+      height="16"
+      viewBox="0 0 16 16"
+      width="16"
+    >
+      <path
+        d={paths[name]}
+        fill={name === "star" ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.3"
+      />
     </svg>
   );
 }

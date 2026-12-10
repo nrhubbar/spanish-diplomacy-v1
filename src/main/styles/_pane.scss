@@ -1,39 +1,4 @@
-// Large text in a narrow pane: the header takes rows instead of squeezing the title.
-@container map-pane (max-width: 18rem) {
-  .map-pane-header {
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    padding: 0.25rem 0.5rem;
-  }
-
-  .map-pane-title {
-    flex: 1 1 60%;
-    overflow-wrap: break-word;
-    font-size: 1rem;
-  }
-
-  .map-pane-bar-action {
-    flex: 1 1 100%;
-    order: 1;
-  }
-}
-
-@container map-pane (max-width: 440px) {
-  .map-pane-toggle {
-    justify-content: center;
-    width: 2.2rem;
-    padding: 0;
-  }
-
-  .map-pane-toggle-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
+@use "tokens" as *;
 
 .campaign-map[data-pane-layout="sheet"] .map-legend {
   bottom: auto;
@@ -57,20 +22,17 @@
 }
 
 .pane-section + .pane-section {
-  border-top: 1px solid hsla(25, 20%, 12%, 0.15);
+  border-top: 1px solid palette(ink, 0.15);
 }
 
-.pane-hint,
-.pane-meta {
+.pane-hint {
   margin-top: 0.35rem;
   color: var(--ink-soft);
   font-size: 0.88rem;
 }
 
-.formation-list,
 .order-list,
-.change-list,
-.progress-list {
+.change-list {
   display: grid;
   gap: 0.35rem;
   margin: 0.6rem 0 0;

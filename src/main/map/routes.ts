@@ -1,7 +1,19 @@
 import { orderLine } from "../engine/network/lines";
-import type { BattleOutcome, BattleResult, FactionId, GameState, MoveLeg, MoveOrder, Scenario, SubTerritoryId, TerritoryId, TurnOutcome, UnitId } from "../engine/types";
-import { affectedFaction } from "../presentation/battle";
-import { battleTitle, isBattle, resultKeyOf } from "../presentation/grades";
+import type {
+  BattleOutcome,
+  BattleResult,
+  FactionId,
+  GameState,
+  MoveLeg,
+  MoveOrder,
+  Scenario,
+  SubTerritoryId,
+  TerritoryId,
+  TurnOutcome,
+  UnitId
+} from "../engine/types";
+import { affectedFaction } from "../presentation/battle/battles";
+import { battleTitle, isBattle, resultKeyOf } from "../presentation/battle/grades";
 import type { MapPoint } from "../scenarios/loader";
 
 export type RouteKind = "planned" | "moved" | "bounced" | "disbanded" | "battle" | "retreat";
@@ -11,7 +23,7 @@ export interface RouteBattle {
   readonly affectedFactionId: FactionId;
   /** The result key its medallion draws: its grade's family. */
   readonly result: BattleResult;
-  /** D8: the result as players read it, named on hover: the grade's name. */
+  /** The result as players read it, named on hover: the grade's name. */
   readonly title: string;
 }
 
@@ -25,7 +37,7 @@ export interface RouteGroup {
   readonly kind: RouteKind;
   /** 0 for the first route between this origin and destination; later ones run further out. */
   readonly lane: number;
-  /** U8: the sub-territories along the links the move uses (`orderLine`); empty when unknown, which draws it straight. */
+  /** The sub-territories along the links the move uses (`orderLine`); empty when unknown, which draws it straight. */
   readonly line: readonly SubTerritoryId[];
   readonly to: TerritoryId;
   /** The units drawn by this route, in order (notes 1 and 6: a planned attack's box shows their attack). */
@@ -44,16 +56,19 @@ interface RouteEntry {
 
 /**
  * The moves that ended in a battle: attackers (and, on the road or into an empty territory,
- * the other side too) from where they set out to where they fought. Standing battles (M27)
+ * the other side too) from where they set out to where they fought. Standing battles
  * moved nobody, so they draw no route.
  */
 export function battleRoutes(battle: BattleOutcome, scenario?: Scenario): readonly RouteEntry[] {
   const mark = routeBattle(battle, scenario);
   const { site } = battle;
-  const armies = site.kind === "assault" ? battle.attacker.armies : [...battle.attacker.armies, ...battle.defender.armies];
+  const armies =
+    site.kind === "assault" ? battle.attacker.armies : [...battle.attacker.armies, ...battle.defender.armies];
   return armies.flatMap((army) => {
     const to = site.kind === "meeting" ? site.between.find((id) => id !== army.from) : site.territoryId;
-    return to === undefined || to === army.from ? [] : [{ battle: mark, factionId: army.factionId, from: army.from, kind: "battle", to, unitId: army.unitId }];
+    return to === undefined || to === army.from
+      ? []
+      : [{ battle: mark, factionId: army.factionId, from: army.from, kind: "battle", to, unitId: army.unitId }];
   });
 }
 
@@ -66,7 +81,9 @@ export function retreatRoutes(outcome: TurnOutcome): readonly RouteEntry[] {
   return outcome.armies.flatMap((army): RouteEntry[] => {
     const { ending } = army;
     if ((ending.kind !== "home" && ending.kind !== "pushed-back") || ending.to === outcome.territoryId) return [];
-    return [{ factionId: army.factionId, from: outcome.territoryId, kind: "retreat", to: ending.to, unitId: army.unitId }];
+    return [
+      { factionId: army.factionId, from: outcome.territoryId, kind: "retreat", to: ending.to, unitId: army.unitId }
+    ];
   });
 }
 
@@ -81,8 +98,12 @@ export function routeBattle(battle: BattleOutcome, scenario?: Scenario): RouteBa
 /** Lines already worked out, per start-of-turn state, so panning the map never re-checks a route. */
 const lineCache = new WeakMap<GameState, Map<string, readonly SubTerritoryId[]>>();
 
-/** U8: the links a move uses, read from the start-of-turn `state` (`orderLine`), cached per state. */
-export function routeLine(scenario: Scenario, state: GameState, entry: Pick<RouteEntry, "factionId" | "from" | "legs" | "to" | "unitId">): readonly SubTerritoryId[] {
+/** The links a move uses, read from the start-of-turn `state` (`orderLine`), cached per state. */
+export function routeLine(
+  scenario: Scenario,
+  state: GameState,
+  entry: Pick<RouteEntry, "factionId" | "from" | "legs" | "to" | "unitId">
+): readonly SubTerritoryId[] {
   let lines = lineCache.get(state);
   if (lines === undefined) {
     lines = new Map();
@@ -93,7 +114,8 @@ export function routeLine(scenario: Scenario, state: GameState, entry: Pick<Rout
   if (line === undefined) {
     const traced = orderLine(scenario, state, { ...entry, ...(entry.legs === undefined ? {} : { legs: entry.legs }) });
     // On a later board (the turn report) a route may be traced from elsewhere: keep only a line from `from` to `to`.
-    const territoryOf = (id: SubTerritoryId | undefined) => (id === undefined ? undefined : scenario.index.subTerritories.get(id)?.territoryId);
+    const territoryOf = (id: SubTerritoryId | undefined) =>
+      id === undefined ? undefined : scenario.index.subTerritories.get(id)?.territoryId;
     line = territoryOf(traced[0]) === entry.from && territoryOf(traced[traced.length - 1]) === entry.to ? traced : [];
     lines.set(key, line);
   }
@@ -101,19 +123,39 @@ export function routeLine(scenario: Scenario, state: GameState, entry: Pick<Rout
 }
 
 /**
- * V10: one route per (origin, destination, faction, result, links), with a count instead of
+ * One route per (origin, destination, faction, result, links), with a count instead of
  * duplicates. Routes of different factions or results along the same origin and destination get
- * their own lane. U8: with the scenario and the start-of-turn state, each route carries the links
+ * their own lane. With the scenario and the start-of-turn state, each route carries the links
  * it follows.
  */
-export function groupRoutes(planned: readonly MoveOrder[], outcomes: readonly TurnOutcome[], scenario?: Scenario, state?: GameState): readonly RouteGroup[] {
-  const fromOrder = (kind: RouteKind, order: MoveOrder): RouteEntry => ({ factionId: order.factionId, from: order.from, kind, ...(order.legs === undefined ? {} : { legs: order.legs }), to: order.to, unitId: order.unitId });
-  // A battle's armies carry no legs; the move each made does, so its line can follow them.
-  const legsOf = new Map(outcomes.flatMap((outcome) => ("order" in outcome && outcome.order.kind === "move" && outcome.order.legs !== undefined ? [[`${outcome.order.unitId}:${outcome.order.from}`, outcome.order.legs] as const] : [])));
-  const fought = outcomes.flatMap((outcome) => (isBattle(outcome) ? battleRoutes(outcome, scenario) : [])).map((entry) => {
-    const legs = legsOf.get(`${entry.unitId}:${entry.from}`);
-    return legs === undefined || legs[legs.length - 1]?.to !== entry.to ? entry : { ...entry, legs };
+export function groupRoutes(
+  planned: readonly MoveOrder[],
+  outcomes: readonly TurnOutcome[],
+  scenario?: Scenario,
+  state?: GameState
+): readonly RouteGroup[] {
+  const fromOrder = (kind: RouteKind, order: MoveOrder): RouteEntry => ({
+    factionId: order.factionId,
+    from: order.from,
+    kind,
+    ...(order.legs === undefined ? {} : { legs: order.legs }),
+    to: order.to,
+    unitId: order.unitId
   });
+  // A battle's armies carry no legs; the move each made does, so its line can follow them.
+  const legsOf = new Map(
+    outcomes.flatMap((outcome) =>
+      "order" in outcome && outcome.order.kind === "move" && outcome.order.legs !== undefined
+        ? [[`${outcome.order.unitId}:${outcome.order.from}`, outcome.order.legs] as const]
+        : []
+    )
+  );
+  const fought = outcomes
+    .flatMap((outcome) => (isBattle(outcome) ? battleRoutes(outcome, scenario) : []))
+    .map((entry) => {
+      const legs = legsOf.get(`${entry.unitId}:${entry.from}`);
+      return legs === undefined || legs[legs.length - 1]?.to !== entry.to ? entry : { ...entry, legs };
+    });
   // A move that ended in a battle shows the battle, not a bounce or loss icon.
   const inBattle = new Set(fought.map((entry) => `${entry.unitId}:${entry.from}:${entry.to}`));
   const fromOutcome = (outcome: TurnOutcome): readonly RouteEntry[] => {
@@ -146,7 +188,18 @@ export function groupRoutes(planned: readonly MoveOrder[], outcomes: readonly Tu
       const pair = `${from}:${to}`;
       const lane = lanes.get(pair) ?? 0;
       lanes.set(pair, lane + 1);
-      groups.set(key, { ...(battle === undefined ? {} : { battle }), count: 1, factionId, from, key, kind, lane, line, to, unitIds: [unitId] });
+      groups.set(key, {
+        ...(battle === undefined ? {} : { battle }),
+        count: 1,
+        factionId,
+        from,
+        key,
+        kind,
+        lane,
+        line,
+        to,
+        unitIds: [unitId]
+      });
     } else {
       groups.set(key, { ...existing, count: existing.count + 1, unitIds: [...existing.unitIds, unitId] });
     }
@@ -160,7 +213,7 @@ export interface RouteCurve {
   readonly start: MapPoint;
 }
 
-/** A gentle quadratic arc for the sea lanes; order lines follow the links instead (U8). */
+/** A gentle quadratic arc for the sea lanes; order lines follow the links instead. */
 export function routeCurve(from: MapPoint, to: MapPoint, bend = 0.18): RouteCurve {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
@@ -178,7 +231,7 @@ export interface RoutePoints {
 }
 
 /**
- * U8: the points a route is drawn through: the capitals of the sub-territories along the links it
+ * The points a route is drawn through: the capitals of the sub-territories along the links it
  * uses, or, without a line (a scenario without links, a move the start-of-turn state no longer
  * describes), straight from anchor to anchor. Never a curve.
  */
@@ -204,7 +257,8 @@ export function pointAlong(points: readonly MapPoint[], share: number): MapPoint
   let left = Math.max(0, Math.min(1, share)) * polylineLength(points);
   for (const [a, b] of segmentsOf(points)) {
     const length = distance(a, b);
-    if (length > 0 && left <= length) return { x: a.x + ((b.x - a.x) * left) / length, y: a.y + ((b.y - a.y) * left) / length };
+    if (length > 0 && left <= length)
+      return { x: a.x + ((b.x - a.x) * left) / length, y: a.y + ((b.y - a.y) * left) / length };
     left -= length;
   }
   return points[points.length - 1] ?? { x: 0, y: 0 };
@@ -275,9 +329,17 @@ export interface RouteDrawing {
   readonly points: readonly MapPoint[];
 }
 
-/** U8: the route's geometry, `unit` map units to a screen pixel. `RouteLayer` and the battle buttons share it. */
-export function routeShape(route: Pick<RouteGroup, "from" | "lane" | "line" | "to">, points: RoutePoints, unit: number): RouteDrawing {
-  const line = trimPolyline(offsetPolyline(routePoints(route, points), laneOffset(route.lane) * unit), 6 * unit, 10 * unit);
+/** The route's geometry, `unit` map units to a screen pixel. `RouteLayer` and the battle buttons share it. */
+export function routeShape(
+  route: Pick<RouteGroup, "from" | "lane" | "line" | "to">,
+  points: RoutePoints,
+  unit: number
+): RouteDrawing {
+  const line = trimPolyline(
+    offsetPolyline(routePoints(route, points), laneOffset(route.lane) * unit),
+    6 * unit,
+    10 * unit
+  );
   return {
     head: polylineHead(line, 9 * unit),
     length: polylineLength(line),

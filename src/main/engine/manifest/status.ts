@@ -1,5 +1,15 @@
 import { canAfford, shortfall, treasuryOf } from "../economy/resources";
-import type { FactionId, FactionManifest, GameState, ItemId, ManifestCondition, ManifestItem, ManifestRefusal, ResourceId, Scenario } from "../types";
+import type {
+  FactionId,
+  FactionManifest,
+  GameState,
+  ItemId,
+  ManifestCondition,
+  ManifestItem,
+  ManifestRefusal,
+  ResourceId,
+  Scenario
+} from "../types";
 import { unmet } from "./conditions";
 import { placeNeeds } from "./effects";
 import { appliesTo, entryOf, itemOf } from "./items";
@@ -53,7 +63,10 @@ export function itemStatus(scenario: Scenario, state: GameState, factionId: Fact
   if (closers.length > 0) return { by: closers, state: "closed" };
   const rivals = item.excludedBy.filter((excluder) => isWorkedOn(entry, excluder));
   if (rivals.length > 0) return { by: rivals, state: "ruled-out" };
-  const missing = [...unmet(scenario, state, factionId, conditionsOf(item)), ...placeNeeds(scenario, state, factionId, item)];
+  const missing = [
+    ...unmet(scenario, state, factionId, conditionsOf(item)),
+    ...placeNeeds(scenario, state, factionId, item)
+  ];
   if (missing.length > 0) return { state: "locked", unmet: missing };
   const progress = entry.progress[item.id];
   return progress === undefined ? { state: "open" } : { progress, state: "paused" };
@@ -65,18 +78,26 @@ export function priceToStart(state: GameState, factionId: FactionId, item: Manif
 }
 
 /** Why a Manifest order fails against the start-of-turn state, or undefined when it may be given. */
-export function manifestRefusal(scenario: Scenario, state: GameState, order: { readonly factionId: FactionId; readonly itemId: ItemId; readonly slot: number }): ManifestRefusal | undefined {
+export function manifestRefusal(
+  scenario: Scenario,
+  state: GameState,
+  order: { readonly factionId: FactionId; readonly itemId: ItemId; readonly slot: number }
+): ManifestRefusal | undefined {
   const item = itemOf(scenario, order.itemId);
   if (item === undefined) return { code: "manifest-unknown-item" };
-  if (!scenario.index.factions.has(order.factionId) || !appliesTo(item, order.factionId)) return { code: "manifest-not-for-faction" };
+  if (!scenario.index.factions.has(order.factionId) || !appliesTo(item, order.factionId))
+    return { code: "manifest-not-for-faction" };
   const slots = slotCount(scenario, state, order.factionId);
-  if (!Number.isInteger(order.slot) || order.slot < 0 || order.slot >= slots) return { code: "manifest-no-such-slot", slots };
+  if (!Number.isInteger(order.slot) || order.slot < 0 || order.slot >= slots)
+    return { code: "manifest-no-such-slot", slots };
   const status = itemStatus(scenario, state, order.factionId, item);
   switch (status.state) {
     case "done":
       return { code: "manifest-already-done" };
     case "active":
-      return status.slot === order.slot ? { code: "manifest-already-active" } : { code: "manifest-in-other-slot", slot: status.slot };
+      return status.slot === order.slot
+        ? { code: "manifest-already-active" }
+        : { code: "manifest-in-other-slot", slot: status.slot };
     case "ruled-out":
       return { by: status.by, code: "manifest-rules-out" };
     case "taken":

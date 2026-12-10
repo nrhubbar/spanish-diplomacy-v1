@@ -1,9 +1,9 @@
 import type { JSX } from "react";
-import type { BlockKind } from "../../presentation/unitBlock";
+import type { BlockKind } from "../../presentation/card/unitBlock";
 import { LineIcon } from "../LineIcon";
 
 /**
- * Milestone 5 (rail-reasons): the icon of a greyed unit row, one for each reason a unit can't join
+ * The icon of a greyed unit row, one for each reason a unit can't join
  * a move. Each is the thing that stops it with a slash through it, in the same line style as the
  * facts grid's; the stylesheet draws them red. The train with a slash is the out-of-capacity one.
  */

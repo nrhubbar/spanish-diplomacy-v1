@@ -29,7 +29,10 @@ describe("online timers", () => {
 
 describe("clockDeadline", () => {
   it("is the earliest end of the running clocks, and nothing without a timer or a running clock", () => {
-    const clocks = { a: { budgetMs: 600_000, runningSince: 1000, spentMs: 0 }, b: { budgetMs: 300_000, runningSince: 2000, spentMs: 100_000 } } as never;
+    const clocks = {
+      a: { budgetMs: 600_000, runningSince: 1000, spentMs: 0 },
+      b: { budgetMs: 300_000, runningSince: 2000, spentMs: 100_000 }
+    } as never;
     expect(clockDeadline({ clocks, timerMinutes: 10 })).toBe(202_000);
     expect(clockDeadline({ clocks: { a: { budgetMs: 1, spentMs: 0 } } as never, timerMinutes: 10 })).toBeUndefined();
     expect(clockDeadline({ clocks, timerMinutes: 0 })).toBeUndefined();
@@ -42,12 +45,25 @@ describe("resolveReady", () => {
     const entropy = drawEntropy(seededEntropy(3));
     const waiting = resolveReady(scenario, game.record, 0, entropy);
     expect(waiting).toEqual({ ok: true, record: game.record });
-    const sent = { ...game.record, orders: Object.fromEntries(Object.entries(game.record.orders).map(([id, saved]) => [id, { ...saved!, ended: true }])) };
+    const sent = {
+      ...game.record,
+      orders: Object.fromEntries(
+        Object.entries(game.record.orders).map(([id, saved]) => [id, { ...saved!, ended: true }])
+      )
+    };
     const done = resolveReady(scenario, sent, 0, entropy);
     expect(done.ok && done.record.state.turnNumber).toBe(2);
     expect(done.ok && done.record.version).toBe(sent.version + 1);
-    expect(resolveReady(scenario, { ...sent, status: "stopped" }, 0, entropy)).toEqual({ ok: false, refusal: { code: "game-stopped" } });
-    expect(applyCommand(scenario, { ...sent, status: "stopped" }, ana, { kind: "expire", turnNumber: 1 }, 0, entropy)).toEqual({ ok: false, refusal: { code: "game-stopped" } });
-    expect(resolveReady(scenario, { ...sent, status: "ended" }, 0, entropy)).toEqual({ ok: false, refusal: { code: "game-ended" } });
+    expect(resolveReady(scenario, { ...sent, status: "stopped" }, 0, entropy)).toEqual({
+      ok: false,
+      refusal: { code: "game-stopped" }
+    });
+    expect(
+      applyCommand(scenario, { ...sent, status: "stopped" }, ana, { kind: "expire", turnNumber: 1 }, 0, entropy)
+    ).toEqual({ ok: false, refusal: { code: "game-stopped" } });
+    expect(resolveReady(scenario, { ...sent, status: "ended" }, 0, entropy)).toEqual({
+      ok: false,
+      refusal: { code: "game-ended" }
+    });
   });
 });

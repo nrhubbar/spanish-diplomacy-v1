@@ -14,7 +14,22 @@ import { judgeStatements } from "../ai/chat/judge";
 import { emptyChat, withChat } from "../engine/chat/state";
 import { checkOrders, checkTreatyCommand } from "./submission";
 import { isSpent, openingClocks, pausedClock, playersOf, runningClock } from "./clock";
-import { type CommandResult, type DroppedOrder, type EntropyPort, type ResolveEntropy, type FactionOrders, type GameCommand, type GameRecord, type GameRefusal, type NewGame, type PlayerId, recordSchemaVersion, rulesVersion, type TurnEntropy, type TurnRecord } from "./types";
+import {
+  type CommandResult,
+  type DroppedOrder,
+  type EntropyPort,
+  type ResolveEntropy,
+  type FactionOrders,
+  type GameCommand,
+  type GameRecord,
+  type GameRefusal,
+  type NewGame,
+  type PlayerId,
+  recordSchemaVersion,
+  rulesVersion,
+  type TurnEntropy,
+  type TurnRecord
+} from "./types";
 
 /**
  * The authoritative game: every rule of who may do what, when a turn resolves, and what is kept.
@@ -34,26 +49,37 @@ export function rollsFrom(entropy: string): RollSource {
 }
 
 /** Replays a resolved turn: its board before, the orders it took and the bytes recorded for its resolution. */
-export function replayTurn(scenario: Scenario, before: GameState, submissions: readonly PlayerSubmission[], resolution: string, computers: readonly FactionId[] = []): TurnResolutionResult {
+export function replayTurn(
+  scenario: Scenario,
+  before: GameState,
+  submissions: readonly PlayerSubmission[],
+  resolution: string,
+  computers: readonly FactionId[] = []
+): TurnResolutionResult {
   // A computer party marks the drafts it has not marked, and gives its notices, at the moment they are revealed.
   const rolls = rollsFrom(resolution);
   return resolveTurn(scenario, markForComputers(scenario, before, computers, rolls), submissions, rolls);
 }
 
 export function createGame(scenario: Scenario, game: NewGame, now: number, planning: Uint8Array): GameRecord {
-  return openTurn(scenario, {
-    ...game,
-    clocks: {},
-    orders: {},
-    planningEntropy: "",
-    rulesVersion,
-    scenarioId: scenario.id,
-    schemaVersion: recordSchemaVersion,
-    state: initialGameState(scenario),
-    status: "planning",
-    turns: [],
-    version: 1
-  }, now, planning);
+  return openTurn(
+    scenario,
+    {
+      ...game,
+      clocks: {},
+      orders: {},
+      planningEntropy: "",
+      rulesVersion,
+      scenarioId: scenario.id,
+      schemaVersion: recordSchemaVersion,
+      state: initialGameState(scenario),
+      status: "planning",
+      turns: [],
+      version: 1
+    },
+    now,
+    planning
+  );
 }
 
 /** What a viewer saw of a turn: its faction's view, or the shared one with no viewer. */
@@ -63,11 +89,17 @@ export function outcomesSeen(turn: TurnRecord, viewer: FactionId | undefined): T
 }
 
 /**
- * $6, U4 (CT-37, CT-38): a turn's entry, filtered once for every faction and for a shared screen
+ * A turn's entry, filtered once for every faction and for a shared screen
  * when the turn is written, against that turn's own final board and reveals. A later reveal
- * never opens an earlier turn, and a reveal lasts its one turn (D7).
+ * never opens an earlier turn, and a reveal lasts its one turn.
  */
-export function turnRecord(scenario: Scenario, finalState: GameState, outcomes: TurnRecord["outcomes"], entropy: TurnEntropy, reasons: TurnRecord["reasons"] = {}): TurnRecord {
+export function turnRecord(
+  scenario: Scenario,
+  finalState: GameState,
+  outcomes: TurnRecord["outcomes"],
+  entropy: TurnEntropy,
+  reasons: TurnRecord["reasons"] = {}
+): TurnRecord {
   const seenBy = (viewer: FactionId | undefined): readonly number[] => {
     const visible = new Set(outcomesFor(scenario, finalState, outcomes, viewer));
     return outcomes.flatMap((outcome, index) => (visible.has(outcome) ? [index] : []));
@@ -76,42 +108,75 @@ export function turnRecord(scenario: Scenario, finalState: GameState, outcomes: 
     entropy,
     outcomes,
     ...(Object.keys(reasons).length === 0 ? {} : { reasons }),
-    seen: { byFaction: Object.fromEntries(scenario.factions.map((faction) => [faction.id, seenBy(faction.id)])), shared: seenBy(undefined) },
+    seen: {
+      byFaction: Object.fromEntries(scenario.factions.map((faction) => [faction.id, seenBy(faction.id)])),
+      shared: seenBy(undefined)
+    },
     turnNumber: finalState.turnNumber
   };
 }
 
 /** Opens a turn for planning: its weather, every computer player's orders, and the clocks. */
 function openTurn(scenario: Scenario, record: GameRecord, now: number, planning: Uint8Array): GameRecord {
-  // Step 0 (T2, T3): the turn's weather is in the state before anyone plans. The computer players'
+  // Step 0: the turn's weather is in the state before anyone plans. The computer players'
   // tie-breaks draw from the same fresh bytes: their choices are fixed in the saved orders before
   // anyone can see them, and the resolution's bytes are separate, so planning never decides a die.
   const planningEntropy = toHex(planning);
   const rolls = rollsFrom(planningEntropy);
   const state = beforePlanning(scenario, record.state, rolls);
-  const computers = scenario.factions.map((faction) => faction.id).filter((id) => seatOf(record, id).kind === "computer");
-  // $6, U4: a computer player remembers only the outcomes its faction saw on each turn.
+  const computers = scenario.factions
+    .map((faction) => faction.id)
+    .filter((id) => seatOf(record, id).kind === "computer");
+  // A computer player remembers only the outcomes its faction saw on each turn.
   const histories = Object.fromEntries(computers.map((id) => [id, record.turns.map((turn) => outcomesSeen(turn, id))]));
   const planned: Partial<Record<FactionId, readonly Order[]>> = {};
   scenario.factions.forEach((faction, index) => {
     if (!computers.includes(faction.id)) return;
     const history = histories[faction.id] ?? [];
     const previousOutcomes = history.at(-1);
-    planned[faction.id] = generateComputerSubmission(scenario, state, faction.id, rolls.computer(state.turnNumber, index), {
-      history,
-      ...(previousOutcomes === undefined ? {} : { previousOutcomes })
-    }).orders;
+    planned[faction.id] = generateComputerSubmission(
+      scenario,
+      state,
+      faction.id,
+      rolls.computer(state.turnNumber, index),
+      {
+        history,
+        ...(previousOutcomes === undefined ? {} : { previousOutcomes })
+      }
+    ).orders;
   });
-  // M5: the computer players decide which promises to keep, then draft treaties, through the same commands a person uses.
+  // The computer players decide which promises to keep, then draft treaties, through the same commands a person uses.
   const diplomatic = planDiplomacy(scenario, state, computers, planned, histories, rolls);
-  const orders = Object.fromEntries(scenario.factions.map((faction): [FactionId, FactionOrders] => {
-    if (!computers.includes(faction.id)) return [faction.id, { ended: false, orders: [], revision: 0 }];
-    // A computer's order the rules refuse is left out, and kept with its refusal: it never stops the turn from opening.
-    const { dropped, orders: chosen } = computerOrders(scenario, diplomatic.state, faction.id, diplomatic.orders[faction.id] ?? []);
-    const reasons: readonly ReasonRecord[] = diplomatic.records[faction.id] ?? [];
-    return [faction.id, { ended: true, orders: chosen, revision: 1, ...(reasons.length === 0 ? {} : { reasons }), ...(dropped.length === 0 ? {} : { dropped }) }];
-  }));
-  return { ...record, clocks: openingClocks(record, state.turnNumber, now), orders, planningEntropy, state: diplomatic.state };
+  const orders = Object.fromEntries(
+    scenario.factions.map((faction): [FactionId, FactionOrders] => {
+      if (!computers.includes(faction.id)) return [faction.id, { ended: false, orders: [], revision: 0 }];
+      // A computer's order the rules refuse is left out, and kept with its refusal: it never stops the turn from opening.
+      const { dropped, orders: chosen } = computerOrders(
+        scenario,
+        diplomatic.state,
+        faction.id,
+        diplomatic.orders[faction.id] ?? []
+      );
+      const reasons: readonly ReasonRecord[] = diplomatic.records[faction.id] ?? [];
+      return [
+        faction.id,
+        {
+          ended: true,
+          orders: chosen,
+          revision: 1,
+          ...(reasons.length === 0 ? {} : { reasons }),
+          ...(dropped.length === 0 ? {} : { dropped })
+        }
+      ];
+    })
+  );
+  return {
+    ...record,
+    clocks: openingClocks(record, state.turnNumber, now),
+    orders,
+    planningEntropy,
+    state: diplomatic.state
+  };
 }
 
 /**
@@ -120,7 +185,12 @@ function openTurn(scenario: Scenario, record: GameRecord, now: number, planning:
  * order is judged after the ones kept before it, so a refused order (or a second order for a unit) is
  * dropped with its refusal and the rest stand. What is kept always passes as a whole.
  */
-export function computerOrders(scenario: Scenario, state: GameState, factionId: FactionId, orders: readonly Order[]): { readonly dropped: readonly DroppedOrder[]; readonly orders: readonly Order[] } {
+export function computerOrders(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  orders: readonly Order[]
+): { readonly dropped: readonly DroppedOrder[]; readonly orders: readonly Order[] } {
   if (validateSubmission(scenario, state, factionId, { factionId, orders }).ok) return { dropped: [], orders };
   const kept: Order[] = [];
   const dropped: DroppedOrder[] = [];
@@ -142,38 +212,86 @@ function seatOf(record: GameRecord, factionId: FactionId): GameRecord["seats"][F
 function resolve(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy): GameRecord {
   const submissions = scenario.factions.map((faction): PlayerSubmission => {
     const saved = record.orders[faction.id];
-    return { factionId: faction.id, orders: saved?.orders ?? [], ...(saved?.timedOut === undefined ? {} : { timedOut: true }) };
+    return {
+      factionId: faction.id,
+      orders: saved?.orders ?? [],
+      ...(saved?.timedOut === undefined ? {} : { timedOut: true })
+    };
   });
   const resolution = toHex(entropy.resolution);
-  const computers = scenario.factions.map((faction) => faction.id).filter((id) => seatOf(record, id).kind === "computer");
+  const computers = scenario.factions
+    .map((faction) => faction.id)
+    .filter((id) => seatOf(record, id).kind === "computer");
   const result = replayTurn(scenario, record.state, submissions, resolution, computers);
   const { turnNumber } = record.state;
   // Talk: what the computers stated this turn is judged against what they did, and what did not hold joins the report.
-  const stated = record.state.chat?.log === undefined ? [] : judgeStatements(scenario, record.state, Object.fromEntries(submissions.map((submission) => [submission.factionId, submission.orders])), result.outcomes);
+  const stated =
+    record.state.chat?.log === undefined
+      ? []
+      : judgeStatements(
+          scenario,
+          record.state,
+          Object.fromEntries(submissions.map((submission) => [submission.factionId, submission.orders])),
+          result.outcomes
+        );
   const outcomes = stated.length === 0 ? result.outcomes : [...result.outcomes, ...stated];
   const chat = settleChat(record.state.chat, turnNumber, scenario.voices) ?? emptyChat;
   // The chat lives on the board being played, not in the report's copy of the last board.
   const next: GameRecord = {
     ...record,
     report: { ...result, finalState: withChat(result.finalState, emptyChat), outcomes, turnNumber },
-    turns: [...record.turns, withDropped(turnRecord(scenario, result.finalState, outcomes, { planning: record.planningEntropy, resolution }, reasonsOf(record)), record)]
+    turns: [
+      ...record.turns,
+      withDropped(
+        turnRecord(
+          scenario,
+          result.finalState,
+          outcomes,
+          { planning: record.planningEntropy, resolution },
+          reasonsOf(record)
+        ),
+        record
+      )
+    ]
   };
-  if (result.victory !== undefined) return { ...next, clocks: {}, orders: {}, planningEntropy: "", state: withChat(result.finalState, chat), status: "ended" };
-  return openTurn(scenario, { ...next, state: { ...withChat(result.finalState, chat), turnNumber: turnNumber + 1 } }, now, entropy.nextPlanning);
+  if (result.victory !== undefined)
+    return {
+      ...next,
+      clocks: {},
+      orders: {},
+      planningEntropy: "",
+      state: withChat(result.finalState, chat),
+      status: "ended"
+    };
+  return openTurn(
+    scenario,
+    { ...next, state: { ...withChat(result.finalState, chat), turnNumber: turnNumber + 1 } },
+    now,
+    entropy.nextPlanning
+  );
 }
 
 /** The reason records the computer seats wrote in planning, by faction, to keep with the turn. */
 function reasonsOf(record: GameRecord): NonNullable<TurnRecord["reasons"]> {
-  return Object.fromEntries((Object.entries(record.orders) as [FactionId, FactionOrders][]).flatMap(([id, saved]) => (saved.reasons === undefined ? [] : [[id, saved.reasons] as const])));
+  return Object.fromEntries(
+    (Object.entries(record.orders) as [FactionId, FactionOrders][]).flatMap(([id, saved]) =>
+      saved.reasons === undefined ? [] : [[id, saved.reasons] as const]
+    )
+  );
 }
 
 /** The turn's entry, with the orders the computer seats had refused when it opened, by faction, when there were any. */
 function withDropped(turn: TurnRecord, record: GameRecord): TurnRecord {
-  const dropped = Object.fromEntries((Object.entries(record.orders) as [FactionId, FactionOrders][]).flatMap(([id, saved]) => (saved.dropped === undefined ? [] : [[id, saved.dropped] as const])));
+  const dropped = Object.fromEntries(
+    (Object.entries(record.orders) as [FactionId, FactionOrders][]).flatMap(([id, saved]) =>
+      saved.dropped === undefined ? [] : [[id, saved.dropped] as const]
+    )
+  );
   return Object.keys(dropped).length === 0 ? turn : { ...turn, dropped };
 }
 
-const everyoneEnded = (record: GameRecord): boolean => (Object.values(record.orders) as readonly FactionOrders[]).every((saved) => saved.ended);
+const everyoneEnded = (record: GameRecord): boolean =>
+  (Object.values(record.orders) as readonly FactionOrders[]).every((saved) => saved.ended);
 
 function resolveWhenReady(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy): GameRecord {
   return everyoneEnded(record) ? resolve(scenario, record, now, entropy) : record;
@@ -192,7 +310,10 @@ const accepted = (record: GameRecord): CommandResult => ({ ok: true, record });
  * scenario version it loaded; `applyCommand` checks the two versions that code alone decides.
  */
 export function recordProblem(record: GameRecord, scenarioVersion: string): GameRefusal | undefined {
-  const same = (record.schemaVersion as number) === recordSchemaVersion && record.rulesVersion === rulesVersion && record.scenarioVersion === scenarioVersion;
+  const same =
+    (record.schemaVersion as number) === recordSchemaVersion &&
+    record.rulesVersion === rulesVersion &&
+    record.scenarioVersion === scenarioVersion;
   return same ? undefined : { code: "version-mismatch" };
 }
 
@@ -203,19 +324,36 @@ export function recordProblem(record: GameRecord, scenarioVersion: string): Game
  * seat a command names is honored only if that player holds it. Everything else is judged here:
  * the turn, the revision, and every order against the board. A refusal changes nothing.
  */
-export function applyCommand(scenario: Scenario, record: GameRecord, playerId: PlayerId, command: GameCommand, now: number, entropy: ResolveEntropy): CommandResult {
+export function applyCommand(
+  scenario: Scenario,
+  record: GameRecord,
+  playerId: PlayerId,
+  command: GameCommand,
+  now: number,
+  entropy: ResolveEntropy
+): CommandResult {
   const result = judge(scenario, record, playerId, command, now, entropy);
   return result.ok && result.record !== record ? accepted({ ...result.record, version: record.version + 1 }) : result;
 }
 
-function judge(scenario: Scenario, record: GameRecord, playerId: PlayerId, command: GameCommand, now: number, entropy: ResolveEntropy): CommandResult {
-  if ((record.schemaVersion as number) !== recordSchemaVersion || record.rulesVersion !== rulesVersion) return refused({ code: "version-mismatch" });
+function judge(
+  scenario: Scenario,
+  record: GameRecord,
+  playerId: PlayerId,
+  command: GameCommand,
+  now: number,
+  entropy: ResolveEntropy
+): CommandResult {
+  if ((record.schemaVersion as number) !== recordSchemaVersion || record.rulesVersion !== rulesVersion)
+    return refused({ code: "version-mismatch" });
   if (record.status === "ended") return refused({ code: "game-ended" });
   if (record.status === "stopped") return refused({ code: "game-stopped" });
   if (command.turnNumber !== record.state.turnNumber) return refused({ code: "wrong-turn" });
   switch (command.kind) {
     case "advance":
-      return playersOf(record.seats).length === 0 ? accepted(resolve(scenario, record, now, entropy)) : refused({ code: "not-your-seat" });
+      return playersOf(record.seats).length === 0
+        ? accepted(resolve(scenario, record, now, entropy))
+        : refused({ code: "not-your-seat" });
     case "expire":
       return accepted(expire(scenario, record, now, entropy));
     case "chat-clear-report":
@@ -227,12 +365,20 @@ function judge(scenario: Scenario, record: GameRecord, playerId: PlayerId, comma
 
 type SeatCommand = Extract<GameCommand, { readonly factionId: FactionId }>;
 
-function applySeatCommand(scenario: Scenario, record: GameRecord, playerId: PlayerId, command: SeatCommand, now: number, entropy: ResolveEntropy): CommandResult {
+function applySeatCommand(
+  scenario: Scenario,
+  record: GameRecord,
+  playerId: PlayerId,
+  command: SeatCommand,
+  now: number,
+  entropy: ResolveEntropy
+): CommandResult {
   const { factionId } = command;
   // Own keys only: the faction comes from the player.
   const seat = Object.hasOwn(record.seats, factionId) ? record.seats[factionId] : undefined;
   const saved = record.orders[factionId];
-  if (seat?.kind !== "human" || seat.playerId !== playerId || saved === undefined) return refused({ code: "not-your-seat" });
+  if (seat?.kind !== "human" || seat.playerId !== playerId || saved === undefined)
+    return refused({ code: "not-your-seat" });
   switch (command.kind) {
     case "open":
       // A seat whose turn has ended is closed: the next person at the device must not see it.
@@ -244,7 +390,11 @@ function applySeatCommand(scenario: Scenario, record: GameRecord, playerId: Play
     case "resume":
       if (saved.ended) return refused({ code: "turn-ended" });
       if (playersOf(record.seats).length > 1) return refused({ code: "cannot-pause" });
-      return accepted(withClock(record, factionId, (clock) => (command.kind === "pause" ? pausedClock(clock, now) : runningClock(clock, now))));
+      return accepted(
+        withClock(record, factionId, (clock) =>
+          command.kind === "pause" ? pausedClock(clock, now) : runningClock(clock, now)
+        )
+      );
     case "save-orders":
     case "end-turn":
       return applyOrders(scenario, record, saved, command, now, entropy);
@@ -271,7 +421,12 @@ function applySeatCommand(scenario: Scenario, record: GameRecord, playerId: Play
  * and the save that carries this is versioned, so it loses cleanly to a resolution that got there first.
  * A seat that ended by running out of time stays ended: its turn was decided by the clock.
  */
-function reopen(record: GameRecord, factionId: FactionId, saved: FactionOrders, revision: number | undefined): CommandResult {
+function reopen(
+  record: GameRecord,
+  factionId: FactionId,
+  saved: FactionOrders,
+  revision: number | undefined
+): CommandResult {
   if (!saved.ended) return accepted(record);
   // One person holding every human seat (a device's own game) keeps a closed seat closed to the next at the device; and there the turn plays at once.
   if (saved.timedOut !== undefined || playersOf(record.seats).length < 2) return refused({ code: "turn-ended" });
@@ -279,47 +434,103 @@ function reopen(record: GameRecord, factionId: FactionId, saved: FactionOrders, 
   if (revision !== undefined && revision !== saved.revision) return refused({ code: "wrong-revision" });
   const reopens = saved.reopens ?? 0;
   if (reopens >= maxReopens) return refused({ code: "too-many-changes" });
-  return accepted({ ...record, orders: { ...record.orders, [factionId]: { ended: false, orders: saved.orders, reopens: reopens + 1, revision: saved.revision + 1 } } });
+  return accepted({
+    ...record,
+    orders: {
+      ...record.orders,
+      [factionId]: { ended: false, orders: saved.orders, reopens: reopens + 1, revision: saved.revision + 1 }
+    }
+  });
 }
 
 /** Times a seat may take its End Turn back in one turn. */
 export const maxReopens = 5;
 
 /** Saves a faction's orders whole, after checking every one against the board being planned on. */
-function applyOrders(scenario: Scenario, record: GameRecord, saved: FactionOrders, command: Extract<GameCommand, { readonly orders: unknown }>, now: number, entropy: ResolveEntropy): CommandResult {
+function applyOrders(
+  scenario: Scenario,
+  record: GameRecord,
+  saved: FactionOrders,
+  command: Extract<GameCommand, { readonly orders: unknown }>,
+  now: number,
+  entropy: ResolveEntropy
+): CommandResult {
   const ending = command.kind === "end-turn";
   // A repeated End Turn (a retry of one that arrived) is already done.
   if (saved.ended) return ending ? accepted(record) : refused({ code: "turn-ended" });
   // A save no newer than the saved one is refused (the host sends the saved orders back, so the
   // player's screen matches what will stand). End Turn may name the saved revision: it finalises
   // those orders and never swaps them for different ones. An older one is refused.
-  if (command.revision < saved.revision || (!ending && command.revision === saved.revision)) return refused({ code: "stale-revision" });
-  if (ending && command.revision === saved.revision) return accepted(resolveWhenReady(scenario, { ...record, orders: { ...record.orders, [command.factionId]: { ...saved, ended: true } } }, now, entropy));
+  if (command.revision < saved.revision || (!ending && command.revision === saved.revision))
+    return refused({ code: "stale-revision" });
+  if (ending && command.revision === saved.revision)
+    return accepted(
+      resolveWhenReady(
+        scenario,
+        { ...record, orders: { ...record.orders, [command.factionId]: { ...saved, ended: true } } },
+        now,
+        entropy
+      )
+    );
   const verdict = checkOrders(scenario, record.state, command.factionId, command.orders);
   if (!verdict.ok) return refused({ code: "bad-orders", refusal: verdict.refusal });
-  const next: FactionOrders = { ended: ending, orders: command.orders, ...(saved.reopens === undefined ? {} : { reopens: saved.reopens }), revision: Math.max(command.revision, saved.revision) };
-  return accepted(resolveWhenReady(scenario, { ...record, orders: { ...record.orders, [command.factionId]: next } }, now, entropy));
+  const next: FactionOrders = {
+    ended: ending,
+    orders: command.orders,
+    ...(saved.reopens === undefined ? {} : { reopens: saved.reopens }),
+    revision: Math.max(command.revision, saved.revision)
+  };
+  return accepted(
+    resolveWhenReady(scenario, { ...record, orders: { ...record.orders, [command.factionId]: next } }, now, entropy)
+  );
 }
 
 /**
- * Phase B1: a draft, mark or abandonment changes the board being planned on, now, for every party to
+ * A draft, mark or abandonment changes the board being planned on, now, for every party to
  * see; it is not an order and is not saved with them. A seat that has ended its turn is closed. A
  * party that is a person and has ended its turn has committed: the draft can no longer change.
  */
-function applyTreaty(scenario: Scenario, record: GameRecord, saved: FactionOrders, command: Extract<GameCommand, { readonly kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" }>): CommandResult {
+function applyTreaty(
+  scenario: Scenario,
+  record: GameRecord,
+  saved: FactionOrders,
+  command: Extract<GameCommand, { readonly kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" }>
+): CommandResult {
   if (saved.ended) return refused({ code: "turn-ended" });
-  const committed = new Set((Object.entries(record.orders) as [FactionId, FactionOrders][]).filter(([id, orders]) => orders.ended && seatOf(record, id).kind === "human").map(([id]) => id));
-  const verdict = checkTreatyCommand(scenario, record.state, command, committed, new Set(saved.orders.flatMap((order) => ("unitId" in order ? [order.unitId] : []))));
-  return verdict.ok ? accepted({ ...record, state: verdict.state }) : refused({ code: "bad-treaty", refusal: verdict.refusal });
+  const committed = new Set(
+    (Object.entries(record.orders) as [FactionId, FactionOrders][])
+      .filter(([id, orders]) => orders.ended && seatOf(record, id).kind === "human")
+      .map(([id]) => id)
+  );
+  const verdict = checkTreatyCommand(
+    scenario,
+    record.state,
+    command,
+    committed,
+    new Set(saved.orders.flatMap((order) => ("unitId" in order ? [order.unitId] : [])))
+  );
+  return verdict.ok
+    ? accepted({ ...record, state: verdict.state })
+    : refused({ code: "bad-treaty", refusal: verdict.refusal });
 }
 
-function withClock(record: GameRecord, factionId: FactionId, change: (clock: NonNullable<GameRecord["clocks"][FactionId]>) => NonNullable<GameRecord["clocks"][FactionId]>): GameRecord {
+function withClock(
+  record: GameRecord,
+  factionId: FactionId,
+  change: (clock: NonNullable<GameRecord["clocks"][FactionId]>) => NonNullable<GameRecord["clocks"][FactionId]>
+): GameRecord {
   const clock = record.clocks[factionId];
   return clock === undefined ? record : { ...record, clocks: { ...record.clocks, [factionId]: change(clock) } };
 }
 
 /** `expire` as a command's result: the next record (its version risen) or the same one when nothing was due. */
-export function expireTurn(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy, graceMs = 0): CommandResult {
+export function expireTurn(
+  scenario: Scenario,
+  record: GameRecord,
+  now: number,
+  entropy: ResolveEntropy,
+  graceMs = 0
+): CommandResult {
   const next = expire(scenario, record, now, entropy, graceMs);
   return accepted(next === record ? record : { ...next, version: record.version + 1 });
 }
@@ -329,22 +540,39 @@ export function expireTurn(scenario: Scenario, record: GameRecord, now: number, 
  * player ended their turn without the resolution, or a game of computers only). Nothing happens
  * while anyone is still planning, or after the game has ended. The record's version rises.
  */
-export function resolveReady(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy): CommandResult {
+export function resolveReady(
+  scenario: Scenario,
+  record: GameRecord,
+  now: number,
+  entropy: ResolveEntropy
+): CommandResult {
   if (record.status === "ended") return refused({ code: "game-ended" });
   if (record.status === "stopped") return refused({ code: "game-stopped" });
-  return accepted(everyoneEnded(record) ? { ...resolve(scenario, record, now, entropy), version: record.version + 1 } : record);
+  return accepted(
+    everyoneEnded(record) ? { ...resolve(scenario, record, now, entropy), version: record.version + 1 } : record
+  );
 }
 
 /**
- * T5: ends the turn of every faction whose time is up, with the orders it last saved, and
+ * Ends the turn of every faction whose time is up, with the orders it last saved, and
  * resolves the turn when nobody is left planning. Safe to call at any time. Only a host calls it,
  * with its own clock: a player cannot send it. `graceMs` is for a single-device host only.
  */
-export function expire(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy, graceMs = 0): GameRecord {
+export function expire(
+  scenario: Scenario,
+  record: GameRecord,
+  now: number,
+  entropy: ResolveEntropy,
+  graceMs = 0
+): GameRecord {
   if (record.status !== "planning") return record;
-  const out = (Object.entries(record.orders) as [FactionId, FactionOrders][]).filter(([id, saved]) => !saved.ended && isSpent(record.clocks[id], now, graceMs));
+  const out = (Object.entries(record.orders) as [FactionId, FactionOrders][]).filter(
+    ([id, saved]) => !saved.ended && isSpent(record.clocks[id], now, graceMs)
+  );
   if (out.length === 0) return record;
-  const ended = Object.fromEntries(out.map(([id, saved]): [string, FactionOrders] => [id, { ...saved, ended: true, timedOut: true }]));
+  const ended = Object.fromEntries(
+    out.map(([id, saved]): [string, FactionOrders] => [id, { ...saved, ended: true, timedOut: true }])
+  );
   return resolveWhenReady(scenario, { ...record, orders: { ...record.orders, ...ended } }, now, entropy);
 }
 
@@ -354,6 +582,14 @@ export function expire(scenario: Scenario, record: GameRecord, now: number, entr
  */
 export function resumeGame(record: GameRecord, now: number): GameRecord {
   if (record.status !== "stopped") return record;
-  const rest = Object.fromEntries(Object.entries(record).filter(([name]) => name !== "stopReason")) as unknown as GameRecord;
-  return { ...rest, clocks: openingClocks(record, record.state.turnNumber, now), idleTurns: 0, status: "planning", version: record.version + 1 };
+  const rest = Object.fromEntries(
+    Object.entries(record).filter(([name]) => name !== "stopReason")
+  ) as unknown as GameRecord;
+  return {
+    ...rest,
+    clocks: openingClocks(record, record.state.turnNumber, now),
+    idleTurns: 0,
+    status: "planning",
+    version: record.version + 1
+  };
 }

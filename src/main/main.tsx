@@ -6,14 +6,18 @@ import { App } from "./app";
 import { keepSound, storedSound } from "./audio/stored";
 import { connectionHint, createClientSwitch, savingData } from "./connection";
 import { startDisplay } from "./display";
-import { RegistryContext } from "./hooks";
+import type { DraftBody, FactionId } from "./engine/types";
+import type { Advice } from "./game/advice";
+import type { GameClient } from "./game/client";
+import { GameClientContext, RegistryContext } from "./hooks";
 import { createGameSeam, deferredRegistry, installGameSeam, noteChunkFailure } from "./runtime/seam";
 import { browserPlatform, watchInstall } from "./pwa/installStore";
 import { registerWorker } from "./pwa/register";
-import { updatedSinceLastVisit, updateNoteText } from "./pwa/updateNote";
+import { updatedSinceLastVisit } from "./pwa/updateNote";
 import { storedDisplay } from "./state/displaySlice";
 import { addInfoNotification } from "./state/notificationSlice";
 import { createShellStore } from "./state/shellStore";
+import { initialUiState, keepUiPrefs, storedUiPrefs } from "./state/uiSlice";
 import "./style.scss";
 
 async function bootstrap(): Promise<void> {
@@ -26,35 +30,57 @@ async function bootstrap(): Promise<void> {
   // joins it through the seam when a game is created, resumed or joined, and in idle time after
   // the first screen has painted (`runtime/seam.ts`).
   const client = createClientSwitch();
-  const store = createShellStore({ client, preloadedState: { audio: storedSound(() => window.localStorage, connectionHint()), display: storedDisplay(() => window.localStorage) } });
+  const store = createShellStore({
+    client,
+    preloadedState: {
+      audio: storedSound(() => window.localStorage, connectionHint()),
+      display: storedDisplay(() => window.localStorage),
+      ui: initialUiState(storedUiPrefs(() => window.localStorage))
+    }
+  });
   const seam = createGameSeam({ client, importInstall: () => import("./runtime/install"), store });
   installGameSeam(seam);
   const registry = deferredRegistry(seam);
   // The levels are kept from the first moment, not when the sound code has loaded: a slider moved and the page left at once must not be lost,
   // however busy the page is loading the game.
-  let heardAudio = store.getState().audio;
+  let { audio: heardAudio, ui: heardUi } = store.getState();
   store.subscribe(() => {
-    const { audio } = store.getState();
-    if (audio === heardAudio) return;
+    const { audio, ui } = store.getState();
+    if (audio !== heardAudio) keepSound(() => window.localStorage, audio);
+    // What the player has read and how Manifest is shown are kept on this device.
+    if (ui.prefs !== heardUi.prefs) keepUiPrefs(() => window.localStorage, ui.prefs);
     heardAudio = audio;
-    keepSound(() => window.localStorage, audio);
+    heardUi = ui;
   });
   startDisplay({ registry, root: document.documentElement, storage: () => window.localStorage, store });
 
+  // What the screens ask the host directly (advice, an online game's talk): the switch, so it is whichever client is in use.
+  let asked: GameClient = client;
   // The browser tests may hand the game a board it could not reach by play (a pact with a computer side); never in a real build.
   if (import.meta.env.MODE === "e2e") {
     (window as unknown as { __e2eStore?: unknown }).__e2eStore = store;
-    // And the door to the host's advice, so a shot can show a verdict that play does not reach easily (a close call, a private reason).
-    void import("./game/adviceSeam").then(({ provideAdvice }) => { (window as unknown as { __e2eAdvise?: unknown }).__e2eAdvise = provideAdvice; });
+    // And the host's advice, so a shot can show a verdict that play does not reach easily (a close call, a private reason).
+    let given: ((asker: FactionId, body: DraftBody) => Advice) | undefined;
+    (window as unknown as { __e2eAdvise?: unknown }).__e2eAdvise = (ask: typeof given) => {
+      given = ask;
+    };
+    asked = {
+      ...client,
+      advise: (asker, body) => (given === undefined ? client.advise(asker, body) : Promise.resolve(given(asker, body)))
+    };
   }
 
   // Offline play: the worker registers in a production build only, and updates apply on the next launch.
   void registerWorker(navigator, import.meta.env.PROD && import.meta.env.MODE !== "e2e");
   const build = document.querySelector<HTMLMetaElement>("meta[name=build-commit]")?.content ?? null;
-  if (updatedSinceLastVisit(window.localStorage, build)) store.dispatch(addInfoNotification(updateNoteText()));
+  if (updatedSinceLastVisit(window.localStorage, build)) store.dispatch(addInfoNotification({ code: "app-updated" }));
 
   // Sound loads beside the first screen and never holds it up; without it the game is silent.
-  import("./audio/browser").then(({ startBrowserSound }) => { startBrowserSound(store, registry); }).catch(() => undefined);
+  import("./audio/browser")
+    .then(({ startBrowserSound }) => {
+      startBrowserSound(store, registry);
+    })
+    .catch(() => undefined);
 
   // Online play and monitoring load only where this build has an online address or monitoring set up.
   const boot = hasOnlineBuild() ? await import("./screens/online/boot") : undefined;
@@ -63,23 +89,33 @@ async function bootstrap(): Promise<void> {
     <StrictMode>
       <Provider store={store}>
         <RegistryContext value={registry}>
-          <Online switchClient={client.use}>
-            <HashRouter>
-              <App />
-            </HashRouter>
-          </Online>
+          <GameClientContext value={asked}>
+            <Online switchClient={client.use}>
+              <HashRouter>
+                <App />
+              </HashRouter>
+            </Online>
+          </GameClientContext>
         </RegistryContext>
       </Provider>
     </StrictMode>
   );
   boot?.startOnlineBoot(window.location.search);
-  // After the Start screen has painted, so the first tap finds the game ready. A player who asked to save data waits for the tap.
-  // A player who asked to save data, with no worker yet to fetch it all anyway, waits for the tap (or the first touch of the Start screen).
-  window.addEventListener("vite:preloadError", () => { noteChunkFailure(); });
-  if (!savingData(connectionHint()) || ("serviceWorker" in navigator && navigator.serviceWorker.controller !== null)) requestAnimationFrame(() => { seam.warm(); });
+  // After the Start screen has painted, so the first tap finds the game ready. A player who asked to save data,
+  // with no worker yet to fetch it all anyway, waits for the tap (or the first touch of the Start screen).
+  window.addEventListener("vite:preloadError", () => {
+    noteChunkFailure();
+  });
+  if (!savingData(connectionHint()) || ("serviceWorker" in navigator && navigator.serviceWorker.controller !== null))
+    requestAnimationFrame(() => {
+      seam.warm();
+    });
 }
 
 /** True where the build has an online address or monitoring (build-time values). */
-const hasOnlineBuild = (): boolean => (["VITE_API_URL", "VITE_RUM_APP_ID"] as const).some((key) => ((import.meta.env as Record<string, string | undefined>)[key] ?? "") !== "");
+const hasOnlineBuild = (): boolean =>
+  (["VITE_API_URL", "VITE_RUM_APP_ID"] as const).some(
+    (key) => ((import.meta.env as Record<string, string | undefined>)[key] ?? "") !== ""
+  );
 
 void bootstrap();

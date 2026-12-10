@@ -1,6 +1,3 @@
-import { t } from "../i18n";
-import "../i18n/en/pwa";
-
 const KEY = "spanish-diplomacy.build.v1";
 
 /**
@@ -13,9 +10,4 @@ export function updatedSinceLastVisit(storage: Pick<Storage, "getItem" | "setIte
   const previous = storage.getItem(KEY);
   storage.setItem(KEY, build);
   return previous !== null && previous !== build;
-}
-
-/** The note's words, for the notification shelf. */
-export function updateNoteText(): string {
-  return t("pwa.updated");
 }

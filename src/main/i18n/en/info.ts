@@ -1,7 +1,7 @@
 import { addMessages } from "../index";
 
 /**
- * Milestone 5 (rail-reasons): the info pane of a unit type to recruit and of a building to build
+ * The info pane of a unit type to recruit and of a building to build
  * ("i" on its row): a table of what it costs, what it does and what it needs, each row an icon
  * and its words. Figures come from the scenario; only the labels are written here.
  */
@@ -11,9 +11,7 @@ export const info = addMessages({
   "info.perTurn": "{amount} a turn",
   "info.turns": "{count, plural, one {# turn} other {# turns}}",
   "info.territories": "{count, plural, one {# territory} other {# territories}}",
-  "info.territoriesATurn": "{count, plural, one {# territory} other {# territories}} a turn",
   "info.levels": "{count, plural, one {# level} other {# levels}}",
-  "info.nothing": "Nothing",
   // Unit types.
   "info.unitMen": "Men",
   "info.unitMenNote": "The men in a new unit, at full strength.",
@@ -47,8 +45,6 @@ export const info = addMessages({
   "info.buildCostNote": "What it costs to start.",
   "info.buildTime": "Build time",
   "info.buildTimeNote": "How long it takes to stand.",
-  "info.buildDoes": "Effect",
-  "info.buildDoesNote": "What it does once it stands.",
   "info.buildYield": "Income",
   "info.buildYieldNote": "What each level pays every turn.",
   "info.buildLevels": "Most levels",

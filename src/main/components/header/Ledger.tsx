@@ -1,17 +1,21 @@
 import { Fragment, type JSX, useId, useState } from "react";
 import type { Scenario, TerritoryId } from "../../engine/types";
-import { signedResourceAmount } from "../../presentation/economy";
-import type { Ledger as LedgerData } from "../../presentation/ledger";
+import { signedResourceAmount } from "../../presentation/economy/amounts";
+import type { Ledger as LedgerData } from "../../presentation/economy/ledger";
 import "../../i18n/en/app";
 import { useT } from "../../i18n/useT";
 
 /**
- * U11 (note 16): the balance view, one flat list. Each territory's row shows its yield; a
+ * The balance view, one flat list. Each territory's row shows its yield; a
  * contested one shows its loss on the same row and pays nothing. The expense rows follow (Upkeep
- * opens into a line per unit type, D1), then the total, which is the chip's next-turn figure. A
+ * opens into a line per unit type), then the total, which is the chip's next-turn figure. A
  * territory's name opens that place when the screen can show it.
  */
-export function Ledger({ ledger, onOpenPlace, scenario }: {
+export function Ledger({
+  ledger,
+  onOpenPlace,
+  scenario
+}: {
   readonly ledger: LedgerData;
   /** A territory row opens its place (the card, the map framed on it); without it the rows are text. */
   readonly onOpenPlace?: ((territoryId: TerritoryId) => void) | undefined;
@@ -30,8 +34,18 @@ export function Ledger({ ledger, onOpenPlace, scenario }: {
               <th colSpan={row.kind === "territory" ? 1 : 2} scope="row">
                 {row.territoryId !== undefined && onOpenPlace !== undefined ? (
                   <PlaceLink label={row.label} onOpen={onOpenPlace} territoryId={row.territoryId} />
-                ) : row.lines === undefined ? row.label : (
-                  <button aria-controls={row.lines.map((line) => `${id}-${line.key}`).join(" ")} aria-expanded={open} className="ledger-fold" onClick={() => { setOpen(!open); }} type="button">
+                ) : row.lines === undefined ? (
+                  row.label
+                ) : (
+                  <button
+                    aria-controls={row.lines.map((line) => `${id}-${line.key}`).join(" ")}
+                    aria-expanded={open}
+                    className="ledger-fold"
+                    onClick={() => {
+                      setOpen(!open);
+                    }}
+                    type="button"
+                  >
                     {row.label}
                   </button>
                 )}
@@ -40,14 +54,18 @@ export function Ledger({ ledger, onOpenPlace, scenario }: {
               {row.kind === "territory" ? (
                 <td className="ledger-yield">
                   {amount(row.yield)}
-                  {row.loss > 0 ? <span className="ledger-loss">{t("app.ledger.contested", { amount: amount(-row.loss) })}</span> : null}
+                  {row.loss > 0 ? (
+                    <span className="ledger-loss">{t("app.ledger.contested", { amount: amount(-row.loss) })}</span>
+                  ) : null}
                 </td>
               ) : null}
               <td className="ledger-value">{amount(row.value)}</td>
             </tr>
             {(row.lines ?? []).map((line) => (
               <tr data-kind="line" hidden={!open} id={`${id}-${line.key}`} key={line.key}>
-                <th colSpan={2} scope="row">{line.label}</th>
+                <th colSpan={2} scope="row">
+                  {line.label}
+                </th>
                 <td className="ledger-value">{amount(line.value)}</td>
               </tr>
             ))}
@@ -56,7 +74,9 @@ export function Ledger({ ledger, onOpenPlace, scenario }: {
       </tbody>
       <tfoot>
         <tr>
-          <th colSpan={2} scope="row">{t("app.ledger.nextTurn")}</th>
+          <th colSpan={2} scope="row">
+            {t("app.ledger.nextTurn")}
+          </th>
           <td className="ledger-value">{amount(ledger.total)}</td>
         </tr>
       </tfoot>
@@ -65,6 +85,24 @@ export function Ledger({ ledger, onOpenPlace, scenario }: {
 }
 
 /** A territory row's name, as a button that opens the place. */
-function PlaceLink({ label, onOpen, territoryId }: { readonly label: string; readonly onOpen: (territoryId: TerritoryId) => void; readonly territoryId: TerritoryId }): JSX.Element {
-  return <button className="ledger-place" onClick={() => { onOpen(territoryId); }} type="button">{label}</button>;
+function PlaceLink({
+  label,
+  onOpen,
+  territoryId
+}: {
+  readonly label: string;
+  readonly onOpen: (territoryId: TerritoryId) => void;
+  readonly territoryId: TerritoryId;
+}): JSX.Element {
+  return (
+    <button
+      className="ledger-place"
+      onClick={() => {
+        onOpen(territoryId);
+      }}
+      type="button"
+    >
+      {label}
+    </button>
+  );
 }

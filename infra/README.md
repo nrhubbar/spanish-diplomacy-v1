@@ -25,7 +25,8 @@ Why environments and not a ref in the trust: a workflow file on any branch can b
 ```
 mise run infra:check                 # typecheck, tests, synth of both stages; no AWS credentials needed
 STAGE=dev mise run infra:diff        # diff one stage against the account
-STAGE=dev mise run infra:deploy      # deploy one stage (writes infra/cdk-outputs.json)
+STAGE=dev mise run infra:policies    # are dev's hand-applied policies live as committed? (prod has none)
+STAGE=dev mise run infra:deploy      # infra:policies, then deploy one stage (writes infra/cdk-outputs.json)
 STAGE=dev mise run publish           # upload build/dist to that stage's bucket
 STAGE=dev mise run dye | smoke       # prove the stage serves this commit / plays a turn
 ```
@@ -88,7 +89,7 @@ CORS and the sign-in redirect addresses admit the stage's own site origin. Dev a
 5. Deploy dev (a push to `main`), read the outputs, and sign in once with an allowed account. **Not confirmed without a deploy:** that the tag-scoped Cognito actions (CloudFormation must pass the stack tags to the pool when it creates it), the API Gateway verbs under the tag condition and the event source mapping actions are enough for CloudFormation (widen only the named action if AccessDenied), that `selfSignUpEnabled: false` still lets a first Google sign-in create the account, and that the Hosted UI prefixes are free.
 6. Production follows the same steps at the first release tag after this lands: the `production` secrets must exist first, or the release job stops at its parameter check.
 
-`test/game-api-stack.test.ts` pins both stages' templates (`test/snapshots/*-game-api.json`; bundle hashes masked; `UPDATE_SNAPSHOTS=1 npm test` rewrites them after an intended change) and checks the routes, authorizer, throttling, CORS, table, stream filter, Cognito, IAM, log retention and the policies above.
+`test/game-api-stack.test.ts` checks the routes (one per action in `src/server/http/types.ts`), authorizer, throttling (the talk routes are picked by name: drafts, agreements, chat, advice), CORS, table, stream filter, Cognito, IAM, runtime and log retention, and the policies above. `test/logical-ids.test.ts` pins the logical id of every resource in the deployed dev stacks (`test/snapshots/dev-logical-ids.json`): the table, the pool and the log groups are retained, so a refactor that moved one would orphan it and start dev empty. After an intended change, `UPDATE_SNAPSHOTS=1 npm test` rewrites the file; review its diff (additions only, unless a replacement is meant).
 
 ### Web push: the signing key (owner, before the first deploy that has `notify`)
 
@@ -139,7 +140,7 @@ With `ALARM_EMAIL` set, each stage gets `SpanishDiplomacy[Dev]Alerts` (the one S
 
 **RUM:** one app monitor per stage (named like the stack prefix), an unauthenticated Cognito identity pool, and a guest role that may do `rum:PutRumEvents` on that monitor only. Sessions are sampled at 50 percent, cookies are off, the `http` telemetry (request URLs) is off, and CloudWatch Logs copies are off. The stack outputs `RumAppMonitorId`, `RumIdentityPoolId` and `RumRegion`; the site is built with them as `VITE_RUM_APP_ID`, `VITE_RUM_IDENTITY_POOL_ID`, `VITE_RUM_REGION` (the build must set them; local play without them never loads the library). The client wrapper is `src/main/remote/rum.ts`: an allow-list of event names and data keys, values limited to short enums and numbers, errors and URLs scrubbed of emails, tokens, ids and query strings. **Not confirmed without a deploy:** that the performance telemetry records no URL with a query string (the wrapper sets `recordResourceUrl: false` and page ids are path-only; check a first RUM page-view event in the console after a sign-in return).
 
-**Dev policies:** the boundary lets dev roles put RUM events to `appmonitor/SpanishDiplomacyDev*`; the execution policies (split over `dev-cfn-exec-policy.json` and `dev-cfn-exec-data-policy.json`, each under IAM's 6144 characters) allow alarms and dashboards named `SpanishDiplomacyDev*`, metric filters on `SpanishDiplomacyDev*` log groups, RUM monitors named `SpanishDiplomacyDev*`, and identity pools tagged `stage=dev`. Not confirmed without a deploy: whether CloudFormation also needs `iam:CreateServiceLinkedRole` for RUM on the first monitor, and whether `SetIdentityPoolRoles` honours the tag condition. If the first dev deploy reports AccessDenied, widen only the named action and update the policy with `aws iam create-policy-version --set-as-default`. Existing owner step: re-run `create-policy-version` for the two exec policies and the boundary after merging this.
+**Dev policies:** the boundary lets dev roles put RUM events to `appmonitor/SpanishDiplomacyDev*`; the execution policies (split over `dev-cfn-exec-policy.json` and `dev-cfn-exec-data-policy.json`, each under IAM's 6144 characters) allow alarms and dashboards named `SpanishDiplomacyDev*`, metric filters on `SpanishDiplomacyDev*` log groups, RUM monitors named `SpanishDiplomacyDev*`, and identity pools tagged `stage=dev`. The exec policy may create RUM's service-linked role (`iam:CreateServiceLinkedRole` on `role/aws-service-role/rum.amazonaws.com/*`, only for `rum.amazonaws.com`): the resource schema lists it, and AWS documents RUM creating it only for monitors with X-Ray, which ours has off, so it is granted to spare a refused first deploy. Not confirmed without a deploy: whether `SetIdentityPoolRoles` honours the tag condition. The offline coverage test below checks the rest.
 
 ### Proving the stuck-turn alarm on dev (needs a deploy; not yet done)
 
@@ -159,7 +160,7 @@ Rough, at us-east-1 list prices, ignoring the free tier (10 alarms, 3 dashboards
 What is enforced, and where:
 
 - **Separate bootstrap.** Dev's stacks use their own CDK bootstrap (qualifier `sddev`: own asset bucket and own `cdk-sddev-*` roles). Prod keeps the default synthesizer, so its templates do not move (snapshot test).
-- **Separate deploy roles.** Dev's role may assume only `cdk-sddev-*` roles, prod's only `cdk-hnb659fds-*` roles. Each trusts only its GitHub Environment (see below).
+- **Separate deploy roles.** Dev's role may assume only `cdk-sddev-*` roles, prod's only `cdk-hnb659fds-*` roles. Each trusts only its GitHub Environment (see below). Dev's may also read the three dev policies, for the check before each deploy.
 - **The dev deploy role can touch only dev stacks.** The committed bootstrap template `bootstrap/sddev-bootstrap-template.yaml` is the stock one with the deploy role's CloudFormation permissions scoped to `SpanishDiplomacyDev*` stacks and its own toolkit stack (the stock template allows every stack). Because the role cannot touch a prod stack, CloudFormation cannot reuse prod's execution role for it.
 - **The dev CloudFormation execution role is not an admin.** `bootstrap/dev-cfn-exec-policy.json` and `bootstrap/dev-cfn-exec-data-policy.json` (two managed policies, because one cannot hold it all) limit it to the dev stacks' services and names (IAM roles `SpanishDiplomacyDev*` and `spanish-diplomacy-dev-*`, buckets `spanishdiplomacydev*`, functions, log groups and topics named `SpanishDiplomacyDev*`, the one hosted zone). It can create or change a role only if the role carries the permissions boundary `spanish-diplomacy-dev-boundary` (`bootstrap/dev-boundary-policy.json`: logs, reading the two gate SSM parameters, assuming CDK roles, publishing to buckets and invalidating CloudFront, nothing else), and it can attach only `AWSLambdaBasicExecutionRole`. It is forbidden to alter the dev deploy role or the boundary policy, or to change any role's boundary. The CDK app puts the boundary on every role in the dev stacks (test-checked).
 - **The dev deploy role's own stack** (`SpanishDiplomacyDevGithubDeploy`) is deployed by the owner with admin credentials (it uses the CLI's credentials, no bootstrap roles); the pipeline leaves it out (`OMIT_DEPLOY_ROLE_STACK=true`).
@@ -175,7 +176,33 @@ Do not read the above as full isolation. Still shared:
 - The protection of `main` itself: dev deploys whatever lands on `main`, so branch protection on `main` is part of the safety story.
 - Prod's own bootstrap is the stock one (its deploy role covers every stack); prod's trust is the `production` environment.
 
-Resource types in the dev templates against the execution policy (create, update, delete): certificate, CloudFront distribution, function, key group, public key, origin access control and response headers policy (`cloudfront:*`, `acm:*`); IAM roles and role policies (the `iam:` statements, with the boundary on create); Lambda function, URL and permission (`lambda:*` on dev function names, `iam:PassRole`, reading the `cdk-sddev-assets-*` bucket); log group; Route 53 records (the zone, plus `GetChange`); S3 bucket and bucket policy (`s3:*` on `spanishdiplomacydev*`); SNS topic and subscription. **Not confirmed without a deploy:** that auto-generated names match the patterns (`SpanishDiplomacyDev*` for functions, log groups and topics; `spanishdiplomacydev*` for buckets); that CloudFormation does not need an action I left out (for example `route53:ListHostedZones` or `logs:DescribeLogGroups` beyond the account-wide one given, or an `iam:` read on the OIDC provider beyond `GetOpenIDConnectProvider`); and that the 4 KB execution policy stays within IAM's managed-policy size limit (it should). If the first dev deploy reports AccessDenied, widen only the named action, commit it, and update the policy with `aws iam create-policy-version --set-as-default`.
+### The execution policies are tested offline (`test/policy-coverage.test.ts`)
+
+The first dev deploys of Milestone 5 found three missing grants one at a time (`apigateway:TagResource` on the API stage, `lambda:TagResource` on the stream mapping, `cloudformation:DescribeStacks` for the monitoring stack's imports). The coverage test now finds that kind of gap before a deploy. It synthesizes the dev stacks as the pipeline deploys them (alarm stacks included, the deploy-role stack left out) and checks every call CloudFormation will make against the two execution policies:
+
+- each resource's handler actions (create, read, update, delete), from the public CloudFormation resource-provider schemas, vendored in `test/resource-permissions.json`. When a dev stack gains a resource type the test says so; refresh the file with `(cd infra && npx tsx scripts/refresh-resource-permissions.ts)` (one public download, no AWS credentials). The schemas list more than these stacks use (VPC, KMS keys, replicas, S3 Tables...): `test/policy-exclusions.ts` drops those one by one, each with its reason, and an exclusion that stops matching fails;
+- a resource with tags, its own or the stack's (CloudFormation copies stack tags onto every taggable resource), needs its tagging actions on its own ARN;
+- an `Fn::ImportValue` needs `cloudformation:DescribeStacks` on the exporting stack.
+
+Conditions (`aws:RequestTag/stage` and so on) are listed, not evaluated. A test removes the statements the three past fixes added and checks it reports exactly those gaps. It found a fourth before any deploy did: CloudFormation tags the monitoring dashboard, so the policy now allows `cloudwatch:TagResource` on `dashboard/SpanishDiplomacyDev*` (`DevDashboardTagging`, also in that test's list). Each policy stays under IAM's limit of 6,144 characters (whitespace not counted; about 5,300 and 5,400 today, and a test keeps each at most 5,400). If a dev deploy reports AccessDenied anyway, widen only the named action, commit it, and apply the policy with `aws iam create-policy-version --set-as-default`.
+
+### The live policies are checked before each deploy
+
+The policies are applied by hand, so a grant can be committed and not yet live. `mise run infra:deploy` therefore first runs `infra:policies` (`scripts/check-managed-policies.ts`): the default version of each dev policy (the boundary and both execution policies, listed in `managedPolicies` in `lib/config.ts`) must equal its file, or the deploy stops, naming the policy and the `create-policy-version` command that applies it. The dev deploy role may `iam:GetPolicy` and `iam:GetPolicyVersion` on those three policies and nothing else in IAM; the dev boundary, which caps every dev role including the deploy role, allows the same two actions on the same three policies (a test checks the boundary covers everything the deploy role is granted). Prod has no hand-applied policies: its check passes without calling AWS.
+
+**Owner, once, before this reaches `main`** (otherwise every dev deploy stops at the check), with admin credentials, from the repository root:
+```
+aws iam create-policy-version --set-as-default --policy-arn arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-boundary --policy-document file://infra/bootstrap/dev-boundary-policy.json
+aws iam create-policy-version --set-as-default --policy-arn arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec --policy-document file://infra/bootstrap/dev-cfn-exec-policy.json
+aws iam create-policy-version --set-as-default --policy-arn arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec-data --policy-document file://infra/bootstrap/dev-cfn-exec-data-policy.json
+(cd infra && STAGE=dev npx cdk deploy SpanishDiplomacyDevGithubDeploy)
+STAGE=dev AWS_PROFILE=<the same admin profile> mise run infra:policies
+```
+The first three apply the files (the boundary, which also caps the deploy role, gained the read of the three dev policies; the exec policy gained the dashboard tagging grant and RUM's service-linked role; the data policy has not changed since the tag and import grants, so skip it if that version is live; a policy keeps at most five versions, so delete the oldest non-default one first if it has five: `aws iam list-policy-versions --policy-arn <arn>`, then `aws iam delete-policy-version --policy-arn <arn> --version-id <oldest>`). The fourth gives the dev deploy role its read grant. The last should print `3 dev managed policies match their files.`
+
+### Monitoring reads the game API through imports
+
+The monitoring stack imports nine values from the game API stack (the function, log group, table and queue names, the API id) and the alarm topic from the alerts stack. They stay imports: the names are chosen by CloudFormation, so they are not known at synth, and naming them now would replace the retained table and log groups. The cost of an import is that CloudFormation refuses to change an exported value while it is imported: a change that replaces the game or turn function, a log group, the table, a queue or the API has to remove the monitoring stack first: delete `SpanishDiplomacy[Dev]Monitoring` (`aws cloudformation delete-stack --stack-name <name>`; a deploy without `ALARM_EMAIL` leaves it in place), then deploy, which creates it again. `aws cloudformation list-imports --export-name <export>` shows what imports an export. If the dev monitoring stack is left in `ROLLBACK_COMPLETE` from its first, refused deploy, the CDK deletes it and creates it again on the next deploy.
 
 ## Deploy-time parameters (never committed)
 
@@ -248,15 +275,45 @@ Everything below happens before the first push of this pipeline to `main`. Use a
    The second moves prod's deploy role to trust the `production` environment. From then on the old pipeline (which deploys prod from `main`) can no longer deploy, so do step 8 right after.
 8. **Safe order:** steps 1 to 7 are all done and the environment check in step 4 showed the expected rules, **then** push to `main`. The new pipeline deploys dev, publishes, and dye- and smoke-tests it. Then: confirm the `ALARM_EMAIL` subscription from the AWS mail, visit the dev site signed out (the sign-in page is expected), and sign in with an allowed Google account.
 
-## Cutting a release (deploys production)
+## Releasing to production
 
-From an up-to-date `main` that has been checked on dev:
+A release tag `v*` cut from `main` deploys production. The workflow re-runs the checks on the tagged commit, waits for your approval in the `production` environment, refuses a tag whose commit is not on `main`, refuses to deploy while any of `API_ALLOWED_EMAILS`, `API_GOOGLE_CLIENT_ID` and `ALARM_EMAIL` is empty, deploys the prod stacks, publishes, and then (after a second approval) runs the dye test, the smoke test (plays a turn in Chromium) and a check that the API refuses a call without a token. The API suite does not run against production: it signs in with password test users, which only the dev pool may ever have, and the games it starts cannot be deleted (`integration/README.md`).
 
-```
-git tag -a v1.0.0 -m "Release 1.0.0"
-git push origin v1.0.0
-```
-The workflow re-runs the checks on the tagged commit, waits for your approval in the `production` environment, refuses a tag whose commit is not on `main`, deploys the prod stacks, publishes, and runs the dye and smoke tests against production. Use a new version for each release; to redeploy the same code, tag the next patch version.
+### Checklist for the first `v*` tag (the game API, alarms and push reach production)
+
+Do these in order; all but step 1 can be done any time before the tag. Commands run from the repository root with admin credentials.
+
+1. **Check prod's CloudFormation role** (read-only). Prod uses the stock CDK bootstrap, so there is no prod execution policy in `bootstrap/`:
+   ```
+   aws iam list-attached-role-policies --role-name cdk-hnb659fds-cfn-exec-role-756988898359-us-east-1
+   ```
+   Expect `AdministratorAccess` (the stock default): then dev's missing-grant failures cannot happen in prod. Anything narrower: stop, and compare it with what the coverage test checks for dev.
+2. **Google OAuth client for production's Cognito** (Google Cloud Console, Credentials, Web application; or add the address to the dev client). Authorized redirect URI: `https://spanish-diplomacy-prod.auth.us-east-1.amazoncognito.com/oauth2/idpresponse`. The prefix `spanish-diplomacy-prod` is `authDomainPrefix` in `lib/config.ts`; it must be free across AWS in us-east-1. If the first deploy says it is taken, change it there and in Google. While the consent screen is in testing, add the players as test users.
+3. **Secrets Manager, before the deploy** (CloudFormation reads the first while it creates the identity provider; the turn and game Lambdas read the second at cold start):
+   ```
+   aws secretsmanager create-secret --region us-east-1 --name spanish-diplomacy/prod/cognito-google-client-secret --secret-string '<client secret>'
+   node -e 'const c=require("crypto").createECDH("prime256v1");c.generateKeys();console.log(c.getPrivateKey("base64url"));console.log(c.getPublicKey("base64url"))'
+   aws secretsmanager create-secret --region us-east-1 --name spanish-diplomacy/prod/vapid-private-key --secret-string '<first line: private key>'
+   ```
+   A new key pair for production: never dev's.
+4. **The `production` GitHub Environment:** secrets `API_ALLOWED_EMAILS` (comma-separated Google emails, production's own list), `API_GOOGLE_CLIENT_ID` (step 2's client id) and `ALARM_EMAIL`; variable `VAPID_PUBLIC_KEY` (step 3's second line):
+   ```
+   gh secret set API_ALLOWED_EMAILS --repo nrhubbar/spanish-diplomacy-v1 --env production
+   gh secret set API_GOOGLE_CLIENT_ID --repo nrhubbar/spanish-diplomacy-v1 --env production
+   gh secret set ALARM_EMAIL --repo nrhubbar/spanish-diplomacy-v1 --env production
+   gh variable set VAPID_PUBLIC_KEY --repo nrhubbar/spanish-diplomacy-v1 --env production --body '<public key>'
+   gh secret list --repo nrhubbar/spanish-diplomacy-v1 --env production
+   gh variable list --repo nrhubbar/spanish-diplomacy-v1 --env production
+   ```
+   The lists should show the three secrets and the variable. Also re-run the `production` rule checks of the one-time bootstrap, step 4 (`v*` tags only, a required reviewer).
+5. **Dev is green on the commit you will tag**, and the owner's playtest on dev is done.
+6. **Tag and push:**
+   ```
+   git tag -a v1.0.0 -m "Release 1.0.0"
+   git push origin v1.0.0
+   ```
+   Approve the deploy, then the verification. Use a new version for each release; to redeploy the same code, tag the next patch version.
+7. **After the deploy:** confirm the subscription mail AWS sends to `ALARM_EMAIL` (no alarm reaches you until you do); sign in on the site with an allowed Google account and play a turn online; open the `SpanishDiplomacy-Overview` dashboard; check that `SpanishDiplomacyBudgets` exists (prod's app creates the account's one budget).
 
 ## Publishing rules
 
@@ -264,4 +321,4 @@ The workflow re-runs the checks on the tagged commit, waits for your approval in
 
 ## What was verified without AWS
 
-`npm test` (in `infra/`) synthesizes both stages and checks: the prod snapshot, stack names, the trust policies (environments only), the CDK roles each deploy role may assume, the dev bootstrap qualifier, the committed bootstrap template's CloudFormation scoping, the execution policy's boundary conditions and deny lists, the boundary on every dev role, the dev domain, the trusted key group with `/_auth/*` the only public path, the allow-list and SSM permissions reaching the Lambda, the gate Lambda (cookies verifiable with the public key, host-only cookies, refusals set no cookie), the publish script's upload order and headers (with a stubbed `aws`), and the installability check. It has not been deployed: the first real deploy is the proof that Google, SSM and CloudFront signed cookies work together.
+`npm test` (in `infra/`) synthesizes both stages and checks: the prod site snapshot, the logical ids of the deployed dev stacks, the execution policies against every call CloudFormation makes for the dev stacks (see above), the policy check before a deploy (with a fake `aws`), stack names, the trust policies (environments only), the CDK roles each deploy role may assume, the dev bootstrap qualifier, the committed bootstrap template's CloudFormation scoping, the execution policy's boundary conditions and deny lists, the boundary on every dev role, the dev domain, the trusted key group with `/_auth/*` the only public path, the allow-list and SSM permissions reaching the Lambda, the gate Lambda (cookies verifiable with the public key, host-only cookies, refusals set no cookie), the publish script's upload order and headers (with a stubbed `aws`), and the installability check. It has not been deployed: the first real deploy is the proof that Google, SSM and CloudFront signed cookies work together.

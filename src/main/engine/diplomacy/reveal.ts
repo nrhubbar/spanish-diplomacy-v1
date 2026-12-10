@@ -1,5 +1,5 @@
-import { onGroundBoard } from "../air/pieces";
-import { citiesIn } from "../lookup";
+import { onGroundBoard } from "../units/lookup";
+import { citiesIn, subTerritoriesOf } from "../lookup";
 import { controlFromHolders } from "../partition/holders";
 import { flip } from "../partition/flips";
 import type { Phase, TurnDraft } from "../phases/draft";
@@ -24,7 +24,6 @@ import type {
 import { boardOf, withBoard } from "./board";
 import { checkClause, checkGiftCap, netGiven } from "./clauses";
 import { formPacts } from "./pacts";
-import { subTerritoriesOf } from "../partition/holders";
 import "./scratch";
 import { diplomacyOf, publicSides, termsSize, withDiplomacy } from "./state";
 
@@ -36,7 +35,8 @@ import { diplomacyOf, publicSides, termsSize, withDiplomacy } from "./state";
  * made, each on the board the one before left.
  */
 
-const publicClauses = (clauses: readonly Clause[]): readonly Clause[] => clauses.filter((clause) => clause.secret !== true);
+const publicClauses = (clauses: readonly Clause[]): readonly Clause[] =>
+  clauses.filter((clause) => clause.secret !== true);
 
 /** What the draft's givers must hold in each resource for the clauses that pay now, all together. */
 function paymentShort(state: GameState, clauses: readonly Clause[]): boolean {
@@ -51,7 +51,12 @@ function paymentShort(state: GameState, clauses: readonly Clause[]): boolean {
 function netGivenGross(clauses: readonly Clause[]): ReadonlyMap<FactionId, ReadonlyMap<ResourceId, number>> {
   const gross = new Map<FactionId, Map<ResourceId, number>>();
   for (const clause of clauses) {
-    const [factionId, resourceId, amount] = clause.type === "transfer" ? [clause.from, clause.resourceId, clause.amount] : clause.type === "act-for-me" ? [clause.payer, clause.resourceId, clause.amount] : [];
+    const [factionId, resourceId, amount] =
+      clause.type === "transfer"
+        ? [clause.from, clause.resourceId, clause.amount]
+        : clause.type === "act-for-me"
+          ? [clause.payer, clause.resourceId, clause.amount]
+          : [];
     if (factionId === undefined || resourceId === undefined || amount === undefined) continue;
     const row = gross.get(factionId) ?? new Map<ResourceId, number>();
     row.set(resourceId, (row.get(resourceId) ?? 0) + amount);
@@ -60,7 +65,11 @@ function netGivenGross(clauses: readonly Clause[]): ReadonlyMap<FactionId, Reado
   return gross;
 }
 
-function ledgerAdd(ledger: Map<FactionId, Map<ResourceId, number>>, clauses: readonly Clause[], lifetime: number): void {
+function ledgerAdd(
+  ledger: Map<FactionId, Map<ResourceId, number>>,
+  clauses: readonly Clause[],
+  lifetime: number
+): void {
   for (const [factionId, row] of netGiven(clauses, lifetime)) {
     const mine = ledger.get(factionId) ?? new Map<ResourceId, number>();
     for (const [resourceId, amount] of row) mine.set(resourceId, (mine.get(resourceId) ?? 0) + amount);
@@ -69,20 +78,41 @@ function ledgerAdd(ledger: Map<FactionId, Map<ResourceId, number>>, clauses: rea
 }
 
 /** Why a signed draft cannot run on the board as it now stands, or nothing. */
-function failure(scenario: Scenario, rules: DiplomacyRules, board: GameState, draft: TreatyDraft, given: ReadonlyMap<FactionId, ReadonlyMap<ResourceId, number>>, incoming: readonly GivenItem[]): TreatyFailure | undefined {
+function failure(
+  scenario: Scenario,
+  rules: DiplomacyRules,
+  board: GameState,
+  draft: TreatyDraft,
+  given: ReadonlyMap<FactionId, ReadonlyMap<ResourceId, number>>,
+  incoming: readonly GivenItem[]
+): TreatyFailure | undefined {
   if (draft.parties.some((id) => draft.marks[id] !== "signed")) return { code: "not-signed" };
   // A side may be party to only so many treaties at once; a draft naming one already at its cap fails alone.
   // Both limits are on the side's whole load of treaties: how many, and how many bytes they take.
   const inForce = diplomacyOf(board).treaties;
   const crowded = draft.parties.find((id) => {
     const mine = inForce.filter((treaty) => treaty.parties.includes(id));
-    return mine.length >= rules.limits.maxTreatiesPerSide || mine.reduce((sum, treaty) => sum + termsSize(treaty), termsSize(draft)) > rules.limits.maxTreatyBytes;
+    return (
+      mine.length >= rules.limits.maxTreatiesPerSide ||
+      mine.reduce((sum, treaty) => sum + termsSize(treaty), termsSize(draft)) > rules.limits.maxTreatyBytes
+    );
   });
   if (crowded !== undefined) return { code: "too-many-treaties", factionId: crowded };
-  const context = { incoming, lifetime: draft.lifetime, parties: draft.parties, rules, scenario, state: board, viewer: undefined };
+  const context = {
+    incoming,
+    lifetime: draft.lifetime,
+    parties: draft.parties,
+    rules,
+    scenario,
+    state: board,
+    viewer: undefined
+  };
   for (const clause of draft.clauses) {
     const refusal: DiplomacyRefusal | undefined = checkClause(context, clause, draft.clauses);
-    if (refusal !== undefined) return refusal.code === "payment-not-affordable" ? { code: "payment-short" } : { code: "no-longer-valid", refusal };
+    if (refusal !== undefined)
+      return refusal.code === "payment-not-affordable"
+        ? { code: "payment-short" }
+        : { code: "no-longer-valid", refusal };
   }
   if (paymentShort(board, draft.clauses)) return { code: "payment-short" };
   return checkGiftCap(context, draft.clauses, given) === undefined ? undefined : { code: "gift-cap" };
@@ -112,25 +142,61 @@ function carryOut(scenario: Scenario, start: GameState, treaty: Treaty): Carried
   const given: GivenItem[] = [];
   for (const clause of treaty.clauses) {
     if (clause.type === "transfer") {
-      board = { ...board, treasuries: adjustTreasury(adjustTreasury(board.treasuries, clause.from, { [clause.resourceId]: -clause.amount }), clause.to, { [clause.resourceId]: clause.amount }) };
-      outcomes.push({ amount: clause.amount, cause: "transfer", from: clause.from, kind: "treaty-payment", resourceId: clause.resourceId, to: clause.to, treatyId: treaty.id });
+      board = {
+        ...board,
+        treasuries: adjustTreasury(
+          adjustTreasury(board.treasuries, clause.from, { [clause.resourceId]: -clause.amount }),
+          clause.to,
+          { [clause.resourceId]: clause.amount }
+        )
+      };
+      outcomes.push({
+        amount: clause.amount,
+        cause: "transfer",
+        from: clause.from,
+        kind: "treaty-payment",
+        resourceId: clause.resourceId,
+        to: clause.to,
+        treatyId: treaty.id
+      });
     } else if (clause.type === "act-for-me") {
-      board = { ...board, treasuries: adjustTreasury(board.treasuries, clause.payer, { [clause.resourceId]: -clause.amount }) };
+      board = {
+        ...board,
+        treasuries: adjustTreasury(board.treasuries, clause.payer, { [clause.resourceId]: -clause.amount })
+      };
     } else if (clause.type === "give-item") {
       given.push({ from: clause.from, itemId: clause.itemId as ItemId, to: clause.to });
-      outcomes.push({ from: clause.from, itemId: clause.itemId, kind: "treaty-item", to: clause.to, treatyId: treaty.id });
+      outcomes.push({
+        from: clause.from,
+        itemId: clause.itemId,
+        kind: "treaty-item",
+        to: clause.to,
+        treatyId: treaty.id
+      });
     } else if (clause.type === "hand-ground") {
       const parts = subTerritoriesOf(scenario, clause.territoryId);
       if (parts.length === 0) {
         const cityControl = { ...board.cityControl };
         for (const city of citiesIn(scenario, clause.territoryId)) cityControl[city.id] = clause.to;
-        board = { ...board, cityControl, control: { ...board.control, [clause.territoryId]: { factionId: clause.to, kind: "controlled" } } };
+        board = {
+          ...board,
+          cityControl,
+          control: { ...board.control, [clause.territoryId]: { factionId: clause.to, kind: "controlled" } }
+        };
         handed.push({ territoryId: clause.territoryId, to: clause.to });
       } else if (clause.subTerritoryId !== undefined) {
         const flipped = flip(board.subTerritories, [clause.subTerritoryId], clause.to, "treaty");
-        board = { ...board, ...controlFromHolders(scenario, flipped.holdings, board), subTerritories: flipped.holdings };
+        board = {
+          ...board,
+          ...controlFromHolders(scenario, flipped.holdings, board),
+          subTerritories: flipped.holdings
+        };
         // A secret hand-over names its cause only to the sides that can read the clause.
-        changes.push(...(clause.secret === true ? flipped.changes.map((change) => ({ ...change, secretTo: treaty.parties })) : flipped.changes));
+        changes.push(
+          ...(clause.secret === true
+            ? flipped.changes.map((change) => ({ ...change, secretTo: treaty.parties }))
+            : flipped.changes)
+        );
       }
     }
   }
@@ -158,7 +224,14 @@ export function failedAtReveal(scenario: Scenario, state: GameState): ReadonlySe
       if (problem.code !== "not-signed") failed.add(entry.id);
       continue;
     }
-    const treaty: Treaty = { author: entry.author, clauses: entry.clauses, endTurn: state.turnNumber + entry.lifetime, id: `${entry.author}-t${entry.id.slice(entry.author.length + 1)}`, parties: entry.parties, signedTurn: state.turnNumber };
+    const treaty: Treaty = {
+      author: entry.author,
+      clauses: entry.clauses,
+      endTurn: state.turnNumber + entry.lifetime,
+      id: `${entry.author}-t${entry.id.slice(entry.author.length + 1)}`,
+      parties: entry.parties,
+      signedTurn: state.turnNumber
+    };
     const carried = carryOut(scenario, board, treaty);
     ledgerAdd(given, entry.clauses, entry.lifetime);
     const dip = diplomacyOf(carried.board);
@@ -171,7 +244,7 @@ export function failedAtReveal(scenario: Scenario, state: GameState): ReadonlySe
 export const revealTreaties: Phase = (draft: TurnDraft) => {
   const { scenario } = draft.input;
   const rules = scenario.diplomacy;
-  const drafts = rules === undefined ? [] : diplomacyOf(draft.systems).drafts;
+  const drafts = rules === undefined ? [] : diplomacyOf(draft.areaState).drafts;
   if (rules === undefined || drafts.length === 0) return draft;
   let board = boardOf(draft);
   const turn = board.turnNumber;
@@ -183,8 +256,16 @@ export const revealTreaties: Phase = (draft: TurnDraft) => {
   for (const entry of drafts) {
     const problem = failure(scenario, rules, board, entry, given, items);
     if (problem !== undefined) {
-      const shown: Partial<Record<FactionId, Mark | "unmarked">> = Object.fromEntries(entry.parties.map((id) => [id, entry.marks[id] ?? "unmarked"]));
-      outcomes.push({ draftId: entry.id, kind: "treaty-failed", marks: shown, parties: entry.parties, reason: problem });
+      const shown: Partial<Record<FactionId, Mark | "unmarked">> = Object.fromEntries(
+        entry.parties.map((id) => [id, entry.marks[id] ?? "unmarked"])
+      );
+      outcomes.push({
+        draftId: entry.id,
+        kind: "treaty-failed",
+        marks: shown,
+        parties: entry.parties,
+        reason: problem
+      });
       continue;
     }
     const treaty: Treaty = {
@@ -206,10 +287,23 @@ export const revealTreaties: Phase = (draft: TurnDraft) => {
     changes.push(...carried.changes);
     handed.push(...carried.handed);
     items.push(...carried.given);
-    outcomes.push({ clauses: entry.clauses, endTurn: treaty.endTurn, kind: "treaty-signed", parties: entry.parties, treatyId: treaty.id });
+    outcomes.push({
+      clauses: entry.clauses,
+      endTurn: treaty.endTurn,
+      kind: "treaty-signed",
+      parties: entry.parties,
+      treatyId: treaty.id
+    });
     const open = publicClauses(entry.clauses);
     // The sides an outsider is told of are those a public clause names.
-    if (open.length > 0) outcomes.push({ clauses: open, endTurn: treaty.endTurn, kind: "treaty-announced", parties: publicSides(entry.clauses, entry.parties), treatyId: treaty.id });
+    if (open.length > 0)
+      outcomes.push({
+        clauses: open,
+        endTurn: treaty.endTurn,
+        kind: "treaty-announced",
+        parties: publicSides(entry.clauses, entry.parties),
+        treatyId: treaty.id
+      });
     outcomes.push(...carried.outcomes, ...formed.outcomes);
   }
   const dip = diplomacyOf(board);
@@ -217,7 +311,13 @@ export const revealTreaties: Phase = (draft: TurnDraft) => {
   return {
     ...next,
     events: [...next.events, ...outcomes],
-    scratch: handed.length === 0 && items.length === 0 ? next.scratch : { ...next.scratch, diplomacy: { ...next.scratch.diplomacy, handed, ...(items.length === 0 ? {} : { items }) } },
+    scratch:
+      handed.length === 0 && items.length === 0
+        ? next.scratch
+        : {
+            ...next.scratch,
+            diplomacy: { ...next.scratch.diplomacy, handed, ...(items.length === 0 ? {} : { items }) }
+          },
     subTerritoryChanges: [...next.subTerritoryChanges, ...changes]
   };
 };
@@ -235,7 +335,12 @@ export const keepHandedGround: Phase = (draft) => {
   const control = { ...draft.control.control };
   const cityControl = { ...draft.control.cityControl };
   for (const { territoryId, to } of handed) {
-    const others = Object.values(draft.armies).some((unit) => unit.territoryId === territoryId && unit.factionId !== to && onGroundBoard(scenario, draft.input.start.raised, unit.id));
+    const others = Object.values(draft.armies).some(
+      (unit) =>
+        unit.territoryId === territoryId &&
+        unit.factionId !== to &&
+        onGroundBoard(scenario, draft.input.start.raised, unit.id)
+    );
     if (others) continue;
     control[territoryId] = { factionId: to, kind: "controlled" };
     for (const city of citiesIn(scenario, territoryId)) cityControl[city.id] = to;
@@ -248,6 +353,10 @@ function withSalt(draft: TurnDraft, board: GameState): GameState {
   const dip = diplomacyOf(board);
   if (dip.salt !== undefined) return board;
   const next = draft.input.streams("diplomacy", 0);
-  const salt = Array.from({ length: 4 }, () => Math.floor(next() * 0x100000000).toString(16).padStart(8, "0")).join("");
+  const salt = Array.from({ length: 4 }, () =>
+    Math.floor(next() * 0x100000000)
+      .toString(16)
+      .padStart(8, "0")
+  ).join("");
   return withDiplomacy(board, { ...dip, salt });
 }

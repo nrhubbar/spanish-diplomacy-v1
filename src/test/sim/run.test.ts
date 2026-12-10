@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { fixtureSources } from "../fixtures/scenarios/fixtureSources";
-import { faction } from "../support";
-import { holdsGround, loadScenario, objectivesOf, scenarioSources, territoryIdsOf, type TurnOutcome } from "../../sim/engine";
-import { spainId } from "../support";
+import { faction } from "../support/support";
+import {
+  holdsGround,
+  loadScenario,
+  objectivesOf,
+  scenarioSources,
+  territoryIdsOf,
+  type TurnOutcome
+} from "../../sim/engine";
+import { spainId } from "../support/support";
 import { assertInTerritories, playGame, retreatedUnits } from "../../sim/game";
 import { initialGameState } from "../../main/engine/resolution";
 import { PatchError } from "../../sim/patch";
@@ -51,25 +58,33 @@ describe("harness core on the tiny-front fixture", () => {
     for (const losses of Object.values(line.losses)) expect(losses.men).toBeGreaterThanOrEqual(losses.units);
     const without = (territoryId: string) => ({
       ...scenario,
-      index: { ...scenario.index, territories: new Map([...scenario.index.territories].filter(([id]) => id !== territoryId)) }
+      index: {
+        ...scenario.index,
+        territories: new Map([...scenario.index.territories].filter(([id]) => id !== territoryId))
+      }
     });
     // A unit standing somewhere that is not a territory (for example a sub-territory id).
     const piece = { factionId: "red", strength: 100, territoryId: "westfold-north" };
-    expect(() => { assertInTerritories([["red-guard", piece]], territoryIdsOf(scenario)); })
-      .toThrow(/Unit "red-guard" stands in "westfold-north", which is not a territory/);
-    expect(() => { assertInTerritories([["red-guard", { ...piece, territoryId: "westfold" }]], territoryIdsOf(scenario)); }).not.toThrow();
+    expect(() => {
+      assertInTerritories([["red-guard", piece]], territoryIdsOf(scenario));
+    }).toThrow(/Unit "red-guard" stands in "westfold-north", which is not a territory/);
+    expect(() => {
+      assertInTerritories([["red-guard", { ...piece, territoryId: "westfold" }]], territoryIdsOf(scenario));
+    }).not.toThrow();
     // An objective that is not a territory.
-    expect(() => objectivesOf(without("harbor"))).toThrow(/Faction "red" has objectives that are not territories: harbor/);
+    expect(() => objectivesOf(without("harbor"))).toThrow(
+      /Faction "red" has objectives that are not territories: harbor/
+    );
   });
 
   it("judges S3 on units that hold ground, and still counts withdrawals (D24)", () => {
-    // Aircraft never hold ground (D17), nor do units that cannot fight, such as generals (D27.1).
+    // Aircraft never hold ground, nor do units that cannot fight, such as generals.
     const spain = loadScenario(sources, spainId);
     const start = initialGameState(spain);
     expect(holdsGround(spain, start, "rep-catalan-recon")).toBe(false);
     expect(holdsGround(spain, start, "rep-wad-ras-1")).toBe(true);
     expect(holdsGround(spain, start, "rep-general-miaja")).toBe(false);
-    // Retreats and retreating bounces are driven out; a Withdraw order (C1) is a choice (D24).
+    // Retreats and retreating bounces are driven out; a Withdraw order is a choice.
     const outcomes = [
       { kind: "battle", retreats: [{ from: "a", to: "b", unitId: "retreated" }] },
       { kind: "bounced-move", order: { unitId: "bounced" }, retreatedTo: "b" },
@@ -102,7 +117,9 @@ describe("harness core on the tiny-front fixture", () => {
     expect(metrics.length.histogram.reduce((sum, bar) => sum + bar.games, 0)).toBe(metrics.decided);
     expect(metrics.length.histogram.at(-1)?.to).toBe(30);
     expect(metrics.battles.byTurn.length).toBeGreaterThan(0);
-    expect(Object.values(metrics.battles.byColumn).reduce((sum, column) => sum + column.battles, 0)).toBe(metrics.battles.total);
+    expect(Object.values(metrics.battles.byColumn).reduce((sum, column) => sum + column.battles, 0)).toBe(
+      metrics.battles.total
+    );
     expect(metrics.firstTurn["red"]?.meanOrders).toBeGreaterThan(0);
     expect(metrics.sanity.abandonments).toBe(0);
     expect(metrics.stalled).toBe(first.lines.filter((line) => line.longestQuiet >= stallQuietTurns).length);
@@ -116,32 +133,49 @@ describe("harness core on the tiny-front fixture", () => {
     const reversed = [...lines].reverse();
     expect(summarize(reversed, ["red", "blue"], 30)).toEqual(summarize(lines, ["red", "blue"], 30));
     expect(orderLines(tinyPlan(), reversed)).toEqual(lines);
-    expect(buildSummary(tinyPlan(), ["red", "blue"], reversed)).toEqual(buildSummary(tinyPlan(), ["red", "blue"], lines));
+    expect(buildSummary(tinyPlan(), ["red", "blue"], reversed)).toEqual(
+      buildSummary(tinyPlan(), ["red", "blue"], lines)
+    );
   });
 
   it("plays variants on the same seeds, and compares them with the baseline", () => {
     const plan = tinyPlan({
       seeds: [1, 2, 3],
-      variants: [{ description: "No works", name: "no-works", patch: [{ op: "replace", path: "/combat/diggingIn/max", value: 1 }] }, { name: "same", patch: [] }]
+      variants: [
+        {
+          description: "No works",
+          name: "no-works",
+          patch: [{ op: "replace", path: "/combat/diggingIn/max", value: 1 }]
+        },
+        { name: "same", patch: [] }
+      ]
     });
     expect(cellsOf(plan).map((cell) => cell.id)).toEqual(["baseline", "no-works", "same"]);
     expect(tasksOf(plan)).toHaveLength(9);
     const { lines, summary } = runInProcess(sources, plan);
     expect(lines.map((line) => line.variant)).toEqual(cellsOf(plan).flatMap((cell) => [cell.id, cell.id, cell.id]));
     expect(summary.cells[1]?.variantDescription).toBe("No works");
-    expect(summary.comparisons.map((comparison) => `${comparison.subject} vs ${comparison.against}`)).toEqual(["no-works vs baseline", "same vs baseline"]);
+    expect(summary.comparisons.map((comparison) => `${comparison.subject} vs ${comparison.against}`)).toEqual([
+      "no-works vs baseline",
+      "same vs baseline"
+    ]);
     expect(summary.comparisons[0]?.pairs).toBe(3);
     // An empty patch plays the baseline's games again, so every difference is 0.
     expect(summary.comparisons[1]?.freezeRate).toEqual({ high: 0, low: 0, value: 0 });
     expect(summary.comparisons[1]?.winShare["red"]).toEqual({ high: 0, low: 0, value: 0 });
     // A line from an unknown cell sorts last.
-    expect(orderLines(plan, [{ ...lines[0]!, variant: "elsewhere" }, lines[1]!]).map((line) => line.variant)).toEqual(["baseline", "elsewhere"]);
+    expect(orderLines(plan, [{ ...lines[0]!, variant: "elsewhere" }, lines[1]!]).map((line) => line.variant)).toEqual([
+      "baseline",
+      "elsewhere"
+    ]);
   });
 
   it("refuses a variant whose patch breaks the package before any game is played", () => {
     const broken = { name: "broken", patch: [{ op: "remove", path: "/victory" }] } as const;
     expect(prepare(sources, tinyPlan({ seeds: [1] }))).toEqual({ factionIds: ["red", "blue"], seats: new Map() });
-    expect(() => prepare(sources, tinyPlan({ seeds: [1], variants: [broken] }))).toThrow(/Invalid package .*tiny-front/);
+    expect(() => prepare(sources, tinyPlan({ seeds: [1], variants: [broken] }))).toThrow(
+      /Invalid package .*tiny-front/
+    );
   });
 
   it("collects factions across every cell, so a variant that adds one is reported", () => {
@@ -149,22 +183,36 @@ describe("harness core on the tiny-front fixture", () => {
     const red = scenario.factions.find((faction) => faction.id === "red");
     const plan = tinyPlan({
       seeds: [1],
-      variants: [{
-        name: "green",
-        patch: [
-          { op: "add", path: "/factions/-", value: { ...red, abbreviation: "GRN", color: "hsla(146, 50%, 36%, 1)", id: "green", name: "Green" } },
-          // L23: every faction needs a computer-player profile.
-          { op: "add", path: "/ai/profiles/green", value: scenario.ai.profiles[faction("red")] },
-          { op: "test", path: "/territories/3/id", value: "lowlands" },
-          { op: "replace", path: "/territories/3/initialControl", value: { "@type": "controlled", "@data": { factionId: "green" } } }
-        ]
-      }]
+      variants: [
+        {
+          name: "green",
+          patch: [
+            {
+              op: "add",
+              path: "/factions/-",
+              value: { ...red, abbreviation: "GRN", color: "hsla(146, 50%, 36%, 1)", id: "green", name: "Green" }
+            },
+            // Every faction needs a computer-player profile.
+            { op: "add", path: "/ai/profiles/green", value: scenario.ai.profiles[faction("red")] },
+            { op: "test", path: "/territories/3/id", value: "lowlands" },
+            {
+              op: "replace",
+              path: "/territories/3/initialControl",
+              value: { "@type": "controlled", "@data": { factionId: "green" } }
+            }
+          ]
+        }
+      ]
     });
     expect(prepare(sources, plan).factionIds).toEqual(["red", "blue", "green"]);
   });
 
   it("plays a lineup as its own cell, and says in the summary who plays what", () => {
-    const personas = { op: "add", path: "/ai/personas", value: { calm: { name: "Calm", overrides: { computer: { caution: 5 }, offensive: { stallStep: 0 } } } } } as const;
+    const personas = {
+      op: "add",
+      path: "/ai/personas",
+      value: { calm: { name: "Calm", overrides: { computer: { caution: 5 }, offensive: { stallStep: 0 } } } }
+    } as const;
     const lineup = lineupVariant({ red: "calm", blue: "calm" });
     expect(lineup.name).toBe("red-calm_blue-calm");
     const plan = tinyPlan({
@@ -172,14 +220,27 @@ describe("harness core on the tiny-front fixture", () => {
       variants: [
         { ...lineup, patch: [personas, ...lineup.patch] },
         // A variant's own patch may seat a persona too, where the scenario has seats.
-        { name: "seated", patch: [personas, { op: "add", path: "/ai/seats", value: {} }, { op: "add", path: "/ai/seats/red", value: "calm" }] },
+        {
+          name: "seated",
+          patch: [
+            personas,
+            { op: "add", path: "/ai/seats", value: {} },
+            { op: "add", path: "/ai/seats/red", value: "calm" }
+          ]
+        },
         { name: "unseated", patch: [personas] }
       ]
     });
     const { lines, summary } = runInProcess(sources, plan);
-    expect(summary.cells.map((cell) => [cell.id, cell.seats])).toEqual([["baseline", undefined], ["red-calm_blue-calm", { blue: "calm", red: "calm" }], ["seated", { red: "calm" }], ["unseated", undefined]]);
+    expect(summary.cells.map((cell) => [cell.id, cell.seats])).toEqual([
+      ["baseline", undefined],
+      ["red-calm_blue-calm", { blue: "calm", red: "calm" }],
+      ["seated", { red: "calm" }],
+      ["unseated", undefined]
+    ]);
     expect(summary.cells.map((cell) => "seats" in cell)).toEqual([false, true, true, false]);
-    const games = (variant: string) => lines.filter((line) => line.variant === variant).map((line) => ({ ...line, variant: "" }));
+    const games = (variant: string) =>
+      lines.filter((line) => line.variant === variant).map((line) => ({ ...line, variant: "" }));
     expect(games("red-calm_blue-calm")).not.toEqual(games("baseline"));
     expect(games("unseated")).toEqual(games("baseline"));
   });
@@ -188,7 +249,9 @@ describe("harness core on the tiny-front fixture", () => {
     const broken = (patch: RunPlan["variants"][number]["patch"]) => () =>
       runInProcess(sources, tinyPlan({ seeds: [1], variants: [{ name: "broken", patch }] }));
     expect(broken([{ op: "replace", path: "/combat/nothing", value: 1 }])).toThrow(PatchError);
-    expect(broken([{ op: "replace", path: "/combat/diggingIn/max", value: "two" }])).toThrow(/Invalid package .*tiny-front/);
+    expect(broken([{ op: "replace", path: "/combat/diggingIn/max", value: "two" }])).toThrow(
+      /Invalid package .*tiny-front/
+    );
     expect(() => loadScenario(sources, "nowhere")).toThrow(/Unknown scenario/);
   });
 
@@ -196,7 +259,13 @@ describe("harness core on the tiny-front fixture", () => {
     const empty = summarize([], ["red", "blue"], 12);
     expect(empty.decidedRate).toBeNull();
     expect(empty.wins["red"]).toEqual({ shareOfDecided: null, shareOfGames: null, wins: 0 });
-    expect(empty.length).toEqual({ decided: null, histogram: [{ from: 1, games: 0, to: 6 }, { from: 7, games: 0, to: 12 }] });
+    expect(empty.length).toEqual({
+      decided: null,
+      histogram: [
+        { from: 1, games: 0, to: 6 },
+        { from: 7, games: 0, to: 12 }
+      ]
+    });
     expect(empty.battles).toEqual({ byColumn: {}, byTurn: [], perTurn: 0, total: 0 });
     const { lines } = runInProcess(sources, tinyPlan({ seeds: [1, 2] }));
     const apart = compare("a", lines.slice(0, 1), "b", lines.slice(1), ["red"]);

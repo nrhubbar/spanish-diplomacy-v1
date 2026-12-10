@@ -1,5 +1,5 @@
 /**
- * `npm run sim` (H1). One bundle plays both parts: on the main thread it is the CLI, and it
+ * `npm run sim`. One bundle plays both parts: on the main thread it is the CLI, and it
  * starts copies of itself as the worker threads that play the games.
  */
 import { readFileSync } from "node:fs";
@@ -17,8 +17,13 @@ function spawn(setup: WorkerSetup): PoolWorker<GameTask, PlayedGame> {
   return {
     onError: (listener) => worker.on("error", listener),
     onExit: (listener) => worker.on("exit", listener),
-    onMessage: (listener) => worker.on("message", (message: FromWorker<PlayedGame>) => { listener(message); }),
-    post: (message) => { worker.postMessage(message); },
+    onMessage: (listener) =>
+      worker.on("message", (message: FromWorker<PlayedGame>) => {
+        listener(message);
+      }),
+    post: (message) => {
+      worker.postMessage(message);
+    },
     terminate: () => worker.terminate()
   };
 }
@@ -32,12 +37,15 @@ if (isMainThread) {
     spawn,
     stderr: (text) => process.stderr.write(text),
     stdout: (text) => process.stdout.write(text)
-  }).then((code) => {
-    process.exitCode = code;
-  }, (error: unknown) => {
-    process.stderr.write(`${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
-    process.exitCode = 1;
-  });
+  }).then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error: unknown) => {
+      process.stderr.write(`${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
+      process.exitCode = 1;
+    }
+  );
 } else if (parentPort !== null) {
   serveWorker(workerData as WorkerSetup, scenarioSources(), parentPort, () => performance.now());
 }

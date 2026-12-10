@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { waitForCameraStill } from "./mapCamera";
 import { startGame } from "./turn";
 
-// K1: holding a pan key moves the map continuously. Assertions are tolerant on purpose: frame
+// Holding a pan key moves the map continuously. Assertions are tolerant on purpose: frame
 // timing varies between machines and browsers, so they check shape, not pixel counts.
 
 test("holding D pans the map right in small, steady steps (K1)", async ({ page }) => {
   await startGame(page);
-  // U-13: no zoom buttons; the wheel, a trackpad or the keys zoom.
+  // No zoom buttons; the wheel, a trackpad or the keys zoom.
   await expect(page.getByRole("button", { name: /zoom/i })).toHaveCount(0);
   const surface = page.locator(".map-surface");
   await surface.focus();
@@ -16,8 +16,8 @@ test("holding D pans the map right in small, steady steps (K1)", async ({ page }
   if (frame === null) throw new Error("no map");
   await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
   // A phone's screen scales the wheel's steps down, so it may take more than one.
-  for (let turn = 0; turn < 10 && await surface.getAttribute("data-semantic-level") !== "detail"; turn += 1) {
-    const before = await surface.getAttribute("data-zoom") ?? "";
+  for (let turn = 0; turn < 10 && (await surface.getAttribute("data-semantic-level")) !== "detail"; turn += 1) {
+    const before = (await surface.getAttribute("data-zoom")) ?? "";
     await page.mouse.wheel(0, -400);
     await expect(surface).not.toHaveAttribute("data-zoom", before);
   }
@@ -35,8 +35,7 @@ test("holding D pans the map right in small, steady steps (K1)", async ({ page }
     requestAnimationFrame(sample);
   });
   await page.keyboard.down("d");
-  // Half a second, or longer on a host too slow to draw ten steps in that time.
-  await page.waitForTimeout(500);
+  // Held until the camera has drawn more than ten steps, however slow the host.
   await page.waitForFunction(() => new Set((window as unknown as { panSamples: number[] }).panSamples).size > 10);
   await page.keyboard.up("d");
   await waitForCameraStill(page);

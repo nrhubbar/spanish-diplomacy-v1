@@ -1,4 +1,5 @@
-// Milestone 5 (map-levels): what each level of a territory's marker draws.
+// @vitest-environment jsdom
+// What each level of a territory's marker draws.
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
@@ -7,7 +8,7 @@ import type { DetailLevel } from "../../main/map/detail";
 import { MarkerLayer } from "../../main/map/MarkerLayer";
 import { markerMetrics, strongestForce, type TerritoryMarker, territoryMarkers } from "../../main/map/markers";
 import { mapWords } from "../../main/screens/MapScreenFrame";
-import { shippedRegistry, spainId } from "../support";
+import { shippedRegistry, spainId } from "../support/support";
 
 afterEach(cleanup);
 
@@ -20,7 +21,12 @@ const spainMarkers = territoryMarkers(spainScenario, initialGameState(spainScena
 const madrid = spainMarkers.find((marker) => marker.territoryId === madridId)!;
 const contested = territoryMarkers(europe, initialGameState(europe)).find((marker) => marker.territoryId === serbia)!;
 
-function draw(marker: TerritoryMarker, scenario: typeof spainScenario, level: DetailLevel, extra: Partial<Parameters<typeof MarkerLayer>[0]> = {}) {
+function draw(
+  marker: TerritoryMarker,
+  scenario: typeof spainScenario,
+  level: DetailLevel,
+  extra: Partial<Parameters<typeof MarkerLayer>[0]> = {}
+) {
   const placements = [{ box: { height: 60, width: 120, x: 20, y: 20 }, level, territoryId: marker.territoryId }];
   return render(
     <MarkerLayer
@@ -75,7 +81,9 @@ describe("level 2: a box per side", () => {
   it("puts the attacker-to-defender arrow between a contested place's two boxes", () => {
     draw(contested, europe, 2);
     expect(document.querySelectorAll(".map-marker-row")).toHaveLength(2);
-    expect(document.querySelector(".map-marker-row:nth-child(2) .map-marker-arrow, .map-marker-row .map-marker-arrow")).not.toBeNull();
+    expect(
+      document.querySelector(".map-marker-row:nth-child(2) .map-marker-arrow, .map-marker-row .map-marker-arrow")
+    ).not.toBeNull();
   });
 });
 
@@ -93,7 +101,8 @@ describe("level 3: a pip per side", () => {
     expect(widths.every((width) => width >= metrics.pip.min && width <= metrics.pip.max)).toBe(true);
     // A stronger side's pip is never smaller.
     for (const [index, width] of widths.entries()) {
-      for (const [other, otherWidth] of widths.entries()) if (strengths[index]! > strengths[other]!) expect(width).toBeGreaterThanOrEqual(otherWidth);
+      for (const [other, otherWidth] of widths.entries())
+        if (strengths[index]! > strengths[other]!) expect(width).toBeGreaterThanOrEqual(otherWidth);
     }
     expect(document.querySelector(".map-marker")).toHaveAccessibleName(mapWords(europe).marker(contested));
   });
@@ -109,11 +118,29 @@ describe("level 3: a pip per side", () => {
   });
 
   it("draws every pip at its smallest where nothing larger fit", () => {
-    const placements = [{ box: { height: 12, width: 40, x: 20, y: 20 }, level: 3 as const, shrunk: true, territoryId: contested.territoryId }];
+    const placements = [
+      {
+        box: { height: 12, width: 40, x: 20, y: 20 },
+        level: 3 as const,
+        shrunk: true,
+        territoryId: contested.territoryId
+      }
+    ];
     render(
-      <MarkerLayer describe={mapWords(europe).marker} markers={new Map([[serbia, contested]])} metrics={metrics} placements={placements} selectedTerritoryId={undefined} strongest={50} toScreen={(point) => point} viewport={{ height: 400, width: 400 }} />
+      <MarkerLayer
+        describe={mapWords(europe).marker}
+        markers={new Map([[serbia, contested]])}
+        metrics={metrics}
+        placements={placements}
+        selectedTerritoryId={undefined}
+        strongest={50}
+        toScreen={(point) => point}
+        viewport={{ height: 400, width: 400 }}
+      />
     );
-    const widths = [...document.querySelectorAll<HTMLElement>(".map-pip")].map((pip) => Number.parseFloat(pip.style.width));
+    const widths = [...document.querySelectorAll<HTMLElement>(".map-pip")].map((pip) =>
+      Number.parseFloat(pip.style.width)
+    );
     expect(new Set(widths)).toEqual(new Set([metrics.pip.floor]));
   });
 });

@@ -1,14 +1,27 @@
-import { unitTypeIn } from "../air/pieces";
+import { findTypeOfUnit } from "../units/lookup";
 import { plannedSpend } from "../economy/catalogue";
 import type { MoveRoute } from "../movement/routes";
-import { priceReplenishments } from "../recruitment/rules";
+import { priceReplenishments } from "../recruitment/replenish";
 import { subtractResources, treasuryOf } from "../resources";
-import { isMoveOrder, isUnitOrder, type FactionId, type GameState, type MoveOrder, type Order, type Refusal, type Resources, type Scenario, type TerritoryId, type UnitId, type UnitState } from "../types";
+import {
+  isMoveOrder,
+  isUnitOrder,
+  type FactionId,
+  type GameState,
+  type MoveOrder,
+  type Order,
+  type Refusal,
+  type Resources,
+  type Scenario,
+  type TerritoryId,
+  type UnitId,
+  type UnitState
+} from "../types";
 import type { Availability } from "./types";
 
 /**
  * The plan as the action queries read it: the faction's orders so far. A unit takes one order a
- * turn (M1), so an offer replaces the order its units have; every plan-wide check is judged
+ * turn, so an offer replaces the order its units have; every plan-wide check is judged
  * against the plan without those units' own orders.
  */
 
@@ -26,27 +39,44 @@ export function withoutUnits(planned: readonly Order[], unitIds: Iterable<UnitId
 
 /** The plan with `extra` given: each unit in `extra` loses its planned order. */
 export function withExtra(planned: readonly Order[], extra: readonly Order[]): readonly Order[] {
-  return [...withoutUnits(planned, extra.filter(isUnitOrder).map((order) => order.unitId)), ...extra];
+  return [
+    ...withoutUnits(
+      planned,
+      extra.filter(isUnitOrder).map((order) => order.unitId)
+    ),
+    ...extra
+  ];
 }
 
 export function plannedMoves(planned: readonly Order[]): readonly MoveOrder[] {
   return planned.filter(isMoveOrder);
 }
 
-/** CT-6: the legs a move order carries for a route: none for a plain step. */
+/** The legs a move order carries for a route: none for a plain step. */
 export function routeLegs(route: Pick<MoveRoute, "legs" | "shape">): MoveOrder["legs"] {
   return route.shape === "step" ? undefined : route.legs;
 }
 
 /** The Move orders that send these units along a route. */
-export function moveOrdersAlong(factionId: FactionId, unitIds: readonly UnitId[], route: Pick<MoveRoute, "from" | "legs" | "shape" | "to">): readonly MoveOrder[] {
+export function moveOrdersAlong(
+  factionId: FactionId,
+  unitIds: readonly UnitId[],
+  route: Pick<MoveRoute, "from" | "legs" | "shape" | "to">
+): readonly MoveOrder[] {
   const legs = routeLegs(route);
-  return unitIds.map((unitId): MoveOrder => ({ factionId, from: route.from, kind: "move", ...(legs === undefined ? {} : { legs }), to: route.to, unitId }));
+  return unitIds.map((unitId): MoveOrder => ({
+    factionId,
+    from: route.from,
+    kind: "move",
+    ...(legs === undefined ? {} : { legs }),
+    to: route.to,
+    unitId
+  }));
 }
 
-/** W5: the unit's type takes Move orders (as `moveBasics` judges it; a type without a list allows it). */
+/** The unit's type takes Move orders (as `moveBasics` judges it; a type without a list allows it). */
 export function canMove(scenario: Scenario, view: GameState, unitId: UnitId): boolean {
-  return unitTypeIn(scenario, view.raised, unitId)?.orders.includes("move") ?? true;
+  return findTypeOfUnit(scenario, view.raised, unitId)?.orders.includes("move") ?? true;
 }
 
 /** The faction's units in a territory, as the view shows them. */
@@ -59,13 +89,24 @@ export function unitsOf(view: GameState, unitIds: readonly UnitId[]): readonly U
 }
 
 /**
- * $5, R2, R5: what the faction has left to spend once the plan's Build, Recruit and Replenish
- * orders are paid (Replenish in turn against the carry, B2); undefined without a treasury.
+ * What the faction has left to spend once the plan's Build, Recruit and Replenish
+ * orders are paid (Replenish in turn against the carry); undefined without a treasury.
  */
-export function balanceAfter(scenario: Scenario, view: GameState, factionId: FactionId, planned: readonly Order[]): Resources | undefined {
+export function balanceAfter(
+  scenario: Scenario,
+  view: GameState,
+  factionId: FactionId,
+  planned: readonly Order[]
+): Resources | undefined {
   if (view.treasuries[factionId] === undefined) return undefined;
   const own = planned.filter((order) => order.factionId === factionId);
-  const replenishing = unitsOf(view, own.flatMap((order) => (order.kind === "replenish" ? [order.unitId] : [])));
+  const replenishing = unitsOf(
+    view,
+    own.flatMap((order) => (order.kind === "replenish" ? [order.unitId] : []))
+  );
   const replenish = priceReplenishments(scenario, view, factionId, replenishing).total;
-  return subtractResources(subtractResources(treasuryOf(view, factionId), plannedSpend(scenario, own, view)), replenish);
+  return subtractResources(
+    subtractResources(treasuryOf(view, factionId), plannedSpend(scenario, own, view)),
+    replenish
+  );
 }

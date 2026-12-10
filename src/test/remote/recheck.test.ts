@@ -1,27 +1,50 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { harness, lobby, republic, started } from "../server/http/harness";
-import { fakePage, gid, handlerFetch, player, someOrder, until } from "./support";
+import { fakePage, gid, handlerFetch, player, someOrder, tick, until, fakeTimeEachTest } from "./support";
 
-const tick = (ms = 15): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
-const refusals = (p: ReturnType<typeof player>) => p.events.flatMap((event) => (event.kind === "refused" ? [event] : []));
-const target = (input: string | URL | Request): string => (typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-const save = (orders: unknown[], revision: number, turnNumber = 1) => ({ factionId: republic, kind: "save-orders" as const, orders: orders as never, revision, turnNumber });
-const record = async (h: ReturnType<typeof harness>, gameId: string) => (await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" }))?.record;
+fakeTimeEachTest();
+
+const refusals = (p: ReturnType<typeof player>) =>
+  p.events.flatMap((event) => (event.kind === "refused" ? [event] : []));
+const target = (input: string | URL | Request): string =>
+  typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+const save = (orders: unknown[], revision: number, turnNumber = 1) => ({
+  factionId: republic,
+  kind: "save-orders" as const,
+  orders: orders as never,
+  revision,
+  turnNumber
+});
+const record = async (h: ReturnType<typeof harness>, gameId: string) =>
+  (await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" }))?.record;
 
 /** Holds the first `CreateOrders` until `release()`, and records every one with its init. */
 function gated(real: typeof fetch) {
   const seen: { revision: number; keepalive: boolean | undefined }[] = [];
   let release: () => void = () => undefined;
-  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   let first = true;
   const fetching = (async (input, init) => {
     if (!target(input).endsWith("/CreateOrders")) return real(input, init);
-    seen.push({ keepalive: init?.keepalive, revision: (JSON.parse(typeof init?.body === "string" ? init.body : "{}") as { revision: number }).revision });
-    if (first) { first = false; await gate; }
+    seen.push({
+      keepalive: init?.keepalive,
+      revision: (JSON.parse(typeof init?.body === "string" ? init.body : "{}") as { revision: number }).revision
+    });
+    if (first) {
+      first = false;
+      await gate;
+    }
     return real(input, init);
   }) as typeof fetch;
-  return { fetching, release: () => { release(); }, seen };
+  return {
+    fetching,
+    release: () => {
+      release();
+    },
+    seen
+  };
 }
 
 describe("two devices of one player", () => {
@@ -48,7 +71,11 @@ describe("two devices of one player", () => {
     await a.client.online.open(gid(gameId));
     const order = someOrder(a.views().at(-1), republic);
     await h.call("ana", "CreateOrders", { factionId: republic, gameId, orders: [order], revision: 1, turnNumber: 1 });
-    a.client.send({ command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 }, gameId: gid(gameId), kind: "game" });
+    a.client.send({
+      command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 },
+      gameId: gid(gameId),
+      kind: "game"
+    });
     await until(() => refusals(a).length === 1);
     expect(refusals(a)[0]?.refusal).toMatchObject({ code: "orders-changed" });
     expect(fetched.calls.count("StopSeat")).toBe(0);
@@ -104,7 +131,13 @@ describe("what is waiting when the page goes", () => {
     const { gameId } = await started(h);
     const real = handlerFetch(h).fetch;
     let failures = 3;
-    const a = player(h, "ana", { debounceMs: 2, fetch: ((input, init) => (target(input).endsWith("/CreateOrders") && failures-- > 0 ? Promise.reject(new TypeError("offline")) : real(input, init))) });
+    const a = player(h, "ana", {
+      debounceMs: 2,
+      fetch: (input, init) =>
+        target(input).endsWith("/CreateOrders") && failures-- > 0
+          ? Promise.reject(new TypeError("offline"))
+          : real(input, init)
+    });
     await a.client.online.open(gid(gameId));
     const order = someOrder(a.views().at(-1), republic);
     a.client.send({ command: save([order], 1), gameId: gid(gameId), kind: "game" });
@@ -121,7 +154,10 @@ describe("a draft of a turn that is over", () => {
     await h.call("ana", "StartGame", { gameId });
     const real = handlerFetch(h);
     let down = false;
-    const a = player(h, "ana", { debounceMs: 2, fetch: ((input, init) => (down ? Promise.reject(new TypeError("offline")) : real.fetch(input, init))) });
+    const a = player(h, "ana", {
+      debounceMs: 2,
+      fetch: (input, init) => (down ? Promise.reject(new TypeError("offline")) : real.fetch(input, init))
+    });
     await a.client.online.open(gid(gameId));
     const order = someOrder(a.views().at(-1), republic);
     down = true;
@@ -145,7 +181,10 @@ describe("a draft the server keeps refusing for a reason of the moment", () => {
     const { gameId } = await started(h);
     const real = handlerFetch(h);
     let broken = true;
-    const fetching = ((input, init) => (broken && target(input).endsWith("/CreateOrders") ? Promise.resolve(new Response(JSON.stringify({ code: "internal" }), { status: 500 })) : real.fetch(input, init))) as typeof fetch;
+    const fetching = ((input, init) =>
+      broken && target(input).endsWith("/CreateOrders")
+        ? Promise.resolve(new Response(JSON.stringify({ code: "internal" }), { status: 500 }))
+        : real.fetch(input, init)) as typeof fetch;
     const a = player(h, "ana", { debounceMs: 1, fetch: fetching });
     await a.client.online.open(gid(gameId));
     const order = someOrder(a.views().at(-1), republic);

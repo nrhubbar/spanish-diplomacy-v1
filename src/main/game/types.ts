@@ -1,6 +1,20 @@
 import type { ReasonRecord, ReportReason } from "../engine/types";
 import type { Brand } from "../engine/ids";
-import type { ActorKind, ChatIntent, ChatRefusal, DiplomacyRefusal, DraftBody, FactionId, GameState, Mark, Order, Refusal, ScenarioId, TurnOutcome, TurnResolutionResult } from "../engine/types";
+import type {
+  ActorKind,
+  ChatIntent,
+  ChatRefusal,
+  DiplomacyRefusal,
+  DraftBody,
+  FactionId,
+  GameState,
+  Mark,
+  Order,
+  Refusal,
+  ScenarioId,
+  TurnOutcome,
+  TurnResolutionResult
+} from "../engine/types";
 
 /** A computer seat's order the rules refused when its turn opened, left out with the refusal: the host's own record, in no view. */
 export interface DroppedOrder {
@@ -85,7 +99,10 @@ export interface TurnRecord {
   readonly reasons?: Readonly<Partial<Record<FactionId, readonly ReasonRecord[]>>>;
   /** The computer seats' orders the rules refused when the turn opened, and why: the host's own record, in no view. Absent when there were none. */
   readonly dropped?: Readonly<Partial<Record<FactionId, readonly DroppedOrder[]>>>;
-  readonly seen: { readonly byFaction: Readonly<Partial<Record<FactionId, readonly number[]>>>; readonly shared: readonly number[] };
+  readonly seen: {
+    readonly byFaction: Readonly<Partial<Record<FactionId, readonly number[]>>>;
+    readonly shared: readonly number[];
+  };
   readonly turnNumber: number;
 }
 
@@ -128,6 +145,8 @@ export interface GameRecord {
   readonly scenarioVersion: string;
   readonly schemaVersion: typeof recordSchemaVersion;
   readonly seats: Readonly<Record<FactionId, Seat>>;
+  /** Lobby sides whose person pressed Ready. Cleared for a person on any change of their seats. Absent: none. */
+  readonly ready?: readonly FactionId[];
   /** The board being planned on, or the final board. */
   readonly state: GameState;
   /** "stopped": nobody is waited on and nothing resolves until the host resumes it (`resumeGame`); see `stopReason`. */
@@ -220,51 +239,143 @@ export type HostCommand =
   /** Ends the turns whose time is up, by the host's own clock. */
   | { readonly kind: "expire"; readonly turnNumber: number }
   /** The host has read a report on a message and takes it off the list (the reporter may report again, and the message may be trimmed). */
-  | { readonly by: FactionId; readonly channel: string; readonly id: string; readonly kind: "chat-clear-report"; readonly turnNumber: number };
+  | {
+      readonly by: FactionId;
+      readonly channel: string;
+      readonly id: string;
+      readonly kind: "chat-clear-report";
+      readonly turnNumber: number;
+    };
 
 /** What a player may ask of a game in play, for a seat they hold. Parsed from untrusted input by `commandSchema`. */
 export type PlayerCommand =
-  | { readonly factionId: FactionId; readonly kind: "end-turn"; readonly orders: readonly Order[]; readonly revision: number; readonly turnNumber: number }
+  | {
+      readonly factionId: FactionId;
+      readonly kind: "end-turn";
+      readonly orders: readonly Order[];
+      readonly revision: number;
+      readonly turnNumber: number;
+    }
   /** The player has this seat's planning in front of them. */
   | { readonly factionId: FactionId; readonly kind: "open"; readonly turnNumber: number }
   /** Takes back this seat's End Turn while the turn is still unresolved: its saved orders can be changed and sent again. An online host's only; a device's own game never offers it. */
   | { readonly factionId: FactionId; readonly kind: "reopen"; readonly revision?: number; readonly turnNumber: number }
   | { readonly factionId: FactionId; readonly kind: "pause" | "resume"; readonly turnNumber: number }
   /**
-   * Treaty drafts and marks (phase B1): applied to the board at once and kept with it, not with the
+   * Treaty drafts and marks: applied to the board at once and kept with it, not with the
    * orders. A draft is created without `draftId` and amended with it (and the `revision` the player read: a changed draft is refused); all three are refused once the
    * sender's turn has ended.
    */
-  | { readonly body: DraftBody; readonly draftId?: string; readonly factionId: FactionId; readonly kind: "draft-treaty"; readonly revision?: number; readonly turnNumber: number }
-  | { readonly draftId: string; readonly factionId: FactionId; readonly kind: "mark-treaty"; readonly mark: Mark; readonly revision: number; readonly turnNumber: number }
-  | { readonly draftId: string; readonly factionId: FactionId; readonly kind: "abandon-treaty"; readonly turnNumber: number }
+  | {
+      readonly body: DraftBody;
+      readonly draftId?: string;
+      readonly factionId: FactionId;
+      readonly kind: "draft-treaty";
+      readonly revision?: number;
+      readonly turnNumber: number;
+    }
+  | {
+      readonly draftId: string;
+      readonly factionId: FactionId;
+      readonly kind: "mark-treaty";
+      readonly mark: Mark;
+      readonly revision: number;
+      readonly turnNumber: number;
+    }
+  | {
+      readonly draftId: string;
+      readonly factionId: FactionId;
+      readonly kind: "abandon-treaty";
+      readonly turnNumber: number;
+    }
   /**
-   * Ending a pact or treaty (phase B1): `notice` gives a turn's notice, `now` leaves a pact at once or
+   * Ending a pact or treaty: `notice` gives a turn's notice, `now` leaves a pact at once or
    * takes back granted passage (each breaks a promise). Queued with the board and carried out at the
    * income step; `undo` takes the queued ending back. Refused once the sender's turn has ended.
    */
-  | { readonly agreementId: string; readonly factionId: FactionId; readonly how: "notice" | "now"; readonly kind: "end-agreement"; readonly turnNumber: number; readonly undo?: true }
-  | { readonly factionId: FactionId; readonly kind: "save-orders"; readonly orders: readonly Order[]; readonly revision: number; readonly turnNumber: number }
+  | {
+      readonly agreementId: string;
+      readonly factionId: FactionId;
+      readonly how: "notice" | "now";
+      readonly kind: "end-agreement";
+      readonly turnNumber: number;
+      readonly undo?: true;
+    }
+  | {
+      readonly factionId: FactionId;
+      readonly kind: "save-orders";
+      readonly orders: readonly Order[];
+      readonly revision: number;
+      readonly turnNumber: number;
+    }
   /**
-   * Talk (phase B2): applied to the board's chat at once, refused once the sender's turn has ended. `chat-say` is free text to a
+   * Talk: applied to the board's chat at once, refused once the sender's turn has ended. `chat-say` is free text to a
    * channel (`to` names the computer it is aimed at, in a channel of more than two); `chat-ask` is a question from the fixed list (`subject`
    * is who it is about, `to` whom it is put to); a computer in the channel answers at once, in the same result.
    */
-  | { readonly channel: string; readonly factionId: FactionId; readonly kind: "chat-say"; readonly text: string; readonly to?: FactionId; readonly turnNumber: number }
-  | { readonly channel: string; readonly factionId: FactionId; readonly intent: ChatIntent; readonly kind: "chat-ask"; readonly subject?: FactionId; readonly to?: FactionId; readonly turnNumber: number }
-  | { readonly factionId: FactionId; readonly kind: "chat-open-group"; readonly members: readonly FactionId[]; readonly turnNumber: number }
+  | {
+      readonly channel: string;
+      readonly factionId: FactionId;
+      readonly kind: "chat-say";
+      readonly text: string;
+      readonly to?: FactionId;
+      readonly turnNumber: number;
+    }
+  | {
+      readonly channel: string;
+      readonly factionId: FactionId;
+      readonly intent: ChatIntent;
+      readonly kind: "chat-ask";
+      readonly subject?: FactionId;
+      readonly to?: FactionId;
+      readonly turnNumber: number;
+    }
+  | {
+      readonly factionId: FactionId;
+      readonly kind: "chat-open-group";
+      readonly members: readonly FactionId[];
+      readonly turnNumber: number;
+    }
   /** Hides a person's messages from the sender's own view (`undo` shows them again). */
-  | { readonly factionId: FactionId; readonly kind: "chat-mute"; readonly target: FactionId; readonly turnNumber: number; readonly undo?: true }
+  | {
+      readonly factionId: FactionId;
+      readonly kind: "chat-mute";
+      readonly target: FactionId;
+      readonly turnNumber: number;
+      readonly undo?: true;
+    }
   /** Records a report on a message for the host: its id in its channel, a reason code, nothing of its text. */
-  | { readonly channel: string; readonly factionId: FactionId; readonly id: string; readonly kind: "chat-report"; readonly reason: ReportReason; readonly turnNumber: number };
+  | {
+      readonly channel: string;
+      readonly factionId: FactionId;
+      readonly id: string;
+      readonly kind: "chat-report";
+      readonly reason: ReportReason;
+      readonly turnNumber: number;
+    };
 
 export type GameCommand = HostCommand | PlayerCommand;
 
 /** Why a command was refused. Codes only; `presentation` words them. */
 export type GameRefusal =
-  | { readonly code: "cannot-pause" | "game-ended" | "game-stopped" | "malformed" | "not-your-seat" | "stale-revision" | "too-many-changes" | "turn-ended" | "unknown-game" | "version-mismatch" | "wrong-revision" | "wrong-turn" }
+  | {
+      readonly code:
+        | "cannot-pause"
+        | "game-ended"
+        | "game-stopped"
+        | "malformed"
+        | "not-your-seat"
+        | "stale-revision"
+        | "too-many-changes"
+        | "turn-ended"
+        | "unknown-game"
+        | "version-mismatch"
+        | "wrong-revision"
+        | "wrong-turn";
+    }
   | { readonly code: "bad-orders"; readonly refusal: Refusal }
   | { readonly code: "bad-treaty"; readonly refusal: DiplomacyRefusal }
   | { readonly code: "bad-chat"; readonly refusal: ChatRefusal };
 
-export type CommandResult = { readonly ok: true; readonly record: GameRecord } | { readonly ok: false; readonly refusal: GameRefusal };
+export type CommandResult =
+  { readonly ok: true; readonly record: GameRecord } | { readonly ok: false; readonly refusal: GameRefusal };

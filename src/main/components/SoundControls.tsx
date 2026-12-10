@@ -11,7 +11,9 @@ const channelNames: Readonly<Record<Channel, string>> = { effects: "Effects", ma
 export function SoundControls(): JSX.Element {
   return (
     <div className="sound-controls">
-      {channels.map((channel) => <SoundRow channel={channel} key={channel} />)}
+      {channels.map((channel) => (
+        <SoundRow channel={channel} key={channel} />
+      ))}
     </div>
   );
 }
@@ -23,7 +25,9 @@ function SoundRow({ channel }: { readonly channel: Channel }): JSX.Element {
   const id = useId();
   const name = channelNames[channel];
   // Letting go of a slider plays one quiet tick at the new level; Music is heard as it is.
-  const preview = (): void => { if (channel !== "music") dispatch(previewSound()); };
+  const preview = (): void => {
+    if (channel !== "music") dispatch(previewSound());
+  };
   return (
     <div className="sound-row">
       <label htmlFor={id}>{name}</label>
@@ -32,7 +36,9 @@ function SoundRow({ channel }: { readonly channel: Channel }): JSX.Element {
         id={id}
         max={100}
         min={0}
-        onChange={(event) => { dispatch(setLevel({ channel, level: Number(event.target.value) })); }}
+        onChange={(event) => {
+          dispatch(setLevel({ channel, level: Number(event.target.value) }));
+        }}
         onKeyUp={preview}
         onPointerUp={preview}
         step={levelStep}
@@ -41,9 +47,13 @@ function SoundRow({ channel }: { readonly channel: Channel }): JSX.Element {
       />
       <output htmlFor={id}>{`${String(level)}%`}</output>
       <button
-        aria-label={t(muted ? "home.sound.unmuteChannel" : "home.sound.muteChannel", { channel: name.toLocaleLowerCase() })}
+        aria-label={t(muted ? "home.sound.unmuteChannel" : "home.sound.muteChannel", {
+          channel: name.toLocaleLowerCase()
+        })}
         className="secondary-button"
-        onClick={() => { dispatch(setMuted({ channel, muted: !muted })); }}
+        onClick={() => {
+          dispatch(setMuted({ channel, muted: !muted }));
+        }}
         type="button"
       >
         {t(muted ? "home.sound.unmute" : "home.sound.mute")}

@@ -1,7 +1,15 @@
-// U-16, U-17: the units told to dig in this turn, kept out of Still to do, forgotten with the turn.
+// The units told to dig in this turn, kept out of Still to do, forgotten with the turn.
 import { describe, expect, it } from "vitest";
 import type { UnitId } from "../../main/engine/types";
-import { beginPlanning, digInUnits, endTurn, exitGame, removeFromPlan, startGame, startNextTurn } from "../../main/state/gameSlice";
+import {
+  beginPlanning,
+  digInUnits,
+  endTurn,
+  exitGame,
+  removeFromPlan,
+  startGame,
+  startNextTurn
+} from "../../main/state/gameActions";
 import { standingSlice } from "../../main/state/standingSlice";
 import { timeRanOut } from "../../main/state/timeout";
 

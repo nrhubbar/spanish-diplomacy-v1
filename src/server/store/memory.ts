@@ -1,10 +1,51 @@
 import type { GameId, GameRecord, PlayerId, TurnRecord } from "../../main/game/types";
-import { checkItem, checkTurns, checkVersion, decodeToken, encodeToken, expired, expiryFor, gzipMarker, joinRecord, listKey, pack, pageSize, playersOf, sized, splitRecord, summaryOf, unpack, type Parts } from "./codec";
-import type { AppendResult, Connection, CreateResult, Deadline, DeadlineChange, GameMeta, GameStore, GameSummary, JsonValue, LoadOptions, NewStoredGame, Page, PageRequest, ReadItems, SaveResult, StoredGame, StoredLogItem } from "./port";
+import {
+  checkItem,
+  checkTurns,
+  checkVersion,
+  decodeToken,
+  encodeToken,
+  expired,
+  expiryFor,
+  gzipMarker,
+  joinRecord,
+  listKey,
+  pack,
+  pageSize,
+  playersOf,
+  sized,
+  splitRecord,
+  summaryOf,
+  unpack,
+  type Parts
+} from "./codec";
+import type {
+  AppendResult,
+  Connection,
+  CreateResult,
+  Deadline,
+  DeadlineChange,
+  GameMeta,
+  GameStore,
+  GameSummary,
+  JsonValue,
+  LoadOptions,
+  NewStoredGame,
+  Page,
+  PageRequest,
+  ReadItems,
+  SaveResult,
+  StoredGame,
+  StoredLogItem
+} from "./port";
 import { StoreError } from "./port";
 import { connectionTtlSeconds } from "./table";
 
-type Sync = { [Method in keyof GameStore]: GameStore[Method] extends (...args: infer Args) => Promise<infer Result> ? (...args: Args) => Result : never };
+type Sync = {
+  [Method in keyof GameStore]: GameStore[Method] extends (...args: infer Args) => Promise<infer Result>
+    ? (...args: Args) => Result
+    : never;
+};
 
 interface Entry {
   expires: number;
@@ -37,7 +78,10 @@ export function createMemoryStore(): GameStore {
   };
 
   function load(entry: Entry, options: LoadOptions): StoredGame {
-    const parts: Parts = { game: open(entry.game) as Parts["game"], ...(entry.report === undefined ? {} : { report: open(entry.report) as NonNullable<Parts["report"]> }) };
+    const parts: Parts = {
+      game: open(entry.game) as Parts["game"],
+      ...(entry.report === undefined ? {} : { report: open(entry.report) as NonNullable<Parts["report"]> })
+    };
     const turns = options.turns === "all" ? entry.turns.map((turn) => open(turn) as TurnRecord) : [];
     return { meta: { ...entry.meta }, record: joinRecord(parts, turns), turnCount: entry.turns.length };
   }
@@ -47,24 +91,38 @@ export function createMemoryStore(): GameStore {
     else if (change !== undefined) deadlines.set(gameId, { ...change, gameId });
   };
 
-  const turnTexts = (turns: readonly TurnRecord[]): Uint8Array[] => turns.map((turn) => pack(turn, `Turn ${String(turn.turnNumber)}`));
+  const turnTexts = (turns: readonly TurnRecord[]): Uint8Array[] =>
+    turns.map((turn) => pack(turn, `Turn ${String(turn.turnNumber)}`));
 
   function pieces(record: GameRecord): { readonly game: Uint8Array; readonly report: Uint8Array | undefined } {
     const parts = splitRecord(record);
-    return { game: pack(parts.game, "The game"), report: parts.report === undefined ? undefined : pack(parts.report, "The report") };
+    return {
+      game: pack(parts.game, "The game"),
+      report: parts.report === undefined ? undefined : pack(parts.report, "The report")
+    };
   }
 
   const sync: Sync = {
     addConnection(connection) {
-      connections.set(connection.connectionId, { connection: { ...connection }, expires: Math.floor(connection.connectedAt / 1000) + connectionTtlSeconds });
+      connections.set(connection.connectionId, {
+        connection: { ...connection },
+        expires: Math.floor(connection.connectedAt / 1000) + connectionTtlSeconds
+      });
     },
     appendItem(gameId, item, now): AppendResult {
       checkItem(item.channel, item.sequence);
-      const stored: StoredLogItem = { ...item, at: now, payload: parse(sized(JSON.stringify(item.payload), "The payload")) as JsonValue };
+      const stored: StoredLogItem = {
+        ...item,
+        at: now,
+        payload: parse(sized(JSON.stringify(item.payload), "The payload")) as JsonValue
+      };
       const list = logs.get(logKey(gameId, item.channel)) ?? [];
       const existing = list.find((entry) => entry.sequence === item.sequence);
       if (existing !== undefined) return { existing: { ...existing }, ok: false, reason: "duplicate-sequence" };
-      logs.set(logKey(gameId, item.channel), [...list, stored].sort((a, b) => a.sequence - b.sequence));
+      logs.set(
+        logKey(gameId, item.channel),
+        [...list, stored].sort((a, b) => a.sequence - b.sequence)
+      );
       return { ok: true };
     },
     clearDeadline(gameId, turnNumber) {
@@ -74,18 +132,33 @@ export function createMemoryStore(): GameStore {
       const { record } = game;
       if (games.has(record.gameId)) return { ok: false, reason: "game-exists" };
       if (invites.has(game.inviteCode)) return { ok: false, reason: "invite-code-taken" };
-      games.set(record.gameId, { ...pieces(record), expires: expiryFor(now), meta: { createdAt: now, hostId: game.hostId, inviteCode: game.inviteCode, lastTurnAt: now }, players: playersOf(record), turns: turnTexts(record.turns), version: record.version });
+      games.set(record.gameId, {
+        ...pieces(record),
+        expires: expiryFor(now),
+        meta: { createdAt: now, hostId: game.hostId, inviteCode: game.inviteCode, lastTurnAt: now },
+        players: playersOf(record),
+        turns: turnTexts(record.turns),
+        version: record.version
+      });
       invites.set(game.inviteCode, record.gameId);
       setDeadline(record.gameId, game.deadline);
       return { ok: true };
     },
-    deleteGame: (gameId) => { purge(gameId); },
+    deleteGame: (gameId) => {
+      purge(gameId);
+    },
     dueDeadlines(now, limit) {
-      return [...deadlines.values()].filter((deadline) => deadline.at <= now).sort((a, b) => a.at - b.at || a.gameId.localeCompare(b.gameId)).slice(0, limit);
+      return [...deadlines.values()]
+        .filter((deadline) => deadline.at <= now)
+        .sort((a, b) => a.at - b.at || a.gameId.localeCompare(b.gameId))
+        .slice(0, limit);
     },
     expiresAt: (gameId) => games.get(gameId)?.expires,
     getDeadline: (gameId) => deadlines.get(gameId),
-    listConnections: (gameId) => [...connections.values()].filter(({ connection }) => connection.gameId === gameId).map(({ connection }) => connection),
+    listConnections: (gameId) =>
+      [...connections.values()]
+        .filter(({ connection }) => connection.gameId === gameId)
+        .map(({ connection }) => connection),
     listGames(playerId, now, request: PageRequest = {}): Page<GameSummary> {
       const size = pageSize(request.limit, 25, 100);
       const after = request.nextToken === undefined ? undefined : decodeToken(request.nextToken).key;
@@ -96,7 +169,9 @@ export function createMemoryStore(): GameStore {
         .filter(({ key }) => after === undefined || key < after);
       const page = mine.slice(0, size);
       const last = page.at(-1);
-      const items = page.map(({ entry }) => summaryOf(open(entry.game) as GameRecord, entry.meta, playerId, entry.expires));
+      const items = page.map(({ entry }) =>
+        summaryOf(open(entry.game) as GameRecord, entry.meta, playerId, entry.expires)
+      );
       return mine.length > size && last !== undefined ? { items, nextToken: encodeToken(last.key) } : { items };
     },
     loadByInviteCode(inviteCode, options) {
@@ -115,20 +190,31 @@ export function createMemoryStore(): GameStore {
     loadTurns(gameId, request = {}) {
       const size = pageSize(request.limit, 25, 100);
       const from = request.from ?? 1;
-      return (games.get(gameId)?.turns ?? []).slice(Math.max(from, 1) - 1, Math.max(from, 1) - 1 + size).map((turn) => open(turn) as TurnRecord);
+      return (games.get(gameId)?.turns ?? [])
+        .slice(Math.max(from, 1) - 1, Math.max(from, 1) - 1 + size)
+        .map((turn) => open(turn) as TurnRecord);
     },
-    purgeGame: (gameId, known) => { purge(gameId, known); },
+    purgeGame: (gameId, known) => {
+      purge(gameId, known);
+    },
     readItems(gameId, channel, request: ReadItems = {}): readonly StoredLogItem[] {
       checkItem(channel, request.after ?? 0);
       const list = logs.get(logKey(gameId, channel)) ?? [];
-      const copy = (entry: StoredLogItem): StoredLogItem => ({ ...entry, payload: parse(JSON.stringify(entry.payload)) as JsonValue });
+      const copy = (entry: StoredLogItem): StoredLogItem => ({
+        ...entry,
+        payload: parse(JSON.stringify(entry.payload)) as JsonValue
+      });
       if (request.last !== undefined) {
-        if (request.after !== undefined || request.limit !== undefined) throw new StoreError("bad-item", "`last` stands alone.");
+        if (request.after !== undefined || request.limit !== undefined)
+          throw new StoreError("bad-item", "`last` stands alone.");
         return list.slice(-pageSize(request.last, 1, 500)).map(copy);
       }
       const size = pageSize(request.limit, 100, 500);
       const after = request.after ?? -1;
-      return list.filter((entry) => entry.sequence > after).slice(0, size).map(copy);
+      return list
+        .filter((entry) => entry.sequence > after)
+        .slice(0, size)
+        .map(copy);
     },
     removeConnection(connectionId) {
       connections.delete(connectionId);
@@ -141,7 +227,14 @@ export function createMemoryStore(): GameStore {
       if (entry.version !== expectedVersion) return { ok: false, reason: "version-conflict", current: entry.version };
       checkTurns(entry.turns.length, newTurns);
       const gained = newTurns.length > 0;
-      games.set(record.gameId, { ...pieces(record), expires: gained ? expiryFor(now) : entry.expires, meta: gained ? { ...entry.meta, lastTurnAt: now } : entry.meta, players: playersOf(record), turns: [...entry.turns, ...turnTexts(newTurns)], version: record.version });
+      games.set(record.gameId, {
+        ...pieces(record),
+        expires: gained ? expiryFor(now) : entry.expires,
+        meta: gained ? { ...entry.meta, lastTurnAt: now } : entry.meta,
+        players: playersOf(record),
+        turns: [...entry.turns, ...turnTexts(newTurns)],
+        version: record.version
+      });
       setDeadline(record.gameId, change.deadline);
       return { ok: true };
     }
@@ -158,5 +251,13 @@ export function createMemoryStore(): GameStore {
   }
 
   // A refusal the caller caused (a bad channel, a payload too large) rejects, never throws before the promise.
-  return Object.fromEntries(Object.entries(sync).map(([name, method]) => [name, (...args: unknown[]) => new Promise((resolve) => { resolve((method as (...inner: unknown[]) => unknown)(...args)); })])) as unknown as GameStore;
+  return Object.fromEntries(
+    Object.entries(sync).map(([name, method]) => [
+      name,
+      (...args: unknown[]) =>
+        new Promise((resolve) => {
+          resolve((method as (...inner: unknown[]) => unknown)(...args));
+        })
+    ])
+  ) as unknown as GameStore;
 }

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { initialGameState } from "../../../main/engine/resolution";
 import type { PlayerView } from "../../../main/game/types";
-import { createGameReducer, exitGame, joinOnlineGame, returnHome, viewReceived, type GameState } from "../../../main/state/gameSlice";
+import { createGameReducer, type GameState } from "../../../main/state/gameSlice";
+import { exitGame, joinOnlineGame, returnHome, viewReceived } from "../../../main/state/gameActions";
 import { isPathAllowed, paths } from "../../../main/state/routing";
 import { emptyDraft, type Session } from "../../../main/state/session";
-import { faction, projected, spain, spainId, testGame, testRegistry } from "../../support";
+import { faction, projected, spain, spainId, testGame, testRegistry } from "../../support/support";
 
 const reduce = createGameReducer({ registry: testRegistry() });
 const republic = faction("republic");
@@ -12,8 +13,16 @@ const idle: GameState = { session: { phase: "idle" } };
 
 function viewOf(ready: boolean): PlayerView {
   const game = {
-    assignments: { [faction("north")]: "computer" as const, [republic]: "local-human" as const, [faction("south")]: "computer" as const },
-    gameId: testGame, history: [], ready: ready ? [republic] : [], scenarioId: spainId, state: { ...initialGameState(spain()), turnNumber: 2 }
+    assignments: {
+      [faction("north")]: "computer" as const,
+      [republic]: "local-human" as const,
+      [faction("south")]: "computer" as const
+    },
+    gameId: testGame,
+    history: [],
+    ready: ready ? [republic] : [],
+    scenarioId: spainId,
+    state: { ...initialGameState(spain()), turnNumber: 2 }
   };
   const session: Session = { draft: emptyDraft, factionId: republic, game, phase: "planning" };
   const { view } = projected(spain(), session);
@@ -50,6 +59,11 @@ describe("a local game is unchanged", () => {
   it("keeps the online screens apart from a game", () => {
     expect(isPathAllowed({ phase: "idle" }, `${paths.online}/new`)).toBe(true);
     expect(isPathAllowed({ phase: "idle" }, paths.online)).toBe(true);
-    expect(isPathAllowed(reduce(reduce(idle, joinOnlineGame(testGame)), viewReceived(viewOf(false))).session, `${paths.online}/new`)).toBe(false);
+    expect(
+      isPathAllowed(
+        reduce(reduce(idle, joinOnlineGame(testGame)), viewReceived(viewOf(false))).session,
+        `${paths.online}/new`
+      )
+    ).toBe(false);
   });
 });

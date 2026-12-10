@@ -19,8 +19,20 @@ const europe = europeScenario();
 const everyone = (scenario: Scenario): readonly FactionId[] => scenario.factions.map((faction) => faction.id);
 const rolls = entropyRolls(seededEntropy(7)());
 
-function draftAll(scenario: Scenario, state: GameState, orders: Partial<Record<FactionId, readonly Order[]>> = {}, history: Partial<Record<FactionId, readonly (readonly TurnOutcome[])[]>> = {}) {
-  return draftForComputers({ computers: everyone(scenario), history, orders, random: (index) => seededRandom(index + 11), scenario, state });
+function draftAll(
+  scenario: Scenario,
+  state: GameState,
+  orders: Partial<Record<FactionId, readonly Order[]>> = {},
+  history: Partial<Record<FactionId, readonly (readonly TurnOutcome[])[]>> = {}
+) {
+  return draftForComputers({
+    computers: everyone(scenario),
+    history,
+    orders,
+    random: (index) => seededRandom(index + 11),
+    scenario,
+    state
+  });
 }
 
 describe("drafting", () => {
@@ -41,10 +53,13 @@ describe("drafting", () => {
       const rules = scenario.ai.diplomacy!;
       for (const faction of everyone(scenario)) {
         const own = drafts.filter((draft) => draft.author === faction);
-        expect(own.length).toBeLessThanOrEqual(Math.min(rules.drafting.perTurn, scenario.diplomacy!.limits.maxOpenDrafts));
+        expect(own.length).toBeLessThanOrEqual(
+          Math.min(rules.drafting.perTurn, scenario.diplomacy!.limits.maxOpenDrafts)
+        );
         expect(JSON.stringify(own).length).toBeLessThanOrEqual(scenario.diplomacy!.limits.maxDraftBytes * 3);
       }
-      for (const draft of drafts) expect(draft.parties.length).toBeLessThanOrEqual(scenario.diplomacy!.limits.maxParties);
+      for (const draft of drafts)
+        expect(draft.parties.length).toBeLessThanOrEqual(scenario.diplomacy!.limits.maxParties);
     }
   });
 
@@ -52,29 +67,72 @@ describe("drafting", () => {
     const first = draftAll(spain, board(spain));
     const pairs = [...new Set(diplomacyOf(first.state).drafts.map((draft) => [...draft.parties].sort().join("|")))];
     expect(pairs.length).toBeGreaterThan(0);
-    const failed: TurnOutcome[] = pairs.map((pair) => ({ draftId: "x-1", kind: "treaty-failed", marks: {}, parties: pair.split("|") as FactionId[], reason: { code: "not-signed" } }));
+    const failed: TurnOutcome[] = pairs.map((pair) => ({
+      draftId: "x-1",
+      kind: "treaty-failed",
+      marks: {},
+      parties: pair.split("|") as FactionId[],
+      reason: { code: "not-signed" }
+    }));
     const history = Object.fromEntries(everyone(spain).map((id) => [id, [failed]]));
     const second = draftAll(spain, board(spain), {}, history);
-    for (const pair of pairs) expect(diplomacyOf(second.state).drafts.some((draft) => [...draft.parties].sort().join("|") === pair)).toBe(false);
+    for (const pair of pairs)
+      expect(diplomacyOf(second.state).drafts.some((draft) => [...draft.parties].sort().join("|") === pair)).toBe(
+        false
+      );
     // The same board with the first treaties already in force: no second copy.
-    const held = { ...first.state, diplomacy: { ...diplomacyOf(first.state), drafts: [], treaties: diplomacyOf(first.state).drafts.map((draft) => ({ author: draft.author, clauses: draft.clauses, endTurn: 9, id: draft.id, parties: draft.parties, signedTurn: 0 })) } };
+    const held = {
+      ...first.state,
+      diplomacy: {
+        ...diplomacyOf(first.state),
+        drafts: [],
+        treaties: diplomacyOf(first.state).drafts.map((draft) => ({
+          author: draft.author,
+          clauses: draft.clauses,
+          endTurn: 9,
+          id: draft.id,
+          parties: draft.parties,
+          signedTurn: 0
+        }))
+      }
+    };
     const third = draftAll(spain, held);
-    const again = diplomacyOf(third.state).drafts.filter((draft) => diplomacyOf(held).treaties.some((treaty) => JSON.stringify(treaty.clauses) === JSON.stringify(draft.clauses)));
+    const again = diplomacyOf(third.state).drafts.filter((draft) =>
+      diplomacyOf(held).treaties.some((treaty) => JSON.stringify(treaty.clauses) === JSON.stringify(draft.clauses))
+    );
     expect(again).toEqual([]);
   });
 
   it("drafts nothing where the scenario has no treaty data, and uses no more of the streams than its own", () => {
-    const bare = { ...spain, ai: Object.fromEntries(Object.entries(spain.ai).filter(([name]) => name !== "diplomacy")) as Scenario["ai"] };
+    const bare = {
+      ...spain,
+      ai: Object.fromEntries(Object.entries(spain.ai).filter(([name]) => name !== "diplomacy")) as Scenario["ai"]
+    };
     const state = board(spain);
     const orders = { [f("north")]: [] as readonly Order[] };
-    expect(draftForComputers({ computers: everyone(bare), history: {}, orders, random: () => () => 0.5, scenario: bare, state })).toEqual({ commands: [], orders, state });
+    expect(
+      draftForComputers({
+        computers: everyone(bare),
+        history: {},
+        orders,
+        random: () => () => 0.5,
+        scenario: bare,
+        state
+      })
+    ).toEqual({ commands: [], orders, state });
     const planned = planDiplomacy(bare, state, everyone(bare), orders, {}, rolls);
     expect(planned).toEqual({ orders, records: {}, state });
   });
 
   it("draws only from streams beyond the faction indexes the orders use, so no existing stream shifts", () => {
     const used: number[] = [];
-    const spy = { computer: (turn: number, index: number) => { used.push(index); return rolls.computer(turn, index); }, stream: rolls.stream };
+    const spy = {
+      computer: (turn: number, index: number) => {
+        used.push(index);
+        return rolls.computer(turn, index);
+      },
+      stream: rolls.stream
+    };
     planDiplomacy(europe, board(europe), everyone(europe), {}, {}, spy);
     const n = europe.factions.length;
     expect(used.length).toBeGreaterThan(0);
@@ -84,7 +142,9 @@ describe("drafting", () => {
   it("only drafts a treaty every computer party would sign by its own score (over boards from played games)", () => {
     for (const scenario of [spain, europe]) {
       const boards: GameState[] = [board(scenario)];
-      playComputerGame(scenario, 3, scenario === spain ? 5 : 2, ({ result }) => { boards.push(result.finalState); });
+      playComputerGame(scenario, 3, scenario === spain ? 5 : 2, ({ result }) => {
+        boards.push(result.finalState);
+      });
       let checked = 0;
       for (const state of boards) {
         const next = { ...state, turnNumber: state.turnNumber };
@@ -121,21 +181,49 @@ describe("ultimatums", () => {
   /** North with a large army in a territory beside Madrid: its planned moves go into the Republic's ground. */
   function armed(): { readonly state: GameState; readonly orders: Order[] } {
     const start = board(spain);
-    const grown = { ...start, units: Object.fromEntries(Object.entries(start.units).map(([id, unit]) => [id, unit.factionId === f("north") ? { ...unit, strength: unit.strength * 4 } : unit])) } as GameState;
+    const grown = {
+      ...start,
+      units: Object.fromEntries(
+        Object.entries(start.units).map(([id, unit]) => [
+          id,
+          unit.factionId === f("north") ? { ...unit, strength: unit.strength * 4 } : unit
+        ])
+      )
+    } as GameState;
     const state = { ...giveGround(spain, grown, ["castilla-la-mancha"], f("republic")), turnNumber: 6 };
     const place = [...spain.index.territories.keys()].find((id) => {
       const control = state.control[id];
-      return control?.kind === "controlled" && control.factionId === f("republic") && Object.values(state.units).some((unit) => unit.factionId === f("north") && legalMoves(spain, state, unit).some((move) => move.to === id));
+      return (
+        control?.kind === "controlled" &&
+        control.factionId === f("republic") &&
+        Object.values(state.units).some(
+          (unit) => unit.factionId === f("north") && legalMoves(spain, state, unit).some((move) => move.to === id)
+        )
+      );
     });
     if (place === undefined) throw new Error("no front");
-    const movers = Object.values(state.units).filter((unit) => unit.factionId === f("north") && legalMoves(spain, state, unit).some((move) => move.to === place));
-    const orders: MoveOrder[] = movers.flatMap((unit) => legalMoves(spain, state, unit).filter((move) => move.to === place).slice(0, 1));
+    const movers = Object.values(state.units).filter(
+      (unit) => unit.factionId === f("north") && legalMoves(spain, state, unit).some((move) => move.to === place)
+    );
+    const orders: MoveOrder[] = movers.flatMap((unit) =>
+      legalMoves(spain, state, unit)
+        .filter((move) => move.to === place)
+        .slice(0, 1)
+    );
     return { orders, state };
   }
 
   it("sends one rarely, with the orders it would really run, which then leave its own list", () => {
     const { orders, state } = armed();
-    const draft = (draws: number) => draftForComputers({ computers: [f("north")], history: {}, orders: { [f("north")]: orders }, random: () => () => draws, scenario: spain, state });
+    const draft = (draws: number) =>
+      draftForComputers({
+        computers: [f("north")],
+        history: {},
+        orders: { [f("north")]: orders },
+        random: () => () => draws,
+        scenario: spain,
+        state
+      });
     const sent = draft(0);
     const ultimatums = diplomacyOf(sent.state).drafts.filter((entry) => entry.ultimatum !== undefined);
     expect(ultimatums.length).toBe(1);
@@ -147,23 +235,70 @@ describe("ultimatums", () => {
       expect(ultimatum?.marks[f("north")]).toBe("signed");
     }
     expect(diplomacyOf(draft(0.99).state).drafts.filter((entry) => entry.ultimatum !== undefined)).toEqual([]);
-    expect(diplomacyOf(draftForComputers({ computers: [f("north")], history: {}, orders: { [f("north")]: orders }, random: () => () => 0, scenario: spain, state: { ...state, turnNumber: 1 } }).state).drafts.filter((entry) => entry.ultimatum !== undefined)).toEqual([]);
+    expect(
+      diplomacyOf(
+        draftForComputers({
+          computers: [f("north")],
+          history: {},
+          orders: { [f("north")]: orders },
+          random: () => () => 0,
+          scenario: spain,
+          state: { ...state, turnNumber: 1 }
+        }).state
+      ).drafts.filter((entry) => entry.ultimatum !== undefined)
+    ).toEqual([]);
   });
 
   it("does not send another within its spacing, or against a side it shares a pact with", () => {
     const { orders, state } = armed();
-    const recent = { ...state, diplomacy: { drafts: [], next: {}, treaties: [], trust: { entries: [{ change: -10, from: f("north"), kind: "ultimatum" as const, to: f("republic"), turn: 5 }], values: {} } } };
-    const result = draftForComputers({ computers: [f("north")], history: {}, orders: { [f("north")]: orders }, random: () => () => 0, scenario: spain, state: recent });
+    const recent = {
+      ...state,
+      diplomacy: {
+        drafts: [],
+        next: {},
+        treaties: [],
+        trust: {
+          entries: [{ change: -10, from: f("north"), kind: "ultimatum" as const, to: f("republic"), turn: 5 }],
+          values: {}
+        }
+      }
+    };
+    const result = draftForComputers({
+      computers: [f("north")],
+      history: {},
+      orders: { [f("north")]: orders },
+      random: () => () => 0,
+      scenario: spain,
+      state: recent
+    });
     expect(diplomacyOf(result.state).drafts.filter((entry) => entry.ultimatum !== undefined)).toEqual([]);
-    const history = { north: [[{ author: f("north"), draftId: "north-1", kind: "ultimatum-orders" as const, ordersDropped: 0, ordersRun: 1 }]] };
-    const spaced = draftForComputers({ computers: [f("north")], history: Object.fromEntries(Object.entries(history).map(([k, v]) => [k, [[], [], [], [], [], ...v]])), orders: { [f("north")]: orders }, random: () => () => 0, scenario: spain, state });
+    const history = {
+      north: [
+        [{ author: f("north"), draftId: "north-1", kind: "ultimatum-orders" as const, ordersDropped: 0, ordersRun: 1 }]
+      ]
+    };
+    const spaced = draftForComputers({
+      computers: [f("north")],
+      history: Object.fromEntries(Object.entries(history).map(([k, v]) => [k, [[], [], [], [], [], ...v]])),
+      orders: { [f("north")]: orders },
+      random: () => () => 0,
+      scenario: spain,
+      state
+    });
     expect(diplomacyOf(spaced.state).drafts.filter((entry) => entry.ultimatum !== undefined)).toEqual([]);
   });
 
   it("is rare in the data: the scenario's spacing and first turn", () => {
     const strict = withRules(spain, (rules) => ({ ...rules, ultimatum: { ...rules.ultimatum, firstTurn: 30 } }));
     const { orders, state } = armed();
-    const result = draftForComputers({ computers: [f("north")], history: {}, orders: { [f("north")]: orders }, random: () => () => 0, scenario: strict, state });
+    const result = draftForComputers({
+      computers: [f("north")],
+      history: {},
+      orders: { [f("north")]: orders },
+      random: () => () => 0,
+      scenario: strict,
+      state
+    });
     expect(diplomacyOf(result.state).drafts.filter((entry) => entry.ultimatum !== undefined)).toEqual([]);
     expect(generateComputerSubmission).toBeTypeOf("function");
     expect(territoryId("madrid")).toBe("madrid");

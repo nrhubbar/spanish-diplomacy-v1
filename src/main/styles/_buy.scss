@@ -1,7 +1,8 @@
-// Revision 2's Recruit and Build sections (screens/cards/RecruitSection.tsx, BuildSection.tsx),
-// and Revision 3's queues (QueueList.tsx) and Production card. No row changes size as orders
+// The Recruit and Build sections (screens/cards/RecruitSection.tsx, BuildSection.tsx),
+// and the queues (QueueList.tsx) and Production card. No row changes size as orders
 // are given: a reason has one line of its own, kept empty when there is none. Recruit, Build and
-// queue cards share one shape: the same padding, background and 4px between cards (item 16).
+// queue cards share one shape: the same padding, background and 4px between cards.
+@use "tokens" as *;
 
 .buy-section,
 .buy-district {
@@ -11,7 +12,7 @@
 
 .buy-list {
   display: grid;
-  gap: 4px;
+  gap: $space-2;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -23,7 +24,7 @@
 
 .buy-text {
   display: grid;
-  gap: 2px;
+  gap: $space-1;
   min-width: 0;
 }
 
@@ -61,7 +62,7 @@
 .buy-project,
 .queue-row {
   min-height: var(--tap, 56px);
-  padding: 6px 10px;
+  padding: $space-3 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
@@ -75,8 +76,8 @@
     "marker text info"
     "marker reason steps";
   grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 10px;
-  row-gap: 4px;
+  column-gap: $space-5;
+  row-gap: $space-2;
   align-items: center;
 
   > .info-button {
@@ -86,7 +87,7 @@
   > .nato-marker {
     grid-area: marker;
     align-self: start;
-    margin-top: 2px;
+    margin-top: $space-1;
   }
 
   > .buy-text {
@@ -133,8 +134,8 @@
 .buy-project {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 10px;
-  row-gap: 2px;
+  column-gap: $space-5;
+  row-gap: $space-1;
   align-items: center;
   width: 100%;
   color: var(--ink);
@@ -160,12 +161,12 @@
   }
 }
 
-// Item 15: the districts, all closed, set in under Build with a rule on their left, so they read
+// The districts, all closed, set in under Build with a rule on their left, so they read
 // as Build's own sub-menu; tighter than the card's sections.
 .buy-districts {
   display: grid;
-  margin-left: 8px;
-  padding-left: 10px;
+  margin-left: $space-4;
+  padding-left: $space-5;
   border-left: 3px solid var(--rule);
 
   > .fold:first-child {
@@ -177,26 +178,26 @@
   }
 
   > .fold > .fold-body {
-    gap: 4px;
-    padding-bottom: 8px;
+    gap: $space-2;
+    padding-bottom: $space-4;
   }
 }
 
-// Item 12: a queued item. Its marker or picture, its words (a button on the Production card),
+// A queued item. Its marker or picture, its words (a button on the Production card),
 // Remove for this turn's orders; under them its progress and the turns left. The left edge is
 // coloured by where it stands.
 .queue-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 10px;
-  row-gap: 4px;
+  column-gap: $space-5;
+  row-gap: $space-2;
   align-items: center;
   border-left: 5px solid var(--rule);
 
   > .nato-marker,
   > .line-icon {
     align-self: start;
-    margin-top: 2px;
+    margin-top: $space-1;
   }
 
   > .buy-text,
@@ -242,7 +243,7 @@
 .queue-progress {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: $space-4;
 
   > progress {
     flex: 1;
@@ -261,17 +262,17 @@
 
 .buy-place {
   display: grid;
-  gap: 4px;
+  gap: $space-2;
 }
 
 .buy-remove {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: $space-3;
 }
 
-// Milestone 5 (rail-reasons): "i" on a Recruit or Build row, a square at full tap size that takes
+// "i" on a Recruit or Build row, a square at full tap size that takes
 // no more height than the row had (its margins give back what it is taller by); a Build project
 // and its "i" are two siblings, since a button can't hold a button.
 .info-button {
@@ -286,7 +287,7 @@
 .buy-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px;
+  gap: $space-2;
   align-items: center;
 }
 
@@ -302,7 +303,7 @@
   border-radius: 14px;
   color: var(--ink);
   background: var(--paper);
-  box-shadow: 0 12px 40px hsla(26, 20%, 12%, 0.3);
+  box-shadow: 0 12px 40px palette(shade, 0.3);
   font-size: var(--text-body, 16px);
 
   &[open] {
@@ -311,12 +312,12 @@
   }
 
   &::backdrop {
-    background: hsla(26, 20%, 12%, 0.45);
+    background: palette(shade, 0.45);
   }
 
   .info-body {
     min-height: 0;
-    padding: 8px;
+    padding: $space-4;
     overflow-y: auto;
     overscroll-behavior: contain;
   }

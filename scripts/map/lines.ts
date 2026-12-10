@@ -21,19 +21,30 @@ function isPosition(value: unknown): value is Position {
 }
 
 function positions(value: unknown): Position[] {
-  if (!Array.isArray(value) || !value.every(isPosition)) throw new Error("Line coordinates must be [longitude, latitude] pairs");
+  if (!Array.isArray(value) || !value.every(isPosition))
+    throw new Error("Line coordinates must be [longitude, latitude] pairs");
   return value;
 }
 
 /** Every line of a LineString or MultiLineString, as GeoJSON positions (checked, not assumed). */
 export function lineParts(geometry: LineFeature["geometry"]): Position[][] {
   if (geometry.type === "LineString") return [positions(geometry.coordinates)];
-  if (geometry.type === "MultiLineString" && Array.isArray(geometry.coordinates)) return geometry.coordinates.map(positions);
+  if (geometry.type === "MultiLineString" && Array.isArray(geometry.coordinates))
+    return geometry.coordinates.map(positions);
   throw new Error(`Unsupported line geometry ${geometry.type}`);
 }
 
 /** Properties kept in vendored river subsets; the many translated names are dropped. */
-const keptProperties = ["name", "name_en", "name_es", "featurecla", "scalerank", "min_zoom", "rivernum", "ne_id"] as const;
+const keptProperties = [
+  "name",
+  "name_en",
+  "name_es",
+  "featurecla",
+  "scalerank",
+  "min_zoom",
+  "rivernum",
+  "ne_id"
+] as const;
 
 /**
  * Cuts line features to a longitude/latitude extent: each run of vertices inside it is kept with
@@ -43,7 +54,10 @@ const keptProperties = ["name", "name_en", "name_es", "featurecla", "scalerank",
 export function subsetLines(features: readonly LineFeature[], extent: GeoExtent): LineFeature[] {
   const inside = ([longitude, latitude]: Position): boolean =>
     longitude >= extent.west && longitude <= extent.east && latitude >= extent.south && latitude <= extent.north;
-  const round = ([longitude, latitude]: Position): Position => [Math.round(longitude * 1e4) / 1e4, Math.round(latitude * 1e4) / 1e4];
+  const round = ([longitude, latitude]: Position): Position => [
+    Math.round(longitude * 1e4) / 1e4,
+    Math.round(latitude * 1e4) / 1e4
+  ];
   return features.flatMap((feature) => {
     const runs = lineParts(feature.geometry).flatMap((line) => {
       const pieces: Position[][] = [];
@@ -60,7 +74,13 @@ export function subsetLines(features: readonly LineFeature[], extent: GeoExtent)
       return pieces.filter((piece) => piece.length >= 2);
     });
     if (runs.length === 0) return [];
-    const properties = Object.fromEntries(keptProperties.flatMap((key) => feature.properties[key] === undefined || feature.properties[key] === null ? [] : [[key, feature.properties[key]]]));
+    const properties = Object.fromEntries(
+      keptProperties.flatMap((key) =>
+        feature.properties[key] === undefined || feature.properties[key] === null
+          ? []
+          : [[key, feature.properties[key]]]
+      )
+    );
     return [{ geometry: { coordinates: runs, type: "MultiLineString" }, properties }];
   });
 }
@@ -99,7 +119,11 @@ export function lineDistance(line: Line, point: Point): number {
  * a span the predicate rejects (one that would cut across the sea, say) is split further even
  * when it is within tolerance.
  */
-export function simplifyLine(line: Line, tolerance: number, accepts: (from: Point, to: Point) => boolean = () => true): Point[] {
+export function simplifyLine(
+  line: Line,
+  tolerance: number,
+  accepts: (from: Point, to: Point) => boolean = () => true
+): Point[] {
   if (line.length < 3) return [...line];
   const keep = new Uint8Array(line.length);
   keep[0] = 1;
@@ -116,7 +140,8 @@ export function simplifyLine(line: Line, tolerance: number, accepts: (from: Poin
         furthest = index;
       }
     }
-    if (furthest === -1 && to - from > 1 && !accepts(item(line, from), item(line, to))) furthest = Math.floor((from + to) / 2);
+    if (furthest === -1 && to - from > 1 && !accepts(item(line, from), item(line, to)))
+      furthest = Math.floor((from + to) / 2);
     if (furthest !== -1) {
       keep[furthest] = 1;
       stack.push([from, furthest], [furthest, to]);
@@ -133,7 +158,10 @@ export function densify(line: Line, step: number): Point[] {
     if (previous !== undefined) {
       const count = Math.ceil(Math.hypot(point.x - previous.x, point.y - previous.y) / step);
       for (let part = 1; part < count; part += 1) {
-        output.push({ x: previous.x + (point.x - previous.x) * part / count, y: previous.y + (point.y - previous.y) * part / count });
+        output.push({
+          x: previous.x + ((point.x - previous.x) * part) / count,
+          y: previous.y + ((point.y - previous.y) * part) / count
+        });
       }
     }
     output.push(point);
@@ -148,7 +176,8 @@ export function pointAlong(line: Line, distance: number): Point {
     const a = item(line, index - 1);
     const b = item(line, index);
     const length = Math.hypot(b.x - a.x, b.y - a.y);
-    if (remaining <= length && length > 0) return { x: a.x + (b.x - a.x) * remaining / length, y: a.y + (b.y - a.y) * remaining / length };
+    if (remaining <= length && length > 0)
+      return { x: a.x + ((b.x - a.x) * remaining) / length, y: a.y + ((b.y - a.y) * remaining) / length };
     remaining -= length;
   }
   const last = line[line.length - 1];
@@ -177,7 +206,10 @@ export function smoothLine(line: Line, iterations: number): Point[] {
     for (let index = 0; index < current.length - 1; index += 1) {
       const a = item(current, index);
       const b = item(current, index + 1);
-      next.push({ x: 0.75 * a.x + 0.25 * b.x, y: 0.75 * a.y + 0.25 * b.y }, { x: 0.25 * a.x + 0.75 * b.x, y: 0.25 * a.y + 0.75 * b.y });
+      next.push(
+        { x: 0.75 * a.x + 0.25 * b.x, y: 0.75 * a.y + 0.25 * b.y },
+        { x: 0.25 * a.x + 0.75 * b.x, y: 0.25 * a.y + 0.75 * b.y }
+      );
     }
     next.push(item(current, current.length - 1));
     current = next;

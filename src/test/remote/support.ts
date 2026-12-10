@@ -1,4 +1,4 @@
-import { expect } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vitest";
 import type { FactionId, Order } from "../../main/engine/types";
 import type { GameEvent, OnlineGame } from "../../main/game/client";
 import type { GameId, PlayerView } from "../../main/game/types";
@@ -10,10 +10,19 @@ import type { Harness, Person } from "../server/http/harness";
 
 export const memoryStorage = (): Pick<Storage, "getItem" | "removeItem" | "setItem"> => {
   const kept = new Map<string, string>();
-  return { getItem: (key) => kept.get(key) ?? null, removeItem: (key) => { kept.delete(key); }, setItem: (key, value) => { kept.set(key, value); } };
+  return {
+    getItem: (key) => kept.get(key) ?? null,
+    removeItem: (key) => {
+      kept.delete(key);
+    },
+    setItem: (key, value) => {
+      kept.set(key, value);
+    }
+  };
 };
 
-export const addressOf = (input: string | URL | Request): string => (typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+export const addressOf = (input: string | URL | Request): string =>
+  typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
 
 export interface Calls {
   readonly actions: () => string[];
@@ -22,7 +31,10 @@ export interface Calls {
 }
 
 /** A `fetch` that runs the real handlers in-process: `Authorization: Dev <person>` names who is calling; anything else is a forged token. */
-export function handlerFetch(h: Harness, around?: (action: string, call: () => Promise<Response>) => Promise<Response>): { readonly calls: Calls; readonly fetch: typeof fetch } {
+export function handlerFetch(
+  h: Harness,
+  around?: (action: string, call: () => Promise<Response>) => Promise<Response>
+): { readonly calls: Calls; readonly fetch: typeof fetch } {
   const list: Calls["list"] = [];
   const fetchHandlers = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const action = addressOf(input).split("/").pop() ?? "";
@@ -36,7 +48,14 @@ export function handlerFetch(h: Harness, around?: (action: string, call: () => P
     };
     return around === undefined ? call() : around(action, call);
   };
-  return { calls: { actions: () => list.map((entry) => entry.action), count: (action) => list.filter((entry) => entry.action === action).length, list }, fetch: fetchHandlers };
+  return {
+    calls: {
+      actions: () => list.map((entry) => entry.action),
+      count: (action) => list.filter((entry) => entry.action === action).length,
+      list
+    },
+    fetch: fetchHandlers
+  };
 }
 
 export interface FakeSocket {
@@ -55,23 +74,62 @@ export function fakeSockets(): { readonly all: FakeSocket[]; readonly factory: S
     let closed = false;
     const sent: string[] = [];
     all.push({
-      address, closed: () => closed, drop: () => { closed = true; handlers.onClose(); }, message: (value) => { handlers.onMessage(JSON.stringify(value)); },
-      open: () => { handlers.onOpen(); }, sent
+      address,
+      closed: () => closed,
+      drop: () => {
+        closed = true;
+        handlers.onClose();
+      },
+      message: (value) => {
+        handlers.onMessage(JSON.stringify(value));
+      },
+      open: () => {
+        handlers.onOpen();
+      },
+      sent
     });
-    return { close: () => { closed = true; }, send: (text) => { sent.push(text); } };
+    return {
+      close: () => {
+        closed = true;
+      },
+      send: (text) => {
+        sent.push(text);
+      }
+    };
   };
   return { all, factory };
 }
 
 /** Timers the test runs by hand. */
-export function manualTimers(): { readonly pending: () => number; readonly run: () => void; readonly timers: { clear: (id: unknown) => void; set: (run: () => void, ms: number) => unknown }; readonly waits: number[] } {
+export function manualTimers(): {
+  readonly pending: () => number;
+  readonly run: () => void;
+  readonly timers: { clear: (id: unknown) => void; set: (run: () => void, ms: number) => unknown };
+  readonly waits: number[];
+} {
   let next = 0;
   const queue = new Map<number, () => void>();
   const waits: number[] = [];
   return {
     pending: () => queue.size,
-    run: () => { const [first] = [...queue]; if (first !== undefined) { queue.delete(first[0]); first[1](); } },
-    timers: { clear: (id) => { queue.delete(id as number); }, set: (run, ms) => { next += 1; queue.set(next, run); waits.push(ms); return next; } },
+    run: () => {
+      const [first] = [...queue];
+      if (first !== undefined) {
+        queue.delete(first[0]);
+        first[1]();
+      }
+    },
+    timers: {
+      clear: (id) => {
+        queue.delete(id as number);
+      },
+      set: (run, ms) => {
+        next += 1;
+        queue.set(next, run);
+        waits.push(ms);
+        return next;
+      }
+    },
     waits
   };
 }
@@ -83,25 +141,65 @@ export interface Player {
   readonly views: () => PlayerView[];
 }
 
-export function player(h: Harness, person: Person, options: Partial<RemoteClientOptions> & { readonly fetch?: typeof fetch; readonly sockets?: SocketFactory } = {}): Player {
+export function player(
+  h: Harness,
+  person: Person,
+  options: Partial<RemoteClientOptions> & { readonly fetch?: typeof fetch; readonly sockets?: SocketFactory } = {}
+): Player {
   const auth = createDevAuth(memoryStorage());
   void auth.signIn(person);
   const { sockets, ...rest } = options;
   const client = createRemoteClient({
-    apiUrl: "https://api.test", auth, debounceMs: 5, fetch: handlerFetch(h).fetch, makeSocket: sockets ?? fakeSockets().factory, retry: { attempts: 3, baseMs: 1, maxMs: 2 }, sleep: () => Promise.resolve(), visible: () => true, ...rest
+    apiUrl: "https://api.test",
+    auth,
+    debounceMs: 5,
+    fetch: handlerFetch(h).fetch,
+    makeSocket: sockets ?? fakeSockets().factory,
+    retry: { attempts: 3, baseMs: 1, maxMs: 2 },
+    sleep: () => Promise.resolve(),
+    visible: () => true,
+    ...rest
   });
   const events: GameEvent[] = [];
   const games: OnlineGame[] = [];
-  client.subscribe((event) => { events.push(event); });
-  client.online.subscribeGame((game) => { games.push(game); });
+  client.subscribe((event) => {
+    events.push(event);
+  });
+  client.online.subscribeGame((game) => {
+    games.push(game);
+  });
   return { client, events, games, views: () => events.flatMap((event) => (event.kind === "view" ? [event.view] : [])) };
 }
 
 export const faction = (id: string): FactionId => id as FactionId;
 export const gid = (id: string): GameId => id as GameId;
 
-/** Waits until the check passes (the client answers a moment later). */
-export const until = (check: () => unknown): Promise<void> => expect.poll(check, { timeout: 5000 }).toBeTruthy().then(() => undefined);
+/**
+ * The client's waits (the debounce, a resend, a retry) run on fake time: a test moves it on by hand,
+ * so nothing hangs on the wall clock and a run is the same every time. Call once per file.
+ */
+export function fakeTimeEachTest(): void {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+}
+
+/** Moves fake time on, running every wait and every answer that falls due. */
+export const tick = async (ms = 15): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(ms);
+};
+
+/** Fake time this far at most is waited for a check to pass. */
+const untilMs = 5000;
+
+/** Moves fake time on, a little at a time, until the check passes (a check may read the store, so it may be async); fails if it never does within `untilMs`. */
+export async function until(check: () => unknown): Promise<void> {
+  for (let waited = 0; waited < untilMs && !(await check()); waited += 5) await tick(5);
+  expect(await check()).toBeTruthy();
+}
 
 /** A real order for a faction's first unit (a disband), so that saved orders differ from empty ones. */
 export function someOrder(view: PlayerView | undefined, factionId: string): Order {
@@ -110,13 +208,26 @@ export function someOrder(view: PlayerView | undefined, factionId: string): Orde
 }
 
 /** A page the test drives by hand. */
-export function fakePage(): Page & { readonly fire: (event: "hidden" | "online" | "visible") => void; visibleNow: boolean } {
+export function fakePage(): Page & {
+  readonly fire: (event: "hidden" | "online" | "visible") => void;
+  visibleNow: boolean;
+} {
   const handlers = { hidden: new Set<() => void>(), online: new Set<() => void>(), visible: new Set<() => void>() };
-  const on = (set: Set<() => void>) => (run: () => void) => { set.add(run); return () => { set.delete(run); }; };
+  const on = (set: Set<() => void>) => (run: () => void) => {
+    set.add(run);
+    return () => {
+      set.delete(run);
+    };
+  };
   const page = {
-    fire: (event: "hidden" | "online" | "visible") => { for (const run of [...handlers[event]]) run(); },
-    onHidden: on(handlers.hidden), onOnline: on(handlers.online), onVisible: on(handlers.visible),
-    visible: () => page.visibleNow, visibleNow: true
+    fire: (event: "hidden" | "online" | "visible") => {
+      for (const run of [...handlers[event]]) run();
+    },
+    onHidden: on(handlers.hidden),
+    onOnline: on(handlers.online),
+    onVisible: on(handlers.visible),
+    visible: () => page.visibleNow,
+    visibleNow: true
   };
   return page;
 }

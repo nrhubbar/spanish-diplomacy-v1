@@ -22,34 +22,49 @@ const minShare = 0.22;
 const nearbyReach = 1.2;
 
 /**
- * Revision 3 (item 20): the box around every territory the viewer holds or is fighting for, plus
+ * The box around every territory the viewer holds or is fighting for, plus
  * a margin: where each turn's planning starts (`cameraFor` keeps it no wider than the focus).
  * `also` adds places that must be in view. Undefined when nothing is drawn on the map.
  *
- * Milestone 5 (fixes-51): when the first prompt points at a place (`also`) and the whole frame is crowded
+ * When the first prompt points at a place (`also`) and the whole frame is crowded
  * (`crowdedFrame`), the frame is the prompted place with the viewer's nearby ground round it,
  * never smaller than a share of the map's `focus`, so the place a finger must find is in the middle and large,
  * instead of a crop of the whole of France and its far holdings.
  */
-export function homeRect(game: Pick<GameState, "control">, viewer: FactionId, shapes: ReadonlyMap<TerritoryId, Shape>, also: readonly TerritoryId[] = [], focus?: { readonly height: number; readonly width: number }): MapRect | undefined {
-  const held = Object.entries(game.control).filter(([, control]) => (control.kind === "controlled" ? control.factionId === viewer : control.factionIds.includes(viewer)));
+export function homeRect(
+  game: Pick<GameState, "control">,
+  viewer: FactionId,
+  shapes: ReadonlyMap<TerritoryId, Shape>,
+  also: readonly TerritoryId[] = [],
+  focus?: { readonly height: number; readonly width: number }
+): MapRect | undefined {
+  const held = Object.entries(game.control).filter(([, control]) =>
+    control.kind === "controlled" ? control.factionId === viewer : control.factionIds.includes(viewer)
+  );
   // `also`: places the screen needs in view (the first prompt's), held or not.
   const ids = [...new Set([...held.map(([id]) => id as TerritoryId), ...also])];
-  const boundsOf = (list: readonly TerritoryId[]): MapRect[] => list.flatMap((id) => {
-    const shape = shapes.get(id);
-    return shape === undefined ? [] : [shape.bounds];
-  });
+  const boundsOf = (list: readonly TerritoryId[]): MapRect[] =>
+    list.flatMap((id) => {
+      const shape = shapes.get(id);
+      return shape === undefined ? [] : [shape.bounds];
+    });
   const whole = surroundingRect(boundsOf(ids), homeMargin);
   const prompted = also.flatMap((id) => shapes.get(id)?.bounds ?? []);
-  if (whole === undefined || focus === undefined || prompted.length === 0 || placesIn(whole, shapes) <= crowdedFrame) return whole;
+  if (whole === undefined || focus === undefined || prompted.length === 0 || placesIn(whole, shapes) <= crowdedFrame)
+    return whole;
   const core = surroundingRect(prompted, 0);
   if (core === undefined) return whole;
   const reach = Math.max(core.width, core.height) * nearbyReach;
   const centre = { x: core.x + core.width / 2, y: core.y + core.height / 2 };
-  const near = held.map(([id]) => id as TerritoryId).filter((id) => {
-    const bounds = shapes.get(id)?.bounds;
-    return bounds !== undefined && Math.hypot(bounds.x + bounds.width / 2 - centre.x, bounds.y + bounds.height / 2 - centre.y) <= reach;
-  });
+  const near = held
+    .map(([id]) => id as TerritoryId)
+    .filter((id) => {
+      const bounds = shapes.get(id)?.bounds;
+      return (
+        bounds !== undefined &&
+        Math.hypot(bounds.x + bounds.width / 2 - centre.x, bounds.y + bounds.height / 2 - centre.y) <= reach
+      );
+    });
   const local = surroundingRect(boundsOf([...new Set([...near, ...also])]), promptMargin);
   if (local === undefined) return whole;
   // Centred on the prompted place, wide enough for the ground round it, and not so deep that the place sits alone.

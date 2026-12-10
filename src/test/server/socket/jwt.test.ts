@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../../server/app";
@@ -24,9 +23,15 @@ describe("token verification", () => {
     ["a token with no expiry", makeToken("sub-ana", { claims: { exp: undefined } })],
     ["a token not yet valid", makeToken("sub-ana", { claims: { nbf: clock / 1000 + 60 } })],
     ["a token with a malformed nbf", makeToken("sub-ana", { claims: { nbf: "soon" } })],
-    ["another pool's token", makeToken("sub-ana", { claims: { iss: "https://cognito-idp.eu-west-1.amazonaws.com/other" } })],
+    [
+      "another pool's token",
+      makeToken("sub-ana", { claims: { iss: "https://cognito-idp.eu-west-1.amazonaws.com/other" } })
+    ],
     ["another app client's token", makeToken("sub-ana", { claims: { aud: "client-2" } })],
-    ["an access token of another client", makeToken("sub-ana", { claims: { aud: undefined, client_id: "client-2", token_use: "access" } })],
+    [
+      "an access token of another client",
+      makeToken("sub-ana", { claims: { aud: undefined, client_id: "client-2", token_use: "access" } })
+    ],
     ["a refresh-like token use", makeToken("sub-ana", { claims: { token_use: "refresh" } })],
     ["no subject", makeToken("", { claims: { sub: undefined } })],
     ["an empty subject", makeToken("")],
@@ -35,7 +40,10 @@ describe("token verification", () => {
     ["HS256", makeToken("sub-ana", { header: { alg: "HS256" } })],
     ["an unknown key id", makeToken("sub-ana", { header: { kid: "kid-9" } })],
     ["no key id", makeToken("sub-ana", { header: { kid: undefined } })],
-    ["claims that are not an object", `${makeToken().split(".").slice(0, 1).join(".")}.${Buffer.from("[1]").toString("base64url")}.AAAA`],
+    [
+      "claims that are not an object",
+      `${makeToken().split(".").slice(0, 1).join(".")}.${Buffer.from("[1]").toString("base64url")}.AAAA`
+    ],
     ["two parts", "a.b"],
     ["four parts", "a.b.c.d"],
     ["garbage", "not a token at all"],
@@ -46,8 +54,18 @@ describe("token verification", () => {
   });
 
   it("refuses a key that is not RSA, and survives a key source that fails", async () => {
-    expect(await verifyToken(jwtConfig(() => Promise.resolve([{ ...publicKeys[0]!, kty: "EC" }])), makeToken())).toBeUndefined();
-    expect(await verifyToken(jwtConfig(() => Promise.reject(new Error("offline"))), makeToken())).toBeUndefined();
+    expect(
+      await verifyToken(
+        jwtConfig(() => Promise.resolve([{ ...publicKeys[0]!, kty: "EC" }])),
+        makeToken()
+      )
+    ).toBeUndefined();
+    expect(
+      await verifyToken(
+        jwtConfig(() => Promise.reject(new Error("offline"))),
+        makeToken()
+      )
+    ).toBeUndefined();
   });
 
   it("asks for fresh keys once when the key id is new, then accepts", async () => {
@@ -84,15 +102,20 @@ describe("forgeries", () => {
 
   it("refuses a real token whose payload was changed after signing", async () => {
     const [head, , signature] = makeToken("sub-ana").split(".");
-    expect(await verifyToken(jwtConfig(), `${head}.${b64({ ...claims, sub: "sub-victim" })}.${signature}`)).toBeUndefined();
+    expect(
+      await verifyToken(jwtConfig(), `${head}.${b64({ ...claims, sub: "sub-victim" })}.${signature}`)
+    ).toBeUndefined();
   });
 
   it("decodes strictly: padding, stray characters and standard base64 are not a signature", async () => {
     const token = makeToken("sub-ana");
     expect(await verifyToken(jwtConfig(), token)).toBe("sub-ana");
-    for (const tail of ["=", "!", "+", "/", " ", "\n"]) expect(await verifyToken(jwtConfig(), `${token}${tail}`), JSON.stringify(tail)).toBeUndefined();
+    for (const tail of ["=", "!", "+", "/", " ", "\n"])
+      expect(await verifyToken(jwtConfig(), `${token}${tail}`), JSON.stringify(tail)).toBeUndefined();
     const [head, body, signature] = token.split(".");
-    expect(await verifyToken(jwtConfig(), `${head}.${body}.${signature!.slice(0, 10)}*${signature!.slice(10)}`)).toBeUndefined();
+    expect(
+      await verifyToken(jwtConfig(), `${head}.${body}.${signature!.slice(0, 10)}*${signature!.slice(10)}`)
+    ).toBeUndefined();
   });
 });
 
@@ -109,7 +132,13 @@ describe("the key cache", () => {
     await keys(true);
     expect(fetchJson).toHaveBeenCalledTimes(2);
     expect(fetchJson).toHaveBeenCalledWith(`${issuer}/.well-known/jwks.json`);
-    expect(await cognitoKeys(issuer, () => 0, () => Promise.resolve({}))(false)).toEqual([]);
+    expect(
+      await cognitoKeys(
+        issuer,
+        () => 0,
+        () => Promise.resolve({})
+      )(false)
+    ).toEqual([]);
   });
 
   it("after a failed fetch, refuses quietly and tries again no sooner than a minute later", async () => {
@@ -132,7 +161,12 @@ describe("the key cache", () => {
 
   it("shares one fetch between connects that arrive together", async () => {
     let release: (value: unknown) => void = () => undefined;
-    const fetchJson = vi.fn(() => new Promise<unknown>((resolve) => { release = resolve; }));
+    const fetchJson = vi.fn(
+      () =>
+        new Promise<unknown>((resolve) => {
+          release = resolve;
+        })
+    );
     const keys = cognitoKeys(issuer, () => 1, fetchJson);
     const calls = [keys(false), keys(false), keys(false)];
     release({ keys: publicKeys });
@@ -145,7 +179,16 @@ describe("the $connect authorizer", () => {
   const arn = "arn:aws:execute-api:eu-west-1:1:api/stage/$connect";
   const make = () => {
     const logs: unknown[] = [];
-    const app = createApp({ ...local({ clock: () => clock, log: (line) => { logs.push(line); }, stage: "test" }), tokens: { verify: (token) => verifyToken(jwtConfig(), token) } });
+    const app = createApp({
+      ...local({
+        clock: () => clock,
+        log: (line) => {
+          logs.push(line);
+        },
+        stage: "test"
+      }),
+      tokens: { verify: (token) => verifyToken(jwtConfig(), token) }
+    });
     return { authorize: authorizerAdapter(app.socket), logs };
   };
 
@@ -164,7 +207,10 @@ describe("the $connect authorizer", () => {
     ["no token", { methodArn: arn, queryStringParameters: null }],
     ["an empty token", { methodArn: arn, queryStringParameters: { token: "" } }],
     ["a bad token", { methodArn: arn, queryStringParameters: { token: "abc.def.ghi" } }],
-    ["a token for another client", { methodArn: arn, queryStringParameters: { token: makeToken("s", { claims: { aud: "x" } }) } }],
+    [
+      "a token for another client",
+      { methodArn: arn, queryStringParameters: { token: makeToken("s", { claims: { aud: "x" } }) } }
+    ],
     ["no method arn", { queryStringParameters: { token: makeToken() } }]
   ])("is unauthorized with %s", async (_name, event) => {
     const { authorize, logs } = make();

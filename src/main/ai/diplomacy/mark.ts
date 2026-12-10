@@ -19,14 +19,27 @@ import type { Score } from "../../engine/types";
 function hashed(state: GameState, factionId: FactionId, draft: TreatyDraft): RandomSource {
   let drawn = 0;
   return () => {
-    const word = Number.parseInt(sha256(`${String(state.turnNumber)}|${factionId}|${draft.id}|${String(draft.revision)}|${String(drawn)}`).slice(0, 8), 16);
+    const word = Number.parseInt(
+      sha256(`${String(state.turnNumber)}|${factionId}|${draft.id}|${String(draft.revision)}|${String(drawn)}`).slice(
+        0,
+        8
+      ),
+      16
+    );
     drawn += 1;
     return word / 0x100000000;
   };
 }
 
 /** The score a computer gives a draft, from its own view, and how it would mark it with a draw. */
-export function markWithReasons(scenario: Scenario, state: GameState, factionId: FactionId, draft: TreatyDraft, random: RandomSource = hashed(state, factionId, draft), options: ScoreOptions = {}): { readonly mark: Mark; readonly score: Score } {
+export function markWithReasons(
+  scenario: Scenario,
+  state: GameState,
+  factionId: FactionId,
+  draft: TreatyDraft,
+  random: RandomSource = hashed(state, factionId, draft),
+  options: ScoreOptions = {}
+): { readonly mark: Mark; readonly score: Score } {
   const view = treatyViewFor(scenario, state, factionId);
   // It reads the draft as its own view shows it: its attached orders are the author's alone.
   const seen = diplomacyOf(view.state).drafts.find((candidate) => candidate.id === draft.id) ?? draft;
@@ -39,7 +52,11 @@ export function markWithReasons(scenario: Scenario, state: GameState, factionId:
 }
 
 /** The notices a computer gives: on an agreement with a side it distrusts, or that no longer pays it. */
-export function scoredNotices(scenario: Scenario, state: GameState, computers: readonly FactionId[]): readonly Intent[] {
+export function scoredNotices(
+  scenario: Scenario,
+  state: GameState,
+  computers: readonly FactionId[]
+): readonly Intent[] {
   const rules = scenario.ai.diplomacy;
   const trust = scenario.diplomacy?.trust;
   if (rules === undefined || trust === undefined) return [];
@@ -47,15 +64,40 @@ export function scoredNotices(scenario: Scenario, state: GameState, computers: r
   for (const factionId of computers) {
     const view = treatyViewFor(scenario, state, factionId);
     const diplomacy = diplomacyOf(view.state);
-    const queued = (diplomacyOf(state).intents ?? []).filter((intent) => intent.by === factionId).map((intent) => intent.id);
+    const queued = (diplomacyOf(state).intents ?? [])
+      .filter((intent) => intent.by === factionId)
+      .map((intent) => intent.id);
     const agreements = [
-      ...(diplomacy.pacts ?? []).filter((pact) => pact.type !== "aggression" && pact.members.includes(factionId) && pact.notices?.some((notice) => notice.by === factionId) !== true).map((pact) => ({ id: pact.id, members: pact.members })),
-      ...diplomacy.treaties.filter((treaty) => treaty.parties.includes(factionId) && (diplomacy.pacts ?? []).every((pact) => pact.treatyId !== treaty.id) && treaty.notice === undefined && treaty.endTurn >= state.turnNumber && treaty.clauses.some((clause) => ongoing.has(clause.type))).map((treaty) => ({ id: treaty.id, members: treaty.parties }))
+      ...(diplomacy.pacts ?? [])
+        .filter(
+          (pact) =>
+            pact.type !== "aggression" &&
+            pact.members.includes(factionId) &&
+            pact.notices?.some((notice) => notice.by === factionId) !== true
+        )
+        .map((pact) => ({ id: pact.id, members: pact.members })),
+      ...diplomacy.treaties
+        .filter(
+          (treaty) =>
+            treaty.parties.includes(factionId) &&
+            (diplomacy.pacts ?? []).every((pact) => pact.treatyId !== treaty.id) &&
+            treaty.notice === undefined &&
+            treaty.endTurn >= state.turnNumber &&
+            treaty.clauses.some((clause) => ongoing.has(clause.type))
+        )
+        .map((treaty) => ({ id: treaty.id, members: treaty.parties }))
     ];
     for (const agreement of agreements) {
       if (queued.includes(agreement.id)) continue;
-      const distrust = agreement.members.some((other) => other !== factionId && (diplomacy.trust?.values[`${factionId}>${other}`] ?? trust.start.find((entry) => entry.from === factionId && entry.to === other)?.value ?? trust.base) <= trust.wary);
-      if (distrust || stayScore(view, factionId, agreement.id) <= rules.breaks.noticeBelow) found.push({ by: factionId, how: "notice", id: agreement.id });
+      const distrust = agreement.members.some(
+        (other) =>
+          other !== factionId &&
+          (diplomacy.trust?.values[`${factionId}>${other}`] ??
+            trust.start.find((entry) => entry.from === factionId && entry.to === other)?.value ??
+            trust.base) <= trust.wary
+      );
+      if (distrust || stayScore(view, factionId, agreement.id) <= rules.breaks.noticeBelow)
+        found.push({ by: factionId, how: "notice", id: agreement.id });
     }
   }
   return found;

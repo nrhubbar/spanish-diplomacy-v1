@@ -24,9 +24,10 @@ export function useFocusRescue(expandedTerritoryId: TerritoryId | undefined): {
     if (entry === null || entry.target.isConnected || !entry.surface.isConnected) return;
     const active = document.activeElement;
     if (active !== null && active !== document.body) return;
-    const region = expandedTerritoryId === undefined
-      ? null
-      : entry.surface.querySelector(`.map-region[data-territory-id="${expandedTerritoryId}"]`);
+    const region =
+      expandedTerritoryId === undefined
+        ? null
+        : entry.surface.querySelector(`.map-region[data-territory-id="${expandedTerritoryId}"]`);
     const next = region instanceof SVGElement || region instanceof HTMLElement ? region : entry.surface;
     next.focus({ preventScroll: true });
   });

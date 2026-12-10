@@ -1,7 +1,7 @@
 import { addMessages } from "../index";
 
 /**
- * Goals in words (decision 31): each side's goal as a line of things to do, for the turn chip's
+ * Goals in words: each side's goal as a line of things to do, for the turn chip's
  * goal panel and the Sides list. Plain English, written so it reads for any side.
  */
 export const goals = addMessages({

@@ -50,7 +50,9 @@ export interface BuiltRiver {
 function downhill(chain: readonly Point[], elevation: RiverInput["elevation"]): Point[] {
   const first = chain[0];
   const last = chain[chain.length - 1];
-  return first !== undefined && last !== undefined && elevation(last) > elevation(first) ? [...chain].reverse() : [...chain];
+  return first !== undefined && last !== undefined && elevation(last) > elevation(first)
+    ? [...chain].reverse()
+    : [...chain];
 }
 
 function splitMouth(run: Run, length: number): { readonly course: Point[]; readonly mouth: Point[] } {
@@ -73,7 +75,10 @@ export function buildRiver(id: string, entry: RiverEntry, input: RiverInput): Bu
   const simplify = (line: Line): Point[] => simplifyLine(line, tolerance, (from, to) => hugsLand(from, to, land));
   const mouthIndex = (chains[0]?.length ?? 0) - 1;
   const mouthRun = runs[mouthIndex];
-  const tapers = mouthRun !== undefined && mouthRun.end !== "border" && nearSea(item(mouthRun.points, mouthRun.points.length - 1), land, style.mouthReach);
+  const tapers =
+    mouthRun !== undefined &&
+    mouthRun.end !== "border" &&
+    nearSea(item(mouthRun.points, mouthRun.points.length - 1), land, style.mouthReach);
   const courses: Point[][] = [];
   let mouth: Point[] | undefined;
   runs.forEach((run, index) => {
@@ -85,14 +90,22 @@ export function buildRiver(id: string, entry: RiverEntry, input: RiverInput): Bu
   });
   const rounded = [...courses, ...(mouth === undefined ? [] : [mouth])].map((line) => line.map(roundPoint));
   const margin = style.label.margin;
-  const longest = runs.reduce((best, run) => lineLength(run.points) > lineLength(best.points) ? run : best);
-  const labelled = entry.rank === "main" ? riverLabelCurve(longest.points, {
-    clearance: style.label.clearance,
-    generalize: style.label.generalize,
-    length: style.label.length,
-    obstacles: input.obstacles,
-    within: { height: input.focus.height - 2 * margin, width: input.focus.width - 2 * margin, x: input.focus.x + margin, y: input.focus.y + margin }
-  }) : undefined;
+  const longest = runs.reduce((best, run) => (lineLength(run.points) > lineLength(best.points) ? run : best));
+  const labelled =
+    entry.rank === "main"
+      ? riverLabelCurve(longest.points, {
+          clearance: style.label.clearance,
+          generalize: style.label.generalize,
+          length: style.label.length,
+          obstacles: input.obstacles,
+          within: {
+            height: input.focus.height - 2 * margin,
+            width: input.focus.width - 2 * margin,
+            x: input.focus.x + margin,
+            y: input.focus.y + margin
+          }
+        })
+      : undefined;
   return {
     document: {
       id,
@@ -104,7 +117,9 @@ export function buildRiver(id: string, entry: RiverEntry, input: RiverInput): Bu
     },
     lines: rounded,
     vertices: rounded.flat(),
-    ...(mouthRun === undefined ? {} : { downstream: { end: mouthRun.end, point: mouthRun.points[mouthRun.points.length - 1] ?? { x: 0, y: 0 } } })
+    ...(mouthRun === undefined
+      ? {}
+      : { downstream: { end: mouthRun.end, point: mouthRun.points[mouthRun.points.length - 1] ?? { x: 0, y: 0 } } })
   };
 }
 
@@ -112,21 +127,35 @@ export function buildRiver(id: string, entry: RiverEntry, input: RiverInput): Bu
 export function assertConfluence(river: BuiltRiver, all: readonly BuiltRiver[], land: Land, reach: number): void {
   const { downstream } = river;
   if (river.document.rank === "main" || downstream === undefined || downstream.end === "border") return;
-  const meets = all.some((other) => other !== river && other.lines.some((line) => lineDistance(line, downstream.point) <= reach));
+  const meets = all.some(
+    (other) => other !== river && other.lines.some((line) => lineDistance(line, downstream.point) <= reach)
+  );
   const atBorder = land.neutral.nearest(downstream.point, reach) !== undefined;
   if (!meets && !atBorder && !nearSea(downstream.point, land, reach)) {
-    throw new Error(`River ${river.document.id} ends ${String(downstream.point.x)}, ${String(downstream.point.y)} away from any river, coast, or border.`);
+    throw new Error(
+      `River ${river.document.id} ends ${String(downstream.point.x)}, ${String(downstream.point.y)} away from any river, coast, or border.`
+    );
   }
 }
 
 /** Throws unless every vertex lies on the playable land (rounding included). */
 export function assertOnLand(river: BuiltRiver, playable: EdgeIndex): void {
   const outside = river.vertices.filter((point) => !playable.contains(point));
-  if (outside.length > 0) throw new Error(`River ${river.document.id}: ${String(outside.length)} vertices lie off the playable land.`);
+  if (outside.length > 0)
+    throw new Error(`River ${river.document.id}: ${String(outside.length)} vertices lie off the playable land.`);
 }
 
-export function buildWaterLabels(sources: readonly WaterLabelSource[], project: (point: GeoPoint) => Point): WaterLabelDocument[] {
-  return sources.map((source) => "at" in source
-    ? { text: source.text, tier: source.tier, ...roundPoint(project(source.at)) }
-    : { text: source.text, tier: source.tier, paths: source.along.map((curve) => lineData(labelCurve(curve.map(project)), 1)) });
+export function buildWaterLabels(
+  sources: readonly WaterLabelSource[],
+  project: (point: GeoPoint) => Point
+): WaterLabelDocument[] {
+  return sources.map((source) =>
+    "at" in source
+      ? { text: source.text, tier: source.tier, ...roundPoint(project(source.at)) }
+      : {
+          text: source.text,
+          tier: source.tier,
+          paths: source.along.map((curve) => lineData(labelCurve(curve.map(project)), 1))
+        }
+  );
 }

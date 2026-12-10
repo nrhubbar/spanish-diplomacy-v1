@@ -1,26 +1,38 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { raisedUnitId } from "../../main/engine/recruitment/rules";
+import { raisedUnitId } from "../../main/engine/recruitment/unitIds";
 import { initialGameState } from "../../main/engine/resolution";
-import type { BattleOutcome, GameState, GradeId, Scenario, SubTerritoryId, TurnOutcome, UnitTypeId } from "../../main/engine/types";
+import type {
+  BattleOutcome,
+  GameState,
+  GradeId,
+  Scenario,
+  SubTerritoryId,
+  TurnOutcome,
+  UnitTypeId
+} from "../../main/engine/types";
 import { legendEntries, MapLegend } from "../../main/map/MapLegend";
 import { type MapView, staticMapView } from "../../main/map/view";
 import {
   capitalLabel,
   factionLabel,
-  listNames,
   subTerritoryLabel,
   territoryLabel,
   typeLabel,
   unitLabel,
   unitsLabel
-} from "../../main/presentation/systemText/lines";
-import { madridRepulsed } from "../battleFixtures";
-import { faction, move, spain, spainWithAir, territory, tiny, unit } from "../support";
+} from "../../main/presentation/report/system/lines";
+import { listNames } from "../../main/presentation/words/names";
+import { madridRepulsed } from "../support/battleFixtures";
+import { faction, move, spain, spainWithAir, territory, tiny, unit } from "../support/support";
 
 afterEach(cleanup);
 
-const entryTexts = (): readonly string[] => within(screen.getByRole("list")).getAllByRole("listitem").map((entry) => entry.textContent.replace(/\s+/gu, " ").trim());
+const entryTexts = (): readonly string[] =>
+  within(screen.getByRole("list"))
+    .getAllByRole("listitem")
+    .map((entry) => entry.textContent.replace(/\s+/gu, " ").trim());
 
 describe("the map legend (V9)", () => {
   const scenario = spain();
@@ -51,10 +63,24 @@ describe("the map legend (V9)", () => {
       { kind: "disbanded-move", men: 500, order },
       madridRepulsed
     ] as unknown as readonly TurnOutcome[];
-    const view: MapView = { ...staticMapView, destinationIds: [territory("castilla-la-mancha")], outcomes, plannedOrders: [order] };
+    const view: MapView = {
+      ...staticMapView,
+      destinationIds: [territory("castilla-la-mancha")],
+      outcomes,
+      plannedOrders: [order]
+    };
     const { container } = render(<MapLegend game={game} scenario={scenario} view={view} />);
     const texts = entryTexts();
-    expect(texts).toEqual(expect.arrayContaining(["Possible destination: its number is its row in the card", "Planned move", "Completed move", "Bounced move", "Demoralized: half values, cannot attack", "Dug in: one pip per level"]));
+    expect(texts).toEqual(
+      expect.arrayContaining([
+        "Possible destination: its number is its row in the card",
+        "Planned move",
+        "Completed move",
+        "Bounced move",
+        "Demoralized: half values, cannot attack",
+        "Dug in: one pip per level"
+      ])
+    );
     expect(texts.some((text) => /^(Army|Units?) lost or surrendered$/u.test(text))).toBe(true);
     expect(texts.some((text) => text.startsWith("Battle: "))).toBe(true);
     expect(container.querySelectorAll(".legend-medallion").length).toBeGreaterThan(0);
@@ -64,7 +90,12 @@ describe("the map legend (V9)", () => {
 
   it("shows the destination wording while targets are pinned, and a reinforcement as a completed move", () => {
     const order = move("republic", "rep-wad-ras-1", "madrid", "castilla-la-mancha");
-    const view: MapView = { ...staticMapView, destinationIds: [territory("madrid")], destinationPins: new Map([[territory("madrid"), 1]]), outcomes: [{ kind: "reinforcement-arrived", order } as unknown as TurnOutcome] };
+    const view: MapView = {
+      ...staticMapView,
+      destinationIds: [territory("madrid")],
+      destinationPins: new Map([[territory("madrid"), 1]]),
+      outcomes: [{ kind: "reinforcement-arrived", order } as unknown as TurnOutcome]
+    };
     expect(legendEntries(scenario, start, view)).toEqual(expect.arrayContaining(["destination", "moved"]));
   });
 
@@ -77,15 +108,28 @@ describe("the map legend (V9)", () => {
       ground: "all",
       score: 20
     } as unknown as BattleOutcome;
-    expect(legendEntries(d20, initialGameState(d20), { ...staticMapView, outcomes: [battle] })).toContain("defender-eliminated");
+    expect(legendEntries(d20, initialGameState(d20), { ...staticMapView, outcomes: [battle] })).toContain(
+      "defender-eliminated"
+    );
   });
 
   it("leaves out what the map lacks: armies, contested ground, the sea", () => {
     const board = tiny();
     const startTiny = initialGameState(board);
-    const settled = Object.fromEntries(Object.entries(startTiny.control).map(([id, control]) => [id, control.kind === "contested" ? { factionId: control.factionIds[0]!, kind: "controlled" as const } : control])) as GameState["control"];
+    const settled = Object.fromEntries(
+      Object.entries(startTiny.control).map(([id, control]) => [
+        id,
+        control.kind === "contested" ? { factionId: control.factionIds[0]!, kind: "controlled" as const } : control
+      ])
+    ) as GameState["control"];
     const empty: GameState = { ...startTiny, control: settled, units: {} };
-    render(<MapLegend game={empty} scenario={{ ...board, connections: board.connections.filter((connection) => connection.kind !== "sea") }} view={staticMapView} />);
+    render(
+      <MapLegend
+        game={empty}
+        scenario={{ ...board, connections: board.connections.filter((connection) => connection.kind !== "sea") }}
+        view={staticMapView}
+      />
+    );
     const texts = entryTexts();
     expect(texts.some((text) => /attack-defence/u.test(text))).toBe(false);
     expect(texts).not.toContain("Sea crossing");
@@ -120,15 +164,19 @@ describe("report-line helpers", () => {
       ...scenario,
       index: {
         ...scenario.index,
-        territories: new Map([...scenario.index.territories].map(([id, entry]) => {
-          if (id !== territory("catalunya")) return [id, entry];
-          const copy = { ...entry };
-          delete (copy as { capitalSubTerritoryId?: unknown }).capitalSubTerritoryId;
-          return [id, copy];
-        }))
+        territories: new Map(
+          [...scenario.index.territories].map(([id, entry]) => {
+            if (id !== territory("catalunya")) return [id, entry];
+            const copy = { ...entry };
+            delete (copy as { capitalSubTerritoryId?: unknown }).capitalSubTerritoryId;
+            return [id, copy];
+          })
+        )
       }
     };
-    expect(capitalLabel(noCapital, territory("catalunya"))).toBe(scenario.index.territories.get(territory("catalunya"))?.name);
+    expect(capitalLabel(noCapital, territory("catalunya"))).toBe(
+      scenario.index.territories.get(territory("catalunya"))?.name
+    );
   });
 
   it("names scenario and recruited units, and counts in words", () => {

@@ -1,10 +1,20 @@
 import type { AttackEstimate } from "../combat/estimate";
 import type { MoveRoute } from "../movement/routes";
 import type { MoveMode } from "../network/reach";
-import { airMissionKinds, type AirMission, type AirMissionKind, type BuildProject, type Refusal, type SubTerritoryId, type TerritoryId, type UnitId, type UnitTypeId } from "../types";
+import {
+  airMissionKinds,
+  type AirMission,
+  type AirMissionKind,
+  type BuildProject,
+  type Refusal,
+  type SubTerritoryId,
+  type TerritoryId,
+  type UnitId,
+  type UnitTypeId
+} from "../types";
 
 /**
- * U-29: what a faction can do with a place or a unit this turn, and where it can go, as data.
+ * What a faction can do with a place or a unit this turn, and where it can go, as data.
  * Every answer is a code (`Refusal`), never words; `presentation` words them.
  */
 
@@ -14,13 +24,19 @@ import { airMissionKinds, type AirMission, type AirMissionKind, type BuildProjec
  * with Move, where its type's data allows it.
  */
 export type ActionKind =
-  | "move" | "withdraw" | "dig-in" | "replenish" | "disband" // the units in a place you hold
-  | "invade" | "reinforce" // target first: send forces into this place
-  | "recruit" | "build" // a place you hold
+  | "move"
+  | "withdraw"
+  | "dig-in"
+  | "replenish"
+  | "disband" // the units in a place you hold
+  | "invade"
+  | "reinforce" // target first: send forces into this place
+  | "recruit"
+  | "build" // a place you hold
   | AirMissionKind // an aircraft: one action per mission
   | "sack"; // a general
 
-/** U2: the mission actions in the order a card lists them. */
+/** The mission actions in the order a card lists them. */
 export const missionActions: readonly AirMissionKind[] = ["patrol", "support", "raid", "recon"];
 
 /** Whether an action is an aircraft's mission (its kind is the mission's). */

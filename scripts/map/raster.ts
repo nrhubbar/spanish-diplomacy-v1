@@ -101,7 +101,8 @@ export function blur(grid: Grid, radius: number): Grid {
     const stride = horizontal ? 1 : width;
     for (let line = 0; line < lines; line += 1) {
       const start = horizontal ? line * width : line;
-      const at = (position: number): number => source[start + Math.min(length - 1, Math.max(0, position)) * stride] ?? 0;
+      const at = (position: number): number =>
+        source[start + Math.min(length - 1, Math.max(0, position)) * stride] ?? 0;
       let sum = 0;
       for (let offset = -r; offset <= r; offset += 1) sum += at(offset);
       for (let position = 0; position < length; position += 1) {
@@ -131,13 +132,18 @@ export interface Light {
  * Horn's 3x3 gradient. Returns brightness in [0, 1] where flat ground under a single 45-degree
  * light is cos(45) ~ 0.71. Several weighted lights give a multi-directional hillshade.
  */
-export function hillshade(elevation: Grid, cellSize: number, exaggeration: number, lights: readonly Light[]): Float32Array {
+export function hillshade(
+  elevation: Grid,
+  cellSize: number,
+  exaggeration: number,
+  lights: readonly Light[]
+): Float32Array {
   const { data, height, width } = elevation;
   const output = new Float32Array(width * height);
   const total = lights.reduce((sum, light) => sum + light.weight, 0);
   const vectors = lights.map((light) => {
-    const azimuth = light.azimuth * Math.PI / 180;
-    const altitude = light.altitude * Math.PI / 180;
+    const azimuth = (light.azimuth * Math.PI) / 180;
+    const altitude = (light.altitude * Math.PI) / 180;
     return {
       weight: light.weight / total,
       x: Math.sin(azimuth) * Math.cos(altitude),
@@ -145,7 +151,8 @@ export function hillshade(elevation: Grid, cellSize: number, exaggeration: numbe
       z: Math.sin(altitude)
     };
   });
-  const at = (x: number, y: number): number => data[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))] ?? 0;
+  const at = (x: number, y: number): number =>
+    data[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))] ?? 0;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const a = at(x - 1, y - 1);
@@ -157,11 +164,12 @@ export function hillshade(elevation: Grid, cellSize: number, exaggeration: numbe
       const h = at(x, y + 1);
       const i = at(x + 1, y + 1);
       // East-positive and north-positive slopes (grid rows grow southward).
-      const east = ((c + 2 * f + i) - (a + 2 * d + g)) / (8 * cellSize) * exaggeration;
-      const north = ((a + 2 * b + c) - (g + 2 * h + i)) / (8 * cellSize) * exaggeration;
+      const east = ((c + 2 * f + i - (a + 2 * d + g)) / (8 * cellSize)) * exaggeration;
+      const north = ((a + 2 * b + c - (g + 2 * h + i)) / (8 * cellSize)) * exaggeration;
       const length = Math.hypot(east, north, 1);
       let light = 0;
-      for (const vector of vectors) light += vector.weight * Math.max(0, (-east * vector.x - north * vector.y + vector.z) / length);
+      for (const vector of vectors)
+        light += vector.weight * Math.max(0, (-east * vector.x - north * vector.y + vector.z) / length);
       output[y * width + x] = light;
     }
   }

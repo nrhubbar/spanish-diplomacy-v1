@@ -16,10 +16,29 @@ import * as subTerritoryConfig from "./map/iberia-1936-sub-territories.ts";
 import { edgeIndex } from "./map/edgeIndex.ts";
 import { lineParts, type LineFeature } from "./map/lines.ts";
 import type { Rect } from "./map/iberia-1936.ts";
-import { containsPoint, distanceToEdges, type GeoJsonPolygonal, pathData, type Point, polygonRings, ringArea, simplifyRing } from "./map/geometry.ts";
+import {
+  containsPoint,
+  distanceToEdges,
+  type GeoJsonPolygonal,
+  pathData,
+  type Point,
+  polygonRings,
+  ringArea,
+  simplifyRing
+} from "./map/geometry.ts";
 import { asciiJson, hslaColor, insideTerritory, placeTerritory, roundPoint } from "./map/package.ts";
 import { lambertConformalConic, webMercatorPixel } from "./map/projection.ts";
-import { blur, colorRamp, type Color, createGrid, distanceField, type Grid, hillshade, sampleBicubic, smoothstep } from "./map/raster.ts";
+import {
+  blur,
+  colorRamp,
+  type Color,
+  createGrid,
+  distanceField,
+  type Grid,
+  hillshade,
+  sampleBicubic,
+  smoothstep
+} from "./map/raster.ts";
 import { buildSubTerritories } from "./map/subTerritories.ts";
 import { type Connection, connectionEntries, measureTopology, seaLinkBorders } from "./map/topology.ts";
 import { assertConfluence, assertOnLand, type BuiltRiver, buildRiver, buildWaterLabels } from "./map/water.ts";
@@ -54,7 +73,8 @@ interface Manifest {
 async function readVerified(file: string, expected: string): Promise<Buffer> {
   const bytes = await readFile(new URL(file, root));
   const actual = createHash("sha256").update(bytes).digest("hex");
-  if (actual !== expected) throw new Error(`${file}: SHA-256 ${actual} does not match ${expected}; re-run npm run maps:fetch and review.`);
+  if (actual !== expected)
+    throw new Error(`${file}: SHA-256 ${actual} does not match ${expected}; re-run npm run maps:fetch and review.`);
   return bytes;
 }
 
@@ -64,10 +84,18 @@ interface Feature {
 }
 
 const manifest = JSON.parse(await readFile(new URL("scripts/sources/manifest.json", root), "utf8")) as Manifest;
-const administrative = JSON.parse((await readVerified(geoBoundaries.file, geoBoundaries.sha256)).toString("utf8")) as { features: Feature[] };
-const neutralSource = JSON.parse((await readVerified(manifest.neutralLand.file, manifest.neutralLand.sha256)).toString("utf8")) as { features: Feature[] };
-const riverSource = JSON.parse((await readVerified(manifest.rivers.file, manifest.rivers.sha256)).toString("utf8")) as { features: LineFeature[] };
-const provinceSource = JSON.parse((await readVerified(manifest.provinces.file, manifest.provinces.sha256)).toString("utf8")) as { features: Feature[] };
+const administrative = JSON.parse((await readVerified(geoBoundaries.file, geoBoundaries.sha256)).toString("utf8")) as {
+  features: Feature[];
+};
+const neutralSource = JSON.parse(
+  (await readVerified(manifest.neutralLand.file, manifest.neutralLand.sha256)).toString("utf8")
+) as { features: Feature[] };
+const riverSource = JSON.parse((await readVerified(manifest.rivers.file, manifest.rivers.sha256)).toString("utf8")) as {
+  features: LineFeature[];
+};
+const provinceSource = JSON.parse(
+  (await readVerified(manifest.provinces.file, manifest.provinces.sha256)).toString("utf8")
+) as { features: Feature[] };
 
 interface Elevation {
   readonly grid: Grid;
@@ -78,7 +106,10 @@ async function readElevation(zoom: number): Promise<Elevation> {
   const mosaic = manifest.elevation.mosaics.find((candidate) => candidate.zoom === zoom);
   if (mosaic === undefined) throw new Error(`No vendored elevation at zoom ${String(zoom)}`);
   const bytes = await readVerified(mosaic.file, mosaic.sha256);
-  const { data, info } = await sharp(bytes, { limitInputPixels: false }).toColourspace("grey16").raw({ depth: "ushort" }).toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(bytes, { limitInputPixels: false })
+    .toColourspace("grey16")
+    .raw({ depth: "ushort" })
+    .toBuffer({ resolveWithObject: true });
   const values = new Uint16Array(data.buffer, data.byteOffset, data.length / 2);
   const grid = createGrid(info.width, info.height);
   for (let index = 0; index < values.length; index += 1) grid.data[index] = (values[index] ?? 12000) - 12000;
@@ -93,7 +124,12 @@ const smallestIslet = 0.4;
 
 function projectFeature(feature: Feature, tolerance: number): Point[][] {
   return polygonRings(feature.geometry)
-    .map((ring) => simplifyRing(ring.map(([longitude, latitude]) => project(longitude, latitude)), tolerance))
+    .map((ring) =>
+      simplifyRing(
+        ring.map(([longitude, latitude]) => project(longitude, latitude)),
+        tolerance
+      )
+    )
     .filter((ring) => ring.length >= 3 && Math.abs(ringArea(ring)) >= smallestIslet);
 }
 
@@ -107,7 +143,9 @@ const regionPaths = Object.entries(config.regionSources).map(([id, name]) => {
   const rings = projectFeature(featureNamed(name), geometryTolerance);
   return { d: pathData(rings, 1), id, rings };
 });
-const extraRings = Object.values(config.playableExtras).map((name) => projectFeature(featureNamed(name), geometryTolerance));
+const extraRings = Object.values(config.playableExtras).map((name) =>
+  projectFeature(featureNamed(name), geometryTolerance)
+);
 const playableRings = [...regionPaths.flatMap((region) => region.rings), ...extraRings.flat()];
 const playablePaths = [...regionPaths.map(({ d }) => d), ...extraRings.map((rings) => pathData(rings, 1))];
 const neutralRings = neutralSource.features.map((feature) => projectFeature(feature, 0.4));
@@ -133,7 +171,10 @@ const outputs = {
 // map.json
 
 const mapUrl = new URL(config.mapDocument, root);
-const previous = JSON.parse(await readFile(mapUrl, "utf8")) as Record<string, unknown> & { regions: Record<string, { territoryId: string }>; territories: Record<string, unknown> };
+const previous = JSON.parse(await readFile(mapUrl, "utf8")) as Record<string, unknown> & {
+  regions: Record<string, { territoryId: string }>;
+  territories: Record<string, unknown>;
+};
 const territoryRings = new Map<string, Point[][]>();
 for (const region of regionPaths) {
   const territoryId = previous.regions[region.id]?.territoryId;
@@ -141,27 +182,36 @@ for (const region of regionPaths) {
   territoryRings.set(territoryId, [...(territoryRings.get(territoryId) ?? []), ...region.rings]);
 }
 const geoPoint = ({ latitude, longitude }: config.GeoPoint): Point => roundPoint(project(longitude, latitude));
-const territories = Object.fromEntries(Object.keys(previous.territories).map((territoryId) => {
-  const enclave = config.enclaves[territoryId];
-  if (enclave !== undefined) {
-    const centre = geoPoint(enclave);
-    return [territoryId, {
-      unitAnchor: centre,
-      label: { ...roundPoint({ x: centre.x + enclave.labelOffset.x, y: centre.y + enclave.labelOffset.y }), tier: "detail" },
-      shape: { "@type": "circle", "@data": { ...centre, r: enclave.radius } }
-    }];
-  }
-  const rings = territoryRings.get(territoryId);
-  if (rings === undefined) throw new Error(`Territory ${territoryId} has neither a region nor an enclave entry`);
-  const override = config.anchorOverrides[territoryId] ?? {};
-  const placement = placeTerritory(rings, override.lift ?? config.labelLift, {
-    ...(override.anchor === undefined ? {} : { unitAnchor: geoPoint(override.anchor) }),
-    ...(override.label === undefined ? {} : { label: geoPoint(override.label) })
-  });
-  if (!insideTerritory(rings, placement.label)) console.log(`note: the ${territoryId} label sits outside its territory`);
-  const tier = (previous.territories[territoryId] as { label: { tier: string } }).label.tier;
-  return [territoryId, { unitAnchor: placement.unitAnchor, label: { ...placement.label, tier } }];
-}));
+const territories = Object.fromEntries(
+  Object.keys(previous.territories).map((territoryId) => {
+    const enclave = config.enclaves[territoryId];
+    if (enclave !== undefined) {
+      const centre = geoPoint(enclave);
+      return [
+        territoryId,
+        {
+          unitAnchor: centre,
+          label: {
+            ...roundPoint({ x: centre.x + enclave.labelOffset.x, y: centre.y + enclave.labelOffset.y }),
+            tier: "detail"
+          },
+          shape: { "@type": "circle", "@data": { ...centre, r: enclave.radius } }
+        }
+      ];
+    }
+    const rings = territoryRings.get(territoryId);
+    if (rings === undefined) throw new Error(`Territory ${territoryId} has neither a region nor an enclave entry`);
+    const override = config.anchorOverrides[territoryId] ?? {};
+    const placement = placeTerritory(rings, override.lift ?? config.labelLift, {
+      ...(override.anchor === undefined ? {} : { unitAnchor: geoPoint(override.anchor) }),
+      ...(override.label === undefined ? {} : { label: geoPoint(override.label) })
+    });
+    if (!insideTerritory(rings, placement.label))
+      console.log(`note: the ${territoryId} label sits outside its territory`);
+    const tier = (previous.territories[territoryId] as { label: { tier: string } }).label.tier;
+    return [territoryId, { unitAnchor: placement.unitAnchor, label: { ...placement.label, tier } }];
+  })
+);
 
 // ---------------------------------------------------------------------------------------------
 // Sub-territories
@@ -170,33 +220,50 @@ const territories = Object.fromEntries(Object.keys(previous.territories).map((te
 function provinceRings(name: string): Point[][] {
   const feature = provinceSource.features.find((candidate) => candidate.properties["shapeName"] === name);
   if (feature === undefined) throw new Error(`geoBoundaries ADM2 has no province named ${name}`);
-  return polygonRings(feature.geometry).map((ring) => ring.map(([longitude, latitude]) => project(longitude, latitude)));
+  return polygonRings(feature.geometry).map((ring) =>
+    ring.map(([longitude, latitude]) => project(longitude, latitude))
+  );
 }
 
 const subTerritoryRings = new Map<string, readonly Point[][]>(territoryRings);
-for (const [territoryId, name] of Object.entries(config.playableExtras)) subTerritoryRings.set(territoryId, projectFeature(featureNamed(name), geometryTolerance));
+for (const [territoryId, name] of Object.entries(config.playableExtras))
+  subTerritoryRings.set(territoryId, projectFeature(featureNamed(name), geometryTolerance));
 const builtSubTerritories = buildSubTerritories({
   capitalInset: 0.3,
-  handSplits: Object.fromEntries(Object.entries(subTerritoryConfig.handSplits).map(([territoryId, split]) => [
-    territoryId,
-    { lines: split.lines.map((line) => line.map(([longitude, latitude]) => project(longitude, latitude))) }
-  ])),
+  handSplits: Object.fromEntries(
+    Object.entries(subTerritoryConfig.handSplits).map(([territoryId, split]) => [
+      territoryId,
+      { lines: split.lines.map((line) => line.map(([longitude, latitude]) => project(longitude, latitude))) }
+    ])
+  ),
   options: subTerritoryConfig.partition,
   provinceAreaTolerance: subTerritoryConfig.provinceAreaTolerance,
-  subTerritories: Object.fromEntries(Object.entries(subTerritoryConfig.subTerritories).map(([id, entry]) => [id, {
-    capital: project(entry.capital.longitude, entry.capital.latitude),
-    ...(entry.province === undefined ? {} : { province: provinceRings(entry.province) }),
-    territoryId: entry.territoryId
-  }])),
+  subTerritories: Object.fromEntries(
+    Object.entries(subTerritoryConfig.subTerritories).map(([id, entry]) => [
+      id,
+      {
+        capital: project(entry.capital.longitude, entry.capital.latitude),
+        ...(entry.province === undefined ? {} : { province: provinceRings(entry.province) }),
+        territoryId: entry.territoryId
+      }
+    ])
+  ),
   territoryRings: subTerritoryRings
 });
-console.log(`sub-territories: ${String(builtSubTerritories.length)} parts of ${String(new Set(builtSubTerritories.map((part) => part.territoryId)).size)} territories`);
+console.log(
+  `sub-territories: ${String(builtSubTerritories.length)} parts of ${String(new Set(builtSubTerritories.map((part) => part.territoryId)).size)} territories`
+);
 
 // Topology: which sub-territories border each other, and what each scenario connection enters.
-// Connections are typed entries in scenario.json (`{"@type": "land", "@data": {...}}`, D1); the
+// Connections are typed entries in scenario.json (`{"@type": "land", "@data": {...}}`); the
 // topology document keeps them plain: `{ between, kind, label?, entry }`.
-interface TypedConnection { readonly "@type": Connection["kind"]; readonly "@data": { readonly between: Connection["between"]; readonly label?: string } }
-const typedConnections = (JSON.parse(await readFile(new URL(config.scenarioDocument, root), "utf8")) as { connections: TypedConnection[] }).connections;
+interface TypedConnection {
+  readonly "@type": Connection["kind"];
+  readonly "@data": { readonly between: Connection["between"]; readonly label?: string };
+}
+const typedConnections = (
+  JSON.parse(await readFile(new URL(config.scenarioDocument, root), "utf8")) as { connections: TypedConnection[] }
+).connections;
 const scenarioDocument = {
   connections: typedConnections.map(({ "@type": kind, "@data": data }): Connection & { readonly label?: string } => ({
     between: data.between,
@@ -206,28 +273,61 @@ const scenarioDocument = {
 };
 const subTerritoryTopology = measureTopology(builtSubTerritories, neutralRings.flat(), subTerritoryConfig.topology);
 const { minimumCoast } = subTerritoryConfig.topology;
-const entries = connectionEntries(builtSubTerritories, subTerritoryTopology, scenarioDocument.connections, minimumCoast, subTerritoryConfig.entryOverrides);
-const borders = [...subTerritoryTopology.borders, ...seaLinkBorders(builtSubTerritories, subTerritoryTopology, subTerritoryConfig.seaLinks, minimumCoast)];
+const entries = connectionEntries(
+  builtSubTerritories,
+  subTerritoryTopology,
+  scenarioDocument.connections,
+  minimumCoast,
+  subTerritoryConfig.entryOverrides
+);
+const borders = [
+  ...subTerritoryTopology.borders,
+  ...seaLinkBorders(builtSubTerritories, subTerritoryTopology, subTerritoryConfig.seaLinks, minimumCoast)
+];
 const kilometres = (value: number): number => Math.round(value * 10) / 10;
 /** The sub-territory each city stands in: the part containing it, else (a town on a spit the simplified coast leaves out) the nearest. */
-const cityParts = Object.fromEntries(Object.entries(config.cities).map(([cityId, city]) => {
-  const point = geoPoint(city);
-  const nearest = [...builtSubTerritories].sort((left, right) =>
-    (containsPoint(left.rings, point) ? -1 : distanceToEdges(left.rings, point)) - (containsPoint(right.rings, point) ? -1 : distanceToEdges(right.rings, point)))[0];
-  return [cityId, nearest?.id];
-}));
+const cityParts = Object.fromEntries(
+  Object.entries(config.cities).map(([cityId, city]) => {
+    const point = geoPoint(city);
+    const nearest = [...builtSubTerritories].sort(
+      (left, right) =>
+        (containsPoint(left.rings, point) ? -1 : distanceToEdges(left.rings, point)) -
+        (containsPoint(right.rings, point) ? -1 : distanceToEdges(right.rings, point))
+    )[0];
+    return [cityId, nearest?.id];
+  })
+);
 // `subTerritoryBorders` and `connections` are the scenario's own fields, value for value: each
 // connection is the scenario's (read plain), unchanged but for `entry`.
 const topologyDocument = {
-  $comment: "Generated by scripts/build-map.ts from the sub-territory geometry; do not edit. See project/specs/map-package.md.",
-  subTerritories: builtSubTerritories.map((part) => ({ id: part.id, territoryId: part.territoryId, name: subTerritoryConfig.subTerritories[part.id]?.name })),
+  $comment:
+    "Generated by scripts/build-map.ts from the sub-territory geometry; do not edit. See project/specs/map-package.md.",
+  subTerritories: builtSubTerritories.map((part) => ({
+    id: part.id,
+    territoryId: part.territoryId,
+    name: subTerritoryConfig.subTerritories[part.id]?.name
+  })),
   subTerritoryBorders: borders.map((border) => border.between),
-  connections: scenarioDocument.connections.map((connection, index) => ({ ...connection, entry: entries[index]?.entry })),
+  connections: scenarioDocument.connections.map((connection, index) => ({
+    ...connection,
+    entry: entries[index]?.entry
+  })),
   cities: cityParts,
   measurements: {
-    borderKm: borders.map((border) => ({ between: border.between, km: kilometres(border.length), ...(border.sea === true ? { sea: true } : {}) })),
-    coastKm: Object.fromEntries(builtSubTerritories.map((part) => [part.id, kilometres(subTerritoryTopology.coast.get(part.id) ?? 0)])),
-    connectionKm: entries.map((entry) => ({ entry: entry.entry, km: kilometres(entry.length), rule: entry.rule, ...(entry.reason === undefined ? {} : { reason: entry.reason }) }))
+    borderKm: borders.map((border) => ({
+      between: border.between,
+      km: kilometres(border.length),
+      ...(border.sea === true ? { sea: true } : {})
+    })),
+    coastKm: Object.fromEntries(
+      builtSubTerritories.map((part) => [part.id, kilometres(subTerritoryTopology.coast.get(part.id) ?? 0)])
+    ),
+    connectionKm: entries.map((entry) => ({
+      entry: entry.entry,
+      km: kilometres(entry.length),
+      rule: entry.rule,
+      ...(entry.reason === undefined ? {} : { reason: entry.reason })
+    }))
   }
 };
 console.log(`sub-territory topology: ${String(borders.length)} borders, ${String(entries.length)} connection entries`);
@@ -243,12 +343,20 @@ const subTerritorySvg = [
 
 /** Projected river lines by Natural Earth `rivernum`; any feature not configured fails the build. */
 function riverLines(): Map<number, Point[][]> {
-  const listed = new Set([...Object.values(water.rivers).flatMap((entry) => entry.rivernums), ...water.excludedRivernums]);
+  const listed = new Set([
+    ...Object.values(water.rivers).flatMap((entry) => entry.rivernums),
+    ...water.excludedRivernums
+  ]);
   const lines = new Map<number, Point[][]>();
   for (const feature of riverSource.features) {
     const rivernum = Number(feature.properties["rivernum"]);
-    if (!listed.has(rivernum)) throw new Error(`River source has unconfigured rivernum ${String(rivernum)} (${String(feature.properties["name"])}); list or exclude it.`);
-    const projected = lineParts(feature.geometry).map((line) => line.map(([longitude, latitude]) => project(longitude, latitude)));
+    if (!listed.has(rivernum))
+      throw new Error(
+        `River source has unconfigured rivernum ${String(rivernum)} (${String(feature.properties["name"])}); list or exclude it.`
+      );
+    const projected = lineParts(feature.geometry).map((line) =>
+      line.map(([longitude, latitude]) => project(longitude, latitude))
+    );
     lines.set(rivernum, [...(lines.get(rivernum) ?? []), ...projected]);
   }
   return lines;
@@ -263,12 +371,23 @@ function elevationAt(point: Point): number {
   return sampleBicubic(detailElevation.grid, pixel.x - firstColumn * 256 - 0.5, pixel.y - firstRow * 256 - 0.5);
 }
 
-const land = { neutral: edgeIndex(neutralRings.flat()), playable: edgeIndex(regionPaths.flatMap((region) => region.rings)) };
+const land = {
+  neutral: edgeIndex(neutralRings.flat()),
+  playable: edgeIndex(regionPaths.flatMap((region) => region.rings))
+};
 const obstacles = [
   ...Object.values(config.cities).map(geoPoint),
   ...Object.values(territories).map((entry) => entry.label)
 ];
-const riverInput = { elevation: elevationAt, entries: water.rivers, focus: config.focus, land, lines: riverLines(), obstacles, style: water.riverStyle };
+const riverInput = {
+  elevation: elevationAt,
+  entries: water.rivers,
+  focus: config.focus,
+  land,
+  lines: riverLines(),
+  obstacles,
+  style: water.riverStyle
+};
 const builtRivers = Object.entries(water.rivers).flatMap(([id, entry]): BuiltRiver[] => {
   const river = buildRiver(id, entry, riverInput);
   if (river === undefined) throw new Error(`River ${id} has no course on the playable land.`);
@@ -296,13 +415,20 @@ const document = {
   territories,
   subTerritories: {
     svg: outputs.subTerritories,
-    entries: Object.fromEntries(builtSubTerritories.map((part) => [part.id, {
-      territoryId: part.territoryId,
-      label: roundPoint(part.label),
-      capital: roundPoint(part.capital)
-    }]))
+    entries: Object.fromEntries(
+      builtSubTerritories.map((part) => [
+        part.id,
+        {
+          territoryId: part.territoryId,
+          label: roundPoint(part.label),
+          capital: roundPoint(part.capital)
+        }
+      ])
+    )
   },
-  cities: Object.fromEntries(Object.entries(config.cities).map(([id, city]) => [id, { ...geoPoint(city), tier: city.tier }])),
+  cities: Object.fromEntries(
+    Object.entries(config.cities).map(([id, city]) => [id, { ...geoPoint(city), tier: city.tier }])
+  ),
   contextLabels: config.contextLabels.map((label) => ({ text: label.text, ...geoPoint(label) })),
   rivers: builtRivers.map((river) => river.document),
   waterLabels: buildWaterLabels(water.waterLabels, geoPoint),
@@ -316,7 +442,6 @@ console.log(`wrote ${config.mapDocument}, ${config.topologyDocument}, and ${outp
 // `--package-only` rewrites map.json and the sub-territory SVG without re-baking the relief, for
 // iterating on labels. Only the full build checks the relief registration and the asset checksums.
 if (process.argv.includes("--package-only")) process.exit(0);
-
 
 // ---------------------------------------------------------------------------------------------
 // Relief
@@ -354,7 +479,11 @@ function sampleElevation(raster: Raster, elevation: Elevation): Grid {
     for (let column = 0; column < width; column += 1) {
       const { latitude, longitude } = projection.inverse(bounds.x + (column + 0.5) / texelsPerUnit, y);
       const pixel = webMercatorPixel(longitude, latitude, zoom);
-      grid.data[row * width + column] = sampleBicubic(elevation.grid, pixel.x - firstColumn * 256 - 0.5, pixel.y - firstRow * 256 - 0.5);
+      grid.data[row * width + column] = sampleBicubic(
+        elevation.grid,
+        pixel.x - firstColumn * 256 - 0.5,
+        pixel.y - firstRow * 256 - 0.5
+      );
     }
   }
   return grid;
@@ -367,7 +496,11 @@ const lights = [
   { altitude: 55, azimuth: 225, weight: 0.11 }
 ] as const;
 
-const mix = (a: Color, b: Color, t: number): Color => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mix = (a: Color, b: Color, t: number): Color => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t
+];
 
 interface Baked {
   readonly pixels: Uint8Array;
@@ -408,7 +541,12 @@ async function bake(raster: Raster, elevation: Elevation): Promise<Baked> {
   const { relief } = config.art;
   const fine = hillshade(landHeight, cellMetres, relief.exaggeration, lights);
   // A generalized relief (about 3 km features) keeps the massifs legible when the map is zoomed out.
-  const broad = hillshade(blur(landHeight, relief.broadRadius * texelsPerUnit), cellMetres, relief.broadExaggeration, lights);
+  const broad = hillshade(
+    blur(landHeight, relief.broadRadius * texelsPerUnit),
+    cellMetres,
+    relief.broadExaggeration,
+    lights
+  );
   const seaShade = hillshade(blur(seaDepth, 2 * texelsPerUnit), cellMetres, 6, lights);
   const surroundings = blur(landHeight, 4 * texelsPerUnit);
   const shoreDistance = distanceField(width, height, (index) => (land[index] ?? 0) >= 0.5);
@@ -417,10 +555,14 @@ async function bake(raster: Raster, elevation: Elevation): Promise<Baked> {
   const flat = Math.cos(Math.PI / 4);
   for (let index = 0; index < land.length; index += 1) {
     const metres = landHeight.data[index] ?? 0;
-    const light = ((fine[index] ?? flat) * (1 - relief.broadWeight) + (broad[index] ?? flat) * relief.broadWeight) / flat;
+    const light =
+      ((fine[index] ?? flat) * (1 - relief.broadWeight) + (broad[index] ?? flat) * relief.broadWeight) / flat;
     const ridge = Math.max(-1, Math.min(1, (metres - (surroundings.data[index] ?? 0)) / 260));
     const tint = colorRamp(config.art.land, metres);
-    const lit = Math.max(relief.darkest, Math.min(relief.brightest, relief.ambient + (1 - relief.ambient) * light + relief.ridge * ridge));
+    const lit = Math.max(
+      relief.darkest,
+      Math.min(relief.brightest, relief.ambient + (1 - relief.ambient) * light + relief.ridge * ridge)
+    );
     const landColor: Color = [tint[0] * lit, tint[1] * lit, tint[2] * lit];
     const gray = 0.3 * landColor[0] + 0.59 * landColor[1] + 0.11 * landColor[2];
     const { lift, saturation, tone } = config.art.neutral;
@@ -433,7 +575,11 @@ async function bake(raster: Raster, elevation: Elevation): Promise<Baked> {
     const seaTint = colorRamp(config.art.sea, depth);
     const seaLight = 1 - config.art.seaRelief + config.art.seaRelief * ((seaShade[index] ?? flat) / flat);
     const shore = 1 - smoothstep(0, config.art.shoreGlow.width * texelsPerUnit, shoreDistance[index] ?? Infinity);
-    const seaColor = mix([seaTint[0] * seaLight, seaTint[1] * seaLight, seaTint[2] * seaLight], config.art.shoreGlow.color, config.art.shoreGlow.strength * shore);
+    const seaColor = mix(
+      [seaTint[0] * seaLight, seaTint[1] * seaLight, seaTint[2] * seaLight],
+      config.art.shoreGlow.color,
+      config.art.shoreGlow.strength * shore
+    );
 
     const color = mix(seaColor, shaded, land[index] ?? 0);
     pixels[index * 3] = Math.round(Math.max(0, Math.min(255, color[0])));
@@ -446,12 +592,18 @@ async function bake(raster: Raster, elevation: Elevation): Promise<Baked> {
 /** Rounds a texel count, insisting it was already whole (so texels stay square and layers align). */
 function whole(value: number, what: string): number {
   const rounded = Math.round(value);
-  if (Math.abs(value - rounded) > 1e-6 || rounded < 0) throw new Error(`${what} must be a whole number of texels, not ${String(value)}.`);
+  if (Math.abs(value - rounded) > 1e-6 || rounded < 0)
+    throw new Error(`${what} must be a whole number of texels, not ${String(value)}.`);
   return rounded;
 }
 
 function rasterFor(bounds: Rect, texelsPerUnit: number): Raster {
-  return { bounds, height: whole(bounds.height * texelsPerUnit, "Raster height"), texelsPerUnit, width: whole(bounds.width * texelsPerUnit, "Raster width") };
+  return {
+    bounds,
+    height: whole(bounds.height * texelsPerUnit, "Raster height"),
+    texelsPerUnit,
+    width: whole(bounds.width * texelsPerUnit, "Raster width")
+  };
 }
 
 /** Pixel offset and size of `inner` within `outer`, both on `outer`'s texel grid. */
@@ -484,7 +636,10 @@ function checkRegistration(raster: Raster, playable: Float32Array): void {
       if (length < 2 * offset) continue;
       const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       for (const side of [-1, 1]) {
-        const point = { x: middle.x + side * offset * (b.y - a.y) / length, y: middle.y - side * offset * (b.x - a.x) / length };
+        const point = {
+          x: middle.x + (side * offset * (b.y - a.y)) / length,
+          y: middle.y - (side * offset * (b.x - a.x)) / length
+        };
         const column = Math.floor((point.x - raster.bounds.x) * raster.texelsPerUnit);
         const row = Math.floor((point.y - raster.bounds.y) * raster.texelsPerUnit);
         const covered = (playable[row * raster.width + column] ?? 0) >= 0.5;
@@ -494,7 +649,9 @@ function checkRegistration(raster: Raster, playable: Float32Array): void {
     }
   }
   const rate = disagreements / checked;
-  console.log(`registration: ${String(disagreements)} of ${String(checked)} edge samples disagree (${(rate * 100).toFixed(2)}%)`);
+  console.log(
+    `registration: ${String(disagreements)} of ${String(checked)} edge samples disagree (${(rate * 100).toFixed(2)}%)`
+  );
   if (rate > 0.01) throw new Error("Relief and region geometry disagree; the pipeline is no longer registered.");
 }
 
@@ -544,7 +701,10 @@ function featherEdges(pixels: Uint8Array, raster: Raster, feather: number): Uint
 
 const overviewBake = await bake(overviewRaster, await readElevation(overview.demZoom));
 const inset = window(overviewRaster, master.bounds);
-const masterSmall = await rgb(masterBake.pixels, masterRaster).resize(inset.width, inset.height, { kernel: "lanczos3" }).raw().toBuffer();
+const masterSmall = await rgb(masterBake.pixels, masterRaster)
+  .resize(inset.width, inset.height, { kernel: "lanczos3" })
+  .raw()
+  .toBuffer();
 const overviewPixels = overviewBake.pixels;
 const feather = 100 * overview.texelsPerUnit;
 const fade = overview.fade * overview.texelsPerUnit;
@@ -559,9 +719,11 @@ for (let row = 0; row < overviewRaster.height; row += 1) {
     const keep = smoothstep(0, fade, edge);
     for (let channel = 0; channel < 3; channel += 1) {
       const own = overviewPixels[index * 3 + channel] ?? 0;
-      const fromMaster = blend > 0 ? masterSmall[(y * inset.width + x) * 3 + channel] ?? own : own;
+      const fromMaster = blend > 0 ? (masterSmall[(y * inset.width + x) * 3 + channel] ?? own) : own;
       const value = own + (fromMaster - own) * blend;
-      overviewPixels[index * 3 + channel] = Math.round(config.art.background[channel as 0 | 1 | 2] + (value - config.art.background[channel as 0 | 1 | 2]) * keep);
+      overviewPixels[index * 3 + channel] = Math.round(
+        config.art.background[channel as 0 | 1 | 2] + (value - config.art.background[channel as 0 | 1 | 2]) * keep
+      );
     }
   }
 }
@@ -570,17 +732,25 @@ console.log(`baked overview ${String(overviewRaster.width)}x${String(overviewRas
 const webp = { effort: 6, quality: config.art.webpQuality, smartSubsample: true } as const;
 const rgba = (pixels: Uint8Array, raster: Raster) =>
   sharp(pixels, { limitInputPixels: false, raw: { channels: 4, height: raster.height, width: raster.width } });
-await rgba(featherEdges(new Uint8Array(detailPixels), detailRaster, detail.feather * detail.texelsPerUnit), detailRaster)
+await rgba(
+  featherEdges(new Uint8Array(detailPixels), detailRaster, detail.feather * detail.texelsPerUnit),
+  detailRaster
+)
   .webp({ ...webp, alphaQuality: 100 })
   .toFile(new URL(outputs.detail, root).pathname);
-await rgba(featherEdges(new Uint8Array(marginPixels), marginRaster, margin.feather * margin.texelsPerUnit), marginRaster)
+await rgba(
+  featherEdges(new Uint8Array(marginPixels), marginRaster, margin.feather * margin.texelsPerUnit),
+  marginRaster
+)
   .webp({ ...webp, alphaQuality: 100 })
   .toFile(new URL(outputs.margin, root).pathname);
 await rgb(overviewPixels, overviewRaster).webp(webp).toFile(new URL(outputs.overview, root).pathname);
 await writeFile(new URL(outputs.geometry, root), svg);
 if (process.argv.includes("--preview")) {
   await mkdir(new URL("build/map/", root), { recursive: true });
-  await rgb(masterBake.pixels, masterRaster).png({ compressionLevel: 2 }).toFile(new URL("build/map/master.png", root).pathname);
+  await rgb(masterBake.pixels, masterRaster)
+    .png({ compressionLevel: 2 })
+    .toFile(new URL("build/map/master.png", root).pathname);
 }
 
 /** The baked relief's land mask agrees: every river vertex sits on playable land in the raster. */
@@ -591,7 +761,9 @@ function checkRiverRegistration(raster: Raster, playable: Float32Array, rivers: 
     const row = Math.floor((point.y - raster.bounds.y) * raster.texelsPerUnit);
     return (playable[row * raster.width + column] ?? 0) < 0.5;
   });
-  console.log(`river registration: ${String(offLand.length)} of ${String(vertices.length)} river vertices off the baked land mask`);
+  console.log(
+    `river registration: ${String(offLand.length)} of ${String(vertices.length)} river vertices off the baked land mask`
+  );
   if (offLand.length > 0) throw new Error("Rivers leave the baked land mask; the pipeline is no longer registered.");
 }
 console.log(`wrote ${Object.values(outputs).join(", ")} (${elapsed()})`);

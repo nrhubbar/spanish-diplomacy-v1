@@ -1,4 +1,4 @@
-// Spanish Diplomacy styles, split into partials by screen area (H9). The order is the cascade
+// Spanish Diplomacy styles, split into partials by screen area. The order is the cascade
 // order; a slice adds its own partial under styles/ and one @use line here.
 @use "styles/base";
 @use "styles/screens";
@@ -27,6 +27,7 @@
 @use "styles/rows";
 @use "styles/buy";
 @use "styles/pwa";
+@use "styles/credits";
 @use "styles/world-tabs";
 @use "styles/manifest";
 @use "styles/diplomacy";

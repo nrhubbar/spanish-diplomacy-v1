@@ -13,7 +13,15 @@
 //   4. trace the faces of the planar graph of region edges plus kept chain pieces, label each face
 //      from the grid, and merge faces that share a label.
 import { edgeIndex } from "./edgeIndex.ts";
-import { containsPoint, item, type Point, poleOfInaccessibility, type Ring, ringArea, simplifyRing } from "./geometry.ts";
+import {
+  containsPoint,
+  item,
+  type Point,
+  poleOfInaccessibility,
+  type Ring,
+  ringArea,
+  simplifyRing
+} from "./geometry.ts";
 
 export interface LabelSource {
   readonly id: string;
@@ -31,7 +39,11 @@ export interface LabelSource {
  */
 export type LabelSpec =
   | { readonly kind: "polygons"; readonly sources: readonly LabelSource[]; readonly fallback?: string }
-  | { readonly kind: "lines"; readonly lines: readonly (readonly Point[])[]; readonly seeds: readonly { readonly id: string; readonly point: Point }[] };
+  | {
+      readonly kind: "lines";
+      readonly lines: readonly (readonly Point[])[];
+      readonly seeds: readonly { readonly id: string; readonly point: Point }[];
+    };
 
 export interface PartitionOptions {
   /** Grid cell size in map units. Internal lines are accurate to about one cell before simplification. */
@@ -59,7 +71,9 @@ interface LabelGrid {
 /** Area of rings read even-odd: each ring counts positive or negative by how many others contain it. */
 export function evenOddArea(rings: readonly Ring[]): number {
   return rings.reduce((total, ring, index) => {
-    const depth = rings.filter((other, otherIndex) => otherIndex !== index && containsPoint([other], item(ring, 0))).length;
+    const depth = rings.filter(
+      (other, otherIndex) => otherIndex !== index && containsPoint([other], item(ring, 0))
+    ).length;
     return total + (depth % 2 === 0 ? 1 : -1) * Math.abs(ringArea(ring));
   }, 0);
 }
@@ -87,7 +101,7 @@ function fillPolygon(grid: LabelGrid, rings: readonly Ring[], label: number): vo
       const last = Math.min(height - 1, Math.ceil((Math.max(a.y, b.y) - y0) / cell - 0.5) - 1);
       for (let row = first; row <= last; row += 1) {
         const y = y0 + (row + 0.5) * cell;
-        item(crossings, row).push(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y));
+        item(crossings, row).push(a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y));
       }
     }
   }
@@ -116,7 +130,12 @@ function grow(grid: LabelGrid, starts: readonly number[], blocked?: Uint8Array):
     const index = queue[head] ?? 0;
     const column = index % width;
     const label = labels[index] ?? -1;
-    for (const next of [column > 0 ? index - 1 : -1, column < width - 1 ? index + 1 : -1, index - width, index + width]) {
+    for (const next of [
+      column > 0 ? index - 1 : -1,
+      column < width - 1 ? index + 1 : -1,
+      index - width,
+      index + width
+    ]) {
       if (next < 0 || next >= labels.length || labels[next] !== -1 || blocked?.[next] === 1) continue;
       labels[next] = label;
       queue[tail++] = next;
@@ -144,16 +163,18 @@ function labelGrid(regionRings: readonly Ring[], spec: LabelSpec, cell: number):
   const cellOf = (point: Point): number => {
     const column = Math.floor((point.x - x0) / cell);
     const row = Math.floor((point.y - y0) / cell);
-    if (column < 0 || row < 0 || column >= width || row >= height) throw new Error(`Point ${String(point.x)},${String(point.y)} lies outside the region's grid.`);
+    if (column < 0 || row < 0 || column >= width || row >= height)
+      throw new Error(`Point ${String(point.x)},${String(point.y)} lies outside the region's grid.`);
     return row * width + column;
   };
   if (spec.kind === "polygons") {
     const ids = [...spec.sources.map((source) => source.id), ...(spec.fallback === undefined ? [] : [spec.fallback])];
     const grid = { cell, height, ids, labels, width, x0, y0 };
     spec.sources.forEach((source, label) => fillPolygon(grid, source.rings, label));
-    if (spec.fallback !== undefined) labels.forEach((value, index) => {
-      if (value === -1) labels[index] = ids.length - 1;
-    });
+    if (spec.fallback !== undefined)
+      labels.forEach((value, index) => {
+        if (value === -1) labels[index] = ids.length - 1;
+      });
     const starts = labelledCells(labels);
     if (starts.length === 0) throw new Error("No label source covers the region.");
     grow(grid, starts);
@@ -177,8 +198,8 @@ function labelGrid(regionRings: readonly Ring[], spec: LabelSpec, cell: number):
       const b = item(line, index);
       const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (cell / 4)));
       for (let step = 0; step <= steps; step += 1) {
-        const column = Math.floor((a.x + (b.x - a.x) * step / steps - x0) / cell);
-        const row = Math.floor((a.y + (b.y - a.y) * step / steps - y0) / cell);
+        const column = Math.floor((a.x + ((b.x - a.x) * step) / steps - x0) / cell);
+        const row = Math.floor((a.y + ((b.y - a.y) * step) / steps - y0) / cell);
         if (column >= 0 && row >= 0 && column < width && row < height) blocked[row * width + column] = 1;
       }
     }
@@ -192,7 +213,11 @@ function labelGrid(regionRings: readonly Ring[], spec: LabelSpec, cell: number):
     let best = -1;
     let bestDistance = Infinity;
     for (let row = Math.max(0, homeRow - reach); row <= Math.min(height - 1, homeRow + reach); row += 1) {
-      for (let column = Math.max(0, homeColumn - reach); column <= Math.min(width - 1, homeColumn + reach); column += 1) {
+      for (
+        let column = Math.max(0, homeColumn - reach);
+        column <= Math.min(width - 1, homeColumn + reach);
+        column += 1
+      ) {
         const distance = Math.hypot(column - homeColumn, row - homeRow);
         if (blocked[row * width + column] === 0 && distance < bestDistance) {
           best = row * width + column;
@@ -201,7 +226,8 @@ function labelGrid(regionRings: readonly Ring[], spec: LabelSpec, cell: number):
       }
     }
     if (best === -1) throw new Error(`Seed ${item(ids, label)} is not near an open cell of the region.`);
-    if (labels[best] !== -1) throw new Error(`Seeds ${item(ids, labels[best] ?? 0)} and ${item(ids, label)} share a cell.`);
+    if (labels[best] !== -1)
+      throw new Error(`Seeds ${item(ids, labels[best] ?? 0)} and ${item(ids, label)} share a cell.`);
     labels[best] = label;
     return best;
   });
@@ -210,8 +236,17 @@ function labelGrid(regionRings: readonly Ring[], spec: LabelSpec, cell: number):
   for (let index = 0; index < labels.length; index += 1) {
     if (blocked[index] === 1 || labels[index] === -1) continue;
     for (const next of [(index + 1) % width === 0 ? -1 : index + 1, index + width]) {
-      if (next < 0 || next >= labels.length || blocked[next] === 1 || labels[next] === -1 || labels[next] === labels[index]) continue;
-      throw new Error(`The split lines do not separate ${item(ids, labels[index] ?? 0)} from ${item(ids, labels[next] ?? 0)}.`);
+      if (
+        next < 0 ||
+        next >= labels.length ||
+        blocked[next] === 1 ||
+        labels[next] === -1 ||
+        labels[next] === labels[index]
+      )
+        continue;
+      throw new Error(
+        `The split lines do not separate ${item(ids, labels[index] ?? 0)} from ${item(ids, labels[next] ?? 0)}.`
+      );
     }
   }
   grow(grid, labelledCells(labels));
@@ -249,17 +284,20 @@ function traceChains(grid: LabelGrid): Point[][] {
   // Incident edges of a corner, as [kind, index, other corner column, other corner row].
   const incident = (column: number, row: number): [0 | 1, number, number, number][] => {
     const found: [0 | 1, number, number, number][] = [];
-    if (row > 0 && vertical[(row - 1) * stride + column] === 1) found.push([0, (row - 1) * stride + column, column, row - 1]);
+    if (row > 0 && vertical[(row - 1) * stride + column] === 1)
+      found.push([0, (row - 1) * stride + column, column, row - 1]);
     if (row < height && vertical[row * stride + column] === 1) found.push([0, row * stride + column, column, row + 1]);
-    if (column > 0 && horizontal[row * width + column - 1] === 1) found.push([1, row * width + column - 1, column - 1, row]);
-    if (column < width && horizontal[row * width + column] === 1) found.push([1, row * width + column, column + 1, row]);
+    if (column > 0 && horizontal[row * width + column - 1] === 1)
+      found.push([1, row * width + column - 1, column - 1, row]);
+    if (column < width && horizontal[row * width + column] === 1)
+      found.push([1, row * width + column, column + 1, row]);
     return found;
   };
   const degree = (column: number, row: number): number =>
-    (row > 0 ? vertical[(row - 1) * stride + column] ?? 0 : 0) +
-    (row < height ? vertical[row * stride + column] ?? 0 : 0) +
-    (column > 0 ? horizontal[row * width + column - 1] ?? 0 : 0) +
-    (column < width ? horizontal[row * width + column] ?? 0 : 0);
+    (row > 0 ? (vertical[(row - 1) * stride + column] ?? 0) : 0) +
+    (row < height ? (vertical[row * stride + column] ?? 0) : 0) +
+    (column > 0 ? (horizontal[row * width + column - 1] ?? 0) : 0) +
+    (column < width ? (horizontal[row * width + column] ?? 0) : 0);
   const visited = [new Uint8Array(vertical.length), new Uint8Array(horizontal.length)] as const;
   const corner = (column: number, row: number): Point => ({ x: x0 + column * cell, y: y0 + row * cell });
   const chains: Point[][] = [];
@@ -279,7 +317,8 @@ function traceChains(grid: LabelGrid): Point[][] {
     for (let column = 0; column <= width; column += 1) {
       const count = degree(column, row);
       if (count === 0 || count === 2) continue;
-      for (const edge of incident(column, row)) if (visited[edge[0]][edge[1]] === 0) chains.push(walk(column, row, edge));
+      for (const edge of incident(column, row))
+        if (visited[edge[0]][edge[1]] === 0) chains.push(walk(column, row, edge));
     }
   }
   // What is left are closed loops through corners of degree two.
@@ -293,7 +332,12 @@ function traceChains(grid: LabelGrid): Point[][] {
   return chains;
 }
 
-function properIntersection(a: Point, b: Point, c: Point, d: Point): { t: number; u: number; point: Point } | undefined {
+function properIntersection(
+  a: Point,
+  b: Point,
+  c: Point,
+  d: Point
+): { t: number; u: number; point: Point } | undefined {
   const rx = b.x - a.x;
   const ry = b.y - a.y;
   const sx = d.x - c.x;
@@ -329,7 +373,8 @@ function bucket(segments: readonly Segment[], size: number): Map<string, Segment
 function cellsOf({ a, b }: { readonly a: Point; readonly b: Point }, size: number): string[] {
   const keys: string[] = [];
   for (let x = Math.floor(Math.min(a.x, b.x) / size); x <= Math.floor(Math.max(a.x, b.x) / size); x += 1) {
-    for (let y = Math.floor(Math.min(a.y, b.y) / size); y <= Math.floor(Math.max(a.y, b.y) / size); y += 1) keys.push(`${String(x)},${String(y)}`);
+    for (let y = Math.floor(Math.min(a.y, b.y) / size); y <= Math.floor(Math.max(a.y, b.y) / size); y += 1)
+      keys.push(`${String(x)},${String(y)}`);
   }
   return keys;
 }
@@ -349,7 +394,13 @@ function crossingChains(lines: readonly (readonly Point[])[], size: number): Set
         const left = item(list, first);
         const right = item(list, second);
         if (left.owner === right.owner && Math.abs(left.index - right.index) <= 1) continue;
-        if (samePoint(left.a, right.a) || samePoint(left.a, right.b) || samePoint(left.b, right.a) || samePoint(left.b, right.b)) continue;
+        if (
+          samePoint(left.a, right.a) ||
+          samePoint(left.a, right.b) ||
+          samePoint(left.b, right.a) ||
+          samePoint(left.b, right.b)
+        )
+          continue;
         if (properIntersection(left.a, left.b, right.a, right.b) !== undefined) {
           crossing.add(left.owner);
           crossing.add(right.owner);
@@ -372,7 +423,9 @@ function simplifyChains(chains: readonly Point[][], tolerance: number, size: num
   for (let attempt = 1; attempt <= 6; attempt += 1) {
     const crossing = crossingChains(lines, size);
     if (crossing.size === 0) return lines;
-    for (const index of crossing) lines[index] = attempt === 6 ? [...item(chains, index)] : simplifyChain(item(chains, index), tolerance / 2 ** attempt);
+    for (const index of crossing)
+      lines[index] =
+        attempt === 6 ? [...item(chains, index)] : simplifyChain(item(chains, index), tolerance / 2 ** attempt);
   }
   if (crossingChains(lines, size).size > 0) throw new Error("Internal sub-territory lines cross each other.");
   return lines;
@@ -494,7 +547,9 @@ export function partitionRegion(regionRings: readonly Ring[], spec: LabelSpec, o
   // Cut chains where they cross region edges; the crossing point is shared by both, exactly.
   const ringCuts = regionRings.map((ring) => ring.map((): { u: number; point: Point }[] => []));
   const lineCuts = lines.map((line) => line.map((): { t: number; point: Point }[] => []));
-  const ringSegments = regionRings.flatMap((ring, owner) => ring.map((a, index) => ({ a, b: item(ring, (index + 1) % ring.length), index, owner })));
+  const ringSegments = regionRings.flatMap((ring, owner) =>
+    ring.map((a, index) => ({ a, b: item(ring, (index + 1) % ring.length), index, owner }))
+  );
   const ringBuckets = bucket(ringSegments, bucketSize);
   for (const segment of segmentsOf(lines)) {
     const candidates = new Set(cellsOf(segment, bucketSize).flatMap((key) => ringBuckets.get(key) ?? []));
@@ -507,16 +562,36 @@ export function partitionRegion(regionRings: readonly Ring[], spec: LabelSpec, o
   }
   const graph: [Point, Point][] = [];
   regionRings.forEach((ring, owner) => {
-    const points = ring.flatMap((point, index) => [point, ...item(item(ringCuts, owner), index).sort((left, right) => left.u - right.u).map((cut) => cut.point)]);
+    const points = ring.flatMap((point, index) => [
+      point,
+      ...item(item(ringCuts, owner), index)
+        .sort((left, right) => left.u - right.u)
+        .map((cut) => cut.point)
+    ]);
     points.forEach((point, index) => graph.push([point, item(points, (index + 1) % points.length)]));
   });
   lines.forEach((line, owner) => {
-    const points = line.flatMap((point, index) => [point, ...(index < line.length - 1 ? item(item(lineCuts, owner), index).sort((left, right) => left.t - right.t).map((cut) => cut.point) : [])]);
-    const cutAt = new Set(item(lineCuts, owner).flat().map((cut) => cut.point));
+    const points = line.flatMap((point, index) => [
+      point,
+      ...(index < line.length - 1
+        ? item(item(lineCuts, owner), index)
+            .sort((left, right) => left.t - right.t)
+            .map((cut) => cut.point)
+        : [])
+    ]);
+    const cutAt = new Set(
+      item(lineCuts, owner)
+        .flat()
+        .map((cut) => cut.point)
+    );
     let piece: [Point, Point][] = [];
     const flush = (): void => {
       const [first] = piece;
-      if (first !== undefined && region.contains({ x: (first[0].x + first[1].x) / 2, y: (first[0].y + first[1].y) / 2 })) graph.push(...piece);
+      if (
+        first !== undefined &&
+        region.contains({ x: (first[0].x + first[1].x) / 2, y: (first[0].y + first[1].y) / 2 })
+      )
+        graph.push(...piece);
       piece = [];
     };
     for (let index = 0; index + 1 < points.length; index += 1) {
@@ -531,12 +606,18 @@ export function partitionRegion(regionRings: readonly Ring[], spec: LabelSpec, o
   const inside = (point: Point): boolean => region.contains(point);
   const first = labelFaces(traceFaces(graph), grid, inside);
   const faceLabel = (edge: HalfEdge): string | undefined => first.labels[edge.face];
-  const kept = first.faces.flatMap((face) => face.edges.filter((edge) => {
-    const twin = edge.twin as HalfEdge;
-    return edge.from < edge.to && faceLabel(edge) !== faceLabel(twin);
-  }));
+  const kept = first.faces.flatMap((face) =>
+    face.edges.filter((edge) => {
+      const twin = edge.twin as HalfEdge;
+      return edge.from < edge.to && faceLabel(edge) !== faceLabel(twin);
+    })
+  );
   const pointOf = new Map(graph.flat().map((point) => [keyOf(point), point]));
-  const second = labelFaces(traceFaces(kept.map((edge) => [pointOf.get(edge.from) as Point, pointOf.get(edge.to) as Point])), grid, inside);
+  const second = labelFaces(
+    traceFaces(kept.map((edge) => [pointOf.get(edge.from) as Point, pointOf.get(edge.to) as Point])),
+    grid,
+    inside
+  );
   const parts = new Map<string, Point[][]>();
   second.faces.forEach((face, index) => {
     const label = second.labels[index];
@@ -547,7 +628,10 @@ export function partitionRegion(regionRings: readonly Ring[], spec: LabelSpec, o
   // A labelled face's signed area is positive for a face and negative for a hole around a
   // component, so the sum is the area the parts cover.
   const expected = evenOddArea(regionRings);
-  const actual = second.faces.reduce((total, face, index) => total + (second.labels[index] === undefined || Math.abs(face.area) <= 1e-9 ? 0 : face.area), 0);
+  const actual = second.faces.reduce(
+    (total, face, index) => total + (second.labels[index] === undefined || Math.abs(face.area) <= 1e-9 ? 0 : face.area),
+    0
+  );
   if (Math.abs(actual - expected) > 1e-6 * Math.max(1, Math.abs(expected))) {
     throw new Error(`Parts cover ${actual.toFixed(3)} of a region of ${expected.toFixed(3)}; the partition leaks.`);
   }

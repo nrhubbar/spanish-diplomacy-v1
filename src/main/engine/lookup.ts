@@ -1,6 +1,4 @@
-import { generalUnitDefinition } from "./generals/identity";
 import { linkBetween, passName } from "./network/links";
-import { raisedDefinition } from "./recruitment/rules";
 import type {
   AiProfile,
   BuildingDefinition,
@@ -14,7 +12,6 @@ import type {
   GeneralDefinition,
   GeneralId,
   Neighbor,
-  RaisedUnitDefinition,
   ResourceDefinition,
   ResourceId,
   Scenario,
@@ -22,7 +19,6 @@ import type {
   SubTerritoryId,
   TerritoryDefinition,
   TerritoryId,
-  UnitDefinition,
   UnitId,
   UnitState,
   UnitTypeDefinition,
@@ -54,32 +50,28 @@ export function requireDevelopment(scenario: Scenario, id: DevelopmentId): Devel
 }
 
 export function requireResource(scenario: Scenario, id: ResourceId): ResourceDefinition {
-  return required(scenario.resources.find((resource) => resource.id === id), "resource", id);
+  return required(
+    scenario.resources.find((resource) => resource.id === id),
+    "resource",
+    id
+  );
 }
 
 export function requireGeneral(scenario: Scenario, id: GeneralId): GeneralDefinition {
   return required(scenario.index.generals.get(id), "general", id);
 }
 
-/** R6: the name of the pass the link between two sub-territories crosses. */
+/** The name of the pass the link between two sub-territories crosses. */
 export function requirePassName(scenario: Scenario, a: SubTerritoryId, b: SubTerritoryId): string {
   const link = linkBetween(scenario, a, b);
   return required(link === undefined ? undefined : passName(link), "pass", `${a}|${b}`);
-}
-
-/** What every unit in play has a definition for: scenario units and units raised in play (R6, D7). */
-export type UnitIdentity = Pick<UnitDefinition, "designation" | "factionId" | "fullStrength" | "generalId" | "id" | "type"> & Pick<RaisedUnitDefinition, "serial">;
-
-/** A scenario unit's definition, a recruited unit's (R6), or a replacement general's (D7), derived from its id. */
-export function requireUnitDefinition(scenario: Scenario, id: UnitId): UnitIdentity {
-  return required(scenario.index.units.get(id) ?? raisedDefinition(scenario, id) ?? generalUnitDefinition(scenario, id), "unit", id);
 }
 
 export function requireUnitType(scenario: Scenario, id: UnitTypeId): UnitTypeDefinition {
   return required(scenario.index.unitTypes.get(id), "unit type", id);
 }
 
-/** E7: the computer player's weights for a faction; the loader gives every faction one (L23). */
+/** The computer player's weights for a faction; the loader gives every faction one. */
 export function requireAiProfile(scenario: Scenario, id: FactionId): AiProfile {
   return required(scenario.ai.profiles[id], "AI profile", id);
 }
@@ -94,6 +86,19 @@ export function neighborsOf(scenario: Scenario, id: TerritoryId): readonly Neigh
 
 export function isNeighbor(scenario: Scenario, from: TerritoryId, to: TerritoryId): boolean {
   return neighborsOf(scenario, from).some((neighbor) => neighbor.territoryId === to);
+}
+
+/** A territory's sub-territories in scenario order; none when the scenario does not divide it. */
+export function subTerritoriesOf(scenario: Scenario, id: TerritoryId): readonly SubTerritoryDefinition[] {
+  return scenario.index.subTerritoriesByTerritory.get(id) ?? [];
+}
+
+/**
+ * The territory's capital sub-territory, where it recruits and boards trains; undefined without
+ * sub-territories, or for an id that names no territory (a map label the scenario has no data for).
+ */
+export function capitalOf(scenario: Scenario, id: TerritoryId): SubTerritoryId | undefined {
+  return scenario.index.territories.get(id)?.capitalSubTerritoryId;
 }
 
 export function citiesIn(scenario: Scenario, id: TerritoryId): readonly CityDefinition[] {

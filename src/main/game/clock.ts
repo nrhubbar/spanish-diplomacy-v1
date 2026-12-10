@@ -1,7 +1,7 @@
 import type { FactionId } from "../engine/types";
 import type { GameRecord, SeatClock } from "./types";
 
-/** T5 (Q-TIMER-5, Q-TIMER-6): every turn gets the full time again, and turn 1 gets double. */
+/** Every turn gets the full time again, and turn 1 gets double. */
 export function planningBudgetMs(minutes: number, turnNumber: number): number {
   return minutes * 60_000 * (turnNumber === 1 ? 2 : 1);
 }
@@ -41,11 +41,23 @@ export function playersOf(seats: GameRecord["seats"]): readonly string[] {
  * The clocks of a turn as it opens. Between several players they run at once, so everyone has the
  * same deadline. One player's own game starts each clock when that seat is opened, and may pause.
  */
-export function openingClocks(record: Pick<GameRecord, "seats" | "timerMinutes">, turnNumber: number, now: number): GameRecord["clocks"] {
+export function openingClocks(
+  record: Pick<GameRecord, "seats" | "timerMinutes">,
+  turnNumber: number,
+  now: number
+): GameRecord["clocks"] {
   if (record.timerMinutes === 0) return {};
   const together = playersOf(record.seats).length > 1;
-  const clock: SeatClock = { budgetMs: planningBudgetMs(record.timerMinutes, turnNumber), spentMs: 0, ...(together ? { runningSince: now } : {}) };
-  return Object.fromEntries((Object.entries(record.seats) as [FactionId, GameRecord["seats"][FactionId]][]).flatMap(([id, seat]) => (seat.kind === "human" ? [[id, clock]] : [])));
+  const clock: SeatClock = {
+    budgetMs: planningBudgetMs(record.timerMinutes, turnNumber),
+    spentMs: 0,
+    ...(together ? { runningSince: now } : {})
+  };
+  return Object.fromEntries(
+    (Object.entries(record.seats) as [FactionId, GameRecord["seats"][FactionId]][]).flatMap(([id, seat]) =>
+      seat.kind === "human" ? [[id, clock]] : []
+    )
+  );
 }
 
 /** A clock's identity: the game, the turn and the planning faction. */
@@ -57,10 +69,15 @@ export function clockKey(gameId: string, turnNumber: number, factionId: string):
 export const onlineTimerMinutes = [0, 10, 30, 1440, 4320] as const;
 export type OnlineTimerMinutes = (typeof onlineTimerMinutes)[number];
 
-export const isOnlineTimer = (minutes: number): minutes is OnlineTimerMinutes => (onlineTimerMinutes as readonly number[]).includes(minutes);
+export const isOnlineTimer = (minutes: number): minutes is OnlineTimerMinutes =>
+  (onlineTimerMinutes as readonly number[]).includes(minutes);
 
 /** When the turn just opened must end, or `undefined` for no timer, no human to wait for, or a finished game. */
-export function turnDeadline(record: Pick<GameRecord, "seats" | "status" | "timerMinutes">, turnNumber: number, now: number): number | undefined {
+export function turnDeadline(
+  record: Pick<GameRecord, "seats" | "status" | "timerMinutes">,
+  turnNumber: number,
+  now: number
+): number | undefined {
   if (record.status === "ended" || record.timerMinutes === 0 || playersOf(record.seats).length === 0) return undefined;
   return now + planningBudgetMs(record.timerMinutes, turnNumber);
 }
@@ -71,7 +88,9 @@ export function turnDeadline(record: Pick<GameRecord, "seats" | "status" | "time
  * agree with it. (A device's own single-player game still starts a clock when the seat is opened.)
  */
 export function runningClocks(record: Pick<GameRecord, "clocks">, now: number): GameRecord["clocks"] {
-  return Object.fromEntries(Object.entries(record.clocks).map(([id, clock]) => [id, clock === undefined ? clock : runningClock(clock, now)]));
+  return Object.fromEntries(
+    Object.entries(record.clocks).map(([id, clock]) => [id, clock === undefined ? clock : runningClock(clock, now)])
+  );
 }
 
 /**
@@ -82,6 +101,8 @@ export function runningClocks(record: Pick<GameRecord, "clocks">, now: number): 
  */
 export function clockDeadline(record: Pick<GameRecord, "clocks" | "timerMinutes">): number | undefined {
   if (record.timerMinutes === 0) return undefined;
-  const ends = Object.values(record.clocks).flatMap((clock) => (clock?.runningSince === undefined ? [] : [clock.runningSince + clock.budgetMs - clock.spentMs]));
+  const ends = Object.values(record.clocks).flatMap((clock) =>
+    clock?.runningSince === undefined ? [] : [clock.runningSince + clock.budgetMs - clock.spentMs]
+  );
   return ends.length === 0 ? undefined : Math.min(...ends);
 }

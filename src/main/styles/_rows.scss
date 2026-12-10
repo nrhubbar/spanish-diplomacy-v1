@@ -1,5 +1,6 @@
-// Revision 2's shared pieces: one button per row with its icon first (`.action-row`), the line
+// Shared pieces: one button per row with its icon first (`.action-row`), the line
 // icon itself (components/LineIcon.tsx), and the collapsible section (components/Fold.tsx).
+@use "tokens" as *;
 
 .line-icon {
   flex: none;
@@ -16,11 +17,11 @@
 .action-row {
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: 12px;
+  column-gap: $space-6;
   align-items: center;
   width: 100%;
   min-height: var(--tap, 56px);
-  padding: 6px 14px;
+  padding: $space-3 $space-7;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper-deep);
@@ -32,7 +33,7 @@
     min-height: var(--tap-main, 64px);
     border-color: var(--accent-dark);
     background: var(--accent);
-    color: hsla(35, 100%, 97%, 1);
+    color: palette(cream);
   }
 
   .action-reason {
@@ -60,7 +61,7 @@
 .fold-summary {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: $space-5;
   min-height: var(--tap, 56px);
   cursor: pointer;
   font: 700 var(--text-body, 16px) var(--sans);
@@ -94,16 +95,16 @@
 .fold-body {
   display: grid;
   gap: var(--tap-gap, 4px);
-  padding-bottom: 8px;
+  padding-bottom: $space-4;
 }
 
-// Revision 3 (item 7): a die and a signed number for anything that changes a battle's roll.
+// A die and a signed number for anything that changes a battle's roll.
 .die-chip {
   display: inline-flex;
   flex: none;
   gap: 3px;
   align-items: center;
-  padding: 1px 6px;
+  padding: 1px $space-3;
   border-radius: 4px;
   color: var(--ink);
   background: var(--paper-deep);
@@ -117,7 +118,7 @@
   }
 }
 
-// Revision 3 (item 26): an icon that says what it means, on tap, hover or focus.
+// An icon that says what it means, on tap, hover or focus.
 .icon-tip {
   position: relative;
   display: inline-flex;
@@ -147,11 +148,11 @@
   // in the viewport, never inside a card's scroll, so nothing clips or covers it.
   position: fixed;
   inset: auto;
-  z-index: 1000;
+  z-index: $z-tip;
   width: max-content;
   max-width: min(16rem, calc(100vw - 16px));
   margin: 0;
-  padding: 6px 10px;
+  padding: $space-3 $space-5;
   border: 0;
   border-radius: 6px;
   overflow: visible;
@@ -163,7 +164,7 @@
   white-space: normal;
 }
 
-// Revision 3 (item 4): a side's flag beside its name.
+// A side's flag beside its name.
 .flag {
   flex: none;
   width: 1.5em;

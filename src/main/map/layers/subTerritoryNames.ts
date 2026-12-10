@@ -1,9 +1,9 @@
 import type { SubTerritoryDefinition, SubTerritoryId } from "../../engine/types";
-import { territoryName } from "../../presentation/text";
+import { territoryName } from "../../presentation/words/names";
 import type { MapPackage, MapPoint, ScenarioPackage } from "../../scenarios/loader";
 
 /**
- * Revision 2: a district's name shows only once the map is zoomed in far enough for it to clear,
+ * A district's name shows only once the map is zoomed in far enough for it to clear,
  * by a letter's height, every other district name shown with it and every territory name, so
  * Europe's hundreds of districts never crowd the map. A name is centred on its point, about as
  * wide as its letters at the label size. A name that would clear only past the deepest zoom (or
@@ -37,12 +37,21 @@ export function nameWidth(name: string, textPx: number, kind: keyof typeof lette
  * two names clear once they are far enough apart across or down. Two names on the same point
  * never clear.
  */
-export function clearScales(names: readonly NameBox[], textPx: number, obstacles: readonly LabelBox[] = []): ReadonlyMap<SubTerritoryId, number> {
+export function clearScales(
+  names: readonly NameBox[],
+  textPx: number,
+  obstacles: readonly LabelBox[] = []
+): ReadonlyMap<SubTerritoryId, number> {
   const height = textPx * lineHeight;
-  return new Map(names.map((a, index) => [
-    a.id,
-    [...names.filter((_, other) => other !== index), ...obstacles].reduce((most, b) => Math.max(most, pairScale(a, b, height, textPx)), 0)
-  ]));
+  return new Map(
+    names.map((a, index) => [
+      a.id,
+      [...names.filter((_, other) => other !== index), ...obstacles].reduce(
+        (most, b) => Math.max(most, pairScale(a, b, height, textPx)),
+        0
+      )
+    ])
+  );
 }
 
 /** The least scale at which two names' boxes are `gap` pixels apart, across or down. */
@@ -61,7 +70,11 @@ const clearCache = new WeakMap<MapPackage, Map<string, ReadonlyMap<SubTerritoryI
  * `clearScales` for these districts on this map, against its territory names, measured once per
  * set of names and text size. A district the map has no point for is left out.
  */
-export function cachedClear({ map, scenario }: Pick<ScenarioPackage, "map" | "scenario">, names: readonly SubTerritoryDefinition[], labelPx: number): ReadonlyMap<SubTerritoryId, number> {
+export function cachedClear(
+  { map, scenario }: Pick<ScenarioPackage, "map" | "scenario">,
+  names: readonly SubTerritoryDefinition[],
+  labelPx: number
+): ReadonlyMap<SubTerritoryId, number> {
   const byKey = clearCache.get(map) ?? new Map<string, ReadonlyMap<SubTerritoryId, number>>();
   clearCache.set(map, byKey);
   const key = `${String(labelPx)}:${names.map((sub) => sub.id).join(" ")}`;

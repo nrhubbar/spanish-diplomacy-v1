@@ -1,12 +1,12 @@
 import type { JSX } from "react";
 import type { WeatherId } from "../../engine/types";
-import type { FactKind } from "../../presentation/placeCard";
+import type { FactKind } from "../../presentation/card/placeFacts";
 import { IconTip } from "../IconTip";
 import { LineIcon } from "../LineIcon";
 import { WeatherIcon } from "../weather/WeatherIcon";
 
 /**
- * Revision 2: the icons of the place card's facts grid, like a printed data card's. The icon is
+ * The icons of the place card's facts grid, like a printed data card's. The icon is
  * all the grid shows of a figure's name, so each one is spoken by its `label`.
  */
 const shapes: Readonly<Record<FactKind, string>> = {
@@ -32,20 +32,50 @@ const shapes: Readonly<Record<FactKind, string>> = {
 };
 
 /**
- * Revision 3 (item 26): a fact's icon as a button with its meaning: a tap (or a resting pointer,
+ * A fact's icon as a button with its meaning: a tap (or a resting pointer,
  * or focus) shows `note` under it. The icon itself is then decorative; the button names it.
  */
-export function FactTip({ kind, label, note, weatherId }: { readonly kind: FactKind; readonly label: string; readonly note: string; readonly weatherId?: WeatherId }): JSX.Element {
+export function FactTip({
+  kind,
+  label,
+  note,
+  weatherId
+}: {
+  readonly kind: FactKind;
+  readonly label: string;
+  readonly note: string;
+  readonly weatherId?: WeatherId;
+}): JSX.Element {
   return (
     <IconTip name={label} note={note}>
-      {weatherId === undefined ? <LineIcon name={kind}><path d={shapes[kind]} /></LineIcon> : <span className="fact-weather"><WeatherIcon weatherId={weatherId} /></span>}
+      {weatherId === undefined ? (
+        <LineIcon name={kind}>
+          <path d={shapes[kind]} />
+        </LineIcon>
+      ) : (
+        <span className="fact-weather">
+          <WeatherIcon weatherId={weatherId} />
+        </span>
+      )}
     </IconTip>
   );
 }
 
-export function FactIcon({ kind, label, weatherId }: { readonly kind: FactKind; readonly label: string; readonly weatherId?: WeatherId }): JSX.Element {
+export function FactIcon({
+  kind,
+  label,
+  weatherId
+}: {
+  readonly kind: FactKind;
+  readonly label: string;
+  readonly weatherId?: WeatherId;
+}): JSX.Element {
   if (weatherId !== undefined) {
-    return <span aria-label={label} className="fact-weather" role="img"><WeatherIcon weatherId={weatherId} /></span>;
+    return (
+      <span aria-label={label} className="fact-weather" role="img">
+        <WeatherIcon weatherId={weatherId} />
+      </span>
+    );
   }
   return (
     <LineIcon label={label} name={kind}>

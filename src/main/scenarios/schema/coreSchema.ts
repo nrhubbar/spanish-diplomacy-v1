@@ -11,13 +11,25 @@ export const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Ids are lowercase kebab-case.")
   .meta({ description: "Stable kebab-case identifier. Never shown to players." });
 
-/** Revision 3 (item 19): every colour is `hsla(h, s%, l%, a)`: hue 0-360, saturation and lightness 0-100, alpha 0-1. */
+/** Every colour is `hsla(h, s%, l%, a)`: hue 0-360, saturation and lightness 0-100, alpha 0-1. */
 export const colorSchema = z
   .string()
-  .regex(/^hsla\((\d{1,3}(?:\.\d+)?), (\d{1,3}(?:\.\d+)?)%, (\d{1,3}(?:\.\d+)?)%, ((?:0|1)(?:\.\d+)?)\)$/u, "Colours are hsla(h, s%, l%, a) values.")
+  .regex(
+    /^hsla\((\d{1,3}(?:\.\d+)?), (\d{1,3}(?:\.\d+)?)%, (\d{1,3}(?:\.\d+)?)%, ((?:0|1)(?:\.\d+)?)\)$/u,
+    "Colours are hsla(h, s%, l%, a) values."
+  )
   .refine((value) => {
     const [h, s, l, a] = (value.match(/[\d.]+/gu) ?? []).map(Number);
-    return h !== undefined && s !== undefined && l !== undefined && a !== undefined && h <= 360 && s <= 100 && l <= 100 && a <= 1;
+    return (
+      h !== undefined &&
+      s !== undefined &&
+      l !== undefined &&
+      a !== undefined &&
+      h <= 360 &&
+      s <= 100 &&
+      l <= 100 &&
+      a <= 1
+    );
   }, "Hue runs to 360, saturation and lightness to 100%, alpha to 1.");
 export const wholeSchema = z.number().int().nonnegative();
 export const positiveWholeSchema = z.number().int().positive();
@@ -30,11 +42,28 @@ export const citationSchema = z.strictObject({ sourceId: slugSchema, reference: 
 
 /** The game screens' palette, named as the stylesheet's colour variables (`paperDeep` is `--paper-deep`): every colour of `:root`. */
 export const themeColourNames = [
-  "canvas", "paper", "paperDeep", "ink", "inkSoft", "rule", "accent", "accentDark", "focus",
-  "gold", "goldBright", "goldGlint", "goldWash", "route", "routeHalo", "bounce", "disband", "success", "wood"
+  "canvas",
+  "paper",
+  "paperDeep",
+  "ink",
+  "inkSoft",
+  "rule",
+  "accent",
+  "accentDark",
+  "focus",
+  "gold",
+  "goldBright",
+  "goldGlint",
+  "goldWash",
+  "route",
+  "routeHalo",
+  "bounce",
+  "disband",
+  "success",
+  "wood"
 ] as const;
 
-/** Milestone 5 Revision 1 (notes 1 and 6): the four bands of an attack's chance to take a place, from worst to best. */
+/** The four bands of an attack's chance to take a place, from worst to best. */
 export const forecastBandIds = ["impossible", "unlikely", "even", "likely"] as const;
 
 /**
@@ -44,20 +73,42 @@ export const forecastBandIds = ["impossible", "unlikely", "even", "likely"] as c
  */
 export const forecastBandsSchema = z
   .strictObject({
-    evenFrom: shareSchema.meta({ description: "The least chance to take that reads as even, as a share (0.3 is 30%). Below it, unlikely." }),
-    likelyFrom: shareSchema.meta({ description: "The least chance to take that reads as likely, as a share (0.7 is 70%). Must be above evenFrom." }),
+    evenFrom: shareSchema.meta({
+      description: "The least chance to take that reads as even, as a share (0.3 is 30%). Below it, unlikely."
+    }),
+    likelyFrom: shareSchema.meta({
+      description: "The least chance to take that reads as likely, as a share (0.7 is 70%). Must be above evenFrom."
+    }),
     colours: z
-      .strictObject(Object.fromEntries(forecastBandIds.map((band) => [band, colorSchema])) as Record<(typeof forecastBandIds)[number], typeof colorSchema>)
-      .meta({ description: "Each band's line colour. Lines are drawn over a halo of routeHalo on the map's canvas, so each needs 3:1 against paper and canvas." })
+      .strictObject(
+        Object.fromEntries(forecastBandIds.map((band) => [band, colorSchema])) as Record<
+          (typeof forecastBandIds)[number],
+          typeof colorSchema
+        >
+      )
+      .meta({
+        description:
+          "Each band's line colour. Lines are drawn over a halo of routeHalo on the map's canvas, so each needs 3:1 against paper and canvas."
+      })
   })
-  .refine((bands) => bands.evenFrom > 0 && bands.evenFrom < bands.likelyFrom, { message: "evenFrom must be above 0 and below likelyFrom." })
-  .meta({ description: "Planned attack lines coloured by the invasion's chance to take the place. Absent: attack lines keep the route colour." });
+  .refine((bands) => bands.evenFrom > 0 && bands.evenFrom < bands.likelyFrom, {
+    message: "evenFrom must be above 0 and below likelyFrom."
+  })
+  .meta({
+    description:
+      "Planned attack lines coloured by the invasion's chance to take the place. Absent: attack lines keep the route colour."
+  });
 
 export const themeSchema = z
   .strictObject({
     forecastBands: forecastBandsSchema.optional(),
     ui: z
-      .strictObject(Object.fromEntries(themeColourNames.map((name) => [name, colorSchema])) as Record<(typeof themeColourNames)[number], typeof colorSchema>)
+      .strictObject(
+        Object.fromEntries(themeColourNames.map((name) => [name, colorSchema])) as Record<
+          (typeof themeColourNames)[number],
+          typeof colorSchema
+        >
+      )
       .meta({
         description:
           "The game screens' colours, each the stylesheet variable of the same name in kebab case: canvas behind the panels, paper and paperDeep for panels, ink and inkSoft for text, rule for lines, accent and accentDark for buttons and their hover, focus for the focus ring and links, the golds for highlighted places, route and routeHalo for order lines, bounce, disband and success for outcomes, wood for frames. Body text needs 7:1 against paper; accents 4.5:1."
@@ -75,7 +126,7 @@ export const basisShape = {
 };
 
 /**
- * D1: a typed entry, `{"@type": kind, "@data": {...}}`. Every discriminated union in the
+ * A typed entry, `{"@type": kind, "@data": {...}}`. Every discriminated union in the
  * scenario and map JSON is written this way. Parsing reads it as the engine's `{kind, ...data}`,
  * so the published (input) schema shows `@type`/`@data` and the engine types stay as they are.
  */
@@ -85,15 +136,17 @@ export function typedEntry<const Kind extends string, Shape extends z.ZodRawShap
     .transform(({ "@data": data }) => ({ kind, ...data }));
 }
 
-/** D1: a typed entry that carries no data; `@data` may be left out or empty. */
+/** A typed entry that carries no data; `@data` may be left out or empty. */
 export function markerEntry<const Kind extends string>(kind: Kind) {
   return z
     .strictObject({ "@type": z.literal(kind), "@data": z.strictObject({}).optional() })
     .transform(() => ({ kind }));
 }
 
-/** D1: the `@type` values of a union of typed entries, in schema order. */
-export function entryKinds(union: { readonly options: readonly { readonly in: { readonly shape: { readonly "@type": { readonly value: string } } } }[] }): string[] {
+/** The `@type` values of a union of typed entries, in schema order. */
+export function entryKinds(union: {
+  readonly options: readonly { readonly in: { readonly shape: { readonly "@type": { readonly value: string } } } }[];
+}): string[] {
   return union.options.map((option) => option.in.shape["@type"].value);
 }
 
@@ -107,7 +160,8 @@ const controlSchema = z.discriminatedUnion("@type", [
   typedEntry("contested", {
     factionIds: z.array(slugSchema).min(2).meta({ description: "Factions with a meaningful presence. At least two." }),
     attackerFactionId: slugSchema.meta({
-      description: "The side that attacks in the territory's standing battle each turn until only one side has units there. One of factionIds; the other side (with three or more, the holder of the capital sub-territory) defends."
+      description:
+        "The side that attacks in the territory's standing battle each turn until only one side has units there. One of factionIds; the other side (with three or more, the holder of the capital sub-territory) defends."
     })
   })
 ]);
@@ -116,18 +170,20 @@ export const factionModifierSchema = z.strictObject({
   id: slugSchema,
   name: textSchema.meta({ description: "Player-facing name shown in battle breakdowns." }),
   factionId: slugSchema,
-  when: z
-    .enum(["holds-controlled-city"])
-    .meta({ description: "holds-controlled-city: the battle territory has a city the faction controlled at the start of the turn." }),
+  when: z.enum(["holds-controlled-city", "always"]).meta({
+    description:
+      "holds-controlled-city: the battle territory has a city the faction controlled at the start of the turn. always: in every battle the faction fights."
+  }),
   attack: wholeSchema.optional().meta({ description: "Roll bonus when the faction attacks. Defaults to 0." }),
   defence: wholeSchema.optional().meta({ description: "Roll bonus when the faction defends. Defaults to 0." })
 });
 
 export const combatSchema = z
   .strictObject({
-    diggingIn: z
-      .strictObject({ perTurn: positiveWholeSchema, max: positiveWholeSchema })
-      .meta({ description: "Defence roll bonus a territory gains, up to max, each turn its holder keeps it without a battle while at least one of the holder's armies there entrenches (is healthy and has no move order)." }),
+    diggingIn: z.strictObject({ perTurn: positiveWholeSchema, max: positiveWholeSchema }).meta({
+      description:
+        "Defence roll bonus a territory gains, up to max, each turn its holder keeps it without a battle while at least one of the holder's armies there entrenches (is healthy and has no move order)."
+    }),
     demoralizationFactor: z
       .number()
       .gt(0)
@@ -138,12 +194,22 @@ export const combatSchema = z
 
 /** The share rule: the goal of a side with no goal of its own. `scenarioSchema.ts` adds the goals. */
 export const victoryShareShape = {
-  territoryShare: z.number().gt(0).lte(1).meta({ description: "A side with no goal of its own wins by holding this share of the territories that count for victory, whole." }),
-  cityShare: z.number().gt(0).lte(1).meta({ description: "Or by holding this share of the cities that count for victory." }),
+  territoryShare: z.number().gt(0).lte(1).meta({
+    description:
+      "A side with no goal of its own wins by holding this share of the territories that count for victory, whole."
+  }),
+  cityShare: z
+    .number()
+    .gt(0)
+    .lte(1)
+    .meta({ description: "Or by holding this share of the cities that count for victory." }),
   tieBreak: z
     .array(z.enum(["cities", "territories"]))
     .min(1)
-    .meta({ description: "The order winners are listed in: those with more of the first, then of the next. It no longer picks one winner: every side whose goal holds when the game ends wins." })
+    .meta({
+      description:
+        "The order winners are listed in: those with more of the first, then of the next. It no longer picks one winner: every side whose goal holds when the game ends wins."
+    })
 };
 
 export const factionShape = {
@@ -157,8 +223,13 @@ export const factionShape = {
   objectiveTerritoryIds: z.array(slugSchema),
   briefing: z
     .strictObject({
-      objective: textSchema.meta({ description: "What the faction is fighting for and how it wins. Shown in the Briefing." }),
-      firstTurnHint: textSchema.meta({ description: "Turn 1 intelligence report that ends in a choice, never a move to copy. Shown in the Briefing on turn 1." })
+      objective: textSchema.meta({
+        description: "What the faction is fighting for and how it wins. Shown in the Briefing."
+      }),
+      firstTurnHint: textSchema.meta({
+        description:
+          "Turn 1 intelligence report that ends in a choice, never a move to copy. Shown in the Briefing on turn 1."
+      })
     })
     .meta({ description: "Player-facing briefing text for this faction." })
 };
@@ -179,7 +250,7 @@ const connectionShape = {
   label: textSchema.optional()
 };
 
-/** D1: a land or sea connection, as a typed entry. `extra` adds fields to both kinds. */
+/** A land or sea connection, as a typed entry. `extra` adds fields to both kinds. */
 export function connectionSchema<Extra extends z.ZodRawShape>(extra: Extra) {
   return z.discriminatedUnion("@type", [
     typedEntry("land", { ...connectionShape, ...extra }),
@@ -214,10 +285,15 @@ export const unitSchema = z.strictObject({
   type: slugSchema,
   formationKind: z.enum(["regiment", "battalion", "column", "security", "other"]),
   strength: positiveWholeSchema.meta({ description: "Men at the scenario snapshot. At most fullStrength." }),
-  fullStrength: positiveWholeSchema.meta({ description: "Men at full establishment; the type's values apply at this strength." }),
+  fullStrength: positiveWholeSchema.meta({
+    description: "Men at full establishment; the type's values apply at this strength."
+  }),
   territoryId: slugSchema,
   cityId: slugSchema.optional(),
-  sources: z.array(citationSchema).default([]).meta({ description: "At least one in an authored scenario; the shipped copy leaves them out." }),
+  sources: z
+    .array(citationSchema)
+    .default([])
+    .meta({ description: "At least one in an authored scenario; the shipped copy leaves them out." }),
   historicalNote: textSchema.optional()
 });
 

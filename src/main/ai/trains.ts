@@ -7,7 +7,7 @@ import type { GameState, Scenario, SubTerritoryId, TerritoryId, UnitId, UnitStat
 import { unitRoutes } from "./reach";
 
 /**
- * D5: the train places the computer player has left as its plan takes shape. A station boards a
+ * The train places the computer player has left as its plan takes shape. A station boards a
  * number of units a turn and refuses an army that does not fit whole, so the planner offers each
  * move only the units that still fit.
  */
@@ -23,7 +23,7 @@ export interface Trains {
 export function createTrains(scenario: Scenario, state: GameState): Trains {
   const taken = new Map<SubTerritoryId, number>();
   const routeOf = (unit: UnitState, to: TerritoryId): MoveRoute | undefined =>
-    (scenario.rules.movement === "allowance" ? unitRoutes(scenario, state, unit).get(to) : undefined);
+    scenario.rules.movement === "allowance" ? unitRoutes(scenario, state, unit).get(to) : undefined;
   const boarding = (unit: UnitState, to: TerritoryId): SubTerritoryId | undefined => routeOf(unit, to)?.rail?.boarding;
   return {
     boarding,
@@ -48,11 +48,22 @@ export function createTrains(scenario: Scenario, state: GameState): Trains {
   };
 }
 
-/** D5: the best of the units that fit in `places`: units that can fight first (D27.1), then the strongest attack, then defence, then id. */
-export function strongestAboard(scenario: Scenario, state: GameState, units: readonly UnitState[], places: number): readonly UnitId[] {
-  const value = (unit: UnitState, side: "attack" | "defence"): number => armyValue(scenario, unit, side);
+/** The best of the units that fit in `places`: units that can fight first, then the strongest attack, then defence, then id. */
+export function strongestAboard(
+  scenario: Scenario,
+  state: GameState,
+  units: readonly UnitState[],
+  places: number
+): readonly UnitId[] {
+  const value = (unit: UnitState, side: "attack" | "defence"): number => armyValue(scenario, state.raised, unit, side);
   const fights = (unit: UnitState): number => Number(canFight(scenario, state.raised, unit.id));
-  const ranked = [...units].sort((a, b) => fights(b) - fights(a) || value(b, "attack") - value(a, "attack") || value(b, "defence") - value(a, "defence") || compareIds(a.id, b.id));
+  const ranked = [...units].sort(
+    (a, b) =>
+      fights(b) - fights(a) ||
+      value(b, "attack") - value(a, "attack") ||
+      value(b, "defence") - value(a, "defence") ||
+      compareIds(a.id, b.id)
+  );
   const aboard: UnitId[] = [];
   for (const { id } of ranked) if (railPlaces(scenario, state, [...aboard, id]) <= places) aboard.push(id);
   return aboard;

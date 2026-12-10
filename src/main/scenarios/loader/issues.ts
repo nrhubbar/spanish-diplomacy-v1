@@ -1,20 +1,26 @@
 /** Collects loader issues, each naming its JSON path and rule id. */
 export interface Issues {
   readonly list: string[];
-  /** L2: every id in `items` is unique within `name`. */
+  /** Every id in `items` is unique within `name`. */
   unique(name: string, items: readonly { readonly id: string }[]): void;
-  /** L3: `id` names a known record of `kind`. */
+  /** `id` names a known record of `kind`. */
   ref(path: string, id: string, known: ReadonlySet<string> | ReadonlyMap<string, unknown>, kind: string): void;
   add(issue: string): void;
-  /** L3: every citation of a block's `sources` names a known source. */
-  cited(path: string, block: { readonly sources: readonly { readonly sourceId: string }[] } | undefined, known: ReadonlySet<string>): void;
+  /** Every citation of a block's `sources` names a known source. */
+  cited(
+    path: string,
+    block: { readonly sources: readonly { readonly sourceId: string }[] } | undefined,
+    known: ReadonlySet<string>
+  ): void;
 }
 
 export function createIssues(): Issues {
   const list: string[] = [];
   return {
     list,
-    add: (issue) => { list.push(issue); },
+    add: (issue) => {
+      list.push(issue);
+    },
     cited: (path, block, known) => {
       for (const source of block?.sources ?? []) {
         if (!known.has(source.sourceId)) list.push(`${path}.sources: unknown source "${source.sourceId}" (L3)`);
@@ -38,7 +44,9 @@ export function idSet(items: readonly { readonly id: string }[]): ReadonlySet<st
   return new Set(items.map((item) => item.id));
 }
 
-/** L20, L25: bands of a d20 table run strictly upward and end at 20. */
+/** Bands of a d20 table run strictly upward and end at 20. */
 export function bandsCoverD20(bands: readonly { readonly upTo: number }[]): boolean {
-  return bands.every((band, index) => index === 0 || band.upTo > (bands[index - 1]?.upTo ?? 0)) && bands.at(-1)?.upTo === 20;
+  return (
+    bands.every((band, index) => index === 0 || band.upTo > (bands[index - 1]?.upTo ?? 0)) && bands.at(-1)?.upTo === 20
+  );
 }

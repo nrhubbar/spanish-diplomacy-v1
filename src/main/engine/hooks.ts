@@ -1,4 +1,4 @@
-import { manifestHooks } from "./manifest/hooks";
+import { turnModulesOf } from "./turnModules";
 import type { MoveRoute } from "./movement/routes";
 import type { TurnScratch } from "./phases/draft";
 import type {
@@ -31,16 +31,16 @@ export interface HookContext {
   readonly state: GameState;
 }
 
-/** D3-D7: a battle about to be fought, or estimated. */
+/** A battle about to be fought, or estimated. */
 export interface CombatHookContext extends HookContext {
   readonly attackerFactionId: FactionId;
   /** A combined operation's sides, the lead first: each one's Air Support over the place counts toward the one roll. */
   readonly attackerFactionIds?: readonly FactionId[];
   readonly attackerUnitIds?: readonly UnitId[];
-  /** R11: the battle's index in the turn while it resolves; its air battle rolls on the `air-battle` stream of that index. */
+  /** The battle's index in the turn while it resolves; its air battle rolls on the `air-battle` stream of that index. */
   readonly battleIndex?: number;
   readonly defenderFactionIds: readonly FactionId[];
-  /** R11: the defending units, whose AA joins the air battle; absent means the defenders' units in the territory. */
+  /** The defending units, whose AA joins the air battle; absent means the defenders' units in the territory. */
   readonly defenderUnitIds?: readonly UnitId[];
   readonly diggingIn: boolean;
   /** A planning estimate's attackers whose way there is already chosen; the hooks infer the others'. */
@@ -50,38 +50,38 @@ export interface CombatHookContext extends HookContext {
   readonly territoryId: TerritoryId;
 }
 
-/** M22, T4: whether a holder's works may grow this turn. */
+/** Whether a holder's works may grow this turn. */
 export interface DigInContext extends HookContext {
   readonly factionId: FactionId;
   readonly territoryId: TerritoryId;
 }
 
-/** M1: an army about to move. */
+/** An army about to move. */
 export interface AllowanceContext extends HookContext {
   readonly factionId: FactionId;
   readonly from: TerritoryId;
   readonly unitIds: readonly UnitId[];
 }
 
-/** U2: an aircraft about to fly. */
+/** An aircraft about to fly. */
 export interface GroundedContext extends HookContext {
   readonly territoryId: TerritoryId;
   readonly unitId: UnitId;
 }
 
-/** $2, U3: a faction's income before the hooks change it. */
+/** A faction's income before the hooks change it. */
 export interface IncomeContext extends HookContext {
   readonly factionId: FactionId;
   readonly income: Resources;
 }
 
-/** R5: a unit replenishing in a territory. */
+/** A unit replenishing in a territory. */
 export interface ReplenishContext extends HookContext {
   readonly territoryId: TerritoryId;
   readonly unitId: UnitId;
 }
 
-/** R2, R3: a unit type a faction wants to recruit at a capital. */
+/** A unit type a faction wants to recruit at a capital. */
 export interface RecruitContext extends HookContext {
   readonly factionId: FactionId;
   readonly subTerritoryId: SubTerritoryId;
@@ -89,35 +89,35 @@ export interface RecruitContext extends HookContext {
   readonly unitTypeId: UnitTypeId;
 }
 
-/** M1, M9, C1: an order being validated against the start-of-turn state. */
+/** An order being validated against the start-of-turn state. */
 export interface OrderHookContext extends HookContext {
   readonly order: Order;
 }
 
-/** M1, M9: an order of one kind, for the module that owns that kind. */
+/** An order of one kind, for the module that owns that kind. */
 export interface OrderValidationContext<K extends Order["kind"] = Order["kind"]> extends HookContext {
   readonly order: Extract<Order, { readonly kind: K }>;
 }
 
 /**
- * M1, M9: a module's validators, one per order kind it owns (Move for the movement modules,
+ * A module's validators, one per order kind it owns (Move for the movement modules,
  * Recruit and Replenish for recruitment, Build for economy, Withdraw for partition, air missions
- * and Sack for air). An order kind no selected module owns is "not available in this scenario".
+ * for air, Sack for generals). An order kind no module owns is "not available in this scenario".
  */
 export type OrderValidators = {
   readonly [K in Order["kind"]]?: (context: OrderValidationContext<K>) => ValidationResult;
 };
 
-/** M21, P6: an army that must leave `from` for `to`, a territory its faction held at the start of the turn. */
+/** An army that must leave `from` for `to`, a territory its faction held at the start of the turn. */
 export interface RetreatContext extends HookContext {
   readonly factionId: FactionId;
   readonly from: TerritoryId;
   readonly to: TerritoryId;
-  /** R1: the army retreating, so the path leaves from its own pocket. */
+  /** The army retreating, so the path leaves from its own pocket. */
   readonly unitId?: UnitId;
 }
 
-/** R5, $4, D28.1: what buildings change about a Replenish order. */
+/** What buildings change about a Replenish order. */
 export interface ReplenishBonus {
   /** Hospital: more of establishment restored per turn, on top of `replenishShare`. */
   readonly capShare: number;
@@ -126,39 +126,36 @@ export interface ReplenishBonus {
 }
 
 export interface RuleHooks {
-  /** D4, D5, D7: roll modifiers to add (general, trait, barricades, unit bonuses, weather, amphibious, air support, buildings). */
+  /** Roll modifiers to add (general, trait, barricades, unit bonuses, weather, amphibious, air support, buildings). */
   readonly combatModifiers?: (context: CombatHookContext) => readonly CombatModifier[];
-  /** M1: change to the army's allowance in territories (trucks +1, terrain and weather -1). */
+  /** Change to the army's allowance in territories (trucks +1, terrain and weather -1). */
   readonly allowanceDelta?: (context: AllowanceContext) => number;
-  /** T4: false stops the works growing (Snow, Severe cold). */
+  /** False stops the works growing (Snow, Severe cold). */
   readonly canDigIn?: (context: DigInContext) => boolean;
-  /** U2: true grounds the aircraft (Mud and Snow without a paved airfield). */
+  /** True grounds the aircraft (Mud and Snow without a paved airfield). */
   readonly grounded?: (context: GroundedContext) => boolean;
-  /** U3: change to the faction's income (raid cuts, negative). */
+  /** Change to the faction's income (raid cuts, negative). */
   readonly incomeDelta?: (context: IncomeContext) => Resources;
-  /** R5, D28.1: a higher per-turn cap (Hospital) and a lower price (Depot). */
+  /** A higher per-turn cap (Hospital) and a lower price (Depot). */
   readonly replenishBonus?: (context: ReplenishContext) => ReplenishBonus;
-  /** R2, R3: what else locks the type here; empty when nothing does. */
+  /** What else locks the type here; empty when nothing does. */
   readonly recruitRequirements?: (context: RecruitContext) => readonly Refusal[];
   /**
-   * M1, M9: the module's own order kinds, validated against the start-of-turn state. The engine
+   * The module's own order kinds, validated against the start-of-turn state. The engine
    * runs the validators of every selected module that owns the order's kind, in area order.
    */
   readonly validateOrder?: OrderValidators;
   /**
-   * C1: a module's veto on an order another module (or it) has already found valid, such as a
+   * A module's veto on an order another module (or it) has already found valid, such as a
    * move out of contested ground. Undefined means the module has no view on this order.
    */
   readonly orderVerdict?: (context: OrderHookContext) => ValidationResult | undefined;
-  /** P6: false when the army has no path from `from` to `to` (through its own sub-territories). */
+  /** False when the army has no path from `from` to `to` (through its own sub-territories). */
   readonly retreatAllowed?: (context: RetreatContext) => boolean;
 }
 
-const hooksOf = (scenario: Scenario): readonly RuleHooks[] => [
-  ...scenario.modules.flatMap((module) => (module.hooks === undefined ? [] : [module.hooks])),
-  // Manifesting is not a rule area: a scenario with a `manifest` block has its hooks, last.
-  ...(scenario.manifest === undefined ? [] : [manifestHooks])
-];
+const hooksOf = (scenario: Scenario): readonly RuleHooks[] =>
+  turnModulesOf(scenario).flatMap((module) => (module.hooks === undefined ? [] : [module.hooks]));
 
 export function hookedCombatModifiers(context: CombatHookContext): readonly CombatModifier[] {
   return hooksOf(context.scenario).flatMap((hooks) => hooks.combatModifiers?.(context) ?? []);
@@ -180,19 +177,24 @@ export function hookedGrounded(context: GroundedContext): boolean {
 export function hookedIncome(context: IncomeContext): Resources {
   const total: Record<string, number> = { ...context.income };
   for (const hooks of hooksOf(context.scenario)) {
-    for (const [resource, delta] of Object.entries(hooks.incomeDelta?.(context) ?? {})) total[resource] = Math.max(0, (total[resource] ?? 0) + delta);
+    for (const [resource, delta] of Object.entries(hooks.incomeDelta?.(context) ?? {}))
+      total[resource] = Math.max(0, (total[resource] ?? 0) + delta);
   }
   return total;
 }
 
 export function hookedReplenishBonus(context: ReplenishContext): ReplenishBonus {
-  return hooksOf(context.scenario).reduce<ReplenishBonus>((sum, hooks) => {
-    const bonus = hooks.replenishBonus?.(context);
-    if (bonus === undefined) return sum;
-    const discount: Partial<Record<ResourceId, number>> = { ...sum.discount };
-    for (const [resource, share] of Object.entries(bonus.discount) as [ResourceId, number][]) discount[resource] = (discount[resource] ?? 0) + share;
-    return { capShare: sum.capShare + bonus.capShare, discount };
-  }, { capShare: 0, discount: {} });
+  return hooksOf(context.scenario).reduce<ReplenishBonus>(
+    (sum, hooks) => {
+      const bonus = hooks.replenishBonus?.(context);
+      if (bonus === undefined) return sum;
+      const discount: Partial<Record<ResourceId, number>> = { ...sum.discount };
+      for (const [resource, share] of Object.entries(bonus.discount) as [ResourceId, number][])
+        discount[resource] = (discount[resource] ?? 0) + share;
+      return { capShare: sum.capShare + bonus.capShare, discount };
+    },
+    { capShare: 0, discount: {} }
+  );
 }
 
 export function hookedRecruitRequirements(context: RecruitContext): readonly Refusal[] {
@@ -200,7 +202,7 @@ export function hookedRecruitRequirements(context: RecruitContext): readonly Ref
 }
 
 /**
- * M1, M9: the owning modules' validation of an order: the first refusal in area order, else
+ * The owning modules' validation of an order: the first refusal in area order, else
  * acceptance; undefined when no selected module owns the order's kind.
  */
 export function hookedValidateOrder(context: OrderHookContext): ValidationResult | undefined {
@@ -229,7 +231,7 @@ export function hookedOrderVerdict(context: OrderHookContext): ValidationResult 
   return verdicts.find((verdict) => !verdict.ok) ?? verdicts.find((verdict) => verdict.ok);
 }
 
-/** P6: every module must allow the retreat. */
+/** Every module must allow the retreat. */
 export function hookedRetreatAllowed(context: RetreatContext): boolean {
   return hooksOf(context.scenario).every((hooks) => hooks.retreatAllowed?.(context) ?? true);
 }

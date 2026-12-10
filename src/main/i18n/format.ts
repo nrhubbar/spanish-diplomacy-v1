@@ -28,7 +28,9 @@ function closing(message: string, open: number): number {
 }
 
 /** Each top-level `{...}` in a message: its start, its end, and the text between the braces. */
-function* argumentsOf(message: string): Generator<{ readonly body: string; readonly close: number; readonly open: number }> {
+function* argumentsOf(
+  message: string
+): Generator<{ readonly body: string; readonly close: number; readonly open: number }> {
   let at = 0;
   for (;;) {
     const open = message.indexOf("{", at);

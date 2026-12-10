@@ -5,7 +5,7 @@ import type { CombatModifier, Resources } from "../types";
 import { airOverHookedBattle, supportModifiersOf } from "./groundSupport";
 
 /**
- * R10, R11: Air Support over the battle's territory, after the air battle when one is fought
+ * Air Support over the battle's territory, after the air battle when one is fought
  * (`groundSupport.ts`): only the side that wins it gets any. The report reads the same air from
  * the battle (`FoughtBattle.air`).
  * The flights are known only while the turn resolves (the air scratch); planning estimates add
@@ -17,10 +17,10 @@ function supportModifiers(context: CombatHookContext): readonly CombatModifier[]
 }
 
 /**
- * U3 (AG-5): a raid's income cut. The cut names the turn whose income it removes (the turn after
+ * A raid's income cut. The cut names the turn whose income it removes (the turn after
  * the raid), so it reads the same whether the economy passes the start-of-turn or the current
  * state. It removes the cut sub-territory's development yield from the faction raided, only while
- * that faction still holds it and the whole territory (only whole territories pay, $2).
+ * that faction still holds it and the whole territory (only whole territories pay).
  */
 export function raidIncomeDelta(context: IncomeContext): Resources {
   const { factionId, scenario, state } = context;

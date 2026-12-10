@@ -65,7 +65,10 @@ function handler(event) {
         strictTransportSecurity: { accessControlMaxAge: Duration.days(730), includeSubdomains: true, override: true },
         contentTypeOptions: { override: true },
         frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
-        referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN, override: true }
+        referrerPolicy: {
+          referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN,
+          override: true
+        }
       }
     });
 
@@ -91,19 +94,21 @@ function handler(event) {
         functionAssociations: [{ function: directoryIndex, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
         ...(gate === undefined ? {} : { trustedKeyGroups: [gate.keyGroup] })
       },
-      ...(gate === undefined ? {} : {
-        additionalBehaviors: {
-          "/_auth/*": {
-            origin: gate.authOrigin,
-            viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-            allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
-            cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-            originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-            responseHeadersPolicy: securityHeaders
-          }
-        },
-        errorResponses: gate.errorResponses
-      })
+      ...(gate === undefined
+        ? {}
+        : {
+            additionalBehaviors: {
+              "/_auth/*": {
+                origin: gate.authOrigin,
+                viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+                allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
+                cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+                originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+                responseHeadersPolicy: securityHeaders
+              }
+            },
+            errorResponses: gate.errorResponses
+          })
     });
 
     const target = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(distribution));
@@ -115,10 +120,19 @@ function handler(event) {
     const publisher = iam.Role.fromRoleName(this, "Publisher", props.publisherRoleName);
     bucket.grantRead(publisher);
     bucket.grantPut(publisher);
-    publisher.addToPrincipalPolicy(new iam.PolicyStatement({
-      actions: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
-      resources: [this.formatArn({ service: "cloudfront", region: "", resource: "distribution", resourceName: distribution.distributionId })]
-    }));
+    publisher.addToPrincipalPolicy(
+      new iam.PolicyStatement({
+        actions: ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"],
+        resources: [
+          this.formatArn({
+            service: "cloudfront",
+            region: "",
+            resource: "distribution",
+            resourceName: distribution.distributionId
+          })
+        ]
+      })
+    );
 
     new CfnOutput(this, "BucketName", { value: bucket.bucketName });
     new CfnOutput(this, "DistributionId", { value: distribution.distributionId });

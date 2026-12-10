@@ -1,7 +1,7 @@
 // Spanish Diplomacy: restrained historical command-table styling.
 // Colors carry meaning together with shape, pattern, and text; never color alone.
-
 @use "disabled";
+@use "tokens" as *;
 
 :root {
   --ink: hsla(25, 20%, 12%, 1);
@@ -23,7 +23,7 @@
   --disband: hsla(0, 57%, 39%, 1);
   --success: hsla(145, 45%, 34%, 1);
   --wood: hsla(22, 51%, 19%, 1);
-  // A disabled button: a flat grey-parchment ground, a dashed rule, and text that still reads (note 5; _disabled.scss).
+  // A disabled button: a flat grey-parchment ground, a dashed rule, and text that still reads (see _disabled.scss).
   --disabled-bg: color-mix(in srgb, var(--canvas) 50%, hsla(0, 0%, 60%, 1));
   --disabled-ink: color-mix(in srgb, var(--ink) 80%, var(--disabled-bg));
   --disabled-rule: color-mix(in srgb, var(--ink-soft) 50%, var(--disabled-bg));
@@ -32,10 +32,10 @@
   --wash-opacity: 0.34;
   --contested-opacity: 0.55;
   --destination-opacity: 0.5;
-  // U-2 to U-4: sizes for `data-size="standard"` (and no setting); Large is below. Every tap target
+  // Sizes for `data-size="standard"` (and no setting); Large is below. Every tap target
   // is at least --tap both ways, with --tap-gap between targets; nothing is smaller than --text-small.
-  // Revision 3 (items 16, 25): one spacing scale, 4px between rows and cards; a fine pointer
-  // (mouse, trackpad) gets smaller targets below, touch keeps 56/64 (U-2).
+  // One spacing scale, 4px between rows and cards; a fine pointer
+  // (mouse, trackpad) gets smaller targets below, touch keeps 56/64.
   --tap: 56px;
   --tap-main: 64px;
   --tap-gap: 4px;
@@ -120,10 +120,13 @@ button {
   font: inherit;
   font-weight: 650;
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease, transform 120ms ease;
+  transition:
+    background 120ms ease,
+    color 120ms ease,
+    transform 120ms ease;
 }
 
-// B2: the plain button hover has the specificity of a bare `button`, so any component class that
+// The plain button hover has the specificity of a bare `button`, so any component class that
 // sets its own background (tabs, chips, steppers, counters) keeps it. Hover is only for a pointer
 // that hovers: a tap leaves touch screens "hovering".
 @media (hover: hover) {
@@ -156,12 +159,6 @@ button:is(:disabled, [aria-disabled="true"]):not(.battle-icon-button):hover {
   background: var(--ink);
 }
 
-.compact-button {
-  min-height: 2.1rem;
-  padding: 0 0.75rem;
-  font-size: 0.875rem;
-}
-
 .text-button {
   min-height: 1.75rem;
   padding: 0 0.25rem;
@@ -183,7 +180,7 @@ select {
   border: 1px solid var(--ink-soft);
   border-radius: 6px;
   color: var(--ink);
-  background: hsla(45, 100%, 98%, 1);
+  background: palette(cream-white);
   font: inherit;
 }
 
@@ -215,7 +212,7 @@ select {
 }
 
 // The start, setup, settings, credits and hand-off screens' buttons: one per row, each as wide as
-// the screen up to a comfortable reach on a desktop (Revision 4, item 2), never sized to its words.
+// the screen up to a comfortable reach on a desktop, never sized to its words.
 // Not `.action-row`, which is the full-width row button.
 .screen-actions {
   display: flex;

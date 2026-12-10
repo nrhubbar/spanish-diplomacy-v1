@@ -32,6 +32,7 @@ All are trimmed, mixed to mono, faded, levelled and encoded to MP3 64 kbps.
 | `march-a` | [squad march](https://freesound.org/people/martian/sounds/333907/) | martian | CC0 | |
 | `battle-a` | [Cannon artillery - distant gunshots](https://freesound.org/people/Aegersum/sounds/345844/) | Aegersum | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | |
 | `blocked-a` | [Interface Sounds](https://opengameart.org/content/interface-sounds), `error_004` | Kenney | CC0 | |
+| `click-a` | [Interface Sounds](https://opengameart.org/content/interface-sounds), `click_002` | Kenney | CC0 | |
 | `end-turn` | [Church Bell](https://freesound.org/people/Kalomina/sounds/611469/) | Kalomina | CC0 | the strike at 50.3 s, slowed to 65% |
 | `end-turn` | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), `Timpani3_Hit_v4_rr1_Sum.wav` | Versilian Studios (Sam Gossner, Simon Dalzell) | CC0 | peaks limited |
 | `end-turn` | [Military Snaredrum](https://freesound.org/people/aUREa/sounds/475246/) | aUREa | CC0 | as `recruit-a` |

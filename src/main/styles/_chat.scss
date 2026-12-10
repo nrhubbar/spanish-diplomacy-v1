@@ -2,6 +2,7 @@
 // (turn headings, one card for each message), the composer, the fixed questions, mute and report.
 // A "new" mark is a dot with a word; a chosen side has a tick and a word. Touch targets keep 56/64 px,
 // a fine pointer 44/52 (`--tap`).
+@use "tokens" as *;
 
 .chat-entries {
   display: grid;
@@ -12,11 +13,11 @@
 .chat-entry {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: $space-1 $space-4;
   align-items: center;
   justify-content: center;
   min-height: var(--tap, 56px);
-  padding: 4px 10px;
+  padding: $space-2 $space-5;
   border: 2px solid var(--ink);
   border-radius: 10px;
   color: var(--ink);
@@ -31,7 +32,7 @@
 
 .chat-new {
   display: inline-flex;
-  gap: 4px;
+  gap: $space-2;
   align-items: center;
   color: var(--accent-dark);
   font: 700 var(--text-small, 14px) var(--sans);
@@ -52,7 +53,7 @@
 }
 
 .chat-head {
-  gap: 4px;
+  gap: $space-2;
 }
 
 .chat-outlook {
@@ -70,23 +71,23 @@
 
 .chat-log {
   display: grid;
-  gap: 10px;
+  gap: $space-5;
 }
 
 .chat-turn {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
 }
 
 .chat-turn-head {
-  padding-bottom: 2px;
+  padding-bottom: $space-1;
   border-bottom: 1px solid var(--rule);
   color: var(--ink-soft);
 }
 
 .chat-messages {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -94,20 +95,20 @@
 
 .chat-msg {
   display: grid;
-  gap: 2px;
-  padding: 8px 10px;
+  gap: $space-1;
+  padding: $space-4 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
 
   &[data-own="true"] {
-    margin-left: 16px;
+    margin-left: $space-8;
     border-left: 5px solid var(--accent-dark);
     background: var(--paper-deep);
   }
 
   &[data-own="false"] {
-    margin-right: 16px;
+    margin-right: $space-8;
   }
 
   p {
@@ -117,7 +118,7 @@
 
 .chat-from {
   display: flex;
-  gap: 8px;
+  gap: $space-4;
   align-items: center;
   min-width: 0;
   color: var(--ink-soft);
@@ -141,7 +142,7 @@
   min-width: var(--tap, 56px);
   min-height: var(--tap, 56px);
   margin: -8px -6px -8px auto;
-  padding: 0 10px;
+  padding: 0 $space-5;
   border: 0;
   background: transparent;
   color: var(--accent-dark);
@@ -157,13 +158,13 @@
 .chat-menu {
   display: grid;
   gap: var(--tap-gap, 4px);
-  padding-top: 4px;
+  padding-top: $space-2;
 }
 
 .chat-reported,
 .chat-first,
 .chat-closed {
-  padding: 8px 10px;
+  padding: $space-4 $space-5;
   border-left: 5px solid var(--success);
   border-radius: 6px;
   background: var(--paper-deep);
@@ -177,7 +178,7 @@
 }
 
 .chat-broken {
-  padding: 4px 10px;
+  padding: $space-2 $space-5;
   border-top: 1px dashed var(--rule);
   color: var(--ink-soft);
   font-size: var(--text-small, 14px);
@@ -196,10 +197,10 @@
 .chat-muted {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 10px;
+  gap: $space-2 $space-5;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 10px;
+  padding: $space-3 $space-5;
   border: 1px dashed var(--rule);
   border-radius: 10px;
   color: var(--ink-soft);
@@ -208,14 +209,14 @@
 // The composer follows the messages: newest and the way to answer are together at the foot.
 .chat-composer {
   display: grid;
-  gap: 8px;
-  padding: 8px 0 4px;
+  gap: $space-4;
+  padding: $space-4 0 $space-2;
   border-top: 1px solid var(--rule);
 }
 
 .chat-questions {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
   max-height: 60vh;
   overflow-y: auto;
 }
@@ -228,7 +229,7 @@
 
 .chat-write {
   display: grid;
-  gap: 4px;
+  gap: $space-2;
 }
 
 .chat-write-label {
@@ -243,7 +244,7 @@
   input {
     min-width: 0;
     min-height: var(--tap, 56px);
-    padding: 0 10px;
+    padding: 0 $space-5;
     border: 2px solid var(--ink);
     border-radius: 10px;
     color: var(--ink);
@@ -255,7 +256,7 @@
       outline-offset: 2px;
     }
 
-    // A closed composer reads as closed the same way a disabled button does (note 5).
+    // A closed composer reads as closed the same way a disabled button does.
     &:disabled {
       border-color: var(--disabled-rule);
       border-style: dashed;
@@ -276,7 +277,7 @@
 // The sides to pick from: a row each, ticked and worded when chosen.
 .chat-pick {
   display: grid;
-  gap: 8px;
+  gap: $space-4;
 }
 
 .chat-pick-row {
@@ -322,6 +323,10 @@
 }
 
 @keyframes chat-flash {
-  from { background: hsla(45, 90%, 60%, 0.5); }
-  to { background: hsla(45, 90%, 60%, 0); }
+  from {
+    background: hsla(45, 90%, 60%, 0.5);
+  }
+  to {
+    background: hsla(45, 90%, 60%, 0);
+  }
 }

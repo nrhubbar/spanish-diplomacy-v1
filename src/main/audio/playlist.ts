@@ -43,9 +43,7 @@ export function firstTrack(count: number, roll: number): number {
 }
 
 export type JoinStep =
-  | { readonly kind: "play" }
-  | { readonly kind: "prepare" }
-  | { readonly kind: "start"; readonly inMs: number };
+  { readonly kind: "play" } | { readonly kind: "prepare" } | { readonly kind: "start"; readonly inMs: number };
 
 /** What a track's position asks for: nothing yet, fetch the next one, or start it (very soon). */
 export function joinStep(track: Track, position: number): JoinStep {

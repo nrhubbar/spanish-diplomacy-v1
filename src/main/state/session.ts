@@ -1,15 +1,14 @@
 import type { GameView, TurnReport } from "../game/types";
 import type { ActorKind, FactionId, MoveOrder, ScenarioId, WithdrawOrder } from "../engine/types";
-import type { Feedback } from "../presentation/feedback";
+import type { Feedback } from "../presentation/orders/feedback";
 import type { Draft } from "./planning/plan";
 
 export type Assignments = Readonly<Record<FactionId, ActorKind>>;
 
-
-/** The orders a player plans with a destination for armies: moves and withdrawals (C1). */
+/** The orders a player plans with a destination for armies: moves and withdrawals. */
 export type PlannedOrder = MoveOrder | WithdrawOrder;
 
-/** Contract 2.1: the current local player's private working set, the plan apart from the cursor (`planning/plan.ts`). */
+/** The current local player's private working set, the plan apart from the cursor (`planning/plan.ts`). */
 export type { Draft } from "./planning/plan";
 export { emptyDraft } from "./planning/plan";
 export type { OrderStage } from "./planning/cursor";

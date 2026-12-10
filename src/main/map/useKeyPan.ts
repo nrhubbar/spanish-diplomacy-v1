@@ -14,8 +14,12 @@ export interface KeyPan {
   readonly startPan: () => void;
 }
 
-/** Keyboard panning for the map camera (K1), split from `useMapCamera` (H9). */
-export function useKeyPan(setCamera: Dispatch<SetStateAction<Camera>>, bounds: CameraBounds, viewport: Viewport): KeyPan {
+/** Keyboard panning for the map camera, split from `useMapCamera`. */
+export function useKeyPan(
+  setCamera: Dispatch<SetStateAction<Camera>>,
+  bounds: CameraBounds,
+  viewport: Viewport
+): KeyPan {
   const pan = useRef<PanState>(idlePan);
   const panFrame = useRef<number | undefined>(undefined);
   const panGeometry = useRef({ bounds, viewport });
@@ -24,7 +28,7 @@ export function useKeyPan(setCamera: Dispatch<SetStateAction<Camera>>, bounds: C
     panGeometry.current = { bounds, viewport };
   }, [bounds, viewport]);
 
-  // K1: the only impure part of keyboard panning. A frame loop runs only while a pan key is
+  // The only impure part of keyboard panning. A frame loop runs only while a pan key is
   // held or a tap is gliding; the motion itself is the pure `advancePan`.
   const stopPan = useCallback(() => {
     pan.current = idlePan;

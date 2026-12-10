@@ -1,21 +1,31 @@
-import { onGroundBoard } from "./air/pieces";
+import { onGroundBoard } from "./units/lookup";
 import type { Armies } from "./board";
-import type { GameState, InvalidOrderOutcome, MoveOrder, Order, Refusal, RejectedOrderOutcome, Scenario, UnitId, UnitState } from "./types";
+import type {
+  GameState,
+  InvalidOrderOutcome,
+  MoveOrder,
+  Order,
+  Refusal,
+  RejectedOrderOutcome,
+  Scenario,
+  UnitId,
+  UnitState
+} from "./types";
 import { validateOrder } from "./validation";
 
-/** The orders an army follows when it has no move order. They are derived, never submitted (O5). */
+/** The orders an army follows when it has no move order. They are derived, never submitted. */
 export type StandingOrder = "entrench" | "rest";
 
 /**
- * O1, O2, O5: an army without a move order entrenches when it is healthy (M22) and rests when it
- * is demoralized (M23). A demoralized army can never entrench.
+ * An army without a move order entrenches when it is healthy and rests when it
+ * is demoralized. A demoralized army can never entrench.
  */
 export function standingOrder(unit: Pick<UnitState, "morale">): StandingOrder {
   return unit.morale.demoralized ? "rest" : "entrench";
 }
 
 /**
- * M1, M9, M23: orders validate against the start-of-turn state; every order of a unit ordered
+ * Orders validate against the start-of-turn state; every order of a unit ordered
  * twice is invalid. Impossible moves disband their army (`invalid`); other failed orders are
  * rejected without disbanding (`rejected`).
  */
@@ -38,7 +48,8 @@ export function partitionOrders(
   const rejected: RejectedOrderOutcome[] = [];
   const valid: MoveOrder[] = [];
   const fail = (order: Order, refusal: Refusal): void => {
-    if (order.kind === "move") invalid.push({ kind: "invalid-order", men: state.units[order.unitId]?.strength ?? 0, order, refusal });
+    if (order.kind === "move")
+      invalid.push({ kind: "invalid-order", men: state.units[order.unitId]?.strength ?? 0, order, refusal });
     else rejected.push({ kind: "rejected-order", order, refusal });
   };
   for (const order of orders) {
@@ -49,7 +60,10 @@ export function partitionOrders(
     if (order.kind === "manifest") {
       // One order per slot a turn; the later one is not carried out.
       const key = `${order.factionId}|${String(order.slot)}`;
-      if (manifestSlots.has(key)) { fail(order, { code: "manifest-slot-used" }); continue; }
+      if (manifestSlots.has(key)) {
+        fail(order, { code: "manifest-slot-used" });
+        continue;
+      }
       manifestSlots.add(key);
     }
     const validation = validateOrder(scenario, state, order);
@@ -60,10 +74,10 @@ export function partitionOrders(
 }
 
 /**
- * M11 (C10): a move is a reinforcement when its faction controls the destination at the start
+ * A move is a reinforcement when its faction controls the destination at the start
  * of the turn, or an army of its faction stays there: it has no move order, was not disbanded
  * for an impossible one (`armies` no longer holds those), and stands on the board through the
- * ground steps (D17, `onGroundBoard`: never aircraft). Every other move is an advance.
+ * ground steps (`onGroundBoard`: never aircraft). Every other move is an advance.
  */
 export function classifyMoves(
   scenario: Scenario,
@@ -72,13 +86,17 @@ export function classifyMoves(
   valid: readonly MoveOrder[]
 ): { readonly advances: readonly MoveOrder[]; readonly reinforcements: readonly MoveOrder[] } {
   const moving = new Set(valid.map((order) => order.unitId));
-  const staying = new Set(Object.values(armies)
-    .filter((unit) => !moving.has(unit.id) && onGroundBoard(scenario, state.raised, unit.id))
-    .map((unit) => `${unit.factionId}|${unit.territoryId}`));
+  const staying = new Set(
+    Object.values(armies)
+      .filter((unit) => !moving.has(unit.id) && onGroundBoard(scenario, state.raised, unit.id))
+      .map((unit) => `${unit.factionId}|${unit.territoryId}`)
+  );
   const isReinforcement = (order: MoveOrder): boolean => {
     const destination = state.control[order.to];
-    return (destination?.kind === "controlled" && destination.factionId === order.factionId) || staying.has(`${order.factionId}|${order.to}`);
+    return (
+      (destination?.kind === "controlled" && destination.factionId === order.factionId) ||
+      staying.has(`${order.factionId}|${order.to}`)
+    );
   };
   return { advances: valid.filter((order) => !isReinforcement(order)), reinforcements: valid.filter(isReinforcement) };
 }
-

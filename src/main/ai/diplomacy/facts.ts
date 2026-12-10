@@ -1,9 +1,20 @@
-import { onGroundBoard } from "../../engine/air/pieces";
+import { onGroundBoard } from "../../engine/units/lookup";
 import { incomeFor, subTerritoryYield, territoryIncome } from "../../engine/economy/income";
 import { atWar, trustOf } from "../../engine/diplomacy/trust";
 import { diplomacyOf } from "../../engine/diplomacy/state";
 import { neighborsOf } from "../../engine/lookup";
-import type { AiDiplomacyRules, AiMotives, FactionId, GameState, PactRecord, ResourceId, Scenario, SubTerritoryId, TerritoryId, UnitState } from "../../engine/types";
+import type {
+  AiDiplomacyRules,
+  AiMotives,
+  FactionId,
+  GameState,
+  PactRecord,
+  ResourceId,
+  Scenario,
+  SubTerritoryId,
+  TerritoryId,
+  UnitState
+} from "../../engine/types";
 import { victoryProgress, victoryThresholds } from "../../engine/victory";
 import { viewFor } from "../../engine/visibility";
 import { validateMoveOrder } from "../../engine/validation";
@@ -50,7 +61,8 @@ export const neutralMotives: AiMotives = {
   wants: []
 };
 
-export const motivesOf = (scenario: Scenario, id: FactionId): AiMotives => scenario.ai.diplomacy?.factions[id] ?? neutralMotives;
+export const motivesOf = (scenario: Scenario, id: FactionId): AiMotives =>
+  scenario.ai.diplomacy?.factions[id] ?? neutralMotives;
 
 /** What a want is worth, in Funds: its listed value, or the objective default for an objective it does not list. */
 export function wantOf(scenario: Scenario, motives: AiMotives, faction: FactionId, territoryId: TerritoryId): number {
@@ -61,7 +73,8 @@ export function wantOf(scenario: Scenario, motives: AiMotives, faction: FactionI
 }
 
 /** How much a side fears another: its listed weight, else a small default. */
-export const fearOf = (motives: AiMotives, other: FactionId): number => motives.fears.find((fear) => fear.faction === other)?.weight ?? 0.15;
+export const fearOf = (motives: AiMotives, other: FactionId): number =>
+  motives.fears.find((fear) => fear.faction === other)?.weight ?? 0.15;
 
 interface Facts {
   readonly borders: Map<string, boolean>;
@@ -81,13 +94,24 @@ const known = new WeakMap<GameState, Facts>();
 function factsOf(view: TreatyView): Facts {
   const cached = known.get(view.state);
   if (cached !== undefined) return cached;
-  const made: Facts = { borders: new Map(), grounds: new Map(), paid: new Map(), exposures: new Map(), incomes: new Map(), leader: leaderOf(view), reach: new Map(), standing: standingOf(view), strengths: new Map() };
+  const made: Facts = {
+    borders: new Map(),
+    grounds: new Map(),
+    paid: new Map(),
+    exposures: new Map(),
+    incomes: new Map(),
+    leader: leaderOf(view),
+    reach: new Map(),
+    standing: standingOf(view),
+    strengths: new Map()
+  };
   known.set(view.state, made);
   return made;
 }
 
 /** The sum of every resource a bundle holds, each counted alike (as `territoryIncome` does). */
-const total = (resources: Readonly<Record<string, number | undefined>>): number => Object.values(resources).reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
+const total = (resources: Readonly<Record<string, number | undefined>>): number =>
+  Object.values(resources).reduce<number>((sum, amount) => sum + (amount ?? 0), 0);
 
 /** What a faction is paid a turn, by resource: public, read from the board, and kept for the board. */
 function paidOf(view: TreatyView, factionId: FactionId): Readonly<Record<string, number | undefined>> {
@@ -105,14 +129,18 @@ export function incomeOf(view: TreatyView, factionId: FactionId): number {
 }
 
 /** A faction's income a turn of one resource. Public, like the rest of the board. */
-export const resourceIncome = (view: TreatyView, factionId: FactionId, resourceId: ResourceId): number => paidOf(view, factionId)[resourceId] ?? 0;
+export const resourceIncome = (view: TreatyView, factionId: FactionId, resourceId: ResourceId): number =>
+  paidOf(view, factionId)[resourceId] ?? 0;
 
 /** What a faction's units that fight stand for, in thousands of men, everywhere. Public. */
 export function strengthOf(view: TreatyView, factionId: FactionId): number {
   const facts = factsOf(view);
   const cached = facts.strengths.get(factionId);
   if (cached !== undefined) return cached;
-  const made = Object.values(view.state.units).filter((unit) => unit.factionId === factionId && onGroundBoard(view.scenario, view.state.raised, unit.id)).reduce((sum, unit) => sum + unit.strength, 0) / 1000;
+  const made =
+    Object.values(view.state.units)
+      .filter((unit) => unit.factionId === factionId && onGroundBoard(view.scenario, view.state.raised, unit.id))
+      .reduce((sum, unit) => sum + unit.strength, 0) / 1000;
   facts.strengths.set(factionId, made);
   return made;
 }
@@ -130,7 +158,12 @@ export function groundIncome(view: TreatyView, territoryId: TerritoryId, subTerr
   const cached = facts.grounds.get(key);
   if (cached !== undefined) return cached;
   const site = subTerritoryId === undefined ? undefined : view.state.subTerritories[subTerritoryId];
-  const made = subTerritoryId === undefined ? territoryIncome(view.scenario, view.state, territoryId) : site === undefined ? 0 : total(subTerritoryYield(view.scenario, site));
+  const made =
+    subTerritoryId === undefined
+      ? territoryIncome(view.scenario, view.state, territoryId)
+      : site === undefined
+        ? 0
+        : total(subTerritoryYield(view.scenario, site));
   facts.grounds.set(key, made);
   return made;
 }
@@ -147,11 +180,13 @@ function standingOf(view: TreatyView): Map<string, number> {
 }
 
 /** What `factionId` has standing in a territory, in thousands of men. */
-export const standing = (view: TreatyView, factionId: FactionId, territoryId: TerritoryId): number => factsOf(view).standing.get(`${factionId}|${territoryId}`) ?? 0;
+export const standing = (view: TreatyView, factionId: FactionId, territoryId: TerritoryId): number =>
+  factsOf(view).standing.get(`${factionId}|${territoryId}`) ?? 0;
 
 /** Whether a unit stands in or beside a territory (the only armies a draft counts on to march into it). */
 export const nearTo = (view: TreatyView, unit: UnitState, territoryId: TerritoryId): boolean =>
-  unit.territoryId === territoryId || neighborsOf(view.scenario, territoryId).some((neighbor) => neighbor.territoryId === unit.territoryId);
+  unit.territoryId === territoryId ||
+  neighborsOf(view.scenario, territoryId).some((neighbor) => neighbor.territoryId === unit.territoryId);
 
 /**
  * Where a unit may march now, kept for the board: the legal moves are costly to find and asked for
@@ -163,8 +198,13 @@ export function reachOf(view: TreatyView, unit: UnitState): ReadonlySet<Territor
   const facts = factsOf(view);
   const cached = facts.reach.get(unit.id);
   if (cached !== undefined) return cached;
-  const checked = view.scenario.rules.movement === "allowance" && !onGroundBoard(view.scenario, view.state.raised, unit.id);
-  const made = new Set(legalMoves(view.scenario, view.state, unit).filter((order) => !checked || validateMoveOrder(view.scenario, view.state, order).ok).map((order) => order.to));
+  const checked =
+    view.scenario.rules.movement === "allowance" && !onGroundBoard(view.scenario, view.state.raised, unit.id);
+  const made = new Set(
+    legalMoves(view.scenario, view.state, unit)
+      .filter((order) => !checked || validateMoveOrder(view.scenario, view.state, order).ok)
+      .map((order) => order.to)
+  );
   facts.reach.set(unit.id, made);
   return made;
 }
@@ -175,7 +215,12 @@ export function reachOf(view: TreatyView, unit: UnitState): ReadonlySet<Territor
  * the victim's own standing there. Read from the public board; it is what a promise not to attack
  * is worth to the victim, and what it costs the attacker to give up. `only` limits it to named ground.
  */
-export function exposure(view: TreatyView, attacker: FactionId, victim: FactionId, only?: readonly TerritoryId[]): number {
+export function exposure(
+  view: TreatyView,
+  attacker: FactionId,
+  victim: FactionId,
+  only?: readonly TerritoryId[]
+): number {
   const facts = factsOf(view);
   const key = `${attacker}>${victim}|${only?.join(",") ?? ""}`;
   const cached = facts.exposures.get(key);
@@ -184,7 +229,10 @@ export function exposure(view: TreatyView, attacker: FactionId, victim: FactionI
   const territories = only ?? view.scenario.territories.map((territory) => territory.id);
   for (const territoryId of territories) {
     if (holderOfTerritory(view, territoryId) !== victim) continue;
-    const reach = [territoryId, ...neighborsOf(view.scenario, territoryId).map((neighbor) => neighbor.territoryId)].reduce((sum, near) => sum + standing(view, attacker, near), 0);
+    const reach = [
+      territoryId,
+      ...neighborsOf(view.scenario, territoryId).map((neighbor) => neighbor.territoryId)
+    ].reduce((sum, near) => sum + standing(view, attacker, near), 0);
     if (reach === 0) continue;
     found += groundIncome(view, territoryId) * (reach / (reach + standing(view, victim, territoryId) + 1));
   }
@@ -194,23 +242,33 @@ export function exposure(view: TreatyView, attacker: FactionId, victim: FactionI
 
 /** Territories each side holds that count for victory, as `victoryProgress` counts them, and the lead of the front runner over second place as a share of the threshold. */
 function leaderOf(view: TreatyView): Facts["leader"] {
-  const progress = [...victoryProgress(view.scenario, view.state)].sort((a, b) => b.territoriesControlled - a.territoriesControlled);
+  const progress = [...victoryProgress(view.scenario, view.state)].sort(
+    (a, b) => b.territoriesControlled - a.territoriesControlled
+  );
   const [first, second] = progress;
   if (first === undefined || second === undefined) return undefined;
   const { territories } = victoryThresholds(view.scenario);
-  return { factionId: first.factionId, lead: (first.territoriesControlled - second.territoriesControlled) / Math.max(1, territories) };
+  return {
+    factionId: first.factionId,
+    lead: (first.territoriesControlled - second.territoriesControlled) / Math.max(1, territories)
+  };
 }
 
 /**
  * The leader brake for a faction: 0 when nobody is far ahead, up to its `opposeLeader` motive at
  * full strength. A faction never brakes on itself.
  */
-export function leaderBrake(view: TreatyView, self: FactionId): { readonly factionId: FactionId; readonly strength: number } | undefined {
+export function leaderBrake(
+  view: TreatyView,
+  self: FactionId
+): { readonly factionId: FactionId; readonly strength: number } | undefined {
   const rules = aiRulesOf(view.scenario);
   const leader = factsOf(view).leader;
   if (rules === undefined || leader === undefined || leader.factionId === self) return undefined;
   const { full, margin } = rules.leader;
-  const strength = Math.min(1, Math.max(0, (leader.lead - margin) / Math.max(1e-9, full - margin))) * motivesOf(view.scenario, self).opposeLeader;
+  const strength =
+    Math.min(1, Math.max(0, (leader.lead - margin) / Math.max(1e-9, full - margin))) *
+    motivesOf(view.scenario, self).opposeLeader;
   return strength > 0 ? { factionId: leader.factionId, strength } : undefined;
 }
 
@@ -220,11 +278,14 @@ export function trustIn(view: TreatyView, from: FactionId, to: FactionId): numbe
   return rules === undefined ? 50 : trustOf(rules.trust, diplomacyOf(view.state), from, to);
 }
 
-export const warBetween = (view: TreatyView, a: FactionId, b: FactionId): boolean => atWar(diplomacyOf(view.state), a, b);
+export const warBetween = (view: TreatyView, a: FactionId, b: FactionId): boolean =>
+  atWar(diplomacyOf(view.state), a, b);
 
 /** The ledger entries in which a side broke its word, in the public record the view holds. */
 export function breaksBy(view: TreatyView, factionId: FactionId): number {
-  return (diplomacyOf(view.state).trust?.entries ?? []).filter((entry) => entry.kind === "broke" && entry.from === factionId).length;
+  return (diplomacyOf(view.state).trust?.entries ?? []).filter(
+    (entry) => entry.kind === "broke" && entry.from === factionId
+  ).length;
 }
 
 /** Whether two sides share a pact the view shows. */
@@ -243,7 +304,11 @@ export function bordering(view: TreatyView, a: FactionId, b: FactionId): boolean
 }
 
 const bordersOn = (view: TreatyView, a: FactionId, b: FactionId): boolean =>
-  view.scenario.territories.some((territory) => holderOfTerritory(view, territory.id) === a && neighborsOf(view.scenario, territory.id).some((near) => holderOfTerritory(view, near.territoryId) === b));
+  view.scenario.territories.some(
+    (territory) =>
+      holderOfTerritory(view, territory.id) === a &&
+      neighborsOf(view.scenario, territory.id).some((near) => holderOfTerritory(view, near.territoryId) === b)
+  );
 
 /** The pact two sides share, as the view shows it (a faction's own secret pacts are in its own view). */
 export const pactBetween = (view: TreatyView, a: FactionId, b: FactionId): PactRecord | undefined =>
@@ -251,11 +316,17 @@ export const pactBetween = (view: TreatyView, a: FactionId, b: FactionId): PactR
 
 /** Armies a side has that stand in or beside a territory and may march into it now: what a promise to attack there can count on. */
 export function armiesThatReach(view: TreatyView, side: FactionId, territoryId: TerritoryId): number {
-  return Object.values(view.state.units).filter((unit) => unit.factionId === side && nearTo(view, unit, territoryId) && reachOf(view, unit).has(territoryId)).length;
+  return Object.values(view.state.units).filter(
+    (unit) => unit.factionId === side && nearTo(view, unit, territoryId) && reachOf(view, unit).has(territoryId)
+  ).length;
 }
 
 /** Armies a side has beside ground held by any of the others: what a duty to help them can count on. */
 export function armiesBeside(view: TreatyView, side: FactionId, others: readonly FactionId[]): number {
-  const ground = view.scenario.territories.filter((territory) => others.some((other) => other !== side && holderOfTerritory(view, territory.id) === other));
-  return Object.values(view.state.units).filter((unit) => unit.factionId === side && ground.some((territory) => nearTo(view, unit, territory.id))).length;
+  const ground = view.scenario.territories.filter((territory) =>
+    others.some((other) => other !== side && holderOfTerritory(view, territory.id) === other)
+  );
+  return Object.values(view.state.units).filter(
+    (unit) => unit.factionId === side && ground.some((territory) => nearTo(view, unit, territory.id))
+  ).length;
 }

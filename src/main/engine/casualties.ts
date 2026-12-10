@@ -1,4 +1,4 @@
-import { isGroundUnit } from "./air/pieces";
+import { isGroundUnit } from "./units/lookup";
 import type { FactionId, GameState, Scenario, TurnOutcome, UnitId } from "./types";
 
 /**
@@ -8,7 +8,11 @@ import type { FactionId, GameState, Scenario, TurnOutcome, UnitId } from "./type
  * casualties. A unit surrenders once, however many outcomes report it, and one that a battle
  * destroyed has no men left to surrender. Only ground units have men to lose.
  */
-export function turnCasualties(scenario: Scenario, start: Pick<GameState, "raised" | "units">, outcomes: readonly TurnOutcome[]): ReadonlyMap<FactionId, number> {
+export function turnCasualties(
+  scenario: Scenario,
+  start: Pick<GameState, "raised" | "units">,
+  outcomes: readonly TurnOutcome[]
+): ReadonlyMap<FactionId, number> {
   const fallen: { readonly men: number; readonly unitId: UnitId }[] = [];
   const destroyed = new Set<UnitId>();
   const gone = new Map<UnitId, number>();
@@ -17,7 +21,8 @@ export function turnCasualties(scenario: Scenario, start: Pick<GameState, "raise
       case "battle":
         fallen.push(...outcome.losses);
         for (const loss of outcome.losses) if (loss.destroyed) destroyed.add(loss.unitId);
-        for (const [unitId, men] of Object.entries(outcome.surrenderedMen ?? {}) as [UnitId, number][]) gone.set(unitId, men);
+        for (const [unitId, men] of Object.entries(outcome.surrenderedMen ?? {}) as [UnitId, number][])
+          gone.set(unitId, men);
         break;
       case "frostbite":
         fallen.push(outcome);
@@ -43,7 +48,11 @@ export function turnCasualties(scenario: Scenario, start: Pick<GameState, "raise
 }
 
 /** The running totals after a turn, ready to spread into its final state; nothing while nobody has lost a man. */
-export function casualtiesAfter(scenario: Scenario, start: GameState, outcomes: readonly TurnOutcome[]): Pick<GameState, "casualties"> {
+export function casualtiesAfter(
+  scenario: Scenario,
+  start: GameState,
+  outcomes: readonly TurnOutcome[]
+): Pick<GameState, "casualties"> {
   const turn = turnCasualties(scenario, start, outcomes);
   if (start.casualties === undefined && turn.size === 0) return {};
   const totals: Record<FactionId, number> = { ...start.casualties };

@@ -1,0 +1,195 @@
+@use "sass:list";
+@use "sass:map";
+
+// Design tokens: Sass values, so they also work where custom properties cannot (`@media`) and the
+// compiled stylesheet is the same as writing the number. Each partial that uses them starts with
+// `@use "tokens" as *;`. The theme colours a scenario sets live in `_base.scss` as custom properties.
+
+// Breakpoints. `$docked-width` is `dockedWidth` in presentation/screens/breakpoints.ts, and
+// `$bp-docked` is its `dockedQuery`: the map and the cards sit side by side from there (a unit test
+// keeps the two in step).
+$docked-width: 900px;
+$bp-docked: "(min-width: 900px), (orientation: landscape)";
+$bp-wide: "(min-width: 900px)";
+$bp-undocked: "(max-width: 899.98px)";
+$bp-tablet: "(min-width: 600px) and (min-height: 500px)";
+$bp-phone: "(max-width: 599.98px)";
+$bp-small-phone: "(max-width: 359.98px)";
+$bp-smallest-phone: "(max-width: 340px)";
+$bp-narrow-sound: "(max-width: 520px)";
+$bp-narrow-shell: "(width <= 640px)";
+$bp-narrow-economy: "(width <= 720px)";
+$bp-short: "(max-height: 700px)";
+
+// Stacking, lowest first. 1 to 4 order things within the map or a card; 5 and up are the
+// screen's own layers.
+$z-raised: 1; // a selected row, the pane's grip
+$z-sticky: 2; // the setup bar, the Manifest's cue
+$z-stack: 3; // an opened stack over the map
+$z-map-overlay: 4; // the legend, pins and the guide over the map
+$z-card: 5; // the card host
+$z-bars: 6; // the top and bottom bars
+$z-layer: 8; // the tutorial's layer, a treaty breach over its card
+$z-shelf: 20; // notifications, an online game's Continue
+$z-online-sent: 24;
+$z-online-unsaved: 25;
+$z-cover: 30; // the pause cover, a resource's detail
+$z-online-changed: 35;
+$z-blocking: 40; // the drag's status line, a stopped online game
+$z-drag: 50; // the dragged counter
+$z-tip: 1000; // an icon's tip, above everything
+
+// Spacing in pixels, one 2px step apiece: `$space-N` is N times 2px (`$space-2` is the 4px between
+// rows and cards). Spacing in rem follows the text size and is written as it is.
+$space-1: 2px;
+$space-2: 4px;
+$space-3: 6px;
+$space-4: 8px;
+$space-5: 10px;
+$space-6: 12px;
+$space-7: 14px;
+$space-8: 16px;
+$space-10: 20px;
+$space-12: 24px;
+
+// Colours. `palette(name, alpha)` is a colour at a strength: `palette(ink, 0.6)` is the ink at 60%.
+// The first names are the theme colours of `_base.scss`; the rest are colours used in more than one
+// place. These are fixed at compile time: they do not follow a scenario's theme (`display.ts` sets
+// the custom properties only), so they stay literal colours, not `var(--ink)`.
+$palette: (
+  ink: (
+    25,
+    20%,
+    12%
+  ),
+  ink-soft: (
+    29,
+    17%,
+    30%
+  ),
+  paper: (
+    42,
+    68%,
+    95%
+  ),
+  paper-deep: (
+    42,
+    46%,
+    88%
+  ),
+  canvas: (
+    43,
+    33%,
+    85%
+  ),
+  rule: (
+    40,
+    28%,
+    71%
+  ),
+  accent: (
+    4,
+    50%,
+    33%
+  ),
+  accent-dark: (
+    4,
+    53%,
+    24%
+  ),
+  focus: (
+    207,
+    49%,
+    35%
+  ),
+  gold: (
+    43,
+    74%,
+    49%
+  ),
+  gold-bright: (
+    45,
+    87%,
+    62%
+  ),
+  gold-glint: (
+    46,
+    100%,
+    92%
+  ),
+  gold-wash: (
+    46,
+    86%,
+    88%
+  ),
+  route: (
+    213,
+    44%,
+    22%
+  ),
+  bounce: (
+    36,
+    75%,
+    47%
+  ),
+  disband: (
+    0,
+    57%,
+    39%
+  ),
+  success: (
+    145,
+    45%,
+    34%
+  ),
+  wood: (
+    22,
+    51%,
+    19%
+  ),
+  cream: (
+    35,
+    100%,
+    97%
+  ),
+  cream-white: (
+    45,
+    100%,
+    98%
+  ),
+  shade: (
+    26,
+    20%,
+    12%
+  ),
+  wood-dark: (
+    26,
+    22%,
+    19%
+  ),
+  amber: (
+    36,
+    100%,
+    50%
+  ),
+  black: (
+    0,
+    0%,
+    0%
+  ),
+  umber: (
+    28,
+    33%,
+    32%
+  ),
+  gold-dark: (
+    43,
+    91%,
+    25%
+  )
+);
+
+@function palette($name, $alpha: 1) {
+  $hsl: map.get($palette, $name);
+  @return hsla(list.nth($hsl, 1), list.nth($hsl, 2), list.nth($hsl, 3), $alpha);
+}

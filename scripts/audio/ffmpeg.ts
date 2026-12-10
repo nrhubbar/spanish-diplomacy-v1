@@ -33,7 +33,10 @@ export function measure(file: string, filter?: string): Loudness {
  * The second loudness pass: a linear gain to the target when the peak allows it, and loudnorm's
  * own limiting when it does not. Linear keeps the music's shape; the level was already ridden.
  */
-export function loudnormFilter(measured: Loudness, target: { readonly lufs: number; readonly truePeak: number }): string {
+export function loudnormFilter(
+  measured: Loudness,
+  target: { readonly lufs: number; readonly truePeak: number }
+): string {
   return [
     `loudnorm=I=${String(target.lufs)}`,
     `TP=${String(target.truePeak)}`,

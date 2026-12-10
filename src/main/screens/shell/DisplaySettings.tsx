@@ -2,10 +2,16 @@ import { type JSX, useId } from "react";
 import { useAppDispatch, useAppSelector } from "../../hooks";
 import "../../i18n/en/shell";
 import { useT } from "../../i18n/useT";
-import { displaySizes, selectDisplaySize, selectReviewOrders, setDisplaySize, setReviewOrders } from "../../state/displaySlice";
+import {
+  displaySizes,
+  selectDisplaySize,
+  selectReviewOrders,
+  setDisplaySize,
+  setReviewOrders
+} from "../../state/displaySlice";
 
 /**
- * U-4: Text and buttons, Standard or Large: one choice for both, applied at once. Then whether
+ * Text and buttons, Standard or Large: one choice for both, applied at once. Then whether
  * End turn opens the Orders list to review before sending (on by default).
  */
 export function DisplaySettings(): JSX.Element {
@@ -21,7 +27,13 @@ export function DisplaySettings(): JSX.Element {
         <legend>{t("shell.settings.size")}</legend>
         {displaySizes.map((option) => (
           <label className="choice-row" key={option}>
-            <input checked={size === option} name={name} onChange={() => dispatch(setDisplaySize(option))} type="radio" value={option} />
+            <input
+              checked={size === option}
+              name={name}
+              onChange={() => dispatch(setDisplaySize(option))}
+              type="radio"
+              value={option}
+            />
             {labels[option]}
           </label>
         ))}

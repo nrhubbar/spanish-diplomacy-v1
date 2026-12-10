@@ -1,5 +1,5 @@
 /**
- * Variant patches (H4): a subset of RFC 6902 JSON Patch over the raw `scenario.json`. The
+ * Variant patches: a subset of RFC 6902 JSON Patch over the raw `scenario.json`. The
  * operations are `add`, `remove`, `replace` and `test`; `test` guards an array index against
  * a reordered scenario. Paths are RFC 6901 JSON Pointers (`~1` for `/`, `~0` for `~`).
  */
@@ -38,7 +38,12 @@ export function parsePatch(value: unknown, source: string): readonly PatchOperat
 }
 
 function tokens(path: string): string[] {
-  return path === "" ? [] : path.slice(1).split("/").map((token) => token.replaceAll("~1", "/").replaceAll("~0", "~"));
+  return path === ""
+    ? []
+    : path
+        .slice(1)
+        .split("/")
+        .map((token) => token.replaceAll("~1", "/").replaceAll("~0", "~"));
 }
 
 function arrayIndex(container: unknown[], token: string, path: string, allowEnd: boolean): number {
@@ -57,7 +62,8 @@ function child(container: unknown, token: string, path: string): unknown {
 }
 
 function equal(a: unknown, b: unknown): boolean {
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, index) => equal(item, b[index]));
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((item, index) => equal(item, b[index]));
   if (isRecord(a) && isRecord(b)) {
     const keys = Object.keys(a);
     return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && equal(a[key], b[key]));
@@ -78,7 +84,8 @@ function applyOne(document: unknown, operation: PatchOperation): unknown {
   }
   const parent = path.reduce((node, token) => child(node, token, operation.path), document);
   if (operation.op === "test") {
-    if (!equal(child(parent, last, operation.path), operation.value)) throw new PatchError(`${operation.path}: test failed.`);
+    if (!equal(child(parent, last, operation.path), operation.value))
+      throw new PatchError(`${operation.path}: test failed.`);
     return document;
   }
   if (Array.isArray(parent)) {
@@ -92,7 +99,8 @@ function applyOne(document: unknown, operation: PatchOperation): unknown {
     return document;
   }
   if (!isRecord(parent)) throw new PatchError(`${operation.path}: the parent is not an object or array.`);
-  if (operation.op !== "add" && !Object.hasOwn(parent, last)) throw new PatchError(`${operation.path}: "${last}" does not exist.`);
+  if (operation.op !== "add" && !Object.hasOwn(parent, last))
+    throw new PatchError(`${operation.path}: "${last}" does not exist.`);
   if (operation.op === "remove") Reflect.deleteProperty(parent, last);
   else parent[last] = structuredClone(operation.value);
   return document;
@@ -122,7 +130,8 @@ export function parseVariantFile(value: unknown, fileName: string): VariantFile 
   if (name !== undefined && (typeof name !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(name))) {
     throw new PatchError(`${fileName}: "name" must be lowercase letters, digits and hyphens.`);
   }
-  if (description !== undefined && typeof description !== "string") throw new PatchError(`${fileName}: "description" must be a string.`);
+  if (description !== undefined && typeof description !== "string")
+    throw new PatchError(`${fileName}: "description" must be a string.`);
   return {
     ...(description === undefined ? {} : { description }),
     name: name ?? fallback,

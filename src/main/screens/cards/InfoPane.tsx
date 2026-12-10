@@ -6,14 +6,22 @@ import { useT } from "../../i18n/useT";
 import "../../i18n/en/card";
 import "../../i18n/en/info";
 import "../../i18n/en/shell";
-import type { UnitStat } from "../../presentation/placeCard";
+import type { UnitStat } from "../../presentation/card/unitFacts";
 
 /**
  * A table of figures in the facts grid's frame: each row its icon (a button with its meaning)
  * and its name, then its figure, with a bar when it has one. The unit details table and the info
  * pane of a unit type or a building are this one component.
  */
-export function InfoTable({ before, caption, rows }: { readonly before?: ReactNode; readonly caption: string; readonly rows: readonly UnitStat[] }): JSX.Element {
+export function InfoTable({
+  before,
+  caption,
+  rows
+}: {
+  readonly before?: ReactNode;
+  readonly caption: string;
+  readonly rows: readonly UnitStat[];
+}): JSX.Element {
   return (
     <table className="data-table unit-table">
       <caption>{caption}</caption>
@@ -21,10 +29,23 @@ export function InfoTable({ before, caption, rows }: { readonly before?: ReactNo
         {before}
         {rows.map((stat) => (
           <tr data-stat={stat.kind} key={stat.label}>
-            <th scope="row"><span className="effect-name"><FactTip kind={stat.kind} label={stat.label} note={stat.note} /><span>{stat.label}</span></span></th>
+            <th scope="row">
+              <span className="effect-name">
+                <FactTip kind={stat.kind} label={stat.label} note={stat.note} />
+                <span>{stat.label}</span>
+              </span>
+            </th>
             <td>
               <span className="fact-value">{stat.value}</span>
-              {stat.bar === undefined ? null : <meter aria-label={stat.label} className="strength-bar" max={stat.bar.max} min={0} value={stat.bar.value} />}
+              {stat.bar === undefined ? null : (
+                <meter
+                  aria-label={stat.label}
+                  className="strength-bar"
+                  max={stat.bar.max}
+                  min={0}
+                  value={stat.bar.value}
+                />
+              )}
             </td>
           </tr>
         ))}
@@ -34,12 +55,20 @@ export function InfoTable({ before, caption, rows }: { readonly before?: ReactNo
 }
 
 /**
- * Milestone 5 (rail-reasons): an "i" button on a Recruit or Build row that opens what the row is
+ * An "i" button on a Recruit or Build row that opens what the row is
  * as a table, in a pane of its own over the card: a native modal dialog, so opening it moves
  * nothing in the list under it. It scrolls inside when it is long, takes the focus on opening,
  * and closes with Escape or Close, handing the focus back to the "i".
  */
-export function InfoPane({ children, name, title }: { readonly children?: ReactNode; readonly name: string; readonly title: string }): JSX.Element {
+export function InfoPane({
+  children,
+  name,
+  title
+}: {
+  readonly children?: ReactNode;
+  readonly name: string;
+  readonly title: string;
+}): JSX.Element {
   const t = useT();
   const titleId = useId();
   const [open, setOpen] = useState(false);
@@ -55,17 +84,30 @@ export function InfoPane({ children, name, title }: { readonly children?: ReactN
     } else if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  const close = (): void => { setOpen(false); };
+  const close = (): void => {
+    setOpen(false);
+  };
   return (
     <>
-      <button aria-haspopup="dialog" aria-label={t("info.button", { name })} className="icon-button info-button" onClick={() => { setOpen(true); }} type="button">
+      <button
+        aria-haspopup="dialog"
+        aria-label={t("info.button", { name })}
+        className="icon-button info-button"
+        onClick={() => {
+          setOpen(true);
+        }}
+        type="button"
+      >
         <OrderIcon kind="details" />
       </button>
       <dialog
         aria-labelledby={titleId}
         className="info-pane"
         data-own-escape
-        onCancel={(event) => { event.preventDefault(); close(); }}
+        onCancel={(event) => {
+          event.preventDefault();
+          close();
+        }}
         onKeyDown={(event) => {
           // An open note under the focus took this Escape (and kept the browser from closing the dialog).
           if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -77,7 +119,9 @@ export function InfoPane({ children, name, title }: { readonly children?: ReactN
         {open ? (
           <>
             <div className="card-header">
-              <h2 className="card-title" id={titleId} ref={titleRef} tabIndex={-1}>{title}</h2>
+              <h2 className="card-title" id={titleId} ref={titleRef} tabIndex={-1}>
+                {title}
+              </h2>
               <button aria-label={t("info.close")} className="card-close" onClick={close} type="button">
                 <ShellIcon name="close" />
               </button>

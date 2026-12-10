@@ -9,7 +9,7 @@ interface DestinationPinLayerProps {
   /** Screen position of each territory's name label, where its pin sits just above. */
   readonly labelAt: (territoryId: TerritoryId) => MapPoint;
   readonly pins: ReadonlyMap<TerritoryId, number>;
-  /** M8: the uncovered map, which every pin stays inside. */
+  /** The uncovered map, which every pin stays inside. */
   readonly viewport?: ScreenSize | undefined;
 }
 
@@ -28,14 +28,21 @@ export function placeOddsPlaques(
   counters: readonly ScreenRect[],
   viewport?: ScreenSize
 ): ReadonlyMap<TerritoryId, ScreenRect> {
-  // M8: inside the uncovered map where a spot allows, then pulled in from the edges.
-  const inside = (rect: ScreenRect) => viewport === undefined
-    || (rect.x >= edgeMargin && rect.y >= edgeMargin && rect.x + rect.width <= viewport.width - edgeMargin && rect.y + rect.height <= viewport.height - edgeMargin);
-  const clamp = (rect: ScreenRect): ScreenRect => viewport === undefined ? rect : {
-    ...rect,
-    x: Math.max(edgeMargin, Math.min(rect.x, viewport.width - edgeMargin - rect.width)),
-    y: Math.max(edgeMargin, Math.min(rect.y, viewport.height - edgeMargin - rect.height))
-  };
+  // Inside the uncovered map where a spot allows, then pulled in from the edges.
+  const inside = (rect: ScreenRect) =>
+    viewport === undefined ||
+    (rect.x >= edgeMargin &&
+      rect.y >= edgeMargin &&
+      rect.x + rect.width <= viewport.width - edgeMargin &&
+      rect.y + rect.height <= viewport.height - edgeMargin);
+  const clamp = (rect: ScreenRect): ScreenRect =>
+    viewport === undefined
+      ? rect
+      : {
+          ...rect,
+          x: Math.max(edgeMargin, Math.min(rect.x, viewport.width - edgeMargin - rect.width)),
+          y: Math.max(edgeMargin, Math.min(rect.y, viewport.height - edgeMargin - rect.height))
+        };
   const placed = new Map<TerritoryId, ScreenRect>();
   for (const { at, territoryId, text } of entries) {
     const width = text.length * glyphWidth + 18;
@@ -61,19 +68,30 @@ export function placeOddsPlaques(
 }
 
 /**
- * Pattern 2: a numbered pin on each target of the open list, by the territory's name, the same
+ * A numbered pin on each target of the open list, by the territory's name, the same
  * number as its row in the card. Pins are decorative and let taps through to the territory,
  * whose tap does what the row does; the card's list is the one keyboard and screen readers use.
  */
 export function DestinationPinLayer({ counters, labelAt, pins, viewport }: DestinationPinLayerProps): JSX.Element {
-  const entries = [...pins].map(([territoryId, number]) => ({ at: labelAt(territoryId), territoryId, text: `${String(number)}xx` }));
+  const entries = [...pins].map(([territoryId, number]) => ({
+    at: labelAt(territoryId),
+    territoryId,
+    text: `${String(number)}xx`
+  }));
   const spots = placeOddsPlaques(entries, counters, viewport);
   return (
     <div aria-hidden="true" className="pin-layer">
       {[...pins].map(([territoryId, number]) => {
         const spot = spots.get(territoryId);
         return spot === undefined ? null : (
-          <span className="target-pin" data-territory-id={territoryId} key={territoryId} style={{ left: spot.x, top: spot.y }}>{number}</span>
+          <span
+            className="target-pin"
+            data-territory-id={territoryId}
+            key={territoryId}
+            style={{ left: spot.x, top: spot.y }}
+          >
+            {number}
+          </span>
         );
       })}
     </div>

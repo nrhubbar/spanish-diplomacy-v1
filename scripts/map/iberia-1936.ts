@@ -51,7 +51,12 @@ export const terrain = {
    * Shipped overview layer under everything, for wide and tall viewports: the zoom-5 elevation
    * outside the master, the downsampled master inside it, and a fade into the background.
    */
-  overview: { bounds: { x: -1700, y: -1450, width: 3500, height: 3000 } satisfies Rect, demZoom: 5, texelsPerUnit: 0.6, fade: 220 }
+  overview: {
+    bounds: { x: -1700, y: -1450, width: 3500, height: 3000 } satisfies Rect,
+    demZoom: 5,
+    texelsPerUnit: 0.6,
+    fade: 220
+  }
 } as const;
 
 /** geoBoundaries gbOpen ESP ADM1 `shapeName` for every map region id. */
@@ -97,34 +102,39 @@ export const excludedCountries: readonly string[] = ["ESP"];
  */
 export const cities: Readonly<Record<string, GeoPoint & { readonly tier: "overview" | "detail" }>> = {
   "a-coruna": { latitude: 43.371, longitude: -8.396, tier: "detail" },
-  oviedo: { latitude: 43.360, longitude: -5.845, tier: "detail" },
-  gijon: { latitude: 43.533, longitude: -5.700, tier: "detail" },
+  oviedo: { latitude: 43.36, longitude: -5.845, tier: "detail" },
+  gijon: { latitude: 43.533, longitude: -5.7, tier: "detail" },
   santander: { latitude: 43.463, longitude: -3.805, tier: "detail" },
   bilbao: { latitude: 43.257, longitude: -2.924, tier: "overview" },
   "san-sebastian": { latitude: 43.321, longitude: -1.986, tier: "detail" },
-  pamplona: { latitude: 42.817, longitude: -1.650, tier: "detail" },
-  burgos: { latitude: 42.350, longitude: -3.707, tier: "detail" },
+  pamplona: { latitude: 42.817, longitude: -1.65, tier: "detail" },
+  burgos: { latitude: 42.35, longitude: -3.707, tier: "detail" },
   valladolid: { latitude: 41.653, longitude: -4.724, tier: "detail" },
   salamanca: { latitude: 40.965, longitude: -5.664, tier: "detail" },
-  zaragoza: { latitude: 41.650, longitude: -0.883, tier: "overview" },
+  zaragoza: { latitude: 41.65, longitude: -0.883, tier: "overview" },
   teruel: { latitude: 40.344, longitude: -1.107, tier: "detail" },
   barcelona: { latitude: 41.383, longitude: 2.177, tier: "overview" },
   madrid: { latitude: 40.417, longitude: -3.703, tier: "overview" },
   toledo: { latitude: 39.857, longitude: -4.024, tier: "detail" },
-  badajoz: { latitude: 38.880, longitude: -6.975, tier: "detail" },
-  valencia: { latitude: 39.470, longitude: -0.376, tier: "overview" },
+  badajoz: { latitude: 38.88, longitude: -6.975, tier: "detail" },
+  valencia: { latitude: 39.47, longitude: -0.376, tier: "overview" },
   albacete: { latitude: 38.996, longitude: -1.856, tier: "detail" },
   alicante: { latitude: 38.345, longitude: -0.483, tier: "detail" },
   cartagena: { latitude: 37.602, longitude: -0.984, tier: "detail" },
   seville: { latitude: 37.389, longitude: -5.995, tier: "overview" },
-  cordoba: { latitude: 37.890, longitude: -4.780, tier: "detail" },
-  granada: { latitude: 37.175, longitude: -3.600, tier: "detail" },
-  malaga: { latitude: 36.719, longitude: -4.420, tier: "detail" },
+  cordoba: { latitude: 37.89, longitude: -4.78, tier: "detail" },
+  granada: { latitude: 37.175, longitude: -3.6, tier: "detail" },
+  malaga: { latitude: 36.719, longitude: -4.42, tier: "detail" },
   cadiz: { latitude: 36.535, longitude: -6.298, tier: "detail" }
 };
 
 /** Territories drawn as circles (no SVG region): centre (same sources as cities) and radius in km. */
-export const enclaves: Readonly<Record<string, GeoPoint & { readonly radius: number; readonly labelOffset: { readonly x: number; readonly y: number } }>> = {
+export const enclaves: Readonly<
+  Record<
+    string,
+    GeoPoint & { readonly radius: number; readonly labelOffset: { readonly x: number; readonly y: number } }
+  >
+> = {
   ceuta: { latitude: 35.888, longitude: -5.316, radius: 12, labelOffset: { x: 46, y: -14 } },
   melilla: { latitude: 35.292, longitude: -2.941, radius: 12, labelOffset: { x: 52, y: -16 } }
 };
@@ -136,7 +146,9 @@ export const labelLift = 48;
  * Hand placements (latitude/longitude, projected like everything else) where the automatic anchor (pole of inaccessibility of the
  * largest polygon) or the lifted label would collide with a city, a coast, or a neighbour label.
  */
-export const anchorOverrides: Readonly<Record<string, { readonly anchor?: GeoPoint; readonly label?: GeoPoint; readonly lift?: number }>> = {
+export const anchorOverrides: Readonly<
+  Record<string, { readonly anchor?: GeoPoint; readonly label?: GeoPoint; readonly lift?: number }>
+> = {
   // The lifted label would sit on Madrid's counters; La Mancha proper reads better.
   "castilla-la-mancha": { label: { latitude: 39.05, longitude: -2.75 } },
   // Small regions: a full lift would put the label in Alava, or beside San Sebastian's city label.
@@ -144,7 +156,7 @@ export const anchorOverrides: Readonly<Record<string, { readonly anchor?: GeoPoi
   navarra: { lift: 30 }
 };
 
-/** Neutral geography labels, in Spanish like every map label (W2). */
+/** Neutral geography labels, in Spanish like every map label. */
 export const contextLabels: readonly (GeoPoint & { readonly text: string })[] = [
   { latitude: 39.9, longitude: -8.2, text: "Portugal" },
   { latitude: 43.75, longitude: 0.9, text: "Francia" },
@@ -170,7 +182,7 @@ export const scenarioDocument = `${scenarioPackage}scenario.json`;
 export const topologyDocument = `${scenarioPackage}sub-territory-topology.json`;
 
 /**
- * Relief art direction (Milestone 2 Revision 4): neutral sandstone, olive, muted green, and
+ * Relief art direction: neutral sandstone, olive, muted green, and
  * warm-gray land under a quiet sea. Colors are sRGB; elevations and depths are metres.
  */
 export const art = {

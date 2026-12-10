@@ -1,4 +1,5 @@
 import type { GameId, PlayerId } from "../../main/game/types";
+import { describeError } from "../http/error";
 import type { ServerMessage, SocketDeps, SocketLog } from "./types";
 
 /** Who is on the other end: from the verified token at connect time, never from a message. */
@@ -13,32 +14,51 @@ export const maxMessageChars = 1024;
 /** Other connections one player may already hold on a game when they watch it (several tabs and devices, not a flood). */
 export const maxWatchesPerPlayer = 5;
 
-const line = (deps: SocketDeps, action: SocketLog["action"], started: number, outcome: string, extra: Partial<SocketLog> = {}): void => {
-  deps.log({ action, durationMs: Math.max(0, deps.now() - started), outcome, stage: deps.stage, time: new Date(started).toISOString(), ...extra });
+const line = (
+  deps: SocketDeps,
+  action: SocketLog["action"],
+  started: number,
+  outcome: string,
+  extra: Partial<SocketLog> = {}
+): void => {
+  deps.log({
+    action,
+    durationMs: Math.max(0, deps.now() - started),
+    outcome,
+    stage: deps.stage,
+    time: new Date(started).toISOString(),
+    ...extra
+  });
 };
 
 /** `$connect` (after the authorizer let the caller in) and a refused token log one line each, with no identity. */
-export function logConnect(deps: SocketDeps, action: "Authorize" | "Connect" | "Disconnect" | "Message", outcome: string): void {
+export function logConnect(
+  deps: SocketDeps,
+  action: "Authorize" | "Connect" | "Disconnect" | "Message",
+  outcome: string
+): void {
   line(deps, action, deps.now(), outcome);
 }
 
 /** Forgets a connection. A repeat, or a connection that never watched, is fine. */
 export async function handleDisconnect(deps: SocketDeps, connectionId: string): Promise<void> {
   const started = deps.now();
-  let outcome = "ok";
   try {
     await deps.store.removeConnection(connectionId);
-  } catch {
-    outcome = "error";
+    line(deps, "Disconnect", started, "ok");
+  } catch (error) {
+    line(deps, "Disconnect", started, "error", { error: describeError(error) });
   }
-  line(deps, "Disconnect", started, outcome);
 }
 
-const send = async (deps: SocketDeps, connectionId: string, message: ServerMessage): Promise<void> => {
+/** Answers a connection. A failure is only noted (the client reconnects and fetches): its description, for the log line. */
+const send = async (deps: SocketDeps, connectionId: string, message: ServerMessage): Promise<string | undefined> => {
   try {
-    if ((await deps.post(connectionId, JSON.stringify(message))) === "gone") await deps.store.removeConnection(connectionId);
-  } catch {
-    // The client will reconnect and fetch; nothing to do.
+    if ((await deps.post(connectionId, JSON.stringify(message))) === "gone")
+      await deps.store.removeConnection(connectionId);
+    return undefined;
+  } catch (error) {
+    return describeError(error);
   }
 };
 
@@ -51,7 +71,9 @@ const parse = (raw: string | undefined): Parsed => {
     if (typeof body !== "object" || body === null) return undefined;
     const { gameId, type } = body as Record<string, unknown>;
     if (type === "ping") return { type };
-    return type === "watch" && typeof gameId === "string" && plain.test(gameId) ? { gameId: gameId as GameId, type } : undefined;
+    return type === "watch" && typeof gameId === "string" && plain.test(gameId)
+      ? { gameId: gameId as GameId, type }
+      : undefined;
   } catch {
     return undefined;
   }
@@ -68,27 +90,52 @@ export async function handleMessage(deps: SocketDeps, peer: Peer, raw: string | 
   const started = deps.now();
   const message = parse(raw);
   if (message?.type === "ping") {
-    await send(deps, peer.connectionId, { type: "pong" });
-    line(deps, "Message", started, "ping");
+    const failed = await send(deps, peer.connectionId, { type: "pong" });
+    line(deps, "Message", started, "ping", failed === undefined ? {} : { error: failed });
     return;
   }
   const gameId = message?.gameId;
   let outcome = "refused";
+  let error: string | undefined;
   if (gameId !== undefined) {
     try {
       const game = await deps.store.loadGame(gameId, { now: started, turns: "none" });
-      const allowed = game !== undefined && (game.meta.hostId === peer.playerId || Object.values(game.record.seats).some((seat) => seat.kind === "human" && seat.playerId === peer.playerId));
-      const others = allowed ? (await deps.store.listConnections(gameId)).filter((c) => c.playerId === peer.playerId && c.connectionId !== peer.connectionId).length : 0;
+      const allowed =
+        game !== undefined &&
+        (game.meta.hostId === peer.playerId ||
+          Object.values(game.record.seats).some((seat) => seat.kind === "human" && seat.playerId === peer.playerId));
+      const others = allowed
+        ? (await deps.store.listConnections(gameId)).filter(
+            (c) => c.playerId === peer.playerId && c.connectionId !== peer.connectionId
+          ).length
+        : 0;
       if (allowed && others < maxWatchesPerPlayer) {
         await deps.store.removeConnection(peer.connectionId);
-        await deps.store.addConnection({ connectedAt: started, connectionId: peer.connectionId, gameId, playerId: peer.playerId });
+        await deps.store.addConnection({
+          connectedAt: started,
+          connectionId: peer.connectionId,
+          gameId,
+          playerId: peer.playerId
+        });
         outcome = "ok";
-        await send(deps, peer.connectionId, { gameId, turnNumber: game.record.state.turnNumber, type: "watching", version: game.record.version });
+        error = await send(deps, peer.connectionId, {
+          gameId,
+          turnNumber: game.record.state.turnNumber,
+          type: "watching",
+          version: game.record.version
+        });
       }
-    } catch {
+    } catch (thrown) {
       outcome = "error";
+      error = describeError(thrown);
     }
   }
-  if (outcome !== "ok") await send(deps, peer.connectionId, { type: "refused" });
-  line(deps, "Message", started, outcome, gameId !== undefined && outcome === "ok" ? { gameId } : {});
+  if (outcome !== "ok") {
+    const failed = await send(deps, peer.connectionId, { type: "refused" });
+    error ??= failed;
+  }
+  line(deps, "Message", started, outcome, {
+    ...(gameId !== undefined && outcome === "ok" ? { gameId } : {}),
+    ...(error === undefined ? {} : { error })
+  });
 }

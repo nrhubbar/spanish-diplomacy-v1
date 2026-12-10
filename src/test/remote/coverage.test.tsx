@@ -7,27 +7,50 @@ import { browserSocket } from "../../main/remote/socket";
 import { useAuthState } from "../../main/remote/useAuth";
 import { startLive } from "../../main/remote/live";
 import { harness, lobby, north, republic, started } from "../server/http/harness";
-import { fakeSockets, gid, handlerFetch, manualTimers, memoryStorage, player, until } from "./support";
+import {
+  fakeSockets,
+  gid,
+  handlerFetch,
+  manualTimers,
+  memoryStorage,
+  player,
+  tick,
+  until,
+  fakeTimeEachTest
+} from "./support";
 
-const tick = (ms = 15): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
-const refusals = (p: ReturnType<typeof player>) => p.events.flatMap((event) => (event.kind === "refused" ? [event] : []));
+fakeTimeEachTest();
 
-afterEach(() => { vi.unstubAllGlobals(); });
+const refusals = (p: ReturnType<typeof player>) =>
+  p.events.flatMap((event) => (event.kind === "refused" ? [event] : []));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("the browser's own pieces", () => {
   it("useAuthState follows the sign-in", async () => {
     const auth = createDevAuth(memoryStorage());
     const seen: string[] = [];
-    const Probe = () => { seen.push(useAuthState(auth).kind); return null; };
+    const Probe = () => {
+      seen.push(useAuthState(auth).kind);
+      return null;
+    };
     render(<Probe />);
-    await act(async () => { await auth.signIn("ana"); });
+    await act(async () => {
+      await auth.signIn("ana");
+    });
     expect(seen).toEqual(["signed-out", "signed-in"]);
   });
 
   it("the page port listens for hidden, visible and online, and lets go", () => {
     const page = browserPage();
     const calls: string[] = [];
-    const offs = [page.onHidden(() => calls.push("hidden")), page.onVisible(() => calls.push("visible")), page.onOnline(() => calls.push("online"))];
+    const offs = [
+      page.onHidden(() => calls.push("hidden")),
+      page.onVisible(() => calls.push("visible")),
+      page.onOnline(() => calls.push("online"))
+    ];
     let state: DocumentVisibilityState = "hidden";
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -48,13 +71,25 @@ describe("the browser's own pieces", () => {
     class FakeWebSocket extends EventTarget {
       closed = false;
       readonly sent: string[] = [];
-      constructor(readonly url: string) { super(); made.push(this); }
-      close(): void { this.closed = true; this.dispatchEvent(new Event("close")); }
-      send(text: string): void { this.sent.push(text); }
+      constructor(readonly url: string) {
+        super();
+        made.push(this);
+      }
+      close(): void {
+        this.closed = true;
+        this.dispatchEvent(new Event("close"));
+      }
+      send(text: string): void {
+        this.sent.push(text);
+      }
     }
     vi.stubGlobal("WebSocket", FakeWebSocket);
     const seen: string[] = [];
-    const connection = browserSocket("wss://x/?token=t", { onClose: () => seen.push("close"), onMessage: (text) => seen.push(text), onOpen: () => seen.push("open") });
+    const connection = browserSocket("wss://x/?token=t", {
+      onClose: () => seen.push("close"),
+      onMessage: (text) => seen.push(text),
+      onOpen: () => seen.push("open")
+    });
     const socket = made[0];
     socket?.dispatchEvent(new Event("open"));
     socket?.dispatchEvent(new MessageEvent("message", { data: "hello" }));
@@ -72,8 +107,22 @@ describe("live, at its edges", () => {
   it("stopped while the token is still being fetched, it opens nothing", async () => {
     const sockets = fakeSockets();
     let give: ((header: string) => void) | undefined;
-    const auth = { ...createDevAuth(memoryStorage()), header: () => new Promise<string | undefined>((resolve) => { give = resolve; }) };
-    const live = startLive({ auth, check: () => undefined, gameId: "g", held: () => 0, makeSocket: sockets.factory, socketUrl: "wss://s", timers: manualTimers().timers });
+    const auth = {
+      ...createDevAuth(memoryStorage()),
+      header: () =>
+        new Promise<string | undefined>((resolve) => {
+          give = resolve;
+        })
+    };
+    const live = startLive({
+      auth,
+      check: () => undefined,
+      gameId: "g",
+      held: () => 0,
+      makeSocket: sockets.factory,
+      socketUrl: "wss://s",
+      timers: manualTimers().timers
+    });
     live.stop();
     give?.("Dev ana");
     await tick();
@@ -85,11 +134,22 @@ describe("live, at its edges", () => {
     const clock = manualTimers();
     const token: { value?: string } = {};
     const auth = { ...createDevAuth(memoryStorage()), header: () => Promise.resolve(token.value) };
-    const live = startLive({ auth, check: () => undefined, gameId: "g", held: () => 0, makeSocket: sockets.factory, socketUrl: "wss://s", timers: clock.timers });
+    const live = startLive({
+      auth,
+      check: () => undefined,
+      gameId: "g",
+      held: () => 0,
+      makeSocket: sockets.factory,
+      socketUrl: "wss://s",
+      timers: clock.timers
+    });
     await tick();
     expect(sockets.all).toHaveLength(0);
     token.value = "Dev ana";
-    for (let guard = 0; guard < 6 && sockets.all.length === 0; guard += 1) { clock.run(); await tick(2); }
+    for (let guard = 0; guard < 6 && sockets.all.length === 0; guard += 1) {
+      clock.run();
+      await tick(2);
+    }
     expect(sockets.all).toHaveLength(1);
     live.stop();
   });
@@ -112,13 +172,24 @@ describe("the client, at its edges", () => {
       if (!target.endsWith("/ListTurns")) return real(input, init);
       if (failing) return new Response(JSON.stringify({ code: "internal" }), { status: 500 });
       const reply = await real(input, { ...init, body: JSON.stringify({ gameId }) });
-      const body = await reply.json() as { turns: unknown[] };
+      const body = (await reply.json()) as { turns: unknown[] };
       page += 1;
-      return new Response(JSON.stringify({ turns: body.turns.slice(page - 1, page), ...(page < body.turns.length ? { nextToken: `n${String(page)}` } : {}) }), { status: 200 });
+      return new Response(
+        JSON.stringify({
+          turns: body.turns.slice(page - 1, page),
+          ...(page < body.turns.length ? { nextToken: `n${String(page)}` } : {})
+        }),
+        { status: 200 }
+      );
     }) as typeof fetch;
     const ana = player(h, "ana", { fetch: fetching });
     await ana.client.online.open(gid(gameId));
-    expect(ana.views().at(-1)?.history.map((turn) => turn.turnNumber)).toEqual([1, 2]);
+    expect(
+      ana
+        .views()
+        .at(-1)
+        ?.history.map((turn) => turn.turnNumber)
+    ).toEqual([1, 2]);
     failing = true;
     ana.client.send({ gameId: gid(gameId), kind: "expire", turnNumber: 3 });
     await tick();
@@ -134,7 +205,9 @@ describe("the client, at its edges", () => {
     let refuse: string | undefined;
     const fetching = (async (input, init) => {
       const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      return refuse !== undefined && target.endsWith(`/${refuse}`) ? new Response(JSON.stringify({ code: "not-your-seat" }), { status: 403 }) : real(input, init);
+      return refuse !== undefined && target.endsWith(`/${refuse}`)
+        ? new Response(JSON.stringify({ code: "not-your-seat" }), { status: 403 })
+        : real(input, init);
     }) as typeof fetch;
     const ana = player(h, "ana", { fetch: fetching });
     refuse = "GetTurn";
@@ -143,13 +216,25 @@ describe("the client, at its edges", () => {
     refuse = undefined;
     await ana.client.online.open(gid(gameId));
     refuse = "StartSeat";
-    ana.client.send({ command: { factionId: republic, kind: "open", turnNumber: 1 }, gameId: gid(gameId), kind: "game" });
+    ana.client.send({
+      command: { factionId: republic, kind: "open", turnNumber: 1 },
+      gameId: gid(gameId),
+      kind: "game"
+    });
     await until(() => refusals(ana).length === 2);
     refuse = "StopSeat";
-    ana.client.send({ command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 }, gameId: gid(gameId), kind: "game" });
+    ana.client.send({
+      command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 },
+      gameId: gid(gameId),
+      kind: "game"
+    });
     await until(() => refusals(ana).length === 3);
     refuse = "StopGame";
-    ana.client.send({ command: { factionId: republic, kind: "pause", turnNumber: 1 }, gameId: gid(gameId), kind: "game" });
+    ana.client.send({
+      command: { factionId: republic, kind: "pause", turnNumber: 1 },
+      gameId: gid(gameId),
+      kind: "game"
+    });
     await until(() => refusals(ana).length === 4);
     ana.client.send({ gameId: gid(gameId), kind: "leave" });
     ana.client.send({ gameId: gid("other"), kind: "leave" });
@@ -165,9 +250,15 @@ describe("the client, at its edges", () => {
     const ana = player(h, "ana", { fetch: fetched.fetch });
     await ana.client.online.open(gid(lobbyGame.gameId));
     expect(ana.views().at(-1)?.viewer).toBeUndefined();
-    ana.client.send({ command: { factionId: north, kind: "open", turnNumber: 1 }, gameId: gid(lobbyGame.gameId), kind: "game" });
+    ana.client.send({
+      command: { factionId: north, kind: "open", turnNumber: 1 },
+      gameId: gid(lobbyGame.gameId),
+      kind: "game"
+    });
     await until(() => ana.views().at(-1)?.viewer === north);
-    expect((fetched.calls.list.filter((call) => call.action === "GetTurn").at(-1)?.body as { factionId?: string }).factionId).toBe(north);
+    expect(
+      (fetched.calls.list.filter((call) => call.action === "GetTurn").at(-1)?.body as { factionId?: string }).factionId
+    ).toBe(north);
     // A look still on its way when another game is opened does not touch the new one.
     const looking = ana.client.online.open(gid(other.gameId));
     ana.client.send({ gameId: gid(lobbyGame.gameId), kind: "expire", turnNumber: 1 });

@@ -12,7 +12,18 @@ const hasValue = (key: string): boolean => ((import.meta.env as Record<string, s
 
 export function startOnlineBoot(search: string): void {
   const early = /[?&](code|join)=/u.test(search);
-  const ready = early ? import("../../remote").then(({ loadRemote }) => loadRemote()).catch(() => undefined) : Promise.resolve(undefined);
+  const ready = early
+    ? import("../../remote").then(({ loadRemote }) => loadRemote()).catch(() => undefined)
+    : Promise.resolve(undefined);
   if (!hasValue("VITE_RUM_APP_ID")) return;
-  void ready.then(() => new Promise<void>((resolve) => { window.setTimeout(resolve, 0); })).then(() => import("../../remote/rum")).then(({ startRumFromEnv }) => startRumFromEnv()).catch(() => undefined);
+  void ready
+    .then(
+      () =>
+        new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 0);
+        })
+    )
+    .then(() => import("../../remote/rum"))
+    .then(({ startRumFromEnv }) => startRumFromEnv())
+    .catch(() => undefined);
 }

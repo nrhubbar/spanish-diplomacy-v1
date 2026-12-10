@@ -5,7 +5,7 @@ import type { Remote } from "../../../main/remote";
 import { useOnline } from "../../../main/screens/online/OnlineContext";
 import { emptyDraft, type Session } from "../../../main/state/session";
 import type { PlayerView } from "../../../main/game/types";
-import { faction, projected, spain, spainId, testGame, testStore } from "../../support";
+import { faction, projected, spain, spainId, testGame, testStore } from "../../support/support";
 
 /** The view the host sends for that session. */
 export function viewOf(): PlayerView {
@@ -17,8 +17,16 @@ export function plannedStore(): ReturnType<typeof testStore> {
   const scenario = spain();
   const republic = faction("republic");
   const game = {
-    assignments: { [faction("north")]: "computer" as const, [republic]: "local-human" as const, [faction("south")]: "computer" as const },
-    gameId: testGame, history: [], ready: [], scenarioId: spainId, state: { ...initialGameState(scenario), turnNumber: 2 }
+    assignments: {
+      [faction("north")]: "computer" as const,
+      [republic]: "local-human" as const,
+      [faction("south")]: "computer" as const
+    },
+    gameId: testGame,
+    history: [],
+    ready: [],
+    scenarioId: spainId,
+    state: { ...initialGameState(scenario), turnNumber: 2 }
   };
   const session: Session = { draft: emptyDraft, factionId: republic, game, phase: "planning" };
   return testStore({ game: { session } });
@@ -27,6 +35,9 @@ export function plannedStore(): ReturnType<typeof testStore> {
 /** Attaches the online client and tells the screens a game, as opening it from the lobby does. */
 export function Attach({ game, remote }: { readonly game: OnlineGame; readonly remote: Remote }): JSX.Element | null {
   const { attach, report } = useOnline();
-  useEffect(() => { attach(remote); report(game); }, [attach, game, remote, report]);
+  useEffect(() => {
+    attach(remote);
+    report(game);
+  }, [attach, game, remote, report]);
   return null;
 }

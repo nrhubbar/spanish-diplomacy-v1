@@ -1,9 +1,9 @@
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import type { Platform } from "../../app/ports";
+import type { Clock, GameStore, Log, Platform, SocketPoster, TokenVerifier } from "../../app/ports";
 import { cognitoVerifier } from "./cognito";
 import { lazyPort } from "./lazy";
 
-/** The environment the stacks set. Read in this folder's `parts.ts` and `index.ts`, nowhere else. */
+/** The environment the stacks set. Read in this folder, nowhere else. */
 export type CloudEnv = Readonly<Record<string, string | undefined>>;
 
 /** Single parts a test may swap; nothing else about the platform changes. */
@@ -17,34 +17,75 @@ export interface Given {
 }
 
 /**
- * What every Lambda that holds the table or the socket needs: the clock, the log, the table, the
- * socket's poster and the token verifier. Small on purpose (no scenarios, no engine), so the
- * authorizer and socket Lambdas can be built from it alone (`cloudSocket`).
- *
- * - `TABLE_NAME`: the game table. `STAGE`: "dev" or "prod" (logged on every line).
- * - `SOCKET_ENDPOINT`: the socket stage to post to; without it there is no socket push.
- * - `USER_POOL_ID`, `CLIENT_ID` (and `AWS_REGION`, set by Lambda): the Cognito pool a socket token must come from.
- *
- * Each AWS adapter is built at its first use (`lazyPort`), so a Lambda pays only for what it touches.
+ * A setting the Lambda cannot run without. Read when the platform is built, at cold start, so a
+ * stack that forgot one fails its first call loudly instead of running half configured.
  */
-export function cloudParts(env: CloudEnv, given: Given) {
-  const tableName = env["TABLE_NAME"] ?? "";
-  const clock = Date.now;
-  // One DynamoDB client for the games and the push subscriptions, so both marshal alike.
-  let client: Promise<DynamoDBDocumentClient> | undefined;
-  const table = (): Promise<DynamoDBDocumentClient> => (client ??= (given.client === undefined ? import("./client").then((module) => module.documentClient()) : Promise.resolve(given.client)).catch((error: unknown) => {
-    client = undefined; // A failed load is tried again at the next call.
-    throw error;
-  }));
-  const socketEndpoint = env["SOCKET_ENDPOINT"] ?? "";
+export function required(env: CloudEnv, name: string): string {
+  const value = optional(env, name);
+  if (value === undefined) throw new Error(`The setting ${name} is missing.`);
+  return value;
+}
+
+/** A setting that turns a feature on; absent or empty, the feature is off. */
+export function optional(env: CloudEnv, name: string): string | undefined {
+  const value = env[name]?.trim();
+  return value === undefined || value === "" ? undefined : value;
+}
+
+/** What every Lambda has: the stage (`STAGE`, "dev" or "prod", logged on every line), the clock and the log. */
+export function basics(env: CloudEnv): { readonly clock: Clock; readonly log: Log; readonly stage: string } {
   return {
-    clock,
-    log: ((line, level) => { (level === "error" ? console.error : console.log)(JSON.stringify(line)); }) satisfies Platform["log"],
-    settings: { socketPush: socketEndpoint !== "", stage: env["STAGE"] ?? "unknown" },
-    sockets: given.sockets ?? lazyPort(async () => (await import("./gateway")).gatewayPoster(socketEndpoint)),
-    store: lazyPort(async () => (await import("./dynamoStore")).createDynamoStore({ client: await table(), tableName })),
-    table,
-    tableName,
-    tokens: given.tokens ?? cognitoVerifier({ clientId: env["CLIENT_ID"] ?? "", now: clock, region: env["AWS_REGION"] ?? "", userPoolId: env["USER_POOL_ID"] ?? "" })
+    clock: Date.now,
+    log: (line, level) => {
+      (level === "error" ? console.error : console.log)(JSON.stringify(line));
+    },
+    stage: required(env, "STAGE")
   };
 }
+
+export interface TableParts {
+  readonly store: GameStore;
+  /** The one DynamoDB client, so games and push subscriptions marshal alike. */
+  readonly table: () => Promise<DynamoDBDocumentClient>;
+  readonly tableName: string;
+}
+
+/** The game table (`TABLE_NAME`). Its client is built at first use (`lazyPort`), so a Lambda pays only for what it touches. */
+export function tableParts(env: CloudEnv, given: Given, log: Log): TableParts {
+  const tableName = required(env, "TABLE_NAME");
+  let client: Promise<DynamoDBDocumentClient> | undefined;
+  const table = (): Promise<DynamoDBDocumentClient> =>
+    (client ??= (
+      given.client === undefined
+        ? import("./client").then((module) => module.documentClient())
+        : Promise.resolve(given.client)
+    ).catch((error: unknown) => {
+      client = undefined; // A failed load is tried again at the next call.
+      throw error;
+    }));
+  const store = lazyPort(async () =>
+    (await import("./dynamoStore")).createDynamoStore({ client: await table(), log, tableName })
+  );
+  return { store, table, tableName };
+}
+
+/** Posts to socket connections: through the gateway a call came in on, else the stack's own (`SOCKET_ENDPOINT`, absent where there is no socket push). */
+export function socketPoster(endpoint: string | undefined, given: Given): SocketPoster {
+  return given.sockets ?? lazyPort(async () => (await import("./gateway")).gatewayPoster(endpoint));
+}
+
+/** The Cognito pool a socket token must come from: `USER_POOL_ID`, `CLIENT_ID` and `AWS_REGION` (set by Lambda). */
+export function cognitoTokens(env: CloudEnv, given: Given, clock: Clock): TokenVerifier {
+  return (
+    given.tokens ??
+    cognitoVerifier({
+      clientId: required(env, "CLIENT_ID"),
+      now: clock,
+      region: required(env, "AWS_REGION"),
+      userPoolId: required(env, "USER_POOL_ID")
+    })
+  );
+}
+
+/** For a Lambda that takes no socket tokens (the gateway's authorizer checks them): every token is refused. */
+export const noTokens: TokenVerifier = { verify: () => Promise.resolve(undefined) };

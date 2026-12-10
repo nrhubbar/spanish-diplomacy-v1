@@ -21,7 +21,11 @@ const round = (value: number): number => Math.round(value * 100) / 100;
 /** How much force `sender` has in or beside a territory, in thousands of men. */
 function forceNear(view: TreatyView, sender: FactionId, territoryId: TerritoryId): number {
   const places = [territoryId, ...neighborsOf(view.scenario, territoryId).map((neighbor) => neighbor.territoryId)];
-  return Object.values(view.state.units).filter((unit) => unit.factionId === sender && places.includes(unit.territoryId)).reduce((sum, unit) => sum + unit.strength, 0) / 1000;
+  return (
+    Object.values(view.state.units)
+      .filter((unit) => unit.factionId === sender && places.includes(unit.territoryId))
+      .reduce((sum, unit) => sum + unit.strength, 0) / 1000
+  );
 }
 
 /**
@@ -30,7 +34,12 @@ function forceNear(view: TreatyView, sender: FactionId, territoryId: TerritoryId
  * is never more than the cap: one more unit does not make it certain. A little likelier where
  * the computer has little reason to trust the sender.
  */
-export function credibility(view: TreatyView, sender: FactionId, me: FactionId, threat: TerritoryId | undefined): number {
+export function credibility(
+  view: TreatyView,
+  sender: FactionId,
+  me: FactionId,
+  threat: TerritoryId | undefined
+): number {
   const { ultimatum } = view.scenario.ai.diplomacy as AiDiplomacyRules;
   const trustFactor = 1 + 0.25 * (1 - trustIn(view, me, sender) / 100);
   if (threat === undefined) {
@@ -41,16 +50,26 @@ export function credibility(view: TreatyView, sender: FactionId, me: FactionId, 
   const reach = forceNear(view, sender, threat);
   const standing = Math.max(1, standingK(view, me, threat));
   const ratio = reach / standing;
-  return Math.min(ultimatum.credibilityCap, ultimatum.credibilityCap * (ratio / (ratio + ultimatum.forceScale)) * trustFactor);
+  return Math.min(
+    ultimatum.credibilityCap,
+    ultimatum.credibilityCap * (ratio / (ratio + ultimatum.forceScale)) * trustFactor
+  );
 }
 
 const standingK = (view: TreatyView, side: FactionId, territoryId: TerritoryId): number =>
-  Object.values(view.state.units).filter((unit) => unit.factionId === side && unit.territoryId === territoryId).reduce((sum, unit) => sum + unit.strength, 0) / 1000;
+  Object.values(view.state.units)
+    .filter((unit) => unit.factionId === side && unit.territoryId === territoryId)
+    .reduce((sum, unit) => sum + unit.strength, 0) / 1000;
 
 /** Ultimatums from `sender` that the public ledger shows `me` said yes to in the last turns; none while they are at war (a refusal then writes no war line). */
 export function yieldedTo(view: TreatyView, sender: FactionId | undefined, me: FactionId, within: number): number {
   const diplomacy = diplomacyOf(view.state);
-  const entries = (diplomacy.trust?.entries ?? []).filter((entry) => entry.to === me && entry.turn >= view.state.turnNumber - within && (sender === undefined ? entry.from !== me : entry.from === sender));
+  const entries = (diplomacy.trust?.entries ?? []).filter(
+    (entry) =>
+      entry.to === me &&
+      entry.turn >= view.state.turnNumber - within &&
+      (sender === undefined ? entry.from !== me : entry.from === sender)
+  );
   const bySide = new Map<FactionId, number>();
   for (const entry of entries) {
     const from = entry.from;
@@ -68,7 +87,12 @@ export interface Answer {
 }
 
 /** The answer of `me` to an ultimatum draft, from its own view, with the reasons. */
-export function answerUltimatum(view: TreatyView, me: FactionId, draft: Pick<DraftBody, "clauses" | "lifetime" | "parties" | "ultimatum"> & { readonly author?: FactionId }, options: ScoreOptions = {}): Answer {
+export function answerUltimatum(
+  view: TreatyView,
+  me: FactionId,
+  draft: Pick<DraftBody, "clauses" | "lifetime" | "parties" | "ultimatum"> & { readonly author?: FactionId },
+  options: ScoreOptions = {}
+): Answer {
   const rules = view.scenario.ai.diplomacy as AiDiplomacyRules;
   const sender = draft.author ?? draft.parties.find((party) => party !== me) ?? me;
   const base = scoreTreaty(view, me, draft, options);
@@ -78,18 +102,25 @@ export function answerUltimatum(view: TreatyView, me: FactionId, draft: Pick<Dra
   const motives = motivesOf(view.scenario, me);
   // What the war could cost it is the ground the threat names, if it holds it, and what a war costs anyway: nothing the demand itself asks counts here.
   const own = threat !== undefined && holderOfTerritory(view, threat) === me;
-  const stake = rules.ultimatum.warBase + (own ? groundIncome(view, threat) * 5 + wantOf(view.scenario, motives, me, threat) : 0);
+  const stake =
+    rules.ultimatum.warBase + (own ? groundIncome(view, threat) * 5 + wantOf(view.scenario, motives, me, threat) : 0);
   const add = (reason: Reason): void => {
     const amount = round(reason.amount);
     if (amount !== 0) reasons.push({ ...reason, amount });
   };
-  add({ amount: believed * stake, code: believed < 0.25 ? "bluff-called" : "war-avoided", side: sender, ...(threat === undefined ? {} : { place: threat }) });
+  add({
+    amount: believed * stake,
+    code: believed < 0.25 ? "bluff-called" : "war-avoided",
+    side: sender,
+    ...(threat === undefined ? {} : { place: threat })
+  });
   // Each yes makes the next dearer, the more so the more they are; others' demands it gave in to count for half; after enough it refuses outright.
   const same = yieldedTo(view, sender, me, rules.ultimatum.repeatTurns);
   const all = yieldedTo(view, undefined, me, rules.ultimatum.repeatTurns);
   const pressure = same + 0.5 * (all - same);
   add({ amount: -rules.ultimatum.repeatPenalty * pressure * pressure, code: "repeat-demand", side: sender });
-  if (same >= rules.ultimatum.refuseAfter || all >= 2 * rules.ultimatum.refuseAfter) add({ amount: -rules.scorer.veto, code: "repeat-refuse", side: sender });
+  if (same >= rules.ultimatum.refuseAfter || all >= 2 * rules.ultimatum.refuseAfter)
+    add({ amount: -rules.scorer.veto, code: "repeat-refuse", side: sender });
   const score = round(reasons.reduce((sum, reason) => sum + reason.amount, 0));
   return { score: { reasons, score }, sign: verdictOf(view.scenario, score) };
 }

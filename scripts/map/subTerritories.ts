@@ -44,9 +44,9 @@ export interface SubTerritoryBuild {
 function insetCapital(rings: readonly Ring[], capital: Point, label: Point, inset: number): Point {
   const fits = (point: Point): boolean => containsPoint(rings, point) && distanceToEdges(rings, point) >= inset;
   for (let radius = 0; radius <= 20; radius = Math.round((radius + 0.1) * 10) / 10) {
-    const count = Math.max(1, Math.ceil(2 * Math.PI * radius / 0.1));
+    const count = Math.max(1, Math.ceil((2 * Math.PI * radius) / 0.1));
     for (let step = 0; step < count; step += 1) {
-      const angle = 2 * Math.PI * step / count;
+      const angle = (2 * Math.PI * step) / count;
       const point = { x: capital.x + radius * Math.cos(angle), y: capital.y + radius * Math.sin(angle) };
       if (fits(point)) return point;
     }
@@ -56,13 +56,15 @@ function insetCapital(rings: readonly Ring[], capital: Point, label: Point, inse
 
 export function buildSubTerritories(build: SubTerritoryBuild): BuiltSubTerritory[] {
   const byTerritory = new Map<string, string[]>();
-  for (const [id, entry] of Object.entries(build.subTerritories)) byTerritory.set(entry.territoryId, [...(byTerritory.get(entry.territoryId) ?? []), id]);
+  for (const [id, entry] of Object.entries(build.subTerritories))
+    byTerritory.set(entry.territoryId, [...(byTerritory.get(entry.territoryId) ?? []), id]);
   // Partition parts are traced faces (positive) and holes (negative), so their signed areas add up.
   const parts = new Map<string, { readonly rings: Point[][]; readonly area: number }>();
   const signedArea = (rings: readonly Ring[]): number => rings.reduce((total, ring) => total + ringArea(ring), 0);
   for (const [territoryId, ids] of byTerritory) {
     const rings = build.territoryRings.get(territoryId);
-    if (rings === undefined) throw new Error(`Sub-territories name territory ${territoryId}, which has no region rings.`);
+    if (rings === undefined)
+      throw new Error(`Sub-territories name territory ${territoryId}, which has no region rings.`);
     if (ids.length === 1) {
       parts.set(ids[0] as string, { area: evenOddArea(rings), rings: rings.map((ring) => [...ring]) });
       continue;
@@ -71,10 +73,15 @@ export function buildSubTerritories(build: SubTerritoryBuild): BuiltSubTerritory
     const hand = build.handSplits[territoryId];
     let spec: LabelSpec;
     if (hand !== undefined) {
-      spec = { kind: "lines", lines: hand.lines, seeds: entries.map((entry) => ({ id: entry.id, point: entry.capital })) };
+      spec = {
+        kind: "lines",
+        lines: hand.lines,
+        seeds: entries.map((entry) => ({ id: entry.id, point: entry.capital }))
+      };
     } else {
       const sources = entries.map((entry) => {
-        if (entry.province === undefined) throw new Error(`Sub-territory ${entry.id} has neither a province nor a hand-drawn split.`);
+        if (entry.province === undefined)
+          throw new Error(`Sub-territory ${entry.id} has neither a province nor a hand-drawn split.`);
         return { id: entry.id, rings: entry.province };
       });
       spec = { kind: "polygons", sources };
@@ -93,13 +100,17 @@ export function buildSubTerritories(build: SubTerritoryBuild): BuiltSubTerritory
     if (entry.province !== undefined) {
       const expected = evenOddArea(entry.province);
       const difference = Math.abs(area - expected) / expected;
-      if (difference > build.provinceAreaTolerance) problems.push(`${id} covers ${area.toFixed(0)} against its province's ${expected.toFixed(0)} (${(difference * 100).toFixed(1)}%)`);
+      if (difference > build.provinceAreaTolerance)
+        problems.push(
+          `${id} covers ${area.toFixed(0)} against its province's ${expected.toFixed(0)} (${(difference * 100).toFixed(1)}%)`
+        );
     }
     const ordered = [...rings].sort((left, right) => Math.abs(ringArea(right)) - Math.abs(ringArea(left)));
     const label = poleOfInaccessibility(ordered, 0.25);
     const capital = insetCapital(rings, entry.capital, label, build.capitalInset);
     return { area, capital, id, label, rings, territoryId: entry.territoryId };
   });
-  if (problems.length > 0) throw new Error(`Sub-territory areas disagree with their provinces: ${problems.join("; ")}.`);
+  if (problems.length > 0)
+    throw new Error(`Sub-territory areas disagree with their provinces: ${problems.join("; ")}.`);
   return result;
 }

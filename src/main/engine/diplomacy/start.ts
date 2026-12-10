@@ -5,7 +5,7 @@ import { diplomacyOf, termsSize, withDiplomacy } from "./state";
 import { atWar, warPair } from "./trust";
 
 /**
- * The diplomacy a scenario starts with (note 7): its wars, and its treaties in force on turn 1 with
+ * The diplomacy a scenario starts with: its wars, and its treaties in force on turn 1 with
  * the pacts they form. A starting treaty counts as signed on turn 0, so it is in force from turn 1
  * (`isActive`), and it is judged by the same clause rules and limits as a treaty signed in play, in
  * the data's order, each on the board the ones before it left. One that breaks a rule is left out
@@ -17,7 +17,10 @@ import { atWar, warPair } from "./trust";
  */
 
 /** Why a starting treaty cannot be in force: a clause or limit refusal, too many treaties for a side, or parties at war. */
-export type StartRefusal = DiplomacyRefusal | { readonly code: "too-many-treaties"; readonly factionId: FactionId } | { readonly code: "parties-at-war"; readonly between: readonly [FactionId, FactionId] };
+export type StartRefusal =
+  | DiplomacyRefusal
+  | { readonly code: "too-many-treaties"; readonly factionId: FactionId }
+  | { readonly code: "parties-at-war"; readonly between: readonly [FactionId, FactionId] };
 
 export interface StartProblem {
   readonly refusal: StartRefusal;
@@ -45,14 +48,20 @@ function refusalOf(scenario: Scenario, board: GameState, entry: StartTreaty): St
   }
   const crowded = parties.find((id) => {
     const mine = diplomacy.treaties.filter((treaty) => treaty.parties.includes(id));
-    return mine.length >= limits.maxTreatiesPerSide || mine.reduce((sum, treaty) => sum + termsSize(treaty), termsSize(entry)) > limits.maxTreatyBytes;
+    return (
+      mine.length >= limits.maxTreatiesPerSide ||
+      mine.reduce((sum, treaty) => sum + termsSize(treaty), termsSize(entry)) > limits.maxTreatyBytes
+    );
   });
   if (crowded !== undefined) return { code: "too-many-treaties", factionId: crowded };
   return checkClauses({ lifetime: endTurn, parties, rules, scenario, state: board, viewer: undefined }, clauses);
 }
 
 /** The board with the scenario's starting wars and treaties, and the treaties that had to be left out. */
-export function startDiplomacy(scenario: Scenario, board: GameState): { readonly problems: readonly StartProblem[]; readonly state: GameState } {
+export function startDiplomacy(
+  scenario: Scenario,
+  board: GameState
+): { readonly problems: readonly StartProblem[]; readonly state: GameState } {
   const start = scenario.diplomacy?.start;
   if (start === undefined) return { problems: [], state: board };
   const pairs = start.wars.map(([a, b]) => warPair(a, b));
@@ -65,7 +74,14 @@ export function startDiplomacy(scenario: Scenario, board: GameState): { readonly
       problems.push({ refusal, treatyId: entry.id });
       continue;
     }
-    const treaty: Treaty = { author: entry.parties[0] as FactionId, clauses: entry.clauses, endTurn: entry.endTurn, id: startTreatyId(entry.id), parties: entry.parties, signedTurn: 0 };
+    const treaty: Treaty = {
+      author: entry.parties[0] as FactionId,
+      clauses: entry.clauses,
+      endTurn: entry.endTurn,
+      id: startTreatyId(entry.id),
+      parties: entry.parties,
+      signedTurn: 0
+    };
     const diplomacy = diplomacyOf(state);
     state = formPacts(withDiplomacy(state, { ...diplomacy, treaties: [...diplomacy.treaties, treaty] }), treaty).board;
   }

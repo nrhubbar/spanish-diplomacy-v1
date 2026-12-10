@@ -1,7 +1,7 @@
 import type { BattleDice } from "./dice";
 import { initialStandingRoles } from "./d20/roles";
 import { startDiplomacy } from "./diplomacy/start";
-import { initialSystems } from "./initialSystems";
+import { initialAreaState } from "./initialAreaState";
 import { startDraft, type TurnInput } from "./phases/draft";
 import { runTurnSteps } from "./phases/pipeline";
 import { turnResult } from "./phases/result";
@@ -20,7 +20,7 @@ import type {
 } from "./types";
 
 /**
- * Resolves one turn as the ordered steps of section 2 (`phases/`), each made of the engine's
+ * Resolves one turn as the ordered steps (`phases/`), each made of the engine's
  * own part and the selected rule modules' parts. Rule ids refer to
  * `project/specs/scenario-package.md`. Pure: the same scenario, state, orders, and rolls always
  * give the same result. `dice` stands in for the battle streams in tests only.
@@ -69,7 +69,7 @@ export function initialGameState(scenario: Scenario): GameState {
   }
   const standingRoles = initialStandingRoles(scenario);
   const board: GameState = {
-    ...initialSystems(scenario),
+    ...initialAreaState(scenario),
     cityControl,
     control,
     fortification: {},
@@ -77,6 +77,6 @@ export function initialGameState(scenario: Scenario): GameState {
     turnNumber: 1,
     units
   };
-  // Note 7: the wars and treaties the scenario starts with. The loader refuses a scenario whose starting treaties break a rule.
+  // The wars and treaties the scenario starts with. The loader refuses a scenario whose starting treaties break a rule.
   return startDiplomacy(scenario, board).state;
 }

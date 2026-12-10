@@ -1,4 +1,4 @@
-import type { OutcomeKey } from "../../presentation/outcomes";
+import type { OutcomeKey } from "../../presentation/report/outcomeKeys";
 
 /** Digging-in levels a "dug-in" medallion or emblem can show, one pip each. */
 export type DugInLevel = 1 | 2 | 3;

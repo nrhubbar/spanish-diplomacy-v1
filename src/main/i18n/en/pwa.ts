@@ -3,6 +3,7 @@ import { addMessages } from "../index";
 /** Installing the app on a device, the note after an update, and turn notifications. */
 export const pwa = addMessages({
   "pwa.install": "Install the app",
+  "pwa.installShort": "Install",
   "pwa.ios.title.iphone": "Install on iPhone",
   "pwa.ios.title.ipad": "Install on iPad",
   "pwa.ios.step1": "Tap Share",

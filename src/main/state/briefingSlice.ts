@@ -3,7 +3,7 @@ import type { FactionId } from "../engine/types";
 import { exitGame, startGame } from "./gameActions";
 
 export interface BriefingState {
-  /** Factions whose turn-1 Briefing has opened by itself in the current game (B4). */
+  /** Factions whose turn-1 Briefing has opened by itself in the current game. */
   readonly autoOpenedFor: readonly FactionId[];
 }
 
@@ -15,9 +15,7 @@ const initialState: BriefingState = { autoOpenedFor: [] };
  */
 export const briefingSlice = createSlice({
   extraReducers: (builder) => {
-    builder
-      .addCase(startGame, () => initialState)
-      .addCase(exitGame, () => initialState);
+    builder.addCase(startGame, () => initialState).addCase(exitGame, () => initialState);
   },
   initialState,
   name: "briefing",

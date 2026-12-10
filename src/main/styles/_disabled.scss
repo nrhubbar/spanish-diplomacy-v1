@@ -1,6 +1,6 @@
-// Playtest note 5: a disabled button must not pass for an enabled one. Flat grey-parchment ground,
+// A disabled button must not pass for an enabled one. Flat grey-parchment ground,
 // no shadow, a dashed rule, and dark text that keeps 4.5:1 on it (tested for every scenario theme in
-// src/test/disabledButtons.test.ts). The three colours come from the scenario theme's own ink and
+// src/test/styles/disabledButtons.test.ts). The three colours come from the scenario theme's own ink and
 // canvas (see `:root` in _base.scss), so each theme gets its own greys.
 
 @mixin look {

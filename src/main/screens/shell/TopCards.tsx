@@ -2,9 +2,9 @@ import { type JSX, useId } from "react";
 import type { FactionId, GameState, Scenario } from "../../engine/types";
 import { requireFaction } from "../../engine/lookup";
 import { cssVariables } from "../../components/style";
-import { casualtiesView, menInFull } from "../../presentation/casualties";
-import { turnLabel } from "../../presentation/turn";
-import { endRuleText, playsForShare } from "../../presentation/goals";
+import { casualtiesView, menInFull } from "../../presentation/battle/casualties";
+import { turnLabel } from "../../presentation/turn/calendar";
+import { endRuleText, playsForShare } from "../../presentation/turn/goals";
 import { selectVictoryStanding } from "../../state/selectors";
 import { GoalList, StandingMeter } from "../BriefingView";
 import type { CardContent } from "./CardHost";
@@ -31,19 +31,27 @@ function Casualties({ scenario, state }: Omit<TopCardProps, "viewer">): JSX.Elem
   return (
     <section aria-labelledby={id} className="pane-section turn-casualties">
       <h3 id={id}>{t("shell.turn.casualties")}</h3>
-      <p className="turn-casualties-total">{total === 0 ? t("shell.turn.noCasualties") : t("shell.turn.men", { men: menInFull(total) })}</p>
+      <p className="turn-casualties-total">
+        {total === 0 ? t("shell.turn.noCasualties") : t("shell.turn.men", { men: menInFull(total) })}
+      </p>
       {losing.length === 0 ? null : (
         <table aria-labelledby={id} className="casualty-table">
           <tbody>
             {losing.map((side) => (
-              <tr key={side.factionId} style={cssVariables({ "--faction-color": requireFaction(scenario, side.factionId).color })}>
+              <tr
+                key={side.factionId}
+                style={cssVariables({ "--faction-color": requireFaction(scenario, side.factionId).color })}
+              >
                 <th scope="row">{side.name}</th>
                 <td>{menInFull(side.men)}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr><th scope="row">{t("shell.turn.allSides")}</th><td>{menInFull(total)}</td></tr>
+            <tr>
+              <th scope="row">{t("shell.turn.allSides")}</th>
+              <td>{menInFull(total)}</td>
+            </tr>
           </tfoot>
         </table>
       )}

@@ -2,11 +2,9 @@ import type { FactionId, TerritoryId, UnitId } from "../../ids";
 import type { MoveLeg, MoveOrder, Order } from "../orders";
 import type { RailShortage, Refusal } from "../refusals";
 
-/** Move outcomes (M1-M11, M19-M21) and order outcomes, owned by the movement and reveal phases. */
+/** Move outcomes and order outcomes, owned by the movement and reveal phases. */
 
-export type ValidationResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly refusal: Refusal };
+export type ValidationResult = { readonly ok: true } | { readonly ok: false; readonly refusal: Refusal };
 
 /** Why a move failed to enter its destination. */
 export type BounceCause =
@@ -23,11 +21,11 @@ export interface BouncedMoveOutcome {
   readonly cause: BounceCause;
   readonly kind: "bounced-move";
   readonly order: MoveOrder;
-  /** M21: another faction took the origin, so the army fell back here instead of returning. */
+  /** Another faction took the origin, so the army fell back here instead of returning. */
   readonly retreatedTo?: TerritoryId;
 }
 
-/** Interim M8, and M21 surrender: the army bounced and another faction holds its origin. */
+/** Surrender: the army bounced and another faction holds its origin. */
 export interface DisbandedMoveOutcome {
   readonly capturedByFactionId: FactionId;
   readonly cause: BounceCause;
@@ -37,7 +35,7 @@ export interface DisbandedMoveOutcome {
   readonly order: MoveOrder;
 }
 
-/** M9: an impossible move; its army is disbanded. */
+/** An impossible move; its army is disbanded. */
 export interface InvalidOrderOutcome {
   readonly kind: "invalid-order";
   /** The men of the disbanded army. */
@@ -47,7 +45,7 @@ export interface InvalidOrderOutcome {
 }
 
 /**
- * Section 2 step 1: an order other than a move that failed validation at reveal. Nothing is
+ * Step 1: an order other than a move that failed validation at reveal. Nothing is
  * disbanded, and anything it paid for is refunded.
  */
 export interface RejectedOrderOutcome {
@@ -62,21 +60,21 @@ export interface NoMoveOutcome {
   readonly unitId?: UnitId;
 }
 
-/** C10: a move into territory its faction holds or controls; it always arrives. */
+/** A move into territory its faction holds or controls; it always arrives. */
 export interface ReinforcementArrivedOutcome {
   readonly kind: "reinforcement-arrived";
   readonly order: MoveOrder;
 }
 
-/** M1, M3, M5, D27.1: why an army's move could not go this turn. */
+/** Why an army's move could not go this turn. */
 export type HeldBackCause =
   | { readonly reason: "allowance" | "port-landings" | "amphibious-lane" | "cannot-fight" }
   | { readonly rail: RailShortage; readonly reason: "rail-full" };
 
 /**
- * M1, M3, M5: an army's move did not go. Its route was longer than its allowance, or the
+ * An army's move did not go. Its route was longer than its allowance, or the
  * boarding capital, the landing port or the sea lane had no room left this turn, or it has no
- * unit that can fight and was not joining its own side (D27.1). The army
+ * unit that can fight and was not joining its own side. The army
  * stays where it is and takes its standing order; nothing is disbanded.
  */
 export type MoveHeldBackOutcome = HeldBackCause & {
@@ -87,7 +85,7 @@ export type MoveHeldBackOutcome = HeldBackCause & {
   readonly unitIds: readonly UnitId[];
 };
 
-/** M2 (Q-UX-I3): an enemy army entered a territory the army was passing through; it stopped there and defends it. */
+/** An enemy army entered a territory the army was passing through; it stopped there and defends it. */
 export interface MoveInterceptedOutcome {
   readonly byFactionIds: readonly FactionId[];
   readonly factionId: FactionId;
@@ -98,7 +96,7 @@ export interface MoveInterceptedOutcome {
   readonly unitIds: readonly UnitId[];
 }
 
-/** M3-M5: an army travelled by rail, by sea or on a march; `legs` is the whole route it was given. */
+/** An army travelled by rail, by sea or on a march; `legs` is the whole route it was given. */
 export interface MoveTransitOutcome {
   readonly factionId: FactionId;
   readonly from: TerritoryId;
@@ -108,5 +106,5 @@ export interface MoveTransitOutcome {
   readonly unitIds: readonly UnitId[];
 }
 
-/** Every Milestone 3 outcome of the movement area. Adding a kind here is all the union needs. */
+/** Every outcome of the movement area. Adding a kind here is all the union needs. */
 export type MovementTurnOutcome = MoveHeldBackOutcome | MoveInterceptedOutcome | MoveTransitOutcome;

@@ -1,31 +1,44 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startBrowserSound } from "../../main/audio/browser";
 import type { Play } from "../../main/audio/mixer";
 import { ducking } from "../../main/audio/sounds";
 import { createWebAudioOutput, musicSupport } from "../../main/audio/webAudio";
-import { testRegistry, testStore } from "../support";
+import { testRegistry, testStore } from "../support/support";
 
 type Event = readonly [name: string, ...values: readonly number[]];
 
 class FakeParam {
   readonly events: Event[] = [];
   value = 0;
-  cancelScheduledValues(at: number): void { this.events.push(["cancel", at]); }
-  linearRampToValueAtTime(value: number, at: number): void { this.events.push(["ramp", value, at]); }
-  setTargetAtTime(value: number, at: number): void { this.events.push(["target", value, at]); }
-  setValueAtTime(value: number, at: number): void { this.events.push(["set", value, at]); }
+  cancelScheduledValues(at: number): void {
+    this.events.push(["cancel", at]);
+  }
+  linearRampToValueAtTime(value: number, at: number): void {
+    this.events.push(["ramp", value, at]);
+  }
+  setTargetAtTime(value: number, at: number): void {
+    this.events.push(["target", value, at]);
+  }
+  setValueAtTime(value: number, at: number): void {
+    this.events.push(["set", value, at]);
+  }
 }
 
 class FakeNode {
   readonly to: FakeNode[] = [];
   readonly gain = new FakeParam();
   readonly context: FakeContext;
-  constructor(context: FakeContext) { this.context = context; }
+  constructor(context: FakeContext) {
+    this.context = context;
+  }
   connect(node: FakeNode): FakeNode {
     this.to.push(node);
     return node;
   }
-  disconnect(): void { this.to.length = 0; }
+  disconnect(): void {
+    this.to.length = 0;
+  }
 }
 
 class FakeLimiter extends FakeNode {
@@ -40,13 +53,22 @@ class FakeSource extends FakeNode {
   readonly starts: number[] = [];
   readonly stops: number[] = [];
   end: () => void = () => undefined;
-  constructor(context: FakeContext, readonly options: { readonly buffer: unknown; readonly playbackRate: number }) {
+  constructor(
+    context: FakeContext,
+    readonly options: { readonly buffer: unknown; readonly playbackRate: number }
+  ) {
     super(context);
     context.sources.push(this);
   }
-  addEventListener(_type: string, listener: () => void): void { this.end = listener; }
-  start(at: number): void { this.starts.push(at); }
-  stop(at: number): void { this.stops.push(at); }
+  addEventListener(_type: string, listener: () => void): void {
+    this.end = listener;
+  }
+  start(at: number): void {
+    this.starts.push(at);
+  }
+  stop(at: number): void {
+    this.stops.push(at);
+  }
 }
 
 class FakeContext {
@@ -59,7 +81,9 @@ class FakeContext {
   state = "suspended";
   resume = vi.fn(() => Promise.resolve());
   decodeAudioData = vi.fn(() => Promise.resolve({}));
-  createDynamicsCompressor(): FakeNode { return this.limiter; }
+  createDynamicsCompressor(): FakeNode {
+    return this.limiter;
+  }
   createGain(): FakeNode {
     const node = new FakeNode(this);
     this.gains.push(node);
@@ -73,11 +97,23 @@ class FakeContext {
 }
 
 let contexts: FakeContext[] = [];
-const fetched = vi.fn<(url: string) => Promise<{ arrayBuffer: () => Promise<ArrayBuffer>; ok: boolean; statusText: string }>>(() => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)), ok: true, statusText: "" }));
+const fetched = vi.fn<
+  (url: string) => Promise<{ arrayBuffer: () => Promise<ArrayBuffer>; ok: boolean; statusText: string }>
+>(() => Promise.resolve({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)), ok: true, statusText: "" }));
 const opened = (): FakeContext => contexts[0] as FakeContext;
 const effects = (): FakeNode => opened().gains[0] as FakeNode;
 const tick: Play = { cue: "order", delaysMs: [0, 600], gainDb: 0, id: 1 };
-const loaded = () => vi.waitFor(() => { expect(opened().decodeAudioData).toHaveBeenCalledTimes(fetched.mock.calls.length); }).then(() => new Promise((done) => { setTimeout(done, 0); }));
+const loaded = () =>
+  vi
+    .waitFor(() => {
+      expect(opened().decodeAudioData).toHaveBeenCalledTimes(fetched.mock.calls.length);
+    })
+    .then(
+      () =>
+        new Promise((done) => {
+          setTimeout(done, 0);
+        })
+    );
 
 /** An output after its first gesture, with its effects loaded and its context running. */
 async function running() {
@@ -92,12 +128,15 @@ async function running() {
 beforeEach(() => {
   contexts = [];
   fetched.mockClear();
-  vi.stubGlobal("AudioContext", class extends FakeContext {
-    constructor() {
-      super();
-      contexts.push(this);
+  vi.stubGlobal(
+    "AudioContext",
+    class extends FakeContext {
+      constructor() {
+        super();
+        contexts.push(this);
+      }
     }
-  });
+  );
   vi.stubGlobal("AudioBufferSourceNode", FakeSource);
   vi.stubGlobal("fetch", fetched);
   vi.spyOn(Math, "random").mockReturnValue(0.5);
@@ -144,7 +183,10 @@ describe("effects", () => {
     expect(first.options.playbackRate).toBeCloseTo(1);
     expect(first.to).toEqual([gain]);
     expect(gain.to).toEqual([effects()]);
-    expect(gain.gain.events).toEqual([["set", 0, 10], ["ramp", 1, 10.006]]);
+    expect(gain.gain.events).toEqual([
+      ["set", 0, 10],
+      ["ramp", 1, 10.006]
+    ]);
     last.end();
     expect(gain.to).toEqual([]);
     output.stop(1);
@@ -158,7 +200,11 @@ describe("effects", () => {
     gain.gain.value = 0.7;
     opened().currentTime = 11;
     output.stop(1);
-    expect(gain.gain.events.slice(2)).toEqual([["cancel", 11], ["set", 0.7, 11], ["ramp", 0, 11.06]]);
+    expect(gain.gain.events.slice(2)).toEqual([
+      ["cancel", 11],
+      ["set", 0.7, 11],
+      ["ramp", 0, 11.06]
+    ]);
     expect(opened().sources.map(({ stops }) => stops)).toEqual([[11.06], [11.06]]);
   });
 
@@ -173,8 +219,22 @@ describe("effects", () => {
   });
 
   it.each([
-    ["is not found", () => { fetched.mockResolvedValueOnce({ arrayBuffer: () => Promise.reject(new Error("unread")), ok: false, statusText: "Not Found" }); }],
-    ["does not arrive", () => { fetched.mockRejectedValueOnce(new Error("offline")); }]
+    [
+      "is not found",
+      () => {
+        fetched.mockResolvedValueOnce({
+          arrayBuffer: () => Promise.reject(new Error("unread")),
+          ok: false,
+          statusText: "Not Found"
+        });
+      }
+    ],
+    [
+      "does not arrive",
+      () => {
+        fetched.mockRejectedValueOnce(new Error("offline"));
+      }
+    ]
   ])("ask again for a file that %s, at a later gesture", async (_name, fail) => {
     fail();
     const output = createWebAudioOutput();
@@ -183,11 +243,17 @@ describe("effects", () => {
     const files = fetched.mock.calls.length;
     const [lost] = fetched.mock.calls[0] as [string];
     opened().state = "running";
-    await vi.waitFor(() => { expect(opened().decodeAudioData).toHaveBeenCalledTimes(files - 1); });
-    await new Promise((done) => { setTimeout(done, 0); });
+    await vi.waitFor(() => {
+      expect(opened().decodeAudioData).toHaveBeenCalledTimes(files - 1);
+    });
+    await new Promise((done) => {
+      setTimeout(done, 0);
+    });
     output.unlock();
     expect(fetched.mock.calls.slice(files)).toEqual([[lost]]);
-    await new Promise((done) => { setTimeout(done, 0); });
+    await new Promise((done) => {
+      setTimeout(done, 0);
+    });
     expect(opened().decodeAudioData).toHaveBeenCalledTimes(files);
     output.unlock();
     expect(fetched).toHaveBeenCalledTimes(files + 1);
@@ -222,12 +288,18 @@ describe("effects", () => {
 
 describe("music", () => {
   // Fades run on the test's own clock, so none can outlive its test or depend on the host's speed.
-  beforeEach(() => { vi.useFakeTimers(); return () => { vi.useRealTimers(); }; });
+  beforeEach(() => {
+    vi.useFakeTimers();
+    return () => {
+      vi.useRealTimers();
+    };
+  });
 
   const fadeMs = 300;
   const ignoreVolume = () => vi.spyOn(HTMLMediaElement.prototype, "volume", "get").mockReturnValue(1);
   /** The elements music was asked to play on, in order. */
-  const played = (): HTMLAudioElement[] => vi.mocked(HTMLMediaElement.prototype.play).mock.contexts as HTMLAudioElement[];
+  const played = (): HTMLAudioElement[] =>
+    vi.mocked(HTMLMediaElement.prototype.play).mock.contexts as HTMLAudioElement[];
 
   it("finds what the browser can do by trying it", () => {
     expect(musicSupport()).toEqual({ aac: true, opus: true, volume: true });
@@ -238,7 +310,7 @@ describe("music", () => {
 
   it("sets the element's own volume where it can", async () => {
     const output = createWebAudioOutput();
-    output.setMusic(true, 0.4);
+    output.setMusic("game", 0.4);
     const [first] = played() as [HTMLAudioElement];
     expect(first.src).toContain(".ogg");
     await vi.advanceTimersByTimeAsync(fadeMs);
@@ -247,7 +319,7 @@ describe("music", () => {
     await vi.advanceTimersByTimeAsync(ducking.attackMs);
     expect(first.volume).toBeCloseTo(0.4 * 0.398, 2);
     expect(contexts).toHaveLength(0);
-    output.setMusic(false, 0);
+    output.setMusic("off", 0);
     await vi.advanceTimersByTimeAsync(fadeMs);
     expect(first.getAttribute("src")).toBeNull();
   });
@@ -255,7 +327,7 @@ describe("music", () => {
   it("goes through a gain node where it cannot", async () => {
     ignoreVolume();
     const output = createWebAudioOutput();
-    output.setMusic(true, 0.4);
+    output.setMusic("game", 0.4);
     expect(played()[0]?.src).toContain(".m4a");
     output.unlock();
     const context = opened();
@@ -271,9 +343,22 @@ describe("music", () => {
 describe("the browser's own controls", () => {
   it("mute and unmute the music, and a gesture opens sound until it is stopped", () => {
     const handlers = new Map<string, () => void>();
-    const mediaSession = { metadata: undefined as unknown, setActionHandler: (name: string, handler: () => void) => { handlers.set(name, handler); } };
+    const mediaSession = {
+      metadata: undefined as unknown,
+      setActionHandler: (name: string, handler: () => void) => {
+        handlers.set(name, handler);
+      }
+    };
     Object.defineProperty(navigator, "mediaSession", { configurable: true, value: mediaSession });
-    vi.stubGlobal("MediaMetadata", class { readonly title: string; constructor({ title }: { title: string }) { this.title = title; } });
+    vi.stubGlobal(
+      "MediaMetadata",
+      class {
+        readonly title: string;
+        constructor({ title }: { title: string }) {
+          this.title = title;
+        }
+      }
+    );
     const store = testStore();
     const stop = startBrowserSound(store, testRegistry());
     expect(mediaSession.metadata).toMatchObject({ title: "Spirit of Hegemony" });

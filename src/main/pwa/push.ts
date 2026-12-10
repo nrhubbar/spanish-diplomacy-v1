@@ -38,7 +38,10 @@ export type PushState =
 /** The parts of the browser the module touches, so tests pass fakes. */
 export interface PushHost {
   readonly ios: boolean;
-  readonly notification?: { readonly permission: "default" | "denied" | "granted"; requestPermission: () => Promise<"default" | "denied" | "granted"> };
+  readonly notification?: {
+    readonly permission: "default" | "denied" | "granted";
+    requestPermission: () => Promise<"default" | "denied" | "granted">;
+  };
   readonly pushManager: boolean;
   readonly serviceWorker?: { getRegistration: () => Promise<PushRegistration | undefined> };
   readonly standalone: boolean;
@@ -61,11 +64,16 @@ export interface PushRegistration {
 
 /** The server calls, passed in by whoever owns the HTTP client (the remote client). Both reject on failure. */
 export interface PushSender {
-  create: (subscription: { readonly endpoint: string; readonly keys: { readonly auth: string; readonly p256dh: string } }) => Promise<void>;
+  create: (subscription: {
+    readonly endpoint: string;
+    readonly keys: { readonly auth: string; readonly p256dh: string };
+  }) => Promise<void>;
   remove: (endpoint: string) => Promise<void>;
 }
 
-export type EnableResult = { readonly ok: true } | { readonly ok: false; readonly reason: "denied" | "dismissed" | "failed" | "install-first" | "unsupported" };
+export type EnableResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: "denied" | "dismissed" | "failed" | "install-first" | "unsupported" };
 
 /** The deploy's VAPID public key (base64url), or nothing when the build has none. */
 export const vapidPublicKey = (): string => (import.meta.env["VITE_VAPID_PUBLIC_KEY"] as string | undefined) ?? "";
@@ -87,19 +95,27 @@ export function browserPushHost(): PushHost {
     ...("Notification" in window ? { notification: window.Notification } : {}),
     pushManager: "PushManager" in window,
     ...("serviceWorker" in nav ? { serviceWorker: nav.serviceWorker } : {}),
-    standalone: (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) || nav.standalone === true
+    standalone:
+      (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches) ||
+      nav.standalone === true
   };
 }
 
-async function currentSubscription(host: PushHost): Promise<{ readonly registration: PushRegistration | undefined; readonly subscription: BrowserSubscription | null }> {
+async function currentSubscription(
+  host: PushHost
+): Promise<{ readonly registration: PushRegistration | undefined; readonly subscription: BrowserSubscription | null }> {
   const registration = await host.serviceWorker?.getRegistration();
-  return { registration, subscription: registration === undefined ? null : await registration.pushManager.getSubscription() };
+  return {
+    registration,
+    subscription: registration === undefined ? null : await registration.pushManager.getSubscription()
+  };
 }
 
 /** Where this device stands. Reads only: never asks, never subscribes. */
 export async function pushState(host: PushHost, publicKey: string = vapidPublicKey()): Promise<PushState> {
   if (host.ios && !host.standalone) return "install-first";
-  if (host.notification === undefined || !host.pushManager || host.serviceWorker === undefined || publicKey === "") return "unsupported";
+  if (host.notification === undefined || !host.pushManager || host.serviceWorker === undefined || publicKey === "")
+    return "unsupported";
   if (host.notification.permission === "denied") return "denied";
   try {
     const { registration, subscription } = await currentSubscription(host);
@@ -113,7 +129,10 @@ export async function pushState(host: PushHost, publicKey: string = vapidPublicK
 
 /** base64url to the bytes `subscribe` wants. */
 export function keyBytes(text: string): Uint8Array<ArrayBuffer> {
-  const padded = text.replaceAll("-", "+").replaceAll("_", "/").padEnd(Math.ceil(text.length / 4) * 4, "=");
+  const padded = text
+    .replaceAll("-", "+")
+    .replaceAll("_", "/")
+    .padEnd(Math.ceil(text.length / 4) * 4, "=");
   return Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
 }
 
@@ -122,7 +141,11 @@ export function keyBytes(text: string): Uint8Array<ArrayBuffer> {
  * not answered yet, subscribes with the deploy's VAPID key, then tells the server through `sender`.
  * If the server refuses, the browser subscription is dropped again so the two never disagree.
  */
-export async function enablePush(host: PushHost, sender: PushSender, publicKey: string = vapidPublicKey()): Promise<EnableResult> {
+export async function enablePush(
+  host: PushHost,
+  sender: PushSender,
+  publicKey: string = vapidPublicKey()
+): Promise<EnableResult> {
   const state = await pushState(host, publicKey);
   if (state === "install-first" || state === "unsupported" || state === "denied") return { ok: false, reason: state };
   try {
@@ -135,7 +158,9 @@ export async function enablePush(host: PushHost, sender: PushSender, publicKey: 
     // A subscription made with another key (the deploy's key changed) can never be sent to: make a new one.
     const reusable = existing !== null && madeWith(existing, publicKey);
     if (existing !== null && !reusable) await existing.unsubscribe();
-    const subscription = reusable ? existing : await registration.pushManager.subscribe({ applicationServerKey: keyBytes(publicKey), userVisibleOnly: true });
+    const subscription = reusable
+      ? existing
+      : await registration.pushManager.subscribe({ applicationServerKey: keyBytes(publicKey), userVisibleOnly: true });
     const json = subscription.toJSON();
     const auth = json.keys?.["auth"];
     const p256dh = json.keys?.["p256dh"];
@@ -161,7 +186,11 @@ export async function enablePush(host: PushHost, sender: PushSender, publicKey: 
  * `always` is set, which sign-out uses: the browser's subscription is dropped regardless, and the
  * server's row goes the next time the push service calls it gone.
  */
-export async function disablePush(host: PushHost, sender: PushSender, options: { readonly always?: boolean } = {}): Promise<boolean> {
+export async function disablePush(
+  host: PushHost,
+  sender: PushSender,
+  options: { readonly always?: boolean } = {}
+): Promise<boolean> {
   try {
     const { subscription } = await currentSubscription(host);
     if (subscription === null) return true;
@@ -183,16 +212,25 @@ export async function disablePush(host: PushHost, sender: PushSender, options: {
  * On app load, when signed in: tells the server about this browser's current subscription again,
  * if the player already has notifications on. Never asks. Returns whether it did.
  */
-export async function refreshPush(host: PushHost, sender: PushSender, publicKey: string = vapidPublicKey()): Promise<boolean> {
-  if (await pushState(host, publicKey) !== "subscribed") return false;
+export async function refreshPush(
+  host: PushHost,
+  sender: PushSender,
+  publicKey: string = vapidPublicKey()
+): Promise<boolean> {
+  if ((await pushState(host, publicKey)) !== "subscribed") return false;
   try {
     const { registration, subscription } = await currentSubscription(host);
     if (registration === undefined || subscription === null) return false;
     // Permission is already granted, so a new subscription for a changed key needs no prompt.
-    const current = madeWith(subscription, publicKey) ? subscription : await (async () => {
-      await subscription.unsubscribe();
-      return registration.pushManager.subscribe({ applicationServerKey: keyBytes(publicKey), userVisibleOnly: true });
-    })();
+    const current = madeWith(subscription, publicKey)
+      ? subscription
+      : await (async () => {
+          await subscription.unsubscribe();
+          return registration.pushManager.subscribe({
+            applicationServerKey: keyBytes(publicKey),
+            userVisibleOnly: true
+          });
+        })();
     const json = current.toJSON();
     const auth = json.keys?.["auth"];
     const p256dh = json.keys?.["p256dh"];
@@ -215,11 +253,17 @@ export function gameFromHash(hash: string): string | undefined {
  * Calls `open` with the game id when the worker focuses this page for a tapped notification.
  * Returns the stop function. (A cold start reads `gameFromHash(location.hash)` instead.)
  */
-export function onOpenGame(open: (gameId: string) => void, target: Pick<ServiceWorkerContainer, "addEventListener" | "removeEventListener"> = navigator.serviceWorker): () => void {
+export function onOpenGame(
+  open: (gameId: string) => void,
+  target: Pick<ServiceWorkerContainer, "addEventListener" | "removeEventListener"> = navigator.serviceWorker
+): () => void {
   const listener = (event: MessageEvent): void => {
     const data = event.data as { readonly gameId?: unknown; readonly type?: unknown } | null;
-    if (data?.type === "open-game" && typeof data.gameId === "string" && /^[A-Za-z0-9_-]{1,120}$/u.test(data.gameId)) open(data.gameId);
+    if (data?.type === "open-game" && typeof data.gameId === "string" && /^[A-Za-z0-9_-]{1,120}$/u.test(data.gameId))
+      open(data.gameId);
   };
   target.addEventListener("message", listener);
-  return () => { target.removeEventListener("message", listener); };
+  return () => {
+    target.removeEventListener("message", listener);
+  };
 }

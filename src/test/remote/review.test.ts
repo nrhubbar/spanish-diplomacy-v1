@@ -1,25 +1,47 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createRemoteClient } from "../../main/remote/client";
 import { createDevAuth } from "../../main/remote/devAuth";
 import { scenario } from "../server/fixtures";
 import { harness, lobby, republic, started } from "../server/http/harness";
-import { fakePage, fakeSockets, gid, handlerFetch, manualTimers, memoryStorage, player, someOrder, until } from "./support";
+import {
+  fakePage,
+  fakeSockets,
+  gid,
+  handlerFetch,
+  manualTimers,
+  memoryStorage,
+  player,
+  someOrder,
+  tick,
+  until,
+  fakeTimeEachTest
+} from "./support";
 
-const tick = (ms = 15): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
-const refusals = (p: ReturnType<typeof player>) => p.events.flatMap((event) => (event.kind === "refused" ? [event] : []));
-const stored = async (h: ReturnType<typeof harness>, gameId: string) => (await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" }))?.record;
-const saveOf = (orders: unknown[], revision: number) => ({ factionId: republic, kind: "save-orders" as const, orders: orders as never, revision, turnNumber: 1 });
+fakeTimeEachTest();
+
+const refusals = (p: ReturnType<typeof player>) =>
+  p.events.flatMap((event) => (event.kind === "refused" ? [event] : []));
+const stored = async (h: ReturnType<typeof harness>, gameId: string) =>
+  (await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" }))?.record;
+const saveOf = (orders: unknown[], revision: number) => ({
+  factionId: republic,
+  kind: "save-orders" as const,
+  orders: orders as never,
+  revision,
+  turnNumber: 1
+});
 
 /** A fetch that does the call for real and then loses the reply, for the first `times` calls of an action. */
 function losing(real: typeof fetch, action: string, times = 1): typeof fetch {
   let left = times;
-  return ((input, init) => {
+  return (input, init) => {
     const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (!target.endsWith(`/${action}`) || left <= 0) return real(input, init);
     left -= 1;
-    return real(input, init).then(() => { throw new TypeError("the reply was lost"); });
-  });
+    return real(input, init).then(() => {
+      throw new TypeError("the reply was lost");
+    });
+  };
 }
 
 describe("M1: a socket the server refuses", () => {
@@ -29,7 +51,12 @@ describe("M1: a socket the server refuses", () => {
     const sockets = fakeSockets();
     const clock = manualTimers();
     const fetched = handlerFetch(h);
-    const ana = player(h, "ana", { fetch: fetched.fetch, sockets: sockets.factory, socketUrl: "wss://socket.test", timers: clock.timers });
+    const ana = player(h, "ana", {
+      fetch: fetched.fetch,
+      sockets: sockets.factory,
+      socketUrl: "wss://socket.test",
+      timers: clock.timers
+    });
     await ana.client.online.open(gid(gameId));
     await until(() => sockets.all.length === 1);
     sockets.all[0]?.open();
@@ -70,13 +97,21 @@ describe("M1: a socket the server refuses", () => {
     const { gameId } = await started(h);
     const sockets = fakeSockets();
     const clock = manualTimers();
-    const ana = player(h, "ana", { random: () => 1, sockets: sockets.factory, socketUrl: "wss://socket.test", timers: clock.timers });
+    const ana = player(h, "ana", {
+      random: () => 1,
+      sockets: sockets.factory,
+      socketUrl: "wss://socket.test",
+      timers: clock.timers
+    });
     await ana.client.online.open(gid(gameId));
     for (let round = 0; round < 4; round += 1) {
       await until(() => sockets.all.length === round + 1);
       sockets.all[round]?.open();
       sockets.all[round]?.drop();
-      for (let guard = 0; guard < 12 && sockets.all.length < round + 2; guard += 1) { clock.run(); await tick(1); }
+      for (let guard = 0; guard < 12 && sockets.all.length < round + 2; guard += 1) {
+        clock.run();
+        await tick(1);
+      }
     }
     // Not the poll (20 s), the ping (4 min) or the wait for an answer (3 s): the socket's own retries.
     expect(clock.waits.filter((wait) => ![3000, 20_000, 240_000].includes(wait))).toEqual([1000, 2000, 4000, 8000]);
@@ -89,7 +124,12 @@ describe("M1: a socket the server refuses", () => {
     const sockets = fakeSockets();
     const clock = manualTimers();
     const fetched = handlerFetch(h);
-    const ana = player(h, "ana", { fetch: fetched.fetch, sockets: sockets.factory, socketUrl: "wss://socket.test", timers: clock.timers });
+    const ana = player(h, "ana", {
+      fetch: fetched.fetch,
+      sockets: sockets.factory,
+      socketUrl: "wss://socket.test",
+      timers: clock.timers
+    });
     await ana.client.online.open(gid(gameId));
     await until(() => sockets.all.length === 1);
     sockets.all[0]?.open();
@@ -171,7 +211,14 @@ describe("M3 and M4: orders that are not lost", () => {
     const real = handlerFetch(h).fetch;
     const inits: (RequestInit | undefined)[] = [];
     const page = fakePage();
-    const ana = player(h, "ana", { debounceMs: 60_000, fetch: ((input, init) => { inits.push(init); return real(input, init); }), page });
+    const ana = player(h, "ana", {
+      debounceMs: 60_000,
+      fetch: (input, init) => {
+        inits.push(init);
+        return real(input, init);
+      },
+      page
+    });
     await ana.client.online.open(gid(gameId));
     const order = someOrder(ana.views().at(-1), republic);
     ana.client.send({ command: saveOf([order], 1), gameId: gid(gameId), kind: "game" });
@@ -187,9 +234,14 @@ describe("M3 and M4: orders that are not lost", () => {
     const real = handlerFetch(h).fetch;
     let down = false;
     const page = fakePage();
-    const ana = player(h, "ana", { fetch: ((input, init) => (down ? Promise.reject(new TypeError("offline")) : real(input, init))), page });
+    const ana = player(h, "ana", {
+      fetch: (input, init) => (down ? Promise.reject(new TypeError("offline")) : real(input, init)),
+      page
+    });
     const flags: boolean[] = [];
-    ana.client.online.subscribeUnsaved((value) => { flags.push(value); });
+    ana.client.online.subscribeUnsaved((value) => {
+      flags.push(value);
+    });
     await ana.client.online.open(gid(gameId));
     const order = someOrder(ana.views().at(-1), republic);
     down = true;
@@ -212,7 +264,10 @@ describe("M3 and M4: orders that are not lost", () => {
     const real = handlerFetch(h).fetch;
     let down = false;
     const page = fakePage();
-    const ana = player(h, "ana", { fetch: ((input, init) => (down ? Promise.reject(new TypeError("offline")) : real(input, init))), page });
+    const ana = player(h, "ana", {
+      fetch: (input, init) => (down ? Promise.reject(new TypeError("offline")) : real(input, init)),
+      page
+    });
     await ana.client.online.open(gid(gameId));
     const order = someOrder(ana.views().at(-1), republic);
     down = true;
@@ -224,7 +279,11 @@ describe("M3 and M4: orders that are not lost", () => {
     expect((await stored(h, gameId))?.orders[republic]?.revision).toBe(1);
     // End Turn that cannot be sent keeps its orders to be sent again.
     down = true;
-    ana.client.send({ command: { factionId: republic, kind: "end-turn", orders: [order], revision: 2, turnNumber: 1 }, gameId: gid(gameId), kind: "game" });
+    ana.client.send({
+      command: { factionId: republic, kind: "end-turn", orders: [order], revision: 2, turnNumber: 1 },
+      gameId: gid(gameId),
+      kind: "game"
+    });
     await until(() => refusals(ana).length === 1);
     expect(ana.client.online.hasUnsaved()).toBe(true);
     down = false;
@@ -241,7 +300,10 @@ describe("M5: two opens racing", () => {
     const sockets = fakeSockets();
     const clock = manualTimers();
     const ana = player(h, "ana", { sockets: sockets.factory, socketUrl: "wss://socket.test", timers: clock.timers });
-    const [first, second] = await Promise.all([ana.client.online.open(gid(gameId)), ana.client.online.open(gid(gameId))]);
+    const [first, second] = await Promise.all([
+      ana.client.online.open(gid(gameId)),
+      ana.client.online.open(gid(gameId))
+    ]);
     expect(first.ok && second.ok).toBe(true);
     await until(() => sockets.all.length >= 1);
     await tick(20);
@@ -276,10 +338,16 @@ describe("S5: End Turn and the save before it", () => {
     const ana = player(h, "ana", { debounceMs: 1, fetch: fetched.fetch });
     await ana.client.online.open(gid(gameId));
     ana.client.send({ command: saveOf([], 1), gameId: gid(gameId), kind: "game" });
-    ana.client.send({ command: { factionId: republic, kind: "end-turn", orders: [], revision: 2, turnNumber: 1 }, gameId: gid(gameId), kind: "game" });
+    ana.client.send({
+      command: { factionId: republic, kind: "end-turn", orders: [], revision: 2, turnNumber: 1 },
+      gameId: gid(gameId),
+      kind: "game"
+    });
     await until(() => fetched.calls.count("StopSeat") === 1);
     await tick(20);
-    const sent = fetched.calls.list.filter((call) => call.action === "CreateOrders").map((call) => (call.body as { revision: number }).revision);
+    const sent = fetched.calls.list
+      .filter((call) => call.action === "CreateOrders")
+      .map((call) => (call.body as { revision: number }).revision);
     expect(sent).toEqual([2]);
   });
 });
@@ -313,8 +381,13 @@ describe("what the server may say that this version does not know", () => {
       const reply = await real(input, init);
       const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (!target.endsWith("/ListGames")) return reply;
-      const body = await reply.json() as { games: Record<string, unknown>[] };
-      const odd = { ...body.games[0], reason: "from-the-future", seats: (body.games[0]?.["seats"] as { holder: string }[]).map((seat) => ({ ...seat, holder: "ROBOT" })), status: "ARCHIVED" };
+      const body = (await reply.json()) as { games: Record<string, unknown>[] };
+      const odd = {
+        ...body.games[0],
+        reason: "from-the-future",
+        seats: (body.games[0]?.["seats"] as { holder: string }[]).map((seat) => ({ ...seat, holder: "ROBOT" })),
+        status: "ARCHIVED"
+      };
       return new Response(JSON.stringify({ games: [odd, { nonsense: true }] }), { status: 200 });
     }) as typeof fetch;
     const ana = player(h, "ana", { fetch: rewrite });
@@ -331,7 +404,10 @@ describe("S2: calls that may be repeated", () => {
   it("does not repeat CreateGame after a network error", async () => {
     const h = harness();
     const fetched = handlerFetch(h);
-    const ana = player(h, "ana", { fetch: losing(fetched.fetch, "CreateGame", 5), retry: { attempts: 4, baseMs: 1, maxMs: 1 } });
+    const ana = player(h, "ana", {
+      fetch: losing(fetched.fetch, "CreateGame", 5),
+      retry: { attempts: 4, baseMs: 1, maxMs: 1 }
+    });
     const made = await ana.client.online.create({ scenarioId: scenario.id, timerMinutes: 0 });
     expect(made).toEqual({ ok: false, refusal: { code: "network" } });
     expect(fetched.calls.count("CreateGame")).toBe(1);
@@ -368,18 +444,47 @@ describe("S1: a 401 gets one refresh first", () => {
     let renewed = 0;
     let valid = false;
     const real = handlerFetch(h).fetch;
-    const fetching = ((input, init) => (valid ? real(input, init) : Promise.resolve(new Response("{}", { status: 401 })))) as typeof fetch;
-    const client = createRemoteClient({ apiUrl: "https://api.test", auth: { ...auth, renew: () => { renewed += 1; valid = true; return Promise.resolve(true); } }, fetch: fetching, makeSocket: fakeSockets().factory });
+    const fetching = ((input, init) =>
+      valid ? real(input, init) : Promise.resolve(new Response("{}", { status: 401 }))) as typeof fetch;
+    const client = createRemoteClient({
+      apiUrl: "https://api.test",
+      auth: {
+        ...auth,
+        renew: () => {
+          renewed += 1;
+          valid = true;
+          return Promise.resolve(true);
+        }
+      },
+      fetch: fetching,
+      makeSocket: fakeSockets().factory
+    });
     expect((await client.online.list()).ok).toBe(true);
     expect(renewed).toBe(1);
     expect(auth.state().kind).toBe("signed-in");
     valid = false;
-    const stubborn = createRemoteClient({ apiUrl: "https://api.test", auth: { ...auth, renew: () => { renewed += 1; return Promise.resolve(true); } }, fetch: fetching, makeSocket: fakeSockets().factory });
+    const stubborn = createRemoteClient({
+      apiUrl: "https://api.test",
+      auth: {
+        ...auth,
+        renew: () => {
+          renewed += 1;
+          return Promise.resolve(true);
+        }
+      },
+      fetch: fetching,
+      makeSocket: fakeSockets().factory
+    });
     expect(await stubborn.online.list()).toEqual({ ok: false, refusal: { code: "signed-out" } });
     expect(renewed).toBe(2);
     expect(auth.state().kind).toBe("signed-out");
     await auth.signIn("ana");
-    const failing = createRemoteClient({ apiUrl: "https://api.test", auth: { ...auth, renew: () => Promise.reject(new Error("no")) }, fetch: fetching, makeSocket: fakeSockets().factory });
+    const failing = createRemoteClient({
+      apiUrl: "https://api.test",
+      auth: { ...auth, renew: () => Promise.reject(new Error("no")) },
+      fetch: fetching,
+      makeSocket: fakeSockets().factory
+    });
     expect(await failing.online.list()).toEqual({ ok: false, refusal: { code: "signed-out" } });
   });
 });
@@ -394,8 +499,11 @@ describe("version order", () => {
       const reply = await real(input, init);
       const target = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       if (!older || !/\/(GetGame|StartGame)$/u.test(target)) return reply;
-      const body = await reply.json() as { game?: { version: number } };
-      return new Response(JSON.stringify(body.game === undefined ? body : { game: { ...body.game, version: body.game.version - 1 } }), { status: 200 });
+      const body = (await reply.json()) as { game?: { version: number } };
+      return new Response(
+        JSON.stringify(body.game === undefined ? body : { game: { ...body.game, version: body.game.version - 1 } }),
+        { status: 200 }
+      );
     }) as typeof fetch;
     const ana = player(h, "ana", { fetch: fetching });
     await ana.client.online.open(gid(gameId));
@@ -416,7 +524,11 @@ describe("version order", () => {
     await ana.client.online.open(gid(gameId));
     await h.call("ana", "StopGame", { gameId });
     const known = fetched.calls.count("GetGame");
-    ana.client.send({ command: { factionId: republic, kind: "open", turnNumber: 1 }, gameId: gid(gameId), kind: "game" });
+    ana.client.send({
+      command: { factionId: republic, kind: "open", turnNumber: 1 },
+      gameId: gid(gameId),
+      kind: "game"
+    });
     ana.client.send({ gameId: gid(gameId), kind: "expire", turnNumber: 1 });
     await until(() => refusals(ana).length > 0);
     await tick(20);

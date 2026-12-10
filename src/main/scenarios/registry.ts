@@ -8,7 +8,7 @@ import { checkGeometry, loadPackage, type MapRect, PackageValidationError, type 
  */
 export interface PackageSources {
   readonly maps: Readonly<Record<string, unknown>>;
-  /** Each scenario folder's optional `plugin.ts` export `plugin` (E3), keyed by its path. */
+  /** Each scenario folder's optional `plugin.ts` export `plugin`, keyed by its path. */
   readonly plugins?: Readonly<Record<string, ScenarioPlugin>>;
   readonly rawAssets: Readonly<Record<string, () => Promise<string>>>;
   readonly scenarios: Readonly<Record<string, unknown>>;
@@ -29,6 +29,8 @@ export interface MapAssets {
 
 export interface ScenarioSummary {
   readonly id: ScenarioId;
+  /** False for a package the pickers leave out (the tutorial); `chooseScenario` still starts it. */
+  readonly listed: boolean;
   readonly name: string;
   readonly snapshotLabel: string;
 }
@@ -70,7 +72,9 @@ function packageModules(scenarioPath: string, plugin: ScenarioPlugin | undefined
   try {
     return createModuleRegistry(plugin === undefined ? [] : [plugin]);
   } catch (error) {
-    throw new PackageValidationError(scenarioPath, [`plugin: ${error instanceof Error ? error.message : String(error)}`]);
+    throw new PackageValidationError(scenarioPath, [
+      `plugin: ${error instanceof Error ? error.message : String(error)}`
+    ]);
   }
 }
 
@@ -96,7 +100,14 @@ export function createScenarioRegistry(...sourceSets: readonly PackageSources[])
     const mapPath = reference === undefined ? "(missing map)" : resolveRelative(scenarioPath, reference);
     try {
       const modules = packageModules(scenarioPath, plugins.get(resolveRelative(scenarioPath, "plugin.ts")));
-      const loaded = loadPackage({ assetPaths, mapDocument: maps.get(mapPath), mapPath, modules, scenarioDocument, scenarioPath });
+      const loaded = loadPackage({
+        assetPaths,
+        mapDocument: maps.get(mapPath),
+        mapPath,
+        modules,
+        scenarioDocument,
+        scenarioPath
+      });
       if (packages.has(loaded.scenario.id)) {
         throw new PackageValidationError(scenarioPath, [`duplicate scenario id "${loaded.scenario.id}"`]);
       }
@@ -121,11 +132,13 @@ export function createScenarioRegistry(...sourceSets: readonly PackageSources[])
 
   const registry: ScenarioRegistry = {
     problems,
-    list: () => [...packages.values()].map(({ scenario }) => ({
-      id: scenario.id,
-      name: scenario.name,
-      snapshotLabel: scenario.snapshotLabel
-    })),
+    list: () =>
+      [...packages.values()].map(({ scenario }) => ({
+        id: scenario.id,
+        listed: scenario.listed !== false,
+        name: scenario.name,
+        snapshotLabel: scenario.snapshotLabel
+      })),
     require: (id) => {
       const loaded = packages.get(id);
       if (loaded === undefined) throw new Error(`Unknown scenario "${id}".`);
@@ -143,11 +156,17 @@ export function createScenarioRegistry(...sourceSets: readonly PackageSources[])
         const symbols = await Promise.all(
           [...map.unitSymbolPaths].map(async ([typeId, path]) => [typeId, await loadRaw(path)] as const)
         );
-        const terrain = map.terrain === undefined
-          ? undefined
-          : {
-              layers: await Promise.all(map.terrain.layers.map(async (layer) => ({ bounds: layer.bounds, url: await loadUrl(layer.imagePath) })))
-            };
+        const terrain =
+          map.terrain === undefined
+            ? undefined
+            : {
+                layers: await Promise.all(
+                  map.terrain.layers.map(async (layer) => ({
+                    bounds: layer.bounds,
+                    url: await loadUrl(layer.imagePath)
+                  }))
+                )
+              };
         const assets: MapAssets = {
           geometrySvg,
           unitSymbols: new Map(symbols),

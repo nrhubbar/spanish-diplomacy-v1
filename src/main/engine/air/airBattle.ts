@@ -2,10 +2,18 @@ import { compareIds } from "../board";
 import { scoreFor } from "../d20/odds";
 import { d20Faces } from "../d20/rules";
 import { dieFaces } from "../dice";
-import type { AirBattleAircraft, AirBattleInput, AirBattleResult, AirBattleRow, AirBattleSide, GroundSupportApplied, UnitId } from "../types";
+import type {
+  AirBattleAircraft,
+  AirBattleInput,
+  AirBattleResult,
+  AirBattleRow,
+  AirBattleSide,
+  GroundSupportApplied,
+  UnitId
+} from "../types";
 
 /**
- * R11: the air battle fought before a battle when both sides have aircraft over it (Ground
+ * The air battle fought before a battle when both sides have aircraft over it (Ground
  * Support or Patrol), or the attacker's Air Support faces the defender's AA. One d20 decides it
  * for both: the die, plus the air roll of each of the attacker's aircraft (the `air-battle`
  * effect: 2 a fighter, 1 a bomber in Spain), less the defender's aircraft and AA, kept within 0 to
@@ -13,7 +21,14 @@ import type { AirBattleAircraft, AirBattleInput, AirBattleResult, AirBattleRow, 
  * nobody, and says how many aircraft each side loses. Recon takes no part. The die comes from the
  * `air-battle` stream. Pure and roll-free: the caller rolls.
  */
-export type { AirBattleAircraft, AirBattleInput, AirBattleResult, AirBattleRow, AirBattleSide, GroundSupportApplied } from "../types";
+export type {
+  AirBattleAircraft,
+  AirBattleInput,
+  AirBattleResult,
+  AirBattleRow,
+  AirBattleSide,
+  GroundSupportApplied
+} from "../types";
 
 /** One row of the air battle table and its chance, 0 to 1; the rows' chances sum to 1. */
 export interface AirBattleChance {
@@ -26,7 +41,7 @@ function sideStrength(side: AirBattleSide): number {
   return side.aircraft.reduce((sum, aircraft) => sum + aircraft.airRoll, side.antiAir);
 }
 
-/** R11: the air battle for a die: the score of both sides together, and the table's row. */
+/** The air battle for a die: the score of both sides together, and the table's row. */
 export function airBattle(table: readonly AirBattleRow[], input: AirBattleInput, die: number): AirBattleResult {
   const modifier = sideStrength(input.attacker) - sideStrength(input.defender);
   const score = scoreFor(die, modifier);
@@ -42,7 +57,7 @@ export function airBattleOdds(table: readonly AirBattleRow[], input: AirBattleIn
 }
 
 /**
- * R11: whether an air battle is fought: both sides have aircraft over the battle, or the
+ * Whether an air battle is fought: both sides have aircraft over the battle, or the
  * attacker's Air Support faces the defender's AA. Otherwise any Air Support applies unopposed.
  */
 export function airBattleFought(input: AirBattleInput): boolean {
@@ -59,16 +74,22 @@ function sideLost(side: AirBattleSide, count: number): readonly UnitId[] {
     .map((aircraft) => aircraft.unitId);
 }
 
-/** R11: the aircraft an air battle's row shoots down, the attacker's first. */
+/** The aircraft an air battle's row shoots down, the attacker's first. */
 export function aircraftLost(input: AirBattleInput, row: AirBattleRow): readonly UnitId[] {
-  return [...sideLost(input.attacker, row.aircraftLost.attacker), ...sideLost(input.defender, row.aircraftLost.defender)];
+  return [
+    ...sideLost(input.attacker, row.aircraftLost.attacker),
+    ...sideLost(input.defender, row.aircraftLost.defender)
+  ];
 }
 
 /**
- * R10, R11: the Air Support a side adds: its aircraft on Air Support, best first (then in id
+ * The Air Support a side adds: its aircraft on Air Support, best first (then in id
  * order), at most `supportMax` of them, each adding its `battle-support` roll.
  */
-function sideSupport(aircraft: readonly AirBattleAircraft[], supportMax: number | undefined): GroundSupportApplied["attacker"] {
+function sideSupport(
+  aircraft: readonly AirBattleAircraft[],
+  supportMax: number | undefined
+): GroundSupportApplied["attacker"] {
   const best = aircraft
     .filter((entry) => entry.mission === "support" && entry.supportRoll > 0)
     .sort((a, b) => b.supportRoll - a.supportRoll || compareIds(a.unitId, b.unitId))
@@ -77,12 +98,17 @@ function sideSupport(aircraft: readonly AirBattleAircraft[], supportMax: number 
 }
 
 /**
- * R11: the Air Support each side gets. After an air battle (`row`), only the side its row names
+ * The Air Support each side gets. After an air battle (`row`), only the side its row names
  * gets any, from the aircraft it still has; with no air battle (`undefined`), both sides do.
  */
 export function groundSupport(input: AirBattleInput, row: AirBattleRow | undefined): GroundSupportApplied {
   const lost = row === undefined ? [] : aircraftLost(input, row);
   const counting = (side: "attacker" | "defender"): readonly AirBattleAircraft[] =>
-    (row === undefined || row.support === side ? input[side].aircraft.filter((aircraft) => !lost.includes(aircraft.unitId)) : []);
-  return { attacker: sideSupport(counting("attacker"), input.supportMax), defender: sideSupport(counting("defender"), input.supportMax) };
+    row === undefined || row.support === side
+      ? input[side].aircraft.filter((aircraft) => !lost.includes(aircraft.unitId))
+      : [];
+  return {
+    attacker: sideSupport(counting("attacker"), input.supportMax),
+    defender: sideSupport(counting("defender"), input.supportMax)
+  };
 }

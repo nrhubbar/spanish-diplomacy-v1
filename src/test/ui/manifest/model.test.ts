@@ -1,14 +1,25 @@
+// @vitest-environment jsdom
 // manifest-ui: the model the screen draws (marks, slots, branches), its layout and first view, the keys' moves and the words.
 import { describe, expect, it } from "vitest";
-import { layoutOf, nextOptions, NODE_HEIGHT, NODE_WIDTH, startViewport, START_ZOOM, wholeViewport, centredOn } from "../../../main/screens/manifest/layout";
-import { manifestModel, type ManifestModel } from "../../../main/screens/manifest/model";
-import { neighbour } from "../../../main/screens/manifest/navigate";
-import { markWord, spoken, stateLine } from "../../../main/screens/manifest/words";
+import {
+  layoutOf,
+  nextOptions,
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  startViewport,
+  START_ZOOM,
+  wholeViewport,
+  centredOn
+} from "../../../main/presentation/screens/manifest/layout";
+import { manifestModel, type ManifestModel } from "../../../main/presentation/screens/manifest/model";
+import { neighbour } from "../../../main/presentation/screens/manifest/navigate";
+import { markWord, spoken, stateLine } from "../../../main/presentation/screens/manifest/words";
 import type { GameState, ManifestOrder } from "../../../main/engine/types";
 import { blue, front, item, red, started, withEntry } from "./harness";
 
 const order = (id: string, slot = 0): ManifestOrder => ({ factionId: red, itemId: item(id), kind: "manifest", slot });
-const modelOf = (state: GameState = started(), ordered: readonly ManifestOrder[] = [], side = red): ManifestModel => manifestModel(front, state, side, ordered)!;
+const modelOf = (state: GameState = started(), ordered: readonly ManifestOrder[] = [], side = red): ManifestModel =>
+  manifestModel(front, state, side, ordered)!;
 const mark = (model: ManifestModel, id: string): string => model.byId.get(item(id))!.mark;
 
 describe("the Manifest model", () => {
@@ -21,16 +32,30 @@ describe("the Manifest model", () => {
     expect(model.nodes.map((node) => node.id)).toContain(item("drill"));
     expect(model.nodes.map((node) => node.id)).not.toContain(item("depot-works"));
     expect(model.lanes.map((lane) => lane.name)).toEqual(["Army", "State", "Common technology", "Foreign aid"]);
-    expect(modelOf(started(), [], blue).lanes.map((lane) => lane.name)).toEqual(["Army", "State", "Common technology", "Foreign aid"]);
+    expect(modelOf(started(), [], blue).lanes.map((lane) => lane.name)).toEqual([
+      "Army",
+      "State",
+      "Common technology",
+      "Foreign aid"
+    ]);
   });
 
   it("marks every state, and the paused and planned ones this turn's orders make", () => {
-    const base = withEntry(started(), { done: { drill: { count: 1, turn: 1 } }, progress: { columns: 1, militias: 1 }, slots: [item("columns"), null] });
+    const base = withEntry(started(), {
+      done: { drill: { count: 1, turn: 1 } },
+      progress: { columns: 1, militias: 1 },
+      slots: [item("columns"), null]
+    });
     const model = modelOf(base);
     expect(mark(model, "drill")).toBe("done");
     expect(mark(model, "columns")).toBe("active");
     expect(mark(model, "militias")).toBe("locked");
-    expect(mark(modelOf(withEntry(started(), { done: { drill: { count: 1, turn: 1 }, columns: { count: 1, turn: 3 } } })), "militias")).toBe("closed");
+    expect(
+      mark(
+        modelOf(withEntry(started(), { done: { drill: { count: 1, turn: 1 }, columns: { count: 1, turn: 3 } } })),
+        "militias"
+      )
+    ).toBe("closed");
     expect(mark(model, "anti-tank")).toBe("locked");
     expect(mark(model, "volunteers")).toBe("open");
     expect(mark(model, "infiltration")).toBe("open");
@@ -46,14 +71,30 @@ describe("the Manifest model", () => {
     expect(mark(modelOf(taken), "condor")).toBe("taken");
     expect(modelOf(taken).byId.get(item("condor"))!.takenBy).toBe(blue);
     // An item that rules this one out is being worked on: it is locked.
-    expect(mark(modelOf(withEntry(started(), { done: { drill: { count: 1, turn: 1 } }, progress: { militias: 0 }, slots: [item("militias"), null] })), "columns")).toBe("locked");
+    expect(
+      mark(
+        modelOf(
+          withEntry(started(), {
+            done: { drill: { count: 1, turn: 1 } },
+            progress: { militias: 0 },
+            slots: [item("militias"), null]
+          })
+        ),
+        "columns"
+      )
+    ).toBe("locked");
   });
 
   it("says when an item lands, from what is done", () => {
     const state = { ...started(), turnNumber: 4 };
     expect(modelOf(state).byId.get(item("volunteers"))!.readyTurn).toBe(5);
     const half = withEntry(state, { progress: { volunteers: 1 }, slots: [item("volunteers"), null] });
-    expect(modelOf(half).byId.get(item("volunteers"))).toMatchObject({ mark: "active", progress: 1, readyTurn: 4, slot: 0 });
+    expect(modelOf(half).byId.get(item("volunteers"))).toMatchObject({
+      mark: "active",
+      progress: 1,
+      readyTurn: 4,
+      slot: 0
+    });
   });
 
   it("finds what an item needs, opens and closes", () => {
@@ -66,7 +107,16 @@ describe("the Manifest model", () => {
   it("counts the slots, and names the building that gives a second", () => {
     expect(modelOf().slots).toHaveLength(1);
     expect(modelOf().slotBuilding).toBe("Foreign Office");
-    const two = { ...started(), subTerritories: { ...started().subTerritories, "west-town-quarter": { ...started().subTerritories["west-town-quarter" as never]!, buildings: ["barracks", "foreign-office"] } } } as GameState;
+    const two = {
+      ...started(),
+      subTerritories: {
+        ...started().subTerritories,
+        "west-town-quarter": {
+          ...started().subTerritories["west-town-quarter" as never]!,
+          buildings: ["barracks", "foreign-office"]
+        }
+      }
+    } as GameState;
     expect(modelOf(two).slots).toHaveLength(2);
     expect(modelOf(two).slotBuilding).toBeUndefined();
   });
@@ -130,7 +180,11 @@ describe("keys between items", () => {
 
 describe("the words", () => {
   it("say each state, with its progress", () => {
-    const base = withEntry(started(), { done: { drill: { count: 1, turn: 1 } }, progress: { columns: 1, volunteers: 1 }, slots: [item("volunteers"), null] });
+    const base = withEntry(started(), {
+      done: { drill: { count: 1, turn: 1 } },
+      progress: { columns: 1, volunteers: 1 },
+      slots: [item("volunteers"), null]
+    });
     const model = modelOf(base);
     const say = (id: string): string => spoken(front, model.byId.get(item(id))!);
     expect(say("volunteers")).toBe("Foreign volunteers, in progress, 1 of 2 turns");
@@ -139,7 +193,9 @@ describe("the words", () => {
     expect(say("infiltration")).toBe("Infiltration tactics, available, 1 turn");
     expect(say("anti-tank")).toBe("Anti-tank guns, locked");
     expect(say("militias")).toBe("Home militias, locked");
-    expect(spoken(front, modelOf(started(), [order("drill")]).byId.get(item("drill"))!)).toBe("Parade drill, starts this turn, ready on turn 1");
+    expect(spoken(front, modelOf(started(), [order("drill")]).byId.get(item("drill"))!)).toBe(
+      "Parade drill, starts this turn, ready on turn 1"
+    );
     const taken = { ...started(), manifest: { ...started().manifest!, held: { ["condor" as never]: blue } } };
     expect(spoken(front, modelOf(taken).byId.get(item("condor"))!)).toBe("Air legion, taken by Blue Union");
     expect(markWord("taken", front, modelOf(taken).byId.get(item("condor")))).toBe("Taken by Blue Union");

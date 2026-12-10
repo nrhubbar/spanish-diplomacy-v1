@@ -1,12 +1,15 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { pwaPlugin } from "./src/main/pwa/buildPlugin.ts";
+import { licencePlugin } from "./scripts/licences.ts";
 import { stripCitations } from "./scripts/strip-citations.ts";
 
 export default defineConfig({
   plugins: [
     react(),
     stripCitations(),
+    // Before the worker is written, so the worker warms the list.
+    licencePlugin(),
     pwaPlugin(),
     {
       // Stamps the commit into the production HTML. CI sets BUILD_COMMIT, and after a deploy
@@ -14,7 +17,11 @@ export default defineConfig({
       name: "spanish-diplomacy-build-commit",
       apply: "build",
       transformIndexHtml: () => [
-        { tag: "meta", attrs: { name: "build-commit", content: process.env["BUILD_COMMIT"] ?? "local" }, injectTo: "head" }
+        {
+          tag: "meta",
+          attrs: { name: "build-commit", content: process.env["BUILD_COMMIT"] ?? "local" },
+          injectTo: "head"
+        }
       ]
     },
     {

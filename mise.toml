@@ -49,9 +49,15 @@ description = "Diff one stage's CDK stacks against the account (STAGE=dev or pro
 dir = "infra"
 run = "STAGE=\"${STAGE:?set STAGE=dev or prod}\" npm run diff"
 
-[tasks."infra:deploy"]
-description = "Deploy one stage's CDK stacks and write infra/cdk-outputs.json (STAGE=dev or prod)"
+[tasks."infra:policies"]
+description = "Check that a stage's hand-applied IAM policies are live as committed in infra/bootstrap (STAGE=dev or prod; prod has none)"
 dir = "infra"
+run = "STAGE=\"${STAGE:?set STAGE=dev or prod}\" npx tsx scripts/check-managed-policies.ts"
+
+[tasks."infra:deploy"]
+description = "Check the stage's hand-applied policies, then deploy its CDK stacks and write infra/cdk-outputs.json (STAGE=dev or prod)"
+dir = "infra"
+depends = ["infra:policies"]
 run = "STAGE=\"${STAGE:?set STAGE=dev or prod}\" npm run deploy"
 
 [tasks.publish]

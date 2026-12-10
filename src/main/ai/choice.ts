@@ -5,7 +5,11 @@ import type { Scenario, TerritoryId } from "../engine/types";
 /** Small planning helpers shared by the computer player's modules. */
 
 /** The highest-scoring entry; an exact tie is broken by the seeded random source. */
-export function pickBest<Entry>(entries: readonly Entry[], score: (entry: Entry) => number, random: RandomSource): Entry | undefined {
+export function pickBest<Entry>(
+  entries: readonly Entry[],
+  score: (entry: Entry) => number,
+  random: RandomSource
+): Entry | undefined {
   if (entries.length <= 1) return entries[0];
   const best = Math.max(...entries.map(score));
   const tied = entries.filter((entry) => score(entry) === best);

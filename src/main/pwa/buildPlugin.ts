@@ -29,14 +29,25 @@ export function pwaPlugin(): Plugin {
       });
     },
     generateBundle(_options, bundle) {
-      const built = Object.keys(bundle).filter((name) => !skipped.test(name)).sort();
+      const built = Object.keys(bundle)
+        .filter((name) => !skipped.test(name))
+        .sort();
       const entry = Object.values(bundle).find((item) => item.type === "chunk" && item.isEntry);
-      const entryFiles = entry === undefined || entry.type !== "chunk" ? [] : [entry.fileName, ...entry.imports, ...(entry.viteMetadata?.importedCss ?? [])];
+      const entryFiles =
+        entry === undefined || entry.type !== "chunk"
+          ? []
+          : [entry.fileName, ...entry.imports, ...(entry.viteMetadata?.importedCss ?? [])];
       const own = ["/", "/index.html", MANIFEST_PATH, APPLE_TOUCH_ICON, ...ICONS.map((icon) => icon.src)];
       const shell = [...own, ...entryFiles.map((name) => `/${name}`)];
-      const warm = built.map((name) => `/${name}`).filter((url) => !shell.includes(url) && !url.endsWith("/index.html"));
+      const warm = built
+        .map((name) => `/${name}`)
+        .filter((url) => !shell.includes(url) && !url.endsWith("/index.html"));
       const commit = process.env["BUILD_COMMIT"];
-      const hash = createHash("sha256").update(JSON.stringify(Object.keys(bundle).sort())).update(manifestText).digest("hex").slice(0, 12);
+      const hash = createHash("sha256")
+        .update(JSON.stringify(Object.keys(bundle).sort()))
+        .update(manifestText)
+        .digest("hex")
+        .slice(0, 12);
       const version = commit === undefined || commit === "" ? hash : commit.slice(0, 12);
       this.emitFile({ fileName: MANIFEST_PATH.slice(1), source: manifestText, type: "asset" });
       // PWA_KILL=1 ships the no-op worker that removes the caches and itself (see worker.ts).

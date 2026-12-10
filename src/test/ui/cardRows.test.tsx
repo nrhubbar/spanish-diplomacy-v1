@@ -1,4 +1,5 @@
-// Revision 2: the card's own pieces. One button per row with its icon, the facts grid's icons
+// @vitest-environment jsdom
+// The card's own pieces. One button per row with its icon, the facts grid's icons
 // spoken by their names, and an icon for any order kind, a later one included.
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,18 +9,36 @@ import { OrderIcon } from "../../main/components/icons/orderIcons";
 import type { WeatherId } from "../../main/engine/types";
 import { ActionRows } from "../../main/screens/cards/ActionRows";
 import { UnitList } from "../../main/screens/cards/UnitList";
-import { unit } from "../support";
+import { unit } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/diplomacyScreen";
 
 afterEach(cleanup);
 
 describe("the card's row pieces (Revision 2)", () => {
   it("draws an order's icon by its kind, and the plain chevron for a kind it does not know", () => {
-    const { container } = render(<><OrderIcon kind="move" /><OrderIcon kind="salute" /><OrderIcon kind="constructor" /></>);
-    expect(Array.from(container.querySelectorAll("svg")).map((icon) => icon.getAttribute("data-icon"))).toEqual(["move", "order", "order"]);
+    const { container } = render(
+      <>
+        <OrderIcon kind="move" />
+        <OrderIcon kind="salute" />
+        <OrderIcon kind="constructor" />
+      </>
+    );
+    expect(Array.from(container.querySelectorAll("svg")).map((icon) => icon.getAttribute("data-icon"))).toEqual([
+      "move",
+      "order",
+      "order"
+    ]);
   });
 
   it("draws Air Support as a plane with a bomb falling from it, apart from the plane of Fly and the arrow of Move", () => {
-    const { container } = render(<><OrderIcon kind="support" /><OrderIcon kind="fly" /><OrderIcon kind="move" /></>);
+    const { container } = render(
+      <>
+        <OrderIcon kind="support" />
+        <OrderIcon kind="fly" />
+        <OrderIcon kind="move" />
+      </>
+    );
     const [support, fly, move] = Array.from(container.querySelectorAll("svg"));
     expect(support).toHaveAttribute("data-icon", "support");
     expect(support).toHaveAttribute("aria-hidden", "true");
@@ -32,7 +51,13 @@ describe("the card's row pieces (Revision 2)", () => {
   });
 
   it("speaks a fact's icon by its name, the weather's own icon included", () => {
-    render(<><FactIcon kind="attack" label="Attack" /><FactIcon kind="weather" label="Weather" weatherId={"rain" as WeatherId} /><FactIcon kind="weather" label="Sky" /></>);
+    render(
+      <>
+        <FactIcon kind="attack" label="Attack" />
+        <FactIcon kind="weather" label="Weather" weatherId={"rain" as WeatherId} />
+        <FactIcon kind="weather" label="Sky" />
+      </>
+    );
     expect(screen.getByRole("img", { name: "Attack" })).toHaveAttribute("data-icon", "attack");
     expect(screen.getByRole("img", { name: "Weather" }).querySelector("[data-weather='rain']")).not.toBeNull();
     expect(screen.getByRole("img", { name: "Sky" })).toHaveAttribute("data-icon", "weather");
@@ -59,7 +84,7 @@ describe("the card's row pieces (Revision 2)", () => {
     expect(screen.getByRole("button", { name: "Move" })).toHaveAttribute("data-main", "true");
     expect(screen.getByRole("button", { name: /^Replenish/u })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "Route" })).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("button", { name: "Add" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: t("diplomacyScreen.add") })).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelectorAll(".action-row .line-icon")).toHaveLength(4);
     cleanup();
     expect(render(<ActionRows rows={[]} />).container).toBeEmptyDOMElement();
@@ -69,8 +94,26 @@ describe("the card's row pieces (Revision 2)", () => {
     const user = userEvent.setup();
     const ticked = vi.fn();
     const swapped = vi.fn();
-    const rows = [{ attack: 4, defence: 6, detail: "Infantry", name: "First", unitId: unit("first") }, { color: "hsla(0, 60%, 48%, 1)", detail: "Guns", name: "Second", order: "Ordered to Madrid", symbol: "artillery" as const, unitId: unit("second") }];
-    render(<UnitList details={(id) => <p>Table of {id}</p>} label="Units" onTick={ticked} rows={rows} ticked={new Set([unit("second")])} />);
+    const rows = [
+      { attack: 4, defence: 6, detail: "Infantry", name: "First", unitId: unit("first") },
+      {
+        color: "hsla(0, 60%, 48%, 1)",
+        detail: "Guns",
+        name: "Second",
+        order: "Ordered to Madrid",
+        symbol: "artillery" as const,
+        unitId: unit("second")
+      }
+    ];
+    render(
+      <UnitList
+        details={(id) => <p>Table of {id}</p>}
+        label="Units"
+        onTick={ticked}
+        rows={rows}
+        ticked={new Set([unit("second")])}
+      />
+    );
     expect(screen.getByRole("checkbox", { name: "First" })).not.toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Second" })).toBeChecked();
     expect(screen.getByText("4-6")).toBeVisible();

@@ -1,7 +1,7 @@
-// Air layer and air pane (U2, U5; D7): aircraft on the army counters' own cards (`_counters`), the
+// Air layer and air pane: aircraft on the army counters' own cards (`_counters`), the
 // selected aircraft's range ring, planned missions, the mission buttons and the general's pill.
-// Lines only: a tap reaches the place beneath (Revision 4, items 1 and 5). The rule went with the
-// old counter layer in Milestone 4, and the full-map SVG then took every tap while an aircraft
+// Lines only: a tap reaches the place beneath. The rule went with the
+// old counter layer in an earlier version, and the full-map SVG then took every tap while an aircraft
 // was selected or a mission planned.
 .air-layer {
   position: absolute;

@@ -4,7 +4,7 @@ import { exitGame, startGame, viewReceived } from "./gameActions";
 
 export { clockKey, planningBudgetMs, remainingMs } from "../game/clock";
 
-/** T5 (Q-TIMER-1): the setup choices for a local game. */
+/** The setup choices for a local game. */
 export const timerChoices = [0, 1, 5, 10] as const;
 export type TimerMinutes = (typeof timerChoices)[number];
 
@@ -29,7 +29,7 @@ export interface TimerState {
 const initialState: TimerState = { minutes: 0 };
 
 /**
- * The turn timer (T5, T6) as this screen shows it. The host keeps the real clocks and decides when
+ * The turn timer as this screen shows it. The host keeps the real clocks and decides when
  * time is up (`game/clock.ts`); this copy starts at once and takes the host's times when they come.
  */
 export const timerSlice = createSlice({
@@ -39,7 +39,13 @@ export const timerSlice = createSlice({
       .addCase(exitGame, (state) => ({ minutes: state.minutes }))
       .addCase(viewReceived, (state, { payload: view }) => {
         const { clock } = state;
-        if (clock === undefined || view.clock === undefined || view.viewer === undefined || clock.key !== clockKey(view.gameId, view.state.turnNumber, view.viewer)) return state;
+        if (
+          clock === undefined ||
+          view.clock === undefined ||
+          view.viewer === undefined ||
+          clock.key !== clockKey(view.gameId, view.state.turnNumber, view.viewer)
+        )
+          return state;
         return { ...state, clock: { key: clock.key, warned: clock.warned, ...view.clock } };
       });
   },
@@ -47,10 +53,18 @@ export const timerSlice = createSlice({
   name: "timer",
   reducers: {
     chooseTimer: (state, { payload }: PayloadAction<TimerMinutes>) => ({ ...state, minutes: payload }),
-    /** T5 (Q-TIMER-2): the clock starts when the player's planning screen appears. */
-    startClock: (state, { payload }: PayloadAction<{ readonly budgetMs: number; readonly key: string; readonly now: number }>) =>
-      state.clock?.key === payload.key ? state : { ...state, clock: { budgetMs: payload.budgetMs, key: payload.key, runningSince: payload.now, spentMs: 0, warned: [] } },
-    /** T5 (Q-TIMER-4): pausing keeps the time left. */
+    /** The clock starts when the player's planning screen appears. */
+    startClock: (
+      state,
+      { payload }: PayloadAction<{ readonly budgetMs: number; readonly key: string; readonly now: number }>
+    ) =>
+      state.clock?.key === payload.key
+        ? state
+        : {
+            ...state,
+            clock: { budgetMs: payload.budgetMs, key: payload.key, runningSince: payload.now, spentMs: 0, warned: [] }
+          },
+    /** Pausing keeps the time left. */
     pauseClock: (state, { payload }: PayloadAction<{ readonly now: number }>) => {
       const clock = state.clock;
       if (clock?.runningSince === undefined) return state;
@@ -58,9 +72,13 @@ export const timerSlice = createSlice({
       return { ...state, clock: { ...rest, spentMs: clock.spentMs + Math.max(0, payload.now - runningSince) } };
     },
     resumeClock: (state, { payload }: PayloadAction<{ readonly now: number }>) =>
-      state.clock === undefined || state.clock.runningSince !== undefined ? state : { ...state, clock: { ...state.clock, runningSince: payload.now } },
+      state.clock === undefined || state.clock.runningSince !== undefined
+        ? state
+        : { ...state, clock: { ...state.clock, runningSince: payload.now } },
     clockWarned: (state, { payload }: PayloadAction<number>) =>
-      state.clock === undefined || state.clock.warned.includes(payload) ? state : { ...state, clock: { ...state.clock, warned: [...state.clock.warned, payload] } }
+      state.clock === undefined || state.clock.warned.includes(payload)
+        ? state
+        : { ...state, clock: { ...state.clock, warned: [...state.clock.warned, payload] } }
   }
 });
 

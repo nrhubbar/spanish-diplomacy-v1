@@ -17,10 +17,21 @@ export type SocketFactory = (address: string, handlers: SocketHandlers) => Socke
 export const browserSocket: SocketFactory = (address, handlers) => {
   const socket = new WebSocket(address);
   socket.addEventListener("open", handlers.onOpen);
-  socket.addEventListener("message", (event: MessageEvent) => { if (typeof event.data === "string") handlers.onMessage(event.data); });
+  socket.addEventListener("message", (event: MessageEvent) => {
+    if (typeof event.data === "string") handlers.onMessage(event.data);
+  });
   socket.addEventListener("close", handlers.onClose);
-  socket.addEventListener("error", () => { socket.close(); });
-  return { close: () => { socket.close(); }, send: (text) => { socket.send(text); } };
+  socket.addEventListener("error", () => {
+    socket.close();
+  });
+  return {
+    close: () => {
+      socket.close();
+    },
+    send: (text) => {
+      socket.send(text);
+    }
+  };
 };
 
 export const socketAddress = (socketUrl: string, token: string): string => {

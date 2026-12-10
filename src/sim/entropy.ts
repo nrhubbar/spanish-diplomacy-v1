@@ -12,6 +12,8 @@ export function seededEntropy(seed: number): EntropyPort {
   return () => {
     const words = hmacSha256(`sim-entropy:${String(seed)}`, String(drawn));
     drawn += 1;
-    return Uint8Array.from(words.flatMap((word) => [word >>> 24, (word >>> 16) & 255, (word >>> 8) & 255, word & 255])).slice(0, entropyBytes);
+    return Uint8Array.from(
+      words.flatMap((word) => [word >>> 24, (word >>> 16) & 255, (word >>> 8) & 255, word & 255])
+    ).slice(0, entropyBytes);
   };
 }

@@ -1,17 +1,32 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { acknowledge } from "../../../main/ai/chat/answer";
 import { treatyViewFor } from "../../../main/ai/diplomacy/facts";
-import { chatRefusalCodes, type ChatMessage, type ReplyBody, type StatementBrokenOutcome } from "../../../main/engine/types";
-import { askText, chatRefusalText, messageText, replyText } from "../../../main/presentation/chat";
-import { loadDiplomacyWords } from "../../../main/presentation/diplomacyWords";
-import { describeSystemOutcome } from "../../../main/presentation/systemText";
+import {
+  chatRefusalCodes,
+  type ChatMessage,
+  type ReplyBody,
+  type StatementBrokenOutcome
+} from "../../../main/engine/types";
+import { askText, chatRefusalText, messageText, replyText } from "../../../main/presentation/diplomacy/chat";
+import { loadDiplomacyWords } from "../../../main/presentation/diplomacy/treatyWords";
+import { describeSystemOutcome } from "../../../main/presentation/report/system/describe";
 import { board, draws, f, spainScenario } from "./support";
 
 const spain = spainScenario();
 const [republic, north, south] = [f("republic"), f("north"), f("south")];
-const body: ReplyBody = { band: "wary", claim: "no-trust", intent: "attack", number: 35, side: republic, to: "1", variant: 0 };
+const body: ReplyBody = {
+  band: "wary",
+  claim: "no-trust",
+  intent: "attack",
+  number: 35,
+  side: republic,
+  to: "1",
+  variant: 0
+};
 
-beforeAll(async () => { await loadDiplomacyWords(); });
+beforeAll(async () => {
+  await loadDiplomacyWords();
+});
 
 describe("a computer's answer in words, made at display time", () => {
   it("is the voice's line for the claim, with the names and numbers put in, and 'you' for the reader", () => {
@@ -30,15 +45,28 @@ describe("a computer's answer in words, made at display time", () => {
   });
 
   it("names a place, or says 'That ground' where a line needs one and there is none", () => {
-    const keep: ReplyBody = { band: "neutral", claim: "no", intent: "keep", number: 12, place: "madrid" as never, side: republic, to: "1", variant: 0 };
+    const keep: ReplyBody = {
+      band: "neutral",
+      claim: "no",
+      intent: "keep",
+      number: 12,
+      place: "madrid" as never,
+      side: republic,
+      to: "1",
+      variant: 0
+    };
     expect(replyText(spain, north, keep, republic)).toContain("Madrid");
-    expect(replyText(spain, north, { ...keep, place: undefined } as never, republic)).toContain("No. That ground is worth");
+    expect(replyText(spain, north, { ...keep, place: undefined } as never, republic)).toContain(
+      "No. That ground is worth"
+    );
   });
 
   it("falls back to the common fallback for a hedge or a refusal, and to the common lines for a side with no voice, and to nothing for a scenario with none", () => {
     expect(replyText(spain, north, { ...body, claim: "hedge", intent: "fear" }, republic)).toMatch(/\S/u);
     // A faction with no voice is worded by the common lines alone, without a lead or a tail.
-    expect(replyText(spain, "ghost" as never, body, republic)).toBe("I do not plan to attack you. Our trust stands at 35.");
+    expect(replyText(spain, "ghost" as never, body, republic)).toBe(
+      "I do not plan to attack you. Our trust stands at 35."
+    );
     expect(replyText({ ...spain, voices: undefined } as never, north, body, republic)).toBe("");
   });
 
@@ -53,27 +81,43 @@ describe("a computer's answer in words, made at display time", () => {
 });
 
 describe("a message as it is read", () => {
-  const message = (author: string, bodyOf: ChatMessage["body"], kind: ChatMessage["kind"]): ChatMessage => ({ author: f(author), body: bodyOf, id: "1", kind, turn: 1 });
+  const message = (author: string, bodyOf: ChatMessage["body"], kind: ChatMessage["kind"]): ChatMessage => ({
+    author: f(author),
+    body: bodyOf,
+    id: "1",
+    kind,
+    turn: 1
+  });
 
   it("shows a person's words as written, a question as the fixed list words it, and an answer in its voice", () => {
     expect(messageText(spain, message("republic", "Hello <i>there</i>", "say"), republic)).toBe("Hello <i>there</i>");
     expect(messageText(spain, message("republic", { intent: "attack" }, "ask"), republic)).toBe("Will you attack me?");
-    expect(messageText(spain, message("republic", { intent: "attack", subject: south }, "ask"), republic)).toBe("Will you attack the Southern Command?");
+    expect(messageText(spain, message("republic", { intent: "attack", subject: south }, "ask"), republic)).toBe(
+      "Will you attack the Southern Command?"
+    );
     expect(messageText(spain, message("north", body, "reply"), republic)).toContain("35");
   });
 
   it("speaks at the table without a lead said in confidence", () => {
     const warm = { ...body, band: "warm" as const, claim: "yes" as const, intent: "pact" as const };
-    const all = Array.from({ length: 80 }, (_, variant) => replyText(spain, north, { ...warm, variant }, republic, true));
+    const all = Array.from({ length: 80 }, (_, variant) =>
+      replyText(spain, north, { ...warm, variant }, republic, true)
+    );
     expect(all.some((text) => /in confidence/iu.test(text))).toBe(false);
-    const private_ = Array.from({ length: 80 }, (_, variant) => replyText(spain, north, { ...warm, variant }, republic, false));
+    const private_ = Array.from({ length: 80 }, (_, variant) =>
+      replyText(spain, north, { ...warm, variant }, republic, false)
+    );
     expect(private_.some((text) => /in confidence/iu.test(text))).toBe(true);
     const message: ChatMessage = { author: north, body: { ...warm, variant: 1 }, id: "1", kind: "reply", turn: 1 };
-    expect(messageText(spain, message, republic, "table")).toBe(replyText(spain, north, { ...warm, variant: 1 }, republic, true));
+    expect(messageText(spain, message, republic, "table")).toBe(
+      replyText(spain, north, { ...warm, variant: 1 }, republic, true)
+    );
   });
 
   it("words every question of the list", () => {
-    const wording = (["attack", "pact", "fear", "want", "keep", "why", "friend", "take", "join"] as const).map((intent) => askText(spain, { intent, subject: south }, republic, republic));
+    const wording = (["attack", "pact", "fear", "want", "keep", "why", "friend", "take", "join"] as const).map(
+      (intent) => askText(spain, { intent, subject: south }, republic, republic)
+    );
     expect(wording).toEqual([
       "Will you attack the Southern Command?",
       "Will you sign a pact with me?",
@@ -99,8 +143,19 @@ describe("a message as it is read", () => {
 });
 
 describe("a statement that did not hold, in the report", () => {
-  const base: StatementBrokenOutcome = { audience: [republic, north], channel: "pair", claim: "no-trust", intent: "attack", kind: "statement-broken", side: south, speaker: north, stated: 1, to: republic };
-  const line = (outcome: StatementBrokenOutcome, viewer?: typeof republic): string => describeSystemOutcome(outcome, { scenario: spain, ...(viewer === undefined ? {} : { viewer }) });
+  const base: StatementBrokenOutcome = {
+    audience: [republic, north],
+    channel: "pair",
+    claim: "no-trust",
+    intent: "attack",
+    kind: "statement-broken",
+    side: south,
+    speaker: north,
+    stated: 1,
+    to: republic
+  };
+  const line = (outcome: StatementBrokenOutcome, viewer?: typeof republic): string =>
+    describeSystemOutcome(outcome, { scenario: spain, ...(viewer === undefined ? {} : { viewer }) });
 
   it("says what the computer told the reader, with the line it said", () => {
     expect(line(base, republic)).toBe("The Northern Command told you it would not attack the Southern Command.");
@@ -109,10 +164,18 @@ describe("a statement that did not hold, in the report", () => {
   });
 
   it("words a promised attack, a promised join and a promise kept in the same plain way, and a table statement as said to the table", () => {
-    expect(line({ ...base, claim: "yes" }, republic)).toBe("The Northern Command told you it would attack the Southern Command, and did not.");
-    expect(line({ ...base, claim: "yes", intent: "join" }, republic)).toBe("The Northern Command told you it would join the attack on the Southern Command, and did not.");
-    expect(line({ ...base, claim: "yes", intent: "keep" }, republic)).toBe("The Northern Command told you it would keep its promise to the Southern Command, and broke it.");
-    expect(line({ ...base, channel: "table" }, republic)).toBe("The Northern Command told the table it would not attack the Southern Command.");
+    expect(line({ ...base, claim: "yes" }, republic)).toBe(
+      "The Northern Command told you it would attack the Southern Command, and did not."
+    );
+    expect(line({ ...base, claim: "yes", intent: "join" }, republic)).toBe(
+      "The Northern Command told you it would join the attack on the Southern Command, and did not."
+    );
+    expect(line({ ...base, claim: "yes", intent: "keep" }, republic)).toBe(
+      "The Northern Command told you it would keep its promise to the Southern Command, and broke it."
+    );
+    expect(line({ ...base, channel: "table" }, republic)).toBe(
+      "The Northern Command told the table it would not attack the Southern Command."
+    );
     const bare: StatementBrokenOutcome = { ...base };
     delete (bare as { side?: unknown }).side;
     expect(line(bare, republic)).toContain("told you");

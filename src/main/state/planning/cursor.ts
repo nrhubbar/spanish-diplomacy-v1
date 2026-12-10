@@ -1,8 +1,8 @@
 import type { AirMissionKind, GameState, TerritoryId, UnitId } from "../../engine/types";
-import { type Cursor, type Draft, proposalMission } from "./plan";
+import { type Cursor, type Draft, proposalMission, type Subject } from "./plan";
 
 /**
- * Contract 2.1: reading the cursor the way today's screens ask. Where the player is in giving an
+ * Reading the cursor the way today's screens ask. Where the player is in giving an
  * order, the selected territory and aircraft, and the opened district are all derived from it.
  */
 
@@ -37,7 +37,13 @@ export function selectedAircraftOf(draft: Draft): UnitId | undefined {
 }
 
 /** The territory the cursor is on: its place, or where its unit stands. */
-export function selectedTerritoryOf({ draft, game }: { readonly draft: Draft; readonly game: { readonly state: Pick<GameState, "units"> } }): TerritoryId | undefined {
+export function selectedTerritoryOf({
+  draft,
+  game
+}: {
+  readonly draft: Draft;
+  readonly game: { readonly state: Pick<GameState, "units"> };
+}): TerritoryId | undefined {
   const { subject } = draft.cursor;
   if (subject === undefined) return undefined;
   return subject.kind === "place" ? subject.territoryId : game.state.units[subject.unitId]?.territoryId;
@@ -45,7 +51,10 @@ export function selectedTerritoryOf({ draft, game }: { readonly draft: Draft; re
 
 /** A cursor on a place (none: on nothing), its units ticked when `chosenUnitIds` is given. */
 export function placeCursor(territoryId: TerritoryId | undefined, chosenUnitIds?: readonly UnitId[]): Cursor {
-  return { ...(territoryId === undefined ? {} : { subject: { kind: "place", territoryId } }), ...(chosenUnitIds === undefined ? {} : { chosenUnitIds }) };
+  return {
+    ...(territoryId === undefined ? {} : { subject: { kind: "place", territoryId } }),
+    ...(chosenUnitIds === undefined ? {} : { chosenUnitIds })
+  };
 }
 
 /** The cursor with no proposal open. */
@@ -58,4 +67,9 @@ export function omit<T extends object, K extends keyof T>(object: T, ...keys: re
   const copy: Partial<T> = { ...object };
   for (const key of keys) Reflect.deleteProperty(copy, key);
   return copy as Omit<T, K>;
+}
+
+/** A cursor on a subject, or on nothing. */
+export function cursorOn(subject: Subject | undefined): Cursor {
+  return subject === undefined ? {} : { subject };
 }

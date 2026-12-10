@@ -29,18 +29,29 @@ export interface RemoteConfig {
 export function remoteConfig(env: RemoteEnv): RemoteConfig | undefined {
   const apiUrl = env.VITE_API_URL?.trim();
   if (apiUrl === undefined || apiUrl === "") return undefined;
-  const pick = (value: string | undefined): string | undefined => (value === undefined || value.trim() === "" ? undefined : value.trim());
+  const pick = (value: string | undefined): string | undefined =>
+    value === undefined || value.trim() === "" ? undefined : value.trim();
   const socketUrl = pick(env.VITE_SOCKET_URL);
   const authDomain = pick(env.VITE_AUTH_DOMAIN);
   const authClientId = pick(env.VITE_AUTH_CLIENT_ID);
-  return { apiUrl, ...(authClientId === undefined ? {} : { authClientId }), ...(authDomain === undefined ? {} : { authDomain }), ...(socketUrl === undefined ? {} : { socketUrl }) };
+  return {
+    apiUrl,
+    ...(authClientId === undefined ? {} : { authClientId }),
+    ...(authDomain === undefined ? {} : { authDomain }),
+    ...(socketUrl === undefined ? {} : { socketUrl })
+  };
 }
 
 /** The browser pieces the sign-in and the client lean on, injectable for tests. */
 export interface Platform {
   readonly crypto: Pick<Crypto, "getRandomValues"> & { readonly subtle: Pick<SubtleCrypto, "digest"> };
   readonly fetch: typeof fetch;
-  readonly location: { readonly href: string; readonly origin: string; readonly pathname: string; assign: (address: string) => void };
+  readonly location: {
+    readonly href: string;
+    readonly origin: string;
+    readonly pathname: string;
+    assign: (address: string) => void;
+  };
   readonly replaceAddress: (address: string) => void;
   readonly session: Pick<Storage, "getItem" | "removeItem" | "setItem">;
   readonly storage: Pick<Storage, "getItem" | "removeItem" | "setItem">;
@@ -50,8 +61,19 @@ export interface Platform {
 export const browserPlatform = (): Platform => ({
   crypto: window.crypto,
   fetch: (input, init) => window.fetch(input, init),
-  location: { get href() { return window.location.href; }, assign: (address) => { window.location.assign(address); }, origin: window.location.origin, pathname: window.location.pathname },
-  replaceAddress: (address) => { window.history.replaceState(null, "", address); },
+  location: {
+    get href() {
+      return window.location.href;
+    },
+    assign: (address) => {
+      window.location.assign(address);
+    },
+    origin: window.location.origin,
+    pathname: window.location.pathname
+  },
+  replaceAddress: (address) => {
+    window.history.replaceState(null, "", address);
+  },
   session: window.sessionStorage,
   storage: window.localStorage,
   visible: () => document.visibilityState !== "hidden"
@@ -67,9 +89,24 @@ export interface Remote {
 async function chooseAuth(config: RemoteConfig, platform: Platform, dev: boolean): Promise<AuthPort | undefined> {
   if (config.authDomain !== undefined && config.authClientId !== undefined) {
     const { location } = platform;
-    return createCognitoAuth({ clientId: config.authClientId, domain: config.authDomain, redirectUri: `${location.origin}${location.pathname}` }, {
-      fetch: platform.fetch, navigate: (address) => { location.assign(address); }, now: Date.now, random: platform.crypto, session: platform.session, storage: platform.storage, subtle: platform.crypto.subtle
-    });
+    return createCognitoAuth(
+      {
+        clientId: config.authClientId,
+        domain: config.authDomain,
+        redirectUri: `${location.origin}${location.pathname}`
+      },
+      {
+        fetch: platform.fetch,
+        navigate: (address) => {
+          location.assign(address);
+        },
+        now: Date.now,
+        random: platform.crypto,
+        session: platform.session,
+        storage: platform.storage,
+        subtle: platform.crypto.subtle
+      }
+    );
   }
   // `import.meta.env.DEV` is replaced by `false` in a production build, so this branch and the dev module go with it.
   if (import.meta.env.DEV && dev) {
@@ -96,7 +133,11 @@ export async function createRemote(env: RemoteEnv, platform?: Platform): Promise
   }
   if (!signedIn) await auth.restore();
   const client = createRemoteClient({
-    apiUrl: config.apiUrl, auth, fetch: here.fetch, makeSocket: browserSocket, visible: here.visible,
+    apiUrl: config.apiUrl,
+    auth,
+    fetch: here.fetch,
+    makeSocket: browserSocket,
+    visible: here.visible,
     ...(config.socketUrl === undefined ? {} : { socketUrl: config.socketUrl })
   });
   return { auth, client, config };

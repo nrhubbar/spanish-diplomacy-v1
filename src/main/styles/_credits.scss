@@ -1,0 +1,52 @@
+// The Credits screen: closed sections, each a title and a one-line summary.
+@use "tokens" as *;
+
+.credit-section {
+  margin-top: $space-6;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+
+  > summary {
+    display: block;
+    min-height: var(--tap, 56px);
+    padding: $space-5 $space-8;
+    cursor: pointer;
+
+    h2 {
+      display: inline;
+      font-size: 1.15rem;
+    }
+
+    small {
+      display: block;
+      color: var(--ink-soft);
+    }
+  }
+
+  > .credit-body {
+    padding: 0 $space-8 $space-8;
+  }
+
+  h3 {
+    margin-top: $space-8;
+    font-size: 1rem;
+  }
+}
+
+.licence {
+  margin-top: $space-4;
+
+  > summary {
+    min-height: var(--tap, 56px);
+    padding-block: $space-4;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+}
+
+.licence-text {
+  max-height: 16rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}

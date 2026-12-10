@@ -1,4 +1,13 @@
-import { type CSSProperties, type JSX, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type JSX,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState
+} from "react";
 import { createPortal } from "react-dom";
 import { useT } from "../i18n/useT";
 import "../i18n/en/common";
@@ -12,7 +21,11 @@ const edge = 8;
 const gap = 6;
 
 /** Where a note of this size goes: under its icon, or above it when there is no room under; always inside the viewport. */
-export function placeNote(anchor: { readonly bottom: number; readonly left: number; readonly right: number; readonly top: number }, note: { readonly height: number; readonly width: number }, view: { readonly height: number; readonly width: number }): { readonly left: number; readonly top: number } {
+export function placeNote(
+  anchor: { readonly bottom: number; readonly left: number; readonly right: number; readonly top: number },
+  note: { readonly height: number; readonly width: number },
+  view: { readonly height: number; readonly width: number }
+): { readonly left: number; readonly top: number } {
   const middle = (anchor.left + anchor.right) / 2 - note.width / 2;
   const left = Math.max(edge, Math.min(middle, view.width - note.width - edge));
   const below = anchor.bottom + gap;
@@ -31,7 +44,17 @@ export function placeNote(anchor: { readonly bottom: number; readonly left: numb
  * `name` is the icon's meaning in a word or two ("Barricades"); `note` says what it does; with
  * no `note` the note is `name` alone. `label` overrides the button's accessible name.
  */
-export function IconTip({ children, label, name, note }: { readonly children: ReactNode; readonly label?: string; readonly name: string; readonly note?: string }): JSX.Element {
+export function IconTip({
+  children,
+  label,
+  name,
+  note
+}: {
+  readonly children: ReactNode;
+  readonly label?: string;
+  readonly name: string;
+  readonly note?: string;
+}): JSX.Element {
   const t = useT();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -143,12 +166,27 @@ export function IconTip({ children, label, name, note }: { readonly children: Re
       >
         {children}
       </button>
-      {open ? createPortal(
-        <span className="icon-tip-note" id={id} {...(typeof HTMLElement.prototype.showPopover === "function" ? { popover: "manual" } : {})} ref={noteRef} role="tooltip" style={style}>
-          {note === undefined ? name : <><strong>{name}</strong> {note}</>}
-        </span>,
-        host ?? document.body
-      ) : null}
+      {open
+        ? createPortal(
+            <span
+              className="icon-tip-note"
+              id={id}
+              {...(typeof HTMLElement.prototype.showPopover === "function" ? { popover: "manual" } : {})}
+              ref={noteRef}
+              role="tooltip"
+              style={style}
+            >
+              {note === undefined ? (
+                name
+              ) : (
+                <>
+                  <strong>{name}</strong> {note}
+                </>
+              )}
+            </span>,
+            host ?? document.body
+          )
+        : null}
     </span>
   );
 }

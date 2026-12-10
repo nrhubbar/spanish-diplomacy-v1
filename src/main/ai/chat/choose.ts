@@ -31,17 +31,35 @@ export interface Chosen {
 
 const clamp = (value: number): number => Math.max(0, Math.min(1, value));
 
-export function choose(rules: VoicesRules, motives: AiMotives, plan: Plan, band: ChatBand, trustInAsker: number, askerTrustInMe: number, random: RandomSource): Chosen {
+export function choose(
+  rules: VoicesRules,
+  motives: AiMotives,
+  plan: Plan,
+  band: ChatBand,
+  trustInAsker: number,
+  askerTrustInMe: number,
+  random: RandomSource
+): Chosen {
   const first = random();
   const second = random();
   const variant = random();
   const { candour, deception } = motives.temperament;
   const frank = clamp(candour + (trustInAsker - 50) / 200);
-  const craft = rules.choice.lies && deception >= rules.choice.lieFrom && plan.falsehood !== undefined ? deception * (0.5 + 0.5 * (askerTrustInMe / 100)) : 0;
+  const craft =
+    rules.choice.lies && deception >= rules.choice.lieFrom && plan.falsehood !== undefined
+      ? deception * (0.5 + 0.5 * (askerTrustInMe / 100))
+      : 0;
   if (band === "hostile" && first < (1 - frank) * rules.choice.refuseShare) return { choice: "refuse", variant };
   // Tell, hedge and lie lie along one line in that order, so a low draw is always the truth.
   // With lies off, whether it has something to hide changes nothing.
-  const weights = plan.hide && rules.choice.lies ? [frank, (1 - frank) * (1 - craft), (1 - frank) * craft] : [1 - (1 - frank) * 0.5 - (1 - frank) * craft * rules.choice.bluffShare, (1 - frank) * 0.5, (1 - frank) * craft * rules.choice.bluffShare];
+  const weights =
+    plan.hide && rules.choice.lies
+      ? [frank, (1 - frank) * (1 - craft), (1 - frank) * craft]
+      : [
+          1 - (1 - frank) * 0.5 - (1 - frank) * craft * rules.choice.bluffShare,
+          (1 - frank) * 0.5,
+          (1 - frank) * craft * rules.choice.bluffShare
+        ];
   const at = second * weights.reduce((total, weight) => total + weight, 0);
   const [tells = 0, hedges = 0] = weights;
   return { choice: at < tells ? "tell" : at < tells + hedges ? "hedge" : "lie", variant };

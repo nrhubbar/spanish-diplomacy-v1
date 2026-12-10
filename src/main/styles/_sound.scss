@@ -1,4 +1,5 @@
 // Master, Music and Effects, in Settings and in the game's menu.
+@use "tokens" as *;
 
 .sound-controls {
   display: grid;
@@ -36,7 +37,7 @@
   }
 }
 
-@media (max-width: 520px) {
+@media #{$bp-narrow-sound} {
   .settings-section .sound-row {
     grid-template-columns: minmax(6rem, 1fr) 3.2rem auto;
     gap: 0 0.5rem;

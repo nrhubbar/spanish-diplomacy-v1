@@ -10,10 +10,14 @@ const optional = ["acts", "lies", "log", "tone"] as const;
 /** The state with its chat replaced; an empty one is not kept, so a game nobody talks in stays as it was. */
 export function withChat<State extends Pick<GameState, "chat">>(state: State, chat: ChatState): State {
   const rest = Object.fromEntries(Object.entries(state).filter(([name]) => name !== "chat"));
-  const empty = chat.channels.length === 0 && chat.mutes.length === 0 && chat.reports.length === 0 && optional.every((name) => {
-    const value = chat[name];
-    return value === undefined || (Array.isArray(value) && value.length === 0);
-  });
+  const empty =
+    chat.channels.length === 0 &&
+    chat.mutes.length === 0 &&
+    chat.reports.length === 0 &&
+    optional.every((name) => {
+      const value = chat[name];
+      return value === undefined || (Array.isArray(value) && value.length === 0);
+    });
   return (empty ? rest : { ...rest, chat }) as State;
 }
 
@@ -44,10 +48,16 @@ export function channelNamed(chat: ChatState, factions: readonly FactionId[], id
 }
 
 /** Whether a side is in a channel: everyone is at the table. */
-export const inChannel = (channel: ChatChannel, side: FactionId): boolean => channel.kind === "table" || channel.members.includes(side);
+export const inChannel = (channel: ChatChannel, side: FactionId): boolean =>
+  channel.kind === "table" || channel.members.includes(side);
 
 /** Replaces a channel (or adds it) in a chat state, keeping the order channels were made in. */
 export function withChannel(chat: ChatState, channel: ChatChannel): ChatState {
   const known = chat.channels.some((candidate) => candidate.id === channel.id);
-  return { ...chat, channels: known ? chat.channels.map((candidate) => (candidate.id === channel.id ? channel : candidate)) : [...chat.channels, channel] };
+  return {
+    ...chat,
+    channels: known
+      ? chat.channels.map((candidate) => (candidate.id === channel.id ? channel : candidate))
+      : [...chat.channels, channel]
+  };
 }

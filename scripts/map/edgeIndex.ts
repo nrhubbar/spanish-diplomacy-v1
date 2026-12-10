@@ -40,7 +40,8 @@ export function edgeIndex(rings: readonly Ring[], bandHeight = 2): EdgeIndex {
   const contains = (point: Point): boolean => {
     let inside = false;
     for (const { a, b } of bands.get(band(point.y)) ?? []) {
-      if ((a.y > point.y) !== (b.y > point.y) && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+      if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x)
+        inside = !inside;
     }
     return inside;
   };
@@ -52,7 +53,8 @@ export function edgeIndex(rings: readonly Ring[], bandHeight = 2): EdgeIndex {
         if (Math.min(edge.a.x, edge.b.x) > point.x + reach || Math.max(edge.a.x, edge.b.x) < point.x - reach) continue;
         const candidate = closestOnSegment(point, edge);
         const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y);
-        if (distance <= reach && (best === undefined || distance < best.distance)) best = { distance, point: candidate };
+        if (distance <= reach && (best === undefined || distance < best.distance))
+          best = { distance, point: candidate };
       }
     }
     return best;

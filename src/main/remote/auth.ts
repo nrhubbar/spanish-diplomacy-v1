@@ -24,7 +24,11 @@ export interface AuthPort {
 }
 
 /** The change-notifying cell both implementations share. */
-export function authState(): { readonly get: () => AuthState; readonly set: (next: AuthState) => void; readonly subscribe: AuthPort["subscribe"] } {
+export function authState(): {
+  readonly get: () => AuthState;
+  readonly set: (next: AuthState) => void;
+  readonly subscribe: AuthPort["subscribe"];
+} {
   let state: AuthState = { kind: "signed-out" };
   const listeners = new Set<(state: AuthState) => void>();
   return {
@@ -34,7 +38,12 @@ export function authState(): { readonly get: () => AuthState; readonly set: (nex
       state = next;
       for (const listener of [...listeners]) listener(state);
     },
-    subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; }
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    }
   };
 }
 

@@ -1,14 +1,14 @@
 import type { RoadLevel } from "../../engine/types";
 import type { MapView } from "../view";
-import { type LayerId, layerIds } from "../../presentation/mapLayers";
+import { type LayerId, layerIds } from "../../presentation/board/layers";
 
-export * from "../../presentation/mapLayers";
+export * from "../../presentation/board/layers";
 
 /** Where the layers control sits: under a side pane, or as one button on a phone. */
 export type PaneLayout = "side" | "sheet";
 
 /**
- * U13 (Q-R2-8): the map's layers, the presets that switch several at once, the layers an order
+ * The map's layers, the presets that switch several at once, the layers an order
  * in progress switches on by itself, and the zoom past which every sub-territory border shows.
  * The toolbar, the legend and the layers read these; nothing here touches the DOM.
  */
@@ -34,8 +34,7 @@ export function shownLayers(chosen: readonly LayerId[], view: OrderContext): rea
   return layerIds.filter((layer) => on.has(layer));
 }
 
-
-/** Note 4: every sub-territory's border and name show past this zoom (250%). */
+/** Every sub-territory's border and name show past this zoom (250%). */
 const subTerritoryBorderZoom = 2.5;
 
 export function showsSubTerritoryBorders(zoom: number, layers: readonly LayerId[]): boolean {
@@ -50,7 +49,5 @@ export interface RoadStyle {
 }
 
 export function roadStyle(level: RoadLevel): RoadStyle {
-  return level === "main"
-    ? { dash: undefined, opacity: 0.7, width: 1.8 }
-    : { dash: "3 3", opacity: 0.45, width: 1 };
+  return level === "main" ? { dash: undefined, opacity: 0.7, width: 1.8 } : { dash: "3 3", opacity: 0.45, width: 1 };
 }

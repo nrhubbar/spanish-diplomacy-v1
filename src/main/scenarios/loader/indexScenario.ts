@@ -2,6 +2,7 @@ import { type ModuleRegistry, selectModules } from "../../engine/modules";
 import type {
   AiProfile,
   AiRules,
+  ChatIntent,
   CityDefinition,
   CityId,
   ConnectionDefinition,
@@ -27,6 +28,7 @@ import type {
   WeatherZoneId
 } from "../../engine/types";
 import type { ScenarioDocument } from "../schema/scenarioSchema";
+import { stampIds } from "./branded";
 import { citations } from "./convert";
 import { indexSystems, indexUnitTypes } from "./indexModular";
 import { seatProfile } from "./personas";
@@ -50,13 +52,18 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
   const territories = document.territories.map((territory): TerritoryDefinition => ({
     countsForVictory: territory.countsForVictory,
     id: territory.id as TerritoryId,
-    initialControl: territory.initialControl.kind === "controlled"
-      ? { factionId: territory.initialControl.factionId as FactionId, kind: "controlled" }
-      : { factionIds: territory.initialControl.factionIds as FactionId[], kind: "contested" },
+    initialControl:
+      territory.initialControl.kind === "controlled"
+        ? { factionId: territory.initialControl.factionId as FactionId, kind: "controlled" }
+        : { factionIds: territory.initialControl.factionIds as FactionId[], kind: "contested" },
     name: territory.name,
-    ...(territory.initialControl.kind === "contested" ? { startAttackerFactionId: territory.initialControl.attackerFactionId as FactionId } : {}),
+    ...(territory.initialControl.kind === "contested"
+      ? { startAttackerFactionId: territory.initialControl.attackerFactionId as FactionId }
+      : {}),
     ...(territory.isolated === undefined ? {} : { isolatedReason: territory.isolated.reason }),
-    ...(territory.capitalSubTerritoryId === undefined ? {} : { capitalSubTerritoryId: territory.capitalSubTerritoryId as SubTerritoryId }),
+    ...(territory.capitalSubTerritoryId === undefined
+      ? {}
+      : { capitalSubTerritoryId: territory.capitalSubTerritoryId as SubTerritoryId }),
     ...(territory.weatherZone === undefined ? {} : { weatherZoneId: territory.weatherZone as WeatherZoneId })
   }));
   const cities = document.cities.map((city): CityDefinition => ({
@@ -100,7 +107,8 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
     neighbors.get(b)?.push({ kind: connection.kind, territoryId: a });
   }
   const citiesByTerritory = new Map<TerritoryId, CityDefinition[]>();
-  for (const city of cities) citiesByTerritory.set(city.territoryId, [...(citiesByTerritory.get(city.territoryId) ?? []), city]);
+  for (const city of cities)
+    citiesByTerritory.set(city.territoryId, [...(citiesByTerritory.get(city.territoryId) ?? []), city]);
 
   return {
     ...parts.scenario,
@@ -120,20 +128,49 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
       unitTypes: new Map(unitTypes.map((type) => [type.id, type])),
       units: new Map(units.map((unit) => [unit.id, unit]))
     },
+    ...(document.listed === undefined ? {} : { listed: document.listed }),
     name: document.name,
-    ...(document.manifest === undefined ? {} : { manifest: document.manifest as unknown as ManifestRules }),
+    ...(document.manifest === undefined ? {} : { manifest: stampIds<ManifestRules>(document.manifest) }),
     modules: selectModules(modules, document.rules),
     rules: document.rules,
     ruleset: document.ruleset,
     snapshotLabel: document.snapshotLabel,
-    sources: document.sources.map((source) => ({ id: source.id as SourceId, title: source.title, ...(source.url === undefined ? {} : { url: source.url }) })),
+    sources: document.sources.map((source) => ({
+      id: source.id as SourceId,
+      title: source.title,
+      ...(source.url === undefined ? {} : { url: source.url })
+    })),
     territories,
     ...(document.theme === undefined ? {} : { theme: themeOf(document.theme) }),
     unitTypes,
-    ...(document.voices === undefined ? {} : { voices: document.voices as unknown as VoicesRules }),
+    ...(document.voices === undefined ? {} : { voices: voicesRules(document.voices) }),
     units,
     victory: victoryRules(document.victory)
   };
+}
+
+/** The voices block as the engine reads it: the keyword table keyed by the chat engine's intents, every one of which the checks required. */
+function voicesRules(voices: NonNullable<ScenarioDocument["voices"]>): VoicesRules {
+  const { keywords } = voices.understand;
+  const byIntent = (intent: ChatIntent): VoicesRules["understand"]["keywords"][ChatIntent] =>
+    keywords[intent] ?? { strong: [], weak: [] };
+  return stampIds<VoicesRules>({
+    ...voices,
+    understand: {
+      ...voices.understand,
+      keywords: {
+        attack: byIntent("attack"),
+        fear: byIntent("fear"),
+        friend: byIntent("friend"),
+        join: byIntent("join"),
+        keep: byIntent("keep"),
+        pact: byIntent("pact"),
+        take: byIntent("take"),
+        want: byIntent("want"),
+        why: byIntent("why")
+      }
+    }
+  });
 }
 
 /** The victory block as the engine reads it: optional parts left out when the data has none. */
@@ -141,23 +178,31 @@ function victoryRules({ endTurn, goals, ...shares }: ScenarioDocument["victory"]
   return {
     ...shares,
     ...(endTurn === undefined ? {} : { endTurn }),
-    ...(goals === undefined ? {} : { goals: goals as unknown as NonNullable<VictoryRules["goals"]> })
+    ...(goals === undefined ? {} : { goals: stampIds<NonNullable<VictoryRules["goals"]>>(goals) })
   };
 }
 
-/** E7: the profiles as the engine reads them, each seat's persona merged in; a profile without a Build budget leaves the key out. */
+/** The profiles as the engine reads them, each seat's persona merged in; a profile without a Build budget leaves the key out. */
 function aiRules(ai: ScenarioDocument["ai"]): AiRules {
-  const profiles = Object.fromEntries(Object.keys(ai.profiles).map((id) => {
-    const { builds, ...weights } = seatProfile(ai, id) as AiProfile;
-    return [id, builds === undefined ? weights : { ...weights, builds }];
-  }));
+  const profiles = Object.fromEntries(
+    Object.keys(ai.profiles).map((id) => {
+      const { builds, ...weights } = seatProfile(ai, id) as AiProfile;
+      return [id, builds === undefined ? weights : { ...weights, builds }];
+    })
+  );
   const diplomacy = ai.diplomacy as AiRules["diplomacy"];
-  return { profiles, ...(diplomacy === undefined ? {} : { diplomacy }), ...(Object.keys(ai.seats ?? {}).length === 0 ? {} : { seats: ai.seats as Readonly<Record<FactionId, string>> }) };
+  return {
+    profiles,
+    ...(diplomacy === undefined ? {} : { diplomacy }),
+    ...(Object.keys(ai.seats ?? {}).length === 0 ? {} : { seats: ai.seats as Readonly<Record<FactionId, string>> })
+  };
 }
 
-/** Item 4: the parsed flag without its note, optional fields the data left out dropped. */
+/** The parsed flag without its note, optional fields the data left out dropped. */
 function flagOf(flag: NonNullable<ScenarioDocument["factions"][number]["flag"]>): FlagDefinition {
-  const layers = flag.layers.map((layer) => Object.fromEntries(Object.entries(layer).filter(([, value]) => value !== undefined)) as FlagLayer);
+  const layers = flag.layers.map(
+    (layer) => Object.fromEntries(Object.entries(layer).filter(([, value]) => value !== undefined)) as FlagLayer
+  );
   return flag.ratio === undefined ? { layers } : { layers, ratio: flag.ratio };
 }
 

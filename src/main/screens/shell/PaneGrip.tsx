@@ -11,7 +11,7 @@ function stageOf(grip: Element | null): Element | null {
 }
 
 /**
- * Revision 3 (item 22): the handle on the docked card pane's left edge, restored from rev 1.
+ * The handle on the docked card pane's left edge.
  * Drag it, or use the arrow keys (Left widens), Home, End, and Enter (or a double click) for the
  * default. While dragging only the pane follows (through `--pane-width` on the root); the width
  * is kept with the display settings once the drag ends. The pane never takes more of the stage
@@ -27,14 +27,20 @@ export function PaneGrip({ paneId }: { readonly paneId: string }): JSX.Element {
   useEffect(() => {
     const stage = stageOf(grip.current);
     if (stage === null) return undefined;
-    const observer = new ResizeObserver(() => { setStageWidth(stage.clientWidth); });
+    const observer = new ResizeObserver(() => {
+      setStageWidth(stage.clientWidth);
+    });
     observer.observe(stage);
-    return () => { observer.disconnect(); };
+    return () => {
+      observer.disconnect();
+    };
   }, []);
   const limits = paneLimits(stageWidth);
   const width = clampPaneWidth(chosen, stageWidth);
   const drag = useRef<{ readonly from: number; width: number } | undefined>(undefined);
-  const draw = (drawn: number): void => { document.documentElement.style.setProperty("--pane-width", `${String(drawn)}px`); };
+  const draw = (drawn: number): void => {
+    document.documentElement.style.setProperty("--pane-width", `${String(drawn)}px`);
+  };
   const choose = (next: number | undefined): void => {
     // The display settings write the root's variable; with the default, the stylesheet's own comes back.
     dispatch(setPaneWidth(next));
@@ -62,7 +68,9 @@ export function PaneGrip({ paneId }: { readonly paneId: string }): JSX.Element {
       aria-valuenow={width}
       aria-valuetext={t("shell.card.widthValue", { width })}
       className="pane-grip"
-      onDoubleClick={() => { choose(undefined); }}
+      onDoubleClick={() => {
+        choose(undefined);
+      }}
       onKeyDown={(event) => {
         const next = paneKey(event.key, width, stageWidth);
         if (next === undefined) return;

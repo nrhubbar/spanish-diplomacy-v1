@@ -5,7 +5,8 @@ import "../i18n/en/home";
 
 interface ErrorBoundaryProps {
   readonly children: ReactNode;
-  readonly onError: (message: string) => void;
+  /** Told that a screen failed; the error itself goes to the console, never to the player. */
+  readonly onError: () => void;
   readonly onReset: () => void;
 }
 
@@ -22,7 +23,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
-    this.props.onError(`Something went wrong: ${error.message}`);
+    // An error's message is the code's own (an internal id, a rule's name): the player reads a plain sentence.
+    this.props.onError();
     console.error(error, info.componentStack);
   }
 

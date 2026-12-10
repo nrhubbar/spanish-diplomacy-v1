@@ -1,4 +1,4 @@
-// Playtest note 2: an enemy or contested place's Invade section shows every unit already ordered
+// An enemy or contested place's Invade section shows every unit already ordered
 // into it ticked, so the combined forecast and the ticks agree; unticking one takes it out of that move.
 import { describe, expect, it } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
@@ -21,7 +21,7 @@ import {
   toggleUnit
 } from "../../main/state/planning";
 import { emptyDraft } from "../../main/state/session";
-import { faction, spainId, spainWithAir, territory, testGame, unit } from "../support";
+import { faction, spainId, spainWithAir, territory, testGame, unit } from "../support/support";
 
 const scenario = spainWithAir();
 const start = initialGameState(scenario);
@@ -29,10 +29,20 @@ const republic = faction("republic");
 const madrid = territory("madrid");
 const castilla = territory("castilla-y-leon");
 const cantabria = territory("cantabria");
-const [wadRas, covadonga, security] = ["rep-wad-ras-1", "rep-covadonga-4", "rep-madrid-security"].map(unit) as [UnitId, UnitId, UnitId];
+const [wadRas, covadonga, security] = ["rep-wad-ras-1", "rep-covadonga-4", "rep-madrid-security"].map(unit) as [
+  UnitId,
+  UnitId,
+  UnitId
+];
 const santander = unit("rep-santander-column");
 
-const moveTo = (unitId: UnitId, from: TerritoryId, to: TerritoryId): MoveOrder => ({ factionId: republic, from, kind: "move", to, unitId });
+const moveTo = (unitId: UnitId, from: TerritoryId, to: TerritoryId): MoveOrder => ({
+  factionId: republic,
+  from,
+  kind: "move",
+  to,
+  unitId
+});
 
 function planning(orders: readonly Order[]): PlanningSession {
   return {
@@ -43,8 +53,10 @@ function planning(orders: readonly Order[]): PlanningSession {
   };
 }
 
-const open = (session: PlanningSession, territoryId: TerritoryId): PlanningSession => openSubject(session, { kind: "place", territoryId });
-const movesTo = (session: PlanningSession, to: TerritoryId): readonly UnitId[] => planOrders(session.draft.plan).flatMap((order) => (order.kind === "move" && order.to === to ? [order.unitId] : []));
+const open = (session: PlanningSession, territoryId: TerritoryId): PlanningSession =>
+  openSubject(session, { kind: "place", territoryId });
+const movesTo = (session: PlanningSession, to: TerritoryId): readonly UnitId[] =>
+  planOrders(session.draft.plan).flatMap((order) => (order.kind === "move" && order.to === to ? [order.unitId] : []));
 
 describe("units already ordered into an enemy place show ticked in its Invade section", () => {
   const ordered = [moveTo(wadRas, madrid, castilla), moveTo(covadonga, madrid, castilla)];
@@ -124,7 +136,10 @@ describe("units already ordered into an enemy place show ticked in its Invade se
     expect(off.draft.cursor.proposal).toBeUndefined();
     // A force ticked by the proposal alone, in part, is filled the same way.
     const some = toggleUnit(scenario, open(planning([]), castilla), covadonga);
-    expect(toggleForce(scenario, some, madrid).draft.cursor.proposal?.unitIds).toEqual([covadonga, ...force.unitIds.filter((id) => id !== covadonga)]);
+    expect(toggleForce(scenario, some, madrid).draft.cursor.proposal?.unitIds).toEqual([
+      covadonga,
+      ...force.unitIds.filter((id) => id !== covadonga)
+    ]);
   });
 
   it("gives only the units not yet ordered there: one ordered another way while the card is open keeps its order", () => {
@@ -134,12 +149,17 @@ describe("units already ordered into an enemy place show ticked in its Invade se
     const route: MoveOrder = { ...moveTo(santander, cantabria, castilla) };
     const meanwhile: PlanningSession = { ...added, draft: { ...added.draft, plan: planFromOrders([route]) } };
     expect(invadeAdding(scenario, meanwhile, castilla)).toEqual([wadRas]);
-    expect(proposalOrders(scenario, meanwhile).map((order) => ("unitId" in order ? order.unitId : undefined))).toEqual([wadRas]);
+    expect(proposalOrders(scenario, meanwhile).map((order) => ("unitId" in order ? order.unitId : undefined))).toEqual([
+      wadRas
+    ]);
     const given = giveOrder(scenario, meanwhile);
     expect(planOrders(given.draft.plan)).toContainEqual(route);
     expect(movesTo(given, castilla)).toEqual([santander, wadRas]);
     // Everything ticked is ordered already: nothing to add, and nothing to give.
-    const all: PlanningSession = { ...added, draft: { ...added.draft, plan: planFromOrders([route, moveTo(wadRas, madrid, castilla)]) } };
+    const all: PlanningSession = {
+      ...added,
+      draft: { ...added.draft, plan: planFromOrders([route, moveTo(wadRas, madrid, castilla)]) }
+    };
     expect(invadeAdding(scenario, all, castilla)).toEqual([]);
     expect(proposalOrders(scenario, all)).toEqual([]);
     expect(giveOrder(scenario, all)).toBe(all);
@@ -147,12 +167,25 @@ describe("units already ordered into an enemy place show ticked in its Invade se
 
   it("unticks a unit that is also in the open proposal without closing the proposal", () => {
     const added = toggleUnit(scenario, toggleUnit(scenario, open(planning([]), castilla), santander), wadRas);
-    const both: PlanningSession = { ...added, draft: { ...added.draft, plan: planFromOrders([moveTo(santander, cantabria, castilla)]) } };
+    const both: PlanningSession = {
+      ...added,
+      draft: { ...added.draft, plan: planFromOrders([moveTo(santander, cantabria, castilla)]) }
+    };
     const fewer = toggleUnit(scenario, both, santander);
     expect(movesTo(fewer, castilla)).toEqual([]);
     expect(fewer.draft.cursor.proposal?.unitIds).toEqual([wadRas]);
     // Its own last tick off ends the proposal.
-    const last = toggleUnit(scenario, { ...both, draft: { ...both.draft, cursor: { ...both.draft.cursor, proposal: { ...both.draft.cursor.proposal!, unitIds: [santander] } } } }, santander);
+    const last = toggleUnit(
+      scenario,
+      {
+        ...both,
+        draft: {
+          ...both.draft,
+          cursor: { ...both.draft.cursor, proposal: { ...both.draft.cursor.proposal!, unitIds: [santander] } }
+        }
+      },
+      santander
+    );
     expect(last.draft.cursor.proposal).toBeUndefined();
   });
 

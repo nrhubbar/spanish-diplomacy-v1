@@ -40,8 +40,16 @@ function formatters(tag: string) {
     numbers.set(id, made);
     return made;
   };
-  const context: FormatContext = { number: (value) => numberFormat().format(value), plural: (value) => plurals.select(value) };
-  return { context, either: new Intl.ListFormat(tag, { style: "long", type: "disjunction" }), list: new Intl.ListFormat(tag, { style: "long", type: "conjunction" }), numberFormat };
+  const context: FormatContext = {
+    number: (value) => numberFormat().format(value),
+    plural: (value) => plurals.select(value)
+  };
+  return {
+    context,
+    either: new Intl.ListFormat(tag, { style: "long", type: "disjunction" }),
+    list: new Intl.ListFormat(tag, { style: "long", type: "conjunction" }),
+    numberFormat
+  };
 }
 
 let current = formatters(tagOf(locale));

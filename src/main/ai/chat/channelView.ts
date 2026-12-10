@@ -18,11 +18,18 @@ import type { TreatyView } from "../diplomacy/facts";
 export function channelViewOf(view: TreatyView, audience: readonly FactionId[], kind: ChatChannelKind): TreatyView {
   const full = view.state.diplomacy;
   if (full === undefined) return view;
-  const shared = (members: readonly FactionId[]): boolean => kind === "pair" && audience.every((side) => members.includes(side));
+  const shared = (members: readonly FactionId[]): boolean =>
+    kind === "pair" && audience.every((side) => members.includes(side));
   const drafts = full.drafts.filter((draft) => shared(draft.parties));
   const treaties = full.treaties.filter((treaty) => shared(treaty.parties));
   const pacts = (full.pacts ?? []).filter((pact) => shared(pact.members));
-  const rest: DiplomacyState = { ...full, drafts: full.drafts.filter((draft) => !drafts.includes(draft)), intents: [], pacts: (full.pacts ?? []).filter((pact) => !pacts.includes(pact)), treaties: full.treaties.filter((treaty) => !treaties.includes(treaty)) };
+  const rest: DiplomacyState = {
+    ...full,
+    drafts: full.drafts.filter((draft) => !drafts.includes(draft)),
+    intents: [],
+    pacts: (full.pacts ?? []).filter((pact) => !pacts.includes(pact)),
+    treaties: full.treaties.filter((treaty) => !treaties.includes(treaty))
+  };
   const open = diplomacyView(rest, undefined);
   const cut: DiplomacyState = {
     drafts: [...(open?.drafts ?? []), ...drafts],

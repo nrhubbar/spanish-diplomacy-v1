@@ -29,7 +29,10 @@ export function webManifest(): Record<string, unknown> {
 }
 
 /** What the page's head carries so a browser finds the manifest and iOS runs the app full screen. */
-export function headTags(): readonly { readonly tag: "link" | "meta"; readonly attrs: Readonly<Record<string, string>> }[] {
+export function headTags(): readonly {
+  readonly tag: "link" | "meta";
+  readonly attrs: Readonly<Record<string, string>>;
+}[] {
   return [
     { tag: "link", attrs: { href: MANIFEST_PATH, rel: "manifest" } },
     { tag: "meta", attrs: { content: hexText(APP_IDENTITY.ink), name: "theme-color" } },

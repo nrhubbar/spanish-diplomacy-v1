@@ -1,4 +1,4 @@
-import type { Scenario } from "../../main/engine/types";
+import type { Scenarios } from "../app/ports";
 import type { GameId, PlayerId } from "../../main/game/types";
 import type { PushStore } from "../notify/store";
 import type { GameStore } from "../store/port";
@@ -25,7 +25,7 @@ export interface Deps {
   /** Push subscriptions (the notify card). Absent, the two push actions answer "unavailable". */
   readonly push?: PushStore;
   /** A shipped scenario with its data version, or nothing for an id we do not have. */
-  readonly scenarios: (id: string) => { readonly scenario: Scenario; readonly version: string } | undefined;
+  readonly scenarios: Scenarios;
   readonly stage: string;
   readonly store: GameStore;
 }
@@ -60,11 +60,80 @@ export interface Reply {
 }
 
 export const actionNames = [
-  "CreateGame", "GetGame", "ListGames", "StartGame", "StopGame", "DeleteGame", "AssociateSeat", "DisassociateSeat",
-  "StartSeat", "StopSeat", "CreateOrders", "GetTurn", "ListTurns", "RequestSeat", "ApproveSeat",
-  "CreatePushSubscription", "DeletePushSubscription",
-  "CreateDraft", "AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement",
-  "ChatSay", "ChatAsk", "ChatOpenGroup", "ChatMute", "ChatReport", "ChatClearReport",
+  "CreateGame",
+  "GetGame",
+  "ListGames",
+  "StartGame",
+  "StopGame",
+  "DeleteGame",
+  "AssociateSeat",
+  "DisassociateSeat",
+  "ReadySeat",
+  "StartSeat",
+  "StopSeat",
+  "CreateOrders",
+  "GetTurn",
+  "ListTurns",
+  "RequestSeat",
+  "ApproveSeat",
+  "CreatePushSubscription",
+  "DeletePushSubscription",
+  "CreateDraft",
+  "AmendDraft",
+  "MarkDraft",
+  "AbandonDraft",
+  "EndAgreement",
+  "ChatSay",
+  "ChatAsk",
+  "ChatOpenGroup",
+  "ChatMute",
+  "ChatReport",
+  "ChatClearReport",
   "AdviseTreaty"
 ] as const;
 export type ActionName = (typeof actionNames)[number];
+
+/**
+ * What each action is about, so a subset is read from here rather than listed again: `game` (the
+ * games, seats and turns), `treaty` (drafts and agreements), `talk` (chat), `advice` (a computer's
+ * opinion of a draft) and `push` (a device's subscription, not about any game). Treaty, talk and
+ * advice are the chatty routes the gateway throttles on their own.
+ */
+export type ActionGroup = "advice" | "game" | "push" | "talk" | "treaty";
+
+export const actionGroups = {
+  AbandonDraft: "treaty",
+  AdviseTreaty: "advice",
+  AmendDraft: "treaty",
+  ApproveSeat: "game",
+  AssociateSeat: "game",
+  ChatAsk: "talk",
+  ChatClearReport: "talk",
+  ChatMute: "talk",
+  ChatOpenGroup: "talk",
+  ChatReport: "talk",
+  ChatSay: "talk",
+  CreateDraft: "treaty",
+  CreateGame: "game",
+  CreateOrders: "game",
+  CreatePushSubscription: "push",
+  DeleteGame: "game",
+  DeletePushSubscription: "push",
+  DisassociateSeat: "game",
+  ReadySeat: "game",
+  EndAgreement: "treaty",
+  GetGame: "game",
+  GetTurn: "game",
+  ListGames: "game",
+  ListTurns: "game",
+  MarkDraft: "treaty",
+  RequestSeat: "game",
+  StartGame: "game",
+  StartSeat: "game",
+  StopGame: "game",
+  StopSeat: "game"
+} as const satisfies Readonly<Record<ActionName, ActionGroup>>;
+
+/** The actions of the groups named, in the order of `actionNames`. */
+export const actionsIn = (...groups: readonly ActionGroup[]): readonly ActionName[] =>
+  actionNames.filter((name) => groups.includes(actionGroups[name]));

@@ -21,6 +21,11 @@ export interface GateResult {
   body?: string;
 }
 export function cloudfrontBase64(buffer: Buffer): string;
-export function signedCookies(args: { domain: string; keyPairId: string; privateKey: string; expires: number }): Record<string, string>;
+export function signedCookies(args: {
+  domain: string;
+  keyPairId: string;
+  privateKey: string;
+  expires: number;
+}): Record<string, string>;
 export function idTokenClaims(idToken: string): Record<string, unknown>;
 export function createHandler(deps: GateDeps): (event: GateEvent) => Promise<GateResult>;

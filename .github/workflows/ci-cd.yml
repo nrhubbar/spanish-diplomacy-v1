@@ -55,6 +55,9 @@ jobs:
       - name: Pull LFS files
         run: git lfs install --local && git lfs pull
 
+      - name: Check formatting
+        run: scripts/linux/run.sh npm run format:check
+
       # Runs `npm run verify` in the checks' Linux container (scripts/linux). That includes the headless
       # API suite on the local server (`npm run test:api`, in memory; integration/README.md).
       - run: npm run verify:linux
@@ -84,8 +87,9 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # The infra unit tests and typecheck run in `verify` (npm run infra:test); this job only proves both stages synthesize strictly.
   infra:
-    name: Check infrastructure
+    name: Synthesize infrastructure
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -98,7 +102,8 @@ jobs:
           restore-keys: npm-infra-${{ runner.os }}-
       - run: npm ci
       - run: npm ci --prefix infra
-      - run: mise run infra:check
+      - run: npm run synth
+        working-directory: infra
 
   deploy-dev:
     name: Deploy to dev
@@ -115,8 +120,9 @@ jobs:
       cancel-in-progress: false
     outputs:
       key-pair-id: ${{ steps.outputs.outputs.key-pair-id }}
-      api-url: ${{ steps.outputs.outputs.api-url }}
-      socket-url: ${{ steps.outputs.outputs.socket-url }}
+      # The API addresses for the headless API tests (empty if the stack has no such output: those tests then skip).
+      api-url: ${{ steps.deploy.outputs.api-url }}
+      socket-url: ${{ steps.deploy.outputs.socket-url }}
     env:
       STAGE: dev
       # The dev role may not change its own role stack (the owner deploys that one by hand), so the pipeline leaves it out.
@@ -126,57 +132,21 @@ jobs:
       DEV_GATE_PUBLIC_KEY: ${{ secrets.DEV_GATE_PUBLIC_KEY }}
       API_ALLOWED_EMAILS: ${{ secrets.API_ALLOWED_EMAILS }}
       API_GOOGLE_CLIENT_ID: ${{ secrets.API_GOOGLE_CLIENT_ID }}
-      # Blank for now: dev's alarm stacks wait for the execution policy to allow cloudformation:DescribeStacks
-      # (their cross-stack imports need it; infra/bootstrap/dev-cfn-exec-policy.json has it, applied by the owner).
-      # Restore to ${{ secrets.ALARM_EMAIL }} once that policy version is live.
-      ALARM_EMAIL: ""
+      ALARM_EMAIL: ${{ secrets.ALARM_EMAIL }}
     steps:
-      - name: Require the deploy parameters
-        run: |
-          for name in DEV_GATE_ALLOWED_EMAILS DEV_GATE_GOOGLE_CLIENT_ID DEV_GATE_PUBLIC_KEY API_ALLOWED_EMAILS API_GOOGLE_CLIENT_ID; do
-            [[ -n "${!name}" ]] || { echo "::error::Secret $name of the dev environment is empty; see infra/README.md" >&2; exit 1; }
-          done
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
-      - uses: actions/download-artifact@v8
+      - id: deploy
+        uses: ./.github/actions/deploy-stage
         with:
-          name: site-dist
-          path: build/dist
-      - uses: actions/cache@v6
-        with:
-          path: ~/.npm
-          key: npm-infra-${{ runner.os }}-${{ hashFiles('infra/package-lock.json') }}
-          restore-keys: npm-infra-${{ runner.os }}-
-      - run: npm ci
-      - run: npm ci --prefix infra
-      # Web push's public key differs per stage, and the verified build is shared by both, so a stage
-      # that has the variable rebuilds the site with it (same commit; nothing else changes). Unset, the
-      # verified build is published as is and the site simply has no notifications button.
-      - name: Pull LFS files for the stage build
-        if: ${{ vars.VAPID_PUBLIC_KEY != '' }}
-        run: git lfs install --local && git lfs pull
-      - name: Rebuild the site with this stage's push key
-        if: ${{ vars.VAPID_PUBLIC_KEY != '' }}
-        run: npm run build
-        env:
-          BUILD_COMMIT: ${{ github.sha }}
-          VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
+          stage: dev
+          stack-prefix: SpanishDiplomacyDev
           role-to-assume: ${{ env.DEV_DEPLOY_ROLE_ARN }}
-          role-session-name: spanish-diplomacy-dev-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
-      - name: Deploy infrastructure
-        run: mise run infra:deploy
-      - name: Publish site
-        run: mise run publish
+          required-env: DEV_GATE_ALLOWED_EMAILS DEV_GATE_GOOGLE_CLIENT_ID DEV_GATE_PUBLIC_KEY API_ALLOWED_EMAILS API_GOOGLE_CLIENT_ID ALARM_EMAIL
+          vapid-public-key: ${{ vars.VAPID_PUBLIC_KEY }}
       - name: Read the gate key id for the smoke job
         id: outputs
-        run: |
-          echo "key-pair-id=$(node -e 'process.stdout.write(require("./infra/cdk-outputs.json").SpanishDiplomacyDevSite.GateKeyPairId)')" >> "$GITHUB_OUTPUT"
-          # The API addresses for the headless API tests (empty if the stack has no such output: those tests then skip).
-          echo "api-url=$(node -e 'process.stdout.write(require("./infra/cdk-outputs.json").SpanishDiplomacyDevGameApi?.ApiUrl ?? "")')" >> "$GITHUB_OUTPUT"
-          echo "socket-url=$(node -e 'process.stdout.write(require("./infra/cdk-outputs.json").SpanishDiplomacyDevGameApi?.SocketUrl ?? "")')" >> "$GITHUB_OUTPUT"
+        run: echo "key-pair-id=$(node -e 'process.stdout.write(require("./infra/cdk-outputs.json").SpanishDiplomacyDevSite.GateKeyPairId)')" >> "$GITHUB_OUTPUT"
 
   smoke-dev:
     name: Verify dev
@@ -241,7 +211,7 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: production # deployment rule: v* tags only (add a required reviewer); holds ALARM_EMAIL
+    environment: production # deployment rule: v* tags only (add a required reviewer); holds the production secrets
     permissions:
       contents: read
       id-token: write # OIDC token for the prod deploy role; its trust policy accepts only the production environment
@@ -253,12 +223,9 @@ jobs:
       API_ALLOWED_EMAILS: ${{ secrets.API_ALLOWED_EMAILS }}
       API_GOOGLE_CLIENT_ID: ${{ secrets.API_GOOGLE_CLIENT_ID }}
       ALARM_EMAIL: ${{ secrets.ALARM_EMAIL }}
+    outputs:
+      api-url: ${{ steps.deploy.outputs.api-url }}
     steps:
-      - name: Require the game API's deploy parameters
-        run: |
-          for name in API_ALLOWED_EMAILS API_GOOGLE_CLIENT_ID; do
-            [[ -n "${!name}" ]] || { echo "::error::Secret $name of the production environment is empty; see infra/README.md" >&2; exit 1; }
-          done
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the next step needs main's history
@@ -268,39 +235,15 @@ jobs:
           git fetch origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
             || { echo "::error::$GITHUB_REF_NAME is not on main; releases are cut from main" >&2; exit 1; }
-      - uses: jdx/mise-action@v5
-      - uses: actions/download-artifact@v8
+      - id: deploy
+        uses: ./.github/actions/deploy-stage
         with:
-          name: site-dist
-          path: build/dist
-      - uses: actions/cache@v6
-        with:
-          path: ~/.npm
-          key: npm-infra-${{ runner.os }}-${{ hashFiles('infra/package-lock.json') }}
-          restore-keys: npm-infra-${{ runner.os }}-
-      - run: npm ci
-      - run: npm ci --prefix infra
-      # Web push's public key differs per stage, and the verified build is shared by both, so a stage
-      # that has the variable rebuilds the site with it (same commit; nothing else changes). Unset, the
-      # verified build is published as is and the site simply has no notifications button.
-      - name: Pull LFS files for the stage build
-        if: ${{ vars.VAPID_PUBLIC_KEY != '' }}
-        run: git lfs install --local && git lfs pull
-      - name: Rebuild the site with this stage's push key
-        if: ${{ vars.VAPID_PUBLIC_KEY != '' }}
-        run: npm run build
-        env:
-          BUILD_COMMIT: ${{ github.sha }}
-          VITE_VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
+          stage: prod
+          stack-prefix: SpanishDiplomacy
           role-to-assume: ${{ env.PROD_DEPLOY_ROLE_ARN }}
-          role-session-name: spanish-diplomacy-prod-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
-      - name: Deploy infrastructure
-        run: mise run infra:deploy
-      - name: Publish site
-        run: mise run publish
+          required-env: API_ALLOWED_EMAILS API_GOOGLE_CLIENT_ID ALARM_EMAIL
+          vapid-public-key: ${{ vars.VAPID_PUBLIC_KEY }}
 
   smoke-prod:
     name: Verify production
@@ -328,6 +271,16 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Smoke test (play a turn on the live site)
         run: mise run smoke
+      # The API suite does not run against production: it signs in with password test users, which only the dev pool
+      # may have, and the games it starts cannot be deleted (integration/README.md). This only proves the API is up
+      # and refuses a call without a token.
+      - name: The production API refuses an unsigned call
+        env:
+          API_URL: ${{ needs.deploy-prod.outputs.api-url }}
+        run: |
+          [[ -n "$API_URL" ]] || { echo "::error::the deploy wrote no ApiUrl output" >&2; exit 1; }
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 -X POST "${API_URL%/}/ListGames")
+          [[ "$status" == "401" ]] || { echo "::error::POST /ListGames without a token answered $status, not 401" >&2; exit 1; }
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7

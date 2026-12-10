@@ -26,8 +26,18 @@ describe("what would it take?", () => {
     const state = board(europe);
     const drafts: readonly [FactionId, DraftBody][] = [
       [austria, body([austria, bavaria], [{ members: [austria, bavaria], type: "non-aggression" }], 6)],
-      [austria, body([austria, russia], [{ amount: 12, from: austria, resourceId: funds, to: russia, type: "transfer" }], 4)],
-      [bavaria, body([bavaria, austria], [transfer(bavaria, austria, 2), { a: bavaria, b: austria, type: "trade-agreement" }], 6)],
+      [
+        austria,
+        body([austria, russia], [{ amount: 12, from: austria, resourceId: funds, to: russia, type: "transfer" }], 4)
+      ],
+      [
+        bavaria,
+        body(
+          [bavaria, austria],
+          [transfer(bavaria, austria, 2), { a: bavaria, b: austria, type: "trade-agreement" }],
+          6
+        )
+      ],
       [russia, body([russia, france], [{ members: [russia, france], type: "non-aggression" }], 6)],
       [france, body([france, austria], [{ shown: france, type: "open-books", viewer: austria }], 4)]
     ];
@@ -49,15 +59,24 @@ describe("what would it take?", () => {
     const state = board(europe);
     const draft = body([austria, bavaria], [{ members: [austria, bavaria], type: "non-aggression" }], 6);
     const view = viewOf(europe, state, austria);
-    const payment = whatWouldItTake(view, austria, draft, { asker: bavaria }).find((suggestion) => suggestion.code === "add-payment");
+    const payment = whatWouldItTake(view, austria, draft, { asker: bavaria }).find(
+      (suggestion) => suggestion.code === "add-payment"
+    );
     if (payment === undefined || payment.edit.kind !== "add" || payment.edit.clause.type !== "transfer") return;
-    const less = applyEdit(draft, { clause: { ...payment.edit.clause, amount: payment.edit.clause.amount - 1 }, kind: "add" });
+    const less = applyEdit(draft, {
+      clause: { ...payment.edit.clause, amount: payment.edit.clause.amount - 1 },
+      kind: "add"
+    });
     if (payment.edit.clause.amount > 1) expect(signs(europe, state, austria, less)).toBe(false);
   });
 
   it("raises a payment the asker already offers, and drops or shortens what costs the computer", () => {
     const state = board(spain);
-    const draft = body([north, south], [transfer(north, south, 1), { members: [north, south], type: "non-aggression" }], 6);
+    const draft = body(
+      [north, south],
+      [transfer(north, south, 1), { members: [north, south], type: "non-aggression" }],
+      6
+    );
     const view = viewOf(spain, state, south);
     const found = whatWouldItTake(view, south, draft, { most: 8 });
     const kinds = found.map((suggestion) => suggestion.code);
@@ -71,19 +90,40 @@ describe("what would it take?", () => {
   it("lengthens or shortens a treaty when that is what changes the answer", () => {
     const state = board(europe);
     // A subsidy it pays only costs it more the longer it runs.
-    const draft = body([austria, russia], [{ amount: 1, from: russia, resourceId: funds, to: austria, type: "subsidy" }, { members: [austria, russia], type: "non-aggression" }], 12);
+    const draft = body(
+      [austria, russia],
+      [
+        { amount: 1, from: russia, resourceId: funds, to: austria, type: "subsidy" },
+        { members: [austria, russia], type: "non-aggression" }
+      ],
+      12
+    );
     const view = viewOf(europe, state, russia);
     const found = whatWouldItTake(view, russia, draft, { asker: austria, most: 12 });
     for (const suggestion of found) expect(signs(europe, state, russia, suggestion.body)).toBe(true);
     const codes = new Set(found.map((suggestion) => suggestion.code));
-    expect([...codes].every((code) => ["shorter", "longer", "drop-clause", "add-payment", "raise-payment", "add-trade", "add-promise", "add-books"].includes(code))).toBe(true);
+    expect(
+      [...codes].every((code) =>
+        [
+          "shorter",
+          "longer",
+          "drop-clause",
+          "add-payment",
+          "raise-payment",
+          "add-trade",
+          "add-promise",
+          "add-books"
+        ].includes(code)
+      )
+    ).toBe(true);
   });
 
   it("refuses to suggest what the engine would refuse, and says nothing where there is no treaty data", () => {
     const state = board(spain);
     const draft = body([north, south], [transfer(south, north, 5)], 2);
     const view = viewOf(spain, state, south);
-    for (const suggestion of whatWouldItTake(view, south, draft)) expect(suggestion.body.clauses.length).toBeLessThanOrEqual(spain.diplomacy?.limits.maxClauses ?? 0);
+    for (const suggestion of whatWouldItTake(view, south, draft))
+      expect(suggestion.body.clauses.length).toBeLessThanOrEqual(spain.diplomacy?.limits.maxClauses ?? 0);
     const ai = omitKey(spain.ai, "diplomacy");
     expect(whatWouldItTake({ scenario: { ...spain, ai }, self: south, state }, south, draft)).toEqual([]);
   });
@@ -91,7 +131,10 @@ describe("what would it take?", () => {
   it("gives the same suggestions whatever another seat keeps private", () => {
     const state = board(europe);
     const draft = body([austria, bavaria], [{ members: [austria, bavaria], type: "non-aggression" }], 6);
-    const changed = { ...state, treasuries: { ...state.treasuries, [bavaria]: { funds: 0, manpower: 0 }, [france]: { funds: 999 } } };
+    const changed = {
+      ...state,
+      treasuries: { ...state.treasuries, [bavaria]: { funds: 0, manpower: 0 }, [france]: { funds: 999 } }
+    };
     const a = whatWouldItTake(viewOf(europe, state, austria), austria, draft, { asker: bavaria });
     const b = whatWouldItTake(viewOf(europe, changed, austria), austria, draft, { asker: bavaria });
     expect(b).toEqual(a);

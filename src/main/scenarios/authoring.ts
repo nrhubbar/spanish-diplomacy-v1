@@ -13,14 +13,20 @@ interface Basis {
 
 const unfounded = ({ note, sources }: Basis): boolean => sources.length === 0 && note === undefined;
 
-/** Units and generals without a source, and sub-territories (L18) and links (L28) with neither sources nor a note. */
+/** Units and generals without a source, and sub-territories and links with neither sources nor a note. */
 export function citationProblems(document: ScenarioDocument): readonly string[] {
   return [
     ...document.units.filter((unit) => unit.sources.length === 0).map((unit) => `units: "${unit.id}" needs a source`),
-    ...(document.generals?.roster ?? []).filter((general) => general.sources.length === 0).map((general) => `generals.roster: "${general.id}" needs a source`),
-    ...document.subTerritories.filter(unfounded).map((sub) => `subTerritories: "${sub.id}" needs sources or a note (L18)`),
+    ...(document.generals?.roster ?? [])
+      .filter((general) => general.sources.length === 0)
+      .map((general) => `generals.roster: "${general.id}" needs a source`),
+    ...document.subTerritories
+      .filter(unfounded)
+      .map((sub) => `subTerritories: "${sub.id}" needs sources or a note (L18)`),
     ...document.links.filter(unfounded).map((link) => `links: ${link.a} - ${link.b} needs sources or a note (L28)`),
-    ...(document.manifest?.items ?? []).filter(unfounded).map((item) => `manifest.items: "${item.id}" needs sources or a note (M2)`)
+    ...(document.manifest?.items ?? [])
+      .filter(unfounded)
+      .map((item) => `manifest.items: "${item.id}" needs sources or a note (M2)`)
   ];
 }
 
@@ -30,5 +36,9 @@ const citationKeys = new Set(["historicalNote", "note", "sources"]);
 export function withoutCitations(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(withoutCitations);
   if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(Object.entries(value).filter(([key]) => !citationKeys.has(key)).map(([key, entry]) => [key, withoutCitations(entry)]));
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => !citationKeys.has(key))
+      .map(([key, entry]) => [key, withoutCitations(entry)])
+  );
 }

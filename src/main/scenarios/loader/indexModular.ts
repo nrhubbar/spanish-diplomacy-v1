@@ -39,9 +39,35 @@ import { citations, factionModifier } from "./convert";
 import { indexStart } from "./indexStart";
 
 type SystemFields =
-  | "air" | "buildings" | "diplomacy" | "calendar" | "d20" | "development" | "generalRules" | "generalTraits" | "generals" | "improvements" | "links" | "linkModifiers"
-  | "linkProjects" | "movement" | "recruitment" | "resources" | "subTerritories" | "subTerritoryBorders" | "upkeep" | "weather";
-type SystemIndex = "buildings" | "development" | "generals" | "generalsByFaction" | "links" | "subTerritories" | "subTerritoriesByTerritory" | "subTerritoryNeighbors";
+  | "air"
+  | "buildings"
+  | "diplomacy"
+  | "calendar"
+  | "d20"
+  | "development"
+  | "generalRules"
+  | "generalTraits"
+  | "generals"
+  | "improvements"
+  | "links"
+  | "linkModifiers"
+  | "linkProjects"
+  | "movement"
+  | "recruitment"
+  | "resources"
+  | "subTerritories"
+  | "subTerritoryBorders"
+  | "upkeep"
+  | "weather";
+type SystemIndex =
+  | "buildings"
+  | "development"
+  | "generals"
+  | "generalsByFaction"
+  | "links"
+  | "subTerritories"
+  | "subTerritoriesByTerritory"
+  | "subTerritoryNeighbors";
 
 export interface ModularParts {
   readonly index: Pick<ScenarioIndex, SystemIndex>;
@@ -50,7 +76,7 @@ export interface ModularParts {
 
 const resources = (record: Readonly<Record<string, number>>): Resources => record;
 
-/** D3: the rail level of a link, as today's per-sub-territory levels count it: single 1, main 2. */
+/** The rail level of a link, as today's per-sub-territory levels count it: single 1, main 2. */
 function linkRail(link: LinkDefinition): number {
   const rail = link.modifiers.find((modifier) => modifier.kind === "rail");
   return rail === undefined ? 0 : rail.level === "main" ? 2 : 1;
@@ -64,7 +90,7 @@ export function indexSystems(document: ScenarioDocument): ModularParts {
     modifiers: link.modifiers
   }));
   // TODO(network-engine): the engine still reads a rail level per sub-territory; until rail moves
-  // to the links, a sub-territory's level is the best of its links' (D3).
+  // to the links, a sub-territory's level is the best of its links'.
   const railLevels = new Map<string, number>();
   for (const link of links) {
     for (const end of [link.a, link.b]) railLevels.set(end, Math.max(railLevels.get(end) ?? 0, linkRail(link)));
@@ -95,7 +121,9 @@ export function indexSystems(document: ScenarioDocument): ModularParts {
     capitalOnly: building.capitalOnly,
     cityOnly: building.cityOnly,
     cost: resources(building.cost),
-    effects: building.effects.map((effect) => (effect.kind === "replenish-discount" ? { ...effect, resource: effect.resource as ResourceId } : effect)),
+    effects: building.effects.map((effect) =>
+      effect.kind === "replenish-discount" ? { ...effect, resource: effect.resource as ResourceId } : effect
+    ),
     ...(building.icon === undefined ? {} : { icon: building.icon }),
     id: building.id as BuildingId,
     name: building.name,
@@ -135,7 +163,14 @@ export function indexSystems(document: ScenarioDocument): ModularParts {
     scenario: {
       buildings,
       development,
-      ...(document.generals === undefined ? {} : { generalRules: { replacementTurns: document.generals.replacementTurns } }),
+      ...(document.generals === undefined
+        ? {}
+        : {
+            generalRules: {
+              deathRoll: document.generals.deathRoll,
+              replacementTurns: document.generals.replacementTurns
+            }
+          }),
       generalTraits: (document.generals?.traits ?? []).map((trait) => ({ ...trait, id: trait.id as TraitId })),
       generals,
       links,
@@ -152,7 +187,7 @@ export function indexSystems(document: ScenarioDocument): ModularParts {
   };
 }
 
-/** D2: the scenario's link modifier entries, by kind. */
+/** The scenario's link modifier entries, by kind. */
 function linkModifierRules(document: ScenarioDocument): LinkModifierRules {
   const rules: { pass?: PassRules; rail?: RailRules; road?: RoadRules } = {};
   for (const { kind, ...entry } of document.linkModifiers) {
@@ -164,12 +199,18 @@ function linkModifierRules(document: ScenarioDocument): LinkModifierRules {
 }
 
 function ruleBlocks(document: ScenarioDocument): Pick<Scenario, "d20"> & Partial<Pick<Scenario, SystemFields>> {
-  const { air, calendar, d20, diplomacy, improvements, linkProjects, movement, recruitment, upkeep, weather } = document;
+  const { air, calendar, d20, diplomacy, improvements, linkProjects, movement, recruitment, upkeep, weather } =
+    document;
   return {
     ...(linkProjects === undefined
       ? {}
       : {
-          linkProjects: Object.fromEntries(linkWorks.map((work) => [work, { cost: resources(linkProjects[work].cost), turns: linkProjects[work].turns }])) as LinkProjectRules
+          linkProjects: Object.fromEntries(
+            linkWorks.map((work) => [
+              work,
+              { cost: resources(linkProjects[work].cost), turns: linkProjects[work].turns }
+            ])
+          ) as LinkProjectRules
         }),
     ...(air === undefined ? {} : { air }),
     ...(calendar === undefined ? {} : { calendar }),
@@ -209,10 +250,12 @@ function indexWeather(weather: NonNullable<ScenarioDocument["weather"]>): Weathe
       coastal: zone.coastal,
       id: zone.id as WeatherZoneId,
       name: zone.name,
-      tables: Object.fromEntries(Object.entries(zone.tables).map(([season, bands]) => [
-        season,
-        bands.map((band) => ({ outcome: band.outcome as WeatherId, upTo: band.upTo }))
-      ])) as WeatherRules["zones"][number]["tables"]
+      tables: Object.fromEntries(
+        Object.entries(zone.tables).map(([season, bands]) => [
+          season,
+          bands.map((band) => ({ outcome: band.outcome as WeatherId, upTo: band.upTo }))
+        ])
+      ) as WeatherRules["zones"][number]["tables"]
     }))
   };
 }
@@ -222,11 +265,17 @@ export function indexUnitTypes(document: ScenarioDocument): UnitTypeDefinition[]
   return document.unitTypes.map((type): UnitTypeDefinition => ({
     attack: type.attack,
     defence: type.defence,
-    effects: type.effects.map((effect) => (effect.kind === "roll-bonus-per-points" ? { ...effect, exceptWeather: effect.exceptWeather as WeatherId[] } : effect)),
+    effects: type.effects.map((effect) =>
+      effect.kind === "roll-bonus-per-points"
+        ? { ...effect, exceptWeather: effect.exceptWeather as WeatherId[] }
+        : effect
+    ),
     id: type.id as UnitTypeId,
     foot: type.foot,
     kind: type.kind,
-    ...(type.moveRequires === undefined ? {} : { moveRequires: { buildingIds: type.moveRequires.buildings.map((id) => id as BuildingId) } }),
+    ...(type.moveRequires === undefined
+      ? {}
+      : { moveRequires: { buildingIds: type.moveRequires.buildings.map((id) => id as BuildingId) } }),
     name: type.name,
     orders: type.orders,
     symbol: type.symbol,
@@ -238,9 +287,11 @@ export function indexUnitTypes(document: ScenarioDocument): UnitTypeDefinition[]
           recruit: {
             cost: resources(type.recruit.cost),
             establishment: type.recruit.establishment,
-            requires: type.recruit.requires.map((id): RecruitRequirement => (tracks.has(id)
-              ? { developmentId: id as DevelopmentId, kind: "development" }
-              : { buildingId: id as BuildingId, kind: "building" })),
+            requires: type.recruit.requires.map((id): RecruitRequirement =>
+              tracks.has(id)
+                ? { developmentId: id as DevelopmentId, kind: "development" }
+                : { buildingId: id as BuildingId, kind: "building" }
+            ),
             trainingTurns: type.recruit.trainingTurns,
             ...(type.recruit.factionIds === undefined ? {} : { factionIds: type.recruit.factionIds as FactionId[] })
           }
@@ -259,7 +310,11 @@ function indexDiplomacy(diplomacy: NonNullable<ScenarioDocument["diplomacy"]>): 
     trust: {
       ...diplomacy.trust,
       rivals: diplomacy.trust.rivals.map(([a, b]) => [a as FactionId, b as FactionId] as const),
-      start: diplomacy.trust.start.map((entry) => ({ from: entry.from as FactionId, to: entry.to as FactionId, value: entry.value }))
+      start: diplomacy.trust.start.map((entry) => ({
+        from: entry.from as FactionId,
+        to: entry.to as FactionId,
+        value: entry.value
+      }))
     }
   };
 }

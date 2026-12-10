@@ -70,7 +70,9 @@ export function chainParts(parts: readonly Line[], reach: number): Point[][] {
   return chains.sort((left, right) => lineLength(right) - lineLength(left));
 }
 
-type Classified = { readonly kind: "land"; readonly point: Point } | { readonly kind: "out"; readonly point: Point; readonly end: RunEnd };
+type Classified =
+  | { readonly kind: "land"; readonly point: Point }
+  | { readonly kind: "out"; readonly point: Point; readonly end: RunEnd };
 
 /**
  * Moves a point on land at least `inset` away from the land edge where it can, so neither
@@ -83,12 +85,17 @@ function clearOfEdge(point: Point, land: Land, inset: number): Point {
     if (edge === undefined) return current;
     if (edge.distance === 0) {
       // Exactly on the edge: step inward in whichever direction is on land.
-      const inward = Array.from({ length: 8 }, (_, step) => ({ x: current.x + inset * Math.cos(step * Math.PI / 4), y: current.y + inset * Math.sin(step * Math.PI / 4) }))
-        .find((probe) => land.playable.contains(probe) && land.playable.nearest(probe, inset * 0.99) === undefined);
+      const inward = Array.from({ length: 8 }, (_, step) => ({
+        x: current.x + inset * Math.cos((step * Math.PI) / 4),
+        y: current.y + inset * Math.sin((step * Math.PI) / 4)
+      })).find((probe) => land.playable.contains(probe) && land.playable.nearest(probe, inset * 0.99) === undefined);
       return inward ?? current;
     }
     const scale = inset / edge.distance;
-    const moved = { x: edge.point.x + (current.x - edge.point.x) * scale, y: edge.point.y + (current.y - edge.point.y) * scale };
+    const moved = {
+      x: edge.point.x + (current.x - edge.point.x) * scale,
+      y: edge.point.y + (current.y - edge.point.y) * scale
+    };
     if (!land.playable.contains(moved)) return current;
     current = moved;
   }
@@ -116,17 +123,29 @@ function edgeBefore(inside: Point, outside: Point, land: Land, inset: number): P
   let high = 1;
   for (let round = 0; round < 24; round += 1) {
     const middle = (low + high) / 2;
-    if (land.playable.contains({ x: inside.x + (outside.x - inside.x) * middle, y: inside.y + (outside.y - inside.y) * middle })) low = middle;
+    if (
+      land.playable.contains({
+        x: inside.x + (outside.x - inside.x) * middle,
+        y: inside.y + (outside.y - inside.y) * middle
+      })
+    )
+      low = middle;
     else high = middle;
   }
   const length = distance(inside, outside);
   const t = Math.max(0, low - inset / Math.max(length, 1e-9));
-  return clearOfEdge({ x: inside.x + (outside.x - inside.x) * t, y: inside.y + (outside.y - inside.y) * t }, land, inset);
+  return clearOfEdge(
+    { x: inside.x + (outside.x - inside.x) * t, y: inside.y + (outside.y - inside.y) * t },
+    land,
+    inset
+  );
 }
 
 /** Whether the straight span stays on the land, or within 0.2 km of its edge, every 0.25 km. */
 export function hugsLand(from: Point, to: Point, land: Land): boolean {
-  return densify([from, to], 0.25).every((point) => land.playable.contains(point) || land.playable.nearest(point, 0.2) !== undefined);
+  return densify([from, to], 0.25).every(
+    (point) => land.playable.contains(point) || land.playable.nearest(point, 0.2) !== undefined
+  );
 }
 
 /**
@@ -154,7 +173,10 @@ export function clipToLand(line: Line, land: Land, options: ClipOptions): Run[] 
       // Only slivers are bridged: short gaps off both lands whose bridge hugs the land edge. A gap
       // on neighbouring land is the river leaving the country.
       const last = current[current.length - 1];
-      const sliver = gap.every((point) => point.kind === "out" && point.end === "sea") && last !== undefined && hugsLand(last, entry.point, land);
+      const sliver =
+        gap.every((point) => point.kind === "out" && point.end === "sea") &&
+        last !== undefined &&
+        hugsLand(last, entry.point, land);
       const bridgeable = sliver && (gap.length + 1) * options.step <= options.bridge;
       if (!bridgeable && first?.kind === "out") {
         close(first.end, first.point);
@@ -184,11 +206,14 @@ const seaClearance = 2.5;
  * are not mistaken for sea.
  */
 export function nearSea(point: Point, land: Land, reach: number): boolean {
-  const isSea = (probe: Point): boolean => !land.playable.contains(probe) && !land.neutral.contains(probe)
-    && land.playable.nearest(probe, seaClearance) === undefined && land.neutral.nearest(probe, seaClearance) === undefined;
+  const isSea = (probe: Point): boolean =>
+    !land.playable.contains(probe) &&
+    !land.neutral.contains(probe) &&
+    land.playable.nearest(probe, seaClearance) === undefined &&
+    land.neutral.nearest(probe, seaClearance) === undefined;
   for (let radius = 1; radius <= reach + seaClearance; radius += 1) {
     for (let step = 0; step < 32; step += 1) {
-      const angle = step * Math.PI / 16;
+      const angle = (step * Math.PI) / 16;
       if (isSea({ x: point.x + radius * Math.cos(angle), y: point.y + radius * Math.sin(angle) })) return true;
     }
   }

@@ -1,14 +1,14 @@
 /**
- * Rulesets and rule modules (tasks E2, E5). A scenario names a ruleset; `m3-modular` has a
+ * Rulesets and rule modules. A scenario names a ruleset; `rule-modules` has a
  * `rules` object that picks one named module per area. The scenario schema repeats these lists as literals (it may import only zod); a unit
  * test keeps the copies identical.
  */
 
-export const supportedRulesets = ["m3-modular"] as const;
+export const supportedRulesets = ["rule-modules"] as const;
 export type RulesetId = (typeof supportedRulesets)[number];
 
 /** The areas a `rules` object chooses a module for, in a fixed order. */
-export const ruleAreas = ["economy", "recruitment", "weather", "movement", "partition", "air"] as const;
+export const ruleAreas = ["economy", "recruitment", "weather", "movement", "partition", "air", "generals"] as const;
 export type RuleArea = (typeof ruleAreas)[number];
 
 /**
@@ -21,21 +21,32 @@ export const builtInModules = {
   weather: ["none", "seasonal-zones"],
   movement: ["single-step", "allowance"],
   partition: ["none", "provinces"],
-  air: ["none", "missions"]
+  air: ["none", "missions"],
+  generals: ["none", "roster"]
 } as const satisfies Readonly<Record<RuleArea, readonly string[]>>;
 
 /** One module id per area. Ids are kebab-case names; plugins may add names. */
 export type RulesSelection = { readonly [Area in RuleArea]: string };
 
-/** Every order kind (E8). Entrench, Rest and the contested Attack stay derived, never submitted. */
-export const orderKinds = ["move", "withdraw", "replenish", "disband", "recruit", "build", "air-mission", "sack", "manifest"] as const;
+/** Every order kind. Entrench, Rest and the contested Attack stay derived, never submitted. */
+export const orderKinds = [
+  "move",
+  "withdraw",
+  "replenish",
+  "disband",
+  "recruit",
+  "build",
+  "air-mission",
+  "sack",
+  "manifest"
+] as const;
 export type OrderKind = (typeof orderKinds)[number];
 
 /** Order kinds a unit type may allow; Recruit and Build are given to sites, not units. */
 export const unitOrderKinds = ["move", "withdraw", "replenish", "disband", "air-mission", "sack"] as const;
 export type UnitOrderKind = (typeof unitOrderKinds)[number];
 
-/** W5: what kind of piece a unit type is. */
+/** What kind of piece a unit type is. */
 export const unitKinds = ["ground", "air", "general"] as const;
 export type UnitKind = (typeof unitKinds)[number];
 
@@ -54,7 +65,7 @@ export const unitSymbols = [
 ] as const;
 export type UnitSymbol = (typeof unitSymbols)[number];
 
-/** The picture the Build list shows for a building or development track (Revision 2). The app draws it. */
+/** The picture the Build list shows for a building or development track. The app draws it. */
 export const buildingIcons = [
   "airfield",
   "barracks",
@@ -73,10 +84,10 @@ export const buildingIcons = [
 ] as const;
 export type BuildingIcon = (typeof buildingIcons)[number];
 
-/** U2: the missions an aircraft may fly. */
+/** The missions an aircraft may fly. */
 export const airMissionKinds = ["raid", "patrol", "support", "recon"] as const;
 export type AirMissionKind = (typeof airMissionKinds)[number];
 
-/** Sub-territory terrain. Mountain and swamp cost one move on the way in (M1). */
+/** Sub-territory terrain. Mountain and swamp cost one move on the way in. */
 export const terrainKinds = ["open", "mountain", "swamp"] as const;
 export type TerrainKind = (typeof terrainKinds)[number];

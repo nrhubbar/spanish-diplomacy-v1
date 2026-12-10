@@ -20,7 +20,7 @@ interface MenuDialogProps {
 }
 
 /**
- * Revision 3 (item 9, decision A): Menu on its own layer, a native modal `<dialog>` over the
+ * Menu on its own layer, a native modal `<dialog>` over the
  * whole screen, never the card host, so the card underneath keeps its state. Full screen on a
  * phone, a centred panel on a wide screen (the stylesheet decides). `showModal` keeps the focus
  * inside (the page behind is inert); the title takes the focus on opening and on each page, and
@@ -80,12 +80,16 @@ export function MenuDialog({ onClose, open, page }: MenuDialogProps): JSX.Elemen
                 <span>{page.back.label}</span>
               </button>
             )}
-            <h2 className="card-title" id={titleId} ref={titleRef} tabIndex={-1}>{page.title}</h2>
+            <h2 className="card-title" id={titleId} ref={titleRef} tabIndex={-1}>
+              {page.title}
+            </h2>
             <button aria-label={t("shell.card.close")} className="card-close" onClick={onClose} type="button">
               <ShellIcon name="close" />
             </button>
           </div>
-          <div className="card-body" key={page.title} {...(page.bodyFocusable === true ? { tabIndex: 0 } : {})}>{page.body}</div>
+          <div className="card-body" key={page.title} {...(page.bodyFocusable === true ? { tabIndex: 0 } : {})}>
+            {page.body}
+          </div>
         </>
       ) : null}
     </dialog>

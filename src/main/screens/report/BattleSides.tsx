@@ -1,17 +1,23 @@
 import type { JSX } from "react";
 import { requireFaction } from "../../engine/lookup";
 import type { BattleOutcome, BattleSide, Scenario, TerritoryId } from "../../engine/types";
-import { sideFactions } from "../../presentation/battle";
-import { glyphs } from "../../presentation/glyphs";
+import { sideFactions } from "../../presentation/battle/battles";
+import { glyphs } from "../../presentation/words/glyphs";
 import { RoleBadge } from "../../components/RoleBadge";
-import type { StandingRoleKind } from "../../presentation/standingRoles";
+import type { StandingRoleKind } from "../../presentation/battle/standing";
 import { cssVariables } from "../../components/style";
-import { factionName, listNames, territoryName, unitName } from "../../presentation/text";
+import { factionName, listNames, territoryName, unitName } from "../../presentation/words/names";
 import "../../i18n/en/battle";
 import { useT } from "../../i18n/useT";
 
 /** Both sides of one battle: factions, each army with its value, and the side totals. */
-export function BattleSides({ battle, scenario }: { readonly battle: BattleOutcome; readonly scenario: Scenario }): JSX.Element {
+export function BattleSides({
+  battle,
+  scenario
+}: {
+  readonly battle: BattleOutcome;
+  readonly scenario: Scenario;
+}): JSX.Element {
   const site = battle.site.kind === "meeting" ? undefined : battle.site.territoryId;
   return (
     <div className="battle-sides">
@@ -37,7 +43,9 @@ function SideBlock({ role, scenario, side, site, value }: SideBlockProps): JSX.E
   return (
     <div className="battle-side" style={cssVariables({ "--faction-color": color })}>
       <p className="battle-side-head">
-        <span className="battle-side-role"><RoleBadge role={role} /></span>
+        <span className="battle-side-role">
+          <RoleBadge role={role} />
+        </span>
         <span className="battle-side-faction">{listNames(factions.map((id) => factionName(scenario, id)))}</span>
         <span className="battle-side-value">
           <span className="visually-hidden">{t("battle.total", { value })}</span>
@@ -49,7 +57,11 @@ function SideBlock({ role, scenario, side, site, value }: SideBlockProps): JSX.E
           <li key={army.unitId}>
             <span>
               {unitName(scenario, army.unitId)}
-              {army.from === site ? null : <span className="battle-army-from">{t("battle.from", { dot: glyphs.dot, place: territoryName(scenario, army.from) })}</span>}
+              {army.from === site ? null : (
+                <span className="battle-army-from">
+                  {t("battle.from", { dot: glyphs.dot, place: territoryName(scenario, army.from) })}
+                </span>
+              )}
             </span>
             <span className="battle-army-value">
               <span className="visually-hidden">{`${value} `}</span>

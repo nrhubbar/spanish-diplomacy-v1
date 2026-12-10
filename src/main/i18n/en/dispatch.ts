@@ -1,7 +1,7 @@
 import { addMessages } from "../index";
 
 /**
- * Field dispatches for battle results and unit statuses (`presentation/outcomeText.ts` says which
+ * Field dispatches for battle results and unit statuses (`presentation/report/outcomeText.ts` says which
  * line may be used when): a staff officer's note, restrained and factual, past tense.
  *
  * Era-neutral, so Spain 1936 and Europe 1805 both read right: no aircraft, lorries, rail, wire or
@@ -14,33 +14,48 @@ export const dispatch = addMessages({
   "dispatch.attackerEliminated.2": "The columns sent against {territory} were lost to the last unit.",
   "dispatch.attackerEliminated.3": "The attackers went forward at {territory} and did not come back.",
   "dispatch.attackerEliminated.4": "The assault on {territory} broke on its defences. None of the attackers came back.",
-  "dispatch.attackerEliminated.5": "The defenders of {territory} stood firm. The force sent against them no longer exists.",
+  "dispatch.attackerEliminated.5":
+    "The defenders of {territory} stood firm. The force sent against them no longer exists.",
   "dispatch.attackerEliminated.city": "Nothing more has been heard of the columns sent against {city}.",
 
   "dispatch.attackerAttrition.title": "Attacker attrition",
-  "dispatch.attackerAttrition.1": "The attack on {territory} gained no ground and cost {losses, plural, one {# man} other {# men}}.",
-  "dispatch.attackerAttrition.2": "Repeated assaults on {territory} broke against prepared positions, at a cost of {losses, plural, one {# man} other {# men}}.",
-  "dispatch.attackerAttrition.3": "The attackers pressed hard at {territory} all day and were held. They lost {losses, plural, one {# man} other {# men}}.",
-  "dispatch.attackerAttrition.4": "No ground was won at {territory}, for the loss of {losses, plural, one {# man} other {# men}}.",
-  "dispatch.attackerAttrition.city": "The approaches to {city} were under fire all day. The attack cost {losses, plural, one {# man} other {# men}} and was called off.",
-  "dispatch.attackerAttrition.cityOrigin": "The line before {city} held through the day. The attackers returned to {origin} having lost {losses, plural, one {# man} other {# men}}.",
+  "dispatch.attackerAttrition.1":
+    "The attack on {territory} gained no ground and cost {losses, plural, one {# man} other {# men}}.",
+  "dispatch.attackerAttrition.2":
+    "Repeated assaults on {territory} broke against prepared positions, at a cost of {losses, plural, one {# man} other {# men}}.",
+  "dispatch.attackerAttrition.3":
+    "The attackers pressed hard at {territory} all day and were held. They lost {losses, plural, one {# man} other {# men}}.",
+  "dispatch.attackerAttrition.4":
+    "No ground was won at {territory}, for the loss of {losses, plural, one {# man} other {# men}}.",
+  "dispatch.attackerAttrition.city":
+    "The approaches to {city} were under fire all day. The attack cost {losses, plural, one {# man} other {# men}} and was called off.",
+  "dispatch.attackerAttrition.cityOrigin":
+    "The line before {city} held through the day. The attackers returned to {origin} having lost {losses, plural, one {# man} other {# men}}.",
 
   "dispatch.attackerDemoralized.title": "Attacker demoralized",
-  "dispatch.attackerDemoralized.1": "The assault on {territory} stalled under steady fire. The attackers fell back in disorder.",
-  "dispatch.attackerDemoralized.2": "The defenders held {territory}. The attackers withdrew, shaken, and are in no state to attack again soon.",
-  "dispatch.attackerDemoralized.3": "The attack on {territory} lost its nerve halfway. The survivors are regrouping, badly shaken.",
-  "dispatch.attackerDemoralized.4": "Officers could not get the men forward again at {territory}. The attack was abandoned.",
-  "dispatch.attackerDemoralized.cityOrigin": "The attack came apart short of {city}. Its columns are regrouping at {origin}.",
+  "dispatch.attackerDemoralized.1":
+    "The assault on {territory} stalled under steady fire. The attackers fell back in disorder.",
+  "dispatch.attackerDemoralized.2":
+    "The defenders held {territory}. The attackers withdrew, shaken, and are in no state to attack again soon.",
+  "dispatch.attackerDemoralized.3":
+    "The attack on {territory} lost its nerve halfway. The survivors are regrouping, badly shaken.",
+  "dispatch.attackerDemoralized.4":
+    "Officers could not get the men forward again at {territory}. The attack was abandoned.",
+  "dispatch.attackerDemoralized.cityOrigin":
+    "The attack came apart short of {city}. Its columns are regrouping at {origin}.",
 
   "dispatch.bothDemoralized.title": "Both sides demoralized",
-  "dispatch.bothDemoralized.1": "Neither side could hold the field at {territory}. Both withdrew, shaken and short of ammunition.",
-  "dispatch.bothDemoralized.2": "A day of confused fighting around {territory} settled nothing. Both sides are badly shaken.",
+  "dispatch.bothDemoralized.1":
+    "Neither side could hold the field at {territory}. Both withdrew, shaken and short of ammunition.",
+  "dispatch.bothDemoralized.2":
+    "A day of confused fighting around {territory} settled nothing. Both sides are badly shaken.",
   "dispatch.bothDemoralized.3": "Both sides fought themselves to a standstill at {territory}.",
   "dispatch.bothDemoralized.4": "The fighting at {territory} ended with neither side willing to go on.",
   "dispatch.bothDemoralized.city": "Fighting before {city} ended in exhaustion on both sides.",
 
   "dispatch.defenderDemoralized.title": "Defender demoralized",
-  "dispatch.defenderDemoralized.1": "The line at {territory} gave way under steady pressure. Its defenders withdrew in poor order.",
+  "dispatch.defenderDemoralized.1":
+    "The line at {territory} gave way under steady pressure. Its defenders withdrew in poor order.",
   "dispatch.defenderDemoralized.2": "The defenders of {territory} were shaken and gave ground.",
   "dispatch.defenderDemoralized.3": "Resistance at {territory} faltered by evening. The defenders are badly shaken.",
   "dispatch.defenderDemoralized.4": "The defence of {territory} wavered, and its units fell back.",
@@ -48,13 +63,20 @@ export const dispatch = addMessages({
   "dispatch.defenderDemoralized.taken": "The attackers occupied {territory} after its defenders withdrew.",
 
   "dispatch.defenderExchange.title": "Exchange",
-  "dispatch.defenderExchange.1": "Both sides paid heavily at {territory}. The attackers lost {losses, plural, one {# man} other {# men}}.",
-  "dispatch.defenderExchange.2": "The fighting for {territory} was close and costly. The attackers lost {losses, plural, one {# man} other {# men}}.",
-  "dispatch.defenderExchange.3": "Every position at {territory} was fought for. The attack cost {losses, plural, one {# man} other {# men}}.",
-  "dispatch.defenderExchange.4": "The defenders of {territory} gave nothing away cheaply. The attackers lost {losses, plural, one {# man} other {# men}}.",
-  "dispatch.defenderExchange.taken": "The attackers took {territory}, but the defenders contested every yard. The cost was {losses, plural, one {# man} other {# men}}.",
-  "dispatch.defenderExchange.taken2": "{territory} has changed hands at heavy cost to both sides. The attackers lost {losses, plural, one {# man} other {# men}}.",
-  "dispatch.defenderExchange.takenCity": "{city} was taken after a hard fight. No defending unit remains in {territory}.",
+  "dispatch.defenderExchange.1":
+    "Both sides paid heavily at {territory}. The attackers lost {losses, plural, one {# man} other {# men}}.",
+  "dispatch.defenderExchange.2":
+    "The fighting for {territory} was close and costly. The attackers lost {losses, plural, one {# man} other {# men}}.",
+  "dispatch.defenderExchange.3":
+    "Every position at {territory} was fought for. The attack cost {losses, plural, one {# man} other {# men}}.",
+  "dispatch.defenderExchange.4":
+    "The defenders of {territory} gave nothing away cheaply. The attackers lost {losses, plural, one {# man} other {# men}}.",
+  "dispatch.defenderExchange.taken":
+    "The attackers took {territory}, but the defenders contested every yard. The cost was {losses, plural, one {# man} other {# men}}.",
+  "dispatch.defenderExchange.taken2":
+    "{territory} has changed hands at heavy cost to both sides. The attackers lost {losses, plural, one {# man} other {# men}}.",
+  "dispatch.defenderExchange.takenCity":
+    "{city} was taken after a hard fight. No defending unit remains in {territory}.",
 
   "dispatch.defenderEliminated.title": "Defender eliminated",
   "dispatch.defenderEliminated.1": "None of the defenders of {territory} got away.",
@@ -65,14 +87,16 @@ export const dispatch = addMessages({
   "dispatch.defenderEliminated.taken2": "The defences at {territory} were overrun. The attackers now hold the ground.",
   "dispatch.defenderEliminated.takenCity": "By nightfall the attackers held every road into {city}.",
 
-  "dispatch.leftEmpty.1": "{territory} was left empty. The defenders were driven out, but no attacker had a unit left to hold it.",
+  "dispatch.leftEmpty.1":
+    "{territory} was left empty. The defenders were driven out, but no attacker had a unit left to hold it.",
   "dispatch.leftEmpty.2": "Several columns broke into {territory}, but none had a unit left to hold it.",
   "dispatch.leftEmpty.3": "No one holds {territory} tonight. The fighting left no one standing there.",
   "dispatch.leftEmpty.4": "{territory} was cleared of its defenders, and no attacker was left to stay.",
 
   "dispatch.demoralized.title": "Demoralized",
   "dispatch.demoralized.1": "{unit} is badly shaken and needs rest.",
-  "dispatch.demoralized.2": "Reports from {territory} describe {unit} as tired and short of officers. It is in no state to attack.",
+  "dispatch.demoralized.2":
+    "Reports from {territory} describe {unit} as tired and short of officers. It is in no state to attack.",
   "dispatch.demoralized.3": "Morale in {unit} is low after the fighting around {territory}.",
   "dispatch.demoralized.4": "{unit} has lost heart at {territory} and will not attack until rested.",
 

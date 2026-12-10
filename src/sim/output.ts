@@ -5,7 +5,11 @@ import type { Summary } from "./run";
 import type { Interval } from "./stats";
 
 /** Writes `summary.json` and `games.jsonl` into `dir`, creating it. Returns the two paths. */
-export function writeRun(dir: string, summary: Summary, lines: readonly GameLine[]): { readonly games: string; readonly summary: string } {
+export function writeRun(
+  dir: string,
+  summary: Summary,
+  lines: readonly GameLine[]
+): { readonly games: string; readonly summary: string } {
   mkdirSync(dir, { recursive: true });
   const paths = { games: join(dir, "games.jsonl"), summary: join(dir, "summary.json") };
   writeFileSync(paths.summary, `${JSON.stringify(summary, null, 2)}\n`);
@@ -27,7 +31,7 @@ const difference = (interval: Interval | null, scale: number, digits: number): s
     ? "n/a"
     : `${signed(interval.value * scale, digits)} [${signed(interval.low * scale, digits)}, ${signed(interval.high * scale, digits)}]`;
 
-/** The console summary (Q-HARN-7): a few ASCII lines per cell and per comparison. */
+/** The console summary: a few ASCII lines per cell and per comparison. */
 export function formatSummary(summary: Summary, dir: string): string {
   const out: string[] = [
     `sim: ${summary.scenarioId}, seeds ${summary.seeds}, turn limit ${summary.turnLimit}, ${summary.games} games -> ${dir}`
@@ -37,18 +41,18 @@ export function formatSummary(summary: Summary, dir: string): string {
     const { metrics } = cell;
     const median = metrics.length.decided?.median;
     out.push(
-      `${cell.id}: ${metrics.games} games, decided ${share(metrics.decidedRate)}, freezes ${share(metrics.freezeRate)}`
-        + (metrics.draws === undefined ? "" : `, draws ${String(metrics.draws)} (the last turn, no goal held)`)
-        + `, stalled ${share(metrics.stalledRate)}${median === undefined ? "" : `, median length ${median}`}`,
+      `${cell.id}: ${metrics.games} games, decided ${share(metrics.decidedRate)}, freezes ${share(metrics.freezeRate)}` +
+        (metrics.draws === undefined ? "" : `, draws ${String(metrics.draws)} (the last turn, no goal held)`) +
+        `, stalled ${share(metrics.stalledRate)}${median === undefined ? "" : `, median length ${median}`}`,
       `  wins of decided: ${summary.factions.map((id) => `${id} ${share(metrics.wins[id]?.shareOfDecided ?? null)}`).join(", ")}`,
       `  battles per turn ${metrics.battles.perTurn}, abandonments ${metrics.sanity.abandonments}, early wins ${metrics.sanity.earlyWins}`
     );
   }
   for (const comparison of summary.comparisons) {
     out.push(
-      `${comparison.subject} vs ${comparison.against} (${comparison.pairs} seeds): freezes ${difference(comparison.freezeRate, 100, 1)} pts,`
-        + ` stalled ${difference(comparison.stalledRate, 100, 1)} pts,`
-        + ` turns ${difference(comparison.turns, 1, 2)}`,
+      `${comparison.subject} vs ${comparison.against} (${comparison.pairs} seeds): freezes ${difference(comparison.freezeRate, 100, 1)} pts,` +
+        ` stalled ${difference(comparison.stalledRate, 100, 1)} pts,` +
+        ` turns ${difference(comparison.turns, 1, 2)}`,
       `  win share (pts): ${summary.factions.map((id) => `${id} ${difference(comparison.winShare[id] ?? null, 100, 1)}`).join(", ")}`
     );
   }

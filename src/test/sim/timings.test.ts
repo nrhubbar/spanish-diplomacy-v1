@@ -7,8 +7,17 @@ import { clearTempOut, cliSources, stepClock, tempOut } from "./cliFixture";
 
 afterEach(clearTempOut);
 
-const plan: RunPlan = { scenarioId: "tiny-front", seeds: [1, 2], turnLimit: 3, variants: [{ name: "other", patch: [] }] };
-const game = (variant: string, seed: number, milliseconds: number, worker: number): PlayedGame => ({ line: { seed, turns: seed + 1, variant } as PlayedGame["line"], milliseconds, worker });
+const plan: RunPlan = {
+  scenarioId: "tiny-front",
+  seeds: [1, 2],
+  turnLimit: 3,
+  variants: [{ name: "other", patch: [] }]
+};
+const game = (variant: string, seed: number, milliseconds: number, worker: number): PlayedGame => ({
+  line: { seed, turns: seed + 1, variant } as PlayedGame["line"],
+  milliseconds,
+  worker
+});
 
 describe("timings", () => {
   it("times each game by the clock, apart from its line, loading the scenario outside the time", () => {
@@ -19,7 +28,11 @@ describe("timings", () => {
   });
 
   it("lists games in games.jsonl order, then the run with its workers and why times are long", () => {
-    const lines = timingLines(plan, [game("other", 1, 30, 2), game("baseline", 2, 20, 1), game("baseline", 1, 10, 2)], { cores: 8, totalMilliseconds: 45, workers: 2 });
+    const lines = timingLines(plan, [game("other", 1, 30, 2), game("baseline", 2, 20, 1), game("baseline", 1, 10, 2)], {
+      cores: 8,
+      totalMilliseconds: 45,
+      workers: 2
+    });
     expect(lines).toEqual([
       { kind: "game", variant: "baseline", seed: 1, turns: 2, milliseconds: 10, worker: 2 },
       { kind: "game", variant: "baseline", seed: 2, turns: 3, milliseconds: 20, worker: 1 },
@@ -29,6 +42,11 @@ describe("timings", () => {
     const dir = join(tempOut(), "t");
     mkdirSync(dir);
     writeTimings(dir, lines);
-    expect(readFileSync(join(dir, "timings.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line) as unknown)).toEqual(lines);
+    expect(
+      readFileSync(join(dir, "timings.jsonl"), "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as unknown)
+    ).toEqual(lines);
   });
 });

@@ -2,11 +2,12 @@ import type { JSX } from "react";
 import type { WeatherId } from "../../engine/types";
 
 /**
- * X8: a small inline icon for each weather outcome, drawn in `currentColor` on a 24-unit grid.
+ * A small inline icon for each weather outcome, drawn in `currentColor` on a 24-unit grid.
  * Decorative: the outcome's name is always written beside it or carried by the parent's label.
  * An outcome id a scenario adds without an icon gets the cloud.
  */
-const sunRays = "M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8";
+const sunRays =
+  "M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8";
 const cloud = "M7 17.5h10a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 8 9.6a4 4 0 0 0-1 7.9z";
 
 const shapes: Readonly<Record<string, JSX.Element>> = {
@@ -50,7 +51,19 @@ const shapes: Readonly<Record<string, JSX.Element>> = {
 /** The plain cloud, for a badge that stands for any weather. */
 export function CloudIcon(): JSX.Element {
   return (
-    <svg aria-hidden="true" className="weather-icon" fill="none" focusable="false" height="1em" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="1em">
+    <svg
+      aria-hidden="true"
+      className="weather-icon"
+      fill="none"
+      focusable="false"
+      height="1em"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="1em"
+    >
       <path d={cloud} />
     </svg>
   );
@@ -58,7 +71,20 @@ export function CloudIcon(): JSX.Element {
 
 export function WeatherIcon({ weatherId }: { readonly weatherId: WeatherId }): JSX.Element {
   return (
-    <svg aria-hidden="true" className="weather-icon" data-weather={weatherId} fill="none" focusable="false" height="1em" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="1em">
+    <svg
+      aria-hidden="true"
+      className="weather-icon"
+      data-weather={weatherId}
+      fill="none"
+      focusable="false"
+      height="1em"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="1em"
+    >
       {shapes[weatherId] ?? <path d={cloud} />}
     </svg>
   );

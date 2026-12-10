@@ -8,8 +8,20 @@ function FailureActions({ onRetry, reload }: { readonly onRetry: () => void; rea
   const t = useT();
   return (
     <div className="screen-actions">
-      <button onClick={onRetry} type="button">{t("home.loading.retry")}</button>
-      {reload ? <button className="secondary-button" onClick={() => { window.location.reload(); }} type="button">{t("home.loading.reload")}</button> : null}
+      <button onClick={onRetry} type="button">
+        {t("home.loading.retry")}
+      </button>
+      {reload ? (
+        <button
+          className="secondary-button"
+          onClick={() => {
+            window.location.reload();
+          }}
+          type="button"
+        >
+          {t("home.loading.reload")}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -20,7 +32,17 @@ function FailureActions({ onRetry, reload }: { readonly onRetry: () => void; rea
  * one line kept free so the words appearing move nothing; the live region is always there, so
  * they are announced politely.
  */
-export function GameLoadNote({ failed, loading, onRetry, reload }: { readonly failed: boolean; readonly loading: boolean; readonly onRetry: () => void; readonly reload: boolean }): JSX.Element {
+export function GameLoadNote({
+  failed,
+  loading,
+  onRetry,
+  reload
+}: {
+  readonly failed: boolean;
+  readonly loading: boolean;
+  readonly onRetry: () => void;
+  readonly reload: boolean;
+}): JSX.Element {
   const t = useT();
   return (
     <div className="game-load-note">
@@ -38,7 +60,9 @@ export function GameLoadingScreen(): JSX.Element {
   const t = useT();
   return (
     <main aria-busy="true" className="screen card-screen">
-      <p className="screen-copy" role="status">{t("home.loading.board")}</p>
+      <p className="screen-copy" role="status">
+        {t("home.loading.board")}
+      </p>
     </main>
   );
 }
@@ -51,13 +75,19 @@ function GameLoadFailedScreen({ onRetry }: { readonly onRetry: () => void }): JS
   const t = useT();
   return (
     <main className="screen card-screen">
-      <p className="screen-copy" role="status">{t("home.loading.failed")}</p>
+      <p className="screen-copy" role="status">
+        {t("home.loading.failed")}
+      </p>
       <FailureActions onRetry={onRetry} reload={needsReload()} />
     </main>
   );
 }
 
-interface BoundaryProps { readonly children: ReactNode; readonly onRetry: () => void; readonly quiet: boolean }
+interface BoundaryProps {
+  readonly children: ReactNode;
+  readonly onRetry: () => void;
+  readonly quiet: boolean;
+}
 
 /**
  * Catches `GameLoadError` for one `gated` screen and shows the failure (or nothing, when `quiet`).
@@ -88,32 +118,54 @@ function boundaryFor(onFailure: () => void): ComponentType<BoundaryProps> {
  * screen's own chunk cannot be fetched shows the failure with Retry (which tries both again)
  * instead of the error screen. Wrap it in a `Suspense` as for any lazy screen.
  */
-export function gated<Props extends object>(screen: () => Promise<{ readonly default: ComponentType<Props> }>, { quiet = false }: { readonly quiet?: boolean } = {}): ComponentType<Props> {
+export function gated<Props extends object>(
+  screen: () => Promise<{ readonly default: ComponentType<Props> }>,
+  { quiet = false }: { readonly quiet?: boolean } = {}
+): ComponentType<Props> {
   // Held here, not in a component: one that suspends on its first render is thrown away and made again.
-  const make = (): ComponentType<Props> => lazy(async () => {
-    try {
-      await loadGame();
-    } catch (error) {
-      // The seam has counted this one.
-      throw new GameLoadError("The game could not be loaded.", { cause: error });
-    }
-    try {
-      const loaded = await screen();
-      resolved = true;
-      return loaded;
-    } catch (error) {
-      noteChunkFailure();
-      throw new GameLoadError("The game could not be loaded.", { cause: error });
-    }
-  });
+  const make = (): ComponentType<Props> =>
+    lazy(async () => {
+      try {
+        await loadGame();
+      } catch (error) {
+        // The seam has counted this one.
+        throw new GameLoadError("The game could not be loaded.", { cause: error });
+      }
+      try {
+        const loaded = await screen();
+        resolved = true;
+        return loaded;
+      } catch (error) {
+        noteChunkFailure();
+        throw new GameLoadError("The game could not be loaded.", { cause: error });
+      }
+    });
   let resolved = false;
   let Inner = make();
   // Later than React's own second pass over a failed render, which would otherwise take the fresh one and fail again.
-  const Boundary = boundaryFor(() => { setTimeout(() => { Inner = make(); resolved = false; }, 0); });
+  const Boundary = boundaryFor(() => {
+    setTimeout(() => {
+      Inner = make();
+      resolved = false;
+    }, 0);
+  });
   return function Gated(props: Props): JSX.Element {
     const [attempt, setAttempt] = useState(0);
     // A screen that resolved for another store's game is not this one's: wait for the game again.
-    if (resolved && !gameReady()) { resolved = false; Inner = make(); }
-    return <Boundary key={attempt} onRetry={() => { setAttempt((last) => last + 1); }} quiet={quiet}><Inner {...props} /></Boundary>;
+    if (resolved && !gameReady()) {
+      resolved = false;
+      Inner = make();
+    }
+    return (
+      <Boundary
+        key={attempt}
+        onRetry={() => {
+          setAttempt((last) => last + 1);
+        }}
+        quiet={quiet}
+      >
+        <Inner {...props} />
+      </Boundary>
+    );
   };
 }

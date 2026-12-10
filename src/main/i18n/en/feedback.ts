@@ -9,7 +9,8 @@ export const feedback = addMessages({
   "feedback.portFull": "The port at {place} has no room for another landing this turn.",
   "feedback.laneUsed": "The sea lane to {place} already carries a landing this turn.",
   "feedback.notAlone": "A general moves with a fighting unit.",
-  "feedback.takenBack": "{count, plural, one {{unit} has no order now. It is ticked, ready for another.} other {# units have no order now. They are ticked, ready for another.}}",
+  "feedback.takenBack":
+    "{count, plural, one {{unit} has no order now. It is ticked, ready for another.} other {# units have no order now. They are ticked, ready for another.}}",
   "feedback.disbandPlanned": "{count, plural, one {# unit disbands} other {# units disband}} at the end of the turn.",
   "feedback.moveGiven": "{count, plural, one {# unit} other {# units}} ordered to {place}.",
   "feedback.withdrawGiven": "{count, plural, one {# unit falls} other {# units fall}} back to {place}.",

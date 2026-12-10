@@ -2,7 +2,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    environment: "jsdom",
+    // Node by default; a test that needs a DOM says so with a `// @vitest-environment jsdom` first line.
+    environment: "node",
     // .claude/** holds agent worktrees (their tests are other checkouts); infra/** is the CDK app.
     exclude: ["e2e/**", "node_modules/**", "build/**", ".claude/**", "infra/**"],
     setupFiles: ["src/test/setup.ts"],
@@ -23,7 +24,9 @@ export default defineConfig({
         statements: 92,
         // The server's own bar, on CI, where its DynamoDB tests must run (they skip on a machine
         // with no Java, and the global numbers alone would then hide a gap in src/server).
-        ...(process.env["CI"] === "true" ? { "src/server/**": { branches: 93, functions: 92, lines: 92, statements: 92 } } : {})
+        ...(process.env["CI"] === "true"
+          ? { "src/server/**": { branches: 93, functions: 92, lines: 92, statements: 92 } }
+          : {})
       }
     }
   }

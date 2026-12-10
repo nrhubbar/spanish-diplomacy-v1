@@ -1,8 +1,7 @@
 /** Messages between the CLI and its worker threads. */
 export type ToWorker<Task> = { readonly kind: "task"; readonly task: Task };
 export type FromWorker<Result> =
-  | { readonly kind: "result"; readonly result: Result }
-  | { readonly kind: "failed"; readonly message: string };
+  { readonly kind: "result"; readonly result: Result } | { readonly kind: "failed"; readonly message: string };
 
 /** The part of a worker thread the pool uses, so tests can stand one in. */
 export interface PoolWorker<Task, Result> {
@@ -53,7 +52,12 @@ export async function runPool<Task, Result>(
         workers.push(worker);
         worker.onError(fail);
         worker.onExit((code) => {
-          if (slot.busy) fail(new Error(`A worker thread exited (code ${code}) with game ${slot.index + 1} of ${tasks.length} unfinished.`));
+          if (slot.busy)
+            fail(
+              new Error(
+                `A worker thread exited (code ${code}) with game ${slot.index + 1} of ${tasks.length} unfinished.`
+              )
+            );
         });
         worker.onMessage((message) => {
           if (failed) return;

@@ -44,7 +44,11 @@ export function holdings(state: Pick<GameState, "carry" | "treasuries">, faction
 }
 
 /** The treasuries and carries after a faction gains `change` thousandths (or loses them, below zero): whole points in the treasury, the rest in the carry. */
-export function deposit(state: Pick<GameState, "carry" | "treasuries">, factionId: FactionId, change: Resources): Pick<GameState, "carry" | "treasuries"> {
+export function deposit(
+  state: Pick<GameState, "carry" | "treasuries">,
+  factionId: FactionId,
+  change: Resources
+): Pick<GameState, "carry" | "treasuries"> {
   const before = holdings(state, factionId);
   const treasury: Record<ResourceId, number> = { ...state.treasuries[factionId] };
   const carry: Record<ResourceId, number> = { ...carryOf(state, factionId) };
@@ -58,7 +62,11 @@ export function deposit(state: Pick<GameState, "carry" | "treasuries">, factionI
 }
 
 /** The carries with one faction's replaced, ready to spread into a state; no entry for a carry of nothing. */
-export function withCarry(carries: GameState["carry"], factionId: FactionId, carry: Resources): Pick<GameState, "carry"> {
+export function withCarry(
+  carries: GameState["carry"],
+  factionId: FactionId,
+  carry: Resources
+): Pick<GameState, "carry"> {
   const kept = Object.fromEntries(Object.entries(carry).filter(([, value]) => value !== 0));
   const others = Object.fromEntries(Object.entries(carries ?? {}).filter(([id]) => id !== factionId));
   const all = Object.keys(kept).length === 0 ? others : { ...others, [factionId]: kept };

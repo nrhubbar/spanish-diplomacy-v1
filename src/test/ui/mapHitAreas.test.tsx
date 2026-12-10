@@ -1,4 +1,5 @@
-// Revision 4 (items 1 and 5): a tap on a place reaches it, whatever the map draws over it. The
+// @vitest-environment jsdom
+// A tap on a place reaches it, whatever the map draws over it. The
 // map's layers over the regions are drawn with the app's own stylesheet; jsdom lays nothing out,
 // so each element's computed `pointer-events` stands in for the browser's hit test.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -11,15 +12,17 @@ import { defaultLayers } from "../../main/map/layers/layerChoice";
 import { cancelDrag, setDropHandler } from "../../main/map/unitDrag";
 import { type MapView, staticMapView } from "../../main/map/view";
 import { mapWords } from "../../main/screens/MapScreenFrame";
-import { standingBattle } from "../battleFixtures";
-import { faction, shippedRegistry, spainId, territory, unit } from "../support";
+import { standingBattle } from "../support/battleFixtures";
+import { faction, shippedRegistry, spainId, territory, unit } from "../support/support";
 
 let sheet: HTMLStyleElement | undefined;
 beforeAll(() => {
   sheet = document.createElement("style");
   sheet.textContent = compile("src/main/style.scss").css;
   document.head.append(sheet);
-  return () => { sheet?.remove(); };
+  return () => {
+    sheet?.remove();
+  };
 });
 
 afterEach(() => {
@@ -31,14 +34,29 @@ afterEach(() => {
 const republic = faction("republic");
 const bombers = unit("rep-breguet-bombers");
 const madrid = territory("madrid");
-const raid: AirMissionOrder = { factionId: republic, kind: "air-mission", mission: { kind: "raid", subTerritoryId: "burgos" as SubTerritoryId }, unitId: bombers };
+const raid: AirMissionOrder = {
+  factionId: republic,
+  kind: "air-mission",
+  mission: { kind: "raid", subTerritoryId: "burgos" as SubTerritoryId },
+  unitId: bombers
+};
 
 async function renderSpain(view: MapView) {
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1280);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(704);
   const pkg = shippedRegistry().require(spainId);
   const assets = await shippedRegistry().loadAssets(spainId);
-  render(<CampaignMap assets={assets} game={initialGameState(pkg.scenario)} layers={defaultLayers} scenarioPackage={pkg} view={view} viewer={republic} words={mapWords(pkg.scenario)} />);
+  render(
+    <CampaignMap
+      assets={assets}
+      game={initialGameState(pkg.scenario)}
+      layers={defaultLayers}
+      scenarioPackage={pkg}
+      view={view}
+      viewer={republic}
+      words={mapWords(pkg.scenario)}
+    />
+  );
   return screen.findByRole("application", { name: /map/u });
 }
 
@@ -48,9 +66,12 @@ const ownTarget = "[data-territory-id], [data-fold], [data-unit-id], button, .vi
 /** Everything drawn over the regions that would take a tap meant for the place beneath. */
 function tapThieves(surface: HTMLElement): readonly string[] {
   const vector = surface.querySelector(".map-vector");
-  const layers = [...surface.children].filter((each) => vector !== null && (vector.compareDocumentPosition(each) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+  const layers = [...surface.children].filter(
+    (each) => vector !== null && (vector.compareDocumentPosition(each) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  );
   expect(layers.length).toBeGreaterThan(3);
-  return layers.flatMap((layer) => [layer, ...layer.querySelectorAll("*")])
+  return layers
+    .flatMap((layer) => [layer, ...layer.querySelectorAll("*")])
     .filter((each) => getComputedStyle(each).pointerEvents !== "none" && each.closest(ownTarget) === null)
     .map((each) => `${each.tagName.toLowerCase()}.${each.getAttribute("class") ?? ""}`);
 }
@@ -77,14 +98,22 @@ describe("Revision 4: a tap on a place reaches it (items 1 and 5)", () => {
     const onSelectTerritory = vi.fn();
     const onSelectNothing = vi.fn();
     const undrop = setDropHandler(vi.fn());
-    const surface = await renderSpain({ ...staticMapView, onSelectNothing, onSelectTerritory, onToggleUnit: vi.fn(), selectedAircraftId: bombers });
+    const surface = await renderSpain({
+      ...staticMapView,
+      onSelectNothing,
+      onSelectTerritory,
+      onToggleUnit: vi.fn(),
+      selectedAircraftId: bombers
+    });
     const region = document.querySelector<HTMLElement>('.map-region[data-territory-id="galicia"]')!;
     const marker = document.querySelector<HTMLElement>('.map-marker[data-territory-id="madrid"]')!;
     const press = (type: string, target: EventTarget, x: number, kind = "mouse"): void => {
       const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 10 });
       Object.defineProperty(event, "pointerId", { value: 1 });
       Object.defineProperty(event, "pointerType", { value: kind });
-      act(() => { target.dispatchEvent(event); });
+      act(() => {
+        target.dispatchEvent(event);
+      });
     };
     const tap = (target: HTMLElement, kind = "mouse"): void => {
       press("pointerdown", target, 10, kind);
@@ -107,11 +136,17 @@ describe("Revision 4: a tap on a place reaches it (items 1 and 5)", () => {
     // A drag of a marker's units cancelled with Escape swallows its click; the next tap selects.
     press("pointerdown", marker, 10);
     press("pointermove", marker, 300);
-    act(() => { window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); });
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
     press("pointerup", marker, 300);
     fireEvent.click(marker);
     expect(onSelectTerritory).not.toHaveBeenCalled();
-    await act(async () => { await new Promise((done) => { setTimeout(done, 0); }); });
+    await act(async () => {
+      await new Promise((done) => {
+        setTimeout(done, 0);
+      });
+    });
     tap(region);
     expect(onSelectTerritory).toHaveBeenLastCalledWith("galicia", "mouse");
     expect(onSelectNothing).not.toHaveBeenCalled();

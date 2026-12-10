@@ -60,22 +60,37 @@ export const gameTable = {
  *   lists treat an expired game as gone meanwhile.
  */
 export const gameExpiry = {
-  eventFilter: { dynamodb: { Keys: { SK: { S: ["GAME"] } } }, eventName: ["REMOVE"], userIdentity: { principalId: ["dynamodb.amazonaws.com"], type: ["Service"] } },
+  eventFilter: {
+    dynamodb: { Keys: { SK: { S: ["GAME"] } } },
+    eventName: ["REMOVE"],
+    userIdentity: { principalId: ["dynamodb.amazonaws.com"], type: ["Service"] }
+  },
   streamViewType: "OLD_IMAGE"
 } as const;
 
 /** The minimal shape of a DynamoDB stream record that `purgedGameOf` reads. */
 export interface StreamRecordLike {
-  readonly dynamodb?: { readonly Keys?: Readonly<Record<string, { readonly S?: string } | undefined>>; readonly OldImage?: Readonly<Record<string, { readonly S?: string } | undefined>> };
+  readonly dynamodb?: {
+    readonly Keys?: Readonly<Record<string, { readonly S?: string } | undefined>>;
+    readonly OldImage?: Readonly<Record<string, { readonly S?: string } | undefined>>;
+  };
   readonly eventName?: string;
   readonly userIdentity?: { readonly principalId?: string; readonly type?: string };
 }
 
 /** The game DynamoDB just expired, from a stream record, or `undefined` for any other record. */
-export function purgedGameOf(record: StreamRecordLike): { readonly gameId: GameId; readonly inviteCode?: string } | undefined {
+export function purgedGameOf(
+  record: StreamRecordLike
+): { readonly gameId: GameId; readonly inviteCode?: string } | undefined {
   const key = record.dynamodb?.Keys;
   const partition = key?.["PK"]?.S;
-  if (record.eventName !== "REMOVE" || record.userIdentity?.principalId !== "dynamodb.amazonaws.com" || key?.["SK"]?.S !== "GAME" || partition?.startsWith("GAME#") !== true) return undefined;
+  if (
+    record.eventName !== "REMOVE" ||
+    record.userIdentity?.principalId !== "dynamodb.amazonaws.com" ||
+    key?.["SK"]?.S !== "GAME" ||
+    partition?.startsWith("GAME#") !== true
+  )
+    return undefined;
   const inviteCode = record.dynamodb?.OldImage?.["inviteCode"]?.S;
   return { gameId: partition.slice("GAME#".length) as GameId, ...(inviteCode === undefined ? {} : { inviteCode }) };
 }
@@ -94,7 +109,10 @@ export const keys = {
   deadlineSort: (at: number, gameId: GameId) => `${pad(at, 15)}#${gameId}`,
   game: (gameId: GameId) => ({ PK: `GAME#${gameId}`, SK: "GAME" }),
   invite: (code: string) => ({ PK: `INVITE#${code}`, SK: "INVITE" }),
-  item: (gameId: GameId, channel: string, sequence: number) => ({ PK: `GAME#${gameId}`, SK: `ITEM#${channel}#${pad(sequence, 12)}` }),
+  item: (gameId: GameId, channel: string, sequence: number) => ({
+    PK: `GAME#${gameId}`,
+    SK: `ITEM#${channel}#${pad(sequence, 12)}`
+  }),
   member: (gameId: GameId, playerId: string) => ({ PK: `GAME#${gameId}`, SK: `MEMBER#${playerId}` }),
   playerIndex: (playerId: string) => `PLAYER#${playerId}`,
   report: (gameId: GameId) => ({ PK: `GAME#${gameId}`, SK: "REPORT" }),
@@ -104,14 +122,23 @@ export const keys = {
 /** Arguments for CreateTable, from `gameTable`. */
 export function createTableInput(tableName: string) {
   return {
-    AttributeDefinitions: Object.entries(gameTable.attributes).map(([AttributeName, AttributeType]) => ({ AttributeName, AttributeType })),
+    AttributeDefinitions: Object.entries(gameTable.attributes).map(([AttributeName, AttributeType]) => ({
+      AttributeName,
+      AttributeType
+    })),
     BillingMode: gameTable.billing,
     GlobalSecondaryIndexes: gameTable.globalSecondaryIndexes.map((index) => ({
       IndexName: index.name,
-      KeySchema: [{ AttributeName: index.partitionKey, KeyType: "HASH" as const }, { AttributeName: index.sortKey, KeyType: "RANGE" as const }],
+      KeySchema: [
+        { AttributeName: index.partitionKey, KeyType: "HASH" as const },
+        { AttributeName: index.sortKey, KeyType: "RANGE" as const }
+      ],
       Projection: { ProjectionType: index.projection }
     })),
-    KeySchema: [{ AttributeName: gameTable.keySchema.partitionKey, KeyType: "HASH" as const }, { AttributeName: gameTable.keySchema.sortKey, KeyType: "RANGE" as const }],
+    KeySchema: [
+      { AttributeName: gameTable.keySchema.partitionKey, KeyType: "HASH" as const },
+      { AttributeName: gameTable.keySchema.sortKey, KeyType: "RANGE" as const }
+    ],
     TableName: tableName
   };
 }

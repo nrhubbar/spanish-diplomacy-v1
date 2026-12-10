@@ -44,18 +44,14 @@
         "logs:DeleteRetentionPolicy",
         "logs:TagResource",
         "logs:UntagResource",
-        "logs:ListTagsForResource"
+        "logs:ListTagsForResource",
+        "logs:PutMetricFilter",
+        "logs:DeleteMetricFilter"
       ],
       "Resource": [
         "arn:aws:logs:us-east-1:756988898359:log-group:SpanishDiplomacyDev*",
         "arn:aws:logs:us-east-1:756988898359:log-group:SpanishDiplomacyDev*:*"
       ]
-    },
-    {
-      "Sid": "DescribeLogGroups",
-      "Effect": "Allow",
-      "Action": "logs:DescribeLogGroups",
-      "Resource": "*"
     },
     {
       "Sid": "DevAlarms",
@@ -80,25 +76,24 @@
       "Resource": "arn:aws:cloudwatch::756988898359:dashboard/SpanishDiplomacyDev*"
     },
     {
-      "Sid": "ReadAlarms",
+      "Sid": "DevDashboardTagging",
       "Effect": "Allow",
       "Action": [
+        "cloudwatch:TagResource",
+        "cloudwatch:UntagResource",
+        "cloudwatch:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:cloudwatch::756988898359:dashboard/SpanishDiplomacyDev*"
+    },
+    {
+      "Sid": "AccountWideReads",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogGroups",
         "cloudwatch:DescribeAlarms",
         "logs:DescribeMetricFilters"
       ],
       "Resource": "*"
-    },
-    {
-      "Sid": "DevMetricFilters",
-      "Effect": "Allow",
-      "Action": [
-        "logs:PutMetricFilter",
-        "logs:DeleteMetricFilter"
-      ],
-      "Resource": [
-        "arn:aws:logs:us-east-1:756988898359:log-group:SpanishDiplomacyDev*",
-        "arn:aws:logs:us-east-1:756988898359:log-group:SpanishDiplomacyDev*:*"
-      ]
     },
     {
       "Sid": "DevTopics",
@@ -212,6 +207,17 @@
       "Effect": "Allow",
       "Action": "iam:GetOpenIDConnectProvider",
       "Resource": "arn:aws:iam::756988898359:oidc-provider/token.actions.githubusercontent.com"
+    },
+    {
+      "Sid": "RumServiceLinkedRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "arn:aws:iam::756988898359:role/aws-service-role/rum.amazonaws.com/*",
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": "rum.amazonaws.com"
+        }
+      }
     },
     {
       "Sid": "NeverTouchTheDeployRoleOrBoundary",

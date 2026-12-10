@@ -1,18 +1,19 @@
 // The campaign map.
+@use "tokens" as *;
 
 .campaign-map {
   position: relative;
   flex: 1;
   min-height: 24rem;
   margin: 0 clamp(0.4rem, 1vw, 0.75rem) clamp(0.4rem, 1vw, 0.75rem);
-  // B3: clip, not hidden, so focus or scrollIntoView can never scroll the frame itself.
+  // Clip, not hidden, so focus or scrollIntoView can never scroll the frame itself.
   overflow: clip;
   border: 5px solid var(--wood);
   border-radius: 12px;
   background: var(--map-background);
   box-shadow:
     inset 0 0 0 1px hsla(0, 0%, 100%, 0.12),
-    0 0.75rem 2rem hsla(25, 20%, 12%, 0.22);
+    0 0.75rem 2rem palette(ink, 0.22);
 }
 
 .map-surface {
@@ -83,7 +84,7 @@
 
 .map-shape,
 .map-borders * {
-  stroke: hsla(25, 20%, 12%, 0.6);
+  stroke: palette(ink, 0.6);
   stroke-width: 1.1px;
   vector-effect: non-scaling-stroke;
 }
@@ -170,7 +171,7 @@
 }
 
 .map-highlight-casing {
-  stroke: hsla(25, 20%, 12%, 0.62);
+  stroke: palette(ink, 0.62);
   stroke-width: 5.5px;
 }
 
@@ -203,13 +204,21 @@
 }
 
 @keyframes destination-glint {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -160px; }
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -160px;
+  }
 }
 
 @keyframes destination-glint-core {
-  from { stroke-dashoffset: -10px; }
-  to { stroke-dashoffset: -170px; }
+  from {
+    stroke-dashoffset: -10px;
+  }
+  to {
+    stroke-dashoffset: -170px;
+  }
 }
 
 .map-highlight-origin .map-highlight-casing {
@@ -219,13 +228,13 @@
 .map-highlight-origin .map-highlight-line {
   stroke: var(--gold);
   stroke-width: 4px;
-  filter: drop-shadow(0 0 4px hsla(43, 74%, 49%, 0.95));
+  filter: drop-shadow(0 0 4px palette(gold, 0.95));
 }
 
 .map-highlight-changed {
   stroke: hsla(40, 100%, 97%, 1);
   stroke-width: 2.5px;
-  filter: drop-shadow(0 0 2px hsla(25, 20%, 12%, 0.7));
+  filter: drop-shadow(0 0 2px palette(ink, 0.7));
 }
 
 .map-sea-lanes path {
@@ -236,7 +245,7 @@
 }
 
 // Names, cities, sea lanes, routes, and their medallions only decorate: a click on one reaches
-// the territory beneath, so it never reads as a click on empty map (F1).
+// the territory beneath, so it never reads as a click on empty map.
 .map-sea-lanes,
 .map-context-labels,
 .map-territory-labels,
@@ -257,7 +266,7 @@
   font-variant: small-caps;
   font-weight: 700;
   paint-order: stroke;
-  stroke: hsla(42, 68%, 95%, 0.88);
+  stroke: palette(paper, 0.88);
   stroke-linejoin: round;
 }
 
@@ -266,7 +275,7 @@
   font-family: var(--sans);
   font-weight: 650;
   paint-order: stroke;
-  stroke: hsla(42, 68%, 95%, 0.92);
+  stroke: palette(paper, 0.92);
   stroke-linejoin: round;
 }
 
@@ -332,10 +341,10 @@
 .map-route-faction circle,
 .map-outcome-ring {
   paint-order: stroke;
-  filter: drop-shadow(0 0 1.5px hsla(42, 68%, 95%, 0.95));
+  filter: drop-shadow(0 0 1.5px palette(paper, 0.95));
 }
 
-// B5, D8 (`ux-battle-icon`): a tooltip button (`IconTip`) over each battle medallion; its note
+// A tooltip button (`IconTip`) over each battle medallion; its note
 // is drawn in the top layer. The layer lets every other tap through to the map.
 .battle-icon-layer {
   position: absolute;
@@ -371,12 +380,12 @@
   outline-offset: 1px;
 }
 
-// iOS shows its own callout on a long-press; the map has no long-press (U-8).
+// iOS shows its own callout on a long-press; the map has no long-press.
 .map-surface {
   -webkit-touch-callout: none;
 }
 
-// Revision 3 (item 21): a tapped stack opens beside its place into one column of small unit
+// A tapped stack opens beside its place into one column of small unit
 // cards, joined to it by a leader line. The viewer's own cards are buttons that tick, and drag.
 .unit-stack-layer {
   position: absolute;
@@ -403,12 +412,12 @@
 
 .unit-stack {
   position: absolute;
-  z-index: 3;
+  z-index: $z-stack;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: $space-2;
   box-sizing: border-box;
-  padding: 4px;
+  padding: $space-2;
   border: 1.5px solid var(--ink);
   border-radius: 8px;
   background: hsla(43, 64%, 95%, 0.96);

@@ -3,7 +3,7 @@ import { checkAiDiplomacy } from "./aiDiplomacyChecks";
 import { idSet, type Issues } from "./issues";
 import { checkVoices } from "./voicesChecks";
 
-/** Rules L2-L8, L12 and L23. */
+/** The core checks: ids, references and the basic shape of the scenario. */
 export function checkCore(document: ScenarioDocument, issues: Issues): void {
   issues.unique("cities", document.cities);
   issues.unique("factions", document.factions);
@@ -23,26 +23,34 @@ export function checkCore(document: ScenarioDocument, issues: Issues): void {
   checkVoices(document, issues);
   for (const id of Object.keys(document.ai.profiles)) issues.ref("ai.profiles", id, factions, "faction");
   document.factions.forEach((faction, index) => {
-    faction.objectiveTerritoryIds.forEach((id) => { issues.ref(`factions[${index}].objectiveTerritoryIds`, id, territories, "territory"); });
-    if (document.ai.profiles[faction.id] === undefined) issues.add(`ai.profiles: missing a profile for "${faction.id}" (L23)`);
+    faction.objectiveTerritoryIds.forEach((id) => {
+      issues.ref(`factions[${index}].objectiveTerritoryIds`, id, territories, "territory");
+    });
+    if (document.ai.profiles[faction.id] === undefined)
+      issues.add(`ai.profiles: missing a profile for "${faction.id}" (L23)`);
   });
   document.territories.forEach((territory, index) => {
     const control = territory.initialControl;
     if (control.kind === "controlled") {
       issues.ref(`territories[${index}].initialControl.factionId`, control.factionId, factions, "faction");
     } else {
-      control.factionIds.forEach((id) => { issues.ref(`territories[${index}].initialControl.factionIds`, id, factions, "faction"); });
+      control.factionIds.forEach((id) => {
+        issues.ref(`territories[${index}].initialControl.factionIds`, id, factions, "faction");
+      });
       if (new Set(control.factionIds).size !== control.factionIds.length) {
         issues.add(`territories[${index}].initialControl: contested factions must be distinct (L5)`);
       }
       if (!control.factionIds.includes(control.attackerFactionId)) {
-        issues.add(`territories[${index}].initialControl.attackerFactionId: "${control.attackerFactionId}" is not one of the contested factions (L5)`);
+        issues.add(
+          `territories[${index}].initialControl.attackerFactionId: "${control.attackerFactionId}" is not one of the contested factions (L5)`
+        );
       }
     }
   });
   document.cities.forEach((city, index) => {
     issues.ref(`cities[${index}].territoryId`, city.territoryId, territories, "territory");
-    if (city.initialController !== undefined) issues.ref(`cities[${index}].initialController`, city.initialController, factions, "faction");
+    if (city.initialController !== undefined)
+      issues.ref(`cities[${index}].initialController`, city.initialController, factions, "faction");
   });
   document.units.forEach((unit, index) => {
     const path = `units[${index}]`;
@@ -50,13 +58,18 @@ export function checkCore(document: ScenarioDocument, issues: Issues): void {
     issues.ref(`${path}.territoryId`, unit.territoryId, territories, "territory");
     issues.ref(`${path}.type`, unit.type, unitTypes, "unit type");
     if (unit.strength > unit.fullStrength) {
-      issues.add(`${path}.strength: ${String(unit.strength)} men exceeds fullStrength ${String(unit.fullStrength)} (L12)`);
+      issues.add(
+        `${path}.strength: ${String(unit.strength)} men exceeds fullStrength ${String(unit.fullStrength)} (L12)`
+      );
     }
-    unit.sources.forEach((source) => { issues.ref(`${path}.sources`, source.sourceId, sources, "source"); });
+    unit.sources.forEach((source) => {
+      issues.ref(`${path}.sources`, source.sourceId, sources, "source");
+    });
     if (unit.cityId !== undefined) {
       const city = cities.get(unit.cityId);
       if (city === undefined) issues.add(`${path}.cityId: unknown city "${unit.cityId}" (L3)`);
-      else if (city.territoryId !== unit.territoryId) issues.add(`${path}.cityId: city "${unit.cityId}" is not in territory "${unit.territoryId}" (L4)`);
+      else if (city.territoryId !== unit.territoryId)
+        issues.add(`${path}.cityId: city "${unit.cityId}" is not in territory "${unit.territoryId}" (L4)`);
     }
   });
 
@@ -70,7 +83,7 @@ export function checkCore(document: ScenarioDocument, issues: Issues): void {
   }
 }
 
-/** L6, L7: connections are undirected, unique per kind, never loops, and reach every territory not declared isolated. */
+/** Connections are undirected, unique per kind, never loops, and reach every territory not declared isolated. */
 function checkConnections(document: ScenarioDocument, territories: ReadonlySet<string>, issues: Issues): void {
   const edges = new Set<string>();
   const degree = new Map<string, number>();
@@ -79,7 +92,7 @@ function checkConnections(document: ScenarioDocument, territories: ReadonlySet<s
     issues.ref(`connections[${index}].between`, a, territories, "territory");
     issues.ref(`connections[${index}].between`, b, territories, "territory");
     if (a === b) issues.add(`connections[${index}]: a territory cannot connect to itself (L6)`);
-    // R3: a pair may have one land and one sea connection (Málaga's sea lane beside a land border).
+    // A pair may have one land and one sea connection (Málaga's sea lane beside a land border).
     const key = `${connection.kind}:${[a, b].sort().join("|")}`;
     if (edges.has(key)) issues.add(`connections[${index}]: duplicate ${connection.kind} connection ${a} - ${b} (L6)`);
     edges.add(key);

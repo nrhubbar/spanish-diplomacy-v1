@@ -33,7 +33,13 @@ describe("free text is matched only against a small keyword table", () => {
 
   it("takes two weak words as a question, and the side it names (never its own or the speaker's)", () => {
     expect(read("the price, what is the cost").intent).toBe("take");
-    const named = understandText(europe, europe.voices as VoicesRules, "will you attack Austria? tell France and Russian Empire", f("prussia"), f("france"));
+    const named = understandText(
+      europe,
+      europe.voices as VoicesRules,
+      "will you attack Austria? tell France and Russian Empire",
+      f("prussia"),
+      f("france")
+    );
     expect(named).toMatchObject({ intent: "attack", subject: "austria" });
     expect(read("will you attack north or the Republican Government").subject).toBeUndefined();
     expect(read("will you attack Southern Insurgent Command").subject).toBe("south");

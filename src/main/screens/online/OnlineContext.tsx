@@ -52,10 +52,18 @@ export function useCanChangeOrders(): boolean {
   const deadline = game?.deadline;
   useEffect(() => {
     if (deadline === undefined) return undefined;
-    const timer = window.setInterval(() => { setNow(Date.now()); }, 1000);
-    return () => { window.clearInterval(timer); };
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
   }, [deadline]);
-  return game?.status === "PLAYING" && game.seats.some((seat) => seat.mine && seat.reopenable === true) && (deadline === undefined || deadline > now);
+  return (
+    game?.status === "PLAYING" &&
+    game.seats.some((seat) => seat.mine && seat.reopenable === true) &&
+    (deadline === undefined || deadline > now)
+  );
 }
 
 /** The online game on screen, if any: the one place the game screens ask. */

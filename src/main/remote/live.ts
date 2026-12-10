@@ -33,8 +33,24 @@ export interface Live {
 }
 
 export function startLive(options: LiveOptions): Live {
-  const { auth, check, gameId, held, makeSocket, pingMs = 4 * 60_000, pollMs = 20_000, random = Math.random, socketUrl, visible = () => document.visibilityState !== "hidden" } = options;
-  const timers = options.timers ?? { clear: (id) => { clearTimeout(id as ReturnType<typeof setTimeout>); }, set: (run, ms) => setTimeout(run, ms) };
+  const {
+    auth,
+    check,
+    gameId,
+    held,
+    makeSocket,
+    pingMs = 4 * 60_000,
+    pollMs = 20_000,
+    random = Math.random,
+    socketUrl,
+    visible = () => document.visibilityState !== "hidden"
+  } = options;
+  const timers = options.timers ?? {
+    clear: (id) => {
+      clearTimeout(id as ReturnType<typeof setTimeout>);
+    },
+    set: (run, ms) => setTimeout(run, ms)
+  };
   let stopped = false;
   const done = (): boolean => stopped;
   let connection: SocketConnection | undefined;
@@ -50,7 +66,10 @@ export function startLive(options: LiveOptions): Live {
   let pinger: unknown;
   let ackWait: unknown;
   const schedulePoll = (): void => {
-    if (stopped || up) { polling = false; return; }
+    if (stopped || up) {
+      polling = false;
+      return;
+    }
     polling = true;
     poll = timers.set(() => {
       if (!up && visible()) check();
@@ -62,7 +81,10 @@ export function startLive(options: LiveOptions): Live {
     if (stopped || socketUrl === undefined) return;
     const header = await auth.header().catch(() => undefined);
     if (done()) return;
-    if (header === undefined) { retry(); return; }
+    if (header === undefined) {
+      retry();
+      return;
+    }
     const mine: { socket?: SocketConnection } = {};
     /** The one look a reconnect owes. */
     const settle = (): void => {
@@ -72,7 +94,12 @@ export function startLive(options: LiveOptions): Live {
       check();
     };
     const ping = (): void => {
-      pinger = timers.set(() => { if (up) { mine.socket?.send(JSON.stringify({ type: "ping" })); ping(); } }, pingMs);
+      pinger = timers.set(() => {
+        if (up) {
+          mine.socket?.send(JSON.stringify({ type: "ping" }));
+          ping();
+        }
+      }, pingMs);
     };
     const lost = (): void => {
       if (connection !== mine.socket) return;
@@ -99,7 +126,12 @@ export function startLive(options: LiveOptions): Live {
           mine.socket.close();
           if (!polling) schedulePoll();
           check();
-          reconnect = timers.set(() => { void connect(); }, Math.min(30 * 60_000, 60_000 * 2 ** Math.min(refusals - 1, 5)) * (0.5 + random() / 2));
+          reconnect = timers.set(
+            () => {
+              void connect();
+            },
+            Math.min(30 * 60_000, 60_000 * 2 ** Math.min(refusals - 1, 5)) * (0.5 + random() / 2)
+          );
           return;
         }
         if (message.type === "pong" || message.gameId !== gameId) return;
@@ -131,7 +163,9 @@ export function startLive(options: LiveOptions): Live {
     if (stopped) return;
     const wait = Math.min(30_000, 1000 * 2 ** Math.min(failures, 5)) * (0.5 + random() / 2);
     failures += 1;
-    reconnect = timers.set(() => { void connect(); }, wait);
+    reconnect = timers.set(() => {
+      void connect();
+    }, wait);
   }
 
   schedulePoll();

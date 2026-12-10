@@ -23,6 +23,7 @@ export const codes: Readonly<Record<string, CodeInfo>> = {
   "not-your-seat": { reachable: true, status: 403 },
   // The lobby
   "not-lobby": { reachable: true, status: 409 },
+  "not-ready": { reachable: true, status: 409 },
   "in-lobby": { reachable: true, status: 409 },
   "not-started": { reachable: true, status: 409 },
   "unknown-seat": { reachable: true, status: 409 },
@@ -46,7 +47,7 @@ export const codes: Readonly<Record<string, CodeInfo>> = {
   "party-committed": { reachable: true, status: 409 },
   "draft-limit": { reachable: true, status: 429 },
   "bad-chat": { reachable: true, status: 409 },
-  "chat-limit": { reachable: true, status: 429 },  // Push subscriptions
+  "chat-limit": { reachable: true, status: 429 }, // Push subscriptions
   "endpoint-not-allowed": { reachable: true, status: 409 },
   "too-many-subscriptions": { reachable: true, status: 409 },
   unavailable: { reachable: false, status: 409, why: "needs a server with no push store" },

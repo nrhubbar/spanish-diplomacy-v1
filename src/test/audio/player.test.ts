@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { effectUrl, musicTracks } from "../../main/audio/files";
+import { effectUrl, menuTrackId, menuTracks, musicTracks } from "../../main/audio/files";
 import { createMusicPlayer, type MusicElement, type MusicTrack } from "../../main/audio/musicPlayer";
 
 class FakeElement implements MusicElement {
@@ -10,28 +10,44 @@ class FakeElement implements MusicElement {
   src = "";
   volume = 0;
   readonly #listeners = new Map<string, () => void>();
-  addEventListener(type: string, listener: () => void): void { this.#listeners.set(type, listener); }
-  load(): void { this.currentTime = 0; }
-  pause(): void { this.playing = false; }
+  addEventListener(type: string, listener: () => void): void {
+    this.#listeners.set(type, listener);
+  }
+  load(): void {
+    this.currentTime = 0;
+  }
+  pause(): void {
+    this.playing = false;
+  }
   play(): Promise<void> {
     if (this.refuse) return Promise.reject(new Error("refused"));
     this.playing = true;
     return Promise.resolve();
   }
-  removeAttribute(): void { this.src = ""; }
+  removeAttribute(): void {
+    this.src = "";
+  }
   fire(type: string, time?: number): void {
     if (time !== undefined) this.currentTime = time;
     this.#listeners.get(type)?.();
   }
 }
 
-const track = (id: string): MusicTrack => ({ id, overlapSeconds: 10, seconds: 100, source: { type: "audio/ogg", url: `${id}.ogg` }, title: id });
+const track = (id: string): MusicTrack => ({
+  id,
+  overlapSeconds: 10,
+  seconds: 100,
+  source: { type: "audio/ogg", url: `${id}.ogg` },
+  title: id
+});
 let elements: FakeElement[] = [];
 
 function player(tracks: readonly MusicTrack[] = [track("a"), track("b")]) {
   elements = [];
   const made = createMusicPlayer({
-    clearTimer: (timer) => { clearTimeout(timer); },
+    clearTimer: (timer) => {
+      clearTimeout(timer);
+    },
     createElement: () => {
       const element = new FakeElement();
       elements.push(element);
@@ -39,13 +55,20 @@ function player(tracks: readonly MusicTrack[] = [track("a"), track("b")]) {
     },
     roll: 0,
     setTimer: (run, ms) => setTimeout(run, ms) as unknown as number,
-    setVolume: (element, gain) => { element.volume = gain; },
+    setVolume: (element, gain) => {
+      element.volume = gain;
+    },
     tracks
   });
   return { made, first: () => elements[0] as FakeElement, second: () => elements[1] as FakeElement };
 }
 
-beforeEach(() => { vi.useFakeTimers(); return () => { vi.useRealTimers(); }; });
+beforeEach(() => {
+  vi.useFakeTimers();
+  return () => {
+    vi.useRealTimers();
+  };
+});
 
 describe("music player", () => {
   it("has no source until music is on, and fades in", async () => {
@@ -147,6 +170,19 @@ describe("music player", () => {
     expect(first()).toMatchObject({ playing: true, src: "b.ogg" });
   });
 
+  it("a one-track playlist starts again after its end", async () => {
+    const { first, made, second } = player([track("a")]);
+    made.set(true, 0.5);
+    first().fire("timeupdate", 95);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(second()).toMatchObject({ playing: true, src: "a.ogg" });
+    first().fire("ended");
+    expect(first().src).toBe("");
+    second().fire("timeupdate", 95);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(first()).toMatchObject({ playing: true, src: "a.ogg" });
+  });
+
   it("retries a failed file once, then is silent", () => {
     const { first, made, second } = player();
     made.set(true, 0.5);
@@ -196,4 +232,10 @@ it("finds every file it names", () => {
     expect(source?.type).toBe("audio/ogg");
     expect(overlapSeconds).toBeLessThan(seconds);
   }
+});
+
+it("gives the menu one track and finds the click", () => {
+  expect(menuTracks({ aac: true, opus: true, volume: true }).map(({ id }) => id)).toEqual([menuTrackId]);
+  expect(menuTrackId).toBe("a-dragons-lullaby");
+  expect(effectUrl("click-a")).toContain("click-a");
 });

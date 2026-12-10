@@ -1,17 +1,50 @@
 import "@xyflow/react/dist/base.css";
-import { Handle, type Edge, type Node, type NodeProps, Position, ReactFlow, ReactFlowProvider, useReactFlow } from "@xyflow/react";
+import {
+  Handle,
+  type Edge,
+  type Node,
+  type NodeProps,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  useReactFlow
+} from "@xyflow/react";
 import { createPortal } from "react-dom";
-import { type FocusEvent, type JSX, type KeyboardEvent, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type JSX,
+  type KeyboardEvent,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from "react";
 import type { ItemId } from "../../engine/types";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/manifestScreen";
-import { amountText } from "../../presentation/economy";
+import { amountText } from "../../presentation/economy/amounts";
 import type { ManifestContext } from "./context";
-import { centredOn, edgeCues, type LaneBox, type Spot, layoutOf, NODE_HEIGHT, NODE_WIDTH, type Size, startViewport, type TreeLayout, wholeViewport } from "./layout";
+import {
+  centredOn,
+  edgeCues,
+  type LaneBox,
+  type Spot,
+  layoutOf,
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  type Size,
+  startViewport,
+  type TreeLayout,
+  wholeViewport
+} from "../../presentation/screens/manifest/layout";
 import { MarkIcon } from "./MarkIcon";
-import { neighbour, type Way, ways } from "./navigate";
+import { neighbour, type Way, ways } from "../../presentation/screens/manifest/navigate";
 import { ManifestScope } from "./scope";
-import { spoken, stateLine } from "./words";
+import { spoken, stateLine } from "../../presentation/screens/manifest/words";
 
 /**
  * The tree, drawn with React Flow and restyled to the game (`_manifest.scss`). This file is the
@@ -51,7 +84,9 @@ const ItemView = memo(function ItemView({ data }: NodeProps<Node<ItemData, "item
         data-manifest-item={node.id}
         data-mark={node.mark}
         data-selected={selected === node.id}
-        onClick={() => { scope.select(node.id); }}
+        onClick={() => {
+          scope.select(node.id);
+        }}
         type="button"
       >
         <span className="manifest-node-top">
@@ -60,7 +95,9 @@ const ItemView = memo(function ItemView({ data }: NodeProps<Node<ItemData, "item
         </span>
         <span className="manifest-node-state">{stateLine(scenario, node)}</span>
         <span className="manifest-node-more">
-          {node.mark === "done" ? "" : `${amountText(scenario, node.item.cost, ", ")} · ${t("manifestScreen.nodeReady", { turn: node.readyTurn })}`}
+          {node.mark === "done"
+            ? ""
+            : `${amountText(scenario, node.item.cost, ", ")} · ${t("manifestScreen.nodeReady", { turn: node.readyTurn })}`}
         </span>
       </button>
       <Handle isConnectable={false} position={Position.Right} type="source" />
@@ -70,7 +107,11 @@ const ItemView = memo(function ItemView({ data }: NodeProps<Node<ItemData, "item
 
 /** A branch's band, with its name above its first row. Names stay at every zoom. */
 const LaneView = memo(function LaneView({ data }: NodeProps<Node<LaneData, "lane">>): JSX.Element {
-  return <div className="manifest-lane-band"><span>{data.lane.name}</span></div>;
+  return (
+    <div className="manifest-lane-band">
+      <span>{data.lane.name}</span>
+    </div>
+  );
 });
 
 const nodeTypes = { item: ItemView, lane: LaneView };
@@ -100,10 +141,23 @@ function nodesOf(layout: TreeLayout): Node[] {
   return [...lanes, ...items];
 }
 
-const reducedMotion = (): boolean => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reducedMotion = (): boolean =>
+  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The controls and the keyboard, inside the library's provider. */
-function Flow({ asked, context, layout, size, strip }: { readonly asked: number; readonly context: ManifestContext; readonly layout: TreeLayout; readonly size: Size; readonly strip: HTMLElement | null }): JSX.Element {
+function Flow({
+  asked,
+  context,
+  layout,
+  size,
+  strip
+}: {
+  readonly asked: number;
+  readonly context: ManifestContext;
+  readonly layout: TreeLayout;
+  readonly size: Size;
+  readonly strip: HTMLElement | null;
+}): JSX.Element {
   const t = useT();
   const flow = useReactFlow();
   const root = useRef<HTMLDivElement>(null);
@@ -115,20 +169,34 @@ function Flow({ asked, context, layout, size, strip }: { readonly asked: number;
     const next = levelAt(zoom);
     setLevel((now) => (now === next ? now : next));
     const seen = edgeCues(layout, { x, y, zoom }, size);
-    setCues((now) => (now.bottom === seen.bottom && now.left === seen.left && now.right === seen.right && now.top === seen.top ? now : seen));
+    setCues((now) =>
+      now.bottom === seen.bottom && now.left === seen.left && now.right === seen.right && now.top === seen.top
+        ? now
+        : seen
+    );
   };
   const duration = reducedMotion() ? 0 : 220;
   const nodes = useMemo(() => nodesOf(layout), [layout]);
-  const edges = useMemo(() => layout.links.map((link): Edge => ({
-    className: model.byId.get(link.source)?.mark === "done" ? "manifest-edge manifest-edge-met" : "manifest-edge",
-    focusable: false,
-    id: link.id,
-    selectable: false,
-    source: link.source,
-    target: link.target,
-    type: "smoothstep"
-  })), [layout, model]);
-  const extent = useMemo((): [[number, number], [number, number]] => [[-160, -120], [layout.width + 160, layout.height + 120]], [layout]);
+  const edges = useMemo(
+    () =>
+      layout.links.map((link): Edge => ({
+        className: model.byId.get(link.source)?.mark === "done" ? "manifest-edge manifest-edge-met" : "manifest-edge",
+        focusable: false,
+        id: link.id,
+        selectable: false,
+        source: link.source,
+        target: link.target,
+        type: "smoothstep"
+      })),
+    [layout, model]
+  );
+  const extent = useMemo(
+    (): [[number, number], [number, number]] => [
+      [-160, -120],
+      [layout.width + 160, layout.height + 120]
+    ],
+    [layout]
+  );
 
   // An item asked for (from the report) is brought into view and left open.
   const spot = selected === undefined ? undefined : layout.spots.get(selected);
@@ -139,45 +207,83 @@ function Flow({ asked, context, layout, size, strip }: { readonly asked: number;
   }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps -- only a new ask moves the view
 
   // Pans only when the item is not wholly in view.
-  const reveal = useCallback((where: Spot): void => {
-    const view = flow.getViewport();
-    const left = where.x * view.zoom + view.x;
-    const top = where.y * view.zoom + view.y;
-    const outside = left < 0 || top < 0 || left + NODE_WIDTH * view.zoom > size.width || top + NODE_HEIGHT * view.zoom > size.height;
-    if (outside) void flow.setViewport(centredOn(where, size, view.zoom), { duration: reducedMotion() ? 0 : 220 });
-  }, [flow, size]);
+  const reveal = useCallback(
+    (where: Spot): void => {
+      const view = flow.getViewport();
+      const left = where.x * view.zoom + view.x;
+      const top = where.y * view.zoom + view.y;
+      const outside =
+        left < 0 ||
+        top < 0 ||
+        left + NODE_WIDTH * view.zoom > size.width ||
+        top + NODE_HEIGHT * view.zoom > size.height;
+      if (outside) void flow.setViewport(centredOn(where, size, view.zoom), { duration: reducedMotion() ? 0 : 220 });
+    },
+    [flow, size]
+  );
   // The box shrinks when the details open: the open item stays in it.
-  useEffect(() => { if (spot !== undefined) reveal(spot); }, [spot?.x, spot?.y, size.height, size.width]); // eslint-disable-line react-hooks/exhaustive-deps -- when the selection or the box changes, not on every render
+  useEffect(() => {
+    if (spot !== undefined) reveal(spot);
+  }, [spot?.x, spot?.y, size.height, size.width]); // eslint-disable-line react-hooks/exhaustive-deps -- when the selection or the box changes, not on every render
 
-  const move = useCallback((dx: number, dy: number): void => {
-    const view = flow.getViewport();
-    void flow.setViewport({ ...view, x: view.x + dx, y: view.y + dy }, { duration: 0 });
-  }, [flow]);
-  const fit = useCallback((): void => { void flow.setViewport(start, { duration }); setLevel(levelAt(start.zoom)); }, [duration, flow, start]);
-  const whole = useCallback((): void => { const view = wholeViewport(layout, size); void flow.setViewport(view, { duration }); setLevel(levelAt(view.zoom)); }, [duration, flow, layout, size]);
+  const move = useCallback(
+    (dx: number, dy: number): void => {
+      const view = flow.getViewport();
+      void flow.setViewport({ ...view, x: view.x + dx, y: view.y + dy }, { duration: 0 });
+    },
+    [flow]
+  );
+  const fit = useCallback((): void => {
+    void flow.setViewport(start, { duration });
+    setLevel(levelAt(start.zoom));
+  }, [duration, flow, start]);
+  const whole = useCallback((): void => {
+    const view = wholeViewport(layout, size);
+    void flow.setViewport(view, { duration });
+    setLevel(levelAt(view.zoom));
+  }, [duration, flow, layout, size]);
 
   // An item the Tab key reaches off screen is brought into view, so the drawing never sits misaligned.
   const onFocus = (event: FocusEvent<HTMLDivElement>): void => {
-    const id = (event.target as HTMLElement).closest<HTMLElement>("[data-manifest-item]")?.dataset["manifestItem"] as ItemId | undefined;
+    const id = (event.target as HTMLElement).closest<HTMLElement>("[data-manifest-item]")?.dataset["manifestItem"] as
+      ItemId | undefined;
     const where = id === undefined ? undefined : layout.spots.get(id);
     if (where !== undefined) reveal(where);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     const own = event.target === event.currentTarget;
-    if (event.key === "+" || event.key === "=") { event.preventDefault(); void flow.zoomIn({ duration }); return; }
-    if (event.key === "-" || event.key === "_") { event.preventDefault(); void flow.zoomOut({ duration }); return; }
-    if (event.key === "Home") { event.preventDefault(); fit(); return; }
+    if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      void flow.zoomIn({ duration });
+      return;
+    }
+    if (event.key === "-" || event.key === "_") {
+      event.preventDefault();
+      void flow.zoomOut({ duration });
+      return;
+    }
+    if (event.key === "Home") {
+      event.preventDefault();
+      fit();
+      return;
+    }
     if (!ways.includes(event.key)) return;
     event.preventDefault();
     if (own) {
-      move(event.key === "ArrowLeft" ? PAN_STEP : event.key === "ArrowRight" ? -PAN_STEP : 0, event.key === "ArrowUp" ? PAN_STEP : event.key === "ArrowDown" ? -PAN_STEP : 0);
+      move(
+        event.key === "ArrowLeft" ? PAN_STEP : event.key === "ArrowRight" ? -PAN_STEP : 0,
+        event.key === "ArrowUp" ? PAN_STEP : event.key === "ArrowDown" ? -PAN_STEP : 0
+      );
       return;
     }
-    const from = (event.target as HTMLElement).closest<HTMLElement>("[data-manifest-item]")?.dataset["manifestItem"] as ItemId | undefined;
+    const from = (event.target as HTMLElement).closest<HTMLElement>("[data-manifest-item]")?.dataset["manifestItem"] as
+      ItemId | undefined;
     const to = from === undefined ? undefined : neighbour(model, layout, from, event.key as Way);
     if (to === undefined) return;
-    Array.from(root.current?.querySelectorAll<HTMLElement>("[data-manifest-item]") ?? []).find((element) => element.dataset["manifestItem"] === to)?.focus();
+    Array.from(root.current?.querySelectorAll<HTMLElement>("[data-manifest-item]") ?? [])
+      .find((element) => element.dataset["manifestItem"] === to)
+      ?.focus();
     const where = layout.spots.get(to);
     if (where === undefined) return;
     reveal(where);
@@ -185,47 +291,92 @@ function Flow({ asked, context, layout, size, strip }: { readonly asked: number;
 
   const controls = (
     <>
-      <button aria-label={t("manifestScreen.zoomIn")} className="manifest-zoom" onClick={() => { void flow.zoomIn({ duration }); }} type="button">+</button>
-      <button aria-label={t("manifestScreen.zoomOut")} className="manifest-zoom" onClick={() => { void flow.zoomOut({ duration }); }} type="button">{"\u2212"}</button>
-      <button aria-label={t("manifestScreen.fitLabel")} onClick={fit} type="button">{t("manifestScreen.fit")}</button>
-      <button aria-label={t("manifestScreen.allLabel")} onClick={whole} type="button">{t("manifestScreen.all")}</button>
+      <button
+        aria-label={t("manifestScreen.zoomIn")}
+        className="manifest-zoom"
+        onClick={() => {
+          void flow.zoomIn({ duration });
+        }}
+        type="button"
+      >
+        +
+      </button>
+      <button
+        aria-label={t("manifestScreen.zoomOut")}
+        className="manifest-zoom"
+        onClick={() => {
+          void flow.zoomOut({ duration });
+        }}
+        type="button"
+      >
+        {"\u2212"}
+      </button>
+      <button aria-label={t("manifestScreen.fitLabel")} onClick={fit} type="button">
+        {t("manifestScreen.fit")}
+      </button>
+      <button aria-label={t("manifestScreen.allLabel")} onClick={whole} type="button">
+        {t("manifestScreen.all")}
+      </button>
     </>
   );
   return (
     <>
-    <div aria-label={t("manifestScreen.treeLabel")} className="manifest-flow" data-level={level} onFocus={onFocus} onKeyDown={onKeyDown} ref={root} role="group" tabIndex={0}>
-      <ReactFlow
-        defaultViewport={start}
-        deleteKeyCode={null}
-        disableKeyboardA11y
-        edges={edges}
-        edgesFocusable={false}
-        elementsSelectable={false}
-        maxZoom={1.6}
-        minZoom={0.15}
-        multiSelectionKeyCode={null}
-        nodes={nodes}
-        nodesConnectable={false}
-        nodesDraggable={false}
-        nodesFocusable={false}
-        nodeTypes={nodeTypes}
-        onNodeClick={(_event, node) => { if (node.type === "item") context.select(node.id as ItemId); }}
-        onMove={(_event, view) => { watch(view.zoom, view.x, view.y); }}
-        onMoveEnd={(_event, view) => { watch(view.zoom, view.x, view.y); }}
-        proOptions={{ hideAttribution: true }}
-        selectionKeyCode={null}
-        translateExtent={extent}
-        zoomOnDoubleClick={false}
-      />
-      {cueEdges.map((edge) => (cues[edge] ? <span aria-hidden="true" className="manifest-cue" data-edge={edge} key={edge} /> : null))}
-    </div>
-    {strip === null ? null : createPortal(controls, strip)}
+      <div
+        aria-label={t("manifestScreen.treeLabel")}
+        className="manifest-flow"
+        data-level={level}
+        onFocus={onFocus}
+        onKeyDown={onKeyDown}
+        ref={root}
+        role="group"
+        tabIndex={0}
+      >
+        <ReactFlow
+          defaultViewport={start}
+          deleteKeyCode={null}
+          disableKeyboardA11y
+          edges={edges}
+          edgesFocusable={false}
+          elementsSelectable={false}
+          maxZoom={1.6}
+          minZoom={0.15}
+          multiSelectionKeyCode={null}
+          nodes={nodes}
+          nodesConnectable={false}
+          nodesDraggable={false}
+          nodesFocusable={false}
+          nodeTypes={nodeTypes}
+          onNodeClick={(_event, node) => {
+            if (node.type === "item") context.select(node.id as ItemId);
+          }}
+          onMove={(_event, view) => {
+            watch(view.zoom, view.x, view.y);
+          }}
+          onMoveEnd={(_event, view) => {
+            watch(view.zoom, view.x, view.y);
+          }}
+          proOptions={{ hideAttribution: true }}
+          selectionKeyCode={null}
+          translateExtent={extent}
+          zoomOnDoubleClick={false}
+        />
+        {cueEdges.map((edge) =>
+          cues[edge] ? <span aria-hidden="true" className="manifest-cue" data-edge={edge} key={edge} /> : null
+        )}
+      </div>
+      {strip === null ? null : createPortal(controls, strip)}
     </>
   );
 }
 
 /** The tree for a side. Waits for its box to have a size, so the first view is the right one. */
-export default function ManifestTree({ asked, context }: { readonly asked: number; readonly context: ManifestContext }): JSX.Element {
+export default function ManifestTree({
+  asked,
+  context
+}: {
+  readonly asked: number;
+  readonly context: ManifestContext;
+}): JSX.Element {
   const host = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size | undefined>(undefined);
   const [strip, setStrip] = useState<HTMLElement | null>(null);
@@ -242,7 +393,9 @@ export default function ManifestTree({ asked, context }: { readonly asked: numbe
     measure();
     const watcher = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : undefined;
     watcher?.observe(element);
-    return () => { watcher?.disconnect(); };
+    return () => {
+      watcher?.disconnect();
+    };
   }, []);
   return (
     <div className="manifest-tree">

@@ -12,7 +12,8 @@ export function createHandler(allowedEmails) {
     const email = typeof attributes.email === "string" ? attributes.email.trim().toLowerCase() : "";
     const verified = attributes.email_verified === true || attributes.email_verified === "true";
     // Google always verifies; an address nobody verified is not an address to trust.
-    if (email === "" || !verified || !allowed.has(email)) throw new Error("This email address is not on the list for this game.");
+    if (email === "" || !verified || !allowed.has(email))
+      throw new Error("This email address is not on the list for this game.");
     return event;
   };
 }

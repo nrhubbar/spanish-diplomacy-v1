@@ -34,28 +34,62 @@ function startServer(label: string, env: Record<string, string>): Promise<Starte
   child.stderr.pipe(log);
   return new Promise((done, fail) => {
     let text = "";
-    const timer = setTimeout(() => { child.kill(); fail(new Error(`The ${label} dev server did not start within 120 s. Its log: ${resolve(logDir, `server-${label}.log`)}`)); }, 120_000);
+    const timer = setTimeout(() => {
+      child.kill();
+      fail(
+        new Error(
+          `The ${label} dev server did not start within 120 s. Its log: ${resolve(logDir, `server-${label}.log`)}`
+        )
+      );
+    }, 120_000);
     child.stdout.on("data", (chunk: Buffer) => {
       log.write(chunk);
       text += chunk.toString("utf8");
       const ready = /ready on (http:\/\/127\.0\.0\.1:\d+) \(socket (ws:\/\/127\.0\.0\.1:\d+)\)/u.exec(text);
-      if (ready?.[1] !== undefined && ready[2] !== undefined) { clearTimeout(timer); text = ""; done({ child, socketUrl: ready[2], url: ready[1] }); }
+      if (ready?.[1] !== undefined && ready[2] !== undefined) {
+        clearTimeout(timer);
+        text = "";
+        done({ child, socketUrl: ready[2], url: ready[1] });
+      }
       // After startup the text is only a log; keep nothing.
       if (text.length > 10_000) text = "";
     });
-    child.once("exit", (code) => { clearTimeout(timer); fail(new Error(`The ${label} dev server exited with code ${String(code)} before it was ready. Its log: ${resolve(logDir, `server-${label}.log`)}`)); });
+    child.once("exit", (code) => {
+      clearTimeout(timer);
+      fail(
+        new Error(
+          `The ${label} dev server exited with code ${String(code)} before it was ready. Its log: ${resolve(logDir, `server-${label}.log`)}`
+        )
+      );
+    });
   });
 }
 
-const stop = (started: readonly Started[]): void => { for (const { child } of started) child.kill("SIGTERM"); };
+const stop = (started: readonly Started[]): void => {
+  for (const { child } of started) child.kill("SIGTERM");
+};
 
 export default async function setup(project: TestProject): Promise<() => void> {
   const target = resolveTarget(process.env);
   const runId = randomBytes(3).toString("hex");
   if (target.kind === "skip") throw new Error(`Nothing to run: ${target.reason}`);
   if (target.kind === "dev") {
-    const capabilities: Capabilities = { fastClock: false, maxActors: target.people.length, minGapMs: 120, realTimers: target.realTimers, socket: target.socketUrl !== undefined };
-    const provided: Provided = { baseUrl: target.apiUrl, capabilities, kind: "dev", people: target.people, runId, ...(target.cognito === undefined ? {} : { cognito: target.cognito }), ...(target.socketUrl === undefined ? {} : { socketUrl: target.socketUrl }) };
+    const capabilities: Capabilities = {
+      fastClock: false,
+      maxActors: target.people.length,
+      minGapMs: 120,
+      realTimers: target.realTimers,
+      socket: target.socketUrl !== undefined
+    };
+    const provided: Provided = {
+      baseUrl: target.apiUrl,
+      capabilities,
+      kind: "dev",
+      people: target.people,
+      runId,
+      ...(target.cognito === undefined ? {} : { cognito: target.cognito }),
+      ...(target.socketUrl === undefined ? {} : { socketUrl: target.socketUrl })
+    };
     project.provide("target", provided);
     return () => undefined;
   }
@@ -63,18 +97,40 @@ export default async function setup(project: TestProject): Promise<() => void> {
   const started: Started[] = [];
   const attempts = await Promise.allSettled([
     startServer("main", { DEV_STORE: store, DEV_SWEEP_MS: "1000" }),
-    startServer("fast", { DEV_CLOCK_SCALE: String(fastClockScale), DEV_STORE: store, DEV_SWEEP_MS: String(fastSweepMs) }),
-    // Test seams (scripts/dev-server.ts): calls held for a random moment, so races go both ways; and a turn service that is down for End Turn.
-    startServer("jitter", { DEV_JITTER_MS: "40", DEV_STORE: store, DEV_SWEEP_MS: "1000" }),
-    startServer("down", { DEV_INLINE_RESOLVE: "down", DEV_STORE: store, DEV_SWEEP_MS: "1500" })
+    startServer("fast", {
+      DEV_CLOCK_SCALE: String(fastClockScale),
+      DEV_STORE: store,
+      DEV_SWEEP_MS: String(fastSweepMs)
+    }),
+    // Test seams (scripts/dev-server.ts): calls answered in the order a test names, and the sweep seen and held;
+    // and a turn service that is down for End Turn.
+    startServer("ordered", { DEV_STORE: store, DEV_SWEEP_MS: "1000", DEV_TEST_SEAMS: "on" }),
+    startServer("down", { DEV_INLINE_RESOLVE: "down", DEV_STORE: store, DEV_SWEEP_MS: "1500", DEV_TEST_SEAMS: "on" })
   ]);
   for (const attempt of attempts) if (attempt.status === "fulfilled") started.push(attempt.value);
-  const [main, fast, jitter, down] = attempts;
-  if (main.status !== "fulfilled" || fast.status !== "fulfilled" || jitter.status !== "fulfilled" || down.status !== "fulfilled") {
+  const [main, fast, ordered, down] = attempts;
+  if (
+    main.status !== "fulfilled" ||
+    fast.status !== "fulfilled" ||
+    ordered.status !== "fulfilled" ||
+    down.status !== "fulfilled"
+  ) {
     stop(started);
     const failed = attempts.find((attempt) => attempt.status === "rejected");
     throw (failed?.status === "rejected" ? failed.reason : new Error("The dev servers did not start.")) as Error;
   }
-  project.provide("target", { baseUrl: main.value.url, capabilities: { fastClock: true, maxActors: 8, minGapMs: 0, realTimers: false, socket: true }, downUrl: down.value.url, fastUrl: fast.value.url, jitterUrl: jitter.value.url, kind: "local", people: [], runId, socketUrl: main.value.socketUrl } satisfies Provided);
-  return () => { stop(started); };
+  project.provide("target", {
+    baseUrl: main.value.url,
+    capabilities: { fastClock: true, maxActors: 8, minGapMs: 0, realTimers: false, socket: true },
+    downUrl: down.value.url,
+    fastUrl: fast.value.url,
+    orderedUrl: ordered.value.url,
+    kind: "local",
+    people: [],
+    runId,
+    socketUrl: main.value.socketUrl
+  } satisfies Provided);
+  return () => {
+    stop(started);
+  };
 }

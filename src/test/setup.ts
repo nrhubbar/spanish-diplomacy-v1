@@ -5,7 +5,7 @@ import { beforeEach } from "vitest";
 // findBy* and waitFor wait up to 45 s rather than 1 s, for the same reason as the test timeout:
 // the first of a file's tests to reach a lazy screen loads all of it (the map's geometry is the
 // slowest part), next to every other file, and the wait only lengthens a test that would fail.
-// 20 s was not enough when several worktrees ran the full suite at once (Milestone 4): the map
+// 20 s was not enough when several worktrees ran the full suite at once: the map
 // timed out in 6 or 7 files a run, all passing alone. It stays under the 60 s test timeout.
 configure({ asyncUtilTimeout: 45_000 });
 
@@ -15,7 +15,11 @@ if (typeof HTMLElement !== "undefined") {
   // A test of the real load installs its own seam (`gameSeam.test.tsx`). Imported here, not at the top, so a
   // test file's own `vi.mock` of a module (the languages) is in place before the module first loads.
   beforeEach(async () => {
-    const [{ installGameSeam, readySeam }, { HandoffScreen }, { SetupScreen }] = await Promise.all([import("../main/runtime/seam"), import("../main/screens/HandoffScreen"), import("../main/screens/SetupScreen")]);
+    const [{ installGameSeam, readySeam }, { HandoffScreen }, { SetupScreen }] = await Promise.all([
+      import("../main/runtime/seam"),
+      import("../main/screens/HandoffScreen"),
+      import("../main/screens/SetupScreen")
+    ]);
     installGameSeam(readySeam(undefined, { HandoffScreen, SetupScreen }));
   });
 
@@ -30,7 +34,9 @@ if (typeof HTMLElement !== "undefined") {
       this.#callback = callback;
     }
     observe(): void {
-      queueMicrotask(() => { this.#callback([], this); });
+      queueMicrotask(() => {
+        this.#callback([], this);
+      });
     }
     unobserve(): void {}
     disconnect(): void {}

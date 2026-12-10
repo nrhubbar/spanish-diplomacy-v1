@@ -1,6 +1,15 @@
 import type { TerritoryId } from "../engine/types";
 import type { MapPackage } from "../scenarios/loader";
-import { circleShape, fitScale, type LandGrid, landGrid, type MarkerSize, type MarkerSpot, markerSpot, type Shape } from "./shapes";
+import {
+  circleShape,
+  fitScale,
+  type LandGrid,
+  landGrid,
+  type MarkerSize,
+  type MarkerSpot,
+  markerSpot,
+  type Shape
+} from "./shapes";
 
 /** What the map knows of a territory's room for markers. */
 export interface TerritoryRoom {
@@ -9,7 +18,7 @@ export interface TerritoryRoom {
 }
 
 /**
- * U-12, U-13: the room every territory has for its marker, the land under the map, and the
+ * The room every territory has for its marker, the land under the map, and the
  * deepest zoom: the scale, in screen pixels per map unit, at which the reference marker fits
  * inside every territory, the smallest included. Computed from the geometry of any map.
  */
@@ -34,8 +43,8 @@ export function mapFit(map: MapPackage, outlines: ReadonlyMap<TerritoryId, Shape
   let deepestScale = 0;
   let smallest: TerritoryId | undefined;
   for (const [territoryId, entry] of map.territories) {
-    const shape = outlines.get(territoryId)
-      ?? circleShape(entry.shape ?? entry.unitAnchor, entry.shape?.r ?? fallbackRadius(map));
+    const shape =
+      outlines.get(territoryId) ?? circleShape(entry.shape ?? entry.unitAnchor, entry.shape?.r ?? fallbackRadius(map));
     const spot = markerSpot(shape, aspect, [entry.unitAnchor]);
     territories.set(territoryId, { shape, spot });
     const scale = fitScale(spot, aspect, reference);
@@ -44,7 +53,16 @@ export function mapFit(map: MapPackage, outlines: ReadonlyMap<TerritoryId, Shape
       smallest = territoryId;
     }
   }
-  return { aspect, deepestScale, land: landGrid([...territories.values()].map((room) => room.shape), map.viewBox), smallest, territories };
+  return {
+    aspect,
+    deepestScale,
+    land: landGrid(
+      [...territories.values()].map((room) => room.shape),
+      map.viewBox
+    ),
+    smallest,
+    territories
+  };
 }
 
 /** A territory with no outline at all stands in as a dot a hundredth of the map across. */

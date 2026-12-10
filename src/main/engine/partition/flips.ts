@@ -1,3 +1,4 @@
+import { capitalOf, subTerritoriesOf } from "../lookup";
 import type {
   FactionId,
   Scenario,
@@ -7,12 +8,12 @@ import type {
   SubTerritoryState,
   TerritoryId
 } from "../types";
-import { type Holdings, holderOf, subTerritoriesOf } from "./holders";
+import { type Holdings, holderOf } from "./holders";
 
 /**
- * P3, P4: which sub-territories change hands, and in what order. Ground is taken from the
+ * Which sub-territories change hands, and in what order. Ground is taken from the
  * outside in: nearest the attack's origin first, the territory's capital always last, ties in
- * scenario order (Q-PART-3 note, Q-TEN-1).
+ * scenario order.
  */
 
 /** Sub-territory adjacency for distances: the borders, plus each connection's entry pair (sea crossings). */
@@ -49,20 +50,30 @@ function landGraph(scenario: Scenario): ReadonlyMap<SubTerritoryId, readonly Sub
   };
   for (const [a, b] of scenario.subTerritoryBorders) link(a, b);
   for (const connection of scenario.connections) {
-    if (connection.kind === "land" && connection.entry !== undefined && connection.entry[0] !== connection.entry[1]) link(connection.entry[0], connection.entry[1]);
+    if (connection.kind === "land" && connection.entry !== undefined && connection.entry[0] !== connection.entry[1])
+      link(connection.entry[0], connection.entry[1]);
   }
   landGraphs.set(scenario, graph);
   return graph;
 }
 
 /**
- * D5 (R3): the graph an attack from `origin` into `target` is measured on. Where the two share a
+ * The graph an attack from `origin` into `target` is measured on. Where the two share a
  * land connection the attack is read as by land, so a sea lane between them (Malaga's) does not
  * bring the ground beyond its port nearer; otherwise the full graph, sea entries included.
  */
-export function frontGraph(scenario: Scenario, origin: TerritoryId, target: TerritoryId): ReadonlyMap<SubTerritoryId, readonly SubTerritoryId[]> {
-  const byLand = scenario.connections.some((connection) => connection.kind === "land"
-    && connection.between.includes(origin) && connection.between.includes(target) && origin !== target);
+export function frontGraph(
+  scenario: Scenario,
+  origin: TerritoryId,
+  target: TerritoryId
+): ReadonlyMap<SubTerritoryId, readonly SubTerritoryId[]> {
+  const byLand = scenario.connections.some(
+    (connection) =>
+      connection.kind === "land" &&
+      connection.between.includes(origin) &&
+      connection.between.includes(target) &&
+      origin !== target
+  );
   return byLand ? landGraph(scenario) : subTerritoryGraph(scenario);
 }
 
@@ -93,24 +104,35 @@ export function distancesFrom(
 }
 
 /**
- * P4: how far an attack on `target` is from each sub-territory: the nearest of every origin
+ * How far an attack on `target` is from each sub-territory: the nearest of every origin
  * territory's sub-territories (each measured on its `frontGraph`) and the `extra` ones (the
  * gainer's own ground inside, measured over land).
  */
-export function attackDistances(scenario: Scenario, target: TerritoryId, origins: Iterable<TerritoryId>, extra: Iterable<SubTerritoryId> = []): ReadonlyMap<SubTerritoryId, number> {
+export function attackDistances(
+  scenario: Scenario,
+  target: TerritoryId,
+  origins: Iterable<TerritoryId>,
+  extra: Iterable<SubTerritoryId> = []
+): ReadonlyMap<SubTerritoryId, number> {
   const best = new Map<SubTerritoryId, number>();
   const merge = (distances: ReadonlyMap<SubTerritoryId, number>): void => {
     for (const [id, steps] of distances) if (steps < (best.get(id) ?? Number.POSITIVE_INFINITY)) best.set(id, steps);
   };
   for (const origin of new Set(origins)) {
-    merge(distancesFrom(scenario, subTerritoriesOf(scenario, origin).map((sub) => sub.id), frontGraph(scenario, origin, target)));
+    merge(
+      distancesFrom(
+        scenario,
+        subTerritoriesOf(scenario, origin).map((sub) => sub.id),
+        frontGraph(scenario, origin, target)
+      )
+    );
   }
   merge(distancesFrom(scenario, extra, landGraph(scenario)));
   return best;
 }
 
 /**
- * P4: the sub-territories of `territoryId` that `losers` hold, in the order they fall: nearest
+ * The sub-territories of `territoryId` that `losers` hold, in the order they fall: nearest
  * the attack first (`distance`, from `attackDistances`), the capital last, ties (and unreachable
  * ones) in scenario order.
  */
@@ -121,28 +143,40 @@ export function flipOrder(
   losers: ReadonlySet<FactionId>,
   distance: ReadonlyMap<SubTerritoryId, number>
 ): readonly SubTerritoryId[] {
-  const capital = scenario.index.territories.get(territoryId)?.capitalSubTerritoryId;
+  const capital = capitalOf(scenario, territoryId);
   const rank = (id: SubTerritoryId): number => scenario.subTerritories.findIndex((sub) => sub.id === id);
   return subTerritoriesOf(scenario, territoryId)
     .filter((sub) => {
       const holder = holderOf(scenario, holdings, sub.id);
       return holder !== undefined && losers.has(holder);
     })
-    .map((sub) => ({ capital: sub.id === capital, distance: distance.get(sub.id) ?? Number.POSITIVE_INFINITY, id: sub.id, rank: rank(sub.id) }))
-    .sort((left, right) =>
-      Number(left.capital) - Number(right.capital) || left.distance - right.distance || left.rank - right.rank)
+    .map((sub) => ({
+      capital: sub.id === capital,
+      distance: distance.get(sub.id) ?? Number.POSITIVE_INFINITY,
+      id: sub.id,
+      rank: rank(sub.id)
+    }))
+    .sort(
+      (left, right) =>
+        Number(left.capital) - Number(right.capital) || left.distance - right.distance || left.rank - right.rank
+    )
     .map((entry) => entry.id);
 }
 
-/** How much ground a result takes: a count, or the whole territory (P4). */
+/** How much ground a result takes: a count, or the whole territory. */
 export type Ground = 0 | 1 | 2 | "all";
 
 /**
- * P4, P5: the sub-territories a result takes, from `ordered` (the losers' ground in falling
+ * The sub-territories a result takes, from `ordered` (the losers' ground in falling
  * order). Where the territory has a single sub-territory, a partial grade takes nothing: it acts
- * as a stalemate (P5, Q-D20-7).
+ * as a stalemate.
  */
-export function groundTaken(scenario: Scenario, territoryId: TerritoryId, ordered: readonly SubTerritoryId[], ground: Ground): readonly SubTerritoryId[] {
+export function groundTaken(
+  scenario: Scenario,
+  territoryId: TerritoryId,
+  ordered: readonly SubTerritoryId[],
+  ground: Ground
+): readonly SubTerritoryId[] {
   if (ground === "all") return ordered;
   if (subTerritoriesOf(scenario, territoryId).length <= 1) return [];
   return ordered.slice(0, ground);

@@ -5,7 +5,7 @@ import { useAuthState } from "../../remote/useAuth";
 import "../../i18n/en/online";
 import "../../i18n/en/onlineMore";
 import { useT } from "../../i18n/useT";
-import { paths } from "../../state/routing";
+import { onlinePaths, paths } from "../../state/routing";
 import { joinCodeFromAddress, lastGame, takeGameId, takeJoinCode } from "./joinLink";
 import { useOnline } from "./OnlineContext";
 
@@ -18,12 +18,14 @@ function useJoinLink(): void {
   const { configured } = useOnline();
   useEffect(() => {
     if (!configured) return;
-    joinCodeFromAddress(window.location, (address) => { window.history.replaceState(null, "", address); });
+    joinCodeFromAddress(window.location, (address) => {
+      window.history.replaceState(null, "", address);
+    });
     const code = takeJoinCode();
-    if (code !== undefined) void navigate(`${paths.online}/join/${code}`, { replace: true });
+    if (code !== undefined) void navigate(onlinePaths.join(code), { replace: true });
     // A tapped notification's game, kept across Google's page: back from sign-in it opens that game.
     const game = takeGameId();
-    if (game !== undefined) void navigate(`${paths.online}/game/${game}`, { replace: true });
+    if (game !== undefined) void navigate(onlinePaths.game(game), { replace: true });
   }, [configured, navigate]);
 }
 
@@ -39,14 +41,21 @@ function useNotificationLinks(openedWith: string): void {
     if (!configured) return undefined;
     let stop: (() => void) | undefined;
     let current = true;
-    const open = (gameId: string): void => { void navigate(`${paths.online}/game/${gameId}`, { replace: true }); };
-    void import("../../pwa/push").then(({ gameFromHash, onOpenGame }) => {
-      if (!current) return;
-      const cold = gameFromHash(openedWith);
-      if (cold !== undefined) open(cold);
-      if ("serviceWorker" in navigator) stop = onOpenGame(open, navigator.serviceWorker);
-    }).catch(() => undefined);
-    return () => { current = false; stop?.(); };
+    const open = (gameId: string): void => {
+      void navigate(onlinePaths.game(gameId), { replace: true });
+    };
+    void import("../../pwa/push")
+      .then(({ gameFromHash, onOpenGame }) => {
+        if (!current) return;
+        const cold = gameFromHash(openedWith);
+        if (cold !== undefined) open(cold);
+        if ("serviceWorker" in navigator) stop = onOpenGame(open, navigator.serviceWorker);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+      stop?.();
+    };
   }, [configured, navigate, openedWith]);
 }
 
@@ -63,7 +72,14 @@ function ContinueNote({ game, remote }: { readonly game: string; readonly remote
   return (
     <div className="online-continue" role="status">
       <p>{out ? t("onlineMore.continue.signedOut") : t("onlineMore.continue.signedIn")}</p>
-      <button onClick={() => { void navigate(`${paths.online}/game/${game}`); }} type="button">{out ? t("onlineMore.continue.signIn") : t("onlineMore.continue.back")}</button>
+      <button
+        onClick={() => {
+          void navigate(onlinePaths.game(game));
+        }}
+        type="button"
+      >
+        {out ? t("onlineMore.continue.signIn") : t("onlineMore.continue.back")}
+      </button>
     </div>
   );
 }
@@ -80,8 +96,14 @@ export default function OnlineLinks({ openedWith }: { readonly openedWith: strin
   useEffect(() => {
     if (!wanted) return;
     let current = true;
-    void load().then((loaded) => { if (current) setRemote(loaded); }).catch(() => undefined);
-    return () => { current = false; };
+    void load()
+      .then((loaded) => {
+        if (current) setRemote(loaded);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
   }, [load, wanted]);
   return wanted && remote !== undefined ? <ContinueNote game={game} remote={remote} /> : null;
 }

@@ -1,12 +1,12 @@
-import { onGroundBoard } from "../air/pieces";
+import { onGroundBoard } from "../units/lookup";
+import type { NonEmptyArray } from "../objects";
 import { compareIds } from "../board";
 import { atWar } from "../diplomacy/trust";
 import { holdsWhole } from "../partition/holders";
 import type { Crisis, FactionId, GameState, Scenario, TerritoryId, UnitState } from "../types";
 
 /**
- * Battles with several sides (the rule of 4 December 2026, replacing section 1.6 of Milestone 2
- * Revision 6). The attacking sides of one battle are grouped: two sides are in one group unless
+ * Battles with several sides (the rule of 4 December 2026). The attacking sides of one battle are grouped: two sides are in one group unless
  * they are formally at war. A group of several sides is a combined operation, one attacker whose
  * attack is the sum. With two or more groups the defence is split across them in proportion to
  * their attack, rounded up (in the defender's favour, as the odds are), and each group rolls
@@ -39,11 +39,13 @@ export interface SideAttack {
 /** A group of attacking sides: the lead (most attack brought) first. */
 export interface SideGroup {
   readonly attack: number;
-  readonly sides: readonly SideAttack[];
+  /** Strongest first: the first side leads the group. */
+  readonly sides: NonEmptyArray<SideAttack>;
 }
 
 /** The order sides are taken in: the most attack first, then id order. */
-const strongestFirst = (left: SideAttack, right: SideAttack): number => right.attack - left.attack || compareIds(left.factionId, right.factionId);
+const strongestFirst = (left: SideAttack, right: SideAttack): number =>
+  right.attack - left.attack || compareIds(left.factionId, right.factionId);
 
 /**
  * Groups the attacking sides. "Not at war" is not transitive (A and B at peace, B and C at peace,
@@ -52,8 +54,11 @@ const strongestFirst = (left: SideAttack, right: SideAttack): number => right.at
  * group ever holds two sides at war. Groups come out in the order they were started, which is
  * the order they roll in: the strongest side's group first.
  */
-export function groupSides(sides: readonly SideAttack[], atWarWith: (a: FactionId, b: FactionId) => boolean): readonly SideGroup[] {
-  const groups: SideAttack[][] = [];
+export function groupSides(
+  sides: readonly SideAttack[],
+  atWarWith: (a: FactionId, b: FactionId) => boolean
+): readonly SideGroup[] {
+  const groups: [SideAttack, ...SideAttack[]][] = [];
   for (const side of [...sides].sort(strongestFirst)) {
     const home = groups.find((group) => group.every((member) => !atWarWith(member.factionId, side.factionId)));
     if (home === undefined) groups.push([side]);
@@ -78,10 +83,25 @@ export function splitDefence(defence: number, attacks: readonly number[]): reado
  * Unlike marching through, standing counts from the turn the treaty is signed, so a crisis settled
  * by a treaty signed in the planning of its last turn is settled in that turn's resolution.
  */
-export function hasMilitaryAccess(board: Pick<GameState, "diplomacy" | "turnNumber">, grantor: FactionId, grantee: FactionId, territoryId: TerritoryId): boolean {
+export function hasMilitaryAccess(
+  board: Pick<GameState, "diplomacy" | "turnNumber">,
+  grantor: FactionId,
+  grantee: FactionId,
+  territoryId: TerritoryId
+): boolean {
   if (grantor === grantee) return false;
-  return (board.diplomacy?.treaties ?? []).some((treaty) => treaty.signedTurn <= board.turnNumber && board.turnNumber <= treaty.endTurn
-    && treaty.clauses.some((clause) => clause.type === "passage" && clause.from === grantor && clause.to === grantee && clause.territoryIds.includes(territoryId)));
+  return (board.diplomacy?.treaties ?? []).some(
+    (treaty) =>
+      treaty.signedTurn <= board.turnNumber &&
+      board.turnNumber <= treaty.endTurn &&
+      treaty.clauses.some(
+        (clause) =>
+          clause.type === "passage" &&
+          clause.from === grantor &&
+          clause.to === grantee &&
+          clause.territoryIds.includes(territoryId)
+      )
+  );
 }
 
 /**
@@ -89,27 +109,65 @@ export function hasMilitaryAccess(board: Pick<GameState, "diplomacy" | "turnNumb
  * clause in force that gives it is secret. Reports to other sides then say no more than that the
  * guest stands there, or that a crisis ended, never that access was the reason.
  */
-export function secretAccess(board: Pick<GameState, "diplomacy" | "turnNumber">, grantor: FactionId, grantee: FactionId, territoryId: TerritoryId): boolean {
-  const giving = (board.diplomacy?.treaties ?? []).filter((treaty) => treaty.signedTurn <= board.turnNumber && board.turnNumber <= treaty.endTurn)
-    .flatMap((treaty) => treaty.clauses.filter((clause) => clause.type === "passage" && clause.from === grantor && clause.to === grantee && clause.territoryIds.includes(territoryId)));
+export function secretAccess(
+  board: Pick<GameState, "diplomacy" | "turnNumber">,
+  grantor: FactionId,
+  grantee: FactionId,
+  territoryId: TerritoryId
+): boolean {
+  const giving = (board.diplomacy?.treaties ?? [])
+    .filter((treaty) => treaty.signedTurn <= board.turnNumber && board.turnNumber <= treaty.endTurn)
+    .flatMap((treaty) =>
+      treaty.clauses.filter(
+        (clause) =>
+          clause.type === "passage" &&
+          clause.from === grantor &&
+          clause.to === grantee &&
+          clause.territoryIds.includes(territoryId)
+      )
+    );
   return giving.length > 0 && giving.every((clause) => clause.secret === true);
 }
 
 /** The side holding a territory whole, among `factionIds` (each side is tried in turn). */
-export function wholeHolder(scenario: Scenario, board: SidesBoard, territoryId: TerritoryId, factionIds: readonly FactionId[]): FactionId | undefined {
+export function wholeHolder(
+  scenario: Scenario,
+  board: SidesBoard,
+  territoryId: TerritoryId,
+  factionIds: readonly FactionId[]
+): FactionId | undefined {
   return factionIds.find((id) => holdsWhole(scenario, board, territoryId, id));
 }
 
 /** The side that hosts `factionId` in `territoryId`: it holds the place whole and grants it Military Access there. */
-export function hostOf(scenario: Scenario, board: SidesBoard, factionId: FactionId, territoryId: TerritoryId): FactionId | undefined {
-  const grantors = (board.diplomacy?.treaties ?? []).flatMap((treaty) => treaty.clauses.flatMap((clause) =>
-    clause.type === "passage" && clause.to === factionId && clause.territoryIds.includes(territoryId) ? [clause.from] : []));
+export function hostOf(
+  scenario: Scenario,
+  board: SidesBoard,
+  factionId: FactionId,
+  territoryId: TerritoryId
+): FactionId | undefined {
+  const grantors = (board.diplomacy?.treaties ?? []).flatMap((treaty) =>
+    treaty.clauses.flatMap((clause) =>
+      clause.type === "passage" && clause.to === factionId && clause.territoryIds.includes(territoryId)
+        ? [clause.from]
+        : []
+    )
+  );
   if (grantors.length === 0) return undefined;
-  return [...new Set(grantors)].sort(compareIds).find((grantor) => holdsWhole(scenario, board, territoryId, grantor) && hasMilitaryAccess(board, grantor, factionId, territoryId));
+  return [...new Set(grantors)]
+    .sort(compareIds)
+    .find(
+      (grantor) =>
+        holdsWhole(scenario, board, territoryId, grantor) && hasMilitaryAccess(board, grantor, factionId, territoryId)
+    );
 }
 
 /** Whether a unit stands where it is as a guest: another side holds the place whole and grants its side Military Access there. */
-export function isGuest(scenario: Scenario, board: SidesBoard, unit: Pick<UnitState, "factionId" | "territoryId">): boolean {
+export function isGuest(
+  scenario: Scenario,
+  board: SidesBoard,
+  unit: Pick<UnitState, "factionId" | "territoryId">
+): boolean {
   return hostOf(scenario, board, unit.factionId, unit.territoryId) !== undefined;
 }
 
@@ -119,18 +177,31 @@ export function isGuest(scenario: Scenario, board: SidesBoard, unit: Pick<UnitSt
  * (and not the other way round), or a side this turn's holder (`heldThisTurn`) grants access there:
  * these find the guests of a side that took the place this turn, before its holding is recorded.
  */
-export function guestSidesAt(scenario: Scenario, board: SidesBoard, territoryId: TerritoryId, present: readonly FactionId[]): ReadonlySet<FactionId> {
+export function guestSidesAt(
+  scenario: Scenario,
+  board: SidesBoard,
+  territoryId: TerritoryId,
+  present: readonly FactionId[]
+): ReadonlySet<FactionId> {
   // In a crisis the holder holds the place: the side that came in disputes it, but takes nothing while it runs.
-  const disputing = crisesOf(board).filter((crisis) => crisis.territoryId === territoryId && present.includes(crisis.holder)).map((crisis) => crisis.other);
+  const disputing = crisesOf(board)
+    .filter((crisis) => crisis.territoryId === territoryId && present.includes(crisis.holder))
+    .map((crisis) => crisis.other);
   if ((board.diplomacy?.treaties.length ?? 0) === 0) return new Set(disputing);
   const granted = (from: FactionId, to: FactionId): boolean => hasMilitaryAccess(board, from, to, territoryId);
   // This turn's battle names the holder first: with access both ways, the treaties alone cannot say who hosts whom.
   const held = board.heldThisTurn?.[territoryId];
   const heldHere = held !== undefined && present.includes(held) ? held : undefined;
-  return new Set(present.filter((side) => side !== heldHere && (disputing.includes(side)
-    || (heldHere !== undefined && granted(heldHere, side))
-    || hostOf(scenario, board, side, territoryId) !== undefined
-    || present.some((other) => other !== side && granted(other, side) && !granted(side, other)))));
+  return new Set(
+    present.filter(
+      (side) =>
+        side !== heldHere &&
+        (disputing.includes(side) ||
+          (heldHere !== undefined && granted(heldHere, side)) ||
+          hostOf(scenario, board, side, territoryId) !== undefined ||
+          present.some((other) => other !== side && granted(other, side) && !granted(side, other)))
+    )
+  );
 }
 
 /**
@@ -138,12 +209,19 @@ export function guestSidesAt(scenario: Scenario, board: SidesBoard, territoryId:
  * guest, nor the side that came in during a crisis (`guestSidesAt`). Guests never make a place contested, never take it, and never keep a
  * side from being alone there.
  */
-export function hostileGround<Unit extends UnitState>(scenario: Scenario, board: SidesBoard & Pick<GameState, "raised">, units: readonly Unit[]): readonly Unit[] {
+export function hostileGround<Unit extends UnitState>(
+  scenario: Scenario,
+  board: SidesBoard & Pick<GameState, "raised">,
+  units: readonly Unit[]
+): readonly Unit[] {
   const ground = units.filter((unit) => onGroundBoard(scenario, board.raised, unit.id));
   if ((board.diplomacy?.treaties.length ?? 0) === 0 && crisesOf(board).length === 0) return ground;
   const places = new Map<TerritoryId, FactionId[]>();
-  for (const unit of ground) places.set(unit.territoryId, [...new Set([...(places.get(unit.territoryId) ?? []), unit.factionId])]);
-  const guests = new Map([...places].map(([territoryId, present]) => [territoryId, guestSidesAt(scenario, board, territoryId, present)]));
+  for (const unit of ground)
+    places.set(unit.territoryId, [...new Set([...(places.get(unit.territoryId) ?? []), unit.factionId])]);
+  const guests = new Map(
+    [...places].map(([territoryId, present]) => [territoryId, guestSidesAt(scenario, board, territoryId, present)])
+  );
   return ground.filter((unit) => guests.get(unit.territoryId)?.has(unit.factionId) !== true);
 }
 
@@ -152,7 +230,15 @@ export function crisesOf(board: Pick<GameState, "diplomacy">): readonly Crisis[]
   return board.diplomacy?.crises ?? [];
 }
 
-export function inCrisis(board: Pick<GameState, "diplomacy">, territoryId: TerritoryId, a: FactionId, b: FactionId): Crisis | undefined {
-  return crisesOf(board).find((crisis) => crisis.territoryId === territoryId
-    && ((crisis.holder === a && crisis.other === b) || (crisis.holder === b && crisis.other === a)));
+export function inCrisis(
+  board: Pick<GameState, "diplomacy">,
+  territoryId: TerritoryId,
+  a: FactionId,
+  b: FactionId
+): Crisis | undefined {
+  return crisesOf(board).find(
+    (crisis) =>
+      crisis.territoryId === territoryId &&
+      ((crisis.holder === a && crisis.other === b) || (crisis.holder === b && crisis.other === a))
+  );
 }

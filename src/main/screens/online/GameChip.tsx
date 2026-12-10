@@ -5,26 +5,35 @@ import type { OnlineGame } from "../../game/client";
 import { useRegistry } from "../../hooks";
 import "../../i18n/en/online";
 import { useT } from "../../i18n/useT";
-import { Progress, useDoing } from "./common";
+import { Progress } from "./common";
+import { useRemoteAction } from "./remoteAction";
 import { useOnline } from "./OnlineContext";
-import { timeLeftText } from "./time";
+import { timeLeftText } from "../../presentation/screens/online/time";
 
 /** The time to a deadline, kept up to date each second while the game is on screen. */
 export function useTimeLeft(deadline: number | undefined): number | undefined {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (deadline === undefined) return undefined;
-    const timer = window.setInterval(() => { setNow(Date.now()); }, 1000);
-    return () => { window.clearInterval(timer); };
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+    };
   }, [deadline]);
   return deadline === undefined ? undefined : deadline - now;
 }
 
 const Tick = (): JSX.Element => (
-  <svg aria-hidden="true" className="line-icon" focusable="false" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  <svg aria-hidden="true" className="line-icon" focusable="false" viewBox="0 0 24 24">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
 );
 const Hourglass = (): JSX.Element => (
-  <svg aria-hidden="true" className="line-icon" focusable="false" viewBox="0 0 24 24"><path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8" /></svg>
+  <svg aria-hidden="true" className="line-icon" focusable="false" viewBox="0 0 24 24">
+    <path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8" />
+  </svg>
 );
 
 /** How many of the people in a game have sent their orders. */
@@ -48,12 +57,36 @@ export function OnlineChip(): JSX.Element | null {
   const asking = game.host && game.seats.some((seat) => seat.requested === true);
   return (
     <>
-      <button aria-expanded={open} aria-haspopup="dialog" className="top-chip top-button online-chip" data-asking={asking} onClick={() => { setOpen(true); }} type="button">
-        <span aria-hidden="true" className="online-chip-count">{asking ? t("online.game.askingMark") : t("online.game.chip", { sent, total })}</span>
-        <span className="visually-hidden">{asking ? t("online.game.askingMark") : t("online.game.chipSpoken", { sent, total })}</span>
-        {left === undefined ? null : <span className="online-chip-time" role="timer">{timeLeftText(left, true)}</span>}
+      <button
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className="top-chip top-button online-chip"
+        data-asking={asking}
+        onClick={() => {
+          setOpen(true);
+        }}
+        type="button"
+      >
+        <span aria-hidden="true" className="online-chip-count">
+          {asking ? t("online.game.askingMark") : t("online.game.chip", { sent, total })}
+        </span>
+        <span className="visually-hidden">
+          {asking ? t("online.game.askingMark") : t("online.game.chipSpoken", { sent, total })}
+        </span>
+        {left === undefined ? null : (
+          <span className="online-chip-time" role="timer">
+            {timeLeftText(left, true)}
+          </span>
+        )}
       </button>
-      <OnlineSheet game={game} left={left} onClose={() => { setOpen(false); }} open={open} />
+      <OnlineSheet
+        game={game}
+        left={left}
+        onClose={() => {
+          setOpen(false);
+        }}
+        open={open}
+      />
     </>
   );
 }
@@ -75,7 +108,7 @@ export function OnlineSheet({ game, left, onClose, open }: SheetProps): JSX.Elem
   const t = useT();
   const registry = useRegistry();
   const { remote } = useOnline();
-  const doing = useDoing();
+  const doing = useRemoteAction();
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -101,17 +134,35 @@ export function OnlineSheet({ game, left, onClose, open }: SheetProps): JSX.Elem
   };
   const answer = (factionId: FactionId, approve: boolean): void => {
     if (remote === undefined) return;
-    void doing.run(t("online.game.answering"), () => remote.client.online.answerSeatRequest(game.gameId, factionId, approve));
+    void doing.run(t("online.game.answering"), () =>
+      remote.client.online.answerSeatRequest(game.gameId, factionId, approve)
+    );
   };
   const scenario = registry.require(game.scenarioId).scenario;
   const people = game.seats.filter((seat) => seat.holder === "PERSON");
 
   return (
-    <dialog aria-labelledby={titleId} className="online-sheet" data-own-escape onCancel={cancel} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); cancel(event); } }} ref={dialogRef}>
+    <dialog
+      aria-labelledby={titleId}
+      className="online-sheet"
+      data-own-escape
+      onCancel={cancel}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          cancel(event);
+        }
+      }}
+      ref={dialogRef}
+    >
       {open ? (
         <>
-          <h2 id={titleId} ref={titleRef} tabIndex={-1}>{t("online.game.sheetTitle")}</h2>
-          <p className="online-deadline" role="timer">{left === undefined ? t("online.game.noDeadline") : t("online.game.deadline", { time: timeLeftText(left) })}</p>
+          <h2 id={titleId} ref={titleRef} tabIndex={-1}>
+            {t("online.game.sheetTitle")}
+          </h2>
+          <p className="online-deadline" role="timer">
+            {left === undefined ? t("online.game.noDeadline") : t("online.game.deadline", { time: timeLeftText(left) })}
+          </p>
           <ul className="action-rows seat-rows">
             {scenario.factions.map((faction) => {
               const seat = game.seats.find((candidate) => candidate.factionId === faction.id);
@@ -119,19 +170,53 @@ export function OnlineSheet({ game, left, onClose, open }: SheetProps): JSX.Elem
               const person = seat.holder === "PERSON";
               const waiting = person && seat.planning;
               // The server holds no names: people are "You" and "Player N", N counting the people in the order of the sides.
-              const who = seat.mine ? t("online.game.you") : t("online.game.player", { n: people.findIndex((candidate) => candidate.factionId === seat.factionId) + 1 });
+              const who = seat.mine
+                ? t("online.game.you")
+                : t("online.game.player", {
+                    n: people.findIndex((candidate) => candidate.factionId === seat.factionId) + 1
+                  });
               return (
-                <li className="seat-row" data-state={person ? (waiting ? "planning" : "sent") : "computer"} key={faction.id}>
-                  <span className="seat-side"><Flag faction={faction} /><span className="seat-name">{faction.name}</span></span>
+                <li
+                  className="seat-row"
+                  data-state={person ? (waiting ? "planning" : "sent") : "computer"}
+                  key={faction.id}
+                >
+                  <span className="seat-side">
+                    <Flag faction={faction} />
+                    <span className="seat-name">{faction.name}</span>
+                  </span>
                   <span className="seat-who">
-                    {person ? (waiting ? <Hourglass /> : <Tick />) : null}
-                    {person ? `${who}: ${waiting ? t("online.game.planning") : t("online.game.sent")}` : t("online.game.computer")}
+                    {person ? waiting ? <Hourglass /> : <Tick /> : null}
+                    {person
+                      ? `${who}: ${waiting ? t("online.game.planning") : t("online.game.sent")}`
+                      : t("online.game.computer")}
                   </span>
                   {game.host && seat.requested === true ? (
-                    <div className="seat-request" role="group" aria-label={t("online.game.askTitle", { side: faction.name })}>
+                    <div
+                      className="seat-request"
+                      role="group"
+                      aria-label={t("online.game.askTitle", { side: faction.name })}
+                    >
                       <p>{t("online.game.askTitle", { side: faction.name })}</p>
-                      <button disabled={doing.busy !== undefined} onClick={() => { answer(faction.id, true); }} type="button">{t("online.game.allow")}</button>
-                      <button className="secondary-button" disabled={doing.busy !== undefined} onClick={() => { answer(faction.id, false); }} type="button">{t("online.game.decline")}</button>
+                      <button
+                        disabled={doing.busy !== undefined}
+                        onClick={() => {
+                          answer(faction.id, true);
+                        }}
+                        type="button"
+                      >
+                        {t("online.game.allow")}
+                      </button>
+                      <button
+                        className="secondary-button"
+                        disabled={doing.busy !== undefined}
+                        onClick={() => {
+                          answer(faction.id, false);
+                        }}
+                        type="button"
+                      >
+                        {t("online.game.decline")}
+                      </button>
                     </div>
                   ) : null}
                 </li>
@@ -140,7 +225,9 @@ export function OnlineSheet({ game, left, onClose, open }: SheetProps): JSX.Elem
           </ul>
           <Progress busy={doing.busy} problem={doing.problem} />
           <p className="pane-hint">{t("online.game.resolves")}</p>
-          <button className="secondary-button" onClick={onClose} type="button">{t("online.game.close")}</button>
+          <button className="secondary-button" onClick={onClose} type="button">
+            {t("online.game.close")}
+          </button>
         </>
       ) : null}
     </dialog>

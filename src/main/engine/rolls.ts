@@ -58,7 +58,8 @@ export function fromHex(text: string): Uint8Array {
  * turn fetches them (`game/types.ts` `EntropyPort`).
  */
 export function entropyRolls(bytes: Uint8Array): RollSource {
-  if (bytes.length !== entropyBytes) throw new Error(`A turn's entropy is ${String(entropyBytes)} bytes, not ${String(bytes.length)}.`);
+  if (bytes.length !== entropyBytes)
+    throw new Error(`A turn's entropy is ${String(entropyBytes)} bytes, not ${String(bytes.length)}.`);
   const key = toHex(bytes);
   return {
     computer: (turnNumber, factionIndex) => keyedStream(key, `computer:${String(turnNumber)}:${String(factionIndex)}`),

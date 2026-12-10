@@ -84,7 +84,8 @@ export interface NewStoredGame {
 }
 
 /** `contention`: other transactions kept touching the game; the store retried and gave up. Try the whole request again; it is not a lost update. */
-export type CreateResult = { readonly ok: true } | { readonly ok: false; readonly reason: "contention" | "game-exists" | "invite-code-taken" };
+export type CreateResult =
+  { readonly ok: true } | { readonly ok: false; readonly reason: "contention" | "game-exists" | "invite-code-taken" };
 
 export type SaveResult =
   | { readonly ok: true }
@@ -136,7 +137,9 @@ export interface StoredLogItem extends LogItem {
  * `duplicate-sequence` returns the entry already there, so a retry can tell "mine landed" (same
  * payload) from "someone else took that place": read the tail, take the next place, try again.
  */
-export type AppendResult = { readonly ok: true } | { readonly ok: false; readonly existing: StoredLogItem; readonly reason: "duplicate-sequence" };
+export type AppendResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly existing: StoredLogItem; readonly reason: "duplicate-sequence" };
 
 export interface ReadItems {
   /** Only entries after this place. */
@@ -199,7 +202,10 @@ export interface GameStore {
    * Resolved turns in order, `limit` (1 to 100, 25 when absent) from turn `from` (1 when absent),
    * entropy included: filter them through `outcomesSeen` before any player sees one.
    */
-  loadTurns(gameId: GameId, request?: { readonly from?: number; readonly limit?: number }): Promise<readonly TurnRecord[]>;
+  loadTurns(
+    gameId: GameId,
+    request?: { readonly from?: number; readonly limit?: number }
+  ): Promise<readonly TurnRecord[]>;
   /**
    * Removes the game and everything kept for it (turns, entries, connections, deadline, invite
    * code), the game's own item last, so a purge that stops half way is repeated safely. The

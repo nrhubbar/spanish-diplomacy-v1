@@ -1,5 +1,5 @@
 import type { FactionId, GameState, TerritoryId } from "../engine/types";
-import { territoryName } from "../presentation/text";
+import { territoryName } from "../presentation/words/names";
 import type { MapPoint, MapRect, ScenarioPackage } from "../scenarios/loader";
 import type { SemanticLevel } from "./camera";
 import type { MapFit } from "./mapFit";
@@ -7,7 +7,7 @@ import { intersects } from "./placement";
 import type { MarkerSize, MarkerSpot } from "./shapes";
 
 /**
- * Milestone 5 (map-levels): how much of its forces a territory draws, chosen by its size on the
+ * How much of its forces a territory draws, chosen by its size on the
  * screen at this zoom, never by the device. 1: every side's full row, with flag, figures and
  * aircraft. 2: a small box per side, flag and figures only. 3: a pip per side, sized by its
  * strength. 4: nothing; the territory's fill says who holds it, and contested ground is hatched.
@@ -100,7 +100,7 @@ export interface DetailOptions {
   /** The names to place after the markers. */
   readonly labels?: readonly LabelRequest[];
   /**
-   * Battle outcome icons (O1.2): fixed rectangles, in the same pixels as the boxes. They win over
+   * Battle outcome icons: fixed rectangles, in the same pixels as the boxes. They win over
    * every name and marker: a name under one is hidden, and a marker that would overlap one tries the
    * places beside it before it drops a level. Touching is allowed; overlapping never.
    */
@@ -132,14 +132,28 @@ export function territoryBox(spot: MarkerSpot, aspect: number, scale: number): M
 }
 
 /** The richest level whose box fits the room (a territory's on-screen box) without crowding; 4 when none does. */
-export function levelForBox(room: MarkerSize, sizes: DetailRequest["sizes"], viewport: DetailOptions["viewport"]): DetailLevel {
+export function levelForBox(
+  room: MarkerSize,
+  sizes: DetailRequest["sizes"],
+  viewport: DetailOptions["viewport"]
+): DetailLevel {
   for (const level of [1, 2, 3] as const) if (fits(room, sizes[level], level, viewport)) return level;
   return 4;
 }
 
-function fits(room: MarkerSize, size: MarkerSize, level: 1 | 2 | 3, viewport: DetailOptions["viewport"], factor = 1): boolean {
+function fits(
+  room: MarkerSize,
+  size: MarkerSize,
+  level: 1 | 2 | 3,
+  viewport: DetailOptions["viewport"],
+  factor = 1
+): boolean {
   const allowed = overrun[level] * factor;
-  return size.width <= room.width * allowed && size.height <= room.height * allowed && size.width <= viewport.width * widestShare;
+  return (
+    size.width <= room.width * allowed &&
+    size.height <= room.height * allowed &&
+    size.width <= viewport.width * widestShare
+  );
 }
 
 function pad(rect: MapRect, by: number): MapRect {
@@ -153,7 +167,12 @@ export function nameWidth(name: string, labelPx: number): number {
 
 /** The rectangle of a label on screen, in pixels from the map's origin. */
 export function labelRect(label: LabelRequest, scale: number): MapRect {
-  return { height: label.height, width: label.width, x: label.point.x * scale + label.offset.x, y: label.point.y * scale + label.offset.y };
+  return {
+    height: label.height,
+    width: label.width,
+    x: label.point.x * scale + label.offset.x,
+    y: label.point.y * scale + label.offset.y
+  };
 }
 
 /**
@@ -184,22 +203,31 @@ function positions(size: MarkerSize, anchor: MapPoint, name: MapRect | undefined
     { x: name.x - crowdGap - size.width / 2, y: middle.y },
     { x: name.x + name.width + crowdGap + size.width / 2, y: middle.y }
   ];
-  return all.filter((point) => Math.hypot(point.x - anchor.x, point.y - anchor.y) <= shiftHeights * size.height + (point === anchor ? 1 : 0));
+  return all.filter(
+    (point) =>
+      Math.hypot(point.x - anchor.x, point.y - anchor.y) <= shiftHeights * size.height + (point === anchor ? 1 : 0)
+  );
 }
 
 /**
  * Where a marker slides when a fixed obstacle covers it: to the right of the obstacle, then the
  * left, then below, then above, touching it. Sideways first, keeping the marker's own height.
  */
-function besideObstacles(size: MarkerSize, at: readonly MapPoint[], obstacles: readonly MapRect[]): readonly MapPoint[] {
+function besideObstacles(
+  size: MarkerSize,
+  at: readonly MapPoint[],
+  obstacles: readonly MapRect[]
+): readonly MapPoint[] {
   return at.flatMap((point) => {
     const rect: MapRect = { ...size, x: point.x - size.width / 2, y: point.y - size.height / 2 };
-    return obstacles.filter((other) => intersects(rect, other)).flatMap((other): readonly MapPoint[] => [
-      { x: other.x + other.width + size.width / 2, y: point.y },
-      { x: other.x - size.width / 2, y: point.y },
-      { x: point.x, y: other.y + other.height + size.height / 2 },
-      { x: point.x, y: other.y - size.height / 2 }
-    ]);
+    return obstacles
+      .filter((other) => intersects(rect, other))
+      .flatMap((other): readonly MapPoint[] => [
+        { x: other.x + other.width + size.width / 2, y: point.y },
+        { x: other.x - size.width / 2, y: point.y },
+        { x: point.x, y: other.y + other.height + size.height / 2 },
+        { x: point.x, y: other.y - size.height / 2 }
+      ]);
   });
 }
 
@@ -218,7 +246,9 @@ function besideObstacles(size: MarkerSize, at: readonly MapPoint[], obstacles: r
  * changes a level; the boxes come back in map units.
  */
 export function chooseDetail(requests: readonly DetailRequest[], scale: number, options: DetailOptions): DetailLayout {
-  const rooms = new Map(requests.map((request) => [request.territoryId, territoryBox(request.spot, options.aspect, scale)]));
+  const rooms = new Map(
+    requests.map((request) => [request.territoryId, territoryBox(request.spot, options.aspect, scale)])
+  );
   const area = (request: DetailRequest): number => {
     const room = rooms.get(request.territoryId);
     return room === undefined ? 0 : room.width * room.height;
@@ -228,16 +258,26 @@ export function chooseDetail(requests: readonly DetailRequest[], scale: number, 
   const names = new Map<TerritoryId, MapRect>();
   const fixed = options.obstacles ?? [];
   const keep = (id: TerritoryId): boolean => id === options.selected || id === options.prompted;
-  const named = [...labels].sort((a, b) => Number(keep(b.territoryId)) - Number(keep(a.territoryId)) || Number(b.own) - Number(a.own) || b.room - a.room);
+  const named = [...labels].sort(
+    (a, b) =>
+      Number(keep(b.territoryId)) - Number(keep(a.territoryId)) || Number(b.own) - Number(a.own) || b.room - a.room
+  );
   for (const label of named) {
     const rect = labelRect(label, scale);
     if (fixed.some((other) => intersects(rect, other))) hiddenNames.add(label.territoryId);
-    else if (!keep(label.territoryId) && [...names.values()].some((other) => intersects(rect, other))) hiddenNames.add(label.territoryId);
+    else if (!keep(label.territoryId) && [...names.values()].some((other) => intersects(rect, other)))
+      hiddenNames.add(label.territoryId);
     else names.set(label.territoryId, rect);
   }
   const drawn: MapRect[] = [];
   const chosen = new Map<TerritoryId, DetailPlacement>();
-  const ordered = [...requests].sort((a, b) => Number(b.territoryId === options.prompted) - Number(a.territoryId === options.prompted) || Number(b.own) - Number(a.own) || b.strength - a.strength || area(b) - area(a));
+  const ordered = [...requests].sort(
+    (a, b) =>
+      Number(b.territoryId === options.prompted) - Number(a.territoryId === options.prompted) ||
+      Number(b.own) - Number(a.own) ||
+      b.strength - a.strength ||
+      area(b) - area(a)
+  );
   for (const request of ordered) {
     const room = rooms.get(request.territoryId) ?? { height: 0, width: 0 };
     const held = options.previous?.get(request.territoryId);
@@ -245,25 +285,37 @@ export function chooseDetail(requests: readonly DetailRequest[], scale: number, 
     const own = names.get(request.territoryId);
     const isPrompted = request.territoryId === options.prompted;
     const attempts: readonly Attempt[] = [
-      ...([1, 2, 3] as const).filter((level) => {
-        const factor = held === undefined ? 1 : level < held ? 1 / hysteresis : hysteresis;
-        // A small box needs no room in its territory where the screen has room for it.
-        return fits(room, request.sizes[level], level, options.viewport, factor)
-          || (level === 2 && request.sizes[2].width <= options.viewport.width * looseShare && request.spot.room > 0)
-          // The prompted place always gets a box, however small its territory is.
-          || (level === 2 && isPrompted);
-      }).map((level): Attempt => ({ level, shrunk: false, size: request.sizes[level] })),
+      ...([1, 2, 3] as const)
+        .filter((level) => {
+          const factor = held === undefined ? 1 : level < held ? 1 / hysteresis : hysteresis;
+          // A small box needs no room in its territory where the screen has room for it.
+          return (
+            fits(room, request.sizes[level], level, options.viewport, factor) ||
+            (level === 2 && request.sizes[2].width <= options.viewport.width * looseShare && request.spot.room > 0) ||
+            // The prompted place always gets a box, however small its territory is.
+            (level === 2 && isPrompted)
+          );
+        })
+        .map((level): Attempt => ({ level, shrunk: false, size: request.sizes[level] })),
       { level: 3 as const, shrunk: true, size: request.minimum }
     ].filter((attempt) => !isPrompted || attempt.level < 3);
     const free = (rect: MapRect, avoid: readonly MapRect[]): boolean => {
       const padded = pad(rect, crowdGap);
-      return !drawn.some((other) => intersects(padded, other)) && !avoid.some((other) => intersects(rect, other)) && !fixed.some((other) => intersects(rect, other));
+      return (
+        !drawn.some((other) => intersects(padded, other)) &&
+        !avoid.some((other) => intersects(rect, other)) &&
+        !fixed.some((other) => intersects(rect, other))
+      );
     };
     const place = (avoid: readonly MapRect[]): { readonly attempt: Attempt; readonly rect: MapRect } | undefined => {
       for (const attempt of attempts) {
         const base = positions(attempt.size, anchor, own);
         for (const centre of [...base, ...besideObstacles(attempt.size, base, fixed)]) {
-          const rect: MapRect = { ...attempt.size, x: centre.x - attempt.size.width / 2, y: centre.y - attempt.size.height / 2 };
+          const rect: MapRect = {
+            ...attempt.size,
+            x: centre.x - attempt.size.width / 2,
+            y: centre.y - attempt.size.height / 2
+          };
           if (free(rect, avoid)) return { attempt, rect };
         }
       }
@@ -272,20 +324,27 @@ export function chooseDetail(requests: readonly DetailRequest[], scale: number, 
     const selectedName = options.selected === undefined ? undefined : names.get(options.selected);
     const promptedName = options.prompted === undefined ? undefined : names.get(options.prompted);
     const kept = [selectedName, promptedName].flatMap((name) => name ?? []);
-    const found = place([...names.values()]) ?? place(kept)
+    const found =
+      place([...names.values()]) ??
+      place(kept) ??
       // The prompted place is never left without a box: over the names, if that is all the room there is.
-      ?? (isPrompted ? place([]) : undefined);
+      (isPrompted ? place([]) : undefined);
     if (found === undefined) {
-      chosen.set(request.territoryId, { box: { height: 0, width: 0, ...request.spot.point }, level: 4, territoryId: request.territoryId });
+      chosen.set(request.territoryId, {
+        box: { height: 0, width: 0, ...request.spot.point },
+        level: 4,
+        territoryId: request.territoryId
+      });
       continue;
     }
     const { attempt, rect } = found;
     drawn.push(rect);
     // The names it covers give way to it.
-    for (const [id, name] of names) if (!keep(id) && intersects(rect, name)) {
-      names.delete(id);
-      hiddenNames.add(id);
-    }
+    for (const [id, name] of names)
+      if (!keep(id) && intersects(rect, name)) {
+        names.delete(id);
+        hiddenNames.add(id);
+      }
     chosen.set(request.territoryId, {
       box: { height: rect.height / scale, width: rect.width / scale, x: rect.x / scale, y: rect.y / scale },
       level: attempt.level,
@@ -294,7 +353,11 @@ export function chooseDetail(requests: readonly DetailRequest[], scale: number, 
     });
   }
   const hiddenOrnaments = hideOrnaments(options, scale, rooms, chosen, drawn, names);
-  return { hiddenNames, hiddenOrnaments, placements: requests.flatMap((request) => chosen.get(request.territoryId) ?? []) };
+  return {
+    hiddenNames,
+    hiddenOrnaments,
+    placements: requests.flatMap((request) => chosen.get(request.territoryId) ?? [])
+  };
 }
 
 /**
@@ -303,15 +366,38 @@ export function chooseDetail(requests: readonly DetailRequest[], scale: number, 
  * name, no drawn marker and no battle icon. A territory with forces has the level it was given;
  * one without has the level a marker of `plainSizes` would earn.
  */
-function hideOrnaments(options: DetailOptions, scale: number, rooms: ReadonlyMap<TerritoryId, MarkerSize>, chosen: ReadonlyMap<TerritoryId, DetailPlacement>, drawn: readonly MapRect[], names: ReadonlyMap<TerritoryId, MapRect>): ReadonlySet<string> {
+function hideOrnaments(
+  options: DetailOptions,
+  scale: number,
+  rooms: ReadonlyMap<TerritoryId, MarkerSize>,
+  chosen: ReadonlyMap<TerritoryId, DetailPlacement>,
+  drawn: readonly MapRect[],
+  names: ReadonlyMap<TerritoryId, MapRect>
+): ReadonlySet<string> {
   const hidden = new Set<string>();
   const fixed = options.obstacles ?? [];
   const covered = [...names.values(), ...drawn, ...fixed];
   for (const ornament of options.ornaments ?? []) {
     const placement = chosen.get(ornament.territoryId);
-    const room = rooms.get(ornament.territoryId) ?? territoryBox(options.spots?.get(ornament.territoryId) ?? { point: ornament.point, room: 0 }, options.aspect, scale);
-    const level = placement === undefined ? (options.plainSizes === undefined ? 4 : levelForBox(room, options.plainSizes, options.viewport)) : placement.level;
-    const rect: MapRect = { height: ornament.height, width: ornament.width, x: ornament.point.x * scale - ornament.width / 2, y: ornament.point.y * scale + (ornament.dy ?? 0) - ornament.height / 2 };
+    const room =
+      rooms.get(ornament.territoryId) ??
+      territoryBox(
+        options.spots?.get(ornament.territoryId) ?? { point: ornament.point, room: 0 },
+        options.aspect,
+        scale
+      );
+    const level =
+      placement === undefined
+        ? options.plainSizes === undefined
+          ? 4
+          : levelForBox(room, options.plainSizes, options.viewport)
+        : placement.level;
+    const rect: MapRect = {
+      height: ornament.height,
+      width: ornament.width,
+      x: ornament.point.x * scale - ornament.width / 2,
+      y: ornament.point.y * scale + (ornament.dy ?? 0) - ornament.height / 2
+    };
     if (level > 2 || covered.some((other) => intersects(rect, other))) hidden.add(ornament.id);
   }
   return hidden;
@@ -330,15 +416,46 @@ export function nameRequests(
     if (entry.label.tier === "detail" && level === "overview") return [];
     const width = nameWidth(territoryName(scenario, territoryId), labelPx);
     const control = game.control[territoryId];
-    return [{
-      height: labelPx * 1.3,
-      offset: { x: -width / 2, y: -labelPx * 0.93 },
-      own: viewer !== undefined && control?.kind === "controlled" && control.factionId === viewer,
-      point: entry.label,
-      room: fit.territories.get(territoryId)?.spot.room ?? 0,
-      territoryId,
-      width
-    }];
+    return [
+      {
+        height: labelPx * 1.3,
+        offset: { x: -width / 2, y: -labelPx * 0.93 },
+        own: viewer !== undefined && control?.kind === "controlled" && control.factionId === viewer,
+        point: entry.label,
+        room: fit.territories.get(territoryId)?.spot.room ?? 0,
+        territoryId,
+        width
+      }
+    ];
   });
 }
 
+/** The most layouts `settleDetail` works out before it takes the last. */
+const settlePasses = 8;
+
+/**
+ * The layout once its levels hold. Each layout leans toward the levels it is given (`previous`),
+ * so it can differ from the layout those levels came from; this lays out again from its own levels
+ * until they stop changing, starting from the levels last drawn.
+ */
+export function settleDetail(
+  choose: (previous: ReadonlyMap<TerritoryId, DetailLevel>) => DetailLayout,
+  drawn: ReadonlyMap<TerritoryId, DetailLevel>
+): DetailLayout {
+  let previous = drawn;
+  let layout = choose(previous);
+  for (let pass = 1; pass < settlePasses; pass += 1) {
+    const levels = levelsOf(layout);
+    if (sameLevels(levels, previous)) break;
+    previous = levels;
+    layout = choose(previous);
+  }
+  return layout;
+}
+
+/** Each territory's level in a layout. */
+export const levelsOf = (layout: DetailLayout): ReadonlyMap<TerritoryId, DetailLevel> =>
+  new Map(layout.placements.map((placement) => [placement.territoryId, placement.level]));
+
+const sameLevels = (a: ReadonlyMap<TerritoryId, DetailLevel>, b: ReadonlyMap<TerritoryId, DetailLevel>): boolean =>
+  a.size === b.size && [...a].every(([id, level]) => b.get(id) === level);

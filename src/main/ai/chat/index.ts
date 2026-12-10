@@ -1,5 +1,5 @@
 /**
- * What the computer players say (Milestone 5, phase B2): the chat engine's computer side. The
+ * What the computer players say: the chat engine's computer side. The
  * rules of channels and caps are the engine's (`engine/chat/`); the commands that call this are the
  * game service's (`game/chat.ts`).
  */

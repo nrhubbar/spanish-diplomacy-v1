@@ -5,7 +5,7 @@ import { legalDestinations, validateMoveOrder } from "../../main/engine/validati
 import { applyCommand, computerOrders, createGame, drawEntropy } from "../../main/game/service";
 import type { GameId, GameRecord, PlayerId, Seat } from "../../main/game/types";
 import { seededEntropy } from "../../sim/entropy";
-import { faction, spainWithAir } from "../support";
+import { faction, spainWithAir } from "../support/support";
 
 /** The orders the test slips into a computer seat's plan after its diplomacy, as a faulty planner would. */
 const slipped = vi.hoisted(() => {
@@ -20,11 +20,13 @@ vi.mock("../../main/ai/diplomacy", async (importOriginal) => {
     planDiplomacy: (...args: Parameters<typeof actual.planDiplomacy>) => {
       const planned = actual.planDiplomacy(...args);
       // The slipped order replaces whatever the seat had planned for that unit.
-      const orders = Object.fromEntries(Object.entries(planned.orders).map(([id, own]) => {
-        const extra = (slipped.orders[id] ?? []) as readonly Order[];
-        const taken = new Set(extra.flatMap((order) => ("unitId" in order ? [order.unitId] : [])));
-        return [id, [...(own ?? []).filter((order) => !("unitId" in order && taken.has(order.unitId))), ...extra]];
-      }));
+      const orders = Object.fromEntries(
+        Object.entries(planned.orders).map(([id, own]) => {
+          const extra = (slipped.orders[id] ?? []) as readonly Order[];
+          const taken = new Set(extra.flatMap((order) => ("unitId" in order ? [order.unitId] : [])));
+          return [id, [...(own ?? []).filter((order) => !("unitId" in order && taken.has(order.unitId))), ...extra]];
+        })
+      );
       return { ...planned, orders };
     }
   };
@@ -36,12 +38,17 @@ const ana = "ana" as PlayerId;
 const computer: Seat = { kind: "computer" };
 
 function newGame(seats: Partial<Record<string, Seat>>): GameRecord {
-  return createGame(scenario, {
-    gameId: "g" as GameId,
-    scenarioVersion: "v",
-    seats: { [republic]: computer, [north]: computer, [south]: computer, ...seats } as GameRecord["seats"],
-    timerMinutes: 0
-  }, 0, seededEntropy(1)());
+  return createGame(
+    scenario,
+    {
+      gameId: "g" as GameId,
+      scenarioVersion: "v",
+      seats: { [republic]: computer, [north]: computer, [south]: computer, ...seats } as GameRecord["seats"],
+      timerMinutes: 0
+    },
+    0,
+    seededEntropy(1)()
+  );
 }
 
 /** An aircraft's march along a ground route into ground without its side's airfield: refused `move-needs-building`. */
@@ -90,7 +97,10 @@ describe("a computer seat's refused orders", () => {
     const foreign = { ...good[0]!, factionId: republic };
     const result = computerOrders(scenario, board, north, [bad, foreign]);
     expect(result.orders).toEqual([]);
-    expect(result.dropped.map((entry) => entry.refusal.code)).toEqual(["move-needs-building", "order-of-another-faction"]);
+    expect(result.dropped.map((entry) => entry.refusal.code)).toEqual([
+      "move-needs-building",
+      "order-of-another-faction"
+    ]);
     const twice = computerOrders(scenario, board, north, [good[0]!, good[0]!]);
     expect(twice.orders).toEqual([good[0]]);
     expect(twice.dropped.map((entry) => entry.refusal.code)).toEqual(["one-order-per-unit"]);
@@ -103,11 +113,20 @@ describe("a computer seat's refused orders", () => {
       const saved = record.orders[north];
       expect(saved?.ended).toBe(true);
       expect(saved?.orders).not.toContainEqual(bad);
-      expect(saved?.dropped).toEqual([{ order: bad, refusal: { buildingId: "airfield", code: "move-needs-building" } }]);
+      expect(saved?.dropped).toEqual([
+        { order: bad, refusal: { buildingId: "airfield", code: "move-needs-building" } }
+      ]);
       expect(record.orders[south]?.dropped).toBeUndefined();
       // The person ends the turn: it resolves, its record keeps what was dropped, and the next turn opens.
       slipped.orders = {};
-      const ended = applyCommand(scenario, record, ana, { factionId: republic, kind: "end-turn", orders: [], revision: 99, turnNumber: record.state.turnNumber }, 0, drawEntropy(seededEntropy(2)));
+      const ended = applyCommand(
+        scenario,
+        record,
+        ana,
+        { factionId: republic, kind: "end-turn", orders: [], revision: 99, turnNumber: record.state.turnNumber },
+        0,
+        drawEntropy(seededEntropy(2))
+      );
       expect(ended.ok).toBe(true);
       if (!ended.ok) return;
       expect(ended.record.state.turnNumber).toBe(record.state.turnNumber + 1);
@@ -120,7 +139,17 @@ describe("a computer seat's refused orders", () => {
 
   it("still refuses a person's submission with the same order", () => {
     const record = newGame({ [north]: { kind: "human", playerId: ana } });
-    const result = applyCommand(scenario, record, ana, { factionId: north, kind: "save-orders", orders: [bad], revision: 1, turnNumber: record.state.turnNumber }, 0, drawEntropy(seededEntropy(2)));
-    expect(result).toEqual({ ok: false, refusal: { code: "bad-orders", refusal: { buildingId: "airfield", code: "move-needs-building" } } });
+    const result = applyCommand(
+      scenario,
+      record,
+      ana,
+      { factionId: north, kind: "save-orders", orders: [bad], revision: 1, turnNumber: record.state.turnNumber },
+      0,
+      drawEntropy(seededEntropy(2))
+    );
+    expect(result).toEqual({
+      ok: false,
+      refusal: { code: "bad-orders", refusal: { buildingId: "airfield", code: "move-needs-building" } }
+    });
   });
 });

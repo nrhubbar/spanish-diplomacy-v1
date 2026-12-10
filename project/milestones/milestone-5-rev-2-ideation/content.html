@@ -1,0 +1,84 @@
+<!-- section:intro -->
+<p class="eyebrow">Spanish Diplomacy · Milestone 5 Revision 2</p>
+<h1>Revision 2: menu, lobby, tutorial, credits, a clean deploy and a refactor</h1>
+<p>Your four notes, read against the code and a full code review. Pick an option under each question, add a note where you like, then press <b>Copy my answers</b> and paste them into the chat. Answers stay in this browser if you come back later.</p>
+<h3>Limits every choice keeps to</h3>
+<ul>
+<li>Phones: menu and lobby buttons at least 56 px tall on touch (64 px at Large text), 44/48 px with a mouse; everything readable at Standard and Large text, at 390×844 and 320×640.</li>
+<li>Bundle budget (<code>project/budgets.json</code>): icons and the click sound fit; menu music streams like the game's and is not in the first load.</li>
+<li>No sims unless you say so (question L2). Visual baselines are re-rendered only by the CI workflow.</li>
+</ul>
+<h3>Already decided or not a design question</h3>
+<div class="table-wrap"><table class="decided"><thead><tr><th>Item</th><th>What happens</th></tr></thead><tbody>
+<tr><td>1. One-word buttons</td><td><b>Local</b> (red, main), <b>Online</b>, <b>Tutorial</b>, <b>Settings</b>, <b>Credits</b>, and <b>Install</b> where the browser offers it. "Show me how" becomes Tutorial.</td></tr>
+<tr><td>1. Device icon</td><td>Local shows a phone on touch screens and a desktop screen with a mouse (the pointer type, not the screen size).</td></tr>
+<tr><td>1. Off-centre menu</td><td>Bug: reproduced with a test at landscape sizes, then fixed.</td></tr>
+<tr><td>1. Invite link, code</td><td>Already built: the lobby shows the code with Copy and Share, and the link opens the lobby. Checked again: a signed-out player who opens a link lands in the lobby after signing in.</td></tr>
+<tr><td>1. Choosing a side</td><td>Already built (Take, Leave). Changing side clears Ready.</td></tr>
+<tr><td>1. Lobby chat</td><td>New: people at the table talk before the start; the computer sides don't join until the game starts.</td></tr>
+<tr><td>1. Tutorial</td><td>New scenario "Spanish Civil War 1936: Tutorial", played as the Republic, local only, forces cut and passive computer sides (questions below).</td></tr>
+<tr><td>2. Credits</td><td>One Credits button on the main menu: music, sound effects, map sources of every scenario, icons and fonts, software libraries, each with source and licence. Credits and map sources leave Settings.</td></tr>
+<tr><td>2. Settings</td><td>Gear icon; Back at the top. Settings keeps display, sound (with the click level under Effects) and map controls.</td></tr>
+<tr><td>3. Dev workarounds</td><td>You apply the two dev policy files (they hold both missing grants); then the stream mapping gets its tags back and <code>ALARM_EMAIL</code> is restored, so the alarms and dashboard deploy. Real fixes stay: stages wait for their routes.</td></tr>
+<tr><td>3. Prod check</td><td>Before any release: you run one read-only command to see whether prod's CloudFormation role is the stock administrator role; the prod secrets and Secrets Manager entries are listed in a release checklist.</td></tr>
+<tr><td>4. Review</td><td>Done: graded below, full report in <code>code-review.md</code> beside this page.</td></tr>
+</tbody></table></div>
+
+<!-- section:limits -->
+<h2>Budget and sims</h2>
+<div class="questions" data-idea="limits"></div>
+
+<!-- section:menu -->
+<h2>Main menu (item 1)</h2>
+<p>Five one-word buttons with icons, Local red. Music after the first tap and a click on each button (the speaker at the top right mutes both).</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">Phone, portrait (both options)</div>{{mock:menuPortrait}}<figcaption><b>One column, centred.</b> Five 56 px buttons fit a 320×640 phone at Large text without scrolling.</figcaption></figure>
+<figure class="mk-fig wide"><div class="mk-tag">M1 A · Landscape, one centred column</div>{{mock:menuLandCentre}}<figcaption><b>The phone column, centred.</b> On a sideways phone (390 px high) the buttons shrink to their 44 px minimum or scroll.</figcaption></figure>
+<figure class="mk-fig wide"><div class="mk-tag">M1 B · Landscape, title left, buttons right</div>{{mock:menuLandSplit}}<figcaption><b>Uses the width.</b> The title and one line of copy on the left; the buttons on the right fit a sideways phone at full size.</figcaption></figure>
+</div>
+<div class="questions" data-idea="menu"></div>
+
+<!-- section:lobby -->
+<h2>Online lobby (item 1)</h2>
+<p>New: Ready and chat. The code, link, sharing and choosing a side are already there.</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">O1 A · One scroll</div>{{mock:lobbyStacked}}<figcaption><b>Everything in one column.</b> With three sides the chat and Start fall below the fold on a 390×844 phone at Large text.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">O1 B · Tabs, a bar that stays</div>{{mock:lobbyTabs}}<figcaption><b>Sides or Chat</b>, with Ready and the host's Start always at the bottom. Costs one tap to switch to the chat.</figcaption></figure>
+</div>
+<div class="questions" data-idea="lobby"></div>
+
+<!-- section:tutorial -->
+<h2>Tutorial (item 1)</h2>
+<p>The Tutorial button starts a local game of the new scenario as the Republic. The scenario format already holds everything it changes: units, the computer's profiles, roll modifiers and goals. No code changes beyond loading it.</p>
+<div class="questions" data-idea="tutorial"></div>
+
+<!-- section:credits -->
+<h2>Credits and Settings (item 2)</h2>
+<p>Today Credits lists the music and sounds, and Settings lists each scenario's map sources. Both move to one Credits page on the main menu.</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">Settings</div>{{mock:settingsTop}}<figcaption><b>Back at the top, gear on the title.</b> No Credits or map sources here any more.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">C2 A · Credits, closed sections</div>{{mock:creditsOne}}<figcaption><b>One section per kind of source</b>, each with its licences; Maps lists every scenario.</figcaption></figure>
+</div>
+<div class="questions" data-idea="credits"></div>
+
+<!-- section:infra -->
+<h2>A clean deploy, then production (item 3)</h2>
+<p>All three dev failures were permissions that only a real deploy found, because the policy files are applied by hand and nothing tests them. The prod role may be the stock administrator role (one command tells), so prod may not hit them at all.</p>
+<div class="questions" data-idea="infra"></div>
+
+<!-- section:refactor -->
+<h2>Code review and refactor (item 4)</h2>
+<p><b>Overall: C+.</b> The architecture is sound: Milestone 5 moved the multiplayer rubric from 8 Fails to 0, the engine is pure and strictly typed, and the server's ports are clean. What you saw is the surface, and it is below the bar everywhere: no formatter (about 1,350 lines over 160 characters, up to 494), nested ternaries, about 1,700 design-ticket codes in comments, a few very long functions and components, nine hand-made stores beside Redux, and CSS filed by revision.</p>
+<div class="table-wrap"><table class="grades"><thead><tr><th>Area</th><th>Engine, AI, scenarios</th><th>Game, state, presentation</th><th>Screens, map, CSS</th><th>Server, infra, tests</th></tr></thead><tbody>
+<tr><td>Readability, formatting</td><td class="grade">C</td><td class="grade">D</td><td class="grade">D+</td><td class="grade">C</td></tr>
+<tr><td>Function and component size</td><td class="grade">C</td><td class="grade">C</td><td class="grade">C</td><td class="grade">C</td></tr>
+<tr><td>Duplication</td><td class="grade">C</td><td class="grade">C</td><td class="grade">C</td><td class="grade">C</td></tr>
+<tr><td>Cohesion</td><td class="grade">C−</td><td class="grade">C</td><td class="grade">C</td><td class="grade">C</td></tr>
+<tr><td>Comments</td><td class="grade">B−</td><td class="grade">D+</td><td class="grade">C</td><td class="grade">B−</td></tr>
+<tr><td>Types</td><td class="grade">B+</td><td class="grade">B</td><td class="grade">B</td><td class="grade">B</td></tr>
+<tr><td>State architecture</td><td>-</td><td class="grade">B</td><td class="grade">D</td><td>-</td></tr>
+<tr><td>Tests</td><td class="grade">B</td><td class="grade">B</td><td class="grade">B</td><td class="grade">C</td></tr>
+</tbody></table></div>
+<p><b>Worst files:</b> <code>remote/client.ts</code> (a 670-line closure), <code>server/http/actions.ts</code> (game rules in the HTTP layer), <code>screens/OrdersScreen.tsx</code> and <code>diplomacy/Builder.tsx</code>, <code>map/MapLayers.tsx</code>, <code>engine/d20/front.ts</code> and <code>generals/changes.ts</code> (150 to 170-line functions; generals live in the air module), <code>state/planning/proposal.ts</code>, <code>presentation/placeCard.ts</code>, <code>styles/_layout.scss</code>. <b>Models to copy:</b> <code>engine/modules.ts</code>, <code>engine/visibility.ts</code>, <code>game/commandSchema.ts</code>, <code>map/camera.ts</code>, <code>server/store/port.ts</code>.</p>
+<p><b>What the refactor buys:</b> a new order kind touches 18 files today; a wording change breaks about 30 tests that pin English; the unit tests take about 23 minutes in CI because every file runs in a browser emulation.</p>
+<div class="questions" data-idea="refactor"></div>

@@ -1,5 +1,4 @@
-// @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { describeError } from "../../../server/http/error";
 import { maxBodyBytes, type App } from "../../../server/app";
 import { createHttp } from "../../../server/app/http";
@@ -7,21 +6,25 @@ import { handle } from "../../../server/http/handlers";
 import { httpAdapter, purgeAdapter, type HttpEvent } from "../../../server/platform/cloud";
 import { inviteCodeFrom, isInviteCode, normalizeInvite } from "../../../server/http/invite";
 import { purgeExpired, type ExpiredGame } from "../../../server/app/purge";
-import { shippedScenarios } from "../../../server/http/scenarios";
+import { shippedScenarios } from "../../../server/turn/scenarios";
 import type { GameStore, SaveResult } from "../../../server/store/port";
 import { createMemoryStore } from "../../../server/store/memory";
 import { scenario } from "../fixtures";
 import { bodyOf, harness, lobby, north, people, started } from "./harness";
 
 /** A store whose saves fail the first `failures` times with `reason`. */
-function flaky(reason: "contention" | "version-conflict", failures: number): { readonly saves: () => number; readonly store: GameStore } {
+function flaky(
+  reason: "contention" | "version-conflict",
+  failures: number
+): { readonly saves: () => number; readonly store: GameStore } {
   const inner = createMemoryStore();
   let saves = 0;
   const store: GameStore = {
     ...inner,
     saveGame: async (record, expected, now, change) => {
       saves += 1;
-      if (saves <= failures) return reason === "contention" ? { ok: false, reason } : { current: expected + 1, ok: false, reason };
+      if (saves <= failures)
+        return reason === "contention" ? { ok: false, reason } : { current: expected + 1, ok: false, reason };
       return inner.saveGame(record, expected, now, change);
     }
   };
@@ -29,30 +32,44 @@ function flaky(reason: "contention" | "version-conflict", failures: number): { r
 }
 
 describe("a contended save", () => {
-  it.each(["contention", "version-conflict"] as const)("redoes the whole action after %s and succeeds", async (reason) => {
-    const probe = flaky(reason, 0);
-    const base = harness({ store: probe.store });
-    const { gameId } = await lobby(base);
-    const before = probe.saves();
-    const again = flaky(reason, 2);
-    const h = harness({ store: again.store });
-    const made = await lobby(h);
-    expect(made.gameId).toBeDefined();
-    const joined = await h.call("bea", "AssociateSeat", { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode });
-    expect(joined.status).toBe(200);
-    expect(again.saves()).toBe(3);
-    expect(gameId).toBeDefined();
-    expect(before).toBe(0);
-  });
+  it.each(["contention", "version-conflict"] as const)(
+    "redoes the whole action after %s and succeeds",
+    async (reason) => {
+      const probe = flaky(reason, 0);
+      const base = harness({ store: probe.store });
+      const { gameId } = await lobby(base);
+      const before = probe.saves();
+      const again = flaky(reason, 2);
+      const h = harness({ store: again.store });
+      const made = await lobby(h);
+      expect(made.gameId).toBeDefined();
+      const joined = await h.call("bea", "AssociateSeat", {
+        factionId: north,
+        gameId: made.gameId,
+        inviteCode: made.inviteCode
+      });
+      expect(joined.status).toBe(200);
+      expect(again.saves()).toBe(3);
+      expect(gameId).toBeDefined();
+      expect(before).toBe(0);
+    }
+  );
 
-  it.each(["contention", "version-conflict"] as const)("gives up after three tries with a retryable code (%s)", async (reason) => {
-    const bad = flaky(reason, 99);
-    const h = harness({ store: bad.store });
-    const made = await lobby(h);
-    const reply = await h.call("bea", "AssociateSeat", { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode });
-    expect(reply).toEqual({ body: { code: "busy", retryable: true }, status: 503 });
-    expect(bad.saves()).toBe(3);
-  });
+  it.each(["contention", "version-conflict"] as const)(
+    "gives up after three tries with a retryable code (%s)",
+    async (reason) => {
+      const bad = flaky(reason, 99);
+      const h = harness({ store: bad.store });
+      const made = await lobby(h);
+      const reply = await h.call("bea", "AssociateSeat", {
+        factionId: north,
+        gameId: made.gameId,
+        inviteCode: made.inviteCode
+      });
+      expect(reply).toEqual({ body: { code: "busy", retryable: true }, status: 503 });
+      expect(bad.saves()).toBe(3);
+    }
+  );
 
   it("reloads and sees what the other writer did", async () => {
     const inner = createMemoryStore();
@@ -65,19 +82,33 @@ describe("a contended save", () => {
           // Someone else takes the seat first.
           const stored = await inner.loadGame(args[0].gameId, { now: args[2], turns: "none" });
           if (stored === undefined) throw new Error("gone");
-          await inner.saveGame({ ...stored.record, seats: { ...stored.record.seats, [north]: { kind: "human", playerId: people.cara } }, version: stored.record.version + 1 }, stored.record.version, args[2]);
+          await inner.saveGame(
+            {
+              ...stored.record,
+              seats: { ...stored.record.seats, [north]: { kind: "human", playerId: people.cara } },
+              version: stored.record.version + 1
+            },
+            stored.record.version,
+            args[2]
+          );
         }
         return inner.saveGame(...args);
       }
     };
     const h = harness({ store });
     const made = await lobby(h);
-    expect(bodyOf(await h.call("bea", "AssociateSeat", { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode }))).toEqual({ code: "seat-taken" });
+    expect(
+      bodyOf(
+        await h.call("bea", "AssociateSeat", { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode })
+      )
+    ).toEqual({ code: "seat-taken" });
   });
 
   it("gives up creating a game when the store keeps refusing", async () => {
     const inner = createMemoryStore();
-    const h = harness({ store: { ...inner, createGame: () => Promise.resolve({ ok: false, reason: "invite-code-taken" }) } });
+    const h = harness({
+      store: { ...inner, createGame: () => Promise.resolve({ ok: false, reason: "invite-code-taken" }) }
+    });
     expect((await h.call("ana", "CreateGame", { scenarioId: scenario.id, timerMinutes: 0 })).status).toBe(503);
   });
 
@@ -85,7 +116,11 @@ describe("a contended save", () => {
     const inner = createMemoryStore();
     const h = harness({ store: { ...inner, saveGame: () => Promise.resolve({ ok: false, reason: "unknown-game" }) } });
     const made = await lobby(h);
-    expect(bodyOf(await h.call("bea", "AssociateSeat", { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode }))).toEqual({ code: "unknown-game" });
+    expect(
+      bodyOf(
+        await h.call("bea", "AssociateSeat", { factionId: north, gameId: made.gameId, inviteCode: made.inviteCode })
+      )
+    ).toEqual({ code: "unknown-game" });
   });
 });
 
@@ -101,7 +136,12 @@ describe("entropy", () => {
     await run("ana", "ListGames", {});
     await run("cara", "RequestSeat", { factionId: "south", gameId, inviteCode });
     await run("ana", "ApproveSeat", { factionId: "south", gameId });
-    for (const [person, faction] of [["ana", "republic"], ["bea", "north"], ["cara", "south"]] as const) await run(person, "StopSeat", { factionId: faction, gameId, revision: 0, turnNumber: 1 });
+    for (const [person, faction] of [
+      ["ana", "republic"],
+      ["bea", "north"],
+      ["cara", "south"]
+    ] as const)
+      await run(person, "StopSeat", { factionId: faction, gameId, revision: 0, turnNumber: 1 });
     await run("ana", "GetTurn", { gameId, turnNumber: 1 });
     await run("ana", "GetTurn", { gameId, turnNumber: 2 });
     await run("ana", "ListTurns", { gameId });
@@ -110,7 +150,8 @@ describe("entropy", () => {
     const hex = (bytes: Uint8Array): string => Buffer.from(bytes).toString("hex");
     for (const bytes of h.bytes) {
       // No 8-byte window of anything the source handed out appears in any answer, except the 12 bytes the id is made of.
-      for (let start = 0; start + 8 <= 48; start += 4) expect(everything).not.toContain(hex(bytes.slice(start, start + 8)));
+      for (let start = 0; start + 8 <= 48; start += 4)
+        expect(everything).not.toContain(hex(bytes.slice(start, start + 8)));
     }
     expect(everything).not.toMatch(/planningEntropy|"entropy"|resolution"?:"[0-9a-f]{20}/u);
     expect(h.bytes.length).toBeGreaterThan(3);
@@ -134,17 +175,30 @@ describe("entropy", () => {
     await h.call("ana", "StopSeat", { factionId: "republic", gameId, revision: 0, turnNumber: 1 });
     const { handle } = await import("../../../server/http/handlers");
     const idle = { ...h.deps, resolve: () => Promise.resolve({ outcome: "not-ready" }) };
-    const ended = await handle("StopSeat", idle, { playerId: people.bea }, { factionId: "north", gameId, revision: 0, turnNumber: 1 });
+    const ended = await handle(
+      "StopSeat",
+      idle,
+      { playerId: people.bea },
+      { factionId: "north", gameId, revision: 0, turnNumber: 1 }
+    );
     expect(bodyOf(ended)["game"].turnNumber).toBe(1);
     expect(bodyOf(ended)["game"].seats.every((seat: { planning: boolean }) => !seat.planning)).toBe(true);
     // The last seat's save left a deadline that is already due: the sweep resolves the turn if the inline call cannot.
     expect(await h.store.getDeadline(gameId as never)).toEqual({ at: h.clock.now, gameId, turnNumber: 1 });
     const failing = { ...h.deps, resolve: () => Promise.reject(new Error("kms is down")) };
-    const again = await handle("StopSeat", failing, { playerId: people.bea }, { factionId: "north", gameId, revision: 0, turnNumber: 1 });
+    const again = await handle(
+      "StopSeat",
+      failing,
+      { playerId: people.bea },
+      { factionId: "north", gameId, revision: 0, turnNumber: 1 }
+    );
     expect(again.status).toBe(200);
     expect(bodyOf(again)["game"].turnNumber).toBe(1);
     // The same End Turn again lets the turn service finish.
-    expect(bodyOf(await h.call("bea", "StopSeat", { factionId: "north", gameId, revision: 0, turnNumber: 1 }))["game"].turnNumber).toBe(2);
+    expect(
+      bodyOf(await h.call("bea", "StopSeat", { factionId: "north", gameId, revision: 0, turnNumber: 1 }))["game"]
+        .turnNumber
+    ).toBe(2);
   });
 });
 
@@ -162,7 +216,12 @@ describe("a repeated End Turn", () => {
       getDeadline: () => Promise.resolve({ at: h.clock.now - 1, gameId: gameId as never, turnNumber: 1 }),
       loadGame: (id: never, options: never) => (loads++ === 0 ? Promise.resolve(stale) : h.store.loadGame(id, options))
     } as GameStore;
-    return handle("StopSeat", { ...h.deps, store }, { playerId: people.ana }, { factionId: "republic", gameId, revision: 0, turnNumber: 1 });
+    return handle(
+      "StopSeat",
+      { ...h.deps, store },
+      { playerId: people.ana },
+      { factionId: "republic", gameId, revision: 0, turnNumber: 1 }
+    );
   };
 
   it("is a safe no-op in a game with no timer, whatever the deadline row says", async () => {
@@ -180,12 +239,24 @@ describe("the deadline", () => {
     const { gameId } = await started(h, 10);
     await h.call("ana", "StopSeat", { factionId: "republic", gameId, revision: 0, turnNumber: 1 });
     h.clock.now += 20 * 60_000 - 1;
-    expect(bodyOf(await h.call("bea", "CreateOrders", { factionId: "north", gameId, orders: [], revision: 1, turnNumber: 1 }))["orders"]).toBeDefined();
+    expect(
+      bodyOf(
+        await h.call("bea", "CreateOrders", { factionId: "north", gameId, orders: [], revision: 1, turnNumber: 1 })
+      )["orders"]
+    ).toBeDefined();
     h.clock.now += 1;
-    expect(bodyOf(await h.call("bea", "CreateOrders", { factionId: "north", gameId, orders: [], revision: 2, turnNumber: 1 }))).toEqual({ code: "deadline-passed" });
-    expect(bodyOf(await h.call("bea", "StopSeat", { factionId: "north", gameId, revision: 1, turnNumber: 1 }))).toEqual({ code: "deadline-passed" });
+    expect(
+      bodyOf(
+        await h.call("bea", "CreateOrders", { factionId: "north", gameId, orders: [], revision: 2, turnNumber: 1 })
+      )
+    ).toEqual({ code: "deadline-passed" });
+    expect(bodyOf(await h.call("bea", "StopSeat", { factionId: "north", gameId, revision: 1, turnNumber: 1 }))).toEqual(
+      { code: "deadline-passed" }
+    );
     // Someone who already ended is told it is done, not refused.
-    expect((await h.call("ana", "StopSeat", { factionId: "republic", gameId, revision: 0, turnNumber: 1 })).status).toBe(200);
+    expect(
+      (await h.call("ana", "StopSeat", { factionId: "republic", gameId, revision: 0, turnNumber: 1 })).status
+    ).toBe(200);
   });
 });
 
@@ -193,7 +264,10 @@ describe("errors leave a trace", () => {
   it("logs an error's name and message on the action line, and nothing it carries", async () => {
     const h = harness();
     const marker = Buffer.from(Uint8Array.from({ length: 16 }, (_unused, index) => 0xa0 + index)).toString("hex");
-    const failure = Object.assign(new TypeError("table is unreachable"), { dice: marker, record: { planningEntropy: marker } });
+    const failure = Object.assign(new TypeError("table is unreachable"), {
+      dice: marker,
+      record: { planningEntropy: marker }
+    });
     const broken = { ...h.deps, store: { ...h.deps.store, loadGame: () => Promise.reject(failure) } as GameStore };
     const { handle } = await import("../../../server/http/handlers");
     const reply = await handle("GetGame", broken, { playerId: people.ana }, { gameId: "g-1" });
@@ -209,8 +283,16 @@ describe("errors leave a trace", () => {
     const { gameId } = await started(h);
     await h.call("ana", "StopSeat", { factionId: "republic", gameId, revision: 0, turnNumber: 1 });
     const { handle } = await import("../../../server/http/handlers");
-    const failing = { ...h.deps, resolve: () => Promise.reject(Object.assign(new Error("kms is down"), { bytes: "abababababababab" })) };
-    const reply = await handle("StopSeat", failing, { playerId: people.bea }, { factionId: "north", gameId, revision: 0, turnNumber: 1 });
+    const failing = {
+      ...h.deps,
+      resolve: () => Promise.reject(Object.assign(new Error("kms is down"), { bytes: "abababababababab" }))
+    };
+    const reply = await handle(
+      "StopSeat",
+      failing,
+      { playerId: people.bea },
+      { factionId: "north", gameId, revision: 0, turnNumber: 1 }
+    );
     expect(reply.status).toBe(200);
     expect(reply).not.toHaveProperty("error");
     expect(h.logs.at(-1)).toMatchObject({ action: "StopSeat", error: "Error: kms is down", outcome: "ok" });
@@ -219,11 +301,26 @@ describe("errors leave a trace", () => {
 
   it("logs a purge that failed, by game, with the error's name and message", async () => {
     const lines: Record<string, string>[] = [];
-    const store = { purgeGame: () => Promise.reject(Object.assign(new Error("throttled\nby dynamodb"), { secret: "marker-bytes" })) };
-    const event = { Records: [{ dynamodb: { Keys: { PK: { S: "GAME#g-9" }, SK: { S: "GAME" } }, SequenceNumber: "7" }, eventName: "REMOVE", userIdentity: { principalId: "dynamodb.amazonaws.com", type: "Service" } }] };
-    const purge = purgeAdapter({ purge: (games: readonly ExpiredGame[]) => purgeExpired(store, games, (line) => lines.push(line as Record<string, string>)) } as unknown as App);
+    const store = {
+      purgeGame: () => Promise.reject(Object.assign(new Error("throttled\nby dynamodb"), { secret: "marker-bytes" }))
+    };
+    const event = {
+      Records: [
+        {
+          dynamodb: { Keys: { PK: { S: "GAME#g-9" }, SK: { S: "GAME" } }, SequenceNumber: "7" },
+          eventName: "REMOVE",
+          userIdentity: { principalId: "dynamodb.amazonaws.com", type: "Service" }
+        }
+      ]
+    };
+    const purge = purgeAdapter({
+      purge: (games: readonly ExpiredGame[]) =>
+        purgeExpired(store, games, (line) => lines.push(line as Record<string, string>))
+    } as unknown as App);
     expect(await purge(event)).toEqual({ batchItemFailures: [{ itemIdentifier: "7" }] });
-    expect(lines).toEqual([{ action: "PurgeGame", error: "Error: throttled by dynamodb", gameId: "g-9", outcome: "error" }]);
+    expect(lines).toEqual([
+      { action: "PurgeGame", error: "Error: throttled by dynamodb", gameId: "g-9", outcome: "error" }
+    ]);
     expect(JSON.stringify(lines)).not.toContain("marker-bytes");
   });
 
@@ -240,22 +337,71 @@ describe("the log line", () => {
     expect(h.logs).toHaveLength(1);
     const unit = scenario.units.find((candidate) => candidate.factionId === north)?.id;
     await h.call("ana", "StartGame", { gameId });
-    await h.call("ana", "CreateOrders", { factionId: "republic", gameId, orders: [{ factionId: "republic", kind: "disband", unitId: unit }], revision: 1, turnNumber: 1, chat: "secret words", email: "ana@example.com", token: "Bearer abc" });
+    await h.call("ana", "CreateOrders", {
+      factionId: "republic",
+      gameId,
+      orders: [{ factionId: "republic", kind: "disband", unitId: unit }],
+      revision: 1,
+      turnNumber: 1,
+      chat: "secret words",
+      email: "ana@example.com",
+      token: "Bearer abc"
+    });
     await h.call("stranger", "GetGame", { gameId });
     await h.call("ana", "Nonsense", {});
     expect(h.logs).toHaveLength(5);
-    expect(h.logs[0]).toEqual({ action: "CreateGame", durationMs: 0, gameId, outcome: "ok", stage: "test", time: new Date(h.clock.now).toISOString() });
-    expect(h.logs[2]).toMatchObject({ action: "CreateOrders", faction: "republic", gameId, outcome: "bad-orders", turn: 1 });
+    expect(h.logs[0]).toEqual({
+      action: "CreateGame",
+      durationMs: 0,
+      gameId,
+      outcome: "ok",
+      stage: "test",
+      time: new Date(h.clock.now).toISOString()
+    });
+    expect(h.logs[2]).toMatchObject({
+      action: "CreateOrders",
+      faction: "republic",
+      gameId,
+      outcome: "bad-orders",
+      turn: 1
+    });
     expect(h.logs[3]).toMatchObject({ action: "GetGame", gameId, outcome: "unknown-game" });
     expect(h.logs[4]).toMatchObject({ action: "unknown", outcome: "unknown-action" });
     const text = JSON.stringify(h.logs);
-    for (const secret of [people.ana, people.stranger, "secret words", "ana@example.com", "Bearer", "disband", String(unit)]) expect(text).not.toContain(secret);
-    expect(Object.keys(h.logs[2] ?? {}).sort()).toEqual(["action", "durationMs", "faction", "gameId", "outcome", "stage", "time", "turn"]);
+    for (const secret of [
+      people.ana,
+      people.stranger,
+      "secret words",
+      "ana@example.com",
+      "Bearer",
+      "disband",
+      String(unit)
+    ])
+      expect(text).not.toContain(secret);
+    expect(Object.keys(h.logs[2] ?? {}).sort()).toEqual([
+      "action",
+      "durationMs",
+      "faction",
+      "gameId",
+      "outcome",
+      "stage",
+      "time",
+      "turn"
+    ]);
   });
 
   it("measures its duration with the clock it is given", async () => {
     const h = harness();
-    const slow = { ...h.deps, store: { ...h.deps.store, listGames: async (...args: Parameters<GameStore["listGames"]>) => { h.clock.now += 250; return h.deps.store.listGames(...args); } } };
+    const slow = {
+      ...h.deps,
+      store: {
+        ...h.deps.store,
+        listGames: async (...args: Parameters<GameStore["listGames"]>) => {
+          h.clock.now += 250;
+          return h.deps.store.listGames(...args);
+        }
+      }
+    };
     const { handle } = await import("../../../server/http/handlers");
     await handle("ListGames", slow, { playerId: people.ana }, {});
     expect(h.logs.at(-1)?.durationMs).toBe(250);
@@ -265,7 +411,10 @@ describe("the log line", () => {
     const h = harness();
     await h.call("ana", "GetGame", { gameId: "has spaces and an email a@b.c" });
     expect(h.logs.at(-1)?.gameId).toBeUndefined();
-    const broken = { ...h.deps, store: { ...h.deps.store, loadGame: () => Promise.reject(new Error("table secret-name exploded")) } as GameStore };
+    const broken = {
+      ...h.deps,
+      store: { ...h.deps.store, loadGame: () => Promise.reject(new Error("table secret-name exploded")) } as GameStore
+    };
     const { handle } = await import("../../../server/http/handlers");
     const reply = await handle("GetGame", broken, { playerId: people.ana }, { gameId: "g-1" });
     expect(reply).toEqual({ body: { code: "internal" }, status: 500 });
@@ -278,7 +427,10 @@ describe("the Lambda adapter", () => {
   const event = (over: Partial<HttpEvent> & { sub?: unknown; method?: string } = {}): HttpEvent => ({
     body: JSON.stringify({ scenarioId: scenario.id, timerMinutes: 0 }),
     rawPath: "/CreateGame",
-    requestContext: { authorizer: { jwt: { claims: { sub: over.sub === undefined ? "sub-ana" : over.sub, email: "ana@example.com" } } }, http: { method: over.method ?? "POST" } },
+    requestContext: {
+      authorizer: { jwt: { claims: { sub: over.sub === undefined ? "sub-ana" : over.sub, email: "ana@example.com" } } },
+      http: { method: over.method ?? "POST" }
+    },
     ...Object.fromEntries(Object.entries(over).filter(([name]) => name !== "sub" && name !== "method"))
   });
   const setup = () => {
@@ -300,7 +452,15 @@ describe("the Lambda adapter", () => {
 
   it("ignores an identity in the body", async () => {
     const { h, run } = setup();
-    const made = JSON.parse((await run(event({ body: JSON.stringify({ playerId: "sub-bea", scenarioId: scenario.id, sub: "sub-bea", timerMinutes: 0 }) }))).body).game;
+    const made = JSON.parse(
+      (
+        await run(
+          event({
+            body: JSON.stringify({ playerId: "sub-bea", scenarioId: scenario.id, sub: "sub-bea", timerMinutes: 0 })
+          })
+        )
+      ).body
+    ).game;
     const stored = await h.store.loadGame(made.gameId, { now: h.clock.now, turns: "none" });
     expect(stored?.meta.hostId).toBe("sub-ana");
   });
@@ -319,16 +479,31 @@ describe("the Lambda adapter", () => {
 
   it("refuses an unknown route, a path that only looks like one, and any method but POST", async () => {
     const { run } = setup();
-    for (const rawPath of ["/Nope", "/", "", "/CreateGame/", "/createGame", "/toString", "/__proto__", "//CreateGame"]) {
+    for (const rawPath of [
+      "/Nope",
+      "/",
+      "",
+      "/CreateGame/",
+      "/createGame",
+      "/toString",
+      "/__proto__",
+      "//CreateGame"
+    ]) {
       expect((await run(event({ rawPath }))).statusCode).toBe(404);
     }
     expect((await run({ ...event(), rawPath: undefined } as never)).statusCode).toBe(404);
-    expect(await run(event({ method: "GET" }))).toMatchObject({ body: JSON.stringify({ code: "unknown-action" }), statusCode: 405 });
+    expect(await run(event({ method: "GET" }))).toMatchObject({
+      body: JSON.stringify({ code: "unknown-action" }),
+      statusCode: 405
+    });
   });
 
   it("refuses bad JSON, an oversize body, and reads base64 and empty bodies", async () => {
     const { run } = setup();
-    expect(await run(event({ body: "{nope" }))).toMatchObject({ body: JSON.stringify({ code: "malformed" }), statusCode: 400 });
+    expect(await run(event({ body: "{nope" }))).toMatchObject({
+      body: JSON.stringify({ code: "malformed" }),
+      statusCode: 400
+    });
     expect((await run(event({ body: "x".repeat(maxBodyBytes + 1) }))).statusCode).toBe(413);
     const encoded = Buffer.from(JSON.stringify({ scenarioId: scenario.id, timerMinutes: 0 })).toString("base64");
     expect((await run(event({ body: encoded, isBase64Encoded: true }))).statusCode).toBe(200);
@@ -372,19 +547,48 @@ describe("the pieces behind it", () => {
     const real = shippedScenarios();
     const deps = { ...h.deps, scenarios: real };
     const { handle } = await import("../../../server/http/handlers");
-    const made = await handle("CreateGame", deps, { playerId: people.ana }, { scenarioId: "third-coalition-1805", timerMinutes: 1440 });
+    const made = await handle(
+      "CreateGame",
+      deps,
+      { playerId: people.ana },
+      { scenarioId: "third-coalition-1805", timerMinutes: 1440 }
+    );
     const { gameId } = (made.body as { game: { gameId: string } }).game;
-    expect(((await handle("StartGame", deps, { playerId: people.ana }, { gameId })).body as { game: { status: string } }).game.status).toBe("PLAYING");
+    expect(
+      ((await handle("StartGame", deps, { playerId: people.ana }, { gameId })).body as { game: { status: string } })
+        .game.status
+    ).toBe("PLAYING");
   }, 60_000);
 
   it("purges a game when the stream reports its expiry, and reports only the ones that failed", async () => {
     const purged: string[] = [];
-    const store = { purgeGame: (gameId: string, known?: { inviteCode?: string }) => { if (gameId === "g-bad") return Promise.reject(new Error("boom")); purged.push(`${gameId}:${known?.inviteCode ?? "-"}`); return Promise.resolve(); } };
+    const store = {
+      purgeGame: (gameId: string, known?: { inviteCode?: string }) => {
+        if (gameId === "g-bad") return Promise.reject(new Error("boom"));
+        purged.push(`${gameId}:${known?.inviteCode ?? "-"}`);
+        return Promise.resolve();
+      }
+    };
     const expiry = (gameId: string, sequence: string, code?: string) => ({
-      dynamodb: { Keys: { PK: { S: `GAME#${gameId}` }, SK: { S: "GAME" } }, OldImage: code === undefined ? {} : { inviteCode: { S: code } }, SequenceNumber: sequence },
-      eventName: "REMOVE", userIdentity: { principalId: "dynamodb.amazonaws.com", type: "Service" }
+      dynamodb: {
+        Keys: { PK: { S: `GAME#${gameId}` }, SK: { S: "GAME" } },
+        OldImage: code === undefined ? {} : { inviteCode: { S: code } },
+        SequenceNumber: sequence
+      },
+      eventName: "REMOVE",
+      userIdentity: { principalId: "dynamodb.amazonaws.com", type: "Service" }
     });
-    const result = await purgeAdapter({ purge: (games: readonly ExpiredGame[]) => purgeExpired(store, games, () => undefined) } as unknown as App)({ Records: [expiry("g-1", "1", "ABCDEFGH"), expiry("g-bad", "2"), expiry("g-2", "3"), { dynamodb: { Keys: { PK: { S: "GAME#g-3" }, SK: { S: "GAME" } } }, eventName: "REMOVE" }, { ...expiry("g-bad", "") , dynamodb: { Keys: { PK: { S: "GAME#g-bad" }, SK: { S: "GAME" } } } }] });
+    const result = await purgeAdapter({
+      purge: (games: readonly ExpiredGame[]) => purgeExpired(store, games, () => undefined)
+    } as unknown as App)({
+      Records: [
+        expiry("g-1", "1", "ABCDEFGH"),
+        expiry("g-bad", "2"),
+        expiry("g-2", "3"),
+        { dynamodb: { Keys: { PK: { S: "GAME#g-3" }, SK: { S: "GAME" } } }, eventName: "REMOVE" },
+        { ...expiry("g-bad", ""), dynamodb: { Keys: { PK: { S: "GAME#g-bad" }, SK: { S: "GAME" } } } }
+      ]
+    });
     expect(purged).toEqual(["g-1:ABCDEFGH", "g-2:-"]);
     expect(result).toEqual({ batchItemFailures: [{ itemIdentifier: "2" }, { itemIdentifier: "" }] });
   });
@@ -392,12 +596,14 @@ describe("the pieces behind it", () => {
 
 describe("the deployed entry points", () => {
   it("build their clients on first use and answer a call with no subject without touching AWS", async () => {
-    process.env["TABLE_NAME"] = "table-for-test";
+    vi.stubEnv("STAGE", "test");
+    vi.stubEnv("TABLE_NAME", "table-for-test");
     const { handler } = await import("../../../server/lambda/http");
     expect(await handler({ rawPath: "/CreateGame" })).toMatchObject({ statusCode: 401 });
     expect(await handler({ rawPath: "/CreateGame" })).toMatchObject({ statusCode: 401 });
     const { handler: purge } = await import("../../../server/lambda/purge");
     expect(await purge({ Records: [] })).toEqual({ batchItemFailures: [] });
     expect(await purge({ Records: [] })).toEqual({ batchItemFailures: [] });
+    vi.unstubAllEnvs();
   });
 });

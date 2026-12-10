@@ -65,7 +65,16 @@ export type Edit =
   | { readonly index: number; readonly kind: "drop" }
   | { readonly kind: "lifetime"; readonly lifetime: number };
 
-export const suggestionCodes = ["add-payment", "raise-payment", "drop-clause", "longer", "shorter", "add-promise", "add-trade", "add-books"] as const;
+export const suggestionCodes = [
+  "add-payment",
+  "raise-payment",
+  "drop-clause",
+  "longer",
+  "shorter",
+  "add-promise",
+  "add-trade",
+  "add-books"
+] as const;
 export type SuggestionCode = (typeof suggestionCodes)[number];
 
 export interface Suggestion {

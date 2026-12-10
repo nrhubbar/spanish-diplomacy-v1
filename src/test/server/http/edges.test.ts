@@ -1,25 +1,39 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { actionNames, handle } from "../../../server/http/handlers";
 import type { GameStore } from "../../../server/store/port";
 import { scenario } from "../fixtures";
-import { bodyOf, harness, lobby, north, people, republic, south, started, type Harness } from "./harness";
+import { bodyOf, harness, lobby, north, people, readyGuests, republic, south, started, type Harness } from "./harness";
 
 /** Ends a game the way a win would: the store holds it as ended. */
 async function end(h: Harness, gameId: string): Promise<void> {
   const stored = await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" });
   if (stored === undefined) throw new Error("no game");
-  const saved = await h.store.saveGame({ ...stored.record, clocks: {}, orders: {}, status: "ended", version: stored.record.version + 1 }, stored.record.version, h.clock.now);
+  const saved = await h.store.saveGame(
+    { ...stored.record, clocks: {}, orders: {}, status: "ended", version: stored.record.version + 1 },
+    stored.record.version,
+    h.clock.now
+  );
   if (!saved.ok) throw new Error("not saved");
 }
 
 describe("every action", () => {
-  it.each(actionNames.filter((name) => name !== "ListGames" && name !== "CreateGame"))("refuses a body that is not what it takes: %s", async (name) => {
-    const h = harness();
-    for (const body of [{}, { gameId: 7 }, { gameId: ["g-1"], factionId: ["x"], turnNumber: "1" }, "text", 7, null, []]) {
-      expect(await h.call("ana", name, body)).toEqual({ body: { code: "malformed" }, status: 400 });
+  it.each(actionNames.filter((name) => name !== "ListGames" && name !== "CreateGame"))(
+    "refuses a body that is not what it takes: %s",
+    async (name) => {
+      const h = harness();
+      for (const body of [
+        {},
+        { gameId: 7 },
+        { gameId: ["g-1"], factionId: ["x"], turnNumber: "1" },
+        "text",
+        7,
+        null,
+        []
+      ]) {
+        expect(await h.call("ana", name, body)).toEqual({ body: { code: "malformed" }, status: 400 });
+      }
     }
-  });
+  );
 
   it("refuses CreateGame and ListGames bodies of the wrong kind", async () => {
     const h = harness();
@@ -42,10 +56,15 @@ describe("a game that is over", () => {
     expect(shown.deadline).toBeUndefined();
     expect(shown.seats.every((seat: { planning: boolean }) => !seat.planning)).toBe(true);
     for (const [person, action, body] of [
-      ["ana", "StartGame", { gameId }], ["ana", "StopGame", { gameId }], ["bea", "AssociateSeat", { factionId: south, gameId, inviteCode }],
-      ["ana", "DisassociateSeat", { factionId: republic, gameId }], ["ana", "StartSeat", { factionId: republic, gameId, turnNumber: 1 }],
-      ["ana", "StopSeat", { factionId: republic, gameId, revision: 0, turnNumber: 1 }], ["ana", "CreateOrders", { factionId: republic, gameId, orders: [], revision: 1, turnNumber: 1 }],
-      ["cara", "RequestSeat", { factionId: south, gameId, inviteCode }], ["ana", "ApproveSeat", { factionId: south, gameId }]
+      ["ana", "StartGame", { gameId }],
+      ["ana", "StopGame", { gameId }],
+      ["bea", "AssociateSeat", { factionId: south, gameId, inviteCode }],
+      ["ana", "DisassociateSeat", { factionId: republic, gameId }],
+      ["ana", "StartSeat", { factionId: republic, gameId, turnNumber: 1 }],
+      ["ana", "StopSeat", { factionId: republic, gameId, revision: 0, turnNumber: 1 }],
+      ["ana", "CreateOrders", { factionId: republic, gameId, orders: [], revision: 1, turnNumber: 1 }],
+      ["cara", "RequestSeat", { factionId: south, gameId, inviteCode }],
+      ["ana", "ApproveSeat", { factionId: south, gameId }]
     ] as const) {
       expect(bodyOf(await h.call(person, action, body))).toEqual({ code: "game-ended" });
     }
@@ -59,7 +78,12 @@ describe("a game the turn service stopped", () => {
     const { gameId } = await started(h, 10);
     const stored = await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" });
     if (stored === undefined) throw new Error("no game");
-    const stoppedRecord = { ...stored.record, status: "stopped", stopReason: "idle", version: stored.record.version + 1 } as never;
+    const stoppedRecord = {
+      ...stored.record,
+      status: "stopped",
+      stopReason: "idle",
+      version: stored.record.version + 1
+    } as never;
     await h.store.saveGame(stoppedRecord, stored.record.version, h.clock.now);
     const shown = bodyOf(await h.call("bea", "GetGame", { gameId }))["game"];
     expect(shown).toMatchObject({ reason: "idle", status: "STOPPED" });
@@ -76,7 +100,18 @@ describe("resuming", () => {
     const { gameId } = await started(h, 10);
     const stored = await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" });
     if (stored === undefined) throw new Error("no game");
-    await h.store.saveGame({ ...stored.record, clocks: {}, idleTurns: 3, status: "stopped", stopReason: "idle", version: stored.record.version + 1 } as never, stored.record.version, h.clock.now);
+    await h.store.saveGame(
+      {
+        ...stored.record,
+        clocks: {},
+        idleTurns: 3,
+        status: "stopped",
+        stopReason: "idle",
+        version: stored.record.version + 1
+      } as never,
+      stored.record.version,
+      h.clock.now
+    );
     h.clock.now += 60_000;
     await h.call("ana", "StartGame", { gameId });
     const after = await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" });
@@ -90,9 +125,16 @@ describe("resuming", () => {
     const { gameId } = await started(h);
     const stored = await h.store.loadGame(gameId as never, { now: h.clock.now, turns: "none" });
     if (stored === undefined) throw new Error("no game");
-    await h.store.saveGame({ ...stored.record, status: "stopped", stopReason: "needs-version", version: stored.record.version + 1 } as never, stored.record.version, h.clock.now);
+    await h.store.saveGame(
+      { ...stored.record, status: "stopped", stopReason: "needs-version", version: stored.record.version + 1 } as never,
+      stored.record.version,
+      h.clock.now
+    );
     expect(bodyOf(await h.call("ana", "StartGame", { gameId }))).toEqual({ code: "version-mismatch" });
-    expect(bodyOf(await h.call("ana", "GetGame", { gameId }))["game"]).toMatchObject({ reason: "needs-version", status: "STOPPED" });
+    expect(bodyOf(await h.call("ana", "GetGame", { gameId }))["game"]).toMatchObject({
+      reason: "needs-version",
+      status: "STOPPED"
+    });
   });
 
   it("starts the clocks of a new game with its first turn", async () => {
@@ -118,26 +160,52 @@ describe("records this code cannot play", () => {
     const h = harness();
     const { gameId } = await started(h);
     const gone = { ...h.deps, scenarios: () => undefined };
-    expect(await handle("GetGame", gone, { playerId: people.stranger }, { gameId })).toEqual({ body: { code: "unknown-game" }, status: 404 });
+    expect(await handle("GetGame", gone, { playerId: people.stranger }, { gameId })).toEqual({
+      body: { code: "unknown-game" },
+      status: 404
+    });
     const moved = { ...h.deps, scenarios: () => ({ scenario, version: "other" }) };
-    expect(await handle("StopSeat", moved, { playerId: people.stranger }, { factionId: republic, gameId, revision: 0, turnNumber: 1 })).toEqual({ body: { code: "unknown-game" }, status: 404 });
+    expect(
+      await handle(
+        "StopSeat",
+        moved,
+        { playerId: people.stranger },
+        { factionId: republic, gameId, revision: 0, turnNumber: 1 }
+      )
+    ).toEqual({ body: { code: "unknown-game" }, status: 404 });
   });
 
   it("answers version-mismatch for a scenario it no longer has or whose data changed, and still lists the game", async () => {
     const h = harness();
     const { gameId } = await started(h);
     const moved = { ...h.deps, scenarios: () => ({ scenario, version: "other" }) };
-    expect(await handle("StopSeat", moved, { playerId: people.ana }, { factionId: republic, gameId, revision: 0, turnNumber: 1 })).toEqual({ body: { code: "version-mismatch" }, status: 409 });
+    expect(
+      await handle(
+        "StopSeat",
+        moved,
+        { playerId: people.ana },
+        { factionId: republic, gameId, revision: 0, turnNumber: 1 }
+      )
+    ).toEqual({ body: { code: "version-mismatch" }, status: 409 });
     const gone = { ...h.deps, scenarios: () => undefined };
-    expect(await handle("GetTurn", gone, { playerId: people.ana }, { gameId, turnNumber: 1 })).toEqual({ body: { code: "version-mismatch" }, status: 409 });
-    expect(await handle("ListGames", gone, { playerId: people.ana }, {})).toMatchObject({ body: { games: [] }, status: 200 });
+    expect(await handle("GetTurn", gone, { playerId: people.ana }, { gameId, turnNumber: 1 })).toEqual({
+      body: { code: "version-mismatch" },
+      status: 409
+    });
+    expect(await handle("ListGames", gone, { playerId: people.ana }, {})).toMatchObject({
+      body: { games: [] },
+      status: 200
+    });
   });
 });
 
 describe("edges of the views", () => {
   it("pages a long list of games", async () => {
     const h = harness();
-    for (let index = 0; index < 26; index += 1) { h.clock.now += 1000; await lobby(h); }
+    for (let index = 0; index < 26; index += 1) {
+      h.clock.now += 1000;
+      await lobby(h);
+    }
     const first = bodyOf(await h.call("ana", "ListGames"));
     expect(first["games"]).toHaveLength(25);
     const second = bodyOf(await h.call("ana", "ListGames", { nextToken: first["nextToken"] }));
@@ -148,18 +216,27 @@ describe("edges of the views", () => {
   it("fails a game it cannot start without leaking why when the entropy is short", async () => {
     const h = harness();
     const short = { ...h.deps, entropy: () => Promise.resolve(new Uint8Array(3)) };
-    expect(await handle("CreateGame", short, { playerId: people.ana }, { scenarioId: scenario.id, timerMinutes: 0 })).toEqual({ body: { code: "internal" }, status: 500 });
+    expect(
+      await handle("CreateGame", short, { playerId: people.ana }, { scenarioId: scenario.id, timerMinutes: 0 })
+    ).toEqual({ body: { code: "internal" }, status: 500 });
   });
 
   it("is not fooled by an id that is also a property of every object", async () => {
     const h = harness();
     const { gameId } = await started(h);
     for (const factionId of ["toString", "__proto__", "constructor"]) {
-      expect(bodyOf(await h.call("ana", "StopSeat", { factionId, gameId, revision: 0, turnNumber: 1 }))).toEqual({ code: "not-your-seat" });
-      expect(bodyOf(await h.call("ana", "StartSeat", { factionId, gameId, turnNumber: 1 }))).toEqual({ code: "malformed" });
+      expect(bodyOf(await h.call("ana", "StopSeat", { factionId, gameId, revision: 0, turnNumber: 1 }))).toEqual({
+        code: "not-your-seat"
+      });
+      expect(bodyOf(await h.call("ana", "StartSeat", { factionId, gameId, turnNumber: 1 }))).toEqual({
+        code: "malformed"
+      });
     }
     const open = await lobby(h);
-    for (const factionId of ["toString", "__proto__"]) expect(bodyOf(await h.call("ana", "AssociateSeat", { factionId, gameId: open.gameId }))).toEqual({ code: "unknown-seat" });
+    for (const factionId of ["toString", "__proto__"])
+      expect(bodyOf(await h.call("ana", "AssociateSeat", { factionId, gameId: open.gameId }))).toEqual({
+        code: "unknown-seat"
+      });
   });
 
   it("resumes with clocks running together when people joined while it was paused", async () => {
@@ -180,9 +257,13 @@ describe("edges of the views", () => {
     const { gameId, inviteCode } = await lobby(h);
     await h.call("bea", "AssociateSeat", { factionId: north, gameId, inviteCode });
     await h.call("bea", "AssociateSeat", { factionId: south, gameId });
+    await readyGuests(h, gameId, ["bea"]);
     await h.call("ana", "StartGame", { gameId });
     expect(bodyOf(await h.call("bea", "GetTurn", { gameId, turnNumber: 1 }))["turn"].orders).toBeUndefined();
-    expect(bodyOf(await h.call("bea", "GetTurn", { factionId: south, gameId, turnNumber: 1 }))["turn"].orders).toEqual({ orders: [], revision: 0 });
+    expect(bodyOf(await h.call("bea", "GetTurn", { factionId: south, gameId, turnNumber: 1 }))["turn"].orders).toEqual({
+      orders: [],
+      revision: 0
+    });
     expect(bodyOf(await h.call("bea", "ListTurns", { factionId: south, gameId }))["turns"]).toEqual([]);
   });
 
@@ -194,11 +275,14 @@ describe("edges of the views", () => {
     expect(bodyOf(await h.call("ana", "GetTurn", { gameId, turnNumber: 1 }))["turn"].orders).toBeUndefined();
     const solo = await lobby(h);
     await h.call("ana", "StartGame", { gameId: solo.gameId });
-    for (const turn of [1, 2, 3]) await h.call("ana", "StopSeat", { factionId: republic, gameId: solo.gameId, revision: 0, turnNumber: turn });
+    for (const turn of [1, 2, 3])
+      await h.call("ana", "StopSeat", { factionId: republic, gameId: solo.gameId, revision: 0, turnNumber: turn });
     const old = bodyOf(await h.call("ana", "GetTurn", { gameId: solo.gameId, turnNumber: 1 }))["turn"];
     expect(old.report).toBeUndefined();
     expect(old.outcomes).toBeDefined();
-    expect(bodyOf(await h.call("ana", "GetTurn", { gameId: solo.gameId, turnNumber: 3 }))["turn"].report.turnNumber).toBe(3);
+    expect(
+      bodyOf(await h.call("ana", "GetTurn", { gameId: solo.gameId, turnNumber: 3 }))["turn"].report.turnNumber
+    ).toBe(3);
   });
 
   it("says wrong-turn when the store has lost a turn it should hold", async () => {
@@ -207,7 +291,10 @@ describe("edges of the views", () => {
     await h.call("ana", "StartGame", { gameId: solo.gameId });
     await h.call("ana", "StopSeat", { factionId: republic, gameId: solo.gameId, revision: 0, turnNumber: 1 });
     const lossy = { ...h.deps, store: { ...h.deps.store, loadTurn: () => Promise.resolve(undefined) } as GameStore };
-    expect(await handle("GetTurn", lossy, { playerId: people.ana }, { gameId: solo.gameId, turnNumber: 1 })).toEqual({ body: { code: "wrong-turn" }, status: 409 });
+    expect(await handle("GetTurn", lossy, { playerId: people.ana }, { gameId: solo.gameId, turnNumber: 1 })).toEqual({
+      body: { code: "wrong-turn" },
+      status: 409
+    });
   });
 });
 
@@ -234,15 +321,29 @@ describe("taking over a seat and the deadline", () => {
     const { gameId, inviteCode } = await started(h, 10);
     await h.call("cara", "RequestSeat", { factionId: south, gameId, inviteCode });
     h.clock.now += 20 * minute;
-    expect(bodyOf(await h.call("ana", "ApproveSeat", { factionId: south, gameId }))).toEqual({ code: "deadline-passed" });
+    expect(bodyOf(await h.call("ana", "ApproveSeat", { factionId: south, gameId }))).toEqual({
+      code: "deadline-passed"
+    });
     // The host may still decline.
     expect((await h.call("ana", "ApproveSeat", { approve: false, factionId: south, gameId })).status).toBe(200);
     const again = harness();
     const game = await started(again, 0);
     await again.call("cara", "RequestSeat", { factionId: south, gameId: game.gameId, inviteCode: game.inviteCode });
     const idle = { ...again.deps, resolve: () => Promise.resolve({ outcome: "not-ready" }) };
-    await handle("StopSeat", idle, { playerId: people.ana }, { factionId: republic, gameId: game.gameId, revision: 0, turnNumber: 1 });
-    await handle("StopSeat", idle, { playerId: people.bea }, { factionId: north, gameId: game.gameId, revision: 0, turnNumber: 1 });
-    expect(bodyOf(await again.call("ana", "ApproveSeat", { factionId: south, gameId: game.gameId }))).toEqual({ code: "turn-ended" });
+    await handle(
+      "StopSeat",
+      idle,
+      { playerId: people.ana },
+      { factionId: republic, gameId: game.gameId, revision: 0, turnNumber: 1 }
+    );
+    await handle(
+      "StopSeat",
+      idle,
+      { playerId: people.bea },
+      { factionId: north, gameId: game.gameId, revision: 0, turnNumber: 1 }
+    );
+    expect(bodyOf(await again.call("ana", "ApproveSeat", { factionId: south, gameId: game.gameId }))).toEqual({
+      code: "turn-ended"
+    });
   });
 });

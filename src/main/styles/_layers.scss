@@ -1,11 +1,13 @@
-// U8: roads are quiet lines under the rail; a pass is a chevron on a paper disc, named on hover.
+// Roads are quiet lines under the rail; a pass is a chevron on a paper disc, named on hover.
+@use "tokens" as *;
+
 .road-layer {
   pointer-events: none;
 }
 
 .road-line {
   fill: none;
-  stroke: hsla(28, 33%, 32%, 1);
+  stroke: palette(umber);
   stroke-linecap: round;
 }
 
@@ -16,13 +18,13 @@
 
 .road-pass-disc {
   fill: var(--paper);
-  stroke: hsla(26, 22%, 19%, 1);
+  stroke: palette(wood-dark);
   stroke-width: 1;
 }
 
 .road-pass-chevron {
   fill: none;
-  stroke: hsla(26, 22%, 19%, 1);
+  stroke: palette(wood-dark);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.4;
@@ -32,11 +34,11 @@
 .legend-track {
   height: 0;
   border: 0;
-  border-top: 2px solid hsla(28, 33%, 32%, 1);
+  border-top: 2px solid palette(umber);
 }
 
 .legend-track {
-  border-top: 1px dashed hsla(28, 33%, 32%, 0.7);
+  border-top: 1px dashed palette(umber, 0.7);
 }
 
 .legend-pass svg {
@@ -44,12 +46,12 @@
   height: 1rem;
 }
 
-// Note 4: past 250% every sub-territory shows its border, dashed and quiet.
+// Past 250% every sub-territory shows its border, dashed and quiet.
 .sub-territory-wash .sub-territory-border {
-  stroke: hsla(25, 20%, 12%, 0.45);
+  stroke: palette(ink, 0.45);
   stroke-dasharray: 3 3;
   stroke-width: 0.8px;
   vector-effect: non-scaling-stroke;
 }
 
-// U13: a layer switched off is not mounted at all (U-36), so no rule hides one here.
+// A layer switched off is not mounted at all, so no rule hides one here.

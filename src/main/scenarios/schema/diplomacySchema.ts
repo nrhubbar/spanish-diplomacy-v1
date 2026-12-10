@@ -3,7 +3,7 @@ import { basisShape, positiveWholeSchema, slugSchema, wholeSchema } from "./core
 import { diplomacyStartSchema } from "./diplomacyStartSchema.ts";
 
 /**
- * Phase B1: the `diplomacy` block. What treaties may hold and how big they may be. Absent: the
+ * The `diplomacy` block. What treaties may hold and how big they may be. Absent: the
  * scenario has no diplomacy. The clause list must equal `clauseTypes` in `engine/types/diplomacy.ts`
  * (a unit test checks).
  */
@@ -25,53 +25,96 @@ export const clauseTypeNames = [
 export const diplomacySchema = z
   .strictObject({
     clauses: z.array(z.enum(clauseTypeNames)).min(1).meta({ description: "The clause types a draft may use." }),
-    crisisTurns: positiveWholeSchema.max(9).default(1).meta({ description: "Turns two sides have to settle a crisis (the holder grants Military Access, or one side moves all its armies out) before they are at war in the place: 1 means by the end of the next turn." }),
+    crisisTurns: positiveWholeSchema.max(9).default(1).meta({
+      description:
+        "Turns two sides have to settle a crisis (the holder grants Military Access, or one side moves all its armies out) before they are at war in the place: 1 means by the end of the next turn."
+    }),
     giftCap: z.strictObject({
-      turnsOfIncome: positiveWholeSchema.meta({ description: "A one-sided transfer may not exceed this many turns of the giver's income." })
+      turnsOfIncome: positiveWholeSchema.meta({
+        description: "A one-sided transfer may not exceed this many turns of the giver's income."
+      })
     }),
     limits: z.strictObject({
       maxAmount: positiveWholeSchema.meta({ description: "The most one clause moves, in points." }),
       maxAttachedOrders: positiveWholeSchema.max(16).meta({ description: "Orders an ultimatum may carry." }),
       maxClauses: positiveWholeSchema.max(8).meta({ description: "Clauses in one draft." }),
       maxLifetime: positiveWholeSchema.max(99).meta({ description: "Turns a treaty may stay in force." }),
-      maxDraftBytes: positiveWholeSchema.max(2000).meta({ description: "Bytes, as JSON, all of one author's open drafts may take together." }),
-      maxDraftsNamingSide: positiveWholeSchema.max(6).meta({ description: "Open drafts that may name one side as a party, from all authors." }),
-      maxOpenDrafts: positiveWholeSchema.max(3).meta({ description: "Drafts one faction may have open at once, as author." }),
+      maxDraftBytes: positiveWholeSchema
+        .max(2000)
+        .meta({ description: "Bytes, as JSON, all of one author's open drafts may take together." }),
+      maxDraftsNamingSide: positiveWholeSchema
+        .max(6)
+        .meta({ description: "Open drafts that may name one side as a party, from all authors." }),
+      maxOpenDrafts: positiveWholeSchema
+        .max(3)
+        .meta({ description: "Drafts one faction may have open at once, as author." }),
       maxPacts: positiveWholeSchema.max(4).meta({ description: "Pacts one faction may be a member of at once." }),
-      maxUltimatums: positiveWholeSchema.max(4).default(2).meta({ description: "Ultimatums one faction may have open at once, one to each target." }),
+      maxUltimatums: positiveWholeSchema
+        .max(4)
+        .default(2)
+        .meta({ description: "Ultimatums one faction may have open at once, one to each target." }),
       maxParties: positiveWholeSchema.min(2).max(8).meta({ description: "Parties to one draft." }),
       maxPassageTerritories: positiveWholeSchema.max(6).meta({ description: "Territories one passage clause names." }),
-      maxTreatiesPerSide: positiveWholeSchema.max(6).meta({ description: "Treaties in force a side may be party to at once." }),
-      maxTreatyBytes: positiveWholeSchema.max(6000).meta({ description: "Bytes, as JSON, all the treaties in force a side is party to may take together." })
+      maxTreatiesPerSide: positiveWholeSchema
+        .max(6)
+        .meta({ description: "Treaties in force a side may be party to at once." }),
+      maxTreatyBytes: positiveWholeSchema
+        .max(6000)
+        .meta({ description: "Bytes, as JSON, all the treaties in force a side is party to may take together." })
     }),
     trust: z.strictObject({
-      base: wholeSchema.max(100).meta({ description: "What a pair trusts each other when nothing says otherwise, and what each turn's drift moves toward." }),
-      broke: z.strictObject({
-        others: wholeSchema.max(100).meta({ description: "Points every other side's trust in the breaker falls by, times its stance toward the victim (a friend loses them, a rival gains them)." }),
-        victim: wholeSchema.max(100).meta({ description: "Points the victim's trust in a side that broke a promise to it falls by." })
+      base: wholeSchema.max(100).meta({
+        description:
+          "What a pair trusts each other when nothing says otherwise, and what each turn's drift moves toward."
       }),
-      carriedOut: wholeSchema.max(100).meta({ description: "Points of trust for a joint attack, a paid action or a promised departure carried out." }),
-      defenceTurns: positiveWholeSchema.max(9).meta({ description: "Turns a defensive pact's members have to answer an attack on a member." }),
+      broke: z.strictObject({
+        others: wholeSchema.max(100).meta({
+          description:
+            "Points every other side's trust in the breaker falls by, times its stance toward the victim (a friend loses them, a rival gains them)."
+        }),
+        victim: wholeSchema
+          .max(100)
+          .meta({ description: "Points the victim's trust in a side that broke a promise to it falls by." })
+      }),
+      carriedOut: wholeSchema.max(100).meta({
+        description: "Points of trust for a joint attack, a paid action or a promised departure carried out."
+      }),
+      defenceTurns: positiveWholeSchema
+        .max(9)
+        .meta({ description: "Turns a defensive pact's members have to answer an attack on a member." }),
       drift: wholeSchema.max(10).meta({ description: "Points each turn moves a pair's trust toward the base." }),
-      keepEntries: positiveWholeSchema.max(100).meta({ description: "Named ledger entries kept; older ones are dropped and the numbers stay." }),
+      keepEntries: positiveWholeSchema
+        .max(100)
+        .meta({ description: "Named ledger entries kept; older ones are dropped and the numbers stay." }),
       kept: z.strictObject({
         amount: wholeSchema.max(100).meta({ description: "Points of trust for each turn a promise is kept." }),
         cap: wholeSchema.max(100).meta({ description: "Trust this reward never raises a pair above." })
       }),
-      notice: wholeSchema.max(100).meta({ description: "Points of trust the other parties lose in a side that ends a pact or treaty with notice." }),
+      notice: wholeSchema.max(100).meta({
+        description: "Points of trust the other parties lose in a side that ends a pact or treaty with notice."
+      }),
       noticeTurns: positiveWholeSchema.max(9).meta({ description: "Turns of notice an ending needs." }),
-      rivals: z.array(z.tuple([slugSchema, slugSchema])).default([]).meta({ description: "Pairs of sides that are rivals: each counts as hostile to the other's friends." }),
+      rivals: z
+        .array(z.tuple([slugSchema, slugSchema]))
+        .default([])
+        .meta({ description: "Pairs of sides that are rivals: each counts as hostile to the other's friends." }),
       start: z
         .array(z.strictObject({ from: slugSchema, to: slugSchema, value: wholeSchema.max(100) }))
         .default([])
         .meta({ description: "Starting trust where it is not the base: the first side's trust in the second." }),
-      ultimatum: wholeSchema.max(100).meta({ description: "Points of trust the target of an ultimatum loses in its sender." }),
+      ultimatum: wholeSchema
+        .max(100)
+        .meta({ description: "Points of trust the target of an ultimatum loses in its sender." }),
       wary: wholeSchema.max(100).meta({ description: "At or below this trust a computer player refuses promises." })
     }),
     trade: z.strictObject({
-      link: z.enum(["any", "border-or-port"]).meta({ description: "How two sides must be linked for a trade agreement to pay." }),
+      link: z
+        .enum(["any", "border-or-port"])
+        .meta({ description: "How two sides must be linked for a trade agreement to pay." }),
       maxPerFaction: positiveWholeSchema,
-      percent: positiveWholeSchema.max(100).meta({ description: "Whole percent of the smaller partner's income each partner gains a turn." }),
+      percent: positiveWholeSchema
+        .max(100)
+        .meta({ description: "Whole percent of the smaller partner's income each partner gains a turn." }),
       resourceId: slugSchema
     }),
     start: diplomacyStartSchema.optional(),

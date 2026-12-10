@@ -5,7 +5,7 @@ import { advanceBuildQueues, collectIncome, payForBuilds } from "../economy/queu
 import type { RuleModule } from "../modules";
 
 /**
- * The economy area's modules ($1-$8). `development` pays for Build orders at step 1, hands
+ * The economy area's modules. `development` pays for Build orders at step 1, hands
  * queues over, damages rail and advances the queues at step 10, and pays income at step 11
  * (`engine/economy/`). Its hooks validate Build orders and give buildings their effects in other
  * areas' rules.

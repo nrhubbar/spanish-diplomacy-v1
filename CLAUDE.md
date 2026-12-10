@@ -4,13 +4,14 @@ A turn-based strategy game of the Spanish Civil War (TypeScript, React, Redux To
 
 ## Commands
 - Start Claude Code in this directory (not its parent): the project's agents, skills and hooks load only from here.
-- `npm run verify` runs what CI runs: lint, typecheck, unit tests with coverage, build, the bundle budget, Playwright.
-- Fast loop: `npm run lint`, `npm run typecheck`, `npx vitest run <file>`.
+- `npm run verify` runs what CI runs: lint, format check, typecheck, unit tests with coverage, build, the bundle budget, Playwright.
+- Fast loop: `npm run format` (Prettier, width 120), `npm run lint`, `npm run typecheck`, `npx vitest run <file>`.
 - Coverage gate (`vitest.config.ts`): branches 93%, functions/lines/statements 92%. Every new rule or branch needs a unit test.
 - `npm run sim` is the headless balance harness. **Run sims only when the owner asks** (skill: `run-sim`).
 - Screenshots: follow `project/testing-screenshots.md` (skill: `regen-screenshots`). Always set your own `E2E_PORT`.
 - Phone space: `npm run e2e:density` measures the place card at 390 Standard, 390 Large and 320 (skill: `phone-density`). Playwright needs `libxdamage1 libgbm1 libxkbcommon0` on this WSL machine.
-- **Don't touch the Linux visual baselines or the production smoke test** unless the owner asks; baselines are rendered by CI's "Update visual baselines" workflow (skill: `ship-milestone`). The visual tests run only in CI (their fonts differ here); `VISUAL=1` compares locally.
+- The smoke test, the e2e specs and the visual baselines change with the game: update them whenever a screen changes, no sign-off needed. Baselines are Linux renders (CI's "Update visual baselines" workflow, or `npm run e2e:baselines` with Docker); the visual tests run only in CI (fonts differ here), and `VISUAL=1` compares locally.
+- **Tests: high coverage, loose coupling.** Test the rules and the behaviour a player or caller relies on, not every side effect, call order, internal step or exact wording (assert wording through catalog keys). When a change breaks a test that only pinned a detail, loosen or delete it rather than rebuild it. Spend tokens building, not nursing brittle tests.
 
 ## Git and worktrees
 - **Never use bare `git stash` or `git stash pop`;** a hook blocks it. The stash stack is shared by every worktree and session. Use a WIP commit, or `git stash push -u -m <unique-tag>` and `git stash apply <sha>`.

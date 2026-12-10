@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { moveRoutes, type MoveRoute } from "../../main/engine/movement/routes";
@@ -7,7 +8,7 @@ import { RailLayer, routePoints } from "../../main/map/layers/RailLayer";
 import type { MapLayerProps } from "../../main/map/layers/slots";
 import { type MapView, staticMapView } from "../../main/map/view";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
-import { faction, spainId, territory, testRegistry, unit } from "../support";
+import { faction, spainId, territory, testRegistry, unit } from "../support/support";
 
 afterEach(cleanup);
 
@@ -23,7 +24,14 @@ function renderLayer(props: Partial<MapLayerProps> & { readonly view?: MapView }
   const game = props.game ?? initialGameState(scenarioPackage.scenario);
   const { container } = render(
     <svg>
-      <RailLayer game={game} level={props.level ?? "detail"} scenarioPackage={scenarioPackage} toScreen={identity} unitSymbols={new Map()} view={props.view ?? staticMapView} />
+      <RailLayer
+        game={game}
+        level={props.level ?? "detail"}
+        scenarioPackage={scenarioPackage}
+        toScreen={identity}
+        unitSymbols={new Map()}
+        view={props.view ?? staticMapView}
+      />
     </svg>
   );
   return container;
@@ -31,12 +39,21 @@ function renderLayer(props: Partial<MapLayerProps> & { readonly view?: MapView }
 
 function railRoute(game: GameState): MoveRoute {
   const { scenario } = spainPackage();
-  const found = [...moveRoutes(scenario, game, republic, territory("madrid"), madridUnits).values()].find((route) => route.shape === "rail");
+  const found = [...moveRoutes(scenario, game, republic, territory("madrid"), madridUnits).values()].find(
+    (route) => route.shape === "rail"
+  );
   if (found === undefined) throw new Error("No rail route from Madrid.");
   return found;
 }
 
-const toOrder = (route: MoveRoute, unitId: UnitId): MoveOrder => ({ factionId: republic, from: route.from, kind: "move", legs: route.legs, to: route.to, unitId });
+const toOrder = (route: MoveRoute, unitId: UnitId): MoveOrder => ({
+  factionId: republic,
+  from: route.from,
+  kind: "move",
+  legs: route.legs,
+  to: route.to,
+  unitId
+});
 
 describe("the rail layer (X6)", () => {
   it("draws every rail line and station at the detail zoom, main lines and branch lines", () => {
@@ -59,11 +76,18 @@ describe("the rail layer (X6)", () => {
   });
 
   it("sizes a station by its rail level", () => {
-    // D3: the links give levels 1 and 2; an upgrade to 3 draws the larger station.
+    // The links give levels 1 and 2; an upgrade to 3 draws the larger station.
     const start = initialGameState(spainPackage().scenario);
     const madrid = start.subTerritories["madrid" as SubTerritoryId];
-    const container = renderLayer({ game: { ...start, subTerritories: { ...start.subTerritories, ["madrid" as SubTerritoryId]: { ...madrid!, rail: 3 } } } });
-    const sizes = new Set([...container.querySelectorAll(".rail-station")].map((station) => Number(station.getAttribute("width"))));
+    const container = renderLayer({
+      game: {
+        ...start,
+        subTerritories: { ...start.subTerritories, ["madrid" as SubTerritoryId]: { ...madrid!, rail: 3 } }
+      }
+    });
+    const sizes = new Set(
+      [...container.querySelectorAll(".rail-station")].map((station) => Number(station.getAttribute("width")))
+    );
     // Busier stations are drawn larger.
     expect(sizes.size).toBeGreaterThan(1);
     expect([...sizes].every((size) => size > 0)).toBe(true);
@@ -73,7 +97,9 @@ describe("the rail layer (X6)", () => {
     const detail = renderLayer().querySelectorAll("g[data-level]").length;
     cleanup();
     const overview = renderLayer({ level: "overview" });
-    const levels = [...overview.querySelectorAll("g[data-level]")].map((group) => Number(group.getAttribute("data-level")));
+    const levels = [...overview.querySelectorAll("g[data-level]")].map((group) =>
+      Number(group.getAttribute("data-level"))
+    );
     expect(levels.length).toBeLessThan(detail);
     expect(levels.every((level) => level >= 2)).toBe(true);
   });
@@ -87,12 +113,23 @@ describe("the rail layer (X6)", () => {
   });
 
   it("lights nothing for units standing apart, or under single-step movement", () => {
-    const apart: MapView = { ...staticMapView, selectedUnitIds: new Set([unit("rep-wad-ras-1"), unit("rep-asturian-militia")]) };
+    const apart: MapView = {
+      ...staticMapView,
+      selectedUnitIds: new Set([unit("rep-wad-ras-1"), unit("rep-asturian-militia")])
+    };
     expect(renderLayer({ view: apart }).querySelector("[data-rideable]")).toBeNull();
     cleanup();
     const base = spainPackage();
-    const single: ScenarioPackage = { ...base, scenario: { ...base.scenario, rules: { ...base.scenario.rules, movement: "single-step" } } };
-    const view: MapView = { ...staticMapView, destinationIds: [territory("valencia")], plannedOrders: [], selectedUnitIds: new Set(madridUnits) };
+    const single: ScenarioPackage = {
+      ...base,
+      scenario: { ...base.scenario, rules: { ...base.scenario.rules, movement: "single-step" } }
+    };
+    const view: MapView = {
+      ...staticMapView,
+      destinationIds: [territory("valencia")],
+      plannedOrders: [],
+      selectedUnitIds: new Set(madridUnits)
+    };
     const container = renderLayer({ scenarioPackage: single, view });
     expect(container.querySelector("[data-rideable]")).toBeNull();
     expect(container.querySelector(".move-route")).toBeNull();
@@ -106,14 +143,25 @@ describe("the rail layer (X6)", () => {
     const traced = [...container.querySelectorAll(".move-route")];
     expect(traced.length).toBeGreaterThan(0);
     expect(traced.find((path) => path.getAttribute("data-to") === ride.to)).toHaveAttribute("data-kind", "rail");
-    expect(traced.some((path) => path.getAttribute("data-to") === "castilla-la-mancha" && path.getAttribute("data-kind") === null)).toBe(false);
+    expect(
+      traced.some(
+        (path) => path.getAttribute("data-to") === "castilla-la-mancha" && path.getAttribute("data-kind") === null
+      )
+    ).toBe(false);
     expect(traced[0]?.getAttribute("d")).toMatch(/^M/u);
   });
 
   it("traces a sea route from a port", () => {
     const game = initialGameState(spainPackage().scenario);
-    const sailors = Object.values(game.units).filter((entry) => entry.factionId === republic && entry.territoryId === "catalunya").slice(0, 2).map((entry) => entry.id);
-    const view: MapView = { ...staticMapView, destinationIds: [territory("islas-baleares")], selectedUnitIds: new Set(sailors) };
+    const sailors = Object.values(game.units)
+      .filter((entry) => entry.factionId === republic && entry.territoryId === "catalunya")
+      .slice(0, 2)
+      .map((entry) => entry.id);
+    const view: MapView = {
+      ...staticMapView,
+      destinationIds: [territory("islas-baleares")],
+      selectedUnitIds: new Set(sailors)
+    };
     const container = renderLayer({ game, view });
     expect(container.querySelector(".move-route[data-to='islas-baleares']")).toHaveAttribute("data-kind", "sea");
   });
@@ -121,7 +169,17 @@ describe("the rail layer (X6)", () => {
   it("keeps planned rail moves traced, once per army", () => {
     const game = initialGameState(spainPackage().scenario);
     const ride = railRoute(game);
-    const plannedOrders = [toOrder(ride, unit("rep-wad-ras-1")), toOrder(ride, unit("rep-covadonga-4")), { factionId: republic, from: territory("madrid"), kind: "move" as const, to: territory("castilla-la-mancha"), unitId: unit("rep-madrid-security") }];
+    const plannedOrders = [
+      toOrder(ride, unit("rep-wad-ras-1")),
+      toOrder(ride, unit("rep-covadonga-4")),
+      {
+        factionId: republic,
+        from: territory("madrid"),
+        kind: "move" as const,
+        to: territory("castilla-la-mancha"),
+        unitId: unit("rep-madrid-security")
+      }
+    ];
     const container = renderLayer({ game, view: { ...staticMapView, plannedOrders } });
     const traced = [...container.querySelectorAll(".move-route")];
     expect(traced).toHaveLength(1);
@@ -131,12 +189,19 @@ describe("the rail layer (X6)", () => {
   it("draws nothing without rail, or without sub-territory points on the map", () => {
     const base = spainPackage();
     const start = initialGameState(base.scenario);
-    const noRail: GameState = { ...start, subTerritories: Object.fromEntries(Object.entries(start.subTerritories).map(([id, entry]) => [id, { ...entry, rail: 0 }])) };
+    const noRail: GameState = {
+      ...start,
+      subTerritories: Object.fromEntries(
+        Object.entries(start.subTerritories).map(([id, entry]) => [id, { ...entry, rail: 0 }])
+      )
+    };
     expect(renderLayer({ game: noRail }).querySelector("[data-testid='rail-layer']")).toBeNull();
     cleanup();
     const bare = { ...base.map };
     delete (bare as { subTerritories?: unknown }).subTerritories;
-    expect(renderLayer({ scenarioPackage: { ...base, map: bare } }).querySelector("[data-testid='rail-layer']")).toBeNull();
+    expect(
+      renderLayer({ scenarioPackage: { ...base, map: bare } }).querySelector("[data-testid='rail-layer']")
+    ).toBeNull();
   });
 });
 
@@ -146,7 +211,18 @@ describe("route points (X5)", () => {
   const capital = (id: string) => map.subTerritories?.entries.get(sub(id))?.capital;
 
   const base = (overrides: Partial<MoveRoute>): MoveRoute => ({
-    cost: 1, from: territory("valencia"), legs: [], mode: "march", path: [], rough: [], shape: "step", staging: territory("valencia"), steps: 1, to: territory("islas-baleares"), transit: [], ...overrides
+    cost: 1,
+    from: territory("valencia"),
+    legs: [],
+    mode: "march",
+    path: [],
+    rough: [],
+    shape: "step",
+    staging: territory("valencia"),
+    steps: 1,
+    to: territory("islas-baleares"),
+    transit: [],
+    ...overrides
   });
 
   it("passes each station of a ride", () => {
@@ -155,28 +231,64 @@ describe("route points (X5)", () => {
     expect(points[0]).toEqual(capital("madrid"));
     expect(points.length).toBeGreaterThanOrEqual(2);
     // Repeated points are dropped.
-    expect(points.every((point, index) => index === 0 || point.x !== points[index - 1]?.x || point.y !== points[index - 1]?.y)).toBe(true);
+    expect(
+      points.every(
+        (point, index) => index === 0 || point.x !== points[index - 1]?.x || point.y !== points[index - 1]?.y
+      )
+    ).toBe(true);
   });
 
   it("sails from the departure port to the landing port, or storms the coast", () => {
-    const port = routePoints(scenario, map, base({ legs: [{ kind: "sea", to: territory("islas-baleares") }], sea: { departure: sub("valencia"), kind: "port", level: 1, port: sub("mallorca") }, shape: "sea" }));
+    const port = routePoints(
+      scenario,
+      map,
+      base({
+        legs: [{ kind: "sea", to: territory("islas-baleares") }],
+        sea: { departure: sub("valencia"), kind: "port", level: 1, port: sub("mallorca") },
+        shape: "sea"
+      })
+    );
     expect(port).toEqual([capital("valencia"), capital("mallorca")]);
-    const storm = routePoints(scenario, map, base({ legs: [{ kind: "sea", to: territory("islas-baleares") }], sea: { departure: sub("alicante"), kind: "amphibious" }, shape: "sea" }));
+    const storm = routePoints(
+      scenario,
+      map,
+      base({
+        legs: [{ kind: "sea", to: territory("islas-baleares") }],
+        sea: { departure: sub("alicante"), kind: "amphibious" },
+        shape: "sea"
+      })
+    );
     expect(storm[0]).toEqual(capital("valencia"));
     expect(storm[1]).toEqual(capital("alicante"));
     expect(storm.at(-1)).toEqual(capital("mallorca"));
   });
 
   it("treats a rail or sea leg without its ride or landing as a step", () => {
-    const points = routePoints(scenario, map, base({ legs: [{ kind: "rail", to: territory("murcia") }, { kind: "sea", to: territory("islas-baleares") }] }));
+    const points = routePoints(
+      scenario,
+      map,
+      base({
+        legs: [
+          { kind: "rail", to: territory("murcia") },
+          { kind: "sea", to: territory("islas-baleares") }
+        ]
+      })
+    );
     expect(points).toEqual([capital("valencia"), capital("murcia"), capital("mallorca")]);
   });
 
   it("falls back to the territory label where a territory has no capital point", () => {
     const bare = { ...map };
     delete (bare as { subTerritories?: unknown }).subTerritories;
-    const points = routePoints(scenario, bare, base({ legs: [{ kind: "land", to: territory("murcia") }], to: territory("murcia") }));
-    expect(points).toEqual([map.territories.get(territory("valencia"))?.label, map.territories.get(territory("murcia"))?.label]);
+    const points = routePoints(
+      scenario,
+      bare,
+      base({ legs: [{ kind: "land", to: territory("murcia") }], to: territory("murcia") })
+    );
+    expect(points).toEqual([
+      map.territories.get(territory("valencia"))?.label,
+      map.territories.get(territory("murcia"))?.label
+    ]);
     expect(routePoints(scenario, bare, base({ from: territory("atlantis"), legs: [] }))).toEqual([]);
   });
 });

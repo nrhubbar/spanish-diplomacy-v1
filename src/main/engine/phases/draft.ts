@@ -10,6 +10,7 @@ import type {
   GameState,
   InvalidOrderOutcome,
   MoveOrder,
+  Order,
   PlayerSubmission,
   RecoveredOutcome,
   RejectedOrderOutcome,
@@ -24,17 +25,17 @@ import type {
 
 /** What a turn is resolved from. Never changes while the turn resolves. */
 export interface TurnInput {
-  /** M26: each battle's own seeded stream; tests may load the dice. */
+  /** Each battle's own seeded stream; tests may load the dice. */
   readonly dice: BattleDice;
   readonly scenario: Scenario;
-  /** The start-of-turn state; orders validate against it (M1). */
+  /** The start-of-turn state; orders validate against it. */
   readonly start: GameState;
-  /** Section 2: the seeded streams of the other roll kinds (weather, raid, general death). */
+  /** The seeded streams of the other roll kinds (weather, raid, general death). */
   readonly streams: RollStreams;
   readonly submissions: readonly PlayerSubmission[];
 }
 
-/** Step 1's sorting of the submitted orders (M1, M9, M11). */
+/** Step 1's sorting of the submitted orders. */
 export interface RevealedOrders {
   /** Valid moves that are not reinforcements. */
   readonly advances: readonly MoveOrder[];
@@ -46,37 +47,41 @@ export interface RevealedOrders {
   readonly valid: readonly MoveOrder[];
 }
 
-/** The Milestone 3 part of the state, which the new phases update. */
-export type SystemState = Omit<GameState, "cityControl" | "control" | "fortification" | "turnNumber" | "units">;
+/**
+ * The game state the rule areas keep: everything but the board (units, control,
+ * fortification) and the turn number, which the draft holds apart.
+ */
+export type AreaState = Omit<GameState, "cityControl" | "control" | "fortification" | "turnNumber" | "units">;
 
 /**
- * A turn being resolved: each phase takes the draft and returns the next one (section 2).
+ * A turn being resolved: each phase takes the draft and returns the next one.
  * Fields a phase has not reached yet hold their empty or start-of-turn values.
  */
 export interface TurnDraft {
+  /** The rest of the game state, as the rule areas have updated it. */
+  readonly areaState: AreaState;
   /** Units where they stand now, with their men, morale and fatigue. */
   readonly armies: Armies;
   readonly control: Pick<GameState, "cityControl" | "control">;
-  /** Outcomes of the Milestone 3 systems, in the order phases add them. */
+  /** Outcomes of the turn, in the order phases add them. */
   readonly events: readonly SystemOutcome[];
   readonly fortification: GameState["fortification"];
-  /** Step 5's territory battles, arrivals and departures (M17-M19). */
+  /** Step 5's territory battles, arrivals and departures. */
   readonly front: FrontResolution;
   readonly input: TurnInput;
-  /** Step 4's meeting battles (M20). */
+  /** Step 4's meeting battles. */
   readonly meetings: MeetingResolution;
   readonly orders: RevealedOrders;
   readonly recovered: readonly RecoveredOutcome[];
   /** Each area's turn-only data (`TurnScratch`). */
   readonly scratch: TurnScratch;
-  /** Returns, retreats and surrenders settled by steps 6 and 7 (M21). */
+  /** Returns, retreats and surrenders settled by steps 6 and 7. */
   readonly settled: readonly Settled[];
-  /** Step 7's standing battles (M27). */
+  /** Step 7's standing battles. */
   readonly standing: readonly PendingBattle[];
   /** Step 7's battles with several sides, to be told in the report. */
   readonly standingStories: readonly PendingStory[];
   readonly subTerritoryChanges: readonly SubTerritoryChange[];
-  readonly systems: SystemState;
   readonly victory: { readonly progress: readonly VictoryProgress[]; readonly result?: VictoryResult };
 }
 
@@ -89,16 +94,22 @@ export interface TurnDraft {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- filled by declaration merging in engine/modules/<area>.ts
 export interface TurnScratch {}
 
-/** One step of the turn (section 2), or one module's part of it. */
+/** One step of the turn, or one module's part of it. */
 export type Phase = (draft: TurnDraft) => TurnDraft;
 
 export function startDraft(input: TurnInput): TurnDraft {
   const { start } = input;
   const { cityControl, control, fortification, units } = start;
   const { generals, raidCuts, raised, reveals, subTerritories, training, treasuries } = start;
-  const systems: SystemState = {
+  const areaState: AreaState = {
     ...(start.manifest === undefined ? {} : { manifest: start.manifest }),
-    generals, raidCuts, raised, reveals, subTerritories, training, treasuries,
+    generals,
+    raidCuts,
+    raised,
+    reveals,
+    subTerritories,
+    training,
+    treasuries,
     ...(start.diplomacy === undefined ? {} : { diplomacy: start.diplomacy }),
     ...(start.carry === undefined ? {} : { carry: start.carry }),
     ...(start.builtLinks === undefined ? {} : { builtLinks: start.builtLinks }),
@@ -120,19 +131,30 @@ export function startDraft(input: TurnInput): TurnDraft {
     standing: [],
     standingStories: [],
     subTerritoryChanges: [],
-    systems,
+    areaState,
     victory: { progress: [] }
   };
 }
 
 /** The state the draft has reached. After the last phase it is the turn's final state. */
 export function draftState(draft: TurnDraft): GameState {
-  // Item 23: the roles are the systems' own, so roles cleared this turn do not come back from the start.
+  // The roles are the areas' own, so roles cleared this turn do not come back from the start.
   return {
     ...withoutRoles(draft.input.start),
-    ...draft.systems,
+    ...draft.areaState,
     ...draft.control,
     fortification: draft.fortification,
     units: draft.armies
   };
+}
+
+/** Orders of one kind that passed step 1's validation (failed ones are in `orders.rejected`). */
+export function validOrdersOf<Kind extends Order["kind"]>(
+  draft: TurnDraft,
+  kind: Kind
+): readonly Extract<Order, { kind: Kind }>[] {
+  const rejected = new Set<Order>(draft.orders.rejected.map((outcome) => outcome.order));
+  return draft.input.submissions
+    .flatMap((submission) => submission.orders)
+    .filter((order): order is Extract<Order, { kind: Kind }> => order.kind === kind && !rejected.has(order));
 }

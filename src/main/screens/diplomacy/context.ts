@@ -33,6 +33,8 @@ export function useDiplomacy(): DiplomacyContext {
 /** Puts the keyboard on a view's heading when it opens, so a screen reader starts at the top of what changed. */
 export function useHeadingFocus<Element extends HTMLElement>(): React.RefObject<Element | null> {
   const ref = useRef<Element>(null);
-  useEffect(() => { ref.current?.focus({ preventScroll: false }); }, []);
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: false });
+  }, []);
   return ref;
 }

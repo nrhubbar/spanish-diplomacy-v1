@@ -24,7 +24,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** L30: seats name known factions and personas, what a seat plays is a whole profile in range, and `typeWorth` names unit types. */
+/** Seats name known factions and personas, what a seat plays is a whole profile in range, and `typeWorth` names unit types. */
 export function checkPersonas(document: ScenarioDocument, issues: Issues): void {
   const { ai } = document;
   const factions = idSet(document.factions);
@@ -40,7 +40,9 @@ export function checkPersonas(document: ScenarioDocument, issues: Issues): void 
     issues.ref(`ai.seats.${factionId}`, persona, personas, "persona");
     if (!factions.has(factionId) || !personas.has(persona) || ai.profiles[factionId] === undefined) continue;
     for (const problem of aiProfileSchema.safeParse(seatProfile(ai, factionId)).error?.issues ?? []) {
-      issues.add(`ai.seats.${factionId}: persona "${persona}" makes ${problem.path.join(".")} invalid: ${problem.message} (L30)`);
+      issues.add(
+        `ai.seats.${factionId}: persona "${persona}" makes ${problem.path.join(".")} invalid: ${problem.message} (L30)`
+      );
     }
   }
 }

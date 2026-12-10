@@ -10,7 +10,7 @@ import dugIn from "./emblems/dug-in.svg?raw";
 import recovered from "./emblems/recovered.svg?raw";
 import reinforcementArrived from "./emblems/reinforcement-arrived.svg?raw";
 import surrendered from "./emblems/surrendered.svg?raw";
-import type { OutcomeKey } from "../../presentation/outcomes";
+import type { OutcomeKey } from "../../presentation/report/outcomeKeys";
 
 /** Raw turn-report emblem sources, one per outcome key. Sanitize before use. */
 export const emblemSources: Readonly<Record<OutcomeKey, string>> = {

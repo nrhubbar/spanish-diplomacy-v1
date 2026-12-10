@@ -1,12 +1,23 @@
 import { expect, type Page, test } from "@playwright/test";
-import { bar, cardHost, chooseMove, endTurn, giveOrderTo, noOrderYet, selectTerritory, startGame, unitsSection } from "./turn";
+import {
+  bar,
+  cardHost,
+  chooseMove,
+  endTurn,
+  giveOrderTo,
+  noOrderYet,
+  selectTerritory,
+  startGame,
+  topBar,
+  unitsSection
+} from "./turn";
 
 // The card host's size, Invade and Reinforce, and the casualties, in a real layout.
 
 const fits = (page: Page): Promise<boolean> =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-/** Opens an enemy place, whose card ends with its Invade section (Revision 2: no Invade button). */
+/** Opens an enemy place, whose card ends with its Invade section (no Invade button). */
 async function invade(page: Page, territoryId: string, name: string): Promise<void> {
   await selectTerritory(page, territoryId);
   await expect(cardHost(page).getByRole("heading", { name: `Invade ${name}` })).toBeVisible();
@@ -15,7 +26,10 @@ async function invade(page: Page, territoryId: string, name: string): Promise<vo
 /** Give the order, at the end of a scroll; greyed, its name carries its reason. */
 const give = (page: Page) => cardHost(page).getByRole("button", { name: /^Give the order/ });
 
-test("the card docks right, 400 px wide, under the top bar, beside the dock, and nothing scrolls sideways", async ({ isMobile, page }) => {
+test("the card docks right, 400 px wide, under the top bar, beside the dock, and nothing scrolls sideways", async ({
+  isMobile,
+  page
+}) => {
   test.skip(isMobile, "A phone's card sits at the bottom (below).");
   await startGame(page);
   await selectTerritory(page, "madrid");
@@ -23,10 +37,15 @@ test("the card docks right, 400 px wide, under the top bar, beside the dock, and
   for (const width of [1440, 1280, 1024]) {
     await page.setViewportSize({ height: 800, width });
     await expect.poll(async () => Math.round((await card.boundingBox())?.width ?? 0)).toBe(400);
-    const [box, top, dock, main] = await Promise.all([card.boundingBox(), page.locator(".top-bar").boundingBox(), page.locator(".bottom-bar .bar-items").boundingBox(), page.locator(".bottom-bar .bar-main").boundingBox()]);
+    const [box, top, dock, main] = await Promise.all([
+      card.boundingBox(),
+      topBar(page).boundingBox(),
+      page.locator(".bottom-bar .bar-items").boundingBox(),
+      page.locator(".bottom-bar .bar-main").boundingBox()
+    ]);
     expect(Math.round((box?.x ?? 0) + (box?.width ?? 0))).toBe(width);
     expect(box?.y ?? 0).toBeGreaterThanOrEqual((top?.y ?? 0) + (top?.height ?? 0) - 1);
-    // Revision 3 (item 24): no bottom bar on a wide screen; the card runs to the foot of the
+    // No bottom bar on a wide screen; the card runs to the foot of the
     // window, and the dock and the main button float over the map, left of it.
     expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(800);
     expect((dock?.x ?? 0) + (dock?.width ?? 0)).toBeLessThanOrEqual((box?.x ?? 0) + 1);
@@ -34,7 +53,7 @@ test("the card docks right, 400 px wide, under the top bar, beside the dock, and
     expect(main?.x ?? 0).toBeGreaterThan((dock?.x ?? 0) + (dock?.width ?? 0));
     expect(await fits(page)).toBe(true);
   }
-  // Revision 3 (item 22): the grip on its left edge widens it with Left, and Enter puts it back.
+  // The grip on its left edge widens it with Left, and Enter puts it back.
   const grip = page.getByRole("separator", { exact: true, name: "Pane width" });
   await grip.focus();
   await page.keyboard.press("ArrowLeft");
@@ -54,15 +73,24 @@ test("Invade lists every force that can reach, with the forecast on top and Give
   const cantabria = forces.filter({ has: page.locator("summary", { hasText: "From Cantabria" }) });
   await cantabria.locator("> summary").click();
   await card.getByRole("button", { exact: true, name: "Add Cantabria" }).click();
-  await expect(card.getByRole("button", { exact: true, name: "Remove Cantabria" })).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByRole("button", { exact: true, name: "Remove Cantabria" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
   await expect(card.getByText("1 unit from Cantabria")).toBeVisible();
   await expect(card.getByText(/^≈ \d+:\d+ · \d+%$/)).toBeVisible();
   await expect(give(page)).toBeEnabled();
   // A tap on a force's place on the map adds it too.
   await selectTerritory(page, "madrid");
   await expect(card.locator(".forecast-lines")).toContainText(/\d+ units? from Madrid/);
-  await forces.filter({ has: page.locator("summary", { hasText: "From Madrid" }) }).locator("> summary").click();
-  await expect(card.getByRole("button", { exact: true, name: "Remove Madrid" })).toHaveAttribute("aria-pressed", "true");
+  await forces
+    .filter({ has: page.locator("summary", { hasText: "From Madrid" }) })
+    .locator("> summary")
+    .click();
+  await expect(card.getByRole("button", { exact: true, name: "Remove Madrid" })).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
   expect(await card.locator(".card-body").evaluate((body) => body.scrollWidth <= body.clientWidth)).toBe(true);
   await give(page).click();
   await expect(card.getByRole("status")).toContainText("Castilla y León");
@@ -78,9 +106,14 @@ test("taking back an attack takes its Air Support off the map too", async ({ isM
   await giveOrderTo(page, "Castilla y León");
   const card = cardHost(page);
   // The bomber is a unit of Madrid's, still in No order yet; its missions are rows under it, given on a tap.
-  await noOrderYet(card).getByRole("checkbox", { name: /^Breguet XIX Light Bombers/ }).check();
+  await noOrderYet(card)
+    .getByRole("checkbox", { name: /^Breguet XIX Light Bombers/ })
+    .check();
   await card.getByRole("button", { name: /^Air Support/ }).click();
-  await card.getByRole("list", { name: "Air Support" }).getByRole("button", { name: /^Castilla y León/ }).click();
+  await card
+    .getByRole("list", { name: "Air Support" })
+    .getByRole("button", { name: /^Castilla y León/ })
+    .click();
   await expect(card.getByRole("status")).toContainText("Castilla y León");
   await expect(page.locator(".map-routes .map-route")).toHaveCount(1);
   await expect(page.locator(".air-mission-line")).toHaveCount(1);
@@ -88,7 +121,9 @@ test("taking back an attack takes its Air Support off the map too", async ({ isM
   await card.getByRole("button", { exact: true, name: "Remove Madrid to Castilla y León" }).click();
   await expect(page.locator(".map-routes .map-route")).toHaveCount(0);
   await expect(page.locator(".air-mission-line")).toHaveCount(0);
-  await expect(card).toContainText("Air Support over Castilla y León is cancelled too. None of your units go there now.");
+  await expect(card).toContainText(
+    "Air Support over Castilla y León is cancelled too. None of your units go there now."
+  );
 });
 
 test("on a phone the card takes the bottom half, and up to 85% for Units or Invade", async ({ isMobile, page }) => {
@@ -126,19 +161,23 @@ test("Reinforce sends a force by the route the trains can take, and the order ho
   await page.route(/\/spanish-civil-war-1936\/scenario\.json/, async (route) => {
     const response = await route.fetch();
     const body = await response.text();
-    const fewer = body.replace('"unitsPerLevel":2', '"unitsPerLevel":1').replace('"rail-capacity","@data":{"units":2}', '"rail-capacity","@data":{"units":1}');
+    const fewer = body
+      .replace('"unitsPerLevel":2', '"unitsPerLevel":1')
+      .replace('"rail-capacity","@data":{"units":2}', '"rail-capacity","@data":{"units":1}');
     expect(fewer).not.toBe(body);
     await route.fulfill({ body: fewer, response });
   });
   await startGame(page);
   await selectTerritory(page, "valencia");
   const card = cardHost(page);
-  // Reinforce is a row of Orders (Revision 2: no More…), target first; Revision 4: under No order yet.
+  // Reinforce is a row of Orders (no More…), target first; under No order yet.
   await card.getByRole("button", { exact: true, name: "Reinforce" }).click();
   await expect(card.getByRole("heading", { name: "Reinforce Valencia" })).toBeVisible();
-  const madrid = card.locator('details.fold[data-section="force"]').filter({ has: page.locator("summary", { hasText: "From Madrid" }) });
+  const madrid = card
+    .locator('details.fold[data-section="force"]')
+    .filter({ has: page.locator("summary", { hasText: "From Madrid" }) });
   await madrid.locator("> summary").click();
-  // The section says how they go (U-21).
+  // The section says how they go.
   await expect(madrid.locator(".card-note")).toContainText(/ · by (rail|march)|units? ·/);
   await card.getByRole("button", { exact: true, name: "Add Madrid" }).click();
   await expect(card.getByText(/units? from Madrid$/)).toBeVisible();
@@ -149,6 +188,6 @@ test("Reinforce sends a force by the route the trains can take, and the order ho
   await give(page).click();
   await expect(card.getByRole("heading", { name: "Valencia" })).toBeVisible();
   await expect(card.locator(".card-feedback")).toHaveAttribute("data-tone", "given");
-  // Revision 4: an order that comes from elsewhere is listed after Units' groups.
+  // An order that comes from elsewhere is listed after Units' groups.
   await expect(unitsSection(card).getByRole("list", { name: "Orders here" })).toContainText("Madrid to Valencia");
 });

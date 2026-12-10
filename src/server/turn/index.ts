@@ -1,7 +1,18 @@
 import type { GameId } from "../../main/game/types";
 import { resolveTurn, type ResolveResult, type TurnDeps } from "./resolve";
 
-export { type CommittedTurn, deadlineWhenReopened, deadlineWhenSent, type LogLine, type ResolveOptions, type ResolveOutcome, type ResolveReason, type ResolveResult, resolveTurn, type TurnDeps } from "./resolve";
+export {
+  type CommittedTurn,
+  deadlineWhenReopened,
+  deadlineWhenSent,
+  type LogLine,
+  type ResolveOptions,
+  type ResolveOutcome,
+  type ResolveReason,
+  type ResolveResult,
+  resolveTurn,
+  type TurnDeps
+} from "./resolve";
 export { sweepDeadlines, type SweepResult } from "./sweep";
 
 /**

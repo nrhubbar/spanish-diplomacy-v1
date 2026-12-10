@@ -3,52 +3,52 @@ import type { TraitEffect, WeatherEffect } from "./effects";
 import type { AirBattleRow } from "./outcomes/air";
 import type { FactionModifier, SourceCitation } from "./scenario";
 
-/** D2: how hard a grade hits one side. `lossPercent` 100 destroys the side. */
+/** How hard a grade hits one side. `lossPercent` 100 destroys the side. */
 export interface GradeSideEffect {
   readonly demoralized: "none" | "half" | "all";
   /** Share of each army's men lost, in percent: the 10, 20 and 35 steps, or 100. */
   readonly lossPercent: number;
 }
 
-/** D2: one entry of the grade catalogue. */
+/** One entry of the grade catalogue. */
 export interface GradeDefinition {
   readonly attacker: GradeSideEffect;
   readonly defender: GradeSideEffect & {
     /** "Defender broken": the weakest defending unit is destroyed. */
     readonly weakestDestroyed: boolean;
   };
-  /** P4: sub-territories that change hands: 0, 1, 2, or the whole territory. */
+  /** Sub-territories that change hands: 0, 1, 2, or the whole territory. */
   readonly ground: 0 | 1 | 2 | "all";
   readonly id: GradeId;
   readonly name: string;
 }
 
-/** D3, D4, D7, C6: the named d20 roll modifiers, signed from the attacker's view where it matters. */
+/** The named d20 roll modifiers, signed from the attacker's view where it matters. */
 export interface D20Modifiers {
-  /** M5, D7: an amphibious assault (negative). */
+  /** An amphibious assault (negative). */
   readonly amphibious: number;
-  /** D4: city barricades, for the defender. */
+  /** City barricades, for the defender. */
   readonly barricades: number;
-  /** D3: per halving of the odds below 1:1 (positive, subtracted). */
+  /** Per halving of the odds below 1:1 (positive, subtracted). */
   readonly belowOneToOnePenalty: number;
-  /** C6, D6: a fatigued side (negative). */
+  /** A fatigued side (negative). */
   readonly fatigued: number;
-  /** R8: what one pip of works takes off the attacker's roll (`worksPerTurn`), and the most all pips may take (`worksMax`). */
+  /** What one pip of works takes off the attacker's roll (`worksPerTurn`), and the most all pips may take (`worksMax`). */
   readonly worksMax: number;
   readonly worksPerTurn: number;
 }
 
-/** C6: the fatigue track, 0 to `demoralizedLevel`. */
+/** The fatigue track, 0 to `demoralizedLevel`. */
 export interface FatigueRules {
-  /** C6, D6: units at this level or above count as fatigued. */
+  /** Units at this level or above count as fatigued. */
   readonly fatiguedLevel: number;
-  /** C6: reaching this level demoralizes the unit. */
+  /** Reaching this level demoralizes the unit. */
   readonly demoralizedLevel: number;
 }
 
-/** D1-D7: the d20 battle rules. */
+/** The d20 battle rules. */
 export interface D20Rules {
-  /** D6: a unit below this share of its full strength is destroyed. */
+  /** A unit below this share of its full strength is destroyed. */
   readonly breakUpShare: number;
   readonly factionModifiers: readonly FactionModifier[];
   readonly fatigue: FatigueRules;
@@ -58,7 +58,7 @@ export interface D20Rules {
   readonly table: readonly (readonly GradeId[])[];
 }
 
-/** T2: one weather outcome, with its attack modifier (D7) and effects (T4). */
+/** One weather outcome, with its attack modifier and effects. */
 export interface WeatherOutcome {
   readonly attackRoll: number;
   readonly effects: readonly WeatherEffect[];
@@ -79,7 +79,7 @@ export interface WeatherBand {
   readonly upTo: number;
 }
 
-/** T2: a climate zone. Each seasonal table runs from the best weather to the worst, ending at 20. */
+/** A climate zone. Each seasonal table runs from the best weather to the worst, ending at 20. */
 export interface WeatherZone {
   readonly coastal: boolean;
   readonly id: WeatherZoneId;
@@ -94,7 +94,7 @@ export interface WeatherRules {
 }
 
 /**
- * T1: turns from a start date, each a season (4 a year), a month (12) or half a month (24). Turn
+ * Turns from a start date, each a season (4 a year), a month (12) or half a month (24). Turn
  * 1 is the start; `half` says which half of its month under half-month turns (absent: early).
  */
 export interface CalendarRules {
@@ -102,39 +102,36 @@ export interface CalendarRules {
   readonly turnsPerYear: 4 | 12 | 24;
 }
 
-/** U3: the raid roll's outcomes. */
+/** The raid roll's outcomes. */
 export const raidOutcomes = ["air-eliminated", "nothing-hit", "income-cut", "building-hit"] as const;
 export type RaidOutcome = (typeof raidOutcomes)[number];
 
-/** U2-U4, D7: the air module's numbers. */
+/** The air module's numbers. */
 export interface AirRules {
-  /**
-   * U5 (AG-8): a general whose army is destroyed or routed dies on a d20 roll at or under this
-   * (0 when absent: generals never die). Generals have no rule area of their own (CT-4).
-   */
-  readonly generalDeathRoll?: number | undefined;
-  /** R11: the air battle's table by score (0 to 20), best for the defender first, ending at 20. */
+  /** The air battle's table by score (0 to 20), best for the defender first, ending at 20. */
   readonly battleTable: readonly AirBattleRow[];
-  /** U3: each enemy fighter intercepting a raid takes this (negative) from its roll. */
+  /** Each enemy fighter intercepting a raid takes this (negative) from its roll. */
   readonly interceptRoll: number;
-  /** U3: the d20 raid table, best for the defender first, ending at 20. */
+  /** The d20 raid table, best for the defender first, ending at 20. */
   readonly raidTable: readonly { readonly outcome: RaidOutcome; readonly upTo: number }[];
-  /** U4, D7: turns a recon reveal lasts. */
+  /** Turns a recon reveal lasts. */
   readonly reconTurns: number;
-  /** R11: the most aircraft whose Air Support counts for one side; absent means no cap. */
+  /** The most aircraft whose Air Support counts for one side; absent means no cap. */
   readonly supportMax?: number | undefined;
 }
 
-/** U5: a general's trait. */
+/** A general's trait. */
 export interface GeneralTrait {
   readonly effects: readonly TraitEffect[];
   readonly id: TraitId;
   readonly name: string;
 }
 
-/** U5: one named commander. A faction's roster is its generals in scenario order. */
-/** D7 (Revision 2): how generals come back. */
+/** One named commander. A faction's roster is its generals in scenario order. */
+/** How generals come back. */
 export interface GeneralRules {
+  /** A general whose army is destroyed or routed dies on a d20 roll at or under this; 0, never. */
+  readonly deathRoll: number;
   /** Turns from the turn a general dies or is sacked to the turn his replacement starts in the faction's capital (1: the next). */
   readonly replacementTurns: number;
 }
@@ -148,7 +145,7 @@ export interface GeneralDefinition {
 }
 
 /**
- * E7, EB-15: how much of what Recruit orders leave a computer player spends on Build orders. It
+ * How much of what Recruit orders leave a computer player spends on Build orders. It
  * builds only where a sub-territory's queue is empty.
  */
 export interface AiBuildBudget {
@@ -159,22 +156,24 @@ export interface AiBuildBudget {
   /** Share of each resource left after this turn's Recruit orders that builds may spend. */
   readonly spendShare: number;
   /**
-   * M5: share of each resource that builds cost which the Recruit planner leaves unspent. It
+   * Share of each resource that builds cost which the Recruit planner leaves unspent. It
    * leaves at least the price of the development item it saves for (`developmentProjects`).
    */
   readonly reserveShare: number;
   /**
-   * M5: development items (Farms, Mines, Industry) the faction keeps in its queues. While it has
+   * Development items (Farms, Mines, Industry) the faction keeps in its queues. While it has
    * fewer, Recruit orders leave the best one's price and Build orders buy it first.
    */
   readonly developmentProjects: number;
-  /** M5: the most of a resource's balance the saved-for development item may take; above it, Recruit orders come first. */
+  /** The most of a resource's balance the saved-for development item may take; above it, Recruit orders come first. */
   readonly developmentShare: number;
 }
 
-/** E7: a computer player's weights for one faction. The strategy logic stays in code. */
+/** A computer player's weights for one faction. The strategy logic stays in code. */
 export interface AiProfile {
-  /** EB-15: the Build budget; required with an economy module (L27). */
+  /** `hold`: never attacks; its units move only within ground it controls (`ai/stance.ts`). Absent means fight. */
+  readonly stance?: "fight" | "hold";
+  /** The Build budget; required with an economy module. */
   readonly builds?: AiBuildBudget;
   readonly computer: {
     readonly approachObjective: number;
@@ -195,7 +194,7 @@ export interface AiProfile {
     readonly thrift?: number | undefined;
   };
   readonly air: {
-    /** R11: the least chance that an attack's Air Support applies after the air battle, for aircraft to fly it. */
+    /** The least chance that an attack's Air Support applies after the air battle, for aircraft to fly it. */
     readonly supportChance: number;
   };
   readonly recruits: {
@@ -230,7 +229,7 @@ export interface AiProfile {
   /**
    * `steps` and `perStep` raise the stakes of a rival's territories as it nears victory, so the
    * faction attacks the leader. `critical` raises, by stake times (1 + critical), a territory whose
-   * change of hands alone would decide the game (D23): ground, whoever holds it, that a rival in
+   * change of hands alone would decide the game: ground, whoever holds it, that a rival in
    * reach or the faction itself would win by taking.
    */
   readonly victoryAlarm: {
@@ -243,20 +242,20 @@ export interface AiProfile {
     readonly steps: number;
   };
   /**
-   * C1, D24: when to Withdraw from contested ground, by the chance (from the engine's odds for
+   * When to Withdraw from contested ground, by the chance (from the engine's odds for
    * the standing battle) that the enemy takes the territory whole this turn. `lastStandTakeChance`
    * applies to the faction's seat, its last objective and a victory-critical territory.
    */
   readonly withdraw: { readonly hopelessTakeChance: number; readonly lastStandTakeChance: number };
 }
 
-/** E7, H6: computer players' data. */
+/** Computer players' data. */
 export interface AiRules {
-  /** E7: the profile each faction plays, keyed by faction id: its own, with its seat's persona merged over it at load. */
+  /** The profile each faction plays, keyed by faction id: its own, with its seat's persona merged over it at load. */
   readonly profiles: Readonly<Record<FactionId, AiProfile>>;
   /** The persona each faction plays, for the simulation harness to report; absent where none is given. */
   readonly seats?: Readonly<Record<FactionId, string>>;
-  /** M5 Diplomacy: how the computer players weigh treaties, draft them and keep or break their word. Absent: they make no treaties of their own and mark by the plain stand-in rule. */
+  /** Diplomacy: how the computer players weigh treaties, draft them and keep or break their word. Absent: they make no treaties of their own and mark by the plain stand-in rule. */
   readonly diplomacy?: AiDiplomacyRules;
 }
 
@@ -288,7 +287,7 @@ export interface AiMotives {
   readonly wants: readonly { readonly territory: TerritoryId; readonly value: number }[];
 }
 
-/** M5 Diplomacy, the computer players' data: shared numbers, then each faction's motives. */
+/** Diplomacy, the computer players' data: shared numbers, then each faction's motives. */
 export interface AiDiplomacyRules {
   readonly breaks: {
     /** Turns before the first break at which a break costs extra; `earlyBonus` is added to what a break must gain. */

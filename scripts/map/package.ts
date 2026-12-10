@@ -34,7 +34,14 @@ export function hslaColor(color: readonly [number, number, number]): string {
   const lightness = (max + min) / 2;
   const chroma = max - min;
   const saturation = chroma === 0 ? 0 : chroma / (1 - Math.abs(2 * lightness - 1));
-  const sector = chroma === 0 ? 0 : max === red ? ((green - blue) / chroma) % 6 : max === green ? (blue - red) / chroma + 2 : (red - green) / chroma + 4;
+  const sector =
+    chroma === 0
+      ? 0
+      : max === red
+        ? ((green - blue) / chroma) % 6
+        : max === green
+          ? (blue - red) / chroma + 2
+          : (red - green) / chroma + 4;
   const hue = (Math.round(sector * 60) + 360) % 360;
   return `hsla(${String(hue)}, ${String(Math.round(saturation * 100))}%, ${String(Math.round(lightness * 100))}%, 1)`;
 }
@@ -44,6 +51,9 @@ export function hslaColor(color: readonly [number, number, number]): string {
  * package files keep the ASCII-only source rule while carrying accented names.
  */
 export function asciiJson(value: unknown): string {
-  const text = JSON.stringify(value, null, 2).replace(/[^\x20-\x7e\n]/g, (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  const text = JSON.stringify(value, null, 2).replace(
+    /[^\x20-\x7e\n]/g,
+    (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`
+  );
   return `${text}\n`;
 }

@@ -1,16 +1,17 @@
 import type { JSX } from "react";
 import type { ActorKind } from "../engine/types";
+import { useClick } from "../components/MenuButton";
 import { TimerChoice } from "../components/timer/TimerChoice";
 import { useAppDispatch, useRegistry, useSessionIn } from "../hooks";
-import { feedbackText } from "../presentation/feedback";
-import { glyphs } from "../presentation/glyphs";
+import { feedbackText } from "../presentation/orders/feedback";
+import { glyphs } from "../presentation/words/glyphs";
 import { cssVariables } from "../components/style";
-import { chooseScenario, returnHome, setActorKind, startGame } from "../state/gameSlice";
+import { chooseScenario, returnHome, setActorKind, startGame } from "../state/gameActions";
 import "../i18n/en/app";
 import "../i18n/en/home";
 import { useT } from "../i18n/useT";
 
-/** M2 section 3 labels (OD-4). */
+/** The setup screen's labels. */
 const actorOptions: readonly { readonly disabled?: boolean; readonly label: string; readonly value: ActorKind }[] = [
   { label: "Local Player", value: "local-human" },
   { label: "Computer Player", value: "computer" }
@@ -19,14 +20,16 @@ const actorOptions: readonly { readonly disabled?: boolean; readonly label: stri
 export function SetupScreen(): JSX.Element {
   const t = useT();
   const dispatch = useAppDispatch();
+  const click = useClick();
   const registry = useRegistry();
   const session = useSessionIn("setup");
   const { scenario } = registry.require(session.scenarioId);
-  const scenarios = registry.list();
+  const scenarios = registry.list().filter((summary) => summary.listed);
   // The side the one player at this device plays; with several (or none), the campaign.
   const humans = scenario.factions.filter((faction) => session.assignments[faction.id] === "local-human");
   const [only] = humans;
-  const startLabel = humans.length === 1 && only !== undefined ? t("app.setup.startAs", { side: only.name }) : t("app.setup.start");
+  const startLabel =
+    humans.length === 1 && only !== undefined ? t("app.setup.startAs", { side: only.name }) : t("app.setup.start");
 
   return (
     <main className="screen card-screen setup-screen" aria-labelledby="setup-title">
@@ -42,7 +45,11 @@ export function SetupScreen(): JSX.Element {
             }}
             value={scenario.id}
           >
-            {scenarios.map((summary) => <option key={summary.id} value={summary.id}>{summary.name}</option>)}
+            {scenarios.map((summary) => (
+              <option key={summary.id} value={summary.id}>
+                {summary.name}
+              </option>
+            ))}
           </select>
         </label>
       ) : null}
@@ -64,18 +71,40 @@ export function SetupScreen(): JSX.Element {
               value={session.assignments[faction.id]}
             >
               {actorOptions.map((option) => (
-                <option disabled={option.disabled} key={option.value} value={option.value}>{option.label}</option>
+                <option disabled={option.disabled} key={option.value} value={option.value}>
+                  {option.label}
+                </option>
               ))}
             </select>
           </article>
         ))}
       </div>
-      {/* Revision 4 (items 2, 3): Back and Start stay on screen, however many sides the scenario has. */}
+      {/* Back and Start stay on screen, however many sides the scenario has. */}
       <footer className="setup-bar">
-        {session.feedback === undefined ? null : <p className="inline-feedback" role="alert">{feedbackText(scenario, session.feedback)}</p>}
+        {session.feedback === undefined ? null : (
+          <p className="inline-feedback" role="alert">
+            {feedbackText(scenario, session.feedback)}
+          </p>
+        )}
         <div className="screen-actions">
-          <button className="secondary-button" onClick={() => { dispatch(returnHome()); }} type="button">{t("home.back")}</button>
-          <button onClick={() => { dispatch(startGame()); }} type="button">{startLabel}</button>
+          <button
+            className="secondary-button"
+            onClick={() => {
+              dispatch(returnHome());
+            }}
+            type="button"
+          >
+            {t("home.back")}
+          </button>
+          <button
+            onClick={() => {
+              click();
+              dispatch(startGame());
+            }}
+            type="button"
+          >
+            {startLabel}
+          </button>
         </div>
       </footer>
     </main>

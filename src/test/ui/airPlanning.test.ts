@@ -1,19 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { missionTerritory } from "../../main/engine/air/validation";
 import { initialGameState } from "../../main/engine/resolution";
-import type { AirMission, GameState, RaisedUnitDefinition, Scenario, SubTerritoryId, UnitTypeId } from "../../main/engine/types";
+import type {
+  AirMission,
+  GameState,
+  RaisedUnitDefinition,
+  Scenario,
+  SubTerritoryId,
+  UnitTypeId
+} from "../../main/engine/types";
 import { emptyPlan, isAircraft, planOrders, raidPreview, withOrders } from "../../main/state/planning";
-import { faction, move, spainWithAir, territory, unit } from "../support";
+import { faction, move, spainWithAir, territory, unit } from "../support/support";
 
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 
 /** Adds a unit raised in play, as `GameState.raised` carries it. */
 function withRaised(state: GameState, id: string, factionId: string, type: string, territoryId: string): GameState {
-  const definition: RaisedUnitDefinition = { factionId: faction(factionId), fullStrength: 300, id: unit(id), type: type as UnitTypeId };
+  const definition: RaisedUnitDefinition = {
+    factionId: faction(factionId),
+    fullStrength: 300,
+    id: unit(id),
+    type: type as UnitTypeId
+  };
   return {
     ...state,
     raised: { ...state.raised, [id]: definition },
-    units: { ...state.units, [id]: { factionId: faction(factionId), fatigue: 0, id: unit(id), morale: { demoralized: false, quietTurns: 0 }, strength: 300, territoryId: territory(territoryId) } }
+    units: {
+      ...state.units,
+      [id]: {
+        factionId: faction(factionId),
+        fatigue: 0,
+        id: unit(id),
+        morale: { demoralized: false, quietTurns: 0 },
+        strength: 300,
+        territoryId: territory(territoryId)
+      }
+    }
   };
 }
 
@@ -25,8 +47,17 @@ describe("air orders in the plan (U2, U5)", () => {
   it("submits one order per unit: the one given last", () => {
     expect(planOrders(emptyPlan)).toEqual([]);
     const sack = { factionId: faction("republic"), kind: "sack" as const, unitId: unit("rep-general-miaja") };
-    const flight = { factionId: faction("republic"), kind: "air-mission" as const, mission: raidBurgos, unitId: unit("rep-breguet-bombers") };
-    expect(planOrders(withOrders(emptyPlan, [move("republic", "rep-general-miaja", "madrid", "castilla-la-mancha"), sack, flight]))).toEqual([sack, flight]);
+    const flight = {
+      factionId: faction("republic"),
+      kind: "air-mission" as const,
+      mission: raidBurgos,
+      unitId: unit("rep-breguet-bombers")
+    };
+    expect(
+      planOrders(
+        withOrders(emptyPlan, [move("republic", "rep-general-miaja", "madrid", "castilla-la-mancha"), sack, flight])
+      )
+    ).toEqual([sack, flight]);
   });
 
   it("tells aircraft from ground units", () => {
@@ -58,7 +89,13 @@ describe("the raid preview (U3)", () => {
   });
 
   it("counts anti-air at the target and enemy fighters that reach it", () => {
-    const defended = withRaised(withRaised(state, "north-flak", "north", "anti-air-battery", "castilla-y-leon"), "north-fighters", "north", "fighter-squadron", "castilla-y-leon");
+    const defended = withRaised(
+      withRaised(state, "north-flak", "north", "anti-air-battery", "castilla-y-leon"),
+      "north-fighters",
+      "north",
+      "fighter-squadron",
+      "castilla-y-leon"
+    );
     const preview = raidPreview(scenario, defended, unit("rep-breguet-bombers"), sub("burgos"));
     expect(preview?.antiAir).toBe(-3);
     expect(preview?.fightersInReach).toBe(1);
@@ -78,7 +115,10 @@ describe("the raid preview (U3)", () => {
   });
 
   it("skips raid-table gaps without a band", () => {
-    const gappy: Scenario = { ...scenario, air: { ...scenario.air!, raidTable: [{ outcome: "income-cut", upTo: 10 }] } };
+    const gappy: Scenario = {
+      ...scenario,
+      air: { ...scenario.air!, raidTable: [{ outcome: "income-cut", upTo: 10 }] }
+    };
     const preview = raidPreview(gappy, state, unit("rep-breguet-bombers"), sub("burgos"));
     expect(preview?.chances["income-cut"]).toBeCloseTo(0.5);
     expect(preview?.chances["building-hit"]).toBe(0);

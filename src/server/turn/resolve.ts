@@ -2,7 +2,8 @@ import { clockDeadline, playersOf, runningClocks, turnDeadline } from "../../mai
 import { expireTurn, recordProblem, resolveReady } from "../../main/game/service";
 import type { GameId, GameRecord, ResolveEntropy } from "../../main/game/types";
 import { diplomacyView } from "../../main/engine/diplomacy/view";
-import type { Scenario, ScenarioId } from "../../main/engine/types";
+import type { Scenario } from "../../main/engine/types";
+import type { Scenarios } from "../app/ports";
 import { StoreError, type DeadlineChange, type GameStore, type SaveResult, type StoredGame } from "../store/port";
 
 export type ResolveReason = "all-sent" | "deadline";
@@ -88,7 +89,8 @@ export interface TurnDeps {
   /** A game of computers plays at most this many turns; then it stops (its deadline is cleared). Default 300. */
   readonly turnLimit?: number;
   readonly now: () => number;
-  readonly scenarios: (id: ScenarioId) => { readonly scenario: Scenario; readonly version: string };
+  /** The rules a game was made with, or nothing for a scenario this server does not ship. */
+  readonly scenarios: Scenarios;
   readonly stage: string;
   readonly store: GameStore;
 }
@@ -99,8 +101,10 @@ export interface ResolveOptions {
 }
 
 const stopped = (record: GameRecord): boolean => record.status === "stopped";
-const everyoneEnded = (record: GameRecord): boolean => Object.values(record.orders).every((saved) => saved?.ended === true);
-const countOf = (turn: GameRecord["turns"][number] | undefined, kinds: readonly string[]): number => turn?.outcomes.filter((outcome) => kinds.includes(outcome.kind)).length ?? 0;
+const everyoneEnded = (record: GameRecord): boolean =>
+  Object.values(record.orders).every((saved) => saved?.ended === true);
+const countOf = (turn: GameRecord["turns"][number] | undefined, kinds: readonly string[]): number =>
+  turn?.outcomes.filter((outcome) => kinds.includes(outcome.kind)).length ?? 0;
 
 /**
  * What an api handler adds to the save that leaves every seat ended (End Turn by the last human):
@@ -109,7 +113,9 @@ const countOf = (turn: GameRecord["turns"][number] | undefined, kinds: readonly 
  * is still planning (leave the deadline alone).
  */
 export function deadlineWhenSent(record: GameRecord, now: number): DeadlineChange | undefined {
-  return record.status === "planning" && everyoneEnded(record) ? { at: now, turnNumber: record.state.turnNumber } : undefined;
+  return record.status === "planning" && everyoneEnded(record)
+    ? { at: now, turnNumber: record.state.turnNumber }
+    : undefined;
 }
 
 /**
@@ -120,7 +126,11 @@ export function deadlineWhenSent(record: GameRecord, now: number): DeadlineChang
  * or the row is cleared for a game with no timer. While others were still planning the row is the
  * turn's own, and is left alone (`undefined`). `"late"`: the turn's own deadline has already passed.
  */
-export function deadlineWhenReopened(before: GameRecord, reopened: GameRecord, now: number): DeadlineChange | "late" | undefined {
+export function deadlineWhenReopened(
+  before: GameRecord,
+  reopened: GameRecord,
+  now: number
+): DeadlineChange | "late" | undefined {
   if (reopened.status !== "planning" || !everyoneEnded(before)) return undefined;
   if (reopened.timerMinutes === 0) return "clear";
   const at = clockDeadline(reopened);
@@ -133,9 +143,19 @@ export function deadlineWhenReopened(before: GameRecord, reopened: GameRecord, n
  * and its units without orders dig in (the service's `expire`). A clock that was never started
  * is treated as spent too: the deadline is the server's word, not the clock's.
  */
-function atDeadline(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy): ReturnType<typeof expireTurn> {
+function atDeadline(
+  scenario: Scenario,
+  record: GameRecord,
+  now: number,
+  entropy: ResolveEntropy
+): ReturnType<typeof expireTurn> {
   const spent = { budgetMs: 0, runningSince: now, spentMs: 0 };
-  const clocks = { ...record.clocks, ...Object.fromEntries(Object.entries(record.orders).flatMap(([id, saved]) => (saved?.ended === false ? [[id, spent]] : []))) };
+  const clocks = {
+    ...record.clocks,
+    ...Object.fromEntries(
+      Object.entries(record.orders).flatMap(([id, saved]) => (saved?.ended === false ? [[id, spent]] : []))
+    )
+  };
   return expireTurn(scenario, { ...record, clocks }, now, entropy);
 }
 
@@ -144,7 +164,12 @@ function humanActed(record: GameRecord): boolean {
   const acts = record.diplomacyActs?.turn === record.state.turnNumber ? record.diplomacyActs.by : {};
   return Object.entries(record.seats).some(([id, seat]) => {
     const saved = (record.orders as Readonly<Record<string, GameRecord["orders"][keyof GameRecord["orders"]]>>)[id];
-    return seat.kind === "human" && ((acts as Readonly<Record<string, number | undefined>>)[id] ?? 0) > 0 || (seat.kind === "human" && saved !== undefined && (saved.revision > 0 || (saved.ended && saved.timedOut === undefined)));
+    return (
+      (seat.kind === "human" && ((acts as Readonly<Record<string, number | undefined>>)[id] ?? 0) > 0) ||
+      (seat.kind === "human" &&
+        saved !== undefined &&
+        (saved.revision > 0 || (saved.ended && saved.timedOut === undefined)))
+    );
   });
 }
 
@@ -179,7 +204,12 @@ function opened(before: GameRecord, next: GameRecord, now: number, limit: number
  * `afterCommit`, that one push is lost: nothing is repeated, and clients fetch the game again when
  * they reconnect or on the next change.
  */
-export async function resolveTurn(deps: TurnDeps, gameId: GameId, reason: ResolveReason, options: ResolveOptions = {}): Promise<ResolveResult> {
+export async function resolveTurn(
+  deps: TurnDeps,
+  gameId: GameId,
+  reason: ResolveReason,
+  options: ResolveOptions = {}
+): Promise<ResolveResult> {
   const started = deps.now();
   const cap = deps.maxTurnsPerInvocation ?? 5;
   const retries = deps.contentionRetries ?? 3;
@@ -194,11 +224,24 @@ export async function resolveTurn(deps: TurnDeps, gameId: GameId, reason: Resolv
   let carried: StoredGame | undefined;
 
   const line = (stage: LogLine["outcome"], fields: Partial<LogLine> = {}): void => {
-    deps.log({ action: "ResolveTurn", durationMs: deps.now() - started, gameId, outcome: stage, reason, stage: deps.stage, time: new Date(deps.now()).toISOString(), ...fields });
+    deps.log({
+      action: "ResolveTurn",
+      durationMs: deps.now() - started,
+      gameId,
+      outcome: stage,
+      reason,
+      stage: deps.stage,
+      time: new Date(deps.now()).toISOString(),
+      ...fields
+    });
   };
   /** A refused save: false when the call should give up (and has said why). */
   const retry = (saved: Exclude<SaveResult, { readonly ok: true }>, turn: number): boolean => {
-    if (saved.reason === "unknown-game") { outcome = "unknown-game"; line("unknown-game", { turn }); return false; }
+    if (saved.reason === "unknown-game") {
+      outcome = "unknown-game";
+      line("unknown-game", { turn });
+      return false;
+    }
     if (saved.reason === "version-conflict") {
       conflicts += 1;
       lostAt = turn;
@@ -213,19 +256,28 @@ export async function resolveTurn(deps: TurnDeps, gameId: GameId, reason: Resolv
   };
 
   while (resolved < cap) {
-    const stored = carried ?? await deps.store.loadGame(gameId, { now: deps.now(), turns: "all" });
+    const stored = carried ?? (await deps.store.loadGame(gameId, { now: deps.now(), turns: "all" }));
     carried = undefined;
     const step = await decide(deps, stored, reason, options, resolved === 0);
     if (step.kind === "park") {
       const { record } = step;
-      const saved = await deps.store.saveGame({ ...record, status: "stopped", stopReason: "needs-version", version: record.version + 1 }, record.version, deps.now(), { deadline: "clear" });
+      const saved = await deps.store.saveGame(
+        { ...record, status: "stopped", stopReason: "needs-version", version: record.version + 1 },
+        record.version,
+        deps.now(),
+        { deadline: "clear" }
+      );
       if (!saved.ok && retry(saved, record.state.turnNumber)) continue;
-      if (saved.ok) { outcome = "refused"; line("refused", { turn: record.state.turnNumber }); }
+      if (saved.ok) {
+        outcome = "refused";
+        line("refused", { turn: record.state.turnNumber });
+      }
       break;
     }
     if (step.kind === "stop") {
       // Our save lost, and the game is now on another turn: someone else resolved it.
-      const moved = lostAt !== undefined && step.turn !== undefined && step.turn !== lostAt && step.outcome === "not-ready";
+      const moved =
+        lostAt !== undefined && step.turn !== undefined && step.turn !== lostAt && step.outcome === "not-ready";
       outcome = resolved > 0 ? "resolved" : moved ? "already-resolved" : step.outcome;
       line(moved ? "already-resolved" : step.outcome, step.turn === undefined ? {} : { turn: step.turn });
       break;
@@ -234,7 +286,10 @@ export async function resolveTurn(deps: TurnDeps, gameId: GameId, reason: Resolv
     const { record } = game;
     const turn = record.state.turnNumber;
     entropy ??= await deps.entropy();
-    const result = reason === "deadline" && resolved === 0 && !everyoneEnded(record) ? atDeadline(scenario, record, deps.now(), entropy) : resolveReady(scenario, record, deps.now(), entropy);
+    const result =
+      reason === "deadline" && resolved === 0 && !everyoneEnded(record)
+        ? atDeadline(scenario, record, deps.now(), entropy)
+        : resolveReady(scenario, record, deps.now(), entropy);
     if (!result.ok || result.record.turns.length === record.turns.length) {
       outcome = "refused";
       line("refused", { turn });
@@ -245,11 +300,19 @@ export async function resolveTurn(deps: TurnDeps, gameId: GameId, reason: Resolv
     const humans = playersOf(next.seats).length > 0;
     let saved: SaveResult;
     try {
-      saved = await deps.store.saveGame(next, record.version, deps.now(), { deadline: deadlineFor(next, humans, deps.now()), newTurns });
+      saved = await deps.store.saveGame(next, record.version, deps.now(), {
+        deadline: deadlineFor(next, humans, deps.now()),
+        newTurns
+      });
     } catch (error) {
       if (!(error instanceof StoreError) || error.code !== "too-large") throw error;
       // The turn cannot be kept, and trying again every minute never will: stop the game where it stands (what is stored fits), say why, and leave the sweep.
-      await deps.store.saveGame({ ...record, status: "stopped", stopReason: "too-large", version: record.version + 1 }, record.version, deps.now(), { deadline: "clear" });
+      await deps.store.saveGame(
+        { ...record, status: "stopped", stopReason: "too-large", version: record.version + 1 },
+        record.version,
+        deps.now(),
+        { deadline: "clear" }
+      );
       outcome = "too-large";
       line("too-large", { error: `${error.name}: ${error.message}`, turn });
       break;
@@ -261,12 +324,29 @@ export async function resolveTurn(deps: TurnDeps, gameId: GameId, reason: Resolv
     resolved += 1;
     outcome = "resolved";
     const finished = newTurns.at(-1);
-    line("resolved", { battles: countOf(finished, ["battle"]), orders: Object.values(record.orders).reduce((sum, seat) => sum + (seat?.orders.length ?? 0), 0), refusals: countOf(finished, ["invalid-order", "rejected-order"]), turn });
+    line("resolved", {
+      battles: countOf(finished, ["battle"]),
+      orders: Object.values(record.orders).reduce((sum, seat) => sum + (seat?.orders.length ?? 0), 0),
+      refusals: countOf(finished, ["invalid-order", "rejected-order"]),
+      turn
+    });
     entropy = undefined;
     busy = 0;
     conflicts = 0;
     lostAt = undefined;
-    await announce(deps, { ended: next.status === "ended", gameId, ...(publicStandingChanged(scenario, record, next) ? { standing: true } : {}), nextTurn: next.state.turnNumber, reason, resolvedTurn: turn, version: next.version }, line);
+    await announce(
+      deps,
+      {
+        ended: next.status === "ended",
+        gameId,
+        ...(publicStandingChanged(scenario, record, next) ? { standing: true } : {}),
+        nextTurn: next.state.turnNumber,
+        reason,
+        resolvedTurn: turn,
+        version: next.version
+      },
+      line
+    );
     // Only a game with nobody to wait for goes on by itself.
     if (humans || next.status !== "planning") break;
     carried = { meta: game.meta, record: next, turnCount: next.turns.length };
@@ -274,7 +354,11 @@ export async function resolveTurn(deps: TurnDeps, gameId: GameId, reason: Resolv
   return { gameId, outcome, resolved };
 }
 
-async function announce(deps: TurnDeps, turn: CommittedTurn, line: (outcome: LogLine["outcome"], fields?: Partial<LogLine>) => void): Promise<void> {
+async function announce(
+  deps: TurnDeps,
+  turn: CommittedTurn,
+  line: (outcome: LogLine["outcome"], fields?: Partial<LogLine>) => void
+): Promise<void> {
   try {
     await deps.afterCommit?.(turn);
   } catch {
@@ -300,7 +384,13 @@ type Decision =
   | { readonly kind: "park"; readonly record: GameRecord }
   | { readonly kind: "stop"; readonly outcome: ResolveOutcome; readonly turn?: number };
 
-async function decide(deps: TurnDeps, stored: StoredGame | undefined, reason: ResolveReason, options: ResolveOptions, first: boolean): Promise<Decision> {
+async function decide(
+  deps: TurnDeps,
+  stored: StoredGame | undefined,
+  reason: ResolveReason,
+  options: ResolveOptions,
+  first: boolean
+): Promise<Decision> {
   if (stored === undefined) return { kind: "stop", outcome: "unknown-game" };
   const { record } = stored;
   const turn = record.state.turnNumber;
@@ -309,13 +399,9 @@ async function decide(deps: TurnDeps, stored: StoredGame | undefined, reason: Re
     await deps.store.clearDeadline(record.gameId, turn);
     return { kind: "stop", outcome: record.status === "ended" ? "ended" : "stopped", turn };
   }
-  if (first && options.turnNumber !== undefined && options.turnNumber !== turn) return { kind: "stop", outcome: "already-resolved", turn };
-  let rules: ReturnType<TurnDeps["scenarios"]> | undefined;
-  try {
-    rules = deps.scenarios(record.scenarioId);
-  } catch {
-    rules = undefined;
-  }
+  if (first && options.turnNumber !== undefined && options.turnNumber !== turn)
+    return { kind: "stop", outcome: "already-resolved", turn };
+  const rules = deps.scenarios(record.scenarioId);
   if (rules === undefined || recordProblem(record, rules.version) !== undefined) return { kind: "park", record };
   const computersOnly = playersOf(record.seats).length === 0;
   if (computersOnly && turn > (deps.turnLimit ?? 300)) {

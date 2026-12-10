@@ -13,7 +13,9 @@ function validateManifest({ order, scenario, state }: OrderValidationContext<"ma
 /** A type some item unlocks is recruited only by a faction that finished one. */
 function unlockRequirement({ factionId, scenario, state, unitTypeId }: RecruitContext): readonly Refusal[] {
   if (!gatedTypes(scenario, factionId).has(unitTypeId)) return [];
-  return unlockedTypes(scenario, state, factionId).has(unitTypeId) ? [] : [{ code: "manifest-unlock-needed", unitTypeId }];
+  return unlockedTypes(scenario, state, factionId).has(unitTypeId)
+    ? []
+    : [{ code: "manifest-unlock-needed", unitTypeId }];
 }
 
 /** Replenish costs less where an item says so. */

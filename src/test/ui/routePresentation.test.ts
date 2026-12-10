@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
 import type { Scenario, SubTerritoryId } from "../../main/engine/types";
-import { selectionRoutes, subTerritoryName } from "../../main/presentation/movement";
-import { faction, spainWithAir, territory, unit } from "../support";
+import { selectionRoutes, subTerritoryName } from "../../main/presentation/board/routes";
+import { faction, spainWithAir, territory, unit } from "../support/support";
 
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 
 describe("sub-territory names (X5)", () => {
-  it("names sub-territories, or falls back to the id", () => {
+  it("names sub-territories, and throws on one the scenario lacks", () => {
     const scenario = spainWithAir();
     expect(subTerritoryName(scenario, sub("burgos"))).toBe("Burgos");
-    expect(subTerritoryName(scenario, sub("atlantis"))).toBe("atlantis");
+    expect(() => subTerritoryName(scenario, sub("atlantis"))).toThrow();
   });
 });
 

@@ -26,5 +26,6 @@ export const calendar = addMessages({
   "calendar.season.winter": "Winter",
   "calendar.season.spring": "Spring",
   "calendar.season.summer": "Summer",
-  "calendar.season.autumn": "Autumn"
+  "calendar.season.autumn": "Autumn",
+  "calendar.turn": "Turn {turn}"
 });

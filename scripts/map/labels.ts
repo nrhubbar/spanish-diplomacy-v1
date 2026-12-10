@@ -52,11 +52,19 @@ export function riverLabelCurve(river: Line, options: RiverLabelOptions): Point[
     const middle = sliceLine(curve, lineLength(curve) * 0.2, lineLength(curve) * 0.8);
     const centre = item(middle, Math.floor(middle.length / 2));
     const { within } = options;
-    if (centre.x < within.x || centre.y < within.y || centre.x > within.x + within.width || centre.y > within.y + within.height) continue;
+    if (
+      centre.x < within.x ||
+      centre.y < within.y ||
+      centre.x > within.x + within.width ||
+      centre.y > within.y + within.height
+    )
+      continue;
     const chord = Math.hypot(last.x - first.x, last.y - first.y);
     const straightness = chord / lineLength(curve);
     const level = Math.abs(last.x - first.x) / Math.max(chord, 1e-9);
-    const crowded = densify(middle, options.clearance / 2).some((point) => options.obstacles.some((obstacle) => Math.hypot(obstacle.x - point.x, obstacle.y - point.y) < options.clearance));
+    const crowded = densify(middle, options.clearance / 2).some((point) =>
+      options.obstacles.some((obstacle) => Math.hypot(obstacle.x - point.x, obstacle.y - point.y) < options.clearance)
+    );
     const score = straightness * straightness * (0.2 + 0.8 * level) - (crowded ? 1 : 0);
     if (best === undefined || score > best.score) best = { curve, score };
   }

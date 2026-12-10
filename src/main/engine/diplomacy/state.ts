@@ -1,3 +1,4 @@
+import { omit } from "../objects";
 import { sha256 } from "../sha256";
 import type { Clause, DiplomacyState, FactionId, GameState, Treaty } from "../types";
 
@@ -9,11 +10,21 @@ export function diplomacyOf(state: Pick<GameState, "diplomacy">): DiplomacyState
 /** The optional lists and records of a diplomacy state, which are left out while they hold nothing. */
 const optional = ["crises", "intents", "pacts", "salt", "trust", "wars"] as const;
 
+const isUnused = (value: unknown): boolean => value === undefined || (Array.isArray(value) && value.length === 0);
+
 /** The state with its diplomacy replaced; an empty one is not kept, so a game that never uses it stays as it was. */
-export function withDiplomacy<State extends Pick<GameState, "diplomacy">>(state: State, diplomacy: DiplomacyState): State {
-  const rest = Object.fromEntries(Object.entries(state).filter(([name]) => name !== "diplomacy"));
-  const kept = Object.fromEntries(Object.entries(diplomacy).filter(([name, value]) => !(optional as readonly string[]).includes(name) || (value !== undefined && !(Array.isArray(value) && value.length === 0)))) as unknown as DiplomacyState;
-  const empty = kept.drafts.length === 0 && kept.treaties.length === 0 && Object.keys(kept.next).length === 0 && optional.every((name) => kept[name] === undefined);
+export function withDiplomacy<State extends Pick<GameState, "diplomacy">>(
+  state: State,
+  diplomacy: DiplomacyState
+): State {
+  const rest = omit(state, "diplomacy");
+  const unused = optional.filter((name) => isUnused(diplomacy[name]));
+  const kept: DiplomacyState = omit(diplomacy, ...unused);
+  const empty =
+    kept.drafts.length === 0 &&
+    kept.treaties.length === 0 &&
+    Object.keys(kept.next).length === 0 &&
+    unused.length === optional.length;
   return (empty ? rest : { ...rest, diplomacy: kept }) as State;
 }
 
@@ -47,7 +58,11 @@ export function clauseFactions(clause: Clause): readonly FactionId[] {
 }
 
 /** The bytes a draft's or treaty's terms take in the saved game. */
-export function termsSize(terms: { readonly clauses: readonly Clause[]; readonly lifetime?: number; readonly parties: readonly FactionId[] }): number {
+export function termsSize(terms: {
+  readonly clauses: readonly Clause[];
+  readonly lifetime?: number;
+  readonly parties: readonly FactionId[];
+}): number {
   return JSON.stringify({ clauses: terms.clauses, parties: terms.parties }).length;
 }
 
@@ -62,4 +77,5 @@ export function publicSides(clauses: readonly Clause[], parties: readonly Factio
  * reach a side that is not told the author. It is salted with the game's private `salt`, so it
  * cannot be worked back by hashing guesses such as "republic-t1.0".
  */
-export const opaque = (salt: string | undefined, id: string): string => `r${sha256(`${salt ?? ""}|${id}`).slice(0, 12)}`;
+export const opaque = (salt: string | undefined, id: string): string =>
+  `r${sha256(`${salt ?? ""}|${id}`).slice(0, 12)}`;

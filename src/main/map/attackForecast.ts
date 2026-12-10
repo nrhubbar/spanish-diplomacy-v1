@@ -1,10 +1,19 @@
 import { operationOn } from "../engine/actions";
 import { requireUnitState } from "../engine/lookup";
-import type { FactionId, ForecastBand, ForecastBands, GameState, Order, Scenario, TerritoryId, UnitId } from "../engine/types";
+import type {
+  FactionId,
+  ForecastBand,
+  ForecastBands,
+  GameState,
+  Order,
+  Scenario,
+  TerritoryId,
+  UnitId
+} from "../engine/types";
 import { formatNumber, type MessageKey, t } from "../i18n";
 import "../i18n/en/shell";
-import { groupFigures } from "../presentation/army";
-import { territoryName } from "../presentation/text";
+import { groupFigures } from "../presentation/card/army";
+import { territoryName } from "../presentation/words/names";
 import type { MapPoint } from "../scenarios/loader";
 import type { SemanticLevel } from "./camera";
 import type { MarkerMetrics } from "./markers";
@@ -13,7 +22,7 @@ import { pointAlong, type RouteGroup, type RoutePoints, routeShape } from "./rou
 import type { MapView } from "./view";
 
 /**
- * Milestone 5 Revision 1 (notes 1 and 6): planned attacks forecast on the map. Each planned line
+ * Planned attacks forecast on the map. Each planned line
  * into an enemy or contested place carries a box with the attack of its units and, at the deepest
  * zoom, the whole invasion's chance to take the place; the line is coloured by that chance. The
  * chance is the engine's (`operationOn`, the place card's forecast): every planned move into the
@@ -63,20 +72,27 @@ export function plannedOf(view: Pick<MapView, "plannedAirMissions" | "plannedOrd
 }
 
 /** The last forecast worked out for each board, so panning and zooming never estimate again. */
-const placeCache = new WeakMap<GameState, { readonly key: string; readonly forecasts: ReadonlyMap<string, PlaceForecast> }>();
+const placeCache = new WeakMap<
+  GameState,
+  { readonly key: string; readonly forecasts: ReadonlyMap<string, PlaceForecast> }
+>();
 
 /**
  * The forecast of every place the plan attacks, by `placeKey`: one per side and place with a
  * battle to fight there, or a contested place where it joins the fight. Moves into the side's own
  * place or an empty one have none. Kept per board and plan.
  */
-export function placeForecasts(scenario: Scenario, state: GameState, planned: readonly Order[]): ReadonlyMap<string, PlaceForecast> {
+export function placeForecasts(
+  scenario: Scenario,
+  state: GameState,
+  planned: readonly Order[]
+): ReadonlyMap<string, PlaceForecast> {
   const key = `${scenario.id}|${JSON.stringify(planned)}`;
   const known = placeCache.get(state);
   if (known?.key === key) return known.forecasts;
   const forecasts = new Map<string, PlaceForecast>();
   for (const order of planned) {
-    // Only moves can attack: a Withdraw goes only to a place the side holds whole (C1), which has
+    // Only moves can attack: a Withdraw goes only to a place the side holds whole, which has
     // no battle and no fight to join, and the map view draws it as a move anyway.
     if (order.kind !== "move") continue;
     const at = placeKey(order.factionId, order.to);
@@ -85,7 +101,8 @@ export function placeForecasts(scenario: Scenario, state: GameState, planned: re
     if (operation === undefined) continue;
     const place = { factionId: order.factionId, target: order.to, unitIds: operation.unitIds };
     if (operation.estimate.kind === "battle") forecasts.set(at, { ...place, chance: operation.estimate.takeChance });
-    else if (operation.estimate.kind === "reinforcement" && state.control[order.to]?.kind === "contested") forecasts.set(at, place);
+    else if (operation.estimate.kind === "reinforcement" && state.control[order.to]?.kind === "contested")
+      forecasts.set(at, place);
   }
   placeCache.set(state, { forecasts, key });
   return forecasts;
@@ -106,14 +123,24 @@ export interface LineForecast {
  * own units' (counted as the map's unit box counts them); its chance is the whole invasion's, the
  * same on every line into the place.
  */
-export function lineForecasts(scenario: Scenario, state: GameState, routes: readonly RouteGroup[], places: ReadonlyMap<string, PlaceForecast>, bands: ForecastBands | undefined): ReadonlyMap<string, LineForecast> {
+export function lineForecasts(
+  scenario: Scenario,
+  state: GameState,
+  routes: readonly RouteGroup[],
+  places: ReadonlyMap<string, PlaceForecast>,
+  bands: ForecastBands | undefined
+): ReadonlyMap<string, LineForecast> {
   const lines = new Map<string, LineForecast>();
   for (const route of routes) {
     const place = route.kind === "planned" ? places.get(placeKey(route.factionId, route.to)) : undefined;
     if (place === undefined) continue;
     const counted = route.unitIds.filter((unitId) => place.unitIds.includes(unitId));
     if (counted.length === 0) continue;
-    const { attack } = groupFigures(scenario, state, counted.map((unitId) => requireUnitState(state, unitId)));
+    const { attack } = groupFigures(
+      scenario,
+      state,
+      counted.map((unitId) => requireUnitState(state, unitId))
+    );
     lines.set(route.key, {
       attack,
       ...(bands === undefined || place.chance === undefined ? {} : { band: forecastBand(place.chance, bands) }),
@@ -130,7 +157,7 @@ export function lineForecasts(scenario: Scenario, state: GameState, routes: read
 export type AttackBoxRows = "none" | "attack" | "chance";
 
 /**
- * Note 1.4: boxes show where district names show (from the operational zoom, as the district
+ * Boxes show where district names show (from the operational zoom, as the district
  * names' layer does); the chance row only at the map's deepest zoom.
  */
 export function attackBoxRows(level: SemanticLevel, zoom: number, maxZoom: number): AttackBoxRows {
@@ -153,10 +180,17 @@ export interface AttackBoxSpot {
 }
 
 /** Each attack line as drawn (`routeShape`, `unit` map units to a pixel), with its box's first choice of place along it. */
-export function attackBoxSpots(routes: readonly RouteGroup[], lines: ReadonlyMap<string, LineForecast>, points: RoutePoints, unit: number): readonly AttackBoxSpot[] {
+export function attackBoxSpots(
+  routes: readonly RouteGroup[],
+  lines: ReadonlyMap<string, LineForecast>,
+  points: RoutePoints,
+  unit: number
+): readonly AttackBoxSpot[] {
   return routes.flatMap((route): AttackBoxSpot[] => {
     const forecast = lines.get(route.key);
-    return forecast === undefined ? [] : [{ forecast, key: route.key, line: routeShape(route, points, unit).points, share: laneShare(route.lane) }];
+    return forecast === undefined
+      ? []
+      : [{ forecast, key: route.key, line: routeShape(route, points, unit).points, share: laneShare(route.lane) }];
   });
 }
 
@@ -166,11 +200,18 @@ export function showsChance(forecast: LineForecast, rows: AttackBoxRows): boolea
 }
 
 /** A box's size on screen, from the marker's sizes: the flag and the longest figure, and a second row for the chance. */
-export function attackBoxSize(forecast: LineForecast, rows: AttackBoxRows, metrics: MarkerMetrics): { readonly height: number; readonly width: number } {
+export function attackBoxSize(
+  forecast: LineForecast,
+  rows: AttackBoxRows,
+  metrics: MarkerMetrics
+): { readonly height: number; readonly width: number } {
   const chance = showsChance(forecast, rows);
   const longest = Math.max(String(forecast.attack).length, chance ? 4 : 0);
   const { compact } = metrics;
-  return { height: chance ? 2 * compact.row + 2 : compact.row, width: Math.ceil(longest * metrics.glyph + compact.flag * 1.5 + 20) };
+  return {
+    height: chance ? 2 * compact.row + 2 : compact.row,
+    width: Math.ceil(longest * metrics.glyph + compact.flag * 1.5 + 20)
+  };
 }
 
 /** An attack box placed on screen: its centre, in screen pixels. */
@@ -211,8 +252,9 @@ export function placeAttackBoxes(
     const shares = [spot.share, ...fallbackShares.filter((share) => share !== spot.share)];
     const candidates = shares.map(rectAt);
     const covered = (candidate: ScreenRect): number => taken.reduce((sum, other) => sum + overlap(candidate, other), 0);
-    const rect = candidates.find((candidate) => taken.every((other) => !intersects(candidate, other)))
-      ?? candidates.reduce((best, candidate) => (covered(candidate) < covered(best) ? candidate : best));
+    const rect =
+      candidates.find((candidate) => taken.every((other) => !intersects(candidate, other))) ??
+      candidates.reduce((best, candidate) => (covered(candidate) < covered(best) ? candidate : best));
     taken.push(rect);
     return { at: { x: rect.x + width / 2, y: rect.y + height / 2 }, forecast: spot.forecast, key: spot.key };
   });
@@ -230,7 +272,9 @@ export function describeAttackLine(scenario: Scenario, forecast: LineForecast): 
   const words = { attack: forecast.attack, place: territoryName(scenario, forecast.to), units: forecast.count };
   if (forecast.chance === undefined) return t("shell.map.joinLine", words);
   const chance = formatNumber(forecast.chance, { style: "percent" });
-  return forecast.band === undefined ? t("shell.map.attackLinePlain", { ...words, chance }) : t("shell.map.attackLine", { ...words, band: t(bandNames[forecast.band]), chance });
+  return forecast.band === undefined
+    ? t("shell.map.attackLinePlain", { ...words, chance })
+    : t("shell.map.attackLine", { ...words, band: t(bandNames[forecast.band]), chance });
 }
 
 /** The legend's words for a band, with the scenario's thresholds. */
@@ -238,9 +282,13 @@ export function bandLegend(band: ForecastBand, bands: Pick<ForecastBands, "evenF
   const even = formatNumber(bands.evenFrom, { style: "percent" });
   const likely = formatNumber(bands.likelyFrom, { style: "percent" });
   switch (band) {
-    case "impossible": return t("shell.legend.forecastImpossible");
-    case "unlikely": return t("shell.legend.forecastUnlikely", { even });
-    case "even": return t("shell.legend.forecastEven", { even, likely });
-    case "likely": return t("shell.legend.forecastLikely", { likely });
+    case "impossible":
+      return t("shell.legend.forecastImpossible");
+    case "unlikely":
+      return t("shell.legend.forecastUnlikely", { even });
+    case "even":
+      return t("shell.legend.forecastEven", { even, likely });
+    case "likely":
+      return t("shell.legend.forecastLikely", { likely });
   }
 }

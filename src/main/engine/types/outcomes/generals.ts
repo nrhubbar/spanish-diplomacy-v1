@@ -1,9 +1,9 @@
 import type { FactionId, GeneralId, TerritoryId, UnitId } from "../../ids";
 import type { SackOrder } from "../orders";
 
-/** Generals' outcomes (U5, D7), owned by `m3r1-air-generals` (phases 1 and 9). */
+/** Generals' outcomes. */
 
-/** U5: a general died on the seeded roll after his army was destroyed or routed. */
+/** A general died on the seeded roll after his army was destroyed or routed. */
 export interface GeneralDiedOutcome {
   readonly factionId: FactionId;
   readonly generalId: GeneralId;
@@ -12,14 +12,14 @@ export interface GeneralDiedOutcome {
   readonly unitId: UnitId;
 }
 
-/** U5: a Sack order removed a general. */
+/** A Sack order removed a general. */
 export interface GeneralSackedOutcome {
   readonly generalId: GeneralId;
   readonly kind: "general-sacked";
   readonly order: SackOrder;
 }
 
-/** D7: the next general on the roster is due in the faction's seat territory. */
+/** The next general on the roster is due in the faction's seat territory. */
 export interface ReplacementDueOutcome {
   readonly arrivesOnTurn: number;
   readonly factionId: FactionId;
@@ -27,7 +27,7 @@ export interface ReplacementDueOutcome {
   readonly kind: "replacement-due";
 }
 
-/** D7: the replacement general arrived as a unit in the seat territory. */
+/** The replacement general arrived as a unit in the seat territory. */
 export interface ReplacementArrivedOutcome {
   readonly factionId: FactionId;
   readonly generalId: GeneralId;
@@ -38,7 +38,4 @@ export interface ReplacementArrivedOutcome {
 
 /** Every outcome of this area. Adding a kind here is all the union needs. */
 export type GeneralsTurnOutcome =
-  | GeneralDiedOutcome
-  | GeneralSackedOutcome
-  | ReplacementDueOutcome
-  | ReplacementArrivedOutcome;
+  GeneralDiedOutcome | GeneralSackedOutcome | ReplacementDueOutcome | ReplacementArrivedOutcome;

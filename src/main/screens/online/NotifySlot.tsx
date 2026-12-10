@@ -9,5 +9,9 @@ import { pushSender } from "./push";
  */
 export function NotifySlot({ remote }: { readonly remote: Remote }): JSX.Element {
   const sender = useMemo(() => pushSender(remote), [remote]);
-  return <div className="online-notify-slot" data-slot="notify"><PushButton sender={sender} variant="start" /></div>;
+  return (
+    <div className="online-notify-slot" data-slot="notify">
+      <PushButton sender={sender} variant="start" />
+    </div>
+  );
 }

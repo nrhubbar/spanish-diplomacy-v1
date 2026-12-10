@@ -1,21 +1,13 @@
-import type {
-  BuildingId,
-  CityId,
-  DevelopmentId,
-  FactionId,
-  ResourceId,
-  SubTerritoryId,
-  TerritoryId
-} from "../ids";
+import type { BuildingId, CityId, DevelopmentId, FactionId, ResourceId, SubTerritoryId, TerritoryId } from "../ids";
 import type { BuildingEffect, DevelopmentEffect } from "./effects";
 import type { BuildingIcon, TerrainKind } from "./rules";
 import type { SourceCitation } from "./scenario";
 
-/** $1: an amount of each resource, keyed by resource id. Missing ids are zero. */
+/** An amount of each resource, keyed by resource id. Missing ids are zero. */
 export type Resources = Readonly<Record<ResourceId, number>>;
 
 /**
- * EB-12: how a resource's amounts read. One point stands for `unit` of the real thing (Spain: one
+ * How a resource's amounts read. One point stands for `unit` of the real thing (Spain: one
  * Manpower is about 1,000 men); amounts show as points followed by `suffix` ("18k"), and in full
  * (points times `unit`, "18,000") where there is room.
  */
@@ -25,13 +17,13 @@ export interface ResourceDisplay {
 }
 
 export interface ResourceDefinition {
-  /** EB-12: absent means plain numbers ("42"). */
+  /** Absent means plain numbers ("42"). */
   readonly display?: ResourceDisplay;
   readonly id: ResourceId;
   readonly name: string;
 }
 
-/** $3: one development track (Farms, Mines, Factory), levels 0 to `maxLevel`. */
+/** One development track (Farms, Mines, Factory), levels 0 to `maxLevel`. */
 export interface DevelopmentDefinition {
   /** The Factory may be developed only in a sub-territory with a city. */
   readonly cityOnly: boolean;
@@ -44,7 +36,7 @@ export interface DevelopmentDefinition {
   readonly name: string;
   /** The resource each level yields per turn. */
   readonly resource: ResourceId;
-  /** Price and build time of one level, queued like a building ($5). */
+  /** Price and build time of one level, queued like a building. */
   readonly upgrade: BuildCost;
   readonly yieldPerLevel: number;
 }
@@ -54,7 +46,7 @@ export interface BuildCost {
   readonly turns: number;
 }
 
-/** $4: a building a sub-territory may hold. Buildings are captured intact ($5). */
+/** A building a sub-territory may hold. Buildings are captured intact. */
 export interface BuildingDefinition extends BuildCost {
   /** Only a territory's capital sub-territory may build it. */
   readonly capitalOnly: boolean;
@@ -70,18 +62,18 @@ export interface BuildingDefinition extends BuildCost {
 }
 
 /**
- * R3: what recruiting a type needs: a building in the territory's capital, or level 1 of a
+ * What recruiting a type needs: a building in the territory's capital, or level 1 of a
  * development track anywhere in the territory the recruiter holds.
  */
 export type RecruitRequirement =
   | { readonly buildingId: BuildingId; readonly kind: "building" }
   | { readonly developmentId: DevelopmentId; readonly kind: "development" };
 
-/** $4: the levelled improvements every sub-territory has. Rail 0-3, port 0-2. */
+/** The levelled improvements every sub-territory has. Rail 0-3, port 0-2. */
 export interface ImprovementRules {
   readonly port: BuildCost & { readonly maxLevel: number };
   readonly rail: BuildCost & { readonly maxLevel: number };
-  /** $8: levels lost by rail in attacker-held sub-territories when a territory becomes contested. */
+  /** Levels lost by rail in attacker-held sub-territories when a territory becomes contested. */
   readonly railDamageOnContest: number;
 }
 
@@ -91,13 +83,13 @@ export interface DataBasis {
   readonly sources: readonly SourceCitation[];
 }
 
-/** W2: a province, or a scenario override. Units never stand in one. */
-/** D4: what a sub-territory may build: a building id, a development track id, or an improvement. */
+/** A province, or a scenario override. Units never stand in one. */
+/** What a sub-territory may build: a building id, a development track id, or an improvement. */
 export type BuildableId = BuildingId | DevelopmentId | "port" | "rail";
 
 export interface SubTerritoryDefinition {
   readonly basis: DataBasis;
-  /** D4: everything it may build, listed in data; there are no rule defaults. */
+  /** Everything it may build, listed in data; there are no rule defaults. */
   readonly buildable: readonly BuildableId[];
   readonly buildings: readonly BuildingId[];
   readonly cityIds: readonly CityId[];
@@ -106,18 +98,18 @@ export interface SubTerritoryDefinition {
   readonly name: string;
   readonly port: number;
   /**
-   * The starting station level, read from the sub-territory's links (D3, declog D6): 2 when any
+   * The starting station level, read from the sub-territory's links: 2 when any
    * of them has main rail, 1 when any has single rail, else 0. Rail range and connectivity are
-   * the links' (R5); the station level sets its rail capacity and takes damage (`engine/network/links.ts`).
+   * the links'; the station level sets its rail capacity and takes damage (`engine/network/links.ts`).
    */
   readonly rail: number;
-  /** P1: the holder on the scenario's start date, whatever the territory's controller. */
+  /** The holder on the scenario's start date, whatever the territory's controller. */
   readonly startHolder: FactionId;
   readonly terrain: TerrainKind;
   readonly territoryId: TerritoryId;
 }
 
-/** R2, R5, D7: the numbers of the Recruit and Replenish orders. */
+/** The numbers of the Recruit and Replenish orders. */
 export interface RecruitmentRules {
   /** Recruit orders a territory may take per turn, before a Factory's bonus. */
   readonly maxPerTerritory: number;
@@ -127,7 +119,7 @@ export interface RecruitmentRules {
   readonly replenishShare: number;
 }
 
-/** D1: what happens when upkeep cannot be paid. */
+/** What happens when upkeep cannot be paid. */
 export interface UpkeepRules {
   /** Most men a unit loses in a turn, as a share of full strength. */
   readonly maxLossShare: number;
@@ -135,9 +127,9 @@ export interface UpkeepRules {
   readonly minStrengthShare: number;
 }
 
-/** M1-M5, D7: the numbers of the movement module. */
+/** The numbers of the movement module. */
 export interface MovementRules {
-  /** M5: armies a friendly port lands per turn, per port level. */
+  /** Armies a friendly port lands per turn, per port level. */
   readonly landingsPerPortLevel: number;
   /** The players' word for each move mode (`engine/network/reach.ts` names them); a mode left out keeps the game's own word. */
   readonly modeNames?: Readonly<Partial<Record<"march" | "motor" | "rail" | "sea", string | undefined>>> | undefined;

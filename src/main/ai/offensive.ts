@@ -32,12 +32,22 @@ export function chooseOffensive(
   let best: { readonly score: number; readonly offensive: Offensive } | undefined;
   for (const territory of scenario.territories) {
     const distance = distancesTo(scenario, new Set([territory.id]), (territoryId) => friendly.has(territoryId));
-    const massed = ready.filter((unit) => (distance.get(unit.territoryId) ?? Number.POSITIVE_INFINITY) <= assessment.profile.offensive.reach);
+    const massed = ready.filter(
+      (unit) => (distance.get(unit.territoryId) ?? Number.POSITIVE_INFINITY) <= assessment.profile.offensive.reach
+    );
     if (massed.length === 0) continue;
-    const estimate = estimateAttack(scenario, state, assessment.factionId, massed.map((unit) => unit.id), territory.id);
+    const estimate = estimateAttack(
+      scenario,
+      state,
+      assessment.factionId,
+      massed.map((unit) => unit.id),
+      territory.id
+    );
     if (estimate.kind !== "battle") continue;
     // Where no massed attack has a chance yet, the best odds still mark where to build up.
-    const score = (estimate.takeChance + assessment.profile.offensive.oddsTieBreak * (estimate.attack / estimate.defence)) * assessment.stake(territory.id);
+    const score =
+      (estimate.takeChance + assessment.profile.offensive.oddsTieBreak * (estimate.attack / estimate.defence)) *
+      assessment.stake(territory.id);
     if (best === undefined || score > best.score) {
       best = { offensive: { distance, massedTakeChance: estimate.takeChance, target: territory.id }, score };
     }
@@ -46,7 +56,12 @@ export function chooseOffensive(
 }
 
 /** The prize multiplier: more for the offensive target, and more the longer the faction has stalled. */
-export function prizeFactor(weights: AiProfile["offensive"], offensive: Offensive | undefined, target: TerritoryId, stalled: number): number {
+export function prizeFactor(
+  weights: AiProfile["offensive"],
+  offensive: Offensive | undefined,
+  target: TerritoryId,
+  stalled: number
+): number {
   const pressure = weights.stallStep * Math.min(stalled, weights.stallCap);
   return 1 + pressure + (offensive?.target === target ? weights.focus : 0);
 }

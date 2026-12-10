@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type JSX, useState } from "react";
@@ -10,8 +11,18 @@ function Card({ hold }: { readonly hold: boolean }): JSX.Element {
   const [rows, setRows] = useState(0);
   return (
     <div className="card-body" data-testid="body">
-      {Array.from({ length: rows }, (_, index) => <p key={index}>row</p>)}
-      <button onClick={(event) => { if (hold) holdStill(event.currentTarget); setRows(rows + 1); }} type="button">More</button>
+      {Array.from({ length: rows }, (_, index) => (
+        <p key={index}>row</p>
+      ))}
+      <button
+        onClick={(event) => {
+          if (hold) holdStill(event.currentTarget);
+          setRows(rows + 1);
+        }}
+        type="button"
+      >
+        More
+      </button>
     </div>
   );
 }

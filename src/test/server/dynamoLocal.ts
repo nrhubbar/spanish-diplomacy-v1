@@ -21,7 +21,10 @@ import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../../..");
 const home = process.env["DYNAMODB_LOCAL_HOME"] ?? join(root, "build", "dynamodb-local-1x");
-export const archive = { sha256: "55b425a9a42cfc728436eaf0e4ae64d688b64d177c99c4f4c4d7e3dbb3ac6c09", url: "https://d1ni2b6xgvw0s0.cloudfront.net/dynamodb_local_latest.tar.gz" };
+export const archive = {
+  sha256: "55b425a9a42cfc728436eaf0e4ae64d688b64d177c99c4f4c4d7e3dbb3ac6c09",
+  url: "https://d1ni2b6xgvw0s0.cloudfront.net/dynamodb_local_latest.tar.gz"
+};
 
 export interface Emulator {
   readonly endpoint: string;
@@ -36,7 +39,10 @@ function javaCommand(): string | undefined {
   if (spawnSync("java", ["-version"], { stdio: "ignore" }).status === 0) return "java";
   const where = spawnSync("mise", ["where", "java"], { cwd: root, encoding: "utf8" });
   if (where.status !== 0) return undefined;
-  const found = [join(where.stdout.trim(), "bin", "java"), join(where.stdout.trim(), "Contents", "Home", "bin", "java")].find((path) => existsSync(path));
+  const found = [
+    join(where.stdout.trim(), "bin", "java"),
+    join(where.stdout.trim(), "Contents", "Home", "bin", "java")
+  ].find((path) => existsSync(path));
   return found !== undefined && spawnSync(found, ["-version"], { stdio: "ignore" }).status === 0 ? found : undefined;
 }
 
@@ -69,12 +75,19 @@ const freePort = (): Promise<number> =>
     server.on("error", fail);
     server.listen(0, "127.0.0.1", () => {
       const address = server.address();
-      server.close(() => { done(typeof address === "object" && address !== null ? address.port : 0); });
+      server.close(() => {
+        done(typeof address === "object" && address !== null ? address.port : 0);
+      });
     });
   });
 
 export function localClient(endpoint: string): DynamoDBDocumentClient {
-  const client = new DynamoDBClient({ credentials: { accessKeyId: "local", secretAccessKey: "local" }, endpoint, maxAttempts: 1, region: "us-east-1" });
+  const client = new DynamoDBClient({
+    credentials: { accessKeyId: "local", secretAccessKey: "local" },
+    endpoint,
+    maxAttempts: 1,
+    region: "us-east-1"
+  });
   return DynamoDBDocumentClient.from(client, { marshallOptions: { removeUndefinedValues: true } });
 }
 
@@ -98,9 +111,22 @@ export async function startDynamoLocal(): Promise<Emulator | undefined> {
   const java = process.env["SKIP_DYNAMODB_LOCAL"] === "1" ? undefined : javaCommand();
   if (java === undefined || !(await download())) return undefined;
   const port = await freePort();
-  const child = spawn(java, [`-Djava.library.path=${join(home, "DynamoDBLocal_lib")}`, "-jar", join(home, "DynamoDBLocal.jar"), "-inMemory", "-port", String(port)], { cwd: home, stdio: "ignore" });
+  const child = spawn(
+    java,
+    [
+      `-Djava.library.path=${join(home, "DynamoDBLocal_lib")}`,
+      "-jar",
+      join(home, "DynamoDBLocal.jar"),
+      "-inMemory",
+      "-port",
+      String(port)
+    ],
+    { cwd: home, stdio: "ignore" }
+  );
   const endpoint = `http://127.0.0.1:${String(port)}`;
-  const stop = (): void => { child.kill(); };
+  const stop = (): void => {
+    child.kill();
+  };
   if (await ready(endpoint)) return { endpoint, stop };
   stop();
   return undefined;
@@ -108,5 +134,6 @@ export async function startDynamoLocal(): Promise<Emulator | undefined> {
 
 /** On CI the DynamoDB tests must run: an emulator that would not start is a failure, not a skip. */
 export function requireEmulator(emulator: Emulator | undefined): void {
-  if (emulator === undefined && process.env["CI"] === "true") throw new Error("CI needs DynamoDB Local (Java and the pinned jar), and it did not start.");
+  if (emulator === undefined && process.env["CI"] === "true")
+    throw new Error("CI needs DynamoDB Local (Java and the pinned jar), and it did not start.");
 }

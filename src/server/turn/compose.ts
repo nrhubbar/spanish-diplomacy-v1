@@ -11,7 +11,11 @@ export function composeAfterCommit(parts: readonly (AfterCommit | undefined)[]):
   const list = parts.filter((part): part is AfterCommit => part !== undefined);
   if (list.length === 0) return undefined;
   return async (turn) => {
-    const results = await Promise.allSettled(list.map(async (part) => { await part(turn); }));
+    const results = await Promise.allSettled(
+      list.map(async (part) => {
+        await part(turn);
+      })
+    );
     const failed = results.filter((result) => result.status === "rejected").length;
     if (failed > 0) throw new Error(`${String(failed)} of ${String(list.length)} after-commit steps failed.`);
   };

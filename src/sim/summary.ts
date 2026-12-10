@@ -3,7 +3,7 @@ import { type Distribution, distribution, type Interval, pairedDifference, round
 
 /** Turns per bar of the game-length histogram. */
 export const lengthBucket = 6;
-/** A game with this many quiet turns in a row (no territory changing hands) is stalled: Revision 7's S2 freeze. */
+/** A game with this many quiet turns in a row (no territory changing hands) is stalled: the freeze. */
 export const stallQuietTurns = 5;
 /** First-turn routes listed per faction. */
 export const topRouteCount = 10;
@@ -11,7 +11,7 @@ export const topRouteCount = 10;
 export interface FactionWins {
   /** Wins credited, a shared victory crediting each of its k winners 1/k. */
   readonly wins: number;
-  /** Share of decided games (H7's measure), with its 95 percent interval. */
+  /** Share of decided games, with its 95 percent interval. */
   readonly shareOfDecided: Interval | null;
   /** Share of all games, freezes included. */
   readonly shareOfGames: Interval | null;
@@ -31,7 +31,7 @@ export interface RouteCount {
   readonly share: number;
 }
 
-/** Every metric for one cell: one variant (H3). */
+/** Every metric for one cell: one variant. */
 export interface RunMetrics {
   readonly battles: {
     readonly byColumn: Readonly<Record<string, ColumnResults>>;
@@ -42,13 +42,15 @@ export interface RunMetrics {
   };
   readonly decided: number;
   readonly decidedRate: Interval | null;
-  readonly firstTurn: Readonly<Record<string, { readonly meanOrders: number; readonly topRoutes: readonly RouteCount[] }>>;
+  readonly firstTurn: Readonly<
+    Record<string, { readonly meanOrders: number; readonly topRoutes: readonly RouteCount[] }>
+  >;
   readonly freezeRate: Interval | null;
   /** Games that reached the scenario's last turn with no goal held: absent when none did. */
   readonly draws?: number;
   /** Games that reached the harness's turn limit with no winner. */
   readonly freezes: number;
-  /** Games with `stallQuietTurns` or more quiet turns in a row, decided or not (Revision 7's S2). */
+  /** Games with `stallQuietTurns` or more quiet turns in a row, decided or not. */
   readonly stalled: number;
   readonly stalledRate: Interval | null;
   readonly games: number;
@@ -57,13 +59,18 @@ export interface RunMetrics {
     readonly decided: Distribution | null;
     readonly histogram: readonly { readonly from: number; readonly games: number; readonly to: number }[];
   };
-  readonly losses: Readonly<Record<string, { readonly men: number; readonly menPerGame: number; readonly units: number; readonly unitsPerGame: number }>>;
+  readonly losses: Readonly<
+    Record<
+      string,
+      { readonly men: number; readonly menPerGame: number; readonly units: number; readonly unitsPerGame: number }
+    >
+  >;
   readonly sanity: {
     /** S3: objectives walked away from with no loss and no retreat. */
     readonly abandonments: number;
     /** S3 checks made (faction-turns holding an objective); 0 would mean S3 was never tested. */
     readonly objectiveChecks: number;
-    /** S1: games won before turn 4. */
+    /** Games won before turn 4. */
     readonly earlyWins: number;
     readonly earlyWinRate: Interval | null;
     /** The longest quiet stretch (no territory changing hands) per game. */
@@ -99,10 +106,15 @@ export function summarize(input: readonly GameLine[], factionIds: readonly strin
   const stalled = lines.filter((line) => line.longestQuiet >= stallQuietTurns).length;
   const earlyWins = decidedLines.filter((line) => line.turns < earlyWinTurn).length;
 
-  const wins = Object.fromEntries(factionIds.map((id) => {
-    const credited = lines.reduce((sum, line) => sum + credit(line, id), 0);
-    return [id, { shareOfDecided: wilson(credited, decided), shareOfGames: wilson(credited, games), wins: round(credited) }];
-  }));
+  const wins = Object.fromEntries(
+    factionIds.map((id) => {
+      const credited = lines.reduce((sum, line) => sum + credit(line, id), 0);
+      return [
+        id,
+        { shareOfDecided: wilson(credited, decided), shareOfGames: wilson(credited, games), wins: round(credited) }
+      ];
+    })
+  );
 
   const histogram: { from: number; games: number; to: number }[] = [];
   for (let from = 1; from <= turnLimit; from += lengthBucket) {
@@ -128,31 +140,43 @@ export function summarize(input: readonly GameLine[], factionIds: readonly strin
     });
     totalTurns += line.battlesByTurn.length;
   }
-  const byColumn = sortedRecord([...columns].map(([column, results]) => {
-    const battles = [...results.values()].reduce((sum, count) => sum + count, 0);
-    return [column, { battles, results: sortedRecord(results), share: round(battles / Math.max(1, totalBattles)) }] as const;
-  }));
+  const byColumn = sortedRecord(
+    [...columns].map(([column, results]) => {
+      const battles = [...results.values()].reduce((sum, count) => sum + count, 0);
+      return [
+        column,
+        { battles, results: sortedRecord(results), share: round(battles / Math.max(1, totalBattles)) }
+      ] as const;
+    })
+  );
 
-  const losses = Object.fromEntries(factionIds.map((id) => {
-    const men = lines.reduce((sum, line) => sum + (line.losses[id]?.men ?? 0), 0);
-    const units = lines.reduce((sum, line) => sum + (line.losses[id]?.units ?? 0), 0);
-    return [id, { men, menPerGame: round(men / Math.max(1, games)), units, unitsPerGame: round(units / Math.max(1, games)) }];
-  }));
+  const losses = Object.fromEntries(
+    factionIds.map((id) => {
+      const men = lines.reduce((sum, line) => sum + (line.losses[id]?.men ?? 0), 0);
+      const units = lines.reduce((sum, line) => sum + (line.losses[id]?.units ?? 0), 0);
+      return [
+        id,
+        { men, menPerGame: round(men / Math.max(1, games)), units, unitsPerGame: round(units / Math.max(1, games)) }
+      ];
+    })
+  );
 
-  const firstTurn = Object.fromEntries(factionIds.map((id) => {
-    const routeGames = new Map<string, number>();
-    let orders = 0;
-    for (const line of lines) {
-      const routes = line.firstTurnRoutes[id] ?? [];
-      orders += routes.length;
-      for (const route of new Set(routes)) routeGames.set(route, (routeGames.get(route) ?? 0) + 1);
-    }
-    const topRoutes = [...routeGames]
-      .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
-      .slice(0, topRouteCount)
-      .map(([route, count]) => ({ games: count, route, share: round(count / games) }));
-    return [id, { meanOrders: round(orders / Math.max(1, games)), topRoutes }];
-  }));
+  const firstTurn = Object.fromEntries(
+    factionIds.map((id) => {
+      const routeGames = new Map<string, number>();
+      let orders = 0;
+      for (const line of lines) {
+        const routes = line.firstTurnRoutes[id] ?? [];
+        orders += routes.length;
+        for (const route of new Set(routes)) routeGames.set(route, (routeGames.get(route) ?? 0) + 1);
+      }
+      const topRoutes = [...routeGames]
+        .sort(([a, x], [b, y]) => y - x || (a < b ? -1 : 1))
+        .slice(0, topRouteCount)
+        .map(([route, count]) => ({ games: count, route, share: round(count / games) }));
+      return [id, { meanOrders: round(orders / Math.max(1, games)), topRoutes }];
+    })
+  );
 
   return {
     battles: {
@@ -184,7 +208,7 @@ export function summarize(input: readonly GameLine[], factionIds: readonly strin
   };
 }
 
-/** A paired comparison of two cells played on the same seeds (H4). */
+/** A paired comparison of two cells played on the same seeds. */
 export interface Comparison {
   /** The cell compared against. */
   readonly against: string;
@@ -214,7 +238,8 @@ export function compare(
     const other = baseline.get(line.seed);
     return other === undefined ? [] : [[line, other] as const];
   });
-  const differences = (measure: (line: GameLine) => number) => pairedDifference(pairs.map(([a, b]) => measure(a) - measure(b)));
+  const differences = (measure: (line: GameLine) => number) =>
+    pairedDifference(pairs.map(([a, b]) => measure(a) - measure(b)));
   return {
     against: againstName,
     decidedRate: differences((line) => (line.end === "decided" ? 1 : 0)),

@@ -10,7 +10,6 @@ export const buy = addMessages({
   "buy.moreOf": "One more {name}",
   "buy.ordered": "{count} ordered",
   "buy.recruitNone": "Nothing can be raised here.",
-  "buy.comingTitle": "In training",
   "buy.comingNone": "Nothing ordered or in training here.",
   "buy.times": "{name} × {count}",
   "buy.orderedReady": "Ordered this turn, ready on turn {turn}",

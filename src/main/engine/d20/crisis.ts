@@ -1,19 +1,36 @@
-import { onGroundBoard } from "../air/pieces";
+import { onGroundBoard } from "../units/lookup";
 import { declareWar } from "../diplomacy/pacts";
 import "../diplomacy/scratch";
 import { diplomacyOf, withDiplomacy } from "../diplomacy/state";
 import { atWar, Ledger } from "../diplomacy/trust";
 import type { TurnDraft } from "../phases/draft";
-import type { Breach, Crisis, CrisisEndedOutcome, DiplomacyState, DiplomacyTurnOutcome, FactionId, GameState, TerritoryId } from "../types";
+import type {
+  Breach,
+  Crisis,
+  CrisisEndedOutcome,
+  DiplomacyTurnOutcome,
+  FactionId,
+  GameState,
+  TerritoryId
+} from "../types";
+import { omit } from "../objects";
 import { compareIds } from "../board";
 import { hasMilitaryAccess, hostile, inCrisis, secretAccess, type SidesBoard, wholeHolder } from "./sides";
 
 /** The board the battle steps read: the start, with this turn's treaties, wars and crises, and the holders its battles with several sides left. */
 export function draftBoard(draft: TurnDraft): GameState & Pick<SidesBoard, "heldThisTurn"> {
-  const { diplomacy } = draft.systems;
-  const rest = Object.fromEntries(Object.entries(draft.input.start).filter(([key]) => key !== "diplomacy")) as unknown as GameState;
-  const held = Object.fromEntries([...draft.front.stories, ...draft.standingStories].flatMap((story) => (story.holder === undefined ? [] : [[story.territoryId, story.holder.factionId]])));
-  return { ...rest, ...(diplomacy === undefined ? {} : { diplomacy }), ...(Object.keys(held).length === 0 ? {} : { heldThisTurn: held }) };
+  const { diplomacy } = draft.areaState;
+  const rest = omit(draft.input.start, "diplomacy");
+  const held = Object.fromEntries(
+    [...draft.front.stories, ...draft.standingStories].flatMap((story) =>
+      story.holder === undefined ? [] : [[story.territoryId, story.holder.factionId]]
+    )
+  );
+  return {
+    ...rest,
+    ...(diplomacy === undefined ? {} : { diplomacy }),
+    ...(Object.keys(held).length === 0 ? {} : { heldThisTurn: held })
+  };
 }
 
 /**
@@ -22,17 +39,25 @@ export function draftBoard(draft: TurnDraft): GameState & Pick<SidesBoard, "held
  */
 export function openCrises(draft: TurnDraft, crises: readonly Crisis[]): TurnDraft {
   if (crises.length === 0) return draft;
-  const before = diplomacyOf(draft.systems);
+  const before = diplomacyOf(draft.areaState);
   const open: Crisis[] = [...(before.crises ?? [])];
   const outcomes: DiplomacyTurnOutcome[] = [];
   for (const crisis of crises) {
-    const known = open.some((entry) => entry.territoryId === crisis.territoryId
-      && ((entry.holder === crisis.holder && entry.other === crisis.other) || (entry.holder === crisis.other && entry.other === crisis.holder)));
+    const known = open.some(
+      (entry) =>
+        entry.territoryId === crisis.territoryId &&
+        ((entry.holder === crisis.holder && entry.other === crisis.other) ||
+          (entry.holder === crisis.other && entry.other === crisis.holder))
+    );
     if (known) continue;
     open.push(crisis);
     outcomes.push({ crisis, kind: "crisis-started" });
   }
-  return { ...draft, events: [...draft.events, ...outcomes], systems: withDiplomacy(draft.systems, { ...before, crises: open }) };
+  return {
+    ...draft,
+    events: [...draft.events, ...outcomes],
+    areaState: withDiplomacy(draft.areaState, { ...before, crises: open })
+  };
 }
 
 /**
@@ -45,7 +70,7 @@ export function openCrises(draft: TurnDraft, crises: readonly Crisis[]): TurnDra
  */
 export function settleCrises(draft: TurnDraft): TurnDraft {
   const rules = draft.input.scenario.diplomacy;
-  const crises = diplomacyOf(draft.systems).crises ?? [];
+  const crises = diplomacyOf(draft.areaState).crises ?? [];
   if (rules === undefined || crises.length === 0) return draft;
   const { scenario, start } = draft.input;
   const turn = start.turnNumber;
@@ -54,14 +79,20 @@ export function settleCrises(draft: TurnDraft): TurnDraft {
   const outcomes: DiplomacyTurnOutcome[] = [];
   const breaches: Breach[] = [];
   const kept: Crisis[] = [];
-  const there = (crisis: Crisis, factionId: FactionId): boolean => Object.values(draft.armies).some((unit) => unit.factionId === factionId
-    && unit.territoryId === crisis.territoryId && onGroundBoard(scenario, start.raised, unit.id));
+  const there = (crisis: Crisis, factionId: FactionId): boolean =>
+    Object.values(draft.armies).some(
+      (unit) =>
+        unit.factionId === factionId &&
+        unit.territoryId === crisis.territoryId &&
+        onGroundBoard(scenario, start.raised, unit.id)
+    );
   for (const crisis of crises) {
     const end = (how: CrisisEndedOutcome["how"]): void => {
       outcomes.push({ crisis, how, kind: "crisis-ended" });
     };
     if (!there(crisis, crisis.holder) || !there(crisis, crisis.other)) end("withdrawn");
-    else if (hasMilitaryAccess(board, crisis.holder, crisis.other, crisis.territoryId)) end(secretAccess(board, crisis.holder, crisis.other, crisis.territoryId) ? "settled" : "access");
+    else if (hasMilitaryAccess(board, crisis.holder, crisis.other, crisis.territoryId))
+      end(secretAccess(board, crisis.holder, crisis.other, crisis.territoryId) ? "settled" : "access");
     else if (atWar(diplomacyOf(board), crisis.holder, crisis.other)) end("war");
     else if (turn >= crisis.deadlineTurn) {
       const war = declareWar(board, crisis.other, crisis.holder, turn);
@@ -74,13 +105,24 @@ export function settleCrises(draft: TurnDraft): TurnDraft {
   }
   const saved = ledger.close();
   const settled = diplomacyOf(board);
-  const rest = Object.fromEntries(Object.entries(settled).filter(([name]) => name !== "trust" && name !== "crises")) as unknown as DiplomacyState;
-  const systems = withDiplomacy(draft.systems, { ...rest, ...(kept.length === 0 ? {} : { crises: kept }), ...(saved === undefined ? {} : { trust: saved }) });
-  const scratch = breaches.length === 0 ? draft.scratch : {
-    ...draft.scratch,
-    diplomacy: { ...draft.scratch.diplomacy, breaches: [...(draft.scratch.diplomacy?.breaches ?? []), ...breaches], handed: draft.scratch.diplomacy?.handed ?? [] }
-  };
-  return { ...draft, events: [...draft.events, ...outcomes], scratch, systems };
+  const rest = omit(settled, "trust", "crises");
+  const areaState = withDiplomacy(draft.areaState, {
+    ...rest,
+    ...(kept.length === 0 ? {} : { crises: kept }),
+    ...(saved === undefined ? {} : { trust: saved })
+  });
+  const scratch =
+    breaches.length === 0
+      ? draft.scratch
+      : {
+          ...draft.scratch,
+          diplomacy: {
+            ...draft.scratch.diplomacy,
+            breaches: [...(draft.scratch.diplomacy?.breaches ?? []), ...breaches],
+            handed: draft.scratch.diplomacy?.handed ?? []
+          }
+        };
+  return { ...draft, events: [...draft.events, ...outcomes], scratch, areaState };
 }
 
 /**
@@ -99,7 +141,8 @@ export function openUninvited(draft: TurnDraft): TurnDraft {
   const turn = start.turnNumber;
   const places = new Map<TerritoryId, Set<FactionId>>();
   for (const unit of Object.values(draft.armies)) {
-    if (onGroundBoard(scenario, start.raised, unit.id)) places.set(unit.territoryId, (places.get(unit.territoryId) ?? new Set()).add(unit.factionId));
+    if (onGroundBoard(scenario, start.raised, unit.id))
+      places.set(unit.territoryId, (places.get(unit.territoryId) ?? new Set()).add(unit.factionId));
   }
   const found: Crisis[] = [];
   for (const [territoryId, sides] of [...places].sort(([left], [right]) => compareIds(left, right))) {
@@ -109,7 +152,13 @@ export function openUninvited(draft: TurnDraft): TurnDraft {
     const holder = held !== undefined && sides.has(held) ? held : wholeHolder(scenario, board, territoryId, present);
     if (holder === undefined) continue;
     for (const other of present) {
-      if (other === holder || hostile(scenario, board, other, holder) || hasMilitaryAccess(board, holder, other, territoryId) || inCrisis(board, territoryId, holder, other) !== undefined) continue;
+      if (
+        other === holder ||
+        hostile(scenario, board, other, holder) ||
+        hasMilitaryAccess(board, holder, other, territoryId) ||
+        inCrisis(board, territoryId, holder, other) !== undefined
+      )
+        continue;
       found.push({ deadlineTurn: turn + rules.crisisTurns, holder, other, territoryId, turn });
     }
   }

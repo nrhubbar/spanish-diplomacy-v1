@@ -2,7 +2,7 @@ import type { FactionId, ItemId, SubTerritoryId, TerritoryId, UnitId } from "../
 import type { Resources } from "../economy";
 import type { ManifestOrder, ManifestRefusal } from "../manifest";
 
-/** Manifest outcomes (Milestone 5), owned by `engine/manifest/`. Codes and ids only; `presentation` words them. */
+/** Manifest outcomes, owned by `engine/manifest/`. Codes and ids only; `presentation` words them. */
 
 /** Reveal: the order was paid (or resumed free) and the slot works on the item. */
 export interface ManifestStartedOutcome {

@@ -32,7 +32,8 @@ export interface Decision {
 
 export const silentMixer: MixerState = { lastStart: {}, nextId: 1, voices: [] };
 
-const inGroup = (voices: readonly Voice[], group: SoundGroup): readonly Voice[] => voices.filter((voice) => sounds[voice.cue].group === group);
+const inGroup = (voices: readonly Voice[], group: SoundGroup): readonly Voice[] =>
+  voices.filter((voice) => sounds[voice.cue].group === group);
 
 /** The same sound just started: one press, or a burst, is one sound. */
 function justStarted(state: MixerState, cue: CueId, now: number, withinMs: number): boolean {
@@ -64,7 +65,10 @@ export function decide(before: MixerState, cues: readonly CueId[], now: number):
     const sound: Sound = sounds[cue];
     const prelude = plays.find((play) => play.cue === "end-turn");
     const startsAt = cue === "battle" && prelude !== undefined ? now + sounds["end-turn"].holdMs : now;
-    const group = inGroup(state.voices.filter((voice) => voice.endsAt > startsAt), sound.group);
+    const group = inGroup(
+      state.voices.filter((voice) => voice.endsAt > startsAt),
+      sound.group
+    );
     let voices = state.voices;
     if (group.length >= voiceLimits[sound.group]) {
       const weakest = group.reduce((low, voice) => (sounds[voice.cue].rank < sounds[low.cue].rank ? voice : low));
@@ -73,7 +77,12 @@ export function decide(before: MixerState, cues: readonly CueId[], now: number):
       voices = voices.filter((voice) => voice.id !== weakest.id);
     }
     const id = state.nextId;
-    plays.push({ cue, delaysMs: (sound.starts ?? [0]).map((start) => startsAt - now + start), gainDb: sound.gainDb, id });
+    plays.push({
+      cue,
+      delaysMs: (sound.starts ?? [0]).map((start) => startsAt - now + start),
+      gainDb: sound.gainDb,
+      id
+    });
     duck ||= sound.duck === true;
     state = {
       lastStart: { ...state.lastStart, [cue]: startsAt },

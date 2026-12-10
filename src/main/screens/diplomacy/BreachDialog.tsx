@@ -3,7 +3,7 @@ import { useAppDispatch } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
 import type { Scenario } from "../../engine/types";
-import { confirmBreach, dismissBreach } from "../../state/gameSlice";
+import { confirmBreach, dismissBreach } from "../../state/gameActions";
 import type { PlanningSession } from "../../state/planning";
 import { BreachNote } from "./BreachNote";
 
@@ -12,7 +12,13 @@ import { BreachNote } from "./BreachNote";
  * order back). It stands over the map; "Give it anyway" adds the order, "Cancel" leaves it out.
  * Loaded when first needed, so a game with no treaties never fetches it.
  */
-export default function BreachDialog({ scenario, session }: { readonly scenario: Scenario; readonly session: PlanningSession }): JSX.Element | null {
+export default function BreachDialog({
+  scenario,
+  session
+}: {
+  readonly scenario: Scenario;
+  readonly session: PlanningSession;
+}): JSX.Element | null {
   const dispatch = useAppDispatch();
   const t = useT();
   const held = session.draft.breach;
@@ -22,8 +28,12 @@ export default function BreachDialog({ scenario, session }: { readonly scenario:
       <BreachNote
         breaches={held.breaches}
         confirm={t("diplomacyScreen.breachGive")}
-        onCancel={() => { dispatch(dismissBreach()); }}
-        onGive={() => { dispatch(confirmBreach()); }}
+        onCancel={() => {
+          dispatch(dismissBreach());
+        }}
+        onGive={() => {
+          dispatch(confirmBreach());
+        }}
         scenario={scenario}
         state={session.game.state}
       />

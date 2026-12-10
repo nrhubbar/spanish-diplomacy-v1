@@ -1,7 +1,27 @@
 import type { JSX } from "react";
 
-/** U1, U3: line icons of the top bar, its menu and the pane's back link, on a 24-unit grid in `currentColor`. */
-export type ShellIconName = "back" | "book" | "check" | "close" | "diplomacy" | "door" | "flag" | "chimney" | "gear" | "history" | "hourglass" | "list" | "manifest" | "map" | "menu" | "more" | "report" | "save" | "sides" | "standing";
+/** Line icons of the top bar, its menu and the pane's back link, on a 24-unit grid in `currentColor`. */
+export type ShellIconName =
+  | "back"
+  | "book"
+  | "check"
+  | "close"
+  | "diplomacy"
+  | "door"
+  | "flag"
+  | "chimney"
+  | "gear"
+  | "history"
+  | "hourglass"
+  | "list"
+  | "manifest"
+  | "map"
+  | "menu"
+  | "more"
+  | "report"
+  | "save"
+  | "sides"
+  | "standing";
 
 const paths: Readonly<Record<ShellIconName, string>> = {
   back: "M15 5l-7 7 7 7",

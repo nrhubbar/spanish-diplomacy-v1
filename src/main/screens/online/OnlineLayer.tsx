@@ -3,11 +3,11 @@ import "../../i18n/en/online";
 import "../../i18n/en/onlineMore";
 import { useT } from "../../i18n/useT";
 import { useAppDispatch, useAppSelector, useSession } from "../../hooks";
-import { reopenOrders, startNextTurn } from "../../state/gameSlice";
+import { reopenOrders, startNextTurn } from "../../state/gameActions";
 import { refusalWords } from "./common";
 import { forgetLastGame, purgeReadMarks, readMark, rememberLastGame, writeReadMark } from "./joinLink";
 import { sentCount, useTimeLeft } from "./GameChip";
-import { timeLeftText } from "./time";
+import { timeLeftText } from "../../presentation/screens/online/time";
 import { useCanChangeOrders, useOnline } from "./OnlineContext";
 import { StoppedCover } from "./StoppedCover";
 
@@ -21,17 +21,33 @@ function UnsavedNote(): JSX.Element | null {
   useEffect(() => {
     if (remote === undefined) return undefined;
     const { hasUnsaved, subscribeUnsaved } = remote.client.online;
-    const first = window.setTimeout(() => { setUnsaved(hasUnsaved()); }, 0);
-    const stop = subscribeUnsaved((now) => { setUnsaved(now); setSaved(!now); });
-    return () => { window.clearTimeout(first); stop(); };
+    const first = window.setTimeout(() => {
+      setUnsaved(hasUnsaved());
+    }, 0);
+    const stop = subscribeUnsaved((now) => {
+      setUnsaved(now);
+      setSaved(!now);
+    });
+    return () => {
+      window.clearTimeout(first);
+      stop();
+    };
   }, [remote]);
   useEffect(() => {
     if (!saved) return undefined;
-    const timer = window.setTimeout(() => { setSaved(false); }, 2500);
-    return () => { window.clearTimeout(timer); };
+    const timer = window.setTimeout(() => {
+      setSaved(false);
+    }, 2500);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [saved]);
   if (!unsaved && !saved) return null;
-  return <p className="online-unsaved" data-saved={unsaved ? undefined : true} role="status">{unsaved ? t("online.unsaved") : t("onlineMore.saved")}</p>;
+  return (
+    <p className="online-unsaved" data-saved={unsaved ? undefined : true} role="status">
+      {unsaved ? t("online.unsaved") : t("onlineMore.saved")}
+    </p>
+  );
 }
 
 /**
@@ -45,14 +61,22 @@ function ChangedElsewhere(): JSX.Element | null {
   useEffect(() => {
     if (remote === undefined) return undefined;
     return remote.client.subscribe((event) => {
-      if (event.kind === "refused" && event.refusal.code === "orders-changed") setWords(refusalWords({ ...event.refusal, online: true }));
+      if (event.kind === "refused" && event.refusal.code === "orders-changed")
+        setWords(refusalWords({ ...event.refusal, online: true }));
     });
   }, [remote]);
   if (words === undefined) return null;
   return (
     <div className="online-changed" role="alert">
       <p>{words}</p>
-      <button onClick={() => { setWords(undefined); }} type="button">{t("online.changed.ok")}</button>
+      <button
+        onClick={() => {
+          setWords(undefined);
+        }}
+        type="button"
+      >
+        {t("online.changed.ok")}
+      </button>
     </div>
   );
 }
@@ -68,16 +92,30 @@ function SentNote(): JSX.Element | null {
   const canChange = useCanChangeOrders();
   const left = useTimeLeft(game?.status === "PLAYING" ? game.deadline : undefined);
   // One source for "sent" and "may change": the game as the server described it (not the turn's `ready`).
-  if (game?.status !== "PLAYING" || !game.seats.some((seat) => seat.mine && seat.holder === "PERSON" && !seat.planning)) return null;
+  if (game?.status !== "PLAYING" || !game.seats.some((seat) => seat.mine && seat.holder === "PERSON" && !seat.planning))
+    return null;
   const { sent: done, total } = sentCount(game);
   const waiting = total - done;
   return (
     <div className="online-sent" role="status">
       <p>
-        {waiting === 0 ? t("onlineMore.game.playingNow") : waiting === 1 ? t("onlineMore.game.waitingOne") : t("onlineMore.game.waitingMany", { count: waiting })}
+        {waiting === 0
+          ? t("onlineMore.game.playingNow")
+          : waiting === 1
+            ? t("onlineMore.game.waitingOne")
+            : t("onlineMore.game.waitingMany", { count: waiting })}
         {left === undefined ? null : <span className="online-sent-time">{` ${timeLeftText(left, true)}`}</span>}
       </p>
-      {canChange ? <button onClick={() => { dispatch(reopenOrders()); }} type="button">{t("onlineMore.game.changeOrders")}</button> : null}
+      {canChange ? (
+        <button
+          onClick={() => {
+            dispatch(reopenOrders());
+          }}
+          type="button"
+        >
+          {t("onlineMore.game.changeOrders")}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -95,7 +133,9 @@ function ReportMemory(): null {
   const session = useSession();
   // The report on screen is of a turn this player has already read (on an earlier visit): on to planning.
   const reportTurn = session.phase === "resolution" ? session.result.turnNumber : undefined;
-  useEffect(() => { purgeReadMarks(); }, []);
+  useEffect(() => {
+    purgeReadMarks();
+  }, []);
   useEffect(() => {
     if (gameId === undefined) return;
     rememberLastGame(gameId);
@@ -108,7 +148,13 @@ function ReportMemory(): null {
     }
   }, [dispatch, gameId, read, reportTurn]);
   // Signing out, or a sign-in that ran out, leaves nothing to go back to. A reload does not run this.
-  useEffect(() => remote?.auth.subscribe((state) => { if (state.kind === "signed-out") forgetLastGame(); }), [remote]);
+  useEffect(
+    () =>
+      remote?.auth.subscribe((state) => {
+        if (state.kind === "signed-out") forgetLastGame();
+      }),
+    [remote]
+  );
   // Leaving the game on purpose (Exit game) takes this layer away.
   useEffect(() => forgetLastGame, []);
   return null;
@@ -116,7 +162,15 @@ function ReportMemory(): null {
 
 /** What sits over an online game's own screens: the paused cover, the unsaved note, and what follows Send. */
 export function OnlineLayer(): JSX.Element {
-  return <><StoppedCover /><ChangedElsewhere /><SentNote /><UnsavedNote /><ReportMemory /></>;
+  return (
+    <>
+      <StoppedCover />
+      <ChangedElsewhere />
+      <SentNote />
+      <UnsavedNote />
+      <ReportMemory />
+    </>
+  );
 }
 
 export default OnlineLayer;

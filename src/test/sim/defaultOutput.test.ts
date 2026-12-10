@@ -15,7 +15,9 @@ describe("a run without --record", () => {
   it("writes the same bytes as before the harness could record, and no other file", async () => {
     const out = tempOut();
     const run = cliIo();
-    expect(await runCli(["--scenario", "tiny-front", "--games", "2", "--turns", "3", "--run", "r", "--out", out], run.io)).toBe(0);
+    expect(
+      await runCli(["--scenario", "tiny-front", "--games", "2", "--turns", "3", "--run", "r", "--out", out], run.io)
+    ).toBe(0);
     const dir = join(out, "r");
     expect(readdirSync(dir).sort()).toEqual(["games.jsonl", "summary.json"]);
     expect(readFileSync(join(dir, "games.jsonl"), "utf8")).toBe(golden("games.jsonl"));

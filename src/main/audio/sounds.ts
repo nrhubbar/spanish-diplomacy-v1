@@ -4,6 +4,7 @@ export type CueId =
   | "battle"
   | "build"
   | "cancel"
+  | "click"
   | "end-turn"
   | "march"
   | "order"
@@ -13,7 +14,18 @@ export type CueId =
   | "time-warning"
   | "truck";
 
-export type EffectFile = "air-a" | "battle-a" | "blocked-a" | "build-a" | "end-turn" | "march-a" | "order-a" | "rail-a" | "recruit-a" | "truck-a";
+export type EffectFile =
+  | "air-a"
+  | "battle-a"
+  | "blocked-a"
+  | "build-a"
+  | "click-a"
+  | "end-turn"
+  | "march-a"
+  | "order-a"
+  | "rail-a"
+  | "recruit-a"
+  | "truck-a";
 
 /** Sounds share voices by group: one tick, two action sounds and one event at once. */
 export type SoundGroup = "action" | "event" | "tick";
@@ -37,7 +49,15 @@ export interface Sound {
 
 export const sounds: Readonly<Record<CueId, Sound>> = {
   "end-turn": { cooldownMs: 2000, duck: true, file: "end-turn", gainDb: -6, group: "event", holdMs: 1400, rank: 5 },
-  "time-warning": { cooldownMs: 2000, file: "order-a", gainDb: -10, group: "event", holdMs: 1150, rank: 5, starts: [0, 600] },
+  "time-warning": {
+    cooldownMs: 2000,
+    file: "order-a",
+    gainDb: -10,
+    group: "event",
+    holdMs: 1150,
+    rank: 5,
+    starts: [0, 600]
+  },
   battle: { cooldownMs: 2000, duck: true, file: "battle-a", gainDb: -10, group: "event", holdMs: 1600, rank: 4 },
   rail: { cooldownMs: 4000, file: "rail-a", gainDb: -12, group: "action", holdMs: 2700, rank: 3 },
   air: { cooldownMs: 4000, file: "air-a", gainDb: -9, group: "action", holdMs: 2400, rank: 3 },
@@ -45,6 +65,7 @@ export const sounds: Readonly<Record<CueId, Sound>> = {
   march: { cooldownMs: 4000, file: "march-a", gainDb: -6, group: "action", holdMs: 2000, rank: 3 },
   build: { cooldownMs: 1200, file: "build-a", gainDb: -10, group: "action", holdMs: 1150, rank: 2 },
   recruit: { cooldownMs: 1200, file: "recruit-a", gainDb: -10, group: "action", holdMs: 950, rank: 2 },
+  click: { cooldownMs: 80, file: "click-a", gainDb: -14, group: "tick", holdMs: 120, rank: 1 },
   order: { cooldownMs: 150, file: "order-a", gainDb: -14, group: "tick", holdMs: 550, rank: 1 },
   cancel: { cooldownMs: 150, file: "order-a", gainDb: -18, group: "tick", holdMs: 550, rank: 1 },
   refused: { cooldownMs: 300, file: "blocked-a", gainDb: -16, group: "tick", holdMs: 150, rank: 1 }

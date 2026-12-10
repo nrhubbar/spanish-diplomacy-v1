@@ -24,11 +24,24 @@ interface AttackBoxLayerProps {
  * its band's colour. Never a target: a tap goes through to the map. Hidden from assistive
  * technology: the line under it carries the same words.
  */
-export function AttackBoxLayer({ bandColour, boxes, faction, metrics, rows, viewport }: AttackBoxLayerProps): JSX.Element | null {
+export function AttackBoxLayer({
+  bandColour,
+  boxes,
+  faction,
+  metrics,
+  rows,
+  viewport
+}: AttackBoxLayerProps): JSX.Element | null {
   if (rows === "none" || boxes.length === 0) return null;
   const margin = 60;
-  const shown = boxes.filter(({ at }) => at.x >= -margin && at.y >= -margin && at.x <= viewport.width + margin && at.y <= viewport.height + margin);
-  const sizes = cssVariables({ "--flag-height": `${String(metrics.compact.flag)}px`, "--marker-row": `${String(metrics.compact.row)}px` });
+  const shown = boxes.filter(
+    ({ at }) =>
+      at.x >= -margin && at.y >= -margin && at.x <= viewport.width + margin && at.y <= viewport.height + margin
+  );
+  const sizes = cssVariables({
+    "--flag-height": `${String(metrics.compact.flag)}px`,
+    "--marker-row": `${String(metrics.compact.row)}px`
+  });
   return (
     // The box repeats its line, which carries the words, so assistive technology reads each attack once.
     <div aria-hidden="true" className="attack-box-layer">
@@ -50,7 +63,10 @@ export function AttackBoxLayer({ bandColour, boxes, faction, metrics, rows, view
               <span className="attack-box-text">{forecast.attack}</span>
             </span>
             {chance === undefined ? null : (
-              <span className="attack-box-row attack-box-chance" style={edge === undefined ? undefined : cssVariables({ "--faction-color": edge })}>
+              <span
+                className="attack-box-row attack-box-chance"
+                style={edge === undefined ? undefined : cssVariables({ "--faction-color": edge })}
+              >
                 <span className="attack-box-text">{formatNumber(chance, { style: "percent" })}</span>
               </span>
             )}

@@ -1,9 +1,33 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { browserPushHost, disablePush, enablePush, gameFromHash, keyBytes, onOpenGame, pushState, refreshPush, type BrowserSubscription, type PushHost, type PushSender } from "../../main/pwa/push";
+import {
+  browserPushHost,
+  disablePush,
+  enablePush,
+  gameFromHash,
+  keyBytes,
+  onOpenGame,
+  pushState,
+  refreshPush,
+  type BrowserSubscription,
+  type PushHost,
+  type PushSender
+} from "../../main/pwa/push";
 
 const KEY = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
 
-interface Options { existing?: boolean; heldKey?: ArrayBuffer | null; ios?: boolean; json?: unknown; permission?: "default" | "denied" | "granted"; answer?: "default" | "denied" | "granted"; registration?: boolean; standalone?: boolean; support?: boolean; throws?: boolean }
+interface Options {
+  existing?: boolean;
+  heldKey?: ArrayBuffer | null;
+  ios?: boolean;
+  json?: unknown;
+  permission?: "default" | "denied" | "granted";
+  answer?: "default" | "denied" | "granted";
+  registration?: boolean;
+  standalone?: boolean;
+  support?: boolean;
+  throws?: boolean;
+}
 
 function fake(options: Options = {}) {
   const request = vi.fn(() => Promise.resolve(options.answer ?? "granted"));
@@ -11,19 +35,35 @@ function fake(options: Options = {}) {
   const made: BrowserSubscription = {
     endpoint: "https://fcm.googleapis.com/x",
     ...(options.heldKey === undefined ? {} : { options: { applicationServerKey: options.heldKey } }),
-    toJSON: () => (options.json ?? { endpoint: "https://fcm.googleapis.com/x", keys: { auth: "A", p256dh: "P" } }),
+    toJSON: () => options.json ?? { endpoint: "https://fcm.googleapis.com/x", keys: { auth: "A", p256dh: "P" } },
     unsubscribe
   };
   const subscribe = vi.fn(() => Promise.resolve(made));
   const host: PushHost = {
     ios: options.ios ?? false,
-    ...(options.support === false ? {} : { notification: { permission: options.permission ?? "default", requestPermission: request } }),
+    ...(options.support === false
+      ? {}
+      : { notification: { permission: options.permission ?? "default", requestPermission: request } }),
     pushManager: options.support !== false,
-    ...(options.support === false ? {} : {
-      serviceWorker: {
-        getRegistration: () => (options.throws === true ? Promise.reject(new Error("no")) : Promise.resolve(options.registration === false ? undefined : { pushManager: { getSubscription: () => Promise.resolve(options.existing === true ? made : null), subscribe } }))
-      }
-    }),
+    ...(options.support === false
+      ? {}
+      : {
+          serviceWorker: {
+            getRegistration: () =>
+              options.throws === true
+                ? Promise.reject(new Error("no"))
+                : Promise.resolve(
+                    options.registration === false
+                      ? undefined
+                      : {
+                          pushManager: {
+                            getSubscription: () => Promise.resolve(options.existing === true ? made : null),
+                            subscribe
+                          }
+                        }
+                  )
+          }
+        }),
     standalone: options.standalone ?? false
   };
   const sender: PushSender = { create: vi.fn(() => Promise.resolve()), remove: vi.fn(() => Promise.resolve()) };
@@ -59,7 +99,10 @@ describe("enabling", () => {
     expect(await enablePush(f.host, f.sender, KEY)).toEqual({ ok: true });
     expect(f.request).toHaveBeenCalledTimes(1);
     expect(f.subscribe).toHaveBeenCalledWith({ applicationServerKey: keyBytes(KEY), userVisibleOnly: true });
-    expect(f.sender.create).toHaveBeenCalledWith({ endpoint: "https://fcm.googleapis.com/x", keys: { auth: "A", p256dh: "P" } });
+    expect(f.sender.create).toHaveBeenCalledWith({
+      endpoint: "https://fcm.googleapis.com/x",
+      keys: { auth: "A", p256dh: "P" }
+    });
     expect(keyBytes(KEY)).toHaveLength(65);
   });
 
@@ -107,7 +150,11 @@ describe("enabling", () => {
     const f = fake();
     let first = true;
     const original = f.host.serviceWorker!.getRegistration;
-    (f.host.serviceWorker as { getRegistration: () => ReturnType<typeof original> }).getRegistration = () => { const r = first ? original() : Promise.resolve(undefined); first = false; return r; };
+    (f.host.serviceWorker as { getRegistration: () => ReturnType<typeof original> }).getRegistration = () => {
+      const r = first ? original() : Promise.resolve(undefined);
+      first = false;
+      return r;
+    };
     expect(await enablePush(f.host, f.sender, KEY)).toEqual({ ok: false, reason: "unsupported" });
   });
 });
@@ -141,10 +188,15 @@ describe("opening a game from a notification", () => {
 
   it("listens for the worker's message and stops listening", () => {
     const listeners = new Set<(event: MessageEvent) => void>();
-    const target = { addEventListener: (_t: string, l: (event: MessageEvent) => void) => listeners.add(l), removeEventListener: (_t: string, l: (event: MessageEvent) => void) => listeners.delete(l) };
+    const target = {
+      addEventListener: (_t: string, l: (event: MessageEvent) => void) => listeners.add(l),
+      removeEventListener: (_t: string, l: (event: MessageEvent) => void) => listeners.delete(l)
+    };
     const open = vi.fn();
     const stop = onOpenGame(open, target as never);
-    const send = (data: unknown): void => { for (const l of listeners) l({ data } as MessageEvent); };
+    const send = (data: unknown): void => {
+      for (const l of listeners) l({ data } as MessageEvent);
+    };
     send({ gameId: "g-1", type: "open-game" });
     send({ gameId: "../x", type: "open-game" });
     send({ gameId: 3, type: "open-game" });
@@ -186,12 +238,21 @@ describe("refreshing on app load", () => {
   it("sends the current subscription again, and never asks", async () => {
     const f = fake({ existing: true, permission: "granted" });
     expect(await refreshPush(f.host, f.sender, KEY)).toBe(true);
-    expect(f.sender.create).toHaveBeenCalledWith({ endpoint: "https://fcm.googleapis.com/x", keys: { auth: "A", p256dh: "P" } });
+    expect(f.sender.create).toHaveBeenCalledWith({
+      endpoint: "https://fcm.googleapis.com/x",
+      keys: { auth: "A", p256dh: "P" }
+    });
     expect(f.request).not.toHaveBeenCalled();
   });
 
   it("does nothing unless the device is already subscribed", async () => {
-    for (const options of [{}, { permission: "granted" as const }, { permission: "denied" as const }, { ios: true }, { support: false }]) {
+    for (const options of [
+      {},
+      { permission: "granted" as const },
+      { permission: "denied" as const },
+      { ios: true },
+      { support: false }
+    ]) {
       const f = fake(options);
       expect(await refreshPush(f.host, f.sender, KEY)).toBe(false);
       expect(f.sender.create).not.toHaveBeenCalled();
@@ -216,7 +277,11 @@ describe("refreshing on app load", () => {
     const gone = fake({ existing: true, permission: "granted" });
     let first = true;
     const original = gone.host.serviceWorker!.getRegistration;
-    (gone.host.serviceWorker as { getRegistration: () => ReturnType<typeof original> }).getRegistration = () => { const r = first ? original() : Promise.resolve(undefined); first = false; return r; };
+    (gone.host.serviceWorker as { getRegistration: () => ReturnType<typeof original> }).getRegistration = () => {
+      const r = first ? original() : Promise.resolve(undefined);
+      first = false;
+      return r;
+    };
     expect(await refreshPush(gone.host, gone.sender, KEY)).toBe(false);
   });
 });

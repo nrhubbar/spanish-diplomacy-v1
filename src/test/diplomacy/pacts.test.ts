@@ -11,11 +11,32 @@ import { applyCommand, createGame, drawEntropy } from "../../main/game/service";
 import type { GameCommand, GameId, GameRecord, PlayerId, Seat } from "../../main/game/types";
 import { parseCommand } from "../../main/game/commandSchema";
 import { seededEntropy } from "../../sim/entropy";
-import { attacksOn, body, diplomacyOf, drafted, funds, inForce, ledgerOf, north, outcomeKinds, pactOf, republic, rules, signed, south, start, trustNow, turn, withDiplomacy, world } from "./fixture";
+import {
+  attacksOn,
+  body,
+  diplomacyOf,
+  drafted,
+  funds,
+  inForce,
+  ledgerOf,
+  north,
+  outcomeKinds,
+  pactOf,
+  republic,
+  rules,
+  signed,
+  south,
+  start,
+  trustNow,
+  turn,
+  withDiplomacy,
+  world
+} from "./fixture";
 
 const scenario = world();
 const board = start(scenario);
-const form = (clause: Clause, parties: readonly FactionId[] = [republic, north], state = board, lifetime = 3) => turn(scenario, signed(scenario, state, parties[0] as FactionId, body(parties, [clause], lifetime)));
+const form = (clause: Clause, parties: readonly FactionId[] = [republic, north], state = board, lifetime = 3) =>
+  turn(scenario, signed(scenario, state, parties[0] as FactionId, body(parties, [clause], lifetime)));
 const pactsOf = (result: ReturnType<typeof turn>): readonly PactRecord[] => diplomacyOf(result.finalState).pacts ?? [];
 
 describe("forming pacts through a treaty", () => {
@@ -30,7 +51,9 @@ describe("forming pacts through a treaty", () => {
   });
 
   it("a joint attack forms an aggression pact for the attackers, on the named ground and turn", () => {
-    const [made] = pactsOf(form({ attackers: [republic, north], territoryId: scenario.territories[0]!.id, turn: 2, type: "joint-attack" }));
+    const [made] = pactsOf(
+      form({ attackers: [republic, north], territoryId: scenario.territories[0]!.id, turn: 2, type: "joint-attack" })
+    );
     expect(made).toMatchObject({ target: { territoryId: scenario.territories[0]!.id, turn: 2 }, type: "aggression" });
   });
 
@@ -43,7 +66,11 @@ describe("forming pacts through a treaty", () => {
   });
 
   it("is public to every side when its clause is public, but the debts of a defensive pact stay with its members", () => {
-    const state = inForce(scenario, { pacts: [pactOf("p1", [republic, north], { owed: [{ by: north, due: 2, for: republic, vs: south }], type: "defensive" })] });
+    const state = inForce(scenario, {
+      pacts: [
+        pactOf("p1", [republic, north], { owed: [{ by: north, due: 2, for: republic, vs: south }], type: "defensive" })
+      ]
+    });
     expect(diplomacyView(state.diplomacy, south)?.pacts?.[0]).toMatchObject({ id: "p1", members: [republic, north] });
     expect(diplomacyView(state.diplomacy, south)?.pacts?.[0]?.owed).toBeUndefined();
     expect(diplomacyView(state.diplomacy, north)?.pacts?.[0]?.owed).toHaveLength(1);
@@ -52,23 +79,53 @@ describe("forming pacts through a treaty", () => {
   it("tells a new pact in the report, and a faction at its limit cannot form another", () => {
     expect(outcomeKinds(form({ members: [republic, north], type: "non-aggression" }))).toContain("pact-formed");
     const full = inForce(scenario, { pacts: ["a", "b", "c"].map((id) => pactOf(id, [republic, south])) });
-    const refusal = createDraft(scenario, full, republic, body([republic, north], [{ members: [republic, north], type: "non-aggression" }]));
+    const refusal = createDraft(
+      scenario,
+      full,
+      republic,
+      body([republic, north], [{ members: [republic, north], type: "non-aggression" }])
+    );
     expect(refusal).toMatchObject({ ok: false, refusal: { code: "too-many-pacts", max: 3 } });
     // Another side's count is never told to the sender: north may be full, and the sender is still not refused.
     const theirs = inForce(scenario, { pacts: ["a", "b", "c"].map((id) => pactOf(id, [north, south])) });
-    expect(createDraft(scenario, theirs, republic, body([republic, north], [{ members: [republic, north], type: "non-aggression" }])).ok).toBe(true);
+    expect(
+      createDraft(
+        scenario,
+        theirs,
+        republic,
+        body([republic, north], [{ members: [republic, north], type: "non-aggression" }])
+      ).ok
+    ).toBe(true);
   });
 });
 
 describe("joining a pact", () => {
   const trio = inForce(scenario, { pacts: [pactOf("p1", [republic, north], { type: "coalition" })] });
-  const join = (state = trio, members = [republic, north, south], parties = [republic, north, south], sender: FactionId = republic) => createDraft(scenario, state, sender, body(parties, [{ members, pactId: "p1", type: "non-aggression" }]));
+  const join = (
+    state = trio,
+    members = [republic, north, south],
+    parties = [republic, north, south],
+    sender: FactionId = republic
+  ) => createDraft(scenario, state, sender, body(parties, [{ members, pactId: "p1", type: "non-aggression" }]));
 
   it("takes every member and the newcomer as parties, naming the whole membership; the pact keeps its end turn", () => {
     expect(join().ok).toBe(true);
-    const result = turn(scenario, signed(scenario, trio, republic, body([republic, north, south], [{ members: [republic, north, south], pactId: "p1", type: "non-aggression" }])));
-    expect(pactsOf(result)).toMatchObject([{ endTurn: 9, id: "p1", members: [republic, north, south], type: "coalition" }]);
-    expect(result.outcomes.find((outcome) => outcome.kind === "pact-formed")).toMatchObject({ joined: [south], pactId: "p1" });
+    const result = turn(
+      scenario,
+      signed(
+        scenario,
+        trio,
+        republic,
+        body([republic, north, south], [{ members: [republic, north, south], pactId: "p1", type: "non-aggression" }])
+      )
+    );
+    expect(pactsOf(result)).toMatchObject([
+      { endTurn: 9, id: "p1", members: [republic, north, south], type: "coalition" }
+    ]);
+    expect(result.outcomes.find((outcome) => outcome.kind === "pact-formed")).toMatchObject({
+      joined: [south],
+      pactId: "p1"
+    });
   });
 
   it("is refused when a member is missing, when nobody joins, for an aggression pact, and for a pact the sender is not in", () => {
@@ -79,10 +136,37 @@ describe("joining a pact", () => {
     expect(code(join(aggression))).toBe("pact-not-joinable");
     // South is not in p1: it is told what it would be told of a pact that does not exist.
     expect(code(join(trio, [republic, north, south], [republic, north, south], south))).toBe("pact-unknown");
-    expect(code(createDraft(scenario, trio, south, body([south, republic], [{ pactId: "nothing", party: south, type: "leave-pact" }])))).toBe("pact-unknown");
+    expect(
+      code(
+        createDraft(
+          scenario,
+          trio,
+          south,
+          body([south, republic], [{ pactId: "nothing", party: south, type: "leave-pact" }])
+        )
+      )
+    ).toBe("pact-unknown");
     // A draft is judged on the sender's own pacts alone; another side's is checked when the marks are revealed.
-    expect(code(createDraft(scenario, trio, south, body([south, republic], [{ pactId: "p1", party: republic, type: "leave-pact" }])))).toBe("accepted");
-    expect(code(createDraft(scenario, trio, south, body([south, republic], [{ pactId: "p1", party: south, type: "leave-pact" }])))).toBe("pact-unknown");
+    expect(
+      code(
+        createDraft(
+          scenario,
+          trio,
+          south,
+          body([south, republic], [{ pactId: "p1", party: republic, type: "leave-pact" }])
+        )
+      )
+    ).toBe("accepted");
+    expect(
+      code(
+        createDraft(
+          scenario,
+          trio,
+          south,
+          body([south, republic], [{ pactId: "p1", party: south, type: "leave-pact" }])
+        )
+      )
+    ).toBe("pact-unknown");
   });
 });
 
@@ -100,13 +184,42 @@ describe("ending by notice, as a seat gives it", () => {
   const human = (playerId: PlayerId): Seat => ({ kind: "human", playerId });
   const entropy = () => drawEntropy(seededEntropy(2));
   const game = (): GameRecord => {
-    const record = createGame(scenario, { gameId: "g" as GameId, scenarioVersion: "v", seats: { [republic]: human(ana), [north]: human(ben), [south]: human(cy) }, timerMinutes: 0 }, 0, seededEntropy(1)());
-    return { ...record, state: inForce(scenario, { pacts: [pactOf("p1", [republic, north])], treaties: [] }, record.state) };
+    const record = createGame(
+      scenario,
+      {
+        gameId: "g" as GameId,
+        scenarioVersion: "v",
+        seats: { [republic]: human(ana), [north]: human(ben), [south]: human(cy) },
+        timerMinutes: 0
+      },
+      0,
+      seededEntropy(1)()
+    );
+    return {
+      ...record,
+      state: inForce(scenario, { pacts: [pactOf("p1", [republic, north])], treaties: [] }, record.state)
+    };
   };
-  const end = (record: GameRecord, player: PlayerId, factionId: FactionId, agreementId: string, how: "notice" | "now" = "notice", undo = false): { readonly code: string; readonly record: GameRecord } => {
-    const command: GameCommand = { agreementId, factionId, how, kind: "end-agreement", turnNumber: 1, ...(undo ? { undo: true as const } : {}) };
+  const end = (
+    record: GameRecord,
+    player: PlayerId,
+    factionId: FactionId,
+    agreementId: string,
+    how: "notice" | "now" = "notice",
+    undo = false
+  ): { readonly code: string; readonly record: GameRecord } => {
+    const command: GameCommand = {
+      agreementId,
+      factionId,
+      how,
+      kind: "end-agreement",
+      turnNumber: 1,
+      ...(undo ? { undo: true as const } : {})
+    };
     const result = applyCommand(scenario, record, player, command, 0, entropy());
-    return result.ok ? { code: "accepted", record: result.record } : { code: result.refusal.code === "bad-treaty" ? result.refusal.refusal.code : result.refusal.code, record };
+    return result.ok
+      ? { code: "accepted", record: result.record }
+      : { code: result.refusal.code === "bad-treaty" ? result.refusal.refusal.code : result.refusal.code, record };
   };
 
   it("queues, replaces and takes back a notice before the turn is committed; it shows to its giver alone", () => {
@@ -129,8 +242,18 @@ describe("ending by notice, as a seat gives it", () => {
 
   it("refuses revoking passage that the sender did not grant", () => {
     const record = game();
-    const treaty = { author: republic, clauses: [{ from: north, territoryIds: [scenario.territories[0]!.id], to: republic, type: "passage" as const }], endTurn: 5, id: "t7", parties: [republic, north], signedTurn: 0 };
-    const withTreaty = { ...record, state: withDiplomacy(record.state, { ...diplomacyOf(record.state), treaties: [treaty] }) };
+    const treaty = {
+      author: republic,
+      clauses: [{ from: north, territoryIds: [scenario.territories[0]!.id], to: republic, type: "passage" as const }],
+      endTurn: 5,
+      id: "t7",
+      parties: [republic, north],
+      signedTurn: 0
+    };
+    const withTreaty = {
+      ...record,
+      state: withDiplomacy(record.state, { ...diplomacyOf(record.state), treaties: [treaty] })
+    };
     expect(end(withTreaty, ana, republic, "t7", "now").code).toBe("nothing-to-revoke");
     expect(end(withTreaty, ben, north, "t7", "now").code).toBe("accepted");
   });
@@ -152,11 +275,27 @@ describe("the computer player's plain policy", () => {
     const sent = drafted(wary, base, republic, body([republic, south], [demand], 2, { ultimatum: { orders: [] } }));
     const [ultimatum] = diplomacyOf(sent.state).drafts;
     expect(standInMark(sent.state, south, ultimatum!)).toBe("signed");
-    expect(standInMark({ ...sent.state, treasuries: { ...sent.state.treasuries, [south]: { funds: 0 } } }, south, ultimatum!)).toBe("refused");
-    const promise = drafted(wary, base, north, body([north, south], [{ members: [north, south], type: "non-aggression" }]));
-    expect(standInMark(promise.state, south, diplomacyOf(promise.state).drafts[0]!, wary.diplomacy!.trust)).toBe("refused");
-    const binding = drafted(wary, base, north, body([north, south], [{ amount: 1, from: north, resourceId: funds, to: south, type: "transfer" }]));
-    expect(standInMark(binding.state, south, diplomacyOf(binding.state).drafts[0]!, wary.diplomacy!.trust)).toBe("signed");
+    expect(
+      standInMark({ ...sent.state, treasuries: { ...sent.state.treasuries, [south]: { funds: 0 } } }, south, ultimatum!)
+    ).toBe("refused");
+    const promise = drafted(
+      wary,
+      base,
+      north,
+      body([north, south], [{ members: [north, south], type: "non-aggression" }])
+    );
+    expect(standInMark(promise.state, south, diplomacyOf(promise.state).drafts[0]!, wary.diplomacy!.trust)).toBe(
+      "refused"
+    );
+    const binding = drafted(
+      wary,
+      base,
+      north,
+      body([north, south], [{ amount: 1, from: north, resourceId: funds, to: south, type: "transfer" }])
+    );
+    expect(standInMark(binding.state, south, diplomacyOf(binding.state).drafts[0]!, wary.diplomacy!.trust)).toBe(
+      "signed"
+    );
   });
 
   it("gives notice on an agreement with a side it distrusts, once, and not otherwise", () => {
@@ -172,14 +311,32 @@ describe("the computer player's plain policy", () => {
 describe("the ledger stays small", () => {
   it("keeps every pair of 22 sides moving for 40 turns inside a fixed byte budget", () => {
     const ids = Array.from({ length: 22 }, (_, index) => `side-${String(index)}` as FactionId);
-    const maximum = (JSON.parse(readFileSync("src/scenarios/scenario.schema.json", "utf8")) as { readonly properties: { readonly diplomacy: { readonly properties: { readonly trust: { readonly properties: { readonly keepEntries: { readonly maximum: number } } } } } } }).properties.diplomacy.properties.trust.properties.keepEntries.maximum;
+    const maximum = (
+      JSON.parse(readFileSync("src/scenarios/scenario.schema.json", "utf8")) as {
+        readonly properties: {
+          readonly diplomacy: {
+            readonly properties: {
+              readonly trust: { readonly properties: { readonly keepEntries: { readonly maximum: number } } };
+            };
+          };
+        };
+      }
+    ).properties.diplomacy.properties.trust.properties.keepEntries.maximum;
     const ledger = new Ledger({ ...rules.trust, keepEntries: maximum }, undefined);
     for (let turnNumber = 1; turnNumber <= 40; turnNumber += 1) {
       ledger.drift();
       ids.forEach((truster, index) => {
         const other = ids[(index + turnNumber) % ids.length] as FactionId;
         ledger.add(truster, other, -(index % 7) - 1);
-        ledger.note({ breach: "attacked", change: -40, from: other, kind: "broke", ref: `t${String(turnNumber)}.0`, to: truster, turn: turnNumber });
+        ledger.note({
+          breach: "attacked",
+          change: -40,
+          from: other,
+          kind: "broke",
+          ref: `t${String(turnNumber)}.0`,
+          to: truster,
+          turn: turnNumber
+        });
       });
     }
     const bytes = new TextEncoder().encode(JSON.stringify(ledger.close())).length;
@@ -192,7 +349,13 @@ describe("the ledger stays small", () => {
     for (const turnNumber of [1, 2, 3]) ledger.note({ change: 2, kind: "kept", ref: "p1", turn: turnNumber });
     ledger.add(republic, north, 5);
     ledger.add(north, republic, 0);
-    expect(ledger.close()).toEqual({ entries: [{ change: 2, kind: "kept", ref: "p1", turn: 2 }, { change: 2, kind: "kept", ref: "p1", turn: 3 }], values: { [`${republic}>${north}`]: 55 } });
+    expect(ledger.close()).toEqual({
+      entries: [
+        { change: 2, kind: "kept", ref: "p1", turn: 2 },
+        { change: 2, kind: "kept", ref: "p1", turn: 3 }
+      ],
+      values: { [`${republic}>${north}`]: 55 }
+    });
     expect(new Ledger(rules.trust, undefined).close()).toBeUndefined();
   });
 
@@ -215,7 +378,9 @@ describe("scenarios without a diplomacy block play as before", () => {
     const plain = { ...scenario, diplomacy: undefined } as unknown as typeof scenario;
     const result = turn(plain, start(plain));
     expect("diplomacy" in result.finalState).toBe(false);
-    expect(result.outcomes.some((outcome) => outcome.kind === "promise-broken" || outcome.kind === "pact-formed")).toBe(false);
+    expect(result.outcomes.some((outcome) => outcome.kind === "promise-broken" || outcome.kind === "pact-formed")).toBe(
+      false
+    );
   });
 
   it("starts no ledger on a quiet turn of a scenario that has the block", () => {
@@ -232,7 +397,8 @@ describe("privacy of what pacts and the ledger keep", () => {
 
   it("an entry about a secret clause is read only by the sides it names; the numbers are public", () => {
     const state = attacked({ secret: true });
-    const entriesFor = (viewer: FactionId | undefined) => diplomacyView(state.diplomacy, viewer)?.trust?.entries.filter((entry) => entry.kind === "broke") ?? [];
+    const entriesFor = (viewer: FactionId | undefined) =>
+      diplomacyView(state.diplomacy, viewer)?.trust?.entries.filter((entry) => entry.kind === "broke") ?? [];
     expect(entriesFor(north)).toHaveLength(1);
     expect(entriesFor(republic)).toHaveLength(1);
     expect(entriesFor(south)).toEqual([]);
@@ -245,9 +411,19 @@ describe("privacy of what pacts and the ledger keep", () => {
     const state = attacked({});
     const entry = diplomacyView(state.diplomacy, south)?.trust?.entries.find((candidate) => candidate.kind === "broke");
     expect(entry).toMatchObject({ breach: "attacked", change: -40, from: republic, ref: "p1", to: north, turn: 1 });
-    const pact = diplomacyView(inForce(scenario, { pacts: [pactOf("p1", [republic, north], { treatyId: "republic-t3" })] }).diplomacy, south)?.pacts?.[0];
+    const pact = diplomacyView(
+      inForce(scenario, { pacts: [pactOf("p1", [republic, north], { treatyId: "republic-t3" })] }).diplomacy,
+      south
+    )?.pacts?.[0];
     expect(pact?.treatyId).toBe("p1");
-    expect(JSON.stringify(diplomacyView(inForce(scenario, { pacts: [pactOf("p1", [republic, north], { treatyId: "republic-t3" })] }).diplomacy, south))).not.toContain("republic-t3");
+    expect(
+      JSON.stringify(
+        diplomacyView(
+          inForce(scenario, { pacts: [pactOf("p1", [republic, north], { treatyId: "republic-t3" })] }).diplomacy,
+          south
+        )
+      )
+    ).not.toContain("republic-t3");
   });
 
   it("a secret treaty's pact id is not a function of anything an outsider could read", () => {
@@ -259,7 +435,23 @@ describe("privacy of what pacts and the ledger keep", () => {
 
   it("a join must be as secret as the pact it joins", () => {
     const secretPact = inForce(scenario, { pacts: [pactOf("p1", [republic, north], { secret: true })] });
-    const join = (secret: boolean) => createDraft(scenario, secretPact, republic, body([republic, north, south], [{ members: [republic, north, south], pactId: "p1", ...(secret ? { secret: true as const } : {}), type: "non-aggression" }]));
+    const join = (secret: boolean) =>
+      createDraft(
+        scenario,
+        secretPact,
+        republic,
+        body(
+          [republic, north, south],
+          [
+            {
+              members: [republic, north, south],
+              pactId: "p1",
+              ...(secret ? { secret: true as const } : {}),
+              type: "non-aggression"
+            }
+          ]
+        )
+      );
     expect(join(true).ok).toBe(true);
     expect(join(false)).toMatchObject({ ok: false, refusal: { code: "pact-not-joinable" } });
   });
@@ -274,12 +466,38 @@ describe("privacy of what pacts and the ledger keep", () => {
 
 describe("an ultimatum's answer is bound to the revision its target read", () => {
   it("refuses a mark on a stale revision, and an amendment clears the marks and raises the revision", () => {
-    const sent = drafted(scenario, board, republic, body([republic, north], [{ from: north, territoryIds: [scenario.territories[0]!.id], to: republic, type: "passage" }], 2, { ultimatum: { orders: [] } }));
+    const sent = drafted(
+      scenario,
+      board,
+      republic,
+      body(
+        [republic, north],
+        [{ from: north, territoryIds: [scenario.territories[0]!.id], to: republic, type: "passage" }],
+        2,
+        { ultimatum: { orders: [] } }
+      )
+    );
     expect(markDraft(sent.state, north, sent.id, "signed", 1).ok).toBe(true);
-    const amended = amendDraft(scenario, sent.state, republic, sent.id, body([republic, north], [{ from: north, territoryIds: [scenario.territories[0]!.id], to: republic, type: "passage" }], 3, { ultimatum: { orders: [] } }), new Set(), 1);
+    const amended = amendDraft(
+      scenario,
+      sent.state,
+      republic,
+      sent.id,
+      body(
+        [republic, north],
+        [{ from: north, territoryIds: [scenario.territories[0]!.id], to: republic, type: "passage" }],
+        3,
+        { ultimatum: { orders: [] } }
+      ),
+      new Set(),
+      1
+    );
     expect(amended.ok).toBe(true);
     if (!amended.ok) return;
-    expect(markDraft(amended.state, north, sent.id, "signed", 1)).toMatchObject({ ok: false, refusal: { code: "draft-changed" } });
+    expect(markDraft(amended.state, north, sent.id, "signed", 1)).toMatchObject({
+      ok: false,
+      refusal: { code: "draft-changed" }
+    });
     expect(diplomacyOf(amended.state).drafts[0]).toMatchObject({ marks: { [republic]: "signed" }, revision: 2 });
   });
 });

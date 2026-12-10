@@ -7,7 +7,7 @@ import { playerView } from "../../main/game/projection";
 import { applyCommand, createGame, drawEntropy, replayTurn } from "../../main/game/service";
 import type { GameId, GameRecord, ResolveEntropy, PlayerId, Seat } from "../../main/game/types";
 import { seededEntropy } from "../../sim/entropy";
-import { faction, seedNextGame, shippedRegistry, spainId, spainWithAir, testHost } from "../support";
+import { faction, seedNextGame, shippedRegistry, spainId, spainWithAir, testHost } from "../support/support";
 
 const scenario = spainWithAir();
 const [republic, north, south] = [faction("republic"), faction("north"), faction("south")];
@@ -18,26 +18,51 @@ const bytesOf = (fill: number): Uint8Array => new Uint8Array(entropyBytes).fill(
 const draws = (source: () => number, count = 8): number[] => Array.from({ length: count }, () => source());
 
 function allComputer(planning: Uint8Array): GameRecord {
-  return createGame(scenario, { gameId: "g" as GameId, scenarioVersion: "v", seats: { [republic]: computer, [north]: computer, [south]: computer }, timerMinutes: 0 }, 0, planning);
+  return createGame(
+    scenario,
+    {
+      gameId: "g" as GameId,
+      scenarioVersion: "v",
+      seats: { [republic]: computer, [north]: computer, [south]: computer },
+      timerMinutes: 0
+    },
+    0,
+    planning
+  );
 }
 
 function advance(record: GameRecord, entropy: ResolveEntropy): GameRecord {
-  const result = applyCommand(scenario, record, ana, { kind: "advance", turnNumber: record.state.turnNumber }, 0, entropy);
+  const result = applyCommand(
+    scenario,
+    record,
+    ana,
+    { kind: "advance", turnNumber: record.state.turnNumber },
+    0,
+    entropy
+  );
   if (!result.ok) throw new Error(JSON.stringify(result.refusal));
   return result.record;
 }
 
 describe("a turn's entropy", () => {
   it("gives the same dice for the same bytes, and different dice for different bytes", () => {
-    expect(draws(entropyRolls(bytesOf(7)).stream("battle", 3, 0))).toEqual(draws(entropyRolls(bytesOf(7)).stream("battle", 3, 0)));
-    expect(draws(entropyRolls(bytesOf(7)).stream("battle", 3, 0))).not.toEqual(draws(entropyRolls(bytesOf(8)).stream("battle", 3, 0)));
+    expect(draws(entropyRolls(bytesOf(7)).stream("battle", 3, 0))).toEqual(
+      draws(entropyRolls(bytesOf(7)).stream("battle", 3, 0))
+    );
+    expect(draws(entropyRolls(bytesOf(7)).stream("battle", 3, 0))).not.toEqual(
+      draws(entropyRolls(bytesOf(8)).stream("battle", 3, 0))
+    );
     expect(draws(entropyRolls(bytesOf(7)).computer(3, 1))).not.toEqual(draws(entropyRolls(bytesOf(8)).computer(3, 1)));
   });
 
   it("gives the same turn result for the same bytes", () => {
     const record = allComputer(seededEntropy(1)());
-    const submissions = scenario.factions.map((entry) => ({ factionId: entry.id, orders: record.orders[entry.id]?.orders ?? [] }));
-    const run = (fill: number) => JSON.stringify(resolveTurn(scenario, record.state, submissions, entropyRolls(bytesOf(fill))));
+    const submissions = scenario.factions.map((entry) => ({
+      factionId: entry.id,
+      orders: record.orders[entry.id]?.orders ?? []
+    }));
+    const run = (fill: number) =>
+      JSON.stringify(resolveTurn(scenario, record.state, submissions, entropyRolls(bytesOf(fill))));
     expect(run(5)).toBe(run(5));
   });
 
@@ -46,7 +71,8 @@ describe("a turn's entropy", () => {
     const seen = new Set<string>();
     for (const turn of [1, 2, 3]) {
       for (const index of [0, 1]) {
-        for (const kind of ["battle", "weather", "raid", "general-death", "air-battle"] as const) seen.add(draws(rolls.stream(kind, turn, index)).join());
+        for (const kind of ["battle", "weather", "raid", "general-death", "air-battle"] as const)
+          seen.add(draws(rolls.stream(kind, turn, index)).join());
         seen.add(draws(rolls.computer(turn, index)).join());
       }
     }
@@ -70,8 +96,17 @@ describe("the record keeps each turn's bytes for replay", () => {
     const after = advance(before, drawEntropy(port));
     const turn = after.turns[0];
     expect(turn).toBeDefined();
-    const submissions = scenario.factions.map((entry) => ({ factionId: entry.id, orders: before.orders[entry.id]?.orders ?? [] }));
-    const replayed = replayTurn(scenario, before.state, submissions, turn?.entropy.resolution ?? "", scenario.factions.map((entry) => entry.id));
+    const submissions = scenario.factions.map((entry) => ({
+      factionId: entry.id,
+      orders: before.orders[entry.id]?.orders ?? []
+    }));
+    const replayed = replayTurn(
+      scenario,
+      before.state,
+      submissions,
+      turn?.entropy.resolution ?? "",
+      scenario.factions.map((entry) => entry.id)
+    );
     expect(replayed.outcomes).toEqual(after.report?.outcomes);
     expect(replayed.finalState).toEqual(after.report?.finalState);
     expect(turn?.entropy.planning).toMatch(/^[0-9a-f]{64}$/);
@@ -95,7 +130,9 @@ describe("the entropy a caller supplies", () => {
     }
     expect(used.every((value) => /^[0-9a-f]{64}$/.test(value))).toBe(true);
     expect(new Set(used).size).toBe(used.length);
-    expect(record.turns.map((turn) => turn.entropy.planning)).toEqual(used.filter((_value, index) => index % 2 === 0).slice(0, 4));
+    expect(record.turns.map((turn) => turn.entropy.planning)).toEqual(
+      used.filter((_value, index) => index % 2 === 0).slice(0, 4)
+    );
   });
 
   it("drops what a command does not use, and the bytes it holds never reach the record", () => {
@@ -115,7 +152,10 @@ describe("the entropy a caller supplies", () => {
     const before = advance(first, drawEntropy(port));
     const after = advance(before, drawEntropy(port));
     const turn = before.turns[0];
-    const replayed = advance(first, { nextPlanning: fromHex(before.planningEntropy), resolution: fromHex(turn?.entropy.resolution ?? "") });
+    const replayed = advance(first, {
+      nextPlanning: fromHex(before.planningEntropy),
+      resolution: fromHex(turn?.entropy.resolution ?? "")
+    });
     expect([replayed.state.weather, replayed.orders]).toEqual([before.state.weather, before.orders]);
     expect(JSON.stringify(replayed)).toBe(JSON.stringify(before));
     expect(after.state.turnNumber).toBe(3);
@@ -136,13 +176,23 @@ describe("what players are sent", () => {
     let checked = 0;
     for (let turn = 0; turn < 3; turn += 1) {
       record = advance(record, drawEntropy(port));
-      secrets.push(...record.turns.flatMap((entry) => [entry.entropy.planning, entry.entropy.resolution]), record.planningEntropy);
+      secrets.push(
+        ...record.turns.flatMap((entry) => [entry.entropy.planning, entry.entropy.resolution]),
+        record.planningEntropy
+      );
     }
-    const seats = { [republic]: { kind: "human", playerId: ana }, [north]: { kind: "human", playerId: ana }, [south]: computer } as GameRecord["seats"];
+    const seats = {
+      [republic]: { kind: "human", playerId: ana },
+      [north]: { kind: "human", playerId: ana },
+      [south]: computer
+    } as GameRecord["seats"];
     for (const ended of [record, { ...record, seats, status: "ended" as const }]) {
       for (const viewer of [undefined, republic, north, south]) {
         const sent = JSON.stringify(playerView(scenario, { ...ended, seats }, ana, viewer));
-        for (const secret of secrets.filter((value) => value !== "")) { expect(sent).not.toContain(secret); checked += 1; }
+        for (const secret of secrets.filter((value) => value !== "")) {
+          expect(sent).not.toContain(secret);
+          checked += 1;
+        }
         expect(sent).not.toMatch(/entropy|"seed/i);
       }
     }
@@ -150,13 +200,27 @@ describe("what players are sent", () => {
   });
 
   it("holds none in anything the local host sends", () => {
-    const filled = { getRandomValues: <T extends ArrayBufferView | null>(array: T): T => { new Uint8Array((array as ArrayBufferView).buffer).fill(0xab); return array; } };
+    const filled = {
+      getRandomValues: <T extends ArrayBufferView | null>(array: T): T => {
+        new Uint8Array((array as ArrayBufferView).buffer).fill(0xab);
+        return array;
+      }
+    };
     const events: GameEvent[] = [];
     const client = createLocalHost({ random: filled, scenario: (id) => shippedRegistry().require(id) });
     client.subscribe((event) => events.push(event));
-    client.send({ assignments: { north: "computer", republic: "local-human", south: "computer" } as never, kind: "create", scenarioId: spainId, timerMinutes: 0 });
+    client.send({
+      assignments: { north: "computer", republic: "local-human", south: "computer" } as never,
+      kind: "create",
+      scenarioId: spainId,
+      timerMinutes: 0
+    });
     const game = client.record();
-    client.send({ command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 }, gameId: game?.gameId ?? ("" as GameId), kind: "game" });
+    client.send({
+      command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 },
+      gameId: game?.gameId ?? ("" as GameId),
+      kind: "game"
+    });
     expect(client.record()?.turns).toHaveLength(1);
     const sent = JSON.stringify(events);
     expect(sent).not.toContain("abab");
@@ -168,17 +232,28 @@ describe("the local host", () => {
   it("draws 32 fresh bytes from the secure source for each turn", () => {
     let calls = 0;
     const lengths: number[] = [];
-    const fake = { getRandomValues: <T extends ArrayBufferView | null>(array: T): T => {
-      calls += 1;
-      lengths.push((array as ArrayBufferView).byteLength);
-      new Uint8Array((array as ArrayBufferView).buffer).fill(calls);
-      return array;
-    } };
+    const fake = {
+      getRandomValues: <T extends ArrayBufferView | null>(array: T): T => {
+        calls += 1;
+        lengths.push((array as ArrayBufferView).byteLength);
+        new Uint8Array((array as ArrayBufferView).buffer).fill(calls);
+        return array;
+      }
+    };
     const client = createLocalHost({ random: fake, scenario: (id) => shippedRegistry().require(id) });
-    client.send({ assignments: { north: "computer", republic: "local-human", south: "computer" } as never, kind: "create", scenarioId: spainId, timerMinutes: 0 });
+    client.send({
+      assignments: { north: "computer", republic: "local-human", south: "computer" } as never,
+      kind: "create",
+      scenarioId: spainId,
+      timerMinutes: 0
+    });
     expect(calls).toBe(1);
     const gameId = client.record()?.gameId ?? ("" as GameId);
-    client.send({ command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 }, gameId, kind: "game" });
+    client.send({
+      command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 },
+      gameId,
+      kind: "game"
+    });
     // The resolution drew once, and so did the opening of turn 2.
     expect(calls).toBe(3);
     expect(lengths).toEqual([32, 32, 32]);
@@ -191,7 +266,12 @@ describe("the local host", () => {
     const client = testHost();
     const make = () => {
       seedNextGame("5");
-      client.send({ assignments: { north: "computer", republic: "local-human", south: "computer" } as never, kind: "create", scenarioId: spainId, timerMinutes: 0 });
+      client.send({
+        assignments: { north: "computer", republic: "local-human", south: "computer" } as never,
+        kind: "create",
+        scenarioId: spainId,
+        timerMinutes: 0
+      });
       return client.record()?.planningEntropy;
     };
     const first = make();

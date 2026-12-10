@@ -21,7 +21,7 @@ addMessages(catalog)       // how an area catalog joins the table (en/<area>.ts 
 - One file per area: `en/<area>.ts`, a plain `as const` object passed to `addMessages`. Areas so far: `air`, `battle`, `common`, `dispatch`, `report`, `rules`.
 - Keys are flat strings, `area.name` or `area.group.name` (`report.held`, `dispatch.dugIn.3`). The prefix is the file's name (tested).
 - A new area: add the file, then add `typeof <area>` to `en/index.ts`, which is where `MessageKey` comes from.
-- **A module that uses an area's keys imports that area**, as a side effect: `import "../i18n/en/report";`. That is how the words load in the same chunk as the code that shows them, instead of all English landing in the initial script. `src/test/i18nCatalogs.test.ts` fails when a module uses a key without importing its area.
+- **A module that uses an area's keys imports that area**, as a side effect: `import "../i18n/en/report";`. That is how the words load in the same chunk as the code that shows them, instead of all English landing in the initial script. `src/test/i18n/catalogs.test.ts` fails when a module uses a key without importing its area.
 - Write keys as literals. A computed key (`` `report.${kind}` ``) defeats the type and the import check. Map codes to keys in a `satisfies Record<..., MessageKey>` table instead (`battleAir.ts`, `bandKeys`).
 - An object built at module load cannot hold translated text: it would not change with the language. Use a getter (`outcomeText.ts` titles, `raidResultNames` in `systemText/air.ts`) or a function.
 
@@ -36,7 +36,7 @@ addMessages(catalog)       // how an area catalog joins the table (en/<area>.ts 
 
 ## Other languages
 
-- `locales.ts` maps a language to a lazy `import()` of its whole catalog (`Translation`: any subset of keys; the rest read in English). Add the language to `Locale` in `index.ts` when it ships. None ships yet; `src/test/i18n.test.ts` proves the path with a test-only German.
+- `locales.ts` maps a language to a lazy `import()` of its whole catalog (`Translation`: any subset of keys; the rest read in English). Add the language to `Locale` in `index.ts` when it ships. None ships yet; `src/test/i18n/i18n.test.ts` proves the path with a test-only German.
 - When the last of two overlapping `setLocale` calls finishes, it wins.
 - Still to do when a language ships: set `<html lang>`, and call `useT()` high in the tree (the app shell) so screens built from presentation strings render again.
 
@@ -46,7 +46,7 @@ addMessages(catalog)       // how an area catalog joins the table (en/<area>.ts 
 
 ## Conventions learnt in the sweep
 
-- An amount of nothing is `nothingText()` (`presentation/economy.ts`); compare against it, never against the English word.
+- An amount of nothing is `nothingText()` (`presentation/economy/amounts.ts`); compare against it, never against the English word.
 - A table of words built at module load holds keys (`labels` in `map/MapLegend.tsx`, `toneLabels` in `notifications/NotificationShelf.tsx`) or getters (`layerLabels`, `raidResultNames`, report group headings in `screens/report/groups.ts`).
 - A class component cannot use hooks: it calls `t` when it renders (`components/ErrorBoundary.tsx`).
 - Areas: `app` (screens around a game, header chips), `common` (shared words loaded at start: modifiers, works, effects), `refusals` (keyed by refusal code), `shell`, `card`, `orders`, `feedback`, `summary`, `report`, `battle`, `air`, `dispatch`, `rules`.

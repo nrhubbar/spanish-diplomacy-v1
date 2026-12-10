@@ -23,7 +23,7 @@ export interface TerrainRenderMetrics {
   readonly width: number;
 }
 
-/** Drawing-buffer size from the element's layout box, never from transformed bounds (V2). */
+/** Drawing-buffer size from the element's layout box, never from transformed bounds. */
 export function terrainRenderMetrics(
   layoutWidth: number,
   layoutHeight: number,
@@ -55,6 +55,11 @@ export function fadeOpacity(elapsedMs: number): number {
  * The finest relief picture is most of a campaign's download, so it waits until it is of use: when
  * the player zooms in on it, or after a quiet moment unless the browser asks to save data.
  */
-export function wantsDetail(visible: MapRect, detail: MapRect, idle: boolean, connection: ConnectionHint | undefined): boolean {
+export function wantsDetail(
+  visible: MapRect,
+  detail: MapRect,
+  idle: boolean,
+  connection: ConnectionHint | undefined
+): boolean {
   return visible.width < detail.width * terrainRenderingConfig.detailViewShare || (idle && !savingData(connection));
 }

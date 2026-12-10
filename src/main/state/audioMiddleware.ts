@@ -10,10 +10,14 @@ export function createAudioMiddleware() {
     /** Calls back after every action, in the same task (so inside the click), with the state before and after it. */
     listen: (heard: Heard): (() => void) => {
       const stop = startListening({
-        effect: (action, api) => { heard(api.getOriginalState(), api.getState(), action); },
+        effect: (action, api) => {
+          heard(api.getOriginalState(), api.getState(), action);
+        },
         predicate: () => true
       });
-      return () => { stop(); };
+      return () => {
+        stop();
+      };
     },
     middleware
   };

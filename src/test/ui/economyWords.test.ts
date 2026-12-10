@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
-import type { BuildingEffect, BuildingId, BuildProject, DevelopmentId, FactionId, ResourceId, Resources, Scenario, SubTerritoryId, SubTerritoryState } from "../../main/engine/types";
+import type {
+  BuildingEffect,
+  BuildingId,
+  BuildProject,
+  DevelopmentId,
+  FactionId,
+  ResourceId,
+  Resources,
+  Scenario,
+  SubTerritoryId,
+  SubTerritoryState
+} from "../../main/engine/types";
 import {
   amountText,
   buildingEffectText,
@@ -11,9 +22,9 @@ import {
   resourceAmountInFull,
   signedAmountText,
   signedResourceAmount
-} from "../../main/presentation/economy";
-import { spain } from "../support";
-import { pinned } from "../pinned";
+} from "../../main/presentation/economy/amounts";
+import { spain } from "../support/support";
+import { pinned } from "../support/pinned";
 
 const minus = "\u2212";
 const dot = "\u00b7";
@@ -54,11 +65,11 @@ describe("projects in words ($3-$5)", () => {
   const state = initialGameState(scenario);
   const madrid = state.subTerritories["madrid" as SubTerritoryId]!;
 
-  it("names each kind of project, or falls back to its id", () => {
+  it("names each kind of project, and throws on one the scenario lacks", () => {
     expect(projectBaseName(scenario, development("factory"))).toBe("Factory");
-    expect(projectBaseName(scenario, building("mystery"))).toBe("mystery");
+    expect(() => projectBaseName(scenario, building("mystery"))).toThrow();
     expect(projectBaseName(scenario, development("farms"))).toBe("Farms");
-    expect(projectBaseName(scenario, development("orchards"))).toBe("orchards");
+    expect(() => projectBaseName(scenario, development("orchards"))).toThrow();
     expect(projectBaseName(scenario, rail)).toBe("Rail");
     expect(projectBaseName(scenario, port)).toBe("Port");
   });
@@ -68,10 +79,13 @@ describe("projects in words ($3-$5)", () => {
     expect(projectName(scenario, undefined, development("farms"))).toBe("Farms");
     expect(projectName(scenario, madrid, development("farms"))).toBe("Farms 1 \u2192 2");
     expect(projectName(scenario, madrid, development("mines"))).toBe("Mines 0 \u2192 1");
-    // D3: Madrid starts at rail 2, read from its main lines.
+    // Madrid starts at rail 2, read from its main lines.
     expect(projectName(scenario, madrid, rail)).toBe("Rail 2 \u2192 3");
     expect(projectName(scenario, madrid, development("farms"), 2)).toBe("Farms 2 \u2192 3");
-    const queued: SubTerritoryState = { ...madrid, queue: [{ factionId: "republic" as FactionId, paid: {}, project: development("farms"), turnsLeft: 3 } as never] };
+    const queued: SubTerritoryState = {
+      ...madrid,
+      queue: [{ factionId: "republic" as FactionId, paid: {}, project: development("farms"), turnsLeft: 3 } as never]
+    };
     expect(projectName(scenario, queued, development("farms"))).toBe("Farms 2 \u2192 3");
   });
 
@@ -96,15 +110,32 @@ describe("projects in words ($3-$5)", () => {
     expect(projectEffectText(scenario, port)).toMatch(/^lands more (armies|units)$/u);
     expect(projectEffectText(scenario, building("mystery"))).toBeUndefined();
     // Effects first, then what it unlocks, at most three types named.
-    expect(projectEffectText(scenario, development("factory"))).toBe("+2.3 Funds a turn, +1 Recruit order a turn, recruits Artillery group, Tank company");
-    expect(projectEffectText(scenario, building("depot"))).toBe("replenishing costs 25% less Funds, recruits Tank company, Truck column, Anti-air battery");
+    expect(projectEffectText(scenario, development("factory"))).toBe(
+      "+2.3 Funds a turn, +1 Recruit order a turn, recruits Artillery group, Tank company"
+    );
+    expect(projectEffectText(scenario, building("depot"))).toBe(
+      "replenishing costs 25% less Funds, recruits Tank company, Truck column, Anti-air battery"
+    );
     expect(projectEffectText(scenario, building("fortifications"))).toBe("+2 defence");
-    expect(projectEffectText(scenario, building("barracks"))).toMatch(/^recruits Infantry regiment, Colonial veterans, Security forces\u2026$/u);
+    expect(projectEffectText(scenario, building("barracks"))).toMatch(
+      /^recruits Infantry regiment, Colonial veterans, Security forces\u2026$/u
+    );
   });
 
-  it("names a development track's resource by id when the scenario lacks it", () => {
-    const odd: Scenario = { ...scenario, index: { ...scenario.index, development: new Map([...scenario.index.development].map(([id, track]) => [id, id === "farms" ? { ...track, resource: "grain" as ResourceId } : track])) } };
-    expect(projectEffectText(odd, development("farms"))).toBe("+0.6 grain a turn");
+  it("throws on a development track whose resource the scenario lacks", () => {
+    const odd: Scenario = {
+      ...scenario,
+      index: {
+        ...scenario.index,
+        development: new Map(
+          [...scenario.index.development].map(([id, track]) => [
+            id,
+            id === "farms" ? { ...track, resource: "grain" as ResourceId } : track
+          ])
+        )
+      }
+    };
+    expect(() => projectEffectText(odd, development("farms"))).toThrow();
     // A building with no effects that unlocks nothing says nothing.
     expect(projectEffectText({ ...scenario, unitTypes: [] }, building("barracks"))).toBeUndefined();
   });

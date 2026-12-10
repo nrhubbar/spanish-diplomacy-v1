@@ -42,11 +42,24 @@ export function planDiplomacy(
   const records: Partial<Record<FactionId, readonly ReasonRecord[]>> = {};
   scenario.factions.forEach((faction, index) => {
     if (!computers.includes(faction.id)) return;
-    const decided = keepOrBreak(scenario, state, faction.id, orders[faction.id] ?? [], rolls.computer(state.turnNumber, n + index));
+    const decided = keepOrBreak(
+      scenario,
+      state,
+      faction.id,
+      orders[faction.id] ?? [],
+      rolls.computer(state.turnNumber, n + index)
+    );
     kept[faction.id] = decided.orders;
     if (decided.records.length > 0) records[faction.id] = decided.records;
   });
-  const drafted = draftForComputers({ computers, history, orders: kept, random: (index) => rolls.computer(state.turnNumber, 3 * n + index), scenario, state });
+  const drafted = draftForComputers({
+    computers,
+    history,
+    orders: kept,
+    random: (index) => rolls.computer(state.turnNumber, 3 * n + index),
+    scenario,
+    state
+  });
   return { orders: atDeadline(scenario, drafted.state, computers, drafted.orders), records, state: drafted.state };
 }
 
@@ -54,7 +67,12 @@ export function planDiplomacy(
  * A crisis at its deadline with no Military Access in force or assured: the computer that came in
  * withdraws every unit it can into its own ground, unless it chooses war (`choosesWar`).
  */
-function atDeadline(scenario: Scenario, state: GameState, computers: readonly FactionId[], orders: Readonly<Partial<Record<FactionId, readonly Order[]>>>): Readonly<Partial<Record<FactionId, readonly Order[]>>> {
+function atDeadline(
+  scenario: Scenario,
+  state: GameState,
+  computers: readonly FactionId[],
+  orders: Readonly<Partial<Record<FactionId, readonly Order[]>>>
+): Readonly<Partial<Record<FactionId, readonly Order[]>>> {
   const settled: Partial<Record<FactionId, readonly Order[]>> = { ...orders };
   for (const faction of computers) {
     for (const crisis of openCrisesFor(state, faction)) {

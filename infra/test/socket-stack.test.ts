@@ -23,37 +23,69 @@ const stack = (stage: StageName): Template => {
   let template = templates.get(stage);
   if (template === undefined) {
     const app = buildApp(stage, params);
-    template = Template.fromStack(app.node.findChild(stage === "dev" ? "SpanishDiplomacyDevGameApi" : "SpanishDiplomacyGameApi") as never);
+    template = Template.fromStack(
+      app.node.findChild(stage === "dev" ? "SpanishDiplomacyDevGameApi" : "SpanishDiplomacyGameApi") as never
+    );
     templates.set(stage, template);
   }
   return template;
 };
 const all = (t: Template, type: string): Props[] => Object.values(t.findResources(type)) as Props[];
-const read = (file: string): { Statement: { Sid: string; Action: string | string[]; Resource: string | string[] }[] } => JSON.parse(readFileSync(new URL(`../bootstrap/${file}`, import.meta.url), "utf8"));
+const read = (file: string): { Statement: { Sid: string; Action: string | string[]; Resource: string | string[] }[] } =>
+  JSON.parse(readFileSync(new URL(`../bootstrap/${file}`, import.meta.url), "utf8"));
 
 for (const stage of ["dev", "prod"] as const) {
   test(`${stage}: a WebSocket API with the three routes, the token checked only on $connect, named after the stage`, () => {
     const t = stack(stage);
     t.resourceCountIs("AWS::ApiGatewayV2::Api", 2);
-    t.hasResourceProperties("AWS::ApiGatewayV2::Api", { ProtocolType: "WEBSOCKET", RouteSelectionExpression: "$request.body.action" });
-    const routes = Object.fromEntries(all(t, "AWS::ApiGatewayV2::Route").filter((r) => r["Properties"].RouteKey.startsWith("$")).map((r) => [r["Properties"].RouteKey, r["Properties"]]));
+    t.hasResourceProperties("AWS::ApiGatewayV2::Api", {
+      ProtocolType: "WEBSOCKET",
+      RouteSelectionExpression: "$request.body.action"
+    });
+    const routes = Object.fromEntries(
+      all(t, "AWS::ApiGatewayV2::Route")
+        .filter((r) => r["Properties"].RouteKey.startsWith("$"))
+        .map((r) => [r["Properties"].RouteKey, r["Properties"]])
+    );
     assert.deepEqual(Object.keys(routes).sort(), ["$connect", "$default", "$disconnect"]);
     assert.equal(routes["$connect"].AuthorizationType, "CUSTOM");
     assert.equal(routes["$default"].AuthorizationType, "NONE");
     assert.equal(routes["$disconnect"].AuthorizationType, "NONE");
-    t.hasResourceProperties("AWS::ApiGatewayV2::Authorizer", { AuthorizerType: "REQUEST", IdentitySource: ["route.request.querystring.token"] });
-    t.hasResourceProperties("AWS::ApiGatewayV2::Stage", { StageName: stage, AutoDeploy: true, DefaultRouteSettings: { ThrottlingBurstLimit: socketThrottle.burstLimit, ThrottlingRateLimit: socketThrottle.rateLimit } });
+    t.hasResourceProperties("AWS::ApiGatewayV2::Authorizer", {
+      AuthorizerType: "REQUEST",
+      IdentitySource: ["route.request.querystring.token"]
+    });
+    t.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
+      StageName: stage,
+      AutoDeploy: true,
+      DefaultRouteSettings: {
+        ThrottlingBurstLimit: socketThrottle.burstLimit,
+        ThrottlingRateLimit: socketThrottle.rateLimit
+      }
+    });
   });
 
   test(`${stage}: $connect is throttled at 2 a second (burst 5); other routes keep the stage setting; nothing is logged or traced`, () => {
-    const wsStage = all(stack(stage), "AWS::ApiGatewayV2::Stage").find((s) => JSON.stringify(s["Properties"].ApiId).includes("SocketApi"))!;
-    assert.deepEqual(wsStage["Properties"].RouteSettings, { $connect: { ThrottlingBurstLimit: 5, ThrottlingRateLimit: 2 } });
+    const wsStage = all(stack(stage), "AWS::ApiGatewayV2::Stage").find((s) =>
+      JSON.stringify(s["Properties"].ApiId).includes("SocketApi")
+    )!;
+    assert.deepEqual(wsStage["Properties"].RouteSettings, {
+      $connect: { ThrottlingBurstLimit: 5, ThrottlingRateLimit: 2 }
+    });
     // The settings name $connect, so CloudFormation must create the routes before the stage.
-    const resources = stack(stage).toJSON()["Resources"] as Record<string, { Type: string; Properties: { RouteKey?: string } }>;
-    const connect = Object.keys(resources).find((id) => resources[id]!.Type === "AWS::ApiGatewayV2::Route" && resources[id]!.Properties.RouteKey === "$connect")!;
+    const resources = stack(stage).toJSON()["Resources"] as Record<
+      string,
+      { Type: string; Properties: { RouteKey?: string } }
+    >;
+    const connect = Object.keys(resources).find(
+      (id) => resources[id]!.Type === "AWS::ApiGatewayV2::Route" && resources[id]!.Properties.RouteKey === "$connect"
+    )!;
     assert.ok((wsStage["DependsOn"] as string[] | undefined)?.includes(connect), "the stage waits for $connect");
     assert.deepEqual(connectThrottle, { burstLimit: 5, rateLimit: 2 });
-    assert.deepEqual(wsStage["Properties"].DefaultRouteSettings, { ThrottlingBurstLimit: socketThrottle.burstLimit, ThrottlingRateLimit: socketThrottle.rateLimit });
+    assert.deepEqual(wsStage["Properties"].DefaultRouteSettings, {
+      ThrottlingBurstLimit: socketThrottle.burstLimit,
+      ThrottlingRateLimit: socketThrottle.rateLimit
+    });
     // The token travels in the query string: no execution logs or data trace, on the stage or any route.
     const settings = JSON.stringify([wsStage["Properties"].DefaultRouteSettings, wsStage["Properties"].RouteSettings]);
     assert.ok(!/LoggingLevel|DataTraceEnabled/u.test(settings), settings);
@@ -69,7 +101,12 @@ for (const stage of ["dev", "prod"] as const) {
 
   test(`${stage}: no access log on the WebSocket stage (the URL carries a token), and every socket Lambda keeps 30 days of logs`, () => {
     const t = stack(stage);
-    const wsStage = all(t, "AWS::ApiGatewayV2::Stage").find((s) => s["Properties"].StageName === stage && s["Properties"].DefaultRouteSettings?.ThrottlingBurstLimit === socketThrottle.burstLimit && JSON.stringify(s["Properties"].ApiId).includes("SocketApi"))!;
+    const wsStage = all(t, "AWS::ApiGatewayV2::Stage").find(
+      (s) =>
+        s["Properties"].StageName === stage &&
+        s["Properties"].DefaultRouteSettings?.ThrottlingBurstLimit === socketThrottle.burstLimit &&
+        JSON.stringify(s["Properties"].ApiId).includes("SocketApi")
+    )!;
     assert.equal(wsStage["Properties"].AccessLogSettings, undefined);
     for (const name of ["SocketAuthorizerLogs", "SocketHandlerLogs"]) {
       const group = Object.entries(t.findResources("AWS::Logs::LogGroup")).find(([id]) => id.startsWith(name))!;
@@ -79,7 +116,11 @@ for (const stage of ["dev", "prod"] as const) {
 
   test(`${stage}: ManageConnections only on this API's connections, for the socket, game and turn Lambdas`, () => {
     const t = stack(stage);
-    const grants = all(t, "AWS::IAM::Policy").flatMap((p) => (p["Properties"].PolicyDocument.Statement as Props[]).filter((st) => JSON.stringify(st.Action).includes("execute-api")));
+    const grants = all(t, "AWS::IAM::Policy").flatMap((p) =>
+      (p["Properties"].PolicyDocument.Statement as Props[]).filter((st) =>
+        JSON.stringify(st.Action).includes("execute-api")
+      )
+    );
     assert.equal(grants.length, 3);
     for (const grant of grants) {
       assert.equal(grant.Action, "execute-api:ManageConnections");
@@ -96,13 +137,25 @@ for (const stage of ["dev", "prod"] as const) {
     const functions = all(t, "AWS::Lambda::Function");
     const withEndpoint = functions.filter((f) => f["Properties"].Environment?.Variables?.SOCKET_ENDPOINT !== undefined);
     assert.equal(withEndpoint.length, 2);
-    for (const fn of withEndpoint) assert.match(JSON.stringify(fn["Properties"].Environment.Variables.SOCKET_ENDPOINT), /execute-api/u);
+    for (const fn of withEndpoint)
+      assert.match(JSON.stringify(fn["Properties"].Environment.Variables.SOCKET_ENDPOINT), /execute-api/u);
     const authorizer = functions.find((f) => f["Properties"].Description?.startsWith("Checks the Cognito token"))!;
-    assert.deepEqual(Object.keys(authorizer["Properties"].Environment.Variables).sort(), ["CLIENT_ID", "STAGE", "USER_POOL_ID"]);
+    assert.deepEqual(Object.keys(authorizer["Properties"].Environment.Variables).sort(), [
+      "CLIENT_ID",
+      "STAGE",
+      "USER_POOL_ID"
+    ]);
     assert.ok(!JSON.stringify(authorizer).includes("dynamodb"));
-    const handlerRole = all(t, "AWS::IAM::Policy").find((p) => JSON.stringify(p["Properties"].Roles).includes("SocketHandlerServiceRole"))!;
+    const handlerRole = all(t, "AWS::IAM::Policy").find((p) =>
+      JSON.stringify(p["Properties"].Roles).includes("SocketHandlerServiceRole")
+    )!;
     const actions = (handlerRole["Properties"].PolicyDocument.Statement as Props[]).flatMap((st) => [st.Action].flat());
-    assert.deepEqual(actions.filter((a: string) => a.startsWith("dynamodb:")).sort(), ["dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]);
+    assert.deepEqual(actions.filter((a: string) => a.startsWith("dynamodb:")).sort(), [
+      "dynamodb:DeleteItem",
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query"
+    ]);
   });
 }
 
@@ -110,7 +163,11 @@ test("dev: every socket resource is named under the stack, so the dev policies' 
   const t = stack("dev");
   // Functions and log groups get CloudFormation's own names, which start with the stack name, SpanishDiplomacyDevGameApi.
   for (const fn of all(t, "AWS::Lambda::Function")) assert.equal(fn["Properties"].FunctionName, undefined);
-  for (const role of all(t, "AWS::IAM::Role")) assert.equal(role["Properties"].PermissionsBoundary, "arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-boundary");
+  for (const role of all(t, "AWS::IAM::Role"))
+    assert.equal(
+      role["Properties"].PermissionsBoundary,
+      "arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-boundary"
+    );
 });
 
 test("the dev boundary lets roles push to dev connections only, and the policies stay under the size limit", () => {
@@ -130,11 +187,21 @@ test("the dev boundary lets roles push to dev connections only, and the policies
 test("the Lambdas bundle from the game's own source, and neither the token nor the SDK client is baked in", () => {
   const out = mkdtempSync(join(tmpdir(), "socket-bundle-"));
   for (const file of ["authorizer.ts", "socket.ts"]) {
-    const result = buildSync({ bundle: true, entryPoints: [new URL(`../../src/server/lambda/${file}`, import.meta.url).pathname], external: ["@aws-sdk/*"], format: "cjs", logLevel: "silent", metafile: true, minify: true, outfile: `${out}/${file}.js`, platform: "node", target: "node22" });
+    const result = buildSync({
+      bundle: true,
+      entryPoints: [new URL(`../../src/server/lambda/${file}`, import.meta.url).pathname],
+      external: ["@aws-sdk/*"],
+      format: "cjs",
+      logLevel: "silent",
+      metafile: true,
+      minify: true,
+      outfile: `${out}/${file}.js`,
+      platform: "node",
+      target: "node22"
+    });
     assert.equal(result.errors.length, 0);
     for (const input of Object.keys(result.metafile.inputs)) assert.ok(!input.includes("infra/node_modules"), input);
     assert.match(readFileSync(`${out}/${file}.js`, "utf8"), /handler/);
   }
   rmSync(out, { force: true, recursive: true });
 });
-

@@ -37,6 +37,8 @@ export type PostResult = "ok" | "gone";
 export interface SocketLog {
   readonly action: "Authorize" | "Connect" | "Disconnect" | "Message" | "Notify";
   readonly durationMs: number;
+  /** When something failed: the error's name and message only (`describeError`). */
+  readonly error?: string;
   readonly gameId?: string;
   /** Watchers a fan-out reached, found gone, or failed. */
   readonly gone?: number;

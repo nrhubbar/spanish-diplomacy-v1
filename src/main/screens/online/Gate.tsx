@@ -24,24 +24,51 @@ export function Gate({ children, gameId, joinCode }: GateProps): JSX.Element {
   const t = useT();
   const navigate = useNavigate();
   if (state.status === "loading") {
-    return <main aria-busy="true" className="screen card-screen online-screen"><p className="screen-copy" role="status">{t("online.loading.screen")}{"…"}</p></main>;
+    return (
+      <main aria-busy="true" className="screen card-screen online-screen">
+        <p className="screen-copy" role="status">
+          {t("online.loading.screen")}
+          {"…"}
+        </p>
+      </main>
+    );
   }
   if (state.status === "none") {
     return (
       <main aria-labelledby="online-none" className="screen card-screen online-screen">
         <h1 id="online-none">{t("home.start.online")}</h1>
-        <p className="screen-copy" role="status">{t("online.unavailable")}</p>
-        <div className="screen-actions"><button onClick={() => { void navigate(paths.home); }} type="button">{t("online.back")}</button></div>
+        <p className="screen-copy" role="status">
+          {t("online.unavailable")}
+        </p>
+        <div className="screen-actions">
+          <button
+            onClick={() => {
+              void navigate(paths.home);
+            }}
+            type="button"
+          >
+            {t("online.back")}
+          </button>
+        </div>
       </main>
     );
   }
-  return <Signed gameId={gameId} joinCode={joinCode} remote={state.remote}>{children}</Signed>;
+  return (
+    <Signed gameId={gameId} joinCode={joinCode} remote={state.remote}>
+      {children}
+    </Signed>
+  );
 }
 
 function Signed({ children, gameId, joinCode, remote }: GateProps & { readonly remote: Remote }): JSX.Element {
   const auth = useAuthState(remote.auth);
   const signedIn = auth.kind === "signed-in";
-  useEffect(() => { if (signedIn) void refreshPushFor(remote); }, [remote, signedIn]);
-  if (auth.kind === "signed-out") return <SignIn auth={remote.auth} dev={remote.config.authDomain === undefined} gameId={gameId} joinCode={joinCode} />;
+  useEffect(() => {
+    if (signedIn) void refreshPushFor(remote);
+  }, [remote, signedIn]);
+  if (auth.kind === "signed-out")
+    return (
+      <SignIn auth={remote.auth} dev={remote.config.authDomain === undefined} gameId={gameId} joinCode={joinCode} />
+    );
   return <>{children(remote, auth.name)}</>;
 }

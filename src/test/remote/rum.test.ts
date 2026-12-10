@@ -1,38 +1,75 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  recordError, recordEvent, rumConfigFromEnv, rumDataKeys, rumEventNames, scrubMessage, scrubUrl, startRum, startRumFromEnv, stopRum,
-  type RumClient, type RumConfig
+  recordError,
+  recordEvent,
+  rumConfigFromEnv,
+  rumDataKeys,
+  rumEventNames,
+  scrubMessage,
+  scrubUrl,
+  startRum,
+  startRumFromEnv,
+  stopRum,
+  type RumClient,
+  type RumConfig
 } from "../../main/remote/rum";
 
 const constructed: unknown[][] = [];
 // The library is mocked: no network, and the real package is only needed by the build.
 vi.mock("aws-rum-web", () => ({
   AwsRum: class {
-    constructor(...args: unknown[]) { constructed.push(args); }
+    constructor(...args: unknown[]) {
+      constructed.push(args);
+    }
     recordError = vi.fn();
     recordEvent = vi.fn();
   }
 }));
 
 const config: RumConfig = { applicationId: "app-1", identityPoolId: "us-east-1:pool", region: "us-east-1" };
-const fake = (): { client: RumClient; calls: { error: unknown[]; event: [string, object][] }; load: () => Promise<RumClient> } => {
+const fake = (): {
+  client: RumClient;
+  calls: { error: unknown[]; event: [string, object][] };
+  load: () => Promise<RumClient>;
+} => {
   const calls = { error: [] as unknown[], event: [] as [string, object][] };
   const client: RumClient = {
-    recordError: (error) => { calls.error.push(error); },
-    recordEvent: (type, data) => { calls.event.push([type, data]); }
+    recordError: (error) => {
+      calls.error.push(error);
+    },
+    recordEvent: (type, data) => {
+      calls.event.push([type, data]);
+    }
   };
   return { calls, client, load: () => Promise.resolve(client) };
 };
 
-afterEach(() => { stopRum(); vi.restoreAllMocks(); });
+afterEach(() => {
+  stopRum();
+  vi.restoreAllMocks();
+});
 
 describe("configuration", () => {
   it("is absent unless the app id, identity pool and region are all given", () => {
     expect(rumConfigFromEnv({})).toBeUndefined();
     expect(rumConfigFromEnv({ VITE_RUM_APP_ID: "a", VITE_RUM_IDENTITY_POOL_ID: "p" })).toBeUndefined();
-    expect(rumConfigFromEnv({ VITE_RUM_APP_ID: " ", VITE_RUM_IDENTITY_POOL_ID: "p", VITE_RUM_REGION: "r" })).toBeUndefined();
-    expect(rumConfigFromEnv({ VITE_RUM_APP_ID: "a", VITE_RUM_IDENTITY_POOL_ID: "p", VITE_RUM_REGION: "r" })).toEqual({ applicationId: "a", identityPoolId: "p", region: "r" });
-    expect(rumConfigFromEnv({ VITE_RUM_APP_ID: "a", VITE_RUM_IDENTITY_POOL_ID: "p", VITE_RUM_REGION: "r", VITE_RUM_ENDPOINT: "https://e.example" })?.endpoint).toBe("https://e.example");
+    expect(
+      rumConfigFromEnv({ VITE_RUM_APP_ID: " ", VITE_RUM_IDENTITY_POOL_ID: "p", VITE_RUM_REGION: "r" })
+    ).toBeUndefined();
+    expect(rumConfigFromEnv({ VITE_RUM_APP_ID: "a", VITE_RUM_IDENTITY_POOL_ID: "p", VITE_RUM_REGION: "r" })).toEqual({
+      applicationId: "a",
+      identityPoolId: "p",
+      region: "r"
+    });
+    expect(
+      rumConfigFromEnv({
+        VITE_RUM_APP_ID: "a",
+        VITE_RUM_IDENTITY_POOL_ID: "p",
+        VITE_RUM_REGION: "r",
+        VITE_RUM_ENDPOINT: "https://e.example"
+      })?.endpoint
+    ).toBe("https://e.example");
   });
 });
 
@@ -57,7 +94,10 @@ describe("product events", () => {
     expect(await startRum(config, { load })).toBe(true);
     recordEvent("game-created", { mode: "online", players: 4 });
     recordEvent("tutorial-step", { step: 3 });
-    expect(calls.event).toEqual([["sd_game_created", { mode: "online", players: 4 }], ["sd_tutorial_step", { step: 3 }]]);
+    expect(calls.event).toEqual([
+      ["sd_game_created", { mode: "online", players: 4 }],
+      ["sd_tutorial_step", { step: 3 }]
+    ]);
   });
 
   it("drops an event whose name is not on the list", async () => {
@@ -85,14 +125,26 @@ describe("product events", () => {
   });
 
   it("lists the product events the card names, and no key that could hold an identity", () => {
-    expect(rumEventNames).toEqual(["game-created", "game-joined", "turn-sent", "report-opened", "install-tapped", "tutorial-step"]);
+    expect(rumEventNames).toEqual([
+      "game-created",
+      "game-joined",
+      "turn-sent",
+      "report-opened",
+      "install-tapped",
+      "tutorial-step"
+    ]);
     for (const key of rumDataKeys) expect(key).not.toMatch(/mail|user|token|name|id$/iu);
   });
 
   it("holds events sent while the library loads, then delivers them in order, and drops them if it never loads", async () => {
     const { calls, client } = fake();
     let release: (value: RumClient) => void = () => undefined;
-    const started = startRum(config, { load: () => new Promise<RumClient>((resolve) => { release = resolve; }) });
+    const started = startRum(config, {
+      load: () =>
+        new Promise<RumClient>((resolve) => {
+          release = resolve;
+        })
+    });
     recordEvent("turn-sent", { count: 2 });
     recordEvent("report-opened", {});
     expect(calls.event).toEqual([]);
@@ -110,7 +162,12 @@ describe("product events", () => {
   it("keeps only a short queue while loading", async () => {
     const { calls, client } = fake();
     let release: (value: RumClient) => void = () => undefined;
-    const started = startRum(config, { load: () => new Promise<RumClient>((resolve) => { release = resolve; }) });
+    const started = startRum(config, {
+      load: () =>
+        new Promise<RumClient>((resolve) => {
+          release = resolve;
+        })
+    });
     for (let i = 0; i < 100; i += 1) recordEvent("tutorial-step", { step: i });
     release(client);
     await started;
@@ -127,7 +184,9 @@ describe("product events", () => {
 
 describe("scrubbing", () => {
   it("records a URL without its query or fragment", () => {
-    expect(scrubUrl("https://spanish-diplomacy.example.com/assets/?code=abc123&state=x")).toBe("https://spanish-diplomacy.example.com/assets/");
+    expect(scrubUrl("https://spanish-diplomacy.example.com/assets/?code=abc123&state=x")).toBe(
+      "https://spanish-diplomacy.example.com/assets/"
+    );
     expect(scrubUrl("wss://api.example.com/socket?token=eyJhbGciOi.payload.sig")).toBe("wss://api.example.com/socket");
     expect(scrubUrl("https://x.example/a#access_token=secret")).toBe("https://x.example/a");
     expect(scrubUrl("/assets/?token=abc")).toBe("/assets/");
@@ -171,7 +230,13 @@ describe("the library", () => {
     expect(constructed).toHaveLength(1);
     const [applicationId, , region, options] = constructed[0] as [string, string, string, Record<string, unknown>];
     expect([applicationId, region]).toEqual(["app-1", "us-east-1"]);
-    expect(options).toMatchObject({ allowCookies: false, enableXRay: false, identityPoolId: "us-east-1:pool", recordResourceUrl: false, telemetries: ["performance"] });
+    expect(options).toMatchObject({
+      allowCookies: false,
+      enableXRay: false,
+      identityPoolId: "us-east-1:pool",
+      recordResourceUrl: false,
+      telemetries: ["performance"]
+    });
     expect(options["sessionSampleRate"]).toBeLessThanOrEqual(0.5);
     expect(options).not.toHaveProperty("endpoint");
     stopRum();
@@ -182,12 +247,18 @@ describe("the library", () => {
   it("records window errors and unhandled rejections, scrubbed, once running", async () => {
     const { calls, load } = fake();
     await startRum(config, { load });
-    window.dispatchEvent(new ErrorEvent("error", { error: new Error("failed for me@example.com"), message: "ignored" }));
+    window.dispatchEvent(
+      new ErrorEvent("error", { error: new Error("failed for me@example.com"), message: "ignored" })
+    );
     window.dispatchEvent(new ErrorEvent("error", { message: "script error ?code=1 at https://x.example/a?token=zz" }));
     const rejection = new Event("unhandledrejection") as Event & { reason?: unknown };
     rejection.reason = "denied for you@example.com";
     window.dispatchEvent(rejection);
-    expect((calls.error as { message: string }[]).map((e) => e.message)).toEqual(["failed for [email]", "script error [removed] at https://x.example/a", "denied for [email]"]);
+    expect((calls.error as { message: string }[]).map((e) => e.message)).toEqual([
+      "failed for [email]",
+      "script error [removed] at https://x.example/a",
+      "denied for [email]"
+    ]);
     stopRum();
     window.dispatchEvent(new ErrorEvent("error", { message: "after stop" }));
     expect(calls.error).toHaveLength(3);
@@ -195,7 +266,9 @@ describe("the library", () => {
 
   it("starts from the build's variables", async () => {
     constructed.length = 0;
-    expect(await startRumFromEnv({ VITE_RUM_APP_ID: "a", VITE_RUM_IDENTITY_POOL_ID: "p", VITE_RUM_REGION: "r" })).toBe(true);
+    expect(await startRumFromEnv({ VITE_RUM_APP_ID: "a", VITE_RUM_IDENTITY_POOL_ID: "p", VITE_RUM_REGION: "r" })).toBe(
+      true
+    );
     expect(constructed).toHaveLength(1);
   });
 

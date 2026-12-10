@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 // diplomacy-ui: the Diplomacy tab in a component test: the sides, a side's card, the treaty builder, what the computers would say, marks, a demand, a notice.
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,23 +8,42 @@ import type { GameState } from "../../../main/engine/types";
 import DiplomacyScreen from "../../../main/screens/diplomacy/DiplomacyScreen";
 import { openSide } from "../../../main/screens/diplomacy/nav";
 import { OnlineContext, type OnlineAccess } from "../../../main/screens/online/OnlineContext";
-import { inStore, Live, north, planningStore, republic, resetScreen, sessionOf, south, spainFull, started, withFunds } from "./harness";
+import {
+  inStore,
+  Live,
+  north,
+  planningStore,
+  republic,
+  resetScreen,
+  sessionOf,
+  south,
+  spainFull,
+  started,
+  withFunds,
+  toScreen
+} from "./harness";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/diplomacyScreen";
+import "../../../main/i18n/en/diplomacy";
 
-beforeEach(() => { localStorage.clear(); });
-afterEach(() => { cleanup(); resetScreen(); });
-
+beforeEach(() => {
+  localStorage.clear();
+});
+afterEach(() => {
+  cleanup();
+  resetScreen();
+});
 
 function show(state: GameState = started(), store = planningStore(state)) {
   const view = inStore(store, <Live />);
   return { store, user: userEvent.setup(), view };
 }
 
-
 describe("the list of sides", () => {
   it("shows the other sides as quiet rows with a stance and a trust bar that has words", () => {
     show();
     expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
-    // Spain starts with every pair of sides at war (note 7).
+    // Spain starts with every pair of sides at war.
     const row = screen.getByRole("button", { name: /^Northern Insurgent Command\. At war\. Trusts you 35 of 100\./u });
     expect(within(row).getByRole("img", { name: "Trusts you 35 of 100" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Republican Government/u })).toBeNull();
@@ -46,7 +66,11 @@ describe("the list of sides", () => {
   it("shows a pact you share, on the row", () => {
     const base = diplomacyOf(started());
     // A pact is the peace between its members, so the two are not at war.
-    const board = withDiplomacy(started(), { ...base, pacts: [{ endTurn: 9, id: "p1", members: [republic, south], signedTurn: 1, treatyId: "t1", type: "defensive" }], wars: (base.wars ?? []).filter((pair) => !pair.includes(south)) });
+    const board = withDiplomacy(started(), {
+      ...base,
+      pacts: [{ endTurn: 9, id: "p1", members: [republic, south], signedTurn: 1, treatyId: "t1", type: "defensive" }],
+      wars: (base.wars ?? []).filter((pair) => !pair.includes(south))
+    });
     show(board);
     expect(screen.getByRole("button", { name: /^Southern Insurgent Command\. Rivals\..*1 pact/u })).toBeInTheDocument();
   });
@@ -56,7 +80,7 @@ describe("the list of sides", () => {
     await user.click(screen.getByRole("button", { name: /^Southern Insurgent Command/u }));
     expect(screen.getByRole("heading", { name: "Southern Insurgent Command" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Propose a treaty" })).toBeInTheDocument();
-    expect(screen.getByText("No treaty is in force with this side.")).toBeInTheDocument();
+    expect(screen.getByText(t("diplomacyScreen.nothingInForce"))).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "All sides" }));
     expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
   });
@@ -64,7 +88,12 @@ describe("the list of sides", () => {
   it("shows an online game the same sides", () => {
     const online = { game: { gameId: "g" } } as unknown as OnlineAccess;
     const store = planningStore();
-    inStore(store, <OnlineContext value={online}><DiplomacyScreen scenario={spainFull} state={started()} viewer={republic} /></OnlineContext>);
+    inStore(
+      store,
+      <OnlineContext value={online}>
+        <DiplomacyScreen scenario={spainFull} state={started()} viewer={republic} />
+      </OnlineContext>
+    );
     expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
   });
 });
@@ -72,36 +101,74 @@ describe("the list of sides", () => {
 describe("a side's card", () => {
   it("lists the trust history, newest first, with the named reason and the change", () => {
     const base = diplomacyOf(started());
-    const board = withDiplomacy(started(), { ...base, trust: { entries: [{ breach: "attacked", change: -40, from: north, kind: "broke", to: republic, turn: 2 }, { change: 2, from: north, kind: "kept", to: republic, turn: 4 }], values: {} } });
+    const board = withDiplomacy(started(), {
+      ...base,
+      trust: {
+        entries: [
+          { breach: "attacked", change: -40, from: north, kind: "broke", to: republic, turn: 2 },
+          { change: 2, from: north, kind: "kept", to: republic, turn: 4 }
+        ],
+        values: {}
+      }
+    });
     show(board);
-    act(() => { openSide(north); });
-    const lines = within(screen.getByRole("heading", { name: "Trust history" }).parentElement as HTMLElement).getAllByRole("listitem");
+    act(() => {
+      toScreen(openSide(north));
+    });
+    const lines = within(
+      screen.getByRole("heading", { name: t("diplomacyScreen.historyHeading") }).parentElement as HTMLElement
+    ).getAllByRole("listitem");
     expect(lines[0]).toHaveTextContent("Turn 4");
     expect(lines[0]).toHaveTextContent("Northern Insurgent Command kept its word to Republican Government.");
     expect(lines[0]).toHaveTextContent("+2");
-    expect(lines[1]).toHaveTextContent("Northern Insurgent Command broke a promise to Republican Government by attacking.");
+    expect(lines[1]).toHaveTextContent(
+      "Northern Insurgent Command broke a promise to Republican Government by attacking."
+    );
     expect(lines[1]).toHaveTextContent("\u221240");
   });
 
   it("gives notice of a treaty with its cost in words, and takes it back", async () => {
     const base = diplomacyOf(started());
-    const board = withDiplomacy(started(), { ...base, treaties: [{ author: republic, clauses: [{ a: republic, b: north, type: "trade-agreement" }], endTurn: 9, id: "t1", parties: [republic, north], signedTurn: 1 }] });
+    const board = withDiplomacy(started(), {
+      ...base,
+      treaties: [
+        {
+          author: republic,
+          clauses: [{ a: republic, b: north, type: "trade-agreement" }],
+          endTurn: 9,
+          id: "t1",
+          parties: [republic, north],
+          signedTurn: 1
+        }
+      ]
+    });
     const { store, user } = show(board, planningStore(board));
-    act(() => { openSide(north); });
+    act(() => {
+      toScreen(openSide(north));
+    });
     expect(screen.getByText("Until turn 9")).toBeInTheDocument();
     expect(screen.getByText("It takes a turn and costs 5 trust.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Give notice/u }));
-    await waitFor(() => { expect(store.getState().game.view?.state.diplomacy?.intents).toEqual([{ by: republic, how: "notice", id: "t1" }]); });
+    await waitFor(() => {
+      expect(store.getState().game.view?.state.diplomacy?.intents).toEqual([{ by: republic, how: "notice", id: "t1" }]);
+    });
   });
 
   it("warns before leaving a pact at once, naming the promise and the cost", async () => {
     const base = diplomacyOf(started());
-    const board = withDiplomacy(started(), { ...base, pacts: [{ endTurn: 9, id: "p1", members: [republic, north], signedTurn: 1, treatyId: "t1", type: "defensive" }] });
+    const board = withDiplomacy(started(), {
+      ...base,
+      pacts: [{ endTurn: 9, id: "p1", members: [republic, north], signedTurn: 1, treatyId: "t1", type: "defensive" }]
+    });
     const { user } = show(board);
-    act(() => { openSide(north); });
+    act(() => {
+      toScreen(openSide(north));
+    });
     await user.click(screen.getByRole("button", { name: /^Leave now/u }));
-    const warning = screen.getByRole("alertdialog", { name: "Break your promise?" });
-    expect(warning).toHaveTextContent("This would break your promise to Northern Insurgent Command (defensive pact: leaving a pact without notice).");
+    const warning = screen.getByRole("alertdialog", { name: t("diplomacyScreen.breachTitle") });
+    expect(warning).toHaveTextContent(
+      "This would break your promise to Northern Insurgent Command (defensive pact: leaving a pact without notice)."
+    );
     expect(warning).toHaveTextContent("40 points less");
     await user.click(within(warning).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -111,7 +178,9 @@ describe("a side's card", () => {
 describe("the treaty builder", () => {
   async function build(state: GameState = started()) {
     const shown = show(state);
-    act(() => { openSide(north); });
+    act(() => {
+      toScreen(openSide(north));
+    });
     await shown.user.click(screen.getByRole("button", { name: "Propose a treaty" }));
     return shown;
   }
@@ -119,19 +188,23 @@ describe("the treaty builder", () => {
   it("starts empty, with who it is with, and asks to add something", async () => {
     await build();
     expect(screen.getByRole("heading", { name: "Propose a treaty" })).toHaveFocus();
-    expect(screen.getByRole("button", { name: /^Northern Insurgent Command/u })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Add something to ask or to offer.")).toBeInTheDocument();
-    expect(screen.getAllByText("Nothing yet.")).toHaveLength(2);
-    expect(screen.getByText("A side that has not signed by the end of the turn has refused.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Northern Insurgent Command/u })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByText(t("diplomacyScreen.summaryEmpty"))).toBeInTheDocument();
+    expect(screen.getAllByText(t("diplomacyScreen.nothingYet"))).toHaveLength(2);
+    expect(screen.getByText(t("diplomacyScreen.unmarked"))).toBeInTheDocument();
   });
 
   it("adds a clause to each section with one tap and says the whole treaty in words", async () => {
     const { user } = await build();
-    await user.click(screen.getByRole("button", { name: "Add to what you offer" }));
-    await user.click(screen.getByRole("button", { name: "A payment" }));
-    await user.click(screen.getByRole("button", { name: "Add to what you ask" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.transfer") }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToAsk") }));
     await user.click(screen.getByRole("button", { name: "Military Access" }));
-    const plain = screen.getByRole("heading", { name: "In plain words" }).parentElement as HTMLElement;
+    const plain = screen.getByRole("heading", { name: t("diplomacyScreen.summaryHeading") })
+      .parentElement as HTMLElement;
     expect(plain).toHaveTextContent("You offer: Republican Government gives Northern Insurgent Command 5 Funds.");
     expect(plain).toHaveTextContent("You ask: ");
     expect(plain).toHaveTextContent("has Military Access to");
@@ -140,22 +213,22 @@ describe("the treaty builder", () => {
 
   it("changes an amount by one with the stepper, within the scenario's largest", async () => {
     const { user } = await build();
-    await user.click(screen.getByRole("button", { name: "Add to what you offer" }));
-    await user.click(screen.getByRole("button", { name: "A payment" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.transfer") }));
     await user.click(screen.getByRole("button", { name: "More" }));
-    expect(screen.getByRole("group", { name: "Amount" })).toHaveTextContent("6 Funds");
+    expect(screen.getByRole("group", { name: t("diplomacyScreen.amount") })).toHaveTextContent("6 Funds");
     await user.click(screen.getByRole("button", { name: "Less" }));
     await user.click(screen.getByRole("button", { name: "Less" }));
-    expect(screen.getByRole("group", { name: "Amount" })).toHaveTextContent("4 Funds");
+    expect(screen.getByRole("group", { name: t("diplomacyScreen.amount") })).toHaveTextContent("4 Funds");
   });
 
   it("refuses in place, before sending, in the engine's words", async () => {
     const poor = withFunds(started(), republic, 3);
     const { store, user } = await build(poor);
-    await user.click(screen.getByRole("button", { name: "Add to what you offer" }));
-    await user.click(screen.getByRole("button", { name: "A payment" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("The payer does not have that much.");
-    await user.click(screen.getByRole("button", { name: "Send the treaty" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.transfer") }));
+    expect(screen.getByRole("alert")).toHaveTextContent(t("diplomacy.refusePayment"));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.send") }));
     expect(diplomacyOf(sessionOf(store).game.state).drafts).toHaveLength(0);
   });
 
@@ -168,10 +241,12 @@ describe("the treaty builder", () => {
 
   it("sends the treaty to the host, which keeps it as a draft under Waiting", async () => {
     const { store, user } = await build();
-    await user.click(screen.getByRole("button", { name: "Add to what you offer" }));
-    await user.click(screen.getByRole("button", { name: "A payment" }));
-    await user.click(screen.getByRole("button", { name: "Send the treaty" }));
-    await waitFor(() => { expect(store.getState().game.view?.state.diplomacy?.drafts).toHaveLength(1); });
-    expect(screen.getByRole("status")).toHaveTextContent("Sent. It is under Waiting.");
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.transfer") }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.send") }));
+    await waitFor(() => {
+      expect(store.getState().game.view?.state.diplomacy?.drafts).toHaveLength(1);
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(t("diplomacyScreen.sent"));
   });
 });

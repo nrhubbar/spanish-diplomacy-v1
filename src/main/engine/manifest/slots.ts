@@ -1,3 +1,4 @@
+import { requireBuilding } from "../lookup";
 import type { FactionId, GameState, Scenario } from "../types";
 
 /**
@@ -13,7 +14,7 @@ export function slotCount(scenario: Scenario, state: Pick<GameState, "subTerrito
     const site = state.subTerritories[sub.id];
     if (site?.holder !== factionId) continue;
     for (const buildingId of site.buildings) {
-      for (const effect of scenario.index.buildings.get(buildingId)?.effects ?? []) {
+      for (const effect of requireBuilding(scenario, buildingId).effects) {
         if (effect.kind === "manifest-slots") slots += effect.slots;
       }
     }

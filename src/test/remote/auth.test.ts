@@ -1,34 +1,51 @@
-// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createCognitoAuth, base64url, pkcePair, tokenClaims, type CognitoDeps } from "../../main/remote/cognito";
 import { createDevAuth } from "../../main/remote/devAuth";
 import { socketToken } from "../../main/remote/auth";
 import { memoryStorage } from "./support";
 
-const jwt = (claims: object): string => `${base64url(new TextEncoder().encode("{}"))}.${base64url(new TextEncoder().encode(JSON.stringify(claims)))}.sig`;
+const jwt = (claims: object): string =>
+  `${base64url(new TextEncoder().encode("{}"))}.${base64url(new TextEncoder().encode(JSON.stringify(claims)))}.sig`;
 
-function setup(options: { now?: { at: number }; tokenReplies?: (form: URLSearchParams) => { body: unknown; status: number } | Error } = {}) {
+function setup(
+  options: {
+    now?: { at: number };
+    tokenReplies?: (form: URLSearchParams) => { body: unknown; status: number } | Error;
+  } = {}
+) {
   const now = options.now ?? { at: 1_800_000_000_000 };
   const storage = memoryStorage();
   const session = memoryStorage();
   const navigated: string[] = [];
   const forms: URLSearchParams[] = [];
-  const reply = options.tokenReplies ?? (() => ({ body: { id_token: jwt({ email: "ana@example.com", exp: now.at / 1000 + 3600 }), refresh_token: "refresh-1" }, status: 200 }));
+  const reply =
+    options.tokenReplies ??
+    (() => ({
+      body: { id_token: jwt({ email: "ana@example.com", exp: now.at / 1000 + 3600 }), refresh_token: "refresh-1" },
+      status: 200
+    }));
   const deps: CognitoDeps = {
-    fetch: ((_input: unknown, init?: RequestInit) => {
+    fetch: (_input: unknown, init?: RequestInit) => {
       const form = new URLSearchParams(typeof init?.body === "string" ? init.body : "");
       forms.push(form);
       const answer = reply(form);
-      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }));
-    }),
-    navigate: (address) => { navigated.push(address); },
+      return answer instanceof Error
+        ? Promise.reject(answer)
+        : Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }));
+    },
+    navigate: (address) => {
+      navigated.push(address);
+    },
     now: () => now.at,
     random: globalThis.crypto,
     session,
     storage,
     subtle: globalThis.crypto.subtle
   };
-  const auth = createCognitoAuth({ clientId: "client-1", domain: "login.example.com", redirectUri: "https://game.example.com/" }, deps);
+  const auth = createCognitoAuth(
+    { clientId: "client-1", domain: "login.example.com", redirectUri: "https://game.example.com/" },
+    deps
+  );
   return { auth, forms, navigated, now, session, storage };
 }
 
@@ -44,7 +61,13 @@ describe("Cognito's Hosted UI with PKCE", () => {
   it("sends the player to the Hosted UI with an S256 challenge of a random verifier", async () => {
     const { authorize, session } = await signedIn();
     expect(authorize.origin + authorize.pathname).toBe("https://login.example.com/oauth2/authorize");
-    expect(Object.fromEntries(authorize.searchParams)).toMatchObject({ client_id: "client-1", code_challenge_method: "S256", redirect_uri: "https://game.example.com/", response_type: "code", scope: "openid email" });
+    expect(Object.fromEntries(authorize.searchParams)).toMatchObject({
+      client_id: "client-1",
+      code_challenge_method: "S256",
+      redirect_uri: "https://game.example.com/",
+      response_type: "code",
+      scope: "openid email"
+    });
     const kept = JSON.parse(session.getItem("cognito-pkce") ?? "{}") as { verifier: string };
     const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(kept.verifier));
     expect(authorize.searchParams.get("code_challenge")).toBe(base64url(new Uint8Array(digest)));
@@ -56,13 +79,18 @@ describe("Cognito's Hosted UI with PKCE", () => {
   it("exchanges the code, keeps the id token in memory and only the refresh token in storage", async () => {
     const { auth, forms, returned, storage, session } = await signedIn();
     expect(await auth.complete(returned)).toBe(true);
-    expect(Object.fromEntries(forms[0] ?? [])).toMatchObject({ client_id: "client-1", code: "abc", grant_type: "authorization_code", redirect_uri: "https://game.example.com/" });
+    expect(Object.fromEntries(forms[0] ?? [])).toMatchObject({
+      client_id: "client-1",
+      code: "abc",
+      grant_type: "authorization_code",
+      redirect_uri: "https://game.example.com/"
+    });
     expect(forms[0]?.get("code_verifier")).toMatch(/^[A-Za-z0-9_-]{43}$/u);
     expect(auth.state()).toEqual({ kind: "signed-in", name: "ana@example.com" });
     expect(storage.getItem("cognito-refresh-token")).toBe("refresh-1");
     expect(session.getItem("cognito-pkce")).toBeNull();
     expect(await auth.header()).toMatch(/^Bearer [^.]+\.[^.]+\.sig$/u);
-    expect(socketToken(await auth.header() ?? "")).toMatch(/^[^.]+\.[^.]+\.sig$/u);
+    expect(socketToken((await auth.header()) ?? "")).toMatch(/^[^.]+\.[^.]+\.sig$/u);
   });
 
   it("refuses a return it did not start, with a wrong state, or without a code", async () => {
@@ -85,11 +113,20 @@ describe("Cognito's Hosted UI with PKCE", () => {
 
   it("refreshes silently before the token runs out, and signs out when the refresh token is refused", async () => {
     let issued = 0;
-    const flow = await signedIn({ tokenReplies: (form) => {
-      issued += 1;
-      if (form.get("grant_type") === "refresh_token" && issued > 2) return { body: { error: "invalid_grant" }, status: 400 };
-      return { body: { id_token: jwt({ exp: 1_800_000_000 + 3600 * issued }), ...(issued === 1 ? { refresh_token: "r1" } : {}) }, status: 200 };
-    } });
+    const flow = await signedIn({
+      tokenReplies: (form) => {
+        issued += 1;
+        if (form.get("grant_type") === "refresh_token" && issued > 2)
+          return { body: { error: "invalid_grant" }, status: 400 };
+        return {
+          body: {
+            id_token: jwt({ exp: 1_800_000_000 + 3600 * issued }),
+            ...(issued === 1 ? { refresh_token: "r1" } : {})
+          },
+          status: 200
+        };
+      }
+    });
     await flow.auth.complete(flow.returned);
     const first = await flow.auth.header();
     flow.now.at += 30 * 60_000;
@@ -108,7 +145,12 @@ describe("Cognito's Hosted UI with PKCE", () => {
 
   it("keeps a working token when a refresh cannot reach the network, and gives none once it has expired", async () => {
     let offline = false;
-    const flow = await signedIn({ tokenReplies: () => (offline ? new TypeError("offline") : { body: { id_token: jwt({ exp: 1_800_000_000 + 3600 }), refresh_token: "r1" }, status: 200 }) });
+    const flow = await signedIn({
+      tokenReplies: () =>
+        offline
+          ? new TypeError("offline")
+          : { body: { id_token: jwt({ exp: 1_800_000_000 + 3600 }), refresh_token: "r1" }, status: 200 }
+    });
     await flow.auth.complete(flow.returned);
     offline = true;
     flow.now.at += 3550_000;
@@ -129,7 +171,9 @@ describe("Cognito's Hosted UI with PKCE", () => {
     expect(flow.auth.state().kind).toBe("signed-in");
     expect(flow.forms[0]?.get("grant_type")).toBe("refresh_token");
     const seen: string[] = [];
-    flow.auth.subscribe((state) => { seen.push(state.kind); });
+    flow.auth.subscribe((state) => {
+      seen.push(state.kind);
+    });
     flow.auth.signOut();
     expect(seen).toEqual(["signed-out"]);
     expect(flow.storage.getItem("cognito-refresh-token")).toBeNull();
@@ -173,7 +217,9 @@ describe("the dev sign-in", () => {
 
 describe("sign-in details", () => {
   it("revokes the refresh token at sign-out, best effort, and a late refresh does not sign the player back in", async () => {
-    const flow = await signedIn({ tokenReplies: () => ({ body: { id_token: jwt({ exp: 1_800_000_000 + 7200 }), refresh_token: "r1" }, status: 200 }) });
+    const flow = await signedIn({
+      tokenReplies: () => ({ body: { id_token: jwt({ exp: 1_800_000_000 + 7200 }), refresh_token: "r1" }, status: 200 })
+    });
     await flow.auth.complete(flow.returned);
     // A refresh is on its way when the player signs out.
     flow.now.at += 2 * 3600_000;
@@ -188,10 +234,17 @@ describe("sign-in details", () => {
 
   it("ignores a sign-in answer that comes after a sign-out, and survives a revoke that cannot be sent", async () => {
     let offline = false;
-    const flow = await signedIn({ tokenReplies: () => (offline ? new TypeError("offline") : { body: { id_token: jwt({ exp: 1_800_000_000 + 7200 }), refresh_token: "r1" }, status: 200 }) });
+    const flow = await signedIn({
+      tokenReplies: () =>
+        offline
+          ? new TypeError("offline")
+          : { body: { id_token: jwt({ exp: 1_800_000_000 + 7200 }), refresh_token: "r1" }, status: 200 }
+    });
     await flow.auth.complete(flow.returned);
     offline = true;
-    expect(() => { flow.auth.signOut(); }).not.toThrow();
+    expect(() => {
+      flow.auth.signOut();
+    }).not.toThrow();
     await Promise.resolve();
     expect(flow.auth.state().kind).toBe("signed-out");
   });
@@ -206,7 +259,9 @@ describe("sign-in details", () => {
   });
 
   it("reads a name with accents", () => {
-    const claims = Buffer.from(JSON.stringify({ email: "María-José@example.com", exp: 5 }), "utf8").toString("base64url");
+    const claims = Buffer.from(JSON.stringify({ email: "María-José@example.com", exp: 5 }), "utf8").toString(
+      "base64url"
+    );
     expect(tokenClaims(`x.${claims}.y`)?.email).toBe("María-José@example.com");
   });
 });

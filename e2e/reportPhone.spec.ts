@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { bar, cardHost, endTurn, startGame } from "./turn";
 
-// The turn report's box on a phone (Milestone 5 Revision 1, card report-phone; tag @density, run
+// The turn report's box on a phone (card report-phone; tag @density, run
 // with `npm run e2e:density`). The owner could see the table only down to the 5-7 band, so the
 // report card takes the whole stage. With a battle open, the die and every row of the 0 to 20
 // table must sit inside the card's scrolling area at 390 Standard, 390 Large and 320.
@@ -42,7 +42,10 @@ async function measure(page: Page): Promise<Figures> {
   return page.evaluate(() => {
     const body = document.querySelector(".card-host .card-body")!;
     const roll = document.querySelector(".card-host details.battle-card[open] .battle-roll")!;
-    const span = (el: Element): { bottom: number; top: number } => { const box = el.getBoundingClientRect(); return { bottom: Math.round(box.bottom), top: Math.round(box.top) }; };
+    const span = (el: Element): { bottom: number; top: number } => {
+      const box = el.getBoundingClientRect();
+      return { bottom: Math.round(box.bottom), top: Math.round(box.top) };
+    };
     const rows = Array.from(roll.querySelectorAll(".battle-bands tbody tr"));
     const face = roll.querySelector(".d20-face")!;
     body.scrollTop += face.getBoundingClientRect().top - body.getBoundingClientRect().top;
@@ -69,11 +72,21 @@ async function measure(page: Page): Promise<Figures> {
 
 for (const setting of settings) {
   test.describe(`@density report ${setting.label}`, () => {
-    test.use({ deviceScaleFactor: 2, hasTouch: true, isMobile: true, viewport: { height: setting.height, width: setting.width } });
+    test.use({
+      deviceScaleFactor: 2,
+      hasTouch: true,
+      isMobile: true,
+      viewport: { height: setting.height, width: setting.width }
+    });
 
     test.beforeEach(async ({ browserName, page }) => {
       test.skip(browserName !== "chromium", "Measured in Chromium only.");
-      await page.addInitScript(([key, size]) => { window.localStorage.setItem(key, JSON.stringify({ reviewOrders: true, size })); }, [displayKey, setting.size] as const);
+      await page.addInitScript(
+        ([key, size]) => {
+          window.localStorage.setItem(key, JSON.stringify({ reviewOrders: true, size }));
+        },
+        [displayKey, setting.size] as const
+      );
     });
 
     test(`@density the opened battle's die and all of its table show at ${setting.label}`, async ({ page }) => {
@@ -91,16 +104,25 @@ for (const setting of settings) {
       expect(figures.rows, "rows of the table").toBeGreaterThanOrEqual(2);
       const view = figures.body;
       if (!setting.fits) {
-        // The table is taller than the card here. Not changed (M5 tenet): the card scrolls it into view from its first row.
-        expect(figures.lastRow.bottom - figures.firstRow.top, "table taller than the card at 320").toBeGreaterThan(view.bottom - view.top);
+        // The table is taller than the card here. Left as it is on purpose: the card scrolls it into view from its first row.
+        expect(figures.lastRow.bottom - figures.firstRow.top, "table taller than the card at 320").toBeGreaterThan(
+          view.bottom - view.top
+        );
         await host.locator("details.battle-card[open] .battle-bands tbody tr").first().scrollIntoViewIfNeeded();
         await expect(host.locator("details.battle-card[open] .battle-bands tbody tr").first()).toBeInViewport();
         await expect(host.getByRole("button", { name: "Close" })).toBeInViewport();
         await expect(bar(page, "map")).toBeInViewport();
         return;
       }
-      for (const [name, box] of [["outcome", figures.outcome], ["first row", figures.firstRow], ["last row", figures.lastRow]] as const) {
-        expect(box.top, `${name} top in the card (host ${figures.hostHeight}px of ${figures.stageHeight}px)`).toBeGreaterThanOrEqual(view.top - 1);
+      for (const [name, box] of [
+        ["outcome", figures.outcome],
+        ["first row", figures.firstRow],
+        ["last row", figures.lastRow]
+      ] as const) {
+        expect(
+          box.top,
+          `${name} top in the card (host ${figures.hostHeight}px of ${figures.stageHeight}px)`
+        ).toBeGreaterThanOrEqual(view.top - 1);
         expect(box.bottom, `${name} bottom in the card`).toBeLessThanOrEqual(view.bottom + 1);
       }
       await expect(host.locator("details.battle-card[open] .battle-outcome")).toBeInViewport();

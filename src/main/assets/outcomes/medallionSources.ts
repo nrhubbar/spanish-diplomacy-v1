@@ -10,7 +10,7 @@ import dugIn from "./medallions/dug-in.svg?raw";
 import recovered from "./medallions/recovered.svg?raw";
 import reinforcementArrived from "./medallions/reinforcement-arrived.svg?raw";
 import surrendered from "./medallions/surrendered.svg?raw";
-import type { OutcomeKey } from "../../presentation/outcomes";
+import type { OutcomeKey } from "../../presentation/report/outcomeKeys";
 
 /** Raw map medallion sources, one per outcome key. Sanitize before use. */
 export const medallionSources: Readonly<Record<OutcomeKey, string>> = {

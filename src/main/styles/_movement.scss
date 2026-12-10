@@ -1,9 +1,11 @@
-// B4: the rail is a group inside the vector layer, under the names and cities; it never takes a click.
+// The rail is a group inside the vector layer, under the names and cities; it never takes a click.
+@use "tokens" as *;
+
 .rail-layer {
   pointer-events: none;
 }
 
-// M4 (`ux-rail-b`): thin, dark, slightly translucent lines, a hairline of paper to lift them off the
+// Thin, dark, slightly translucent lines, a hairline of paper to lift them off the
 // relief, and fine ties within the line's own width.
 .rail-line {
   fill: none;
@@ -33,7 +35,7 @@
 
 .rail-station {
   fill: var(--paper);
-  stroke: hsla(26, 22%, 19%, 1);
+  stroke: palette(wood-dark);
   stroke-width: 1.2;
 }
 
@@ -54,13 +56,13 @@
   stroke-dasharray: 2 4;
 }
 
-// M7 (`ux-move-a`): one card per destination: the button, its route line and chips, and the
+// One card per destination: the button, its route line and chips, and the
 // breakdown card all sit inside the row's border.
 .destination-row {
   display: grid;
   gap: 0.2rem;
   overflow: hidden;
-  border: 1px solid hsla(25, 20%, 12%, 0.3);
+  border: 1px solid palette(ink, 0.3);
   border-radius: 6px;
   background: hsla(0, 0%, 100%, 0.6);
 
@@ -72,10 +74,6 @@
 
   .destination-button:hover:not(:disabled) {
     background: hsla(0, 0%, 100%, 0.7);
-  }
-
-  .route-card {
-    margin: 0 0.45rem 0.45rem;
   }
 }
 

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { initialGameState } from "../../main/engine/resolution";
@@ -6,7 +7,7 @@ import type { MapLayerProps } from "../../main/map/layers/slots";
 import { SubTerritoryLayer, SubTerritoryWash } from "../../main/map/layers/SubTerritoryLayer";
 import { type MapView, staticMapView } from "../../main/map/view";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
-import { spainId, spainM2, testRegistry } from "../support";
+import { spainId, spainM2, testRegistry } from "../support/support";
 
 afterEach(() => {
   cleanup();
@@ -26,7 +27,16 @@ function renderLayer(Component: Layer, props: Partial<MapLayerProps> = {}) {
   const view: MapView = props.view ?? staticMapView;
   const { container } = render(
     <svg>
-      <Component game={game} labelPx={14} level={props.level ?? "overview"} maxScale={1000} scenarioPackage={scenarioPackage} toScreen={toScreen} unitSymbols={new Map()} view={view} />
+      <Component
+        game={game}
+        labelPx={14}
+        level={props.level ?? "overview"}
+        maxScale={1000}
+        scenarioPackage={scenarioPackage}
+        toScreen={toScreen}
+        unitSymbols={new Map()}
+        view={view}
+      />
     </svg>
   );
   return container;
@@ -35,7 +45,9 @@ function renderLayer(Component: Layer, props: Partial<MapLayerProps> = {}) {
 describe("the sub-territory wash (X2)", () => {
   it("washes the provinces of contested territories in their holders' colours, under the camera's transform", async () => {
     const container = renderLayer(SubTerritoryWash);
-    await waitFor(() => { expect(container.querySelector(".sub-territory-wash")).not.toBeNull(); });
+    await waitFor(() => {
+      expect(container.querySelector(".sub-territory-wash")).not.toBeNull();
+    });
     const layer = container.querySelector(".sub-territory-wash");
     expect(layer).toHaveAttribute("aria-hidden", "true");
     expect(layer?.querySelector("g[transform]")).toHaveAttribute("transform", "translate(10 5) scale(2)");
@@ -51,7 +63,9 @@ describe("the sub-territory wash (X2)", () => {
 
   it("draws no district for tapping when zoomed in (U-10): only the contested ones are washed", async () => {
     const container = renderLayer(SubTerritoryWash, { level: "operational" });
-    await waitFor(() => { expect(container.querySelector("g[data-sub-territory-id='sevilla']")).not.toBeNull(); });
+    await waitFor(() => {
+      expect(container.querySelector("g[data-sub-territory-id='sevilla']")).not.toBeNull();
+    });
     expect(container.querySelector("[data-sub-territory-id='madrid']")).toBeNull();
   });
 
@@ -62,22 +76,43 @@ describe("the sub-territory wash (X2)", () => {
     delete (unheld as { holder?: unknown }).holder;
     const game: GameState = { ...start, subTerritories: { ...start.subTerritories, [sub("sevilla")]: unheld } };
     const container = renderLayer(SubTerritoryWash, { game });
-    await waitFor(() => { expect(container.querySelector("[data-sub-territory-id='sevilla']")).not.toBeNull(); });
-    expect(container.querySelector("[data-sub-territory-id='sevilla'] .sub-territory-fill")).toHaveAttribute("fill", "hsla(41, 43%, 73%, 1)");
+    await waitFor(() => {
+      expect(container.querySelector("[data-sub-territory-id='sevilla']")).not.toBeNull();
+    });
+    expect(container.querySelector("[data-sub-territory-id='sevilla'] .sub-territory-fill")).toHaveAttribute(
+      "fill",
+      "hsla(41, 43%, 73%, 1)"
+    );
     expect(container.querySelector("[data-sub-territory-id='sevilla']")).not.toHaveAttribute("data-holder");
   });
 
   it("draws nothing at the overview with no contested territory, without partition, or without provinces on the map", () => {
     const start = initialGameState(spainPackage().scenario);
-    const settled: GameState = { ...start, control: Object.fromEntries(Object.entries(start.control).map(([id, control]) => [id, control.kind === "contested" ? { factionId: control.factionIds[0]!, kind: "controlled" as const } : control])) };
+    const settled: GameState = {
+      ...start,
+      control: Object.fromEntries(
+        Object.entries(start.control).map(([id, control]) => [
+          id,
+          control.kind === "contested" ? { factionId: control.factionIds[0]!, kind: "controlled" as const } : control
+        ])
+      )
+    };
     expect(renderLayer(SubTerritoryWash, { game: settled }).querySelector(".sub-territory-wash")).toBeNull();
     cleanup();
     const base = spainPackage();
-    expect(renderLayer(SubTerritoryWash, { scenarioPackage: { ...base, scenario: spainM2() } }).querySelector(".sub-territory-wash")).toBeNull();
+    expect(
+      renderLayer(SubTerritoryWash, { scenarioPackage: { ...base, scenario: spainM2() } }).querySelector(
+        ".sub-territory-wash"
+      )
+    ).toBeNull();
     cleanup();
     const bare = { ...base.map };
     delete (bare as { subTerritories?: unknown }).subTerritories;
-    expect(renderLayer(SubTerritoryWash, { level: "detail", scenarioPackage: { ...base, map: bare } }).querySelector(".sub-territory-wash")).toBeNull();
+    expect(
+      renderLayer(SubTerritoryWash, { level: "detail", scenarioPackage: { ...base, map: bare } }).querySelector(
+        ".sub-territory-wash"
+      )
+    ).toBeNull();
   });
 });
 
@@ -104,7 +139,11 @@ describe("sub-territory names, stars and the focus outline (X2, X3)", () => {
   it("stars a capital with a city above the city, and names a capital without one", () => {
     const { map, scenario } = spainPackage();
     const container = renderLayer(SubTerritoryLayer, { level: "detail" });
-    const withCity = scenario.subTerritories.find((entry) => entry.cityIds.length > 0 && scenario.index.territories.get(entry.territoryId)?.capitalSubTerritoryId === entry.id);
+    const withCity = scenario.subTerritories.find(
+      (entry) =>
+        entry.cityIds.length > 0 &&
+        scenario.index.territories.get(entry.territoryId)?.capitalSubTerritoryId === entry.id
+    );
     expect(withCity).toBeDefined();
     const group = container.querySelector(`[data-sub-territory-label='${withCity!.id}']`);
     const star = toScreen(map.subTerritories!.entries.get(withCity!.id)!.capital);
@@ -112,21 +151,31 @@ describe("sub-territory names, stars and the focus outline (X2, X3)", () => {
     expect(group?.querySelector(".sub-territory-name")).toBeNull();
     const ordinary = container.querySelector("[data-sub-territory-label='cordoba']");
     expect(ordinary?.querySelector(".sub-territory-star")).toBeNull();
-    expect(ordinary?.querySelector(".sub-territory-name")).toHaveAttribute("x", String(toScreen(map.subTerritories!.entries.get(sub("cordoba"))!.label).x));
+    expect(ordinary?.querySelector(".sub-territory-name")).toHaveAttribute(
+      "x",
+      String(toScreen(map.subTerritories!.entries.get(sub("cordoba"))!.label).x)
+    );
   });
 
   it("outlines the focused province, and names its territory's provinces", async () => {
     const view: MapView = { ...staticMapView, focusedSubTerritoryId: sub("henares") };
     const container = renderLayer(SubTerritoryLayer, { level: "operational", view });
-    await waitFor(() => { expect(container.querySelector(".sub-territory-focus-outline")).not.toBeNull(); });
-    expect(container.querySelector(".sub-territory-focus-outline")?.parentElement).toHaveAttribute("transform", "translate(10 5) scale(2)");
+    await waitFor(() => {
+      expect(container.querySelector(".sub-territory-focus-outline")).not.toBeNull();
+    });
+    expect(container.querySelector(".sub-territory-focus-outline")?.parentElement).toHaveAttribute(
+      "transform",
+      "translate(10 5) scale(2)"
+    );
     expect([...container.querySelectorAll(".sub-territory-name")].map((text) => text.textContent)).toContain("Henares");
   });
 
   it("outlines a focused province at the overview without labels", async () => {
     const view: MapView = { ...staticMapView, focusedSubTerritoryId: sub("henares") };
     const container = renderLayer(SubTerritoryLayer, { view });
-    await waitFor(() => { expect(container.querySelector(".sub-territory-focus-outline")).not.toBeNull(); });
+    await waitFor(() => {
+      expect(container.querySelector(".sub-territory-focus-outline")).not.toBeNull();
+    });
     expect(container.querySelector(".sub-territory-name")).toBeNull();
     expect(container.querySelector(".sub-territory-star")).toBeNull();
   });
@@ -146,7 +195,17 @@ describe("sub-territory borders past 250% (note 4)", () => {
     const scenarioPackage = spainPackage();
     const { container } = render(
       <svg>
-        <Component borders={borders} game={initialGameState(scenarioPackage.scenario)} labelPx={14} level="detail" maxScale={1000} scenarioPackage={scenarioPackage} toScreen={toScreen} unitSymbols={new Map()} view={staticMapView} />
+        <Component
+          borders={borders}
+          game={initialGameState(scenarioPackage.scenario)}
+          labelPx={14}
+          level="detail"
+          maxScale={1000}
+          scenarioPackage={scenarioPackage}
+          toScreen={toScreen}
+          unitSymbols={new Map()}
+          view={staticMapView}
+        />
       </svg>
     );
     return container;
@@ -154,17 +213,22 @@ describe("sub-territory borders past 250% (note 4)", () => {
 
   it("outlines every uncontested sub-territory, and only when asked", async () => {
     const container = renderWithBorders(SubTerritoryWash, true);
-    await waitFor(() => { expect(container.querySelector(".sub-territory-border")).not.toBeNull(); });
+    await waitFor(() => {
+      expect(container.querySelector(".sub-territory-border")).not.toBeNull();
+    });
     expect(container.querySelector("[data-sub-territory-id='madrid']")).toHaveClass("sub-territory-border");
     cleanup();
     const plain = renderWithBorders(SubTerritoryWash, false);
-    await waitFor(() => { expect(plain.querySelector("g[data-sub-territory-id]")).not.toBeNull(); });
+    await waitFor(() => {
+      expect(plain.querySelector("g[data-sub-territory-id]")).not.toBeNull();
+    });
     expect(plain.querySelector(".sub-territory-border")).toBeNull();
   });
 
   it("names the sub-territories of uncontested territories too", () => {
     const withBorders = renderWithBorders(SubTerritoryLayer, true);
-    const named = (container: HTMLElement) => [...container.querySelectorAll(".sub-territory-name")].map((node) => node.textContent);
+    const named = (container: HTMLElement) =>
+      [...container.querySelectorAll(".sub-territory-name")].map((node) => node.textContent);
     const all = named(withBorders);
     cleanup();
     const contestedOnly = named(renderWithBorders(SubTerritoryLayer, false));

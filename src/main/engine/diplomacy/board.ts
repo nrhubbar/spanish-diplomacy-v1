@@ -1,4 +1,4 @@
-import { draftState, type SystemState, type TurnDraft } from "../phases/draft";
+import { draftState, type AreaState, type TurnDraft } from "../phases/draft";
 import type { GameState } from "../types";
 
 /**
@@ -11,9 +11,9 @@ export function boardOf(draft: TurnDraft): GameState {
 
 export function withBoard(draft: TurnDraft, board: GameState): TurnDraft {
   const { cityControl, control } = board;
-  const systems = Object.fromEntries(Object.entries(board).filter(([name]) => !boardOnly.has(name))) as SystemState;
-  return { ...draft, control: { cityControl, control }, systems };
+  const areaState = Object.fromEntries(Object.entries(board).filter(([name]) => !boardOnly.has(name))) as AreaState;
+  return { ...draft, control: { cityControl, control }, areaState };
 }
 
-/** The parts of a board that are not the draft's systems. */
+/** The parts of a board the draft holds apart from its area state. */
 const boardOnly: ReadonlySet<string> = new Set(["cityControl", "control", "fortification", "turnNumber", "units"]);

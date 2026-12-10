@@ -41,24 +41,43 @@ export function stepClock(step: number): () => number {
 export function inProcessWorker(setup: WorkerSetup): PoolWorker<GameTask, PlayedGame> {
   let toWorker: (message: ToWorker<GameTask>) => void = () => undefined;
   let toPool: (message: FromWorker<PlayedGame>) => void = () => undefined;
-  serveWorker(setup, cliSources, {
-    on: (_event, listener) => { toWorker = listener; },
-    postMessage: (message) => {
-      if (held.length === 0) setTimeout(release, 0);
-      held.push({ deliver: () => { toPool(message); }, seed: message.kind === "result" ? message.result.line.seed : 0 });
-    }
-  }, stepClock(7));
+  serveWorker(
+    setup,
+    cliSources,
+    {
+      on: (_event, listener) => {
+        toWorker = listener;
+      },
+      postMessage: (message) => {
+        if (held.length === 0) setTimeout(release, 0);
+        held.push({
+          deliver: () => {
+            toPool(message);
+          },
+          seed: message.kind === "result" ? message.result.line.seed : 0
+        });
+      }
+    },
+    stepClock(7)
+  );
   return {
     onError: () => undefined,
     onExit: () => undefined,
-    onMessage: (listener) => { toPool = listener; },
-    post: (message) => { toWorker(message); },
+    onMessage: (listener) => {
+      toPool = listener;
+    },
+    post: (message) => {
+      toWorker(message);
+    },
     terminate: () => Promise.resolve(0)
   };
 }
 
 /** The command line's outside world; `moments` is what its wall clock reads, one a call, the last repeating. */
-export function cliIo(files: Readonly<Record<string, string>> = {}, moments: readonly string[] = ["2026-11-19T14:05:09Z"]) {
+export function cliIo(
+  files: Readonly<Record<string, string>> = {},
+  moments: readonly string[] = ["2026-11-19T14:05:09Z"]
+) {
   const out: string[] = [];
   const err: string[] = [];
   let read = 0;

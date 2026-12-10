@@ -2,8 +2,8 @@ import { type JSX, useEffect, useId, useRef } from "react";
 import type { Breach, FactionId, GameState, Scenario } from "../../engine/types";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
-import { rulesOf } from "./model";
-import { breachWhat, sideNames } from "./words";
+import { rulesOf } from "../../presentation/screens/diplomacy/model";
+import { breachWhat, sideNames } from "../../presentation/screens/diplomacy/words";
 
 /**
  * The calm warning before a promise is broken: whom, how, what it costs in trust, and a plain
@@ -26,7 +26,9 @@ export function BreachNote({ breaches, confirm, onCancel, onGive, scenario, stat
   useEffect(() => {
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     cancel.current?.focus();
-    return () => { if (before?.isConnected === true) before.focus(); };
+    return () => {
+      if (before?.isConnected === true) before.focus();
+    };
   }, []);
   const against = [...new Set(breaches.flatMap((breach) => breach.against))] as readonly FactionId[];
   const what = [...new Set(breaches.map((breach) => breachWhat(state, breach)))].join("; ");
@@ -35,11 +37,21 @@ export function BreachNote({ breaches, confirm, onCancel, onGive, scenario, stat
     <section aria-describedby={`${id}-line`} aria-labelledby={`${id}-title`} className="dip-breach" role="alertdialog">
       <h3 id={`${id}-title`}>{t("diplomacyScreen.breachTitle")}</h3>
       <p id={`${id}-line`}>{t("diplomacyScreen.breachLine", { names: sideNames(scenario, against), what })}</p>
-      <p>{t("diplomacyScreen.breachTrust", { othersPoints: rules.others, victim: against.length === 1 ? sideNames(scenario, against) : t("diplomacyScreen.breachVictims"), victimPoints: rules.victim })}</p>
+      <p>
+        {t("diplomacyScreen.breachTrust", {
+          othersPoints: rules.others,
+          victim: against.length === 1 ? sideNames(scenario, against) : t("diplomacyScreen.breachVictims"),
+          victimPoints: rules.victim
+        })}
+      </p>
       <p className="dip-breach-ask">{t("diplomacyScreen.breachAsk")}</p>
       <div className="dip-actions">
-        <button className="dip-button" onClick={onCancel} ref={cancel} type="button">{t("diplomacyScreen.breachCancel")}</button>
-        <button className="dip-button" data-quiet onClick={onGive} type="button">{confirm}</button>
+        <button className="dip-button" onClick={onCancel} ref={cancel} type="button">
+          {t("diplomacyScreen.breachCancel")}
+        </button>
+        <button className="dip-button" data-quiet onClick={onGive} type="button">
+          {confirm}
+        </button>
       </div>
     </section>
   );

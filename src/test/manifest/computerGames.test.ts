@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScenarioId, TurnOutcome } from "../../main/engine/types";
 import { playComputerGame } from "../../sim/engine";
-import { shippedRegistry, spainId } from "../support";
+import { shippedRegistry, spainId } from "../support/support";
 
 const europeId = "third-coalition-1805" as ScenarioId;
 
@@ -34,16 +34,22 @@ describe("computer-only games with the Manifest", () => {
   // One test a game, each under its own cap (a loaded parallel run is about three times slower than
   // one alone); the last test reads all three. Tests in a file run in order.
   const finished: Record<string, number> = {};
-  it.each([11, 1001, 1234])("Spain 1936, seed %i, ends before turn 60 with no order of the computer's refused", (seed) => {
-    const game = play(spainId, seed, 60);
-    expect(game.ended, `seed ${String(seed)} ends before turn 60`).toBe(true);
-    expect(game.turns).toBeGreaterThan(1);
-    expect(game.rejected, `seed ${String(seed)}`).toEqual([]);
-    for (const [side, count] of Object.entries(game.finished)) finished[side] = (finished[side] ?? 0) + count;
-  }, 300_000); // a cap for a loaded parallel run, not a speed target
+  it.each([11, 1001, 1234])(
+    "Spain 1936, seed %i, ends before turn 60 with no order of the computer's refused",
+    (seed) => {
+      const game = play(spainId, seed, 60);
+      expect(game.ended, `seed ${String(seed)} ends before turn 60`).toBe(true);
+      expect(game.turns).toBeGreaterThan(1);
+      expect(game.rejected, `seed ${String(seed)}`).toEqual([]);
+      for (const [side, count] of Object.entries(game.finished)) finished[side] = (finished[side] ?? 0) + count;
+    },
+    300_000
+  ); // a cap for a loaded parallel run, not a speed target
 
   it("Spain 1936: every side finishes items across those games", () => {
-    const sides = shippedRegistry().require(spainId).scenario.factions.map((faction) => faction.id as string);
+    const sides = shippedRegistry()
+      .require(spainId)
+      .scenario.factions.map((faction) => faction.id as string);
     for (const side of sides) expect(finished[side] ?? 0, side).toBeGreaterThan(0);
   });
 

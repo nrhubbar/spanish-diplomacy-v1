@@ -3,10 +3,9 @@ import { addMessages } from "../index";
 /**
  * The place card and what opens from it: the facts, the forces, the actions, the target lists,
  * the forecast, Invade and Reinforce, Recruit, Build and Fly. A staff officer's note: numbers
- * first, short, no explaining (research/02-text-audit.md, section 6).
+ * first, short, no explaining.
  */
 export const card = addMessages({
-  "card.yours": "Yours",
   "card.yoursShort": "Yours",
   "card.heldBy": "Held by {side}",
   "card.heldByNone": "No one holds it",
@@ -37,7 +36,8 @@ export const card = addMessages({
   "card.note.resistance": "A side's own fighting spirit in its cities.",
   "card.note.fort": "Fortifications in a district the defender holds.",
   "card.note.pass": "Every attacking unit crossed a mountain pass.",
-  "card.note.passes": "Passes into the place: {passes}. Only one counts, and only when every attacking unit crosses one.",
+  "card.note.passes":
+    "Passes into the place: {passes}. Only one counts, and only when every attacking unit crosses one.",
   "card.note.general": "The best general on a side adds to its roll.",
   "card.note.trait": "His trait counts while he leads.",
   "card.note.item": "A Manifest item your side finished changes the roll.",
@@ -56,7 +56,6 @@ export const card = addMessages({
   "card.contested": "Contested. No income, no building, no recruiting.",
   "card.contestedShort": "Contested",
   "card.forces": "{count, plural, one {# unit} other {# units}} · attack {attack} · defence {defence}",
-  "card.forcesOf": "{side}: {forces}",
   "card.unitValues": "{type} · attack {attack} · defence {defence} · {men} men",
   "card.demoralized": "Demoralized",
   "card.fatigue": "Fatigue {fatigue}",
@@ -84,7 +83,6 @@ export const card = addMessages({
   "card.unitsTitle": "Units",
   "card.ordersTitle": "Orders",
   "card.enemyTitle": "Enemy forces",
-  "card.sideColumn": "Side",
   "card.unitsColumn": "Units",
   "card.attackColumn": "Attack",
   "card.defenceColumn": "Defence",
@@ -135,10 +133,8 @@ export const card = addMessages({
   "card.actionRecruit": "Recruit",
   "card.actionBuild": "Build",
   "card.actionSack": "Sack general",
-  "card.actionOther": "Give an order",
   "card.remove": "Remove",
   "card.removeNamed": "Remove {name}",
-  "card.close": "Close",
 
   "card.attack": "Attack",
   "card.joinBattle": "Join the fight",
@@ -178,8 +174,6 @@ export const card = addMessages({
   "card.antiAir": "Anti-air there: {count}",
   "card.fighters": "Enemy fighters in reach: {count}",
   "card.giveOrder": "Give the order",
-  "card.elsewhere": "Choose somewhere else",
-  "card.changeRoute": "Change route",
   "card.routeStep": "Straight there",
   "card.back": "Back",
 
@@ -232,5 +226,14 @@ export const card = addMessages({
   "card.invadeTicked": "{count} of {total} ticked",
 
   "card.recruitTerms": "{cost}, {men} men · {turns, plural, one {# turn} other {# turns}}",
-  "card.readyOn": "ready on turn {turn}"
+  "card.readyOn": "ready on turn {turn}",
+
+  "card.roll.general": "{general} commands",
+  "card.roll.trait": "{general} is {trait}",
+  "card.roll.dugIn": "Dug in, level {level}",
+  "card.roll.attackersFatigued": "Attackers fatigued",
+  "card.roll.defendersFatigued": "Defenders fatigued",
+  "card.roll.forAttackers": "{name} · attackers",
+  "card.roll.forDefenders": "{name} · defenders",
+  "card.roll.pass": "{name}, crossed by every unit"
 } as const);

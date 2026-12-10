@@ -1,4 +1,4 @@
-import { isGroundUnit, unitKindIn } from "../../engine/air/pieces";
+import { isGroundUnit, unitKind } from "../../engine/units/lookup";
 import { compareIds } from "../../engine/board";
 import { neighborsOf } from "../../engine/lookup";
 import type { MoveOrder, TerritoryId, UnitId } from "../../engine/types";
@@ -6,7 +6,7 @@ import { validateMoveOrder } from "../../engine/validation";
 import type { OrderPlanner } from "./planner";
 
 /**
- * H5, U5: where the computer player's generals go. A general goes with the biggest group of
+ * Where the computer player's generals go. A general goes with the biggest group of
  * ground units the move planner sends from his territory to ground the faction does not hold
  * (an attack, where his +1 counts), unless more units stay behind than go. A general with no
  * ground units of his faction around him steps toward the nearest territory that has some,
@@ -15,9 +15,14 @@ import type { OrderPlanner } from "./planner";
 export const planGeneralMoves: OrderPlanner<MoveOrder> = ({ factionId, planned, scenario, state }) => {
   const ordered = new Set(planned.flatMap((order) => ("unitId" in order ? [order.unitId] : [])));
   const generals = Object.values(state.units)
-    .filter((unit) => unit.factionId === factionId && !ordered.has(unit.id) && unitKindIn(scenario, state.raised, unit.id) === "general")
+    .filter(
+      (unit) =>
+        unit.factionId === factionId && !ordered.has(unit.id) && unitKind(scenario, state.raised, unit.id) === "general"
+    )
     .sort((a, b) => compareIds(a.id, b.id));
-  const ground = Object.values(state.units).filter((unit) => unit.factionId === factionId && isGroundUnit(scenario, state.raised, unit.id));
+  const ground = Object.values(state.units).filter(
+    (unit) => unit.factionId === factionId && isGroundUnit(scenario, state.raised, unit.id)
+  );
   const moves = planned.filter((order): order is MoveOrder => order.kind === "move" && order.factionId === factionId);
   const controlled = (id: TerritoryId): boolean => {
     const control = state.control[id];
@@ -35,11 +40,22 @@ export const planGeneralMoves: OrderPlanner<MoveOrder> = ({ factionId, planned, 
       .sort((a, b) => b[1].length - a[1].length || compareIds(a[0], b[0]))[0];
     let to: TerritoryId | undefined;
     if (attack !== undefined && attack[1].length >= staying.length) to = attack[0];
-    else if (here.length === 0) to = stepToward(general.territoryId, ground.map((unit) => unit.territoryId));
+    else if (here.length === 0)
+      to = stepToward(
+        general.territoryId,
+        ground.map((unit) => unit.territoryId)
+      );
     if (to === undefined) continue;
-    // M4: he takes his army's route (rail, sea, march), so he joins that army and its boarding place.
+    // He takes his army's route (rail, sea, march), so he joins that army and its boarding place.
     const legs = leaving.find((candidate) => candidate.to === to)?.legs;
-    const order: MoveOrder = { factionId, from: general.territoryId, kind: "move", ...(legs === undefined ? {} : { legs }), to, unitId: general.id };
+    const order: MoveOrder = {
+      factionId,
+      from: general.territoryId,
+      kind: "move",
+      ...(legs === undefined ? {} : { legs }),
+      to,
+      unitId: general.id
+    };
     if (validateMoveOrder(scenario, state, order).ok) orders.push(order);
   }
   return orders;
@@ -53,7 +69,9 @@ export const planGeneralMoves: OrderPlanner<MoveOrder> = ({ factionId, planned, 
     while (frontier.length > 0) {
       const next: TerritoryId[] = [];
       for (const id of frontier) {
-        for (const neighbor of [...neighborsOf(scenario, id)].sort((a, b) => compareIds(a.territoryId, b.territoryId))) {
+        for (const neighbor of [...neighborsOf(scenario, id)].sort((a, b) =>
+          compareIds(a.territoryId, b.territoryId)
+        )) {
           const to = neighbor.territoryId;
           if (seen.has(to) || !controlled(to)) continue;
           seen.add(to);

@@ -1,5 +1,6 @@
-// U1-U4, U10 (Milestone 3 Rev 2): the top bar's actions and menu, End Turn and its confirm, the
+// The top bar's actions and menu, End Turn and its confirm, the
 // pane's back link, the selection bar, This turn, and the report by faction.
+@use "tokens" as *;
 
 :root {
   --end-turn: hsla(16, 71%, 42%, 1);
@@ -17,7 +18,7 @@
   stroke-linejoin: round;
 }
 
-// A serious button: orange-red, not an inviting green (Q-R2-15).
+// A serious button: orange-red, not an inviting green.
 .end-turn-button {
   display: inline-flex;
   align-items: center;
@@ -28,8 +29,10 @@
   border: 1px solid var(--end-turn-dark);
   border-radius: 6px;
   background: var(--end-turn);
-  box-shadow: inset 0 -2px 0 hsla(0, 0%, 0%, 0.18), 0 1px 3px hsla(0, 0%, 0%, 0.2);
-  color: hsla(35, 100%, 97%, 1);
+  box-shadow:
+    inset 0 -2px 0 palette(black, 0.18),
+    0 1px 3px palette(black, 0.2);
+  color: palette(cream);
   font: 750 0.95rem var(--sans);
   white-space: nowrap;
 
@@ -44,11 +47,11 @@
   }
 }
 
-// U10: "What happened" by faction, the player's own first.
+// "What happened" by faction, the player's own first.
 .faction-report {
   margin: 0.4rem 0;
   padding: 0.45rem 0.6rem;
-  border: 1px solid hsla(25, 20%, 12%, 0.16);
+  border: 1px solid palette(ink, 0.16);
   border-left: 4px solid var(--faction-color, var(--ink-soft));
   border-radius: 6px;
   background: hsla(0, 0%, 100%, 0.45);
@@ -77,54 +80,23 @@
 
 // Phones: the top bar must never push the page wider than the screen. The readiness chips wrap,
 // and the turn views show their icons and counts only (their names stay as accessible labels).
-@media (width <= 640px) {
+@media #{$bp-narrow-shell} {
   .game-screen {
     max-width: 100vw;
   }
-
-  .game-header-name,
-  .game-header-actions {
-    flex-wrap: wrap;
-    max-width: 100%;
-  }
-
-  .game-header .screen-kicker {
-    max-width: 100%;
-  }
-
-  .game-header-kicker-row {
-    flex-wrap: wrap;
-
-    .status-chips {
-      flex-wrap: wrap;
-    }
-  }
-
-  .turn-nav {
-    max-width: 100%;
-  }
-
-  .turn-nav-button .turn-nav-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
-// Revision 2: the Funds detail's head (the balance, then its close button) and its territory
+// The Funds detail's head (the balance, then its close button) and its territory
 // rows, each opening its place.
 .resource-detail-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: $space-4;
 
   p {
     margin: 0;
-    padding-top: 10px;
+    padding-top: $space-5;
   }
 }
 
@@ -163,15 +135,15 @@
 // The turn chip's card: the casualties so far, then the goal.
 .goal-list {
   display: grid;
-  gap: 4px;
-  margin: 8px 0;
+  gap: $space-2;
+  margin: $space-4 0;
   padding: 0;
   list-style: none;
   font-size: var(--text-body, 16px);
 
   li {
     display: flex;
-    gap: 8px;
+    gap: $space-4;
     align-items: baseline;
   }
 
@@ -192,7 +164,7 @@ li[data-held="false"] .goal-tick {
 }
 
 .turn-casualties-total {
-  margin: 0 0 8px;
+  margin: 0 0 $space-4;
   font-size: var(--text-body, 16px);
   font-weight: 800;
 }
@@ -204,14 +176,14 @@ li[data-held="false"] .goal-tick {
   font-variant-numeric: tabular-nums;
 
   th {
-    padding: 6px 8px;
+    padding: $space-3 $space-4;
     border-left: 6px solid var(--faction-color, transparent);
     font-weight: 600;
     text-align: left;
   }
 
   td {
-    padding: 6px 8px;
+    padding: $space-3 $space-4;
     text-align: right;
   }
 

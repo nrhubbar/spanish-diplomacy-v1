@@ -16,38 +16,81 @@ import type { ChatBand, LineIntent, VoicesRules } from "../types";
 export const maxWords = 20;
 
 /** Words in a template, with a side's name counted as two. */
-export const wordsIn = (template: string): number => template.split(/\s+/u).filter((word) => word !== "").length + (template.match(/\{side\}/gu)?.length ?? 0);
+export const wordsIn = (template: string): number =>
+  template.split(/\s+/u).filter((word) => word !== "").length + (template.match(/\{side\}/gu)?.length ?? 0);
 
 /** The voice a faction speaks with, or none (the empty name, which has only the common lines). */
-export const voiceOf = (rules: VoicesRules, side: string): string => (rules.assign as Readonly<Record<string, string | undefined>>)[side] ?? "";
+export const voiceOf = (rules: VoicesRules, side: string): string =>
+  (rules.assign as Readonly<Record<string, string | undefined>>)[side] ?? "";
 
 /** How a computer stands toward a person, by its trust in them. */
 export function bandOf(rules: VoicesRules, trust: number): ChatBand {
-  return trust < rules.bands.hostile ? "hostile" : trust < rules.bands.wary ? "wary" : trust < rules.bands.neutral ? "neutral" : "warm";
+  return trust < rules.bands.hostile
+    ? "hostile"
+    : trust < rules.bands.wary
+      ? "wary"
+      : trust < rules.bands.neutral
+        ? "neutral"
+        : "warm";
 }
 
 export function coresOf(rules: VoicesRules, voiceId: string, intent: LineIntent, claim: string): readonly string[] {
   const voice = rules.voices[voiceId];
-  return voice?.lines?.[intent]?.[claim] ?? rules.lines[intent]?.[claim] ?? voice?.lines?.["any"]?.[claim] ?? rules.lines["any"]?.[claim] ?? [];
+  return (
+    voice?.lines?.[intent]?.[claim] ??
+    rules.lines[intent]?.[claim] ??
+    voice?.lines?.["any"]?.[claim] ??
+    rules.lines["any"]?.[claim] ??
+    []
+  );
 }
 
 /** A claim that announces an attack or a broken word is never said in the warm band's leads ("Gladly: I will break my word"): it takes the neutral band's. */
-const grave = (intent: LineIntent, claim: string): boolean => (intent === "attack" && claim === "yes") || (intent === "keep" && claim === "no") || (intent === "join" && claim === "yes");
+const grave = (intent: LineIntent, claim: string): boolean =>
+  (intent === "attack" && claim === "yes") ||
+  (intent === "keep" && claim === "no") ||
+  (intent === "join" && claim === "yes");
 
-function partsOf(rules: VoicesRules, voiceId: string, intent: LineIntent, claim: string, spoken: ChatBand, atTheTable: boolean): { readonly cores: readonly string[]; readonly leads: readonly string[]; readonly tails: readonly string[] } {
+function partsOf(
+  rules: VoicesRules,
+  voiceId: string,
+  intent: LineIntent,
+  claim: string,
+  spoken: ChatBand,
+  atTheTable: boolean
+): { readonly cores: readonly string[]; readonly leads: readonly string[]; readonly tails: readonly string[] } {
   const voice = rules.voices[voiceId];
   const band = spoken === "warm" && grave(intent, claim) ? "neutral" : spoken;
-  return { cores: coresOf(rules, voiceId, intent, claim), leads: (atTheTable ? voice?.tableLeads?.[band] : undefined) ?? voice?.leads[band] ?? [""], tails: voice?.tails ?? [] };
+  return {
+    cores: coresOf(rules, voiceId, intent, claim),
+    leads: (atTheTable ? voice?.tableLeads?.[band] : undefined) ?? voice?.leads[band] ?? [""],
+    tails: voice?.tails ?? []
+  };
 }
 
 /** How many different lines a voice has for a claim in a band. */
-export function lineCount(rules: VoicesRules, voiceId: string, intent: LineIntent, claim: string, band: ChatBand, atTheTable = false): number {
+export function lineCount(
+  rules: VoicesRules,
+  voiceId: string,
+  intent: LineIntent,
+  claim: string,
+  band: ChatBand,
+  atTheTable = false
+): number {
   const { cores, leads, tails } = partsOf(rules, voiceId, intent, claim, band, atTheTable);
   return Math.max(1, cores.length * Math.max(1, leads.length) * (tails.length + 1));
 }
 
 /** The line a variant number picks, with its slots still in it; empty if the voice has no line for the claim. */
-export function templateOf(rules: VoicesRules, voiceId: string, intent: LineIntent, claim: string, band: ChatBand, variant: number, atTheTable = false): string {
+export function templateOf(
+  rules: VoicesRules,
+  voiceId: string,
+  intent: LineIntent,
+  claim: string,
+  band: ChatBand,
+  variant: number,
+  atTheTable = false
+): string {
   const { cores, leads, tails } = partsOf(rules, voiceId, intent, claim, band, atTheTable);
   const core = cores[variant % Math.max(1, cores.length)];
   if (core === undefined) return "";

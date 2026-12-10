@@ -1,6 +1,7 @@
-// M4 patterns 1 to 3: the place card, the pick lists and the forecast, and the Orders list.
+// The place card, the pick lists and the forecast, and the Orders list.
 // Every target is at least --tap both ways with --tap-gap between; main buttons are --tap-main;
 // nothing is smaller than --text-small (bold), body text is --text-body.
+@use "tokens" as *;
 
 .place-card,
 .forecast,
@@ -13,7 +14,6 @@
 
 .card-facts,
 .card-contested,
-.card-standing,
 .card-note,
 .card-feedback {
   margin: 0;
@@ -25,30 +25,29 @@
 }
 
 .card-contested {
-  padding: 8px 10px;
+  padding: $space-4 $space-5;
   border-left: 5px solid var(--gold);
   border-radius: 6px;
   background: var(--paper-deep);
   font-weight: 700;
 }
 
-.card-standing,
 .card-note {
   color: var(--ink-soft);
 }
 
 .card-feedback {
-  padding: 8px 10px;
+  padding: $space-4 $space-5;
   border-left: 5px solid var(--success);
   border-radius: 6px;
   background: var(--paper-deep);
   font-weight: 700;
-  // Revision 3 (item 13): the line, then Undo at its end.
+  // The line, then Undo at its end.
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: $space-4;
 
   &[data-tone="refused"] {
     border-left-color: var(--disband);
@@ -59,11 +58,11 @@
   }
 }
 
-// Revision 3 (item 4): the holder's flag, then its name.
+// The holder's flag, then its name.
 .card-holder {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: $space-4;
 }
 
 .card-section {
@@ -72,7 +71,7 @@
 }
 
 .card-heading {
-  margin: 4px 0 0;
+  margin: $space-2 0 0;
   font-family: var(--serif);
   font-size: var(--text-body, 16px);
 }
@@ -99,8 +98,8 @@
 .row-button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 12px;
+  gap: $space-3;
+  padding: 0 $space-6;
   white-space: nowrap;
 
   &[aria-pressed="true"] {
@@ -108,7 +107,7 @@
   }
 }
 
-// Pattern 2: every row the same height, at least a finger.
+// Every row the same height, at least a finger.
 .pick-list {
   display: grid;
   gap: var(--tap-gap, 4px);
@@ -124,10 +123,10 @@
 .pick-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: $space-5;
   width: 100%;
   min-height: var(--tap, 56px);
-  padding: 6px 10px;
+  padding: $space-3 $space-5;
   border: 1px solid var(--rule);
   border-radius: 10px;
   background: var(--paper);
@@ -170,7 +169,7 @@ button.pick-row {
 .pick-text {
   display: grid;
   flex: 1;
-  gap: 2px;
+  gap: $space-1;
   min-width: 0;
 }
 
@@ -199,7 +198,7 @@ button.pick-row {
   --odds-tone: var(--route);
 
   flex: none;
-  padding: 4px 8px;
+  padding: $space-2 $space-4;
   border: 1.5px solid var(--ink);
   border-left: 5px solid var(--odds-tone);
   border-radius: 4px;
@@ -247,7 +246,7 @@ button.pick-row {
 
 .forecast-lines {
   display: grid;
-  gap: 4px;
+  gap: $space-2;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -272,13 +271,13 @@ button.pick-row {
 .pin-layer {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: $z-map-overlay;
   pointer-events: none;
 }
 
 .target-pin {
   position: absolute;
-  box-shadow: 0 1px 4px hsla(0, 0%, 0%, 0.45);
+  box-shadow: 0 1px 4px palette(black, 0.45);
 }
 
 // The bottom bar's End turn, at the main size. It never wraps: where the other buttons leave it
@@ -287,14 +286,14 @@ button.pick-row {
 .bar-main > .end-turn-button {
   min-width: 0;
   min-height: var(--tap-main, 64px);
-  gap: 4px;
-  padding: 4px 6px;
+  gap: $space-2;
+  padding: $space-2 $space-3;
   font-size: var(--text-body, 16px);
   line-height: 1.15;
   text-align: center;
   white-space: nowrap;
 
-  @media (max-width: 340px) {
+  @media #{$bp-smallest-phone} {
     font-size: var(--text-small, 14px);
   }
 
@@ -307,7 +306,7 @@ button.pick-row {
   }
 }
 
-// Revision 2, the facts grid: two columns of icon and figure, ruled like a printed data card.
+// the facts grid: two columns of icon and figure, ruled like a printed data card.
 .fact-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -321,10 +320,10 @@ button.pick-row {
 .fact {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: $space-5;
   min-width: 0;
   min-height: 48px;
-  padding: 6px 12px;
+  padding: $space-3 $space-6;
   border-bottom: 1px solid var(--rule);
 
   &:nth-child(odd) {
@@ -340,7 +339,7 @@ button.pick-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: $space-3;
     min-width: 0;
     margin: 0;
     font: 800 var(--text-body, 16px) var(--sans);
@@ -354,7 +353,7 @@ button.pick-row {
   font-size: 1.5em;
 }
 
-// Revision 2, the Units section: a row per unit, its tick, NATO marker and words one target,
+// the Units section: a row per unit, its tick, NATO marker and words one target,
 // its Details at the end; ticked rows are outlined as the map glows them.
 .unit-rows {
   display: grid;
@@ -368,7 +367,7 @@ button.pick-row {
   }
 }
 
-// Revision 4 (item 6): one line a unit, as low as a finger allows: tick, marker, name and
+// One line a unit, as low as a finger allows: tick, marker, name and
 // attack-defence take the room; Change order and Details are square icon buttons at the end.
 .unit-row {
   display: flex;
@@ -384,11 +383,11 @@ button.pick-row {
   }
 
   > .icon-button:last-of-type {
-    margin-right: 2px;
+    margin-right: $space-1;
   }
 }
 
-// Milestone 5 (rail-reasons): a unit that can't join the move being planned is greyed, with the
+// A unit that can't join the move being planned is greyed, with the
 // reason's icon (red, a slash through the thing that stops it) at the end of its words.
 .unit-row[data-blocked] {
   background: var(--paper-deep);
@@ -408,7 +407,7 @@ button.pick-row {
   display: inline-flex;
   flex: none;
   align-items: center;
-  padding: 0 14px;
+  padding: 0 $space-7;
 }
 
 .unit-block,
@@ -424,10 +423,10 @@ button.pick-row {
   display: flex;
   flex: 1 1 0;
   align-items: center;
-  gap: 8px;
+  gap: $space-4;
   min-width: 0;
   min-height: var(--tap, 56px);
-  padding: 0 4px 0 8px;
+  padding: 0 $space-2 0 $space-4;
 
   &:is(label) {
     cursor: pointer;
@@ -455,7 +454,7 @@ button.pick-row {
   &:checked::after {
     width: 8px;
     height: 14px;
-    border: solid hsla(35, 100%, 97%, 1);
+    border: solid palette(cream);
     border-width: 0 3px 3px 0;
     content: "";
     transform: translateY(-2px) rotate(45deg);
@@ -475,7 +474,7 @@ button.pick-row {
 }
 
 .unit-name {
-  margin-right: 8px;
+  margin-right: $space-4;
   font-weight: 800;
   overflow-wrap: anywhere;
 }
@@ -514,23 +513,23 @@ button.pick-row {
 
 .unit-more {
   flex-basis: 100%;
-  padding: 0 8px 8px;
+  padding: 0 $space-4 $space-4;
 }
 
-// Milestone 5 (units-fold): the Units section is one fold, headed by the infantry marker and
-// "Units"; its body holds the order groups Revision 4 built.
+// The Units section is one fold, headed by the infantry marker and
+// "Units"; its body holds the order groups.
 .units-fold > .fold-summary > .nato-marker {
   width: 1.75rem;
 }
 
 .units-section {
-  gap: 2px;
+  gap: $space-1;
 }
 
-// Revision 4 (item 4): the Units section's order groups: No order yet first, a slim heading each.
+// The Units section's order groups: No order yet first, a slim heading each.
 .order-groups {
   display: grid;
-  gap: 6px;
+  gap: $space-3;
 }
 
 .order-group {
@@ -544,14 +543,14 @@ button.pick-row {
   }
 
   .action-rows {
-    margin-top: 2px;
+    margin-top: $space-1;
   }
 }
 
 .group-heading {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: $space-3;
   border-bottom: 2px solid var(--rule);
 }
 
@@ -560,7 +559,7 @@ button.pick-row {
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
+  gap: $space-1 $space-3;
   min-width: 0;
   margin: 0;
   font-size: var(--text-small, 14px);
@@ -606,7 +605,7 @@ button.pick-row {
   &[aria-pressed="true"] > .unit-tick::after {
     width: 8px;
     height: 14px;
-    border: solid hsla(35, 100%, 97%, 1);
+    border: solid palette(cream);
     border-width: 0 3px 3px 0;
     content: "";
     transform: translateY(-2px) rotate(45deg);
@@ -621,16 +620,16 @@ button.pick-row {
 .group-button {
   flex: none;
   min-height: var(--tap, 56px);
-  padding: 0 10px;
+  padding: 0 $space-5;
 }
 
-// Revision 4 (item 7): who attacks and who defends a contested place.
+// Who attacks and who defends a contested place.
 .standing-banner {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: $space-4;
   margin: 0;
-  padding: 8px 10px;
+  padding: $space-4 $space-5;
   border: 2px solid var(--accent-dark);
   border-radius: 8px;
   background: var(--paper-deep);
@@ -638,15 +637,15 @@ button.pick-row {
 
   .line-icon {
     flex: none;
-    margin-top: 2px;
+    margin-top: $space-1;
   }
 }
 
 .role-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 1px 8px;
+  gap: $space-2;
+  padding: 1px $space-4;
   border: 1px solid currentcolor;
   border-radius: 999px;
   font-size: var(--text-small, 14px);
@@ -682,9 +681,9 @@ button.pick-row {
 .unit-effects {
   grid-column: 1 / -1;
   display: grid;
-  gap: 4px;
+  gap: $space-2;
   margin: 0;
-  padding: 0 12px 10px 48px;
+  padding: 0 $space-6 $space-5 48px;
   list-style: none;
   line-height: 1.35;
 
@@ -693,7 +692,7 @@ button.pick-row {
   }
 }
 
-// Revision 2, Invade and Reinforce: a section per territory that can send forces.
+// Invade and Reinforce: a section per territory that can send forces.
 .force-folds {
   display: grid;
 }
@@ -703,7 +702,7 @@ button.pick-row {
   height: 26px;
 }
 
-// Revision 3 (items 8, 14): data as tables: a side's forces, a unit's details, the die's effects.
+// Data as tables: a side's forces, a unit's details, the die's effects.
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -712,15 +711,15 @@ button.pick-row {
   caption {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 0;
+    gap: $space-4;
+    padding: $space-2 0;
     font-weight: 800;
     text-align: left;
   }
 
   th,
   td {
-    padding: 4px 8px;
+    padding: $space-2 $space-4;
     border-bottom: 1px solid var(--rule);
     text-align: left;
     vertical-align: middle;
@@ -745,7 +744,7 @@ button.pick-row {
 .effect-name {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: $space-3;
   font-weight: 600;
 }
 
@@ -753,13 +752,13 @@ button.pick-row {
   display: block;
   width: 100%;
   height: 6px;
-  margin-top: 2px;
+  margin-top: $space-1;
 }
 
-// Revision 3 (item 8): another side's units as small cards, More at the end.
+// Another side's units as small cards, More at the end.
 .unit-cards {
   display: grid;
-  gap: 4px;
+  gap: $space-2;
   margin: 0;
   padding: 0;
 }
@@ -768,8 +767,8 @@ button.pick-row {
 .enemy-unit {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
+  gap: $space-4;
+  padding: $space-2 $space-4;
   border: 1px solid var(--rule);
   border-radius: 6px;
   background: var(--paper);
@@ -783,10 +782,10 @@ button.pick-row {
 
 .unit-details {
   display: grid;
-  gap: 8px;
+  gap: $space-4;
 }
 
-// Revision 4 (R4-5): a unit's figures and its die effects, two tables in one frame like the facts grid.
+// A unit's figures and its die effects, two tables in one frame like the facts grid.
 .unit-frame {
   overflow: hidden;
   border: 2px solid var(--ink);
@@ -796,12 +795,12 @@ button.pick-row {
 
 .unit-table {
   caption {
-    padding: 4px 10px;
+    padding: $space-2 $space-5;
   }
 
   th,
   td {
-    padding: 4px 10px;
+    padding: $space-2 $space-5;
   }
 
   td {
@@ -826,7 +825,6 @@ button.pick-row {
   color: var(--accent-dark);
 }
 
-
 .route-toggle {
-  margin: 2px 0 0 auto;
+  margin: $space-1 0 0 auto;
 }

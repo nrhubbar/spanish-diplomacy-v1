@@ -1,7 +1,5 @@
 import { createContext, useContext } from "react";
-import type { DraftBody, FactionId } from "../../../engine/types";
-import type { Advice } from "../../../game/advice";
-import type { HostReport } from "../../../remote/wire";
+import type { HostReport } from "../../../game/client";
 import type { ChatSend } from "../../../state/gameActions";
 
 /** What the host said to a message: taken, or turned down in the engine's own words. */
@@ -25,8 +23,6 @@ export interface ChatPort {
     readonly clear: (handle: string) => Promise<ChatReply>;
     readonly reports: () => Promise<readonly HostReport[] | undefined>;
   };
-  /** What each computer in a treaty would say, from its own view; absent where the local host answers. */
-  readonly advise?: (asker: FactionId, body: DraftBody) => Promise<Advice>;
   /** Sends one talk command; nothing shows as sent until this resolves with `ok`. */
   readonly send: (command: ChatSend) => Promise<ChatReply>;
 }

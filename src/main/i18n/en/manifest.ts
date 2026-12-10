@@ -53,7 +53,6 @@ export const manifest = addMessages({
   "manifest.clause.leavePact": "leaving a pact",
   "manifest.clause.openBooks": "open books",
   "manifest.need.anyOf": "{options}",
-  "manifest.need.somePlace": "one of {places} held",
 
   "manifest.gives.rollAttack": "{roll} on the die when you attack",
   "manifest.gives.rollAir": "{roll} on the air battle roll of each fighter",
@@ -63,7 +62,8 @@ export const manifest = addMessages({
   "manifest.gives.rally": "beaten units recover their morale",
   "manifest.gives.replenish": "replenishing costs {share} less {resource}",
   "manifest.gives.recruitSlots": "{count, plural, one {+# Recruit order} other {+# Recruit orders}} a turn",
-  "manifest.gives.recruitSlotsIn": "{count, plural, one {+# Recruit order} other {+# Recruit orders}} a turn in {places}",
+  "manifest.gives.recruitSlotsIn":
+    "{count, plural, one {+# Recruit order} other {+# Recruit orders}} a turn in {places}",
   "manifest.gives.units": "{count, plural, one {# {type}} other {# {type}}} at {places}",
   "manifest.gives.stock": "{amount} now",
   "manifest.gives.building": "{building} at {places}",
@@ -79,7 +79,6 @@ export const manifest = addMessages({
   "manifest.gives.moraleNone": "no unit is demoralized",
   "manifest.gives.moraleHalf": "half your strength is demoralized",
   "manifest.gives.moraleAll": "all your units are demoralized",
-  "manifest.gives.slots": "{count, plural, one {+# Manifest slot} other {+# Manifest slots}}",
 
   "manifest.report.started": "{item} started. Paid {amount}.",
   "manifest.report.resumed": "{item} resumed.",
@@ -100,6 +99,5 @@ export const manifest = addMessages({
   "manifest.report.grantedUnits": "{units} at {place}",
   "manifest.report.grantedBuildings": "{building} at {districts}",
   "manifest.report.closed": "{item} closed: {by} is done. You are paid back {amount}.",
-  "manifest.report.rallied": "{item} rallied {units}.",
-  "manifest.report.softened": "{item} changed this result for {side}."
+  "manifest.report.rallied": "{item} rallied {units}."
 });

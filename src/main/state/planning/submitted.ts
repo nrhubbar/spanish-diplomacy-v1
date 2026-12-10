@@ -3,7 +3,7 @@ import { type Draft, emptyDraft, planFromOrders, planOrders } from "./plan";
 
 /**
  * Every order a draft saves: the plan's, in the order given. Each save and End Turn send exactly
- * these, so time running out (T5) never drops a basket.
+ * these, so time running out never drops a basket.
  */
 export function submittedDraftOrders(draft: Draft): readonly Order[] {
   return planOrders(draft.plan);

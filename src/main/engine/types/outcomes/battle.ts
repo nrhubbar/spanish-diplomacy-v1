@@ -1,13 +1,25 @@
-import type { BuildingId, FactionId, GeneralId, GradeId, ItemId, SubTerritoryId, TerritoryId, TraitId, UnitId, UnitTypeId, WeatherId } from "../../ids";
+import type {
+  BuildingId,
+  FactionId,
+  GeneralId,
+  GradeId,
+  ItemId,
+  SubTerritoryId,
+  TerritoryId,
+  TraitId,
+  UnitId,
+  UnitTypeId,
+  WeatherId
+} from "../../ids";
 import type { CombatRole } from "../scenario";
 
-/** Battle outcomes (M12-M21, M27; D1-D8 for the d20), owned by the combat phases. */
+/** Battle outcomes for the d20, owned by the combat phases. */
 
 /** A named change to the attacker's die roll. `roll` is signed: negative favours the defender. */
 export type CombatModifier =
-  /** C7: the defender's works. `roll` is `-level`. */
+  /** The defender's works. `roll` is `-level`. */
   | { readonly kind: "dug-in"; readonly level: number; readonly roll: number }
-  /** A scenario faction modifier, such as popular resistance (C17). */
+  /** A scenario faction modifier, such as popular resistance. */
   | {
       readonly factionId: FactionId;
       readonly kind: "faction";
@@ -18,30 +30,65 @@ export type CombatModifier =
     }
   /** Odds above 6:1: each step beyond the last column adds one to the roll. */
   | { readonly kind: "odds-overflow"; readonly roll: number }
-  /** C3: below 1:1, the penalty for each halving of the odds. */
+  /** Below 1:1, the penalty for each halving of the odds. */
   | { readonly halvings: number; readonly kind: "odds-halving"; readonly roll: number }
-  /** D4, U5, D5 (declog): the best general on a side, +1 for his side. */
-  | { readonly factionId: FactionId; readonly generalId: GeneralId; readonly kind: "general"; readonly role: CombatRole; readonly roll: number }
-  /** U5: the trait of the general whose bonus counts. */
-  | { readonly generalId: GeneralId; readonly kind: "trait"; readonly role: CombatRole; readonly roll: number; readonly traitId: TraitId }
-  /** D4: city barricades for the defender (negative). */
+  /** The best general on a side, +1 for his side. */
+  | {
+      readonly factionId: FactionId;
+      readonly generalId: GeneralId;
+      readonly kind: "general";
+      readonly role: CombatRole;
+      readonly roll: number;
+    }
+  /** The trait of the general whose bonus counts. */
+  | {
+      readonly generalId: GeneralId;
+      readonly kind: "trait";
+      readonly role: CombatRole;
+      readonly roll: number;
+      readonly traitId: TraitId;
+    }
+  /** City barricades for the defender (negative). */
   | { readonly kind: "barricades"; readonly roll: number }
-  /** D5: a unit type's per-points bonus, such as artillery or tanks, for one side. */
-  | { readonly kind: "unit-bonus"; readonly points: number; readonly role: CombatRole; readonly roll: number; readonly unitTypeId: UnitTypeId }
-  /** C6, D6 (declog): a fatigued side (negative for the attacker, positive when the defender is fatigued). */
+  /** A unit type's per-points bonus, such as artillery or tanks, for one side. */
+  | {
+      readonly kind: "unit-bonus";
+      readonly points: number;
+      readonly role: CombatRole;
+      readonly roll: number;
+      readonly unitTypeId: UnitTypeId;
+    }
+  /** A fatigued side (negative for the attacker, positive when the defender is fatigued). */
   | { readonly factionId: FactionId; readonly kind: "fatigue"; readonly role: CombatRole; readonly roll: number }
-  /** D7: the battle zone's weather. */
+  /** The battle zone's weather. */
   | { readonly kind: "weather"; readonly roll: number; readonly weatherId: WeatherId }
-  /** M5, D7: an amphibious assault. */
+  /** An amphibious assault. */
   | { readonly kind: "amphibious"; readonly roll: number }
-  /** R6: every attacking ground unit crossed a mountain pass, named `name`, into the territory. */
+  /** Every attacking ground unit crossed a mountain pass, named `name`, into the territory. */
   | { readonly kind: "pass"; readonly name: string; readonly roll: number }
-  /** R10, R11: aircraft on Air Support for the side that won the air (or flew unopposed). */
-  | { readonly factionId: FactionId; readonly kind: "air-support"; readonly role: CombatRole; readonly roll: number; readonly unitIds: readonly UnitId[] }
+  /** Aircraft on Air Support for the side that won the air (or flew unopposed). */
+  | {
+      readonly factionId: FactionId;
+      readonly kind: "air-support";
+      readonly role: CombatRole;
+      readonly roll: number;
+      readonly unitIds: readonly UnitId[];
+    }
   /** Manifesting: a finished item of the faction changes the roll (`roll-modifier`, `defence-roll`, `command-bonus`). */
-  | { readonly factionId: FactionId; readonly itemId: ItemId; readonly kind: "item"; readonly role: CombatRole; readonly roll: number }
-  /** $4: a defending building, such as Fortifications, in a sub-territory the defender holds. */
-  | { readonly buildingId: BuildingId; readonly kind: "building"; readonly roll: number; readonly subTerritoryId: SubTerritoryId };
+  | {
+      readonly factionId: FactionId;
+      readonly itemId: ItemId;
+      readonly kind: "item";
+      readonly role: CombatRole;
+      readonly roll: number;
+    }
+  /** A defending building, such as Fortifications, in a sub-territory the defender holds. */
+  | {
+      readonly buildingId: BuildingId;
+      readonly kind: "building";
+      readonly roll: number;
+      readonly subTerritoryId: SubTerritoryId;
+    };
 
 /** One army's contribution to a battle side. */
 export interface BattleArmy {
@@ -54,7 +101,7 @@ export interface BattleArmy {
   readonly fullMen: number;
   readonly men: number;
   readonly unitId: UnitId;
-  /** Its combat value in this battle (C5): attack or defence, after strength and morale. */
+  /** Its combat value in this battle: attack or defence, after strength and morale. */
   readonly value: number;
 }
 
@@ -64,7 +111,7 @@ export interface BattleSide {
   readonly value: number;
 }
 
-/** Who holds a fought-over territory once every battle there is resolved (section 1.6). */
+/** Who holds a fought-over territory once every battle there is resolved. */
 export type Occupation =
   | { readonly kind: "held" }
   | { readonly factionId: FactionId; readonly kind: "taken" }
@@ -72,13 +119,13 @@ export type Occupation =
 
 /** Where a battle was fought. */
 export type BattleSite =
-  /** A defended territory (section 1.6 step 1). */
+  /** A defended territory. */
   | { readonly kind: "assault"; readonly occupation: Occupation; readonly territoryId: TerritoryId }
-  /** An empty territory entered by several factions (section 1.6 step 3). */
+  /** An empty territory entered by several factions. */
   | { readonly kind: "entry"; readonly occupation: Occupation; readonly territoryId: TerritoryId }
-  /** A head-on swap on the road between two territories (C9). `winner` continues its move. */
+  /** A head-on swap on the road between two territories. `winner` continues its move. */
   | { readonly between: readonly [TerritoryId, TerritoryId]; readonly kind: "meeting"; readonly winner?: FactionId }
-  /** M27: the fixed attacker of a contested territory fights its defender where they stand (item 23). */
+  /** The fixed attacker of a contested territory fights its defender where they stand. */
   | { readonly kind: "standing"; readonly occupation: Occupation; readonly territoryId: TerritoryId };
 
 export interface ArmyLoss {
@@ -94,7 +141,7 @@ export interface Retreat {
 }
 
 /**
- * One battle on the d20 table (D1, D2, P4). `losses` (men lost and units destroyed, per unit)
+ * One battle on the d20 table. `losses` (men lost and units destroyed, per unit)
  * and `demoralizedUnitIds` are the one record of what a battle did to units; the harness reads them.
  */
 export interface BattleOutcome {
@@ -113,7 +160,7 @@ export interface BattleOutcome {
    */
   readonly defenceShare?: number;
   readonly grade: GradeId;
-  /** P4: sub-territories that changed hands: 0, 1, 2 or the whole territory. */
+  /** Sub-territories that changed hands: 0, 1, 2 or the whole territory. */
   readonly ground: 0 | 1 | 2 | "all";
   readonly kind: "battle";
   readonly losses: readonly ArmyLoss[];
@@ -131,7 +178,11 @@ export interface BattleOutcome {
    */
   readonly combined?: readonly FactionId[];
   /** Manifesting: the finished items whose `battle-grade-modifier` changed this result's row, one per side. Absent: none. */
-  readonly softenedBy?: readonly { readonly factionId: FactionId; readonly itemId: ItemId; readonly side: "attacker" | "defender" }[];
+  readonly softenedBy?: readonly {
+    readonly factionId: FactionId;
+    readonly itemId: ItemId;
+    readonly side: "attacker" | "defender";
+  }[];
   /** The men who surrendered with each unit of `surrenderedUnitIds`, beyond its battle losses. Absent: none surrendered. */
   readonly surrenderedMen?: Readonly<Record<UnitId, number>>;
   readonly surrenderedUnitIds: readonly UnitId[];
