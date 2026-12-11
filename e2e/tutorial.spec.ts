@@ -51,10 +51,16 @@ test("plays the first turn on a phone, then meets the next turn's first lesson",
     .getByRole("complementary", { exact: true, name: "Orders" })
     .getByRole("button", { exact: true, name: "Send orders" })
     .click();
-  // 6: read a battle.
-  await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeAttached();
+  // 6: read a battle. The dice are real: a lucky attack takes Sevilla and Córdoba, the tutorial's
+  // goal, and the game is won on its first turn; the battle lesson is the same either way.
+  const heading = page.getByRole("heading", { level: 1, name: /^(Turn resolution|.+ wins)$/ });
+  await expect(heading).toBeAttached();
   await expect(line(page)).toHaveText("Open a battle.");
   await page.locator(".report-battle-list summary").first().click();
+  if ((await heading.textContent()) !== "Turn resolution") {
+    await expect(line(page)).toHaveText("You won the tutorial.");
+    return;
+  }
   await expect(page.locator(".guide-line")).toHaveCount(0);
   // Then the next turn: the guide stays open and offers the lesson that fits the board, one line.
   await page.getByRole("button", { exact: true, name: "Start planning" }).click();
