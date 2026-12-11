@@ -169,8 +169,8 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || request.headers.has("range")) return;
   const url = new URL(request.url);
-  // The online game's API is never intercepted or cached: pass it straight to the network.
-  if (url.origin !== self.location.origin || url.pathname === "/sw.js" || url.pathname.startsWith("/api/")) return;
+  // The online game's API and the stage's settings (/config.json) are never intercepted or cached: pass them straight to the network.
+  if (url.origin !== self.location.origin || url.pathname === "/sw.js" || url.pathname === "/config.json" || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate" || request.destination === "document") {
     event.respondWith(networkFirst(request));
   } else if (HASHED.test(url.pathname)) {

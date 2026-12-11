@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { App } from "aws-cdk-lib";
 import { parse } from "yaml";
-import { Template } from "aws-cdk-lib/assertions";
+import { Match, Template } from "aws-cdk-lib/assertions";
 import { buildApp, selectionFromEnv } from "../lib/app.ts";
 import { gateParameterNames, managedPolicyArn, paramsFromEnv, stages, type DeployParams } from "../lib/config.ts";
 
@@ -28,7 +28,7 @@ const tokenSub = (t: Template): Record<string, Record<string, string>> => {
   return role.Properties.AssumeRolePolicyDocument.Statement[0]!.Condition;
 };
 
-test("prod site template is exactly what it was before stages existed", () => {
+test("prod site template matches its reviewed snapshot (rewrite the file when a change is intended)", () => {
   const golden: unknown = JSON.parse(readFileSync(new URL("./snapshots/prod-site.json", import.meta.url), "utf8"));
   assert.deepEqual(
     JSON.parse(JSON.stringify(template(buildApp("prod", params), "SpanishDiplomacySite").toJSON())),
@@ -136,11 +136,11 @@ test("dev serves dev.spanish-diplomacy.nicholas-hubbard.com and is not publicly 
   };
   assert.deepEqual(cfg.Aliases, ["dev.spanish-diplomacy.nicholas-hubbard.com"]);
   assert.equal(cfg.DefaultCacheBehavior.TrustedKeyGroups?.length, 1); // every site request needs a signed cookie
+  // The sign-in is the only public path; /config.json is behind the gate like the rest of the site.
   assert.deepEqual(
-    cfg.CacheBehaviors.map((b) => b.PathPattern),
+    cfg.CacheBehaviors.filter((b) => b.TrustedKeyGroups === undefined).map((b) => b.PathPattern),
     ["/_auth/*"]
-  ); // the only public path
-  assert.equal(cfg.CacheBehaviors[0]!.TrustedKeyGroups, undefined);
+  );
   assert.deepEqual(
     cfg.CustomErrorResponses.map((e) => [e.ErrorCode, e.ResponsePagePath]),
     [[403, "/_auth/signin"]]
@@ -350,4 +350,25 @@ test('the committed sddev bootstrap template scopes CloudFormation writes to dev
     );
   }
   assert.equal(JSON.stringify(template).includes("StackRefactor"), false);
+});
+
+test("each stage's site answers /config.json with that stage's API, socket and sign-in, filled in at deploy", () => {
+  for (const [stage, id, prefix] of [
+    ["prod", "SpanishDiplomacySite", "spanish-diplomacy-prod"],
+    ["dev", "SpanishDiplomacyDevSite", "spanish-diplomacy-dev"]
+  ] as const) {
+    const t = template(buildApp(stage, params), id);
+    const code = JSON.stringify(Object.values(t.findResources("AWS::CloudFront::Function")).map((f) => f.Properties));
+    for (const key of ["VITE_API_URL", "VITE_SOCKET_URL", "VITE_AUTH_CLIENT_ID"])
+      assert.match(code, new RegExp(key, "u"));
+    // A bare host: the client adds the scheme.
+    assert.match(
+      code,
+      new RegExp(`"VITE_AUTH_DOMAIN\\\\":\\\\"${prefix}\\.auth\\.us-east-1\\.amazoncognito\\.com`, "u")
+    );
+    assert.match(code, /Fn::ImportValue/u);
+    t.hasResourceProperties("AWS::CloudFront::Distribution", {
+      DistributionConfig: { CacheBehaviors: Match.arrayWith([Match.objectLike({ PathPattern: "/config.json" })]) }
+    });
+  }
 });

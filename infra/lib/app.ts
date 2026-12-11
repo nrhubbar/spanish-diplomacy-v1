@@ -1,4 +1,4 @@
-import { App, CliCredentialsStackSynthesizer, DefaultStackSynthesizer, Tags } from "aws-cdk-lib";
+import { App, CliCredentialsStackSynthesizer, DefaultStackSynthesizer, type Stack, Tags } from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 import { AlertsStack } from "./alerts-stack.ts";
 import {
@@ -57,6 +57,16 @@ export function buildApp(
             description: `GitHub Actions OIDC deploy role for Spanish Diplomacy (${name})`
           });
 
+    // The API first: the site's /config.json carries its addresses (so the site stack reads the API's exports).
+    const api = new GameApiStack(app, gameApiStackId(stage), {
+      env: config.env,
+      stage,
+      synthesizer: synthesizer(),
+      description: `Spanish Diplomacy game API - Cognito, API Gateway, Lambda, DynamoDB (${name})`,
+      allowedEmails: params.apiAllowedEmails,
+      googleClientId: params.apiGoogleClientId
+    });
+
     const site = new StaticSiteStack(app, siteStackId(stage), {
       env: config.env,
       stage,
@@ -64,6 +74,7 @@ export function buildApp(
       description: "Spanish Diplomacy static site - S3, CloudFront, ACM, Route 53",
       terminationProtection: true,
       publisherRoleName: stage.deployRoleName,
+      siteConfig: api.siteConfig(stage),
       gate: stage.gated
         ? {
             googleClientId: params.devGoogleClientId,
@@ -75,16 +86,7 @@ export function buildApp(
     // The site stack attaches its publish policy to the deploy role by name, so the role must exist first.
     if (github !== undefined) site.addStackDependency(github);
 
-    const api = new GameApiStack(app, gameApiStackId(stage), {
-      env: config.env,
-      stage,
-      synthesizer: synthesizer(),
-      description: `Spanish Diplomacy game API - Cognito, API Gateway, Lambda, DynamoDB (${name})`,
-      allowedEmails: params.apiAllowedEmails,
-      googleClientId: params.apiGoogleClientId
-    });
-
-    const stacks = github === undefined ? [site, api] : [github, site, api];
+    const stacks: Stack[] = github === undefined ? [site, api] : [github, site, api];
     if (params.alarmEmail !== undefined) {
       const alerts = new AlertsStack(app, alertsStackId(stage), {
         env: config.env,

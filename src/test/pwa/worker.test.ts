@@ -196,9 +196,10 @@ describe("service worker navigations", () => {
     expect(await answer).toMatchObject({ cached: true });
   });
 
-  it("passes the API through, never caching it", async () => {
+  it("passes the API and the stage's settings through, never caching them", async () => {
     const w = run();
     expect(await w.get(w.request("/api/games"))).toBe("passed");
+    expect(await w.get(w.request("/config.json"))).toBe("passed");
     expect(w.fetched).toEqual([]);
   });
 });

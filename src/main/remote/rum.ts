@@ -1,3 +1,5 @@
+import { siteEnv } from "../siteConfig";
+
 /**
  * CloudWatch RUM, behind a thin wrapper: client errors, page performance and a short list of named
  * product events. Nothing here identifies a player: no user id, no email, and URLs and messages are
@@ -177,11 +179,7 @@ export function startRum(config: RumConfig | undefined, deps: RumDeps = {}): Pro
 }
 
 /** Starts RUM from the build's `VITE_RUM_*` variables (nothing happens when they are absent). */
-export function startRumFromEnv(
-  env: Readonly<Record<string, string | undefined>> = (
-    import.meta as unknown as { readonly env?: Record<string, string | undefined> }
-  ).env ?? {}
-): Promise<boolean> {
+export function startRumFromEnv(env: Readonly<Record<string, string | undefined>> = siteEnv()): Promise<boolean> {
   return startRum(rumConfigFromEnv(env));
 }
 

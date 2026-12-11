@@ -16,6 +16,11 @@ export interface StaticSiteStackProps extends StackProps {
   readonly gate?: Omit<DevGateProps, "domain">;
   /** Role that publishes build/dist; gets put and read on the bucket and invalidation on the distribution. */
   readonly publisherRoleName: string;
+  /**
+   * What the site reads from /config.json at start: the online addresses, known only once the game
+   * API is deployed (so one build serves every stage). Keys are the `VITE_*` names the app reads.
+   */
+  readonly siteConfig?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -76,6 +81,32 @@ function handler(event) {
     // hashed files under /assets/ are immutable, HTML is no-cache. CachingOptimized honours both.
     // /sw.js must never be cached at the edge or in browsers: it is uploaded no-cache and
     // CachingOptimized honours that (min TTL 1s); publish-site.sh also invalidates it every release.
+    const siteOrigin = origins.S3BucketOrigin.withOriginAccessControl(bucket);
+    const additionalBehaviors: Record<string, cloudfront.BehaviorOptions> = {};
+    if (props.siteConfig !== undefined)
+      additionalBehaviors["/config.json"] = {
+        origin: siteOrigin,
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
+        cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+        responseHeadersPolicy: securityHeaders,
+        functionAssociations: [
+          {
+            function: this.siteConfigFunction(props.siteConfig),
+            eventType: cloudfront.FunctionEventType.VIEWER_REQUEST
+          }
+        ],
+        ...(gate === undefined ? {} : { trustedKeyGroups: [gate.keyGroup] })
+      };
+    if (gate !== undefined)
+      additionalBehaviors["/_auth/*"] = {
+        origin: gate.authOrigin,
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
+        cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+        originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+        responseHeadersPolicy: securityHeaders
+      };
     const distribution = new cloudfront.Distribution(this, "Distribution", {
       comment: "Spanish Diplomacy game",
       domainNames: [domain],
@@ -85,7 +116,7 @@ function handler(event) {
       minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
+        origin: siteOrigin,
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
@@ -94,21 +125,8 @@ function handler(event) {
         functionAssociations: [{ function: directoryIndex, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
         ...(gate === undefined ? {} : { trustedKeyGroups: [gate.keyGroup] })
       },
-      ...(gate === undefined
-        ? {}
-        : {
-            additionalBehaviors: {
-              "/_auth/*": {
-                origin: gate.authOrigin,
-                viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-                allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
-                cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-                originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-                responseHeadersPolicy: securityHeaders
-              }
-            },
-            errorResponses: gate.errorResponses
-          })
+      ...(Object.keys(additionalBehaviors).length === 0 ? {} : { additionalBehaviors }),
+      ...(gate === undefined ? {} : { errorResponses: gate.errorResponses })
     });
 
     const target = route53.RecordTarget.fromAlias(new targets.CloudFrontTarget(distribution));
@@ -138,5 +156,26 @@ function handler(event) {
     new CfnOutput(this, "DistributionId", { value: distribution.distributionId });
     if (gate !== undefined) new CfnOutput(this, "GateKeyPairId", { value: gate.keyPairId });
     new CfnOutput(this, "SiteUrl", { value: `https://${domain}/` });
+  }
+
+  /**
+   * Answers /config.json at the edge, with the values filled in at deploy time (a cross-stack read of
+   * the game API), so the site needs no rebuild per stage and the bucket holds no config file.
+   */
+  private siteConfigFunction(values: Readonly<Record<string, string>>): cloudfront.Function {
+    return new cloudfront.Function(this, "SiteConfig", {
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      comment: "Serve /config.json, the online addresses the site reads at start",
+      code: cloudfront.FunctionCode.fromInline(`
+var config = ${this.toJsonString(values)};
+function handler() {
+  return {
+    statusCode: 200,
+    statusDescription: "OK",
+    headers: { "content-type": { value: "application/json" }, "cache-control": { value: "no-cache" } },
+    body: { encoding: "text", data: JSON.stringify(config) }
+  };
+}`)
+    });
   }
 }

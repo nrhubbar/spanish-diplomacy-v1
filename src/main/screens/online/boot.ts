@@ -1,3 +1,4 @@
+import { siteValue } from "../../siteConfig";
 import { OnlineProvider } from "./OnlineProvider";
 
 /**
@@ -8,14 +9,12 @@ import { OnlineProvider } from "./OnlineProvider";
  */
 export { OnlineProvider };
 
-const hasValue = (key: string): boolean => ((import.meta.env as Record<string, string | undefined>)[key] ?? "") !== "";
-
 export function startOnlineBoot(search: string): void {
   const early = /[?&](code|join)=/u.test(search);
   const ready = early
     ? import("../../remote").then(({ loadRemote }) => loadRemote()).catch(() => undefined)
     : Promise.resolve(undefined);
-  if (!hasValue("VITE_RUM_APP_ID")) return;
+  if (siteValue("VITE_RUM_APP_ID") === "") return;
   void ready
     .then(
       () =>

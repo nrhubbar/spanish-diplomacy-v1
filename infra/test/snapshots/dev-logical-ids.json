@@ -137,6 +137,7 @@
     "PublisherPolicyEF669C6C": "AWS::IAM::Policy",
     "SecurityHeadersE66B69D3": "AWS::CloudFront::ResponseHeadersPolicy",
     "SiteBucket397A1860": "AWS::S3::Bucket",
-    "SiteBucketPolicy3AC1D0F8": "AWS::S3::BucketPolicy"
+    "SiteBucketPolicy3AC1D0F8": "AWS::S3::BucketPolicy",
+    "SiteConfigEB54F9AF": "AWS::CloudFront::Function"
   }
 }

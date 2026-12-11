@@ -16,6 +16,7 @@ import { registerWorker } from "./pwa/register";
 import { updatedSinceLastVisit } from "./pwa/updateNote";
 import { storedDisplay } from "./state/displaySlice";
 import { addInfoNotification } from "./state/notificationSlice";
+import { loadSiteConfig, siteValue } from "./siteConfig";
 import { createShellStore } from "./state/shellStore";
 import { initialUiState, keepUiPrefs, storedUiPrefs } from "./state/uiSlice";
 import "./style.scss";
@@ -23,6 +24,8 @@ import "./style.scss";
 async function bootstrap(): Promise<void> {
   // Before the first await: the browser's install prompt may fire while the rest loads.
   watchInstall(browserPlatform());
+  // The stage's online addresses (/config.json), fetched beside the rest of the start; awaited only where online play is decided.
+  const siteConfigured = loadSiteConfig();
   const root = document.querySelector<HTMLElement>("#app");
   if (root === null) throw new Error("App root element was not found.");
 
@@ -83,6 +86,7 @@ async function bootstrap(): Promise<void> {
     .catch(() => undefined);
 
   // Online play and monitoring load only where this build has an online address or monitoring set up.
+  await siteConfigured;
   const boot = hasOnlineBuild() ? await import("./screens/online/boot") : undefined;
   const Online = boot?.OnlineProvider ?? (({ children }: { readonly children: ReactNode }) => <>{children}</>);
   createRoot(root).render(
@@ -112,10 +116,7 @@ async function bootstrap(): Promise<void> {
     });
 }
 
-/** True where the build has an online address or monitoring (build-time values). */
-const hasOnlineBuild = (): boolean =>
-  (["VITE_API_URL", "VITE_RUM_APP_ID"] as const).some(
-    (key) => ((import.meta.env as Record<string, string | undefined>)[key] ?? "") !== ""
-  );
+/** True where the site has an online address or monitoring (from the build or the stage's /config.json). */
+const hasOnlineBuild = (): boolean => siteValue("VITE_API_URL") !== "" || siteValue("VITE_RUM_APP_ID") !== "";
 
 void bootstrap();

@@ -1,6 +1,7 @@
 import type { AuthPort } from "./auth";
 import { createCognitoAuth } from "./cognito";
 import { createRemoteClient, type RemoteClient } from "./client";
+import { siteEnv } from "../siteConfig";
 import { browserSocket } from "./socket";
 
 /**
@@ -146,7 +147,7 @@ export async function createRemote(env: RemoteEnv, platform?: Platform): Promise
 let loaded: Promise<Remote | undefined> | undefined;
 /** The app's one online client, made on first use from the build's environment. Undefined: this build has no online play. */
 export function loadRemote(): Promise<Remote | undefined> {
-  loaded ??= createRemote(import.meta.env as RemoteEnv);
+  loaded ??= createRemote(siteEnv());
   return loaded;
 }
 

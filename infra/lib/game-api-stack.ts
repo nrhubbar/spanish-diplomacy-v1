@@ -286,6 +286,19 @@ export class GameApiStack extends Stack {
     return purge;
   }
 
+  /**
+   * What the site needs for online play, served as its /config.json (static-site-stack.ts). The sign-in
+   * domain is a bare host: the client adds the scheme (`remote/cognito.ts`).
+   */
+  siteConfig(stage: StageConfig): Record<string, string> {
+    return {
+      VITE_API_URL: this.apiStage.url,
+      VITE_AUTH_CLIENT_ID: this.userPoolClient.userPoolClientId,
+      VITE_AUTH_DOMAIN: `${stage.authDomainPrefix}.auth.${this.region}.amazoncognito.com`,
+      VITE_SOCKET_URL: this.socket.webSocketStage.url
+    };
+  }
+
   private outputs(domain: cognito.UserPoolDomain): void {
     new CfnOutput(this, "SocketUrl", { value: this.socket.webSocketStage.url });
     new CfnOutput(this, "ApiUrl", { value: this.apiStage.url });

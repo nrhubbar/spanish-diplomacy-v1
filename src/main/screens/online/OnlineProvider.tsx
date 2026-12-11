@@ -1,11 +1,11 @@
 import { type JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameClient, OnlineGame } from "../../game/client";
 import type { Remote } from "../../remote";
+import { siteValue } from "../../siteConfig";
 import { type OnlineAccess, OnlineContext } from "./OnlineContext";
 
-/** True where the build has an online address (a build-time value, read without loading anything). */
-export const onlineConfigured = (): boolean =>
-  ((import.meta.env as Record<string, string | undefined>)["VITE_API_URL"] ?? "").trim() !== "";
+/** True where the site has an online address (from the build or the stage's /config.json, read without loading anything). */
+export const onlineConfigured = (): boolean => siteValue("VITE_API_URL") !== "";
 
 const loadBrowserRemote = async (): Promise<Remote | undefined> => (await import("../../remote")).loadRemote();
 
