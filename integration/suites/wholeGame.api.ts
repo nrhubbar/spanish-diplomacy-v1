@@ -42,19 +42,25 @@ describe("Spain 1936: two people and a computer seat", () => {
       const played = await playTurn(table, seats, turn, { mayEnd: true });
       everything.push(...played);
       lastPlayed = turn;
-      // Each seat could find at least one legal move every turn: the order validation was exercised.
-      for (const seat of played)
-        expect(seat.moves, `${seat.factionId} had a move on turn ${String(turn)}`).toBeGreaterThan(0);
+      // On the opening board every seat has a legal move. Later the dice may leave a seat with none
+      // (it happened to the North on turn 3), so later turns are checked across the game below.
+      if (turn === 1)
+        for (const seat of played) expect(seat.moves, `${seat.factionId} had a move on turn 1`).toBeGreaterThan(0);
       ended = expectShape(await ana.getGame({ gameId: table.gameId }), gameReply).game.status === "ENDED";
       if (ended) break;
       // And the report of the turn just played is readable by each seat.
       for (const seat of seats) {
         const next = await turnOf(seat.player, table.gameId, seat.factionId, turn + 1);
         expect(next.report?.turnNumber, `${seat.factionId}'s report`).toBe(turn);
-        expect(next.report?.submittedOrders.length ?? 0).toBeGreaterThan(0);
+        if (turn === 1) expect(next.report?.submittedOrders.length ?? 0).toBeGreaterThan(0);
         expect(next.planning).toBe(true);
       }
     }
+    for (const { factionId } of seats)
+      expect(
+        everything.filter((seat) => seat.factionId === factionId && seat.moves > 0).length,
+        `${factionId} had a move on some turn`
+      ).toBeGreaterThan(0);
     expect(
       everything.some((seat) => seat.attacks > 0),
       "some seat attacked a place it did not hold alone"
