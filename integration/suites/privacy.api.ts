@@ -198,19 +198,29 @@ describe.skipIf(target.capabilities.maxActors < 3)("privacy", () => {
       { factionId: "republic", player: ana },
       { factionId: "north", player: bea }
     ];
-    await playTurn(game, seats, 1);
-    await playTurn(game, seats, 2);
+    // The server's dice are real, so a side's goal can hold early and end the game (it did after
+    // turn 2 once); the reads below work the same on an ended game.
+    let played = 0;
+    let ended = false;
+    for (let turn = 1; turn <= 2 && !ended; turn += 1) {
+      await playTurn(game, seats, turn, { mayEnd: true });
+      played = turn;
+      ended = expectShape(await ana.getGame({ gameId: game.gameId }), gameReply).game.status === "ENDED";
+    }
     const replies: Reply[] = [];
     for (const seat of seats) {
-      replies.push(await seat.player.getTurn({ factionId: seat.factionId, gameId: game.gameId, turnNumber: 3 }));
+      replies.push(
+        await seat.player.getTurn({ factionId: seat.factionId, gameId: game.gameId, turnNumber: played + 1 })
+      );
       replies.push(await seat.player.getTurn({ factionId: seat.factionId, gameId: game.gameId, turnNumber: 1 }));
       replies.push(await seat.player.listTurns({ factionId: seat.factionId, gameId: game.gameId }));
       replies.push(await seat.player.getGame({ gameId: game.gameId }));
     }
-    expect(expectShape(replies[2] as Reply, turnsReply).turns).toHaveLength(2);
+    expect(expectShape(replies[2] as Reply, turnsReply).turns.length).toBeGreaterThanOrEqual(played);
     for (const reply of replies) expect(scanForLeaks(reply.body), reply.action).toEqual([]);
     // Dice RESULTS are part of the game: the report may say what was rolled.
     expect(text(replies[0]?.body)).toContain("roll");
-    expect(await turnOf(ana, game.gameId, "republic", 3)).toMatchObject({ turnNumber: 3 });
+    if (!ended)
+      expect(await turnOf(ana, game.gameId, "republic", played + 1)).toMatchObject({ turnNumber: played + 1 });
   });
 });
