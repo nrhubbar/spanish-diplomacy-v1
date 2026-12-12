@@ -41,6 +41,7 @@ service SpanishDiplomacy {
         ReadySeat
         RequestSeat
         SetName
+        SetWarCase
         StartGame
         StartSeat
         StopGame

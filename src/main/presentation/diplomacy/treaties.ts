@@ -2,6 +2,7 @@ import { requireFaction, requireTerritory } from "../../engine/lookup";
 import type { Clause, DiplomacyRefusal, FactionId, Mark, Scenario, TreatyFailure } from "../../engine/types";
 import { formatList, t } from "../../i18n";
 import "../../i18n/en/diplomacy";
+import "../../i18n/en/refusals";
 import { amountText } from "../economy/amounts";
 import { requireResource } from "../../engine/lookup";
 
@@ -313,6 +314,10 @@ export function diplomacyRefusalText(scenario: Scenario, refusal: DiplomacyRefus
       return t("diplomacy.refuseAgreementUnknown");
     case "nothing-to-revoke":
       return t("diplomacy.refuseNothingToRevoke");
+    case "no-consent-rule":
+      return t("diplomacy.refuseNoConsentRule");
+    case "case-needed":
+      return t("refusals.caseNeeded", { faction: side(scenario, refusal.against) });
     case "pact-not-joinable":
       return t("diplomacy.refusePactNotJoinable");
     case "too-many-pacts":

@@ -205,6 +205,20 @@ const stanceSchema = z.enum(["fight", "hold"]).optional().meta({
     "hold: never attacks. Its units move only within ground it controls; it flies no raids, and Air Support only over ground it controls. Absent means fight."
 });
 
+const holdUntilSchema = z
+  .strictObject({
+    turn: positiveWholeSchema.optional().meta({ description: "From this turn on the side fights." }),
+    attacked: z
+      .boolean()
+      .optional()
+      .meta({ description: "true: the side fights once it has fought a battle with any other side." })
+  })
+  .optional()
+  .meta({
+    description:
+      "With stance hold: when the hold ends. Absent: it never ends. With both fields, whichever comes first ends it."
+  });
+
 const computerSchema = z.strictObject({
   approachObjective: weight,
   bouncedLastTurn: weight,
@@ -316,6 +330,7 @@ const buildsSchema = z.strictObject({
 /** One computer player's weights. The loader also reads a seat's persona against it, merged over the faction's own profile. */
 export const aiProfileSchema = z.strictObject({
   stance: stanceSchema,
+  holdUntil: holdUntilSchema,
   computer: computerSchema,
   offensive: offensiveSchema,
   air: aiAirSchema,
@@ -331,6 +346,7 @@ export const aiProfileSchema = z.strictObject({
 /** Any part of a profile: the fields a persona changes. */
 const aiOverridesSchema = z.strictObject({
   stance: stanceSchema,
+  holdUntil: holdUntilSchema,
   computer: computerSchema.partial().optional(),
   offensive: offensiveSchema.partial().optional(),
   air: aiAirSchema.partial().optional(),

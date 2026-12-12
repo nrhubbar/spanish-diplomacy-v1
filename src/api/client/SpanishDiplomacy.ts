@@ -103,6 +103,11 @@ import {
   RequestSeatCommand,
 } from "./commands/RequestSeatCommand";
 import { type SetNameCommandInput, type SetNameCommandOutput, SetNameCommand } from "./commands/SetNameCommand";
+import {
+  type SetWarCaseCommandInput,
+  type SetWarCaseCommandOutput,
+  SetWarCaseCommand,
+} from "./commands/SetWarCaseCommand";
 import { type StartGameCommandInput, type StartGameCommandOutput, StartGameCommand } from "./commands/StartGameCommand";
 import { type StartSeatCommandInput, type StartSeatCommandOutput, StartSeatCommand } from "./commands/StartSeatCommand";
 import { type StopGameCommandInput, type StopGameCommandOutput, StopGameCommand } from "./commands/StopGameCommand";
@@ -138,6 +143,7 @@ const commands = {
   ReadySeatCommand,
   RequestSeatCommand,
   SetNameCommand,
+  SetWarCaseCommand,
   StartGameCommand,
   StartSeatCommand,
   StopGameCommand,
@@ -629,6 +635,23 @@ export interface SpanishDiplomacy {
     args: SetNameCommandInput,
     options: SpanishDiplomacyRequestOptions,
     cb: (err: any, data?: SetNameCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link SetWarCaseCommand}
+   */
+  setWarCase(
+    args: SetWarCaseCommandInput,
+    options?: SpanishDiplomacyRequestOptions
+  ): Promise<SetWarCaseCommandOutput>;
+  setWarCase(
+    args: SetWarCaseCommandInput,
+    cb: (err: any, data?: SetWarCaseCommandOutput) => void
+  ): void;
+  setWarCase(
+    args: SetWarCaseCommandInput,
+    options: SpanishDiplomacyRequestOptions,
+    cb: (err: any, data?: SetWarCaseCommandOutput) => void
   ): void;
 
   /**

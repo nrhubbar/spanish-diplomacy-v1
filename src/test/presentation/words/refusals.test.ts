@@ -106,6 +106,10 @@ const examples: {
   "move-needs-building": [{ buildingId: "airfield" as BuildingId }, "It needs your faction's Airfield there."],
   "rebase-needs-own-ground": [{}, "Aircraft can rebase only where your faction holds ground."],
   "not-connected": [{}, "Destination is not connected to the unit's territory."],
+  "no-case-for-war": [
+    { against: faction("republic") },
+    "There is no case for war against Republican Government yet. Make one on the Diplomacy screen first."
+  ],
   "one-order-per-unit": [{}, "A unit can receive only one order per turn."],
   "order-of-another-faction": [{}, "An order belongs to another faction."],
   "order-unavailable": [{}, "This order is not available in this scenario."],
@@ -190,6 +194,11 @@ const examples: {
   "ultimatum-open": [{}, "An ultimatum to that faction is already open."],
   "agreement-unknown": [{}, "That pact or treaty is not there, or the faction is not in it."],
   "nothing-to-revoke": [{}, "That treaty gives no Military Access to this faction's ground."],
+  "no-consent-rule": [{}, "This game needs no case for war."],
+  "case-needed": [
+    { against: faction("republic") },
+    "This could mean war with Republican Government, and there is no case for war against them yet. Make one on the Diplomacy screen first."
+  ],
   "pact-not-joinable": [
     {},
     "That pact cannot be joined: every member must be in the treaty, and an aggression pact is closed."

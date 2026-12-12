@@ -104,6 +104,8 @@ export interface Scenario {
   readonly id: ScenarioId;
   /** False: left out of the setup and online pickers and not served online (a tutorial package). Absent means listed. */
   readonly listed?: boolean;
+  /** True: still being built, and the pickers say so. Absent means finished. */
+  readonly experimental?: boolean;
   readonly improvements?: ImprovementRules;
   readonly index: ScenarioIndex;
   /** One link per sub-territory border, in scenario order. Empty without sub-territories. */

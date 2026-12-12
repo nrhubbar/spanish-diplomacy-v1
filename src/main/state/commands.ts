@@ -54,7 +54,14 @@ export function commandsFor(
   const { session } = before.game;
   if (startGame.match(action)) {
     const setup = after.game.session;
-    if (session.phase !== "setup" || setup.phase !== "setup" || setup.feedback !== undefined) return [];
+    // A second press while the first is being set up starts nothing more.
+    if (
+      session.phase !== "setup" ||
+      session.starting === true ||
+      setup.phase !== "setup" ||
+      setup.feedback !== undefined
+    )
+      return [];
     return [
       {
         assignments: setup.assignments,
@@ -77,8 +84,11 @@ export function commandsFor(
   const seat = { factionId: session.factionId, turnNumber: session.game.state.turnNumber };
   if (sendTreatyCommand.match(action)) return [inGame(session, { ...action.payload, ...seat })];
   if (sendChatCommand.match(action)) return [inGame(session, { ...action.payload, ...seat })];
+  // Sent already (the host has it, or is working on it): a second press sends nothing.
   if (endTurn.match(action))
-    return [inGame(session, { ...seat, kind: "end-turn", orders: submittedDraftOrders(session.draft), revision })];
+    return session.game.ready.includes(session.factionId)
+      ? []
+      : [inGame(session, { ...seat, kind: "end-turn", orders: submittedDraftOrders(session.draft), revision })];
   if (reopenOrders.match(action))
     return [
       inGame(session, {

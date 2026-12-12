@@ -1,4 +1,19 @@
+import { requireAiProfile } from "../engine/lookup";
 import type { FactionId, GameState, Order, Scenario, TerritoryId } from "../engine/types";
+
+/**
+ * Whether a side's computer player holds this turn: its profile's stance is `hold`, and the hold has
+ * not yet ended (`holdUntil`: a turn reached, or a battle fought with any other side).
+ */
+export function holdsThisTurn(scenario: Scenario, state: GameState, factionId: FactionId): boolean {
+  const profile = requireAiProfile(scenario, factionId);
+  if (profile.stance !== "hold") return false;
+  const until = profile.holdUntil;
+  if (until === undefined) return true;
+  if (until.turn !== undefined && state.turnNumber >= until.turn) return false;
+  const fought = (state.fought ?? []).some((pair) => pair.includes(factionId));
+  return !(until.attacked === true && fought);
+}
 
 /**
  * What a `hold` faction may still do of the orders its planners made: nothing that attacks. Its

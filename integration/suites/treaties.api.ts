@@ -384,7 +384,8 @@ describe.skipIf(!enough)("treaties", () => {
       }),
       dan.markDraft({ ...sign(1, "republic", gameId), draftId: "republic-1", mark: "signed", revision: 1 }),
       dan.abandonDraft({ ...sign(1, "republic", gameId), draftId: "republic-1" }),
-      dan.endAgreement({ ...sign(1, "republic", gameId), agreementId: "x", how: "notice" })
+      dan.endAgreement({ ...sign(1, "republic", gameId), agreementId: "x", how: "notice" }),
+      dan.setWarCase({ ...sign(1, "republic", gameId), against: "north" })
     ];
     const real = await Promise.all(calls(table.gameId));
     const none = await Promise.all(calls(ghost));

@@ -41,7 +41,7 @@ import { loadMapAssets } from "../../main/state/mapAssetsSlice";
 import { createAppStore } from "../../main/state/store";
 import { ResultsScreen } from "../../main/screens/ResolutionScreen";
 import { SetupScreen } from "../../main/screens/SetupScreen";
-import { openSetup } from "../../main/state/gameActions";
+import { openSetup, startGame } from "../../main/state/gameActions";
 import { MemoryRouter } from "react-router";
 import tinyMap from "../fixtures/scenarios/tiny-front/map.json";
 import tinyScenario from "../fixtures/scenarios/tiny-front/scenario.json";
@@ -415,6 +415,21 @@ describe("component edge cases", () => {
       </Provider>
     );
     expect(screen.queryByLabelText("Scenario")).not.toBeInTheDocument();
+  });
+
+  it("disables Start and says the game is being set up while the host sets it up", () => {
+    const registry = testRegistry();
+    const store = createAppStore({ registry });
+    store.dispatch(openSetup());
+    store.dispatch(startGame());
+    render(
+      <Provider store={store}>
+        <RegistryContext value={registry}>
+          <SetupScreen />
+        </RegistryContext>
+      </Provider>
+    );
+    expect(screen.getByRole("button", { name: t("app.setup.starting") })).toBeDisabled();
   });
 
   it("renders a map without a pane, with disbanded routes and an uncontrolled city", async () => {

@@ -68,6 +68,7 @@ describe("published specification", () => {
       "spanish-civil-war-1936-tutorial",
       "spanish-civil-war-1936",
       "third-coalition-1805",
+      "world-war-1938",
       "manifest-front",
       "tiny-front"
     ]);

@@ -203,7 +203,7 @@ export class Player {
   listTurns = (body: Ref & { factionId?: string; nextToken?: string }): Promise<Reply> => this.call("ListTurns", body);
   requestSeat = (body: SeatRef & { inviteCode?: string }): Promise<Reply> => this.call("RequestSeat", body);
   approveSeat = (body: SeatRef & { approve?: boolean }): Promise<Reply> => this.call("ApproveSeat", body);
-  // The five treaty actions: drafts, marks and agreements (not orders, and not counted in `actionNames`).
+  // The treaty actions: drafts, marks, agreements and cases for war (not orders, and not counted in `actionNames`).
   createDraft = (body: TurnRef & { body: unknown; requestId?: string }): Promise<Reply> =>
     this.call("CreateDraft", body);
   amendDraft = (body: TurnRef & { body: unknown; draftId: string; revision: number }): Promise<Reply> =>
@@ -213,6 +213,8 @@ export class Player {
   abandonDraft = (body: TurnRef & { draftId: string }): Promise<Reply> => this.call("AbandonDraft", body);
   endAgreement = (body: TurnRef & { agreementId: string; how: string; undo?: true }): Promise<Reply> =>
     this.call("EndAgreement", body);
+  setWarCase = (body: TurnRef & { against: string; drop?: true; undo?: true }): Promise<Reply> =>
+    this.call("SetWarCase", body);
   // The two push-subscription actions (not about any game, so not in `actionNames`).
   createPushSubscription = (body: { endpoint: string; keys: { auth: string; p256dh: string } }): Promise<Reply> =>
     this.call("CreatePushSubscription", body);

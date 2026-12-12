@@ -17,6 +17,7 @@ import type {
   UnitTypeId
 } from "../../engine/types";
 import { validateAirMission } from "../../engine/air/validation";
+import { consentVerdict } from "../../engine/diplomacy/consent";
 import { combinations } from "../airWorth";
 import type { OrderPlanner, PlanningContext } from "./planner";
 
@@ -171,7 +172,8 @@ export const planAirMissions: OrderPlanner<AirMissionOrder> = (context) => {
     );
     if (mission === undefined) continue;
     const order: AirMissionOrder = { factionId, kind: "air-mission", mission, unitId: unit.id };
-    if (!validateAirMission(scenario, state, order).ok) continue;
+    if (!validateAirMission(scenario, state, order).ok || consentVerdict(scenario, state, order)?.ok === false)
+      continue;
     if (mission.kind === "support") supported.add(mission.territoryId);
     if (mission.kind === "raid") raided.add(mission.subTerritoryId);
     orders.push(order);

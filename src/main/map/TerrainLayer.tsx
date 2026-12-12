@@ -13,6 +13,7 @@ import {
   reliefRefined,
   startRelief
 } from "./reliefSequence";
+import { type CameraBounds, withinTurn, worldCopies } from "./camera";
 import { fadeOpacity, terrainFrustum, terrainRenderingConfig, terrainRenderMetrics } from "./terrainRendering";
 import { layersToShow, useDetailWanted } from "./useDetailWanted";
 
@@ -24,6 +25,8 @@ interface TerrainLayerProps {
   /** Screen rectangle of a view box rectangle at the current camera. */
   readonly place: (rect: MapRect) => MapRect;
   readonly visible: MapRect;
+  /** A whole-world map: the relief is trimmed to one turn of the world and repeated east and west. */
+  readonly world?: Pick<CameraBounds, "content" | "wrapWidth">;
 }
 
 interface TerrainScene {
@@ -52,9 +55,10 @@ export function TerrainLayer(props: TerrainLayerProps): JSX.Element {
   return <ReliefPictures key={JSON.stringify(props.layers)} {...props} />;
 }
 
-function ReliefPictures({ layers: given, onFallback, place, visible }: TerrainLayerProps): JSX.Element {
+function ReliefPictures({ layers: given, onFallback, place, visible, world }: TerrainLayerProps): JSX.Element {
   // The key changes with the pictures, so the first list is this relief's for good.
   const [layers] = useState(given);
+  const [wrap] = useState(world);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<TerrainScene | undefined>(undefined);
   const visibleRef = useRef(visible);
@@ -121,7 +125,15 @@ function ReliefPictures({ layers: given, onFallback, place, visible }: TerrainLa
           const texture = new THREE.Texture();
           texture.colorSpace = THREE.SRGBColorSpace;
           texture.flipY = false;
-          const geometry = new THREE.PlaneGeometry(layer.bounds.width, layer.bounds.height);
+          const trimmed = (wrap === undefined ? undefined : withinTurn(layer.bounds, wrap)) ?? {
+            from: 0,
+            rect: layer.bounds,
+            to: 1
+          };
+          const geometry = new THREE.PlaneGeometry(trimmed.rect.width, trimmed.rect.height);
+          const uv = geometry.getAttribute("uv");
+          for (let index = 0; index < uv.count; index += 1)
+            uv.setX(index, trimmed.from + uv.getX(index) * (trimmed.to - trimmed.from));
           // Transparent so a layer's feathered edges blend into the coarser layer beneath it.
           const material = new THREE.MeshBasicMaterial({
             depthTest: false,
@@ -130,9 +142,19 @@ function ReliefPictures({ layers: given, onFallback, place, visible }: TerrainLa
             toneMapped: false,
             transparent: true
           });
-          const mesh = new THREE.Mesh(geometry, material);
-          // World y grows upward; map y grows downward.
-          mesh.position.set(layer.bounds.x + layer.bounds.width / 2, -(layer.bounds.y + layer.bounds.height / 2), 0);
+          // On a whole-world map the copies one turn east and west share the picture; three.js skips whichever is off screen.
+          const mesh = new THREE.Group();
+          for (const shift of wrap?.wrapWidth === undefined ? [0] : [-wrap.wrapWidth, 0, wrap.wrapWidth]) {
+            const copy = new THREE.Mesh(geometry, material);
+            // World y grows upward; map y grows downward.
+            copy.position.set(
+              trimmed.rect.x + trimmed.rect.width / 2 + shift,
+              -(trimmed.rect.y + trimmed.rect.height / 2),
+              0
+            );
+            copy.renderOrder = order;
+            mesh.add(copy);
+          }
           mesh.renderOrder = order;
           mesh.visible = false;
           scene.add(mesh);
@@ -264,7 +286,7 @@ function ReliefPictures({ layers: given, onFallback, place, visible }: TerrainLa
       sceneRef.current?.dispose();
       sceneRef.current = undefined;
     };
-  }, [layers]);
+  }, [layers, wrap]);
 
   useEffect(() => {
     visibleRef.current = visible;
@@ -286,31 +308,33 @@ function ReliefPictures({ layers: given, onFallback, place, visible }: TerrainLa
       ref={surfaceRef}
     >
       <div aria-hidden="true" className="terrain-fallback">
-        {imageLayers.map((layer, index) => {
-          const rect = place(layer.bounds);
-          return (
-            <img
-              alt=""
-              className="terrain-image"
-              key={layer.url}
-              onError={() => {
-                dispatch({ by: "images", kind: "failed", layer: index });
-              }}
-              onLoad={() => {
-                dispatch({ by: "images", kind: "arrived", layer: index });
-              }}
-              src={layer.url}
-              style={{
-                height: rect.height,
-                left: rect.x,
-                opacity: isClear(relief, index) ? 0 : 1,
-                top: rect.y,
-                transition: detailFade,
-                width: rect.width
-              }}
-            />
-          );
-        })}
+        {imageLayers.flatMap((layer, index) =>
+          (world === undefined ? [0] : worldCopies(visible, world)).map((shift) => {
+            const rect = place({ ...layer.bounds, x: layer.bounds.x + shift });
+            return (
+              <img
+                alt=""
+                className="terrain-image"
+                key={`${layer.url}@${String(shift)}`}
+                onError={() => {
+                  dispatch({ by: "images", kind: "failed", layer: index });
+                }}
+                onLoad={() => {
+                  dispatch({ by: "images", kind: "arrived", layer: index });
+                }}
+                src={layer.url}
+                style={{
+                  height: rect.height,
+                  left: rect.x,
+                  opacity: isClear(relief, index) ? 0 : 1,
+                  top: rect.y,
+                  transition: detailFade,
+                  width: rect.width
+                }}
+              />
+            );
+          })
+        )}
       </div>
     </div>
   );

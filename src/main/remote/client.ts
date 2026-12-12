@@ -234,6 +234,7 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
       case "mark-treaty":
       case "abandon-treaty":
       case "end-agreement":
+      case "war-case":
         return talk.treaty(current, command);
       case "chat-say":
       case "chat-ask":

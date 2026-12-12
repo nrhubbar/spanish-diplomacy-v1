@@ -27,9 +27,10 @@ interface MarkerLayerProps {
 }
 
 /** A placement's box on screen. */
-export function screenBox(box: ScreenRect, toScreen: (point: MapPoint) => MapPoint): ScreenRect {
+export function screenBox(box: ScreenRect, toScreen: (point: MapPoint, near?: MapPoint) => MapPoint): ScreenRect {
   const topLeft = toScreen(box);
-  const bottomRight = toScreen({ x: box.x + box.width, y: box.y + box.height });
+  // The far corner on the same copy of a whole-world map as the near one.
+  const bottomRight = toScreen({ x: box.x + box.width, y: box.y + box.height }, box);
   return { height: bottomRight.y - topLeft.y, width: bottomRight.x - topLeft.x, x: topLeft.x, y: topLeft.y };
 }
 

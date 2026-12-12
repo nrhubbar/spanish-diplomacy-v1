@@ -41,3 +41,16 @@ replaces the infantry cross with one APP-6A mark drawn as plain paths.
 | `recon-aircraft.svg` | The fixed-wing mark with the reconnaissance diagonal. |
 | `bomber.svg` | The fixed-wing mark with a heavy bar beneath, for bombers. |
 | `headquarters.svg` | A filled star, for a general and his staff. |
+
+### Milestone 5 derived symbols
+
+Also modified from `infantry.svg`, keeping its frame and fill, under the same licence. Each
+replaces the infantry cross with a filled surface-ship silhouette drawn as plain paths, sized by
+the ship: small for destroyers, longer with two funnels for cruisers, longest with a superstructure
+and mast for battleships.
+
+| Local file | Change |
+| --- | --- |
+| `destroyer.svg` | A small hull with one funnel, for destroyer flotillas. |
+| `cruiser.svg` | A longer hull with two funnels, for cruiser squadrons. |
+| `battleship.svg` | The longest hull with a superstructure and mast, for battleship squadrons. |

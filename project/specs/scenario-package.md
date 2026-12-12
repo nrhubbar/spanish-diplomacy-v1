@@ -27,6 +27,7 @@ All ids are lowercase kebab-case (`[a-z0-9]+(-[a-z0-9]+)*`) and are never shown 
 | `name` | text | Shown in the scenario picker. |
 | `snapshotLabel` | text | Starting date or moment; shown on setup and turn 1 only. |
 | `listed` | boolean, optional | Absent or true: shown in the game setup and online pickers, and served online. A tutorial package is `false`: it still loads, and the app starts it by id. |
+| `experimental` | boolean, optional | `true`: still being built. The setup and online pickers show an Experimental tag after its name. The world of 1938 is the one experimental package. |
 | `ruleset` | `"rule-modules"` | The rules the engine applies. Any other value fails to load. |
 | `map` | path | The map package, relative to this file. |
 | `victory.territoryShare` | 0-1 | Share of victory-eligible territories that wins (rounded up). |

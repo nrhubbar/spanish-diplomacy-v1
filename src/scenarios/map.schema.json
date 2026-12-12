@@ -67,6 +67,11 @@
       "additionalProperties": false,
       "description": "Area framed by the camera when a game starts."
     },
+    "wrapWidth": {
+      "description": "A map of the whole world: its east and west edges are one meridian, and it repeats every this many view box units (a full turn of longitude). The camera pans east and west without end. Absent: the map stops at its view box.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
     "background": {
       "type": "string",
       "pattern": "^hsla\\((\\d{1,3}(?:\\.\\d+)?), (\\d{1,3}(?:\\.\\d+)?)%, (\\d{1,3}(?:\\.\\d+)?)%, ((?:0|1)(?:\\.\\d+)?)\\)$",

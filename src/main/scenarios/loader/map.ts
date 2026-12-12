@@ -151,6 +151,7 @@ export function indexMap(document: MapDocument, seaZoneIds: readonly string[] = 
     ]),
     unitSymbolPaths: new Map(Object.entries(document.unitSymbols).map(([id, path]) => [id as UnitTypeId, path])),
     viewBox: document.viewBox,
+    ...(document.wrapWidth === undefined ? {} : { wrapWidth: document.wrapWidth }),
     ...indexWater(document)
   };
 }

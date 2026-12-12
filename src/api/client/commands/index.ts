@@ -28,6 +28,7 @@ export * from "./MarkDraftCommand";
 export * from "./ReadySeatCommand";
 export * from "./RequestSeatCommand";
 export * from "./SetNameCommand";
+export * from "./SetWarCaseCommand";
 export * from "./StartGameCommand";
 export * from "./StartSeatCommand";
 export * from "./StopGameCommand";

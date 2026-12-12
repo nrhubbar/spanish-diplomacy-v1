@@ -317,6 +317,18 @@ export type PlayerCommand =
       readonly turnNumber: number;
       readonly undo?: true;
     }
+  /**
+   * A case for war (the consent rule): begin making one against `against`, or with `drop` give it up.
+   * Queued with the board and carried out at the income step; `undo` takes the queued request back.
+   */
+  | {
+      readonly against: FactionId;
+      readonly drop?: true;
+      readonly factionId: FactionId;
+      readonly kind: "war-case";
+      readonly turnNumber: number;
+      readonly undo?: true;
+    }
   | {
       readonly factionId: FactionId;
       readonly kind: "save-orders";

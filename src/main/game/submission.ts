@@ -1,5 +1,6 @@
 import { abandonDraft, amendDraft, createDraft, markDraft } from "../engine/diplomacy/drafts";
 import { setIntent } from "../engine/diplomacy/intents";
+import { requestCase } from "../engine/diplomacy/consent";
 import { applyBuildOrder } from "../engine/economy/catalogue";
 import { recruitSlots } from "../engine/recruitment/sites";
 import { canAfford, subtractResources } from "../engine/resources";
@@ -115,7 +116,7 @@ function placesHeld(state: GameState, factionId: FactionId): number {
 /** The treaty commands. The sender is the faction the host has matched to the player. */
 export type TreatyCommand = Extract<
   PlayerCommand,
-  { readonly kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" }
+  { readonly kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" | "war-case" }
 >;
 
 /**
@@ -155,6 +156,15 @@ export function checkTreatyCommand(
         return abandonDraft(state, command.factionId, command.draftId);
       case "end-agreement":
         return setIntent(state, command.factionId, command.agreementId, command.how, command.undo === true);
+      case "war-case":
+        return requestCase(
+          scenario,
+          state,
+          command.factionId,
+          command.against,
+          command.drop === true,
+          command.undo === true
+        );
     }
   })();
   return result.ok ? { ok: true, state: result.state } : result;

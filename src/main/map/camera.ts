@@ -32,11 +32,87 @@ export interface CameraBounds {
    */
   readonly deepestScale?: number;
   readonly focus: MapRect;
+  /**
+   * A whole-world map repeats east and west every this many units (`wrapWidth` in the map): the
+   * camera pans without end, and everything is drawn at its copy nearest the camera.
+   */
+  readonly wrapWidth?: number;
 }
+
+/**
+ * At most this share of a turn of the world is in view, however wide the screen: each place is then
+ * drawn once, and the far side of the world, where its copies meet, stays well off screen.
+ */
+export const wrapViewShare = 0.75;
 
 export type SemanticLevel = "overview" | "operational" | "detail";
 
 export const cameraLimits = { maxZoom: 4, minZoom: 1, zoomStep: 0.25 } as const;
+
+/** The widest camera zoom for this viewport: the framing, or nearer on a whole-world map shown on a very wide screen. */
+export function minZoomFor(viewport: Viewport, bounds: CameraBounds): number {
+  if (bounds.wrapWidth === undefined) return cameraLimits.minZoom;
+  return Math.max(
+    cameraLimits.minZoom,
+    viewport.width / (fitScale(viewport, bounds) * bounds.wrapWidth * wrapViewShare)
+  );
+}
+
+/** The map x moved by whole turns of the world to the copy nearest `around` (as it is on a map that does not wrap). */
+export function nearestCopy(x: number, around: number, bounds: Pick<CameraBounds, "wrapWidth">): number {
+  const period = bounds.wrapWidth;
+  return period === undefined ? x : x - period * Math.round((x - around) / period);
+}
+
+/**
+ * The shifts, in map units, of the copies of the map the visible rectangle shows: the map itself
+ * first, and on a whole-world map the copy east or west of it where the view crosses the far side.
+ */
+export function worldCopies(visible: MapRect, bounds: Pick<CameraBounds, "content" | "wrapWidth">): readonly number[] {
+  const period = bounds.wrapWidth;
+  if (period === undefined) return [0];
+  const west = bounds.content.x + bounds.content.width / 2 - period / 2;
+  return [0, -period, period].filter(
+    (shift) => visible.x < west + shift + period && visible.x + visible.width > west + shift
+  );
+}
+
+/** A line's points, each moved to its copy nearest the one before it: on a whole-world map the line goes the short way round. */
+export function unwrapLine(points: readonly MapPoint[], bounds: Pick<CameraBounds, "wrapWidth">): readonly MapPoint[] {
+  if (bounds.wrapWidth === undefined) return points;
+  const line: MapPoint[] = [];
+  for (const point of points) {
+    const before = line.at(-1);
+    line.push(before === undefined ? point : { ...point, x: nearestCopy(point.x, before.x, bounds) });
+  }
+  return line;
+}
+
+/**
+ * The part of a picture laid over `rect` that lies in a whole-world map's own turn, and the share of
+ * the picture's width it starts and ends at: copies of the trimmed pictures one turn apart then meet
+ * edge to edge. Undefined when none of the picture is in that turn; the whole picture on other maps.
+ */
+export function withinTurn(
+  rect: MapRect,
+  bounds: Pick<CameraBounds, "content" | "wrapWidth">
+): { readonly rect: MapRect; readonly from: number; readonly to: number } | undefined {
+  const period = bounds.wrapWidth;
+  if (period === undefined) return { from: 0, rect, to: 1 };
+  const west = Math.max(rect.x, bounds.content.x + bounds.content.width / 2 - period / 2);
+  const east = Math.min(rect.x + rect.width, bounds.content.x + bounds.content.width / 2 + period / 2);
+  if (east <= west) return undefined;
+  return {
+    from: (west - rect.x) / rect.width,
+    rect: { ...rect, width: east - west, x: west },
+    to: (east - rect.x) / rect.width
+  };
+}
+
+/** A whole-world map's x brought into its own turn, the one its view box is centred on. */
+export function homeCopy(x: number, bounds: Pick<CameraBounds, "content" | "wrapWidth">): number {
+  return nearestCopy(x, bounds.content.x + bounds.content.width / 2, bounds);
+}
 
 /** The deepest camera zoom for this viewport: the map's deepest scale over the framing scale. */
 export function maxZoomFor(viewport: Viewport, bounds: CameraBounds): number {
@@ -57,10 +133,11 @@ export function pixelsPerUnit(camera: Camera, viewport: Viewport, bounds: Camera
 /** Frames the focus area in the part of the viewport the pane does not cover. */
 export function initialCamera(viewport: Viewport, bounds: CameraBounds): Camera {
   const scale = fitScale(viewport, bounds);
+  const zoom = minZoomFor(viewport, bounds);
   return {
-    centerX: bounds.focus.x + bounds.focus.width / 2 + viewport.insetRight / 2 / scale,
-    centerY: bounds.focus.y + bounds.focus.height / 2 + viewport.insetBottom / 2 / scale,
-    zoom: 1
+    centerX: bounds.focus.x + bounds.focus.width / 2 + viewport.insetRight / 2 / scale / zoom,
+    centerY: bounds.focus.y + bounds.focus.height / 2 + viewport.insetBottom / 2 / scale / zoom,
+    zoom
   };
 }
 
@@ -102,12 +179,17 @@ export function surroundingRect(rects: Iterable<MapRect>, margin: number): MapRe
   return { height: bottom - top + pad * 2, width: right - left + pad * 2, x: left - pad, y: top - pad };
 }
 
+/** Keeps the camera over the map and within its zooms. A whole-world map has no east or west edge: the camera's x is only brought into the map's own turn. */
 export function clampCamera(camera: Camera, bounds: CameraBounds, viewport: Viewport): Camera {
   const { content } = bounds;
+  const deepest = maxZoomFor(viewport, bounds);
   return {
-    centerX: Math.min(content.x + content.width, Math.max(content.x, camera.centerX)),
+    centerX:
+      bounds.wrapWidth === undefined
+        ? Math.min(content.x + content.width, Math.max(content.x, camera.centerX))
+        : homeCopy(camera.centerX, bounds),
     centerY: Math.min(content.y + content.height, Math.max(content.y, camera.centerY)),
-    zoom: Math.min(maxZoomFor(viewport, bounds), Math.max(cameraLimits.minZoom, camera.zoom))
+    zoom: Math.min(Math.max(deepest, minZoomFor(viewport, bounds)), Math.max(minZoomFor(viewport, bounds), camera.zoom))
   };
 }
 
@@ -118,10 +200,21 @@ export function visibleRect(camera: Camera, viewport: Viewport, bounds: CameraBo
   return { height, width, x: camera.centerX - width / 2, y: camera.centerY - height / 2 };
 }
 
-export function mapToScreen(point: MapPoint, camera: Camera, viewport: Viewport, bounds: CameraBounds): MapPoint {
+/**
+ * Where a map point is on screen: on a whole-world map, its copy nearest the camera, or with `near`,
+ * its copy nearest that point's (the far end of a line, so the line takes the short way round).
+ */
+export function mapToScreen(
+  point: MapPoint,
+  camera: Camera,
+  viewport: Viewport,
+  bounds: CameraBounds,
+  near?: MapPoint
+): MapPoint {
   const scale = pixelsPerUnit(camera, viewport, bounds);
+  const around = near === undefined ? camera.centerX : nearestCopy(near.x, camera.centerX, bounds);
   return {
-    x: (point.x - camera.centerX) * scale + viewport.width / 2,
+    x: (nearestCopy(point.x, around, bounds) - camera.centerX) * scale + viewport.width / 2,
     y: (point.y - camera.centerY) * scale + viewport.height / 2
   };
 }

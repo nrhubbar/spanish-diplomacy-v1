@@ -64,6 +64,7 @@ import {
   type CameraBounds,
   type Viewport,
   mapToScreen,
+  worldCopies,
   maxZoomFor,
   pixelsPerUnit,
   semanticLevel,
@@ -126,9 +127,21 @@ export function MapLayers({
   const { map, scenario } = scenarioPackage;
   const scale = pixelsPerUnit(camera, viewport, bounds);
   const visible = visibleRect(camera, viewport, bounds);
-  const toScreen = (point: { readonly x: number; readonly y: number }) => mapToScreen(point, camera, viewport, bounds);
+  const toScreen = (
+    point: { readonly x: number; readonly y: number },
+    near?: { readonly x: number; readonly y: number }
+  ) => mapToScreen(point, camera, viewport, bounds, near);
+  // Whole shapes and pictures are drawn in the map's own turn and copied (`copies`), never moved by a corner.
+  const flatBounds: CameraBounds = {
+    content: bounds.content,
+    focus: bounds.focus,
+    ...(bounds.deepestScale === undefined ? {} : { deepestScale: bounds.deepestScale })
+  };
+  const toScreenFlat = (point: { readonly x: number; readonly y: number }) =>
+    mapToScreen(point, camera, viewport, flatBounds);
+  const copies = worldCopies(visible, bounds);
   const place = (rect: MapRect): MapRect => ({
-    ...toScreen(rect),
+    ...toScreenFlat(rect),
     height: rect.height * scale,
     width: rect.width * scale
   });
@@ -141,13 +154,23 @@ export function MapLayers({
       showBattles
         ? battleMarkPoints(view, scenario, (id) => territoryAnchor(map, id), 1 / scale, {
             game,
-            subPoint: (id) => map.subTerritories?.entries.get(id)?.capital
+            subPoint: (id) => map.subTerritories?.entries.get(id)?.capital,
+            ...(map.wrapWidth === undefined ? {} : { wrapWidth: map.wrapWidth })
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the marks read only the view's outcomes and planned orders.
     [game, map, scale, scenario, showBattles, view.outcomes, view.plannedOrders]
   );
-  const layerProps: MapLayerProps = { game, level, scenarioPackage, toScreen, unitSymbols: assets.unitSymbols, view };
+  const layerProps: MapLayerProps = {
+    copies,
+    game,
+    level,
+    scenarioPackage,
+    toScreen,
+    toScreenFlat,
+    unitSymbols: assets.unitSymbols,
+    view
+  };
   // Notes 1 and 6: the planned attacks' forecast, worked out once per board and plan, never per pan or zoom frame.
   const orderLines = layers.includes("order-lines");
   const bands = scenario.theme?.forecastBands;
@@ -350,12 +373,14 @@ export function MapLayers({
           }}
           place={place}
           visible={visible}
+          {...(bounds.wrapWidth === undefined ? {} : { world: bounds })}
         />
       )}
       {/* The sub-territory wash sits under the vector layer's borders, rivers, cities and names. */}
       <SubTerritoryWash {...layerProps} borders={borders} />
       <VectorLayer
         contextLabels={visibleContextLabels(map.contextLabels, toScreen, viewport, markerRects)}
+        copies={copies}
         game={game}
         geometry={geometry}
         hiddenNames={hiddenNames}

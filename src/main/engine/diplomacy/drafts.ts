@@ -13,6 +13,7 @@ import { marks } from "../types";
 import { validateOrder } from "../validation";
 import { checkClauses } from "./clauses";
 import { diplomacyOf, withDiplomacy } from "./state";
+import { hasCase } from "./consent";
 
 /** A side with no unit and no ground left: it cannot be named in a treaty. */
 function isEliminated(state: GameState, factionId: FactionId): boolean {
@@ -118,6 +119,9 @@ function checkUltimatum(
   if (ultimatum.threat !== undefined && !scenario.index.territories.has(ultimatum.threat))
     return { code: "unknown-territory" };
   if (ultimatum.orders.length > max) return { code: "ultimatum-too-many-orders", max };
+  // The consent rule: refusing an ultimatum is war, so the sender must have a case against every target.
+  const against = body.parties.find((party) => party !== sender && !hasCase(scenario, state, sender, party));
+  if (against !== undefined) return { against, code: "case-needed" };
   const used = new Set<UnitId>();
   for (const order of ultimatum.orders) {
     if (order.kind !== "move" && order.kind !== "air-mission") return { code: "ultimatum-order-kind" };

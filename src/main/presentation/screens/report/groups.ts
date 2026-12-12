@@ -187,6 +187,7 @@ export const outcomeGroups: readonly OutcomeGroupSpec[] = (
         "statement-broken",
         "ultimatum-answered",
         "ultimatum-orders",
+        "war-case",
         "war-declared",
         "war-ended",
         "crisis-started",
@@ -200,6 +201,7 @@ export const outcomeGroups: readonly OutcomeGroupSpec[] = (
         "treaty-payment-missed",
         "promise-broken",
         "statement-broken",
+        "war-case",
         "war-declared",
         "ultimatum-answered",
         "crisis-started",
@@ -266,6 +268,8 @@ function treatySides(outcome: TurnOutcome): readonly FactionId[] {
       return [outcome.breach.breaker, ...outcome.breach.against];
     case "ultimatum-answered":
       return [outcome.author, ...outcome.parties];
+    case "war-case":
+      return [outcome.by, outcome.against];
     case "war-declared":
     case "war-ended":
       return outcome.between;

@@ -175,6 +175,8 @@ export interface AiBuildBudget {
 export interface AiProfile {
   /** `hold`: never attacks; its units move only within ground it controls (`ai/stance.ts`). Absent means fight. */
   readonly stance?: "fight" | "hold";
+  /** With `hold`: the hold ends from `turn` on, or (`attacked`) once the side has fought any other. Absent: never. */
+  readonly holdUntil?: { readonly turn?: number; readonly attacked?: boolean };
   /** The Build budget; required with an economy module. */
   readonly builds?: AiBuildBudget;
   readonly computer: {

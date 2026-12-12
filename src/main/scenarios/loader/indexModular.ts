@@ -328,6 +328,17 @@ function indexDiplomacy(diplomacy: NonNullable<ScenarioDocument["diplomacy"]>): 
   return {
     clauses: diplomacy.clauses,
     crisisTurns: diplomacy.crisisTurns,
+    ...(diplomacy.consent === undefined
+      ? {}
+      : {
+          consent: {
+            cost: diplomacy.consent.cost,
+            turns: diplomacy.consent.turns,
+            ...(diplomacy.consent.turnsByFaction === undefined
+              ? {}
+              : { turnsByFaction: diplomacy.consent.turnsByFaction })
+          }
+        }),
     giftCap: diplomacy.giftCap,
     limits: diplomacy.limits,
     ...(diplomacy.start === undefined ? {} : { start: indexStart(diplomacy.start) }),

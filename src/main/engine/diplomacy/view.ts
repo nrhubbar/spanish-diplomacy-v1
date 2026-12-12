@@ -123,6 +123,11 @@ export function diplomacyView(
           values: { ...diplomacy.trust.values }
         };
   const wars = (diplomacy.wars ?? []).map(([a, b]) => [a, b] as const);
+  // Cases for war are public; a request to begin or drop one is its sender's until the income step.
+  const cases = (diplomacy.cases ?? []).map((entry) => ({ ...entry }));
+  const caseRequests = (diplomacy.caseRequests ?? [])
+    .filter((request) => viewer !== undefined && request.by === viewer)
+    .map((request) => ({ ...request }));
   // Crises are public: every side sees who must settle what, where and by when.
   const crises = (diplomacy.crises ?? []).map((crisis) => ({ ...crisis }));
   const empty =
@@ -132,9 +137,13 @@ export function diplomacyView(
     intents.length === 0 &&
     trust === undefined &&
     wars.length === 0 &&
-    crises.length === 0;
+    crises.length === 0 &&
+    cases.length === 0 &&
+    caseRequests.length === 0;
   if (empty) return undefined;
   return {
+    ...(cases.length === 0 ? {} : { cases }),
+    ...(caseRequests.length === 0 ? {} : { caseRequests }),
     ...(crises.length === 0 ? {} : { crises }),
     drafts,
     ...(intents.length === 0 ? {} : { intents }),

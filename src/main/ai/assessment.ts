@@ -4,7 +4,8 @@ import { citiesIn, isSeaZone, requireAiProfile, requireFaction, requireTerritory
 import type { AiProfile, FactionId, GameState, Scenario, TerritoryId, UnitId, UnitState } from "../engine/types";
 import { hostOf } from "../engine/d20/sides";
 import { canFight } from "../engine/units/fighting";
-import { alarmAt, type GoalStanding, goalStandings, namedGround, reachesWith } from "./alarm";
+import { goalOf } from "../engine/victory";
+import { alarmAt, goalGround, type GoalStanding, goalStandings, namedGround, reachesWith } from "./alarm";
 import { threatReach } from "./reach";
 
 /**
@@ -219,8 +220,12 @@ function victoryWatch(
   const holdersOf = (territoryId: TerritoryId): readonly FactionId[] => holdersIn(state, territoryId);
   const leaderAlarm = (territoryId: TerritoryId): number =>
     Math.max(0, ...holdersOf(territoryId).map((holder) => alarms.get(holder) ?? 0));
+  // The same captures are asked about again and again (every pair repeats its two singles), so each answer is kept.
+  const meets = new Map<string, boolean>();
   const meetsWith = (entry: GoalStanding, taken: readonly TerritoryId[]): boolean =>
-    reachesWith(scenario, state, entry, taken);
+    cached(meets, `${entry.factionId}|${[...taken].sort().join("|")}`, () =>
+      reachesWith(scenario, state, entry, taken)
+    );
   // A territory whose change of hands alone would decide the game for the faction itself.
   const own = standings.find((entry) => entry.factionId === factionId);
   const wins = (territoryId: TerritoryId): boolean => own !== undefined && meetsWith(own, [territoryId]);
@@ -240,12 +245,16 @@ function victoryWatch(
     // One army cannot take both: the two need different armies.
     const oneArmy = here.size === 1 && there.size === 1 && [...here].every((id) => there.has(id));
     if (here.size === 0 || there.size === 0 || oneArmy) return false;
-    return meetsWith(entry, [territoryId, other]) && !meetsWith(entry, [territoryId]) && !meetsWith(entry, [other]);
+    return !meetsWith(entry, [territoryId]) && !meetsWith(entry, [other]) && meetsWith(entry, [territoryId, other]);
   };
   const partnersOf = (entry: GoalStanding, territoryId: TerritoryId): readonly TerritoryId[] =>
-    cachedPair(partners, entry.factionId, territoryId, () =>
-      scenario.territories.map(({ id }) => id).filter((id) => winsWith(entry, territoryId, id))
-    );
+    cachedPair(partners, entry.factionId, territoryId, () => {
+      // A pair wins by both and by neither alone only when the goal reads both, so only its own ground is tried.
+      const ground = goalOf(scenario, entry.factionId) === undefined ? "all" : goalGround(scenario, entry.factionId);
+      const read = (id: TerritoryId): boolean => ground === "all" || ground.has(id);
+      if (!read(territoryId)) return [];
+      return scenario.territories.map(({ id }) => id).filter((id) => read(id) && winsWith(entry, territoryId, id));
+    });
   const pairRivals = (territoryId: TerritoryId): readonly GoalStanding[] =>
     nearRivals.filter((entry) => partnersOf(entry, territoryId).length > 0);
   /**

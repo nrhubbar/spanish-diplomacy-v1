@@ -4,5 +4,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "lib": ["ES2024"], "types": [] },
   "include": ["src/main/engine/**/*.ts", "src/main/ai/**/*.ts", "src/main/game/**/*.ts", "src/main/scenarios/schema/**/*.ts", "src/main/scenarios/loader/**/*.ts", "src/main/scenarios/loader.ts"],
-  "exclude": ["src/main/game/localHost.ts"]
+  "exclude": ["src/main/game/localHost.ts", "src/main/game/planWorker.ts"]
 }

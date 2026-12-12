@@ -114,7 +114,8 @@ export type TreatyCommand =
       readonly how: "notice" | "now";
       readonly kind: "end-agreement";
       readonly undo?: true;
-    };
+    }
+  | { readonly against: FactionId; readonly drop?: true; readonly kind: "war-case"; readonly undo?: true };
 export const sendTreatyCommand = createAction<TreatyCommand>("game/sendTreatyCommand");
 
 /** Talk: what the chat screens ask of the host (`commands.ts` adds the seat and the turn). Talk never changes the game. */

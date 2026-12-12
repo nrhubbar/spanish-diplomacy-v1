@@ -40,6 +40,8 @@ interface RouteLayerProps {
   readonly view: MapView;
   /** Where the map draws each sub-territory's capital, the points a line runs through. */
   readonly subPoint?: RoutePoints["subPoint"];
+  /** A whole-world map's turn: lines run the short way round. */
+  readonly wrapWidth?: number;
 }
 
 /**
@@ -54,14 +56,20 @@ export function RouteLayer({
   scenario,
   subPoint,
   unit,
-  view
+  view,
+  wrapWidth
 }: RouteLayerProps): JSX.Element {
-  const points: RoutePoints = subPoint === undefined ? { anchor } : { anchor, subPoint };
+  const points: RoutePoints = {
+    anchor,
+    ...(subPoint === undefined ? {} : { subPoint }),
+    ...(wrapWidth === undefined ? {} : { wrapWidth })
+  };
   // The medallions sit where the battle-icon layer spreads them, so no two overlap.
   const spots = new Map(
     battleMarkPoints(view, scenario, anchor, unit, {
       ...(game === undefined ? {} : { game }),
-      ...(subPoint === undefined ? {} : { subPoint })
+      ...(subPoint === undefined ? {} : { subPoint }),
+      ...(wrapWidth === undefined ? {} : { wrapWidth })
     }).map((mark) => [mark.key, mark.at])
   );
   const routes = groupRoutes(view.plannedOrders, view.outcomes, scenario, game);
@@ -141,9 +149,17 @@ export function battleMarkPoints(
   scenario: Scenario | undefined,
   anchor: (id: TerritoryId) => MapPoint,
   unit: number,
-  lines: { readonly game?: GameState; readonly subPoint?: RoutePoints["subPoint"] } = {}
+  lines: {
+    readonly game?: GameState;
+    readonly subPoint?: RoutePoints["subPoint"];
+    readonly wrapWidth?: number;
+  } = {}
 ): readonly BattleMarkPoint[] {
-  const points: RoutePoints = lines.subPoint === undefined ? { anchor } : { anchor, subPoint: lines.subPoint };
+  const points: RoutePoints = {
+    anchor,
+    ...(lines.subPoint === undefined ? {} : { subPoint: lines.subPoint }),
+    ...(lines.wrapWidth === undefined ? {} : { wrapWidth: lines.wrapWidth })
+  };
   const grouped = groupRoutes(view.plannedOrders, view.outcomes, scenario, lines.game);
   const routes = grouped.flatMap((route): BattleMarkPoint[] => {
     if (route.battle === undefined) return [];

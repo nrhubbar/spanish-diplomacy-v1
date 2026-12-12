@@ -1,5 +1,6 @@
 import type { RollSource } from "../../engine/rolls";
 import type { FactionId, GameState, Order, Scenario, TurnOutcome } from "../../engine/types";
+import { planCases } from "./cases";
 import { draftForComputers } from "./draft";
 import { keepOrBreak } from "./keep";
 import { accessAssured, choosesWar, openCrisesFor, withdrawFrom } from "./crisis";
@@ -60,7 +61,8 @@ export function planDiplomacy(
     scenario,
     state
   });
-  return { orders: atDeadline(scenario, drafted.state, computers, drafted.orders), records, state: drafted.state };
+  const cased = planCases(scenario, drafted.state, computers);
+  return { orders: atDeadline(scenario, cased, computers, drafted.orders), records, state: cased };
 }
 
 /**

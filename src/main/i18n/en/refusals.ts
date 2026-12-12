@@ -46,6 +46,9 @@ export const refusals = addMessages({
   "refusals.motorNeedsTrucks": "{mode} needs trucks for every unit.",
   "refusals.motorPass": "{mode} can't cross the {pass} pass.",
   "refusals.motorReach": "{mode} reaches at most {count, plural, one {# territory} other {# territories}}.",
+  "refusals.caseNeeded":
+    "This could mean war with {faction}, and there is no case for war against them yet. Make one on the Diplomacy screen first.",
+  "refusals.noCaseForWar": "There is no case for war against {side} yet. Make one on the Diplomacy screen first.",
   "refusals.moveInContestedGround": "Not contested ground. Units here move as usual.",
   "refusals.namesIn": "{names} in {place}",
   "refusals.needsBuilding": "Needs {building} first.",

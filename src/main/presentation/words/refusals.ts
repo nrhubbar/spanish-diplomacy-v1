@@ -26,6 +26,10 @@ import "../../i18n/en/refusals";
 export function refusalText(scenario: Scenario, refusal: Refusal): string {
   switch (refusal.code) {
     // Any order.
+    case "no-case-for-war":
+      return t("refusals.noCaseForWar", { side: requireFaction(scenario, refusal.against).name });
+    case "case-needed":
+      return t("refusals.caseNeeded", { faction: requireFaction(scenario, refusal.against).name });
     case "one-order-per-unit":
       return t("refusals.oneOrderPerUnit");
     case "order-of-another-faction":
@@ -294,6 +298,7 @@ export function refusalText(scenario: Scenario, refusal: Refusal): string {
     case "ultimatum-open":
     case "agreement-unknown":
     case "nothing-to-revoke":
+    case "no-consent-rule":
     case "pact-not-joinable":
     case "too-many-pacts":
     case "ultimatum-author":

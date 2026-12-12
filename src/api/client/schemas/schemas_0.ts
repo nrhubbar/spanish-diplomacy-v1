@@ -110,6 +110,9 @@ const _SSIt = "StopSeatInput";
 const _SSO = "StartSeatOutput";
 const _SSOt = "StopSeatOutput";
 const _SSt = "StopSeat";
+const _SWC = "SetWarCase";
+const _SWCI = "SetWarCaseInput";
+const _SWCO = "SetWarCaseOutput";
 const _Se = "Seats";
 const _T = "Turn";
 const _TMR = "TooManyRequests";
@@ -120,6 +123,7 @@ const _VEF = "ValidationExceptionField";
 const _VEFL = "ValidationExceptionFieldList";
 const _a = "advice";
 const _aI = "agreementId";
+const _ag = "against";
 const _ap = "approve";
 const _au = "auth";
 const _b = "body";
@@ -136,6 +140,7 @@ const _clo = "clock";
 const _d = "diplomacy";
 const _dI = "draftId";
 const _de = "deadline";
+const _dr = "drop";
 const _e = "error";
 const _en = "endpoint";
 const _end = "ended";
@@ -598,6 +603,16 @@ export var SetNameOutput$: StaticStructureSchema = [3, n0, _SNO,
   [_n],
   [0], 1
 ];
+export var SetWarCaseInput$: StaticStructureSchema = [3, n0, _SWCI,
+  0,
+  [_fI, _gI, _tN, _ag, _dr, _u],
+  [0, 0, 1, 0, 2, 2], 4
+];
+export var SetWarCaseOutput$: StaticStructureSchema = [3, n0, _SWCO,
+  0,
+  [_v, _d, _dI],
+  [1, 15, 0], 1
+];
 export var StartGameInput$: StaticStructureSchema = [3, n0, _SGI,
   0,
   [_gI],
@@ -755,6 +770,9 @@ export var RequestSeat$: StaticOperationSchema = [9, n0, _RSe,
 ];
 export var SetName$: StaticOperationSchema = [9, n0, _SN,
   { [_ht]: ["POST", "/SetName", 200] }, () => SetNameInput$, () => SetNameOutput$
+];
+export var SetWarCase$: StaticOperationSchema = [9, n0, _SWC,
+  { [_ht]: ["POST", "/SetWarCase", 200] }, () => SetWarCaseInput$, () => SetWarCaseOutput$
 ];
 export var StartGame$: StaticOperationSchema = [9, n0, _SG,
   { [_ht]: ["POST", "/StartGame", 200] }, () => StartGameInput$, () => StartGameOutput$

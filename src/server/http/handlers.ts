@@ -19,7 +19,7 @@ import { getProfile, setName } from "./profile";
 import { getGame, getTurn, listGames, listTurns } from "./read";
 import { refuse } from "./reply";
 import { fitsRules, type ParsedRequest } from "./request";
-import { abandonDraft, amendDraft, createDraft, endAgreement, markDraft } from "./treaties";
+import { abandonDraft, amendDraft, createDraft, endAgreement, markDraft, setWarCase } from "./treaties";
 import { actionNames, type ActionName, type Caller, type Deps, type Reply } from "./types";
 
 export { statusOfCode } from "./reply";
@@ -49,6 +49,7 @@ const routes: { readonly [Action in ActionName]: Handler<Action> } = {
   DeletePushSubscription: deletePushSubscription,
   DisassociateSeat: disassociateSeat,
   EndAgreement: endAgreement,
+  SetWarCase: setWarCase,
   GetGame: getGame,
   GetProfile: getProfile,
   GetTurn: getTurn,

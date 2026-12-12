@@ -99,6 +99,9 @@ export const diplomacy = addMessages({
   "diplomacy.refuseDuplicateClause": "The same pact is asked for twice in one treaty.",
   "diplomacy.refuseTooManyUltimatums": "At most {max} ultimatums can be open at once.",
   "diplomacy.refuseUltimatumOpen": "An ultimatum to that faction is already open.",
+  "diplomacy.warCase.begun": "{by} begins building a case for war against {against}.",
+  "diplomacy.warCase.dropped": "{by} drops its case for war against {against}.",
+  "diplomacy.warCase.made": "{by} has made its case for war against {against}. Its units may now move against it.",
   "diplomacy.warDeclared": "{a} and {b} are at war.",
   "diplomacy.crisisStarted":
     "Crisis in {place}: {other} stayed in ground {holder} holds without Military Access. By the end of turn {deadline}, {holder} must grant {other} Military Access there, or one of them must move all its units out. Otherwise they are at war and fight there.",
@@ -148,6 +151,7 @@ export const diplomacy = addMessages({
   "diplomacy.refuseUnknownTerritory": "That place is not on the board.",
   "diplomacy.refuseAmount": "That amount is not allowed.",
   "diplomacy.refuseAgreementUnknown": "That pact or treaty is not there, or the faction is not in it.",
+  "diplomacy.refuseNoConsentRule": "This game needs no case for war.",
   "diplomacy.refuseNothingToRevoke": "That treaty gives no Military Access to this faction's ground.",
   "diplomacy.refusePactNotJoinable":
     "That pact cannot be joined: every member must be in the treaty, and an aggression pact is closed.",

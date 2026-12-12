@@ -66,6 +66,8 @@ import type {
   RequestSeatOutput,
   SetNameInput,
   SetNameOutput,
+  SetWarCaseInput,
+  SetWarCaseOutput,
   StartGameInput,
   StartGameOutput,
   StartSeatInput,
@@ -104,6 +106,7 @@ import {
   ReadySeat$,
   RequestSeat$,
   SetName$,
+  SetWarCase$,
   StartGame$,
   StartSeat$,
   StopGame$,
@@ -140,6 +143,7 @@ const OPERATION_SCHEMAS: StaticOperationSchema[] = [
   ReadySeat$,
   RequestSeat$,
   SetName$,
+  SetWarCase$,
   StartGame$,
   StartSeat$,
   StopGame$,
@@ -186,6 +190,7 @@ export type SpanishDiplomacyHandlerOptions<
     ReadySeat: ServerOperation<ReadySeatInput, ReadySeatOutput, Identity, MetricsNative>;
     RequestSeat: ServerOperation<RequestSeatInput, RequestSeatOutput, Identity, MetricsNative>;
     SetName: ServerOperation<SetNameInput, SetNameOutput, Identity, MetricsNative>;
+    SetWarCase: ServerOperation<SetWarCaseInput, SetWarCaseOutput, Identity, MetricsNative>;
     StartGame: ServerOperation<StartGameInput, StartGameOutput, Identity, MetricsNative>;
     StartSeat: ServerOperation<StartSeatInput, StartSeatOutput, Identity, MetricsNative>;
     StopGame: ServerOperation<StopGameInput, StopGameOutput, Identity, MetricsNative>;

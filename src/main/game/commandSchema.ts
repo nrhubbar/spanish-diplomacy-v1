@@ -150,6 +150,14 @@ export const commandSchema = z.discriminatedUnion("kind", [
     kind: z.literal("end-agreement"),
     undo: z.literal(true).exactOptional()
   }),
+  z.object({
+    ...faction,
+    ...turn,
+    against: id,
+    drop: z.literal(true).exactOptional(),
+    kind: z.literal("war-case"),
+    undo: z.literal(true).exactOptional()
+  }),
   z.object({ ...faction, ...turn, channel: id, kind: z.literal("chat-say"), text, to: id.exactOptional() }),
   z.object({
     ...faction,

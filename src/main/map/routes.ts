@@ -1,4 +1,5 @@
 import { orderLine } from "../engine/network/lines";
+import { unwrapLine } from "./camera";
 import type {
   BattleOutcome,
   BattleResult,
@@ -229,6 +230,8 @@ export function routeCurve(from: MapPoint, to: MapPoint, bend = 0.18): RouteCurv
 export interface RoutePoints {
   readonly anchor: (id: TerritoryId) => MapPoint;
   readonly subPoint?: (id: SubTerritoryId) => MapPoint | undefined;
+  /** A whole-world map's turn (`wrapWidth`): a route then runs the short way round from its start. */
+  readonly wrapWidth?: number;
 }
 
 /**
@@ -239,8 +242,11 @@ export interface RoutePoints {
 export function routePoints(route: Pick<RouteGroup, "from" | "line" | "to">, points: RoutePoints): readonly MapPoint[] {
   const along = route.line.map((id) => points.subPoint?.(id));
   const placed = along.filter((point) => point !== undefined);
-  if (route.line.length >= 2 && placed.length === along.length) return placed;
-  return [points.anchor(route.from), points.anchor(route.to)];
+  const line =
+    route.line.length >= 2 && placed.length === along.length
+      ? placed
+      : [points.anchor(route.from), points.anchor(route.to)];
+  return unwrapLine(line, points);
 }
 
 /** A polyline's segments, in order. */

@@ -5,7 +5,8 @@ import { viewFor } from "../../main/engine/visibility";
 import { initialGameState } from "../../main/engine/resolution";
 import type { FactionId, GameState, SubTerritoryId, TurnOutcome, UnitId, UnitTypeId } from "../../main/engine/types";
 import { playerView } from "../../main/game/projection";
-import { computerMemory, createGame, outcomesSeen, turnRecord } from "../../main/game/service";
+import { plannerMemory } from "../../main/game/planning";
+import { computerHistory, createGame, outcomesSeen, turnRecord } from "../../main/game/service";
 import type { GameRecord, Seat } from "../../main/game/types";
 import { endedWith, faction, spainWithAir, territory, testEntropy, testGame, testPlayer } from "../support/support";
 import { seededEntropy } from "../../sim/entropy";
@@ -106,7 +107,7 @@ describe("a computer player's memory", () => {
     const fifth = turnRecord(scenario, { ...busyState(), turnNumber: 5 }, privateOutcomes(), testEntropy);
     const record: GameRecord = { ...start, state: busyState(), turns: [turnTwo(), fifth] };
     for (const { id: factionId } of scenario.factions) {
-      const { history, previousOutcomes } = computerMemory(record, factionId);
+      const { history, previousOutcomes } = plannerMemory(computerHistory(record, factionId));
       const state = viewFor(scenario, record.state, factionId);
       expect(state.turnNumber).toBe(6);
       const revealedHolders = factionId === republic ? [north] : [];

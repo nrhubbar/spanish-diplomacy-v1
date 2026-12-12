@@ -37,7 +37,7 @@ export interface RemoteTalk extends GameTalk {
 
 export type TreatyCommand = Extract<
   PlayerCommand,
-  { kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" }
+  { kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" | "war-case" }
 >;
 
 export interface Talk {
@@ -98,6 +98,13 @@ export function createTalk(core: Core, viewer: () => Viewer): Talk {
           ...seat,
           agreementId: command.agreementId,
           how: command.how,
+          ...(command.undo === true ? { undo: true as const } : {})
+        });
+      case "war-case":
+        return transport.call("SetWarCase", {
+          ...seat,
+          against: command.against,
+          ...(command.drop === true ? { drop: true as const } : {}),
           ...(command.undo === true ? { undo: true as const } : {})
         });
     }

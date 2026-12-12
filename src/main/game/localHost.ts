@@ -5,8 +5,19 @@ import type { ChatCommand, ClientCommand, CreateGame, GameClient, GameEvent, Gam
 import { parseCommand } from "./commandSchema";
 import { playerView } from "./projection";
 import { expiryGraceMs } from "./clock";
-import { applyCommand, createGame, drawEntropy, expireTurn, recordProblem } from "./service";
-import type { EntropyPort, GameCommand, GameId, GameRecord, HostCommand, PlayerCommand, PlayerId, Seat } from "./types";
+import { planInProcess, type Planner, runPlanned, runSync, type Steps } from "./planning";
+import { applyCommandSteps, createGameSteps, drawEntropy, expireTurnSteps, recordProblem } from "./service";
+import type {
+  CommandResult,
+  EntropyPort,
+  GameCommand,
+  GameId,
+  GameRecord,
+  HostCommand,
+  PlayerCommand,
+  PlayerId,
+  Seat
+} from "./types";
 
 /**
  * Runs the game service in this process behind the same `GameClient` a remote one will have:
@@ -24,6 +35,13 @@ export interface LocalHostOptions {
   /** The secure source the draws come from; `crypto` by default. Fake it to count the draws. */
   readonly random?: Pick<Crypto, "getRandomValues">;
   readonly scenario: (id: ScenarioId) => { readonly scenario: Scenario; readonly version: string };
+  /**
+   * Where the computer players plan when a turn opens (a browser's workers: `planPool.ts`). Absent,
+   * they plan here, in turn, and every command is done before `send` returns. Present, a command
+   * that opens a turn finishes when the last of them is done, and the commands sent meanwhile wait
+   * for it. A planning that fails is done here instead: the orders are the same.
+   */
+  readonly planner?: Planner;
 }
 
 export interface LocalHost extends GameClient {
@@ -45,6 +63,7 @@ function soleHuman(record: GameRecord, asker: FactionId): boolean {
 export function createLocalHost({
   entropy,
   now = Date.now,
+  planner,
   random = globalThis.crypto,
   scenario
 }: LocalHostOptions): LocalHost {
@@ -61,6 +80,55 @@ export function createLocalHost({
   let record: GameRecord | undefined;
   let opened: FactionId | undefined;
   let made = 0;
+  // Counts the games this host has held: a planning that ends after its game was left is dropped.
+  let generation = 0;
+  // The command waiting on its computer players, if any: the others queue behind it.
+  let inFlight: Promise<void> | undefined;
+
+  const track = (work: Promise<void>): Promise<void> => {
+    const tracked: Promise<void> = work
+      .catch((error: unknown) => {
+        // A command that failed is answered all the same, so the screen that sent it is not left waiting.
+        console.error(error);
+        emit({ kind: "refused", refusal: { code: "internal" } });
+      })
+      .finally(() => {
+        if (inFlight === tracked) inFlight = undefined;
+      });
+    inFlight = tracked;
+    return tracked;
+  };
+  /** Does the task now, unless a command is waiting on its planning: then after it, in the order sent. */
+  const enqueue = (task: () => Promise<void> | undefined): Promise<void> => {
+    if (inFlight !== undefined) return track(inFlight.then(task));
+    const started = task();
+    return started === undefined ? Promise.resolve() : track(started);
+  };
+  /** Runs the steps: here, or with the computer players' planning handed to `planner` (falling back to here). */
+  const drive = <Result>(
+    rules: Scenario,
+    steps: Steps<Result>,
+    then: (result: Result) => void
+  ): Promise<void> | undefined => {
+    if (planner === undefined) {
+      then(runSync(rules, steps));
+      return undefined;
+    }
+    const held = generation;
+    const outcome = runPlanned(steps, (request) =>
+      planner(request).catch((error: unknown) => {
+        console.error(error);
+        return planInProcess(rules, request);
+      })
+    );
+    if (!(outcome instanceof Promise)) {
+      then(outcome);
+      return undefined;
+    }
+    return outcome.then((result) => {
+      if (generation === held) then(result);
+    });
+  };
 
   const emit = (event: GameEvent): void => {
     const sent = JSON.parse(JSON.stringify(event)) as GameEvent;
@@ -71,7 +139,7 @@ export function createLocalHost({
       emit({ kind: "view", view: playerView(scenario(record.scenarioId).scenario, record, device, opened) });
   };
 
-  const create = (command: CreateGame): void => {
+  const create = (command: CreateGame): Promise<void> | undefined => {
     const { scenario: rules, version } = scenario(command.scenarioId);
     const seats = Object.fromEntries(
       rules.factions.map((faction): [FactionId, Seat] => [
@@ -81,36 +149,43 @@ export function createLocalHost({
     );
     made += 1;
     aim(`create${String(made)}`);
+    generation += 1;
     opened = undefined;
-    record = createGame(
-      rules,
-      {
-        gameId: `local-${String(made)}` as GameId,
-        scenarioVersion: version,
-        seats,
-        timerMinutes: command.timerMinutes
-      },
-      now(),
-      port()
-    );
-    push();
+    record = undefined;
+    const game = {
+      gameId: `local-${String(made)}` as GameId,
+      scenarioVersion: version,
+      seats,
+      timerMinutes: command.timerMinutes
+    };
+    return drive(rules, createGameSteps(rules, game, now(), port()), (opening) => {
+      record = opening;
+      push();
+    });
   };
 
   /** Runs a command on the held game and tells whoever listens. `quiet`: the host acted on its own and says nothing if nothing came of it. */
-  const run = (current: GameRecord, command: GameCommand, graceMs = 0, quiet = false): void => {
+  const run = (current: GameRecord, command: GameCommand, graceMs = 0, quiet = false): Promise<void> | undefined => {
     const rules = scenario(current.scenarioId);
     const problem = recordProblem(current, rules.version);
     if (problem !== undefined) {
       if (!quiet) emit({ kind: "refused", refusal: problem, turnNumber: command.turnNumber });
-      return;
+      return undefined;
     }
     aim(`${current.gameId}|${String(current.state.turnNumber)}`);
     const entropy = drawEntropy(port);
     // Time is up by this host's clock alone; the screen only asks it to look.
-    const result =
+    const steps =
       command.kind === "expire"
-        ? expireTurn(rules.scenario, current, now(), entropy, graceMs)
-        : applyCommand(rules.scenario, current, device, command, now(), entropy);
+        ? expireTurnSteps(rules.scenario, current, now(), entropy, graceMs)
+        : applyCommandSteps(rules.scenario, current, device, command, now(), entropy);
+    return drive(rules.scenario, steps, (result) => {
+      settle(current, command, result, quiet);
+    });
+  };
+
+  /** What came of a command: the refusal said, or the record kept and shown. */
+  const settle = (current: GameRecord, command: GameCommand, result: CommandResult, quiet: boolean): void => {
     if (!result.ok) {
       const { code } = result.refusal;
       // The player is behind the game, so they are sent where it is now, and first, so that what the
@@ -132,31 +207,31 @@ export function createLocalHost({
     if (command.kind !== "save-orders") push();
   };
 
-  const play = (gameId: GameId, input: PlayerCommand): void => {
+  const play = (gameId: GameId, input: PlayerCommand): Promise<void> | undefined => {
     if (record?.gameId !== gameId) {
       emit({ kind: "refused", refusal: { code: "unknown-game" } });
-      return;
+      return undefined;
     }
     const parsed = parseCommand(JSON.parse(JSON.stringify(input)));
     if (!parsed.ok) {
       emit({ kind: "refused", refusal: parsed.refusal });
-      return;
+      return undefined;
     }
-    run(record, parsed.command);
+    return run(record, parsed.command);
   };
 
   /** Host-internal: only for the game this host holds, and for the turn the asker names. */
-  const hostCommand = (gameId: GameId, command: HostCommand, graceMs: number): void => {
+  const hostCommand = (gameId: GameId, command: HostCommand, graceMs: number): Promise<void> | undefined => {
     if (record?.gameId !== gameId) {
       emit({ kind: "refused", refusal: { code: "unknown-game" } });
-      return;
+      return undefined;
     }
     if (command.turnNumber !== record.state.turnNumber) {
       push();
       emit({ kind: "refused", refusal: { code: "wrong-turn" }, turnNumber: command.turnNumber });
-      return;
+      return undefined;
     }
-    run(record, command, graceMs);
+    return run(record, command, graceMs);
   };
 
   /** Only the seat whose turn screen is open may ask (`advise`). */
@@ -167,18 +242,25 @@ export function createLocalHost({
       : adviseOnDraft(scenario(record.scenarioId).scenario, record, asker, body);
 
   /** Plays a talk command and says what came of it: the refusal it was answered with, if any (the view went out as an event). */
-  const talk = (command: ChatCommand): HostAnswer<undefined> => {
-    if (record === undefined) return { ok: false, refusal: { code: "unknown-game" } };
+  const talk = async (command: ChatCommand): Promise<HostAnswer<undefined>> => {
     let answer: HostAnswer<undefined> = { ok: true, value: undefined };
     const listener = (event: GameEvent): void => {
       if (event.kind === "refused") answer = { ok: false, refusal: event.refusal };
     };
-    listeners.add(listener);
-    try {
-      play(record.gameId, command);
-    } finally {
-      listeners.delete(listener);
-    }
+    // Heard only while its own command runs, after whatever was sent before it.
+    await enqueue(() => {
+      if (record === undefined) {
+        answer = { ok: false, refusal: { code: "unknown-game" } };
+        return undefined;
+      }
+      listeners.add(listener);
+      const work = play(record.gameId, command);
+      if (work === undefined) {
+        listeners.delete(listener);
+        return undefined;
+      }
+      return work.finally(() => listeners.delete(listener));
+    });
     return answer;
   };
 
@@ -186,18 +268,21 @@ export function createLocalHost({
   const chat: GameTalk = {
     clearReport: () => Promise.resolve({ ok: false, refusal: { code: "not-host" } }),
     reports: () => Promise.resolve({ ok: false, refusal: { code: "not-host" } }),
-    send: (command) => Promise.resolve(talk(command))
+    send: talk
   };
 
   const expireDue = (): void => {
-    if (record === undefined || record.status === "ended") return;
+    // While the computer players plan, the turn is not open yet: there is no time to run out.
+    if (inFlight !== undefined || record === undefined || record.status === "ended") return;
+    const held = record;
     // Nobody asked, so nobody is answered when nothing was due.
-    run(record, { kind: "expire", turnNumber: record.state.turnNumber }, 0, true);
+    void enqueue(() => run(held, { kind: "expire", turnNumber: held.state.turnNumber }, 0, true));
   };
 
   return {
     advise: (asker, body) => Promise.resolve(adviceFor(asker, body)),
     adopt: (taken, seat) => {
+      generation += 1;
       record = taken;
       opened = seat;
     },
@@ -207,19 +292,24 @@ export function createLocalHost({
     send: (command: ClientCommand) => {
       switch (command.kind) {
         case "create":
-          create(command);
+          void enqueue(() => create(command));
           return;
         case "game":
-          play(command.gameId, command.command);
+          void enqueue(() => play(command.gameId, command.command));
           return;
         case "advance":
-          hostCommand(command.gameId, { kind: "advance", turnNumber: command.turnNumber }, 0);
+          void enqueue(() => hostCommand(command.gameId, { kind: "advance", turnNumber: command.turnNumber }, 0));
           return;
         case "expire":
-          hostCommand(command.gameId, { kind: "expire", turnNumber: command.turnNumber }, expiryGraceMs);
+          void enqueue(() =>
+            hostCommand(command.gameId, { kind: "expire", turnNumber: command.turnNumber }, expiryGraceMs)
+          );
           return;
         case "leave":
-          if (record?.gameId === command.gameId) record = undefined;
+          void enqueue(() => {
+            if (record?.gameId === command.gameId) record = undefined;
+            return undefined;
+          });
       }
     },
     subscribe: (listener) => {

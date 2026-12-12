@@ -137,7 +137,7 @@ describe("the online client's treaty commands", () => {
   });
 
   it("takes an amendment, a mark and an abandon whose first try landed as done, with no refusal shown", async () => {
-    for (const action of ["AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement"]) {
+    for (const action of ["AmendDraft", "MarkDraft", "AbandonDraft", "EndAgreement", "SetWarCase"]) {
       const h = rules();
       const { gameId } = await started(h);
       const ana = player(h, "ana", { fetch: losing(handlerFetch(h).fetch, action) });
@@ -168,12 +168,16 @@ describe("the online client's treaty commands", () => {
           mark: "signed" as const,
           revision: 1,
           turnNumber: 1
-        }
+        },
+        SetWarCase: { against: north, factionId: republic, kind: "war-case" as const, turnNumber: 1 }
       } as const;
       ana.client.send({ command: commands[action as keyof typeof commands], gameId: gid(gameId), kind: "game" });
       await tick(60);
       if (action === "EndAgreement")
         expect(refusals(ana)[0]?.refusal).toMatchObject({ code: "bad-treaty", refusal: { code: "agreement-unknown" } });
+      else if (action === "SetWarCase")
+        // Spain has no consent rule: the server answers the request with its refusal.
+        expect(refusals(ana)[0]?.refusal).toMatchObject({ code: "bad-treaty", refusal: { code: "no-consent-rule" } });
       else expect(refusals(ana), action).toEqual([]);
       const drafts = await draftsOf(h, gameId);
       if (action === "AbandonDraft") expect(drafts).toEqual([]);

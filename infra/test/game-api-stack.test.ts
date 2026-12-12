@@ -77,6 +77,7 @@ test("the treaty, talk and advice routes are throttled on their own, below the s
       "MarkDraft",
       "AbandonDraft",
       "EndAgreement",
+      "SetWarCase",
       "ChatSay",
       "ChatAsk",
       "ChatOpenGroup",

@@ -1,0 +1,19 @@
+{
+  "retrieved": "2026-12-11",
+  "sources": {
+    "naturalEarth": "https://github.com/nvkelso/natural-earth-vector (10m admin-1, rivers, lakes; public domain)",
+    "elevation": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/4/{x}/{y}.png"
+  },
+  "elevation": {
+    "zoom": 4,
+    "firstColumn": 0,
+    "firstRow": 0,
+    "encoding": "16-bit grayscale; value = whole metres + 12000"
+  },
+  "sha256": {
+    "scripts/sources/naturalearth/world-1938.topo.json": "b09241c811ba9d3ec5ad7c190309b60ecb63b79d1f2efdb1ee04d78adae5d225",
+    "scripts/sources/dem/terrarium-world-z4.tif": "4dfd101750a404c903fd1f288866cae9575655b2a344ce055191f97370e9ee64",
+    "scripts/sources/naturalearth/world-rivers.geojson": "91e5257b4cd1219650e025dc8c567e992d07094fa8cf99372310c31114a826ac",
+    "scripts/sources/naturalearth/world-lakes.geojson": "cd50c6ac8e446a897ca2c94046f4ec106452045bdcc58a0e814077554e6c09e3"
+  }
+}

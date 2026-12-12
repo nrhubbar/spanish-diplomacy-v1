@@ -8,7 +8,7 @@ export function diplomacyOf(state: Pick<GameState, "diplomacy">): DiplomacyState
 }
 
 /** The optional lists and records of a diplomacy state, which are left out while they hold nothing. */
-const optional = ["crises", "intents", "pacts", "salt", "trust", "wars"] as const;
+const optional = ["caseRequests", "cases", "crises", "intents", "pacts", "salt", "trust", "wars"] as const;
 
 const isUnused = (value: unknown): boolean => value === undefined || (Array.isArray(value) && value.length === 0);
 

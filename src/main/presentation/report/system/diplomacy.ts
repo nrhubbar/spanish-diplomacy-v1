@@ -199,6 +199,11 @@ export const diplomacyLines: ReportLines<DiplomacyTurnOutcome> = {
       other: factionLabel(scenario, crisis.other),
       place: territoryLabel(scenario, crisis.territoryId)
     }),
+  "war-case": (outcome, { scenario }) =>
+    t(`diplomacy.warCase.${outcome.step}`, {
+      against: factionLabel(scenario, outcome.against),
+      by: factionLabel(scenario, outcome.by)
+    }),
   "war-declared": (outcome, { scenario }) =>
     t("diplomacy.warDeclared", {
       a: factionLabel(scenario, outcome.between[0]),

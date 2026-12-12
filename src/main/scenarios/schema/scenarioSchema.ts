@@ -113,6 +113,9 @@ export const scenarioSchema = z
     listed: z.boolean().optional().meta({
       description: "Shown in the game setup and online pickers, and served online. A tutorial package is false."
     }),
+    experimental: z.boolean().optional().meta({
+      description: "true: still being built; the setup and online pickers show an Experimental tag after its name."
+    }),
     map: textSchema.meta({ description: "Path to the map package, relative to this file." }),
     victory: victorySchema,
     combat: combatSchema,

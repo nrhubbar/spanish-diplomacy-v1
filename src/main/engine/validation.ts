@@ -1,3 +1,4 @@
+import { consentVerdict } from "./diplomacy/consent";
 import { hookedOrderVerdict, hookedValidateOrder } from "./hooks";
 import type {
   FactionId,
@@ -25,7 +26,8 @@ export function validateOrder(scenario: Scenario, state: GameState, order: Order
   };
   if (!owned.ok) return owned;
   const verdict = hookedOrderVerdict({ order, scenario, state });
-  return verdict === undefined || verdict.ok ? { ok: true } : verdict;
+  if (verdict !== undefined && !verdict.ok) return verdict;
+  return consentVerdict(scenario, state, order) ?? { ok: true };
 }
 
 /** A Move order, as `validateOrder` judges it; planning calls this for every destination. */

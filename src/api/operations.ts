@@ -31,6 +31,7 @@ export const operationGroups = {
   ReadySeat: "game",
   RequestSeat: "game",
   SetName: "profile",
+  SetWarCase: "treaty",
   StartGame: "game",
   StartSeat: "game",
   StopGame: "game",

@@ -14,7 +14,7 @@ import type { ActionName } from "./types";
 
 type Brand<Value, Branded> = Value extends string ? Branded : Value;
 type Branding<Value> = {
-  readonly [Key in keyof Value]: Key extends "factionId" | "subject" | "target" | "to"
+  readonly [Key in keyof Value]: Key extends "against" | "factionId" | "subject" | "target" | "to"
     ? Brand<Value[Key], FactionId>
     : Key extends "gameId"
       ? Brand<Value[Key], GameId>
@@ -30,7 +30,8 @@ export type ParsedRequest<Action extends ActionName> = Branding<OperationInput<A
 const onlyTrue: Readonly<Partial<Record<ActionName, readonly string[]>>> = {
   AssociateSeat: ["move"],
   ChatMute: ["undo"],
-  EndAgreement: ["undo"]
+  EndAgreement: ["undo"],
+  SetWarCase: ["drop", "undo"]
 };
 
 /**

@@ -90,6 +90,27 @@ enum EndHow {
     NOW = "now"
 }
 
+/// Begins, drops or takes back a request for a case for war against a faction (a game with the
+/// consent rule): queued, and carried out at the turn's income step. `drop` and `undo` are only `true`
+/// (checked by the server).
+@http(method: "POST", uri: "/SetWarCase")
+@tags(["treaty"])
+operation SetWarCase {
+    input := with [TurnRef] {
+        /// The faction the case is against.
+        @required
+        against: FactionId
+
+        /// Only `true`: give the case up.
+        drop: Boolean
+
+        /// Only `true`: take back this turn's queued request.
+        undo: Boolean
+    }
+
+    output := with [TreatyReply] {}
+}
+
 /// What each computer party would say to a draft. Read-only.
 @http(method: "POST", uri: "/AdviseTreaty")
 @tags(["advice"])

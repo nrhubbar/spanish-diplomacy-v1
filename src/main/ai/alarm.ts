@@ -154,10 +154,74 @@ export function reachesWith(
       short(entry.citiesControlled, entry.cityThreshold, cities)
     );
   }
+  // Only ground the goal reads can change whether it holds; a side short of it stays short without any.
+  const ground = goalGround(scenario, standing.factionId);
+  const relevant = ground === "all" ? taken : taken.filter((id) => ground.has(id));
   // Each capture moves at most one step, so a side further short cannot get there with these.
-  if (standing.stepsShort > taken.length) return false;
-  const after = withTaken(scenario, state, standing.factionId, taken);
-  return goalHolds(scenario, after, standing.factionId, victoryProgress(scenario, after));
+  if (relevant.length === 0 || standing.stepsShort > relevant.length) return false;
+  const after = withTaken(scenario, state, standing.factionId, relevant);
+  const goal = goalOf(scenario, standing.factionId);
+  return (
+    goal !== undefined &&
+    goal.requires.every((condition) => conditionMet(scenario, after, standing.factionId, condition))
+  );
+}
+
+const groundMemo = new WeakMap<Scenario, Map<FactionId, ReadonlySet<TerritoryId> | "all">>();
+
+/**
+ * The territories whose capture can change whether the side's goal holds: those its ground
+ * conditions read. "all" when a condition reads the whole map (a side alive or gone, an enemy at
+ * the seat, a building anywhere). Conditions on items, unlocks, turns, treaties and trust read no ground.
+ */
+export function goalGround(scenario: Scenario, factionId: FactionId): ReadonlySet<TerritoryId> | "all" {
+  const memo = groundMemo.get(scenario) ?? new Map<FactionId, ReadonlySet<TerritoryId> | "all">();
+  groundMemo.set(scenario, memo);
+  const hit = memo.get(factionId);
+  if (hit !== undefined) return hit;
+  const goal = goalOf(scenario, factionId);
+  const leaves = (goal?.requires ?? []).flatMap((condition) =>
+    condition.kind === "any-of" ? condition.of : [condition]
+  );
+  const ground = new Set<TerritoryId>();
+  let all = false;
+  for (const leaf of leaves) {
+    const read = leafGround(scenario, leaf);
+    if (read === "all") all = true;
+    else for (const id of read) ground.add(id);
+  }
+  const result = all ? "all" : ground;
+  memo.set(factionId, result);
+  return result;
+}
+
+function leafGround(scenario: Scenario, leaf: ManifestLeaf): readonly TerritoryId[] | "all" {
+  switch (leaf.kind) {
+    case "holds-territory":
+      return [leaf.territoryId];
+    case "holds-city": {
+      const city = scenario.index.cities.get(leaf.cityId);
+      return city === undefined ? [] : [city.territoryId];
+    }
+    case "holds-airfield":
+    case "has-building":
+      return leaf.territoryId === undefined ? "all" : [leaf.territoryId];
+    case "holds-count":
+    case "side-holds-at-most":
+      return countScope(scenario, leaf.of);
+    case "side-alive":
+    case "side-gone":
+    case "enemy-next-to-seat":
+      return "all";
+    case "item-done":
+    case "item-excluded":
+    case "unlocked":
+    case "turn-at-least":
+    case "turn-at-most":
+    case "treaty-in-force":
+    case "trust-at-least":
+      return [];
+  }
 }
 
 /** The ground a side's goal names: territories it must hold, a city's territory, the list of a count. A share rule, or a goal that never ends the game, names none. */

@@ -32,7 +32,7 @@ export const throttle = { burstLimit: 20, rateLimit: 10 } as const;
  * Treaty drafts and agreements, talk and advice: they write the game (all but the advice) and are chatty
  * while people negotiate, so each route has a limit of its own, by name, so a new talk action gets it too.
  */
-export const isTalkAction = (action: ActionName): boolean => /Draft$|Agreement$|^Chat|^Advise/u.test(action);
+export const isTalkAction = (action: ActionName): boolean => /Draft$|Agreement$|WarCase$|^Chat|^Advise/u.test(action);
 export const talkActions: readonly ActionName[] = actionNames.filter(isTalkAction);
 
 /**

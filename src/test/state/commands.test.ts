@@ -80,6 +80,22 @@ describe("what the screens ask of the game's host", () => {
     expect(session().phase).toBe("planning");
   });
 
+  it("creates one game however often Start is pressed while the host sets it up", () => {
+    const sent: ClientCommand[] = [];
+    // A host still setting the game up: its computer players plan off the screen's thread.
+    const client: GameClient = {
+      ...asksRefused,
+      send: (command) => sent.push(command),
+      subscribe: () => () => undefined
+    };
+    const store = createAppStore({ client, registry: testRegistry() });
+    store.dispatch(openSetup());
+    store.dispatch(startGame());
+    store.dispatch(startGame());
+    expect(sent.filter((command) => command.kind === "create")).toHaveLength(1);
+    expect(store.getState().game.session).toMatchObject({ phase: "setup", starting: true });
+  });
+
   it("saves the orders each time they change, numbered upward, and not when only the selection does", () => {
     const game = start({ republic: "local-human" });
     const { host, inGame, store } = game;

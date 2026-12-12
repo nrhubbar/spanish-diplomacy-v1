@@ -1,4 +1,5 @@
 import type { BuildingId, FactionId, ResourceId, TerritoryId } from "../ids";
+import type { Resources } from "./economy";
 import type { Crisis } from "./outcomes/battle";
 import type { Order } from "./orders";
 
@@ -290,8 +291,42 @@ export interface Intent {
   readonly how: "notice" | "now";
 }
 
+/** The numbers of the consent rule. */
+export interface ConsentRules {
+  /** Turns of paid work before a case is made. */
+  readonly turns: number;
+  /** Paid at each income step while a case is being made. */
+  readonly cost: Resources;
+  /** A side's own number of turns, where it is not `turns`. */
+  readonly turnsByFaction?: Readonly<Partial<Record<FactionId, number>>>;
+}
+
+/**
+ * A case for war: `by` makes it against `against`, one paid turn at a time, and may then move against
+ * it. Public: every side sees the newspapers. `made` is the turns paid so far; a case made by
+ * events (`cause`) is complete at once.
+ */
+export interface WarCase {
+  readonly by: FactionId;
+  readonly against: FactionId;
+  readonly made: number;
+  /** Complete at once: `against` fought `by`, or fought one of `by`'s pact partners. */
+  readonly cause?: "fought" | "ally";
+}
+
+/** A side's request to begin or drop a case, queued during planning: private to it until the income step. */
+export interface CaseRequest {
+  readonly by: FactionId;
+  readonly against: FactionId;
+  readonly drop?: true;
+}
+
 /** Everything diplomacy keeps on the game state. Absent without a `diplomacy` block, and until a draft is made. */
 export interface DiplomacyState {
+  /** Cases for war, made and in the making. Public. */
+  readonly cases?: readonly WarCase[];
+  /** Requests to begin or drop a case, private to their giver until the income step. */
+  readonly caseRequests?: readonly CaseRequest[];
   /** Crises not yet settled, in the order they began. Public. */
   readonly crises?: readonly Crisis[];
   readonly drafts: readonly TreatyDraft[];
@@ -367,6 +402,11 @@ export interface DiplomacyRules {
     /** Treaties in force a side may be party to at once. */
     readonly maxTreatiesPerSide: number;
   };
+  /**
+   * Manufacturing consent: no army may enter, raid or support a battle in ground held by a side its
+   * side is not at war with, until it has made a case for war against that side. Absent: no case is needed.
+   */
+  readonly consent?: ConsentRules;
   /** The wars and treaties in force on turn 1. Absent: none. */
   readonly start?: DiplomacyStart;
   /** The trust ledger's numbers and what stance reads. */

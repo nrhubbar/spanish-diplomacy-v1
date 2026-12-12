@@ -91,3 +91,12 @@ The four `europe-*` files come from `node scripts/build-europe-map.ts`, offline,
 - `europe-regions.svg`, `europe-sub-territories.svg`: modern provinces from Natural Earth 10m admin-1 (public domain), merged into the areas listed in `scripts/map/europe-1805-areas.json` and simplified to about 1.3 km (islands under 70 km2 dropped). A few provinces are shared between areas along invented lines. Borders follow modern provinces, so they only approximate 1805. `scripts/europe-geometry.mjs` rebuilds the merged geometry; it needs mapshaper, which is not a project dependency.
 - `europe-relief-overview.webp`, `europe-relief-detail.webp`: shaded relief computed from AWS Terrain Tiles (Mapzen terrarium, zoom 6), with the lakes from Natural Earth. Elevation credits as for the Iberian relief above.
 - Rivers, lakes and water names in `map.json`: Natural Earth 10m (public domain).
+
+## The world, 1938 (`world-*`)
+
+The eleven `world-*` files come from `node scripts/build-world-map.ts`, offline, from the inputs listed with their SHA-256 in `scripts/sources/world-manifest.json` (downloaded 11 December 2026 by `node scripts/fetch-world-sources.ts`, the only world map script that uses the network). Run `npm run maps:checksums` after it.
+
+- `world-regions.svg`, `world-sub-territories.svg`: modern provinces from Natural Earth 10m admin-1, release `v5.1.2` (commit `f1890d9f152c896d250a77557a5751a93d494776`, public domain), merged into the areas listed in `scripts/map/world-1938-areas.ts` and simplified to about 3.5 km (islands under 600 km2 dropped; the small Pacific bases are drawn as circles). A few provinces are shared between areas along invented lines. Borders follow modern provinces, so they only approximate 1938. `scripts/world-geometry.mjs` rebuilds the merged geometry; it needs mapshaper, which is not a project dependency.
+- The projection is Miller cylindrical with its central meridian at 39 E, so the map is cut at 141 W (the Alaska-Yukon border): the Americas at the west edge, Alaska, Hawaii and the Pacific islands at the east edge. It is clipped at 76 N and 50 S.
+- `world-relief-overview.webp` and the six `world-relief-detail-<row>-<column>.webp` tiles: shaded relief computed from AWS Terrain Tiles (Mapzen terrarium, zoom 4, the whole world), with the larger lakes from Natural Earth. Elevation credits as for the Iberian relief above.
+- The rivers in `src/scenarios/world-war-1938/map.json` are Natural Earth 10m rivers and lake centerlines, cut to the rivers the map names.

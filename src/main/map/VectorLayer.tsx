@@ -5,7 +5,7 @@ import { requireFaction } from "../engine/lookup";
 import { hasSubTerritories } from "../presentation/board/holdings";
 import { territoryName } from "../presentation/words/names";
 import { territoryAnchor } from "./anchors";
-import type { SemanticLevel } from "./camera";
+import { nearestCopy, type SemanticLevel } from "./camera";
 import type { PreparedGeometry } from "./markup";
 import { contextLabelType } from "./placement";
 import { RouteLayer, type RouteForecast } from "./RouteLayer";
@@ -20,6 +20,8 @@ import "../i18n/en/shell";
 interface VectorLayerProps {
   /** The neutral labels to draw, already checked against the screen edges and counters. */
   readonly contextLabels: MapPackage["contextLabels"];
+  /** The shifts of the copies of the map in view (`worldCopies`); absent, only the map itself. */
+  readonly copies?: readonly number[];
   /** Notes 1 and 6: the planned attack lines' forecast, for their colours and names. */
   readonly forecast?: RouteForecast;
   readonly game: GameState;
@@ -51,6 +53,33 @@ const Geometry = memo(function Geometry({ markup }: { readonly markup: string })
 });
 
 /**
+ * A copy of the map one turn of the world east or west, inert to the keyboard and to screen
+ * readers; the map itself (shift 0) is drawn as it always was.
+ */
+function WorldCopy({ children, shift }: { readonly children: ReactNode; readonly shift: number }): JSX.Element {
+  if (shift === 0) return <>{children}</>;
+  return (
+    <g aria-hidden="true" className="map-world-copy" transform={`translate(${String(shift)} 0)`}>
+      {children}
+    </g>
+  );
+}
+
+const inertCopies = new WeakMap<PreparedGeometry, string>();
+
+/**
+ * The territory markup for a copy of the map: still tapped by its places (`data-territory-id`),
+ * but with no ids, roles, names or tab stops to repeat the map's own.
+ */
+export function inertMarkup(geometry: PreparedGeometry): string {
+  const cached = inertCopies.get(geometry);
+  if (cached !== undefined) return cached;
+  const markup = geometry.markup.replace(/\s(?:id|role|tabindex|aria-label)="[^"]*"/g, "");
+  inertCopies.set(geometry, markup);
+  return markup;
+}
+
+/**
  * Region borders, drawn from the same outlines as the regions but in their own layer, so rivers
  * can sit between the territory wash and the borders.
  */
@@ -77,6 +106,7 @@ const Borders = memo(function Borders({
 
 export function VectorLayer({
   contextLabels,
+  copies,
   forecast,
   game,
   geometry,
@@ -97,6 +127,7 @@ export function VectorLayer({
   const anchor = (id: TerritoryId) => territoryAnchor(map, id);
   const showDetail = level !== "overview";
   const highlighted = highlightedTerritoryId(view);
+  const shifts = copies ?? [0];
 
   return (
     <svg
@@ -135,51 +166,67 @@ export function VectorLayer({
         })}
       </defs>
       <style>{territoryStyles(scenario, map, game, view, factionColor)}</style>
-      <Geometry markup={geometry.markup} />
-      <g className="map-shapes">
-        {[...map.territories].map(([territoryId, entry]) =>
-          entry.shape === undefined ? null : (
-            <circle
-              aria-label={territoryName(scenario, territoryId)}
-              className="map-region map-shape"
-              cx={entry.shape.x}
-              cy={entry.shape.y}
-              data-territory-id={territoryId}
-              key={territoryId}
-              r={Math.max(entry.shape.r, 9 * unit)}
-              role="button"
-              tabIndex={0}
-            />
-          )
-        )}
-      </g>
-      <RiverLayer level={level} rivers={map.rivers} unit={unit} />
-      <Borders outlines={geometry.outlines} seaZones={geometry.seaZones} />
-      <g className="map-highlights" aria-hidden="true">
-        {view.changedTerritoryIds.map((id) => (
-          <Highlight geometry={geometry} key={`changed-${id}`} kind="changed" map={map} territoryId={id} />
-        ))}
-        {view.destinationIds.map((id) => (
-          <Highlight geometry={geometry} key={`destination-${id}`} kind="destination" map={map} territoryId={id} />
-        ))}
-        {highlighted === undefined ? null : (
-          <Highlight geometry={geometry} kind="origin" map={map} territoryId={highlighted} />
-        )}
-      </g>
-      <g className="map-sea-lanes" aria-hidden="true">
-        {seaLanes(scenario).map((connection) => {
-          const [a, b] = connection.between;
-          const curve = routeCurve(anchor(a), anchor(b), 0.12);
-          return (
-            <path
-              d={`M ${String(curve.start.x)} ${String(curve.start.y)} Q ${String(curve.control.x)} ${String(curve.control.y)} ${String(curve.end.x)} ${String(curve.end.y)}`}
-              key={`${a}-${b}`}
-              strokeDasharray={`${String(2 * unit)} ${String(5 * unit)}`}
-              strokeWidth={1.6 * unit}
-            />
-          );
-        })}
-      </g>
+      {shifts.map((shift) => {
+        const copy = shift !== 0;
+        return (
+          <WorldCopy key={shift} shift={shift}>
+            {copy ? <Geometry markup={inertMarkup(geometry)} /> : <Geometry markup={geometry.markup} />}
+            <g className="map-shapes">
+              {[...map.territories].map(([territoryId, entry]) =>
+                entry.shape === undefined ? null : (
+                  <circle
+                    className="map-region map-shape"
+                    cx={entry.shape.x}
+                    cy={entry.shape.y}
+                    data-territory-id={territoryId}
+                    key={territoryId}
+                    r={Math.max(entry.shape.r, 9 * unit)}
+                    {...(copy
+                      ? {}
+                      : { "aria-label": territoryName(scenario, territoryId), role: "button", tabIndex: 0 })}
+                  />
+                )
+              )}
+            </g>
+            <RiverLayer level={level} rivers={map.rivers} unit={unit} />
+            <Borders outlines={geometry.outlines} seaZones={geometry.seaZones} />
+            <g className="map-highlights" aria-hidden="true">
+              {view.changedTerritoryIds.map((id) => (
+                <Highlight geometry={geometry} key={`changed-${id}`} kind="changed" map={map} territoryId={id} />
+              ))}
+              {view.destinationIds.map((id) => (
+                <Highlight
+                  geometry={geometry}
+                  key={`destination-${id}`}
+                  kind="destination"
+                  map={map}
+                  territoryId={id}
+                />
+              ))}
+              {highlighted === undefined ? null : (
+                <Highlight geometry={geometry} kind="origin" map={map} territoryId={highlighted} />
+              )}
+            </g>
+            <g className="map-sea-lanes" aria-hidden="true">
+              {seaLanes(scenario).map((connection) => {
+                const [a, b] = connection.between;
+                // On a whole-world map a lane across the far side runs the short way.
+                const from = anchor(a);
+                const to = anchor(b);
+                const curve = routeCurve(from, { ...to, x: nearestCopy(to.x, from.x, map) }, 0.12);
+                return (
+                  <path
+                    d={`M ${String(curve.start.x)} ${String(curve.start.y)} Q ${String(curve.control.x)} ${String(curve.control.y)} ${String(curve.end.x)} ${String(curve.end.y)}`}
+                    key={`${a}-${b}`}
+                    strokeDasharray={`${String(2 * unit)} ${String(5 * unit)}`}
+                    strokeWidth={1.6 * unit}
+                  />
+                );
+              })}
+            </g>
+          </WorldCopy>
+        );
+      })}
       {/* The screen-space underlay (rail), above the shapes and under every name. */}
       {underlay === undefined ? null : (
         <g
@@ -189,83 +236,88 @@ export function VectorLayer({
           {underlay}
         </g>
       )}
-      <WaterLabelLayer unit={unit} water={water} />
-      <g className="map-context-labels" aria-hidden="true">
-        {contextLabels.map((label) => (
-          <text
-            fontSize={contextLabelType.fontSize * unit}
-            key={label.text}
-            letterSpacing={contextLabelType.letterSpacing * unit}
-            textAnchor="middle"
-            x={label.x}
-            y={label.y}
-          >
-            {label.text.toUpperCase()}
-          </text>
-        ))}
-      </g>
-      <g className="map-territory-labels" aria-hidden="true">
-        {[...map.territories].map(([territoryId, entry]) => {
-          if ((entry.label.tier === "detail" && !showDetail) || hiddenNames.has(territoryId)) return null;
-          const name = territoryName(scenario, territoryId);
-          return (
-            <text
-              className={geometry.seaZones.has(territoryId) ? "map-zone-name" : undefined}
-              fontSize={labelPx * unit}
-              key={territoryId}
-              strokeWidth={3.5 * unit}
-              textAnchor="middle"
-              x={entry.label.x}
-              y={entry.label.y}
-            >
-              {name}
-            </text>
-          );
-        })}
-      </g>
-      <g className="map-cities" aria-hidden="true">
-        {scenario.cities.map((city) => {
-          const position = map.cities.get(city.id);
-          if (position === undefined || hiddenOrnaments.has(cityId(city.id))) return null;
-          const controller = game.cityControl[city.id];
-          // A city is named only at the closest zoom, after the district names (from the operational zoom).
-          const labelled = level === "detail";
-          return (
-            <g key={city.id}>
-              <circle
-                cx={position.x}
-                cy={position.y}
-                fill={controller === undefined ? "hsla(41, 43%, 73%, 1)" : factionColor(controller)}
-                r={3.4 * unit}
-                stroke="hsla(25, 20%, 12%, 1)"
-                strokeWidth={1.1 * unit}
-              />
-              {labelled ? (
+      {shifts.map((shift) => (
+        <WorldCopy key={shift} shift={shift}>
+          <WaterLabelLayer unit={unit} water={water} />
+          <g className="map-context-labels" aria-hidden="true">
+            {contextLabels.map((label) => (
+              <text
+                fontSize={contextLabelType.fontSize * unit}
+                key={label.text}
+                letterSpacing={contextLabelType.letterSpacing * unit}
+                textAnchor="middle"
+                x={label.x}
+                y={label.y}
+              >
+                {label.text.toUpperCase()}
+              </text>
+            ))}
+          </g>
+          <g className="map-territory-labels" aria-hidden="true">
+            {[...map.territories].map(([territoryId, entry]) => {
+              if ((entry.label.tier === "detail" && !showDetail) || hiddenNames.has(territoryId)) return null;
+              const name = territoryName(scenario, territoryId);
+              return (
                 <text
+                  className={geometry.seaZones.has(territoryId) ? "map-zone-name" : undefined}
                   fontSize={labelPx * unit}
-                  strokeWidth={3 * unit}
-                  x={position.x + 5.5 * unit}
-                  y={position.y + 4 * unit}
+                  key={territoryId}
+                  strokeWidth={3.5 * unit}
+                  textAnchor="middle"
+                  x={entry.label.x}
+                  y={entry.label.y}
                 >
-                  {city.name}
+                  {name}
                 </text>
-              ) : null}
-            </g>
-          );
-        })}
-      </g>
-      {orderLines ? (
-        <RouteLayer
-          anchor={anchor}
-          factionColor={factionColor}
-          {...(forecast === undefined ? {} : { forecast })}
-          game={game}
-          scenario={scenario}
-          subPoint={(id) => map.subTerritories?.entries.get(id)?.capital}
-          unit={unit}
-          view={view}
-        />
-      ) : null}
+              );
+            })}
+          </g>
+          <g className="map-cities" aria-hidden="true">
+            {scenario.cities.map((city) => {
+              const position = map.cities.get(city.id);
+              if (position === undefined || hiddenOrnaments.has(cityId(city.id))) return null;
+              const controller = game.cityControl[city.id];
+              // A city is named only at the closest zoom, after the district names (from the operational zoom).
+              const labelled = level === "detail";
+              return (
+                <g key={city.id}>
+                  <circle
+                    cx={position.x}
+                    cy={position.y}
+                    fill={controller === undefined ? "hsla(41, 43%, 73%, 1)" : factionColor(controller)}
+                    r={3.4 * unit}
+                    stroke="hsla(25, 20%, 12%, 1)"
+                    strokeWidth={1.1 * unit}
+                  />
+                  {labelled ? (
+                    <text
+                      fontSize={labelPx * unit}
+                      strokeWidth={3 * unit}
+                      x={position.x + 5.5 * unit}
+                      y={position.y + 4 * unit}
+                    >
+                      {city.name}
+                    </text>
+                  ) : null}
+                </g>
+              );
+            })}
+          </g>
+          {orderLines ? (
+            <RouteLayer
+              anchor={anchor}
+              factionColor={factionColor}
+              {...(forecast === undefined ? {} : { forecast })}
+              game={game}
+              scenario={scenario}
+              subPoint={(id) => map.subTerritories?.entries.get(id)?.capital}
+              unit={unit}
+              view={view}
+              {...(map.wrapWidth === undefined ? {} : { wrapWidth: map.wrapWidth })}
+            />
+          ) : null}
+        </WorldCopy>
+      ))}
     </svg>
   );
 }

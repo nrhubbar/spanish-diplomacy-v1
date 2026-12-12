@@ -81,6 +81,11 @@
   padding-bottom: 0;
 }
 
+// Groups the choices only to fix them while the game is set up: it adds no box of its own.
+.setup-fields {
+  display: contents;
+}
+
 // Back and Start in a bar that never scrolls away, however many sides
 // (1805 has 22). It spans the card, on the card's paper, and sticks to the bottom of the window.
 .setup-bar {
@@ -122,11 +127,18 @@
 
 .scenario-picker {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
   max-width: 22rem;
   margin-top: 1.25rem;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+// A select is as wide as its longest option ("… (Experimental)"); it must still fit a 320 px phone.
+.scenario-picker select {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .scenario-picker input {
@@ -136,6 +148,18 @@
   background: transparent;
   color: inherit;
   font: inherit;
+}
+
+// A scenario still being built, after its name in the pickers.
+.experimental-tag {
+  justify-self: start;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .faction-grid {

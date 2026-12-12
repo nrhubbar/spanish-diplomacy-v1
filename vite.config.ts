@@ -53,5 +53,11 @@ export default defineConfig({
   },
   server: {
     open: false
+  },
+  // The planning workers load the scenarios on demand, as the game does: that needs module workers.
+  // They ship the scenarios as the game does, or the data they plan on would not be the game's.
+  worker: {
+    format: "es",
+    plugins: () => [stripCitations()]
   }
 });

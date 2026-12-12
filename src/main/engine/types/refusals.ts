@@ -39,6 +39,8 @@ interface AtSite<Code extends string> extends Plain<Code> {
 
 /** Any order, whichever module owns it. */
 export type OrderRefusal =
+  /** The consent rule: ground held by a side the mover has no case for war against. */
+  | (Plain<"no-case-for-war"> & { readonly against: FactionId })
   | Plain<"one-order-per-unit">
   | Plain<"order-of-another-faction">
   | Plain<"order-unavailable">
@@ -212,6 +214,9 @@ export type DiplomacyRefusal =
   | (Plain<"too-many-pacts"> & { readonly max: number })
   | Plain<"duplicate-clause">
   | Plain<"nothing-to-revoke">
+  | Plain<"no-consent-rule">
+  /** The consent rule: a promise to attack, or an ultimatum, against a side the sender has no case for war against. */
+  | (Plain<"case-needed"> & { readonly against: FactionId })
   | Plain<"party-committed">
   | Plain<"pact-not-joinable">
   | Plain<"ultimatum-author">

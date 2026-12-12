@@ -169,6 +169,14 @@ export interface UltimatumOrdersOutcome {
   readonly ordersRun: number;
 }
 
+/** A case for war begun, made (the side may now move against the other) or dropped. Public. */
+export interface WarCaseOutcome {
+  readonly against: FactionId;
+  readonly by: FactionId;
+  readonly kind: "war-case";
+  readonly step: "begun" | "dropped" | "made";
+}
+
 /** Two sides are at war, because a target refused an ultimatum. Public. */
 export interface WarDeclaredOutcome {
   readonly between: readonly [FactionId, FactionId];
@@ -213,6 +221,7 @@ export type DiplomacyTurnOutcome =
   | PromiseBrokenOutcome
   | UltimatumAnsweredOutcome
   | UltimatumOrdersOutcome
+  | WarCaseOutcome
   | WarDeclaredOutcome
   | WarEndedOutcome
   | StatementBrokenOutcome

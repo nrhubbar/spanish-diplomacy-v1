@@ -66,6 +66,8 @@
     "ApiPOSTRequestSeatGamePermission4D5E25F4": "AWS::Lambda::Permission",
     "ApiPOSTSetName02CE3747": "AWS::ApiGatewayV2::Route",
     "ApiPOSTSetNameGamePermissionAED6007A": "AWS::Lambda::Permission",
+    "ApiPOSTSetWarCase88509917": "AWS::ApiGatewayV2::Route",
+    "ApiPOSTSetWarCaseGamePermissionBA475013": "AWS::Lambda::Permission",
     "ApiPOSTStartGame8395355B": "AWS::ApiGatewayV2::Route",
     "ApiPOSTStartGameGamePermission9AED5E06": "AWS::Lambda::Permission",
     "ApiPOSTStartSeatC785D2C7": "AWS::ApiGatewayV2::Route",

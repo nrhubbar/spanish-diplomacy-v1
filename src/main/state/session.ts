@@ -20,6 +20,8 @@ export type Session =
       readonly feedback?: Feedback;
       readonly phase: "setup";
       readonly scenarioId: ScenarioId;
+      /** Start was pressed: the host is setting the game up (its computer players plan their first turn). */
+      readonly starting?: true;
     }
   | {
       readonly factionId: FactionId;

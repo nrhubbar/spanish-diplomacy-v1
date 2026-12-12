@@ -3,7 +3,7 @@ import { maxTreatyCommands } from "../../../server/http/treaties";
 import { viewFor } from "../../../main/engine/visibility";
 import { resolveTurn, type TurnDeps } from "../../../server/turn";
 import { airWorld } from "../../diplomacy/fixture";
-import { bodyOf, north, plain, record, republic, rig, south, transfer, turnOf, type Rig } from "./treatyKit";
+import { bodyOf, funds, north, plain, record, republic, rig, south, transfer, turnOf, type Rig } from "./treatyKit";
 
 const ask = (
   r: Rig,
@@ -197,6 +197,36 @@ describe("EndAgreement", () => {
       turnOf(r.gameId, republic, { agreementId: "nothing-1", how: "notice" })
     );
     expect(reply.body).toEqual({ code: "bad-treaty", refusal: { code: "agreement-unknown" } });
+  });
+});
+
+describe("SetWarCase", () => {
+  it("runs the war-case command, refused in a game without the consent rule", async () => {
+    const r = await rig();
+    const reply = await r.send("ana", "SetWarCase", turnOf(r.gameId, republic, { against: north }));
+    expect(reply.body).toEqual({ code: "bad-treaty", refusal: { code: "no-consent-rule" } });
+    const dropped = await r.send(
+      "ana",
+      "SetWarCase",
+      turnOf(r.gameId, republic, { against: north, drop: true, undo: true })
+    );
+    expect(dropped.body).toEqual({ code: "bad-treaty", refusal: { code: "no-consent-rule" } });
+  });
+
+  it("begins a case in a game with the consent rule, and drops it again", async () => {
+    const withConsent = airWorld();
+    const r = await rig({
+      scenario: {
+        ...withConsent,
+        diplomacy: { ...withConsent.diplomacy!, consent: { cost: { [funds]: 1 }, turns: 2 } }
+      }
+    });
+    const begun = await r.send("ana", "SetWarCase", turnOf(r.gameId, republic, { against: north }));
+    expect(begun.status).toBe(200);
+    expect((await record(r)).state.diplomacy?.caseRequests).toEqual([{ against: north, by: republic }]);
+    const dropped = await r.send("ana", "SetWarCase", turnOf(r.gameId, republic, { against: north, drop: true }));
+    expect(dropped.status).toBe(200);
+    expect((await record(r)).state.diplomacy?.caseRequests).toEqual([{ against: north, by: republic, drop: true }]);
   });
 });
 

@@ -94,6 +94,7 @@ import type { MarkDraftCommandInput, MarkDraftCommandOutput } from "./commands/M
 import type { ReadySeatCommandInput, ReadySeatCommandOutput } from "./commands/ReadySeatCommand";
 import type { RequestSeatCommandInput, RequestSeatCommandOutput } from "./commands/RequestSeatCommand";
 import type { SetNameCommandInput, SetNameCommandOutput } from "./commands/SetNameCommand";
+import type { SetWarCaseCommandInput, SetWarCaseCommandOutput } from "./commands/SetWarCaseCommand";
 import type { StartGameCommandInput, StartGameCommandOutput } from "./commands/StartGameCommand";
 import type { StartSeatCommandInput, StartSeatCommandOutput } from "./commands/StartSeatCommand";
 import type { StopGameCommandInput, StopGameCommandOutput } from "./commands/StopGameCommand";
@@ -141,6 +142,7 @@ export type ServiceInputTypes =
   | ReadySeatCommandInput
   | RequestSeatCommandInput
   | SetNameCommandInput
+  | SetWarCaseCommandInput
   | StartGameCommandInput
   | StartSeatCommandInput
   | StopGameCommandInput
@@ -178,6 +180,7 @@ export type ServiceOutputTypes =
   | ReadySeatCommandOutput
   | RequestSeatCommandOutput
   | SetNameCommandOutput
+  | SetWarCaseCommandOutput
   | StartGameCommandOutput
   | StartSeatCommandOutput
   | StopGameCommandOutput

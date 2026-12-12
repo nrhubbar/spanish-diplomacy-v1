@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { basisShape, positiveWholeSchema, slugSchema, wholeSchema } from "./coreSchema.ts";
+import { basisShape, positiveWholeSchema, resourcesSchema, slugSchema, wholeSchema } from "./coreSchema.ts";
 import { diplomacyStartSchema } from "./diplomacyStartSchema.ts";
 
 /**
@@ -129,6 +129,22 @@ export const diplomacySchema = z
         .meta({ description: "Sea trade through a commercial port. Absent: every trade pays percent." }),
       resourceId: slugSchema
     }),
+    consent: z
+      .strictObject({
+        turns: positiveWholeSchema.max(12).meta({
+          description: "Seasons, months or half-months of paid work before a case for war against one side is made."
+        }),
+        cost: resourcesSchema.meta({ description: "Paid at each income step while a case is being made." }),
+        turnsByFaction: z
+          .record(slugSchema, positiveWholeSchema.max(12))
+          .optional()
+          .meta({ description: "A side's own number of turns, where it is not `turns`." })
+      })
+      .optional()
+      .meta({
+        description:
+          "Manufacturing consent: a side may move armies into, raid or support battles in ground held by a side it is not at war with only once it has made a case for war against that side. Fighting, or an attack on a fellow pact member, makes the case at once. Absent: no case is needed."
+      }),
     start: diplomacyStartSchema.optional(),
     ...basisShape
   })

@@ -1,4 +1,3 @@
-import { type ComputerPlayerContext, generateComputerSubmission } from "../ai/computerPlayer";
 import { initialGameState, resolveTurn } from "../engine/resolution";
 import { entropyRolls, fromHex, type RollSource, toHex } from "../engine/rolls";
 import type {
@@ -10,6 +9,7 @@ import type {
   TurnOutcome,
   TurnResolutionResult
 } from "../engine/types";
+import { type PlanJob, runSync, type Steps } from "./planning";
 import { validateSubmission } from "../engine/validation";
 import { outcomesFor } from "../engine/visibility";
 import { beforePlanning } from "../engine/weather";
@@ -70,7 +70,17 @@ export function replayTurn(
 }
 
 export function createGame(scenario: Scenario, game: NewGame, now: number, planning: Uint8Array): GameRecord {
-  return openTurn(
+  return runSync(scenario, createGameSteps(scenario, game, now, planning));
+}
+
+/** `createGame`, stopping for its computer players' first orders. */
+export function* createGameSteps(
+  scenario: Scenario,
+  game: NewGame,
+  now: number,
+  planning: Uint8Array
+): Steps<GameRecord> {
+  return yield* openTurn(
     scenario,
     {
       ...game,
@@ -128,15 +138,8 @@ export function turnRecord(
 export const computerHistory = (record: GameRecord, factionId: FactionId): readonly (readonly TurnOutcome[])[] =>
   record.turns.map((turn) => outcomesSeen(turn, factionId));
 
-/** The memory a computer player plans with: that history, and the last turn's outcomes. */
-export function computerMemory(record: GameRecord, factionId: FactionId): ComputerPlayerContext {
-  const history = computerHistory(record, factionId);
-  const previousOutcomes = history.at(-1);
-  return { history, ...(previousOutcomes === undefined ? {} : { previousOutcomes }) };
-}
-
 /** Opens a turn for planning: its weather, every computer player's orders, and the clocks. */
-function openTurn(scenario: Scenario, record: GameRecord, now: number, planning: Uint8Array): GameRecord {
+function* openTurn(scenario: Scenario, record: GameRecord, now: number, planning: Uint8Array): Steps<GameRecord> {
   // Step 0: the turn's weather is in the state before anyone plans. The computer players'
   // tie-breaks draw from the same fresh bytes: their choices are fixed in the saved orders before
   // anyone can see them, and the resolution's bytes are separate, so planning never decides a die.
@@ -147,17 +150,13 @@ function openTurn(scenario: Scenario, record: GameRecord, now: number, planning:
     .map((faction) => faction.id)
     .filter((id) => seatOf(record, id).kind === "computer");
   const histories = Object.fromEntries(computers.map((id) => [id, computerHistory(record, id)]));
-  const planned: Partial<Record<FactionId, readonly Order[]>> = {};
-  scenario.factions.forEach((faction, index) => {
-    if (!computers.includes(faction.id)) return;
-    planned[faction.id] = generateComputerSubmission(
-      scenario,
-      state,
-      faction.id,
-      rolls.computer(state.turnNumber, index),
-      computerMemory(record, faction.id)
-    ).orders;
-  });
+  // Each computer plans alone, from its own stream (`planning.ts`): the host may run them at once.
+  const jobs = scenario.factions.flatMap((faction, factionIndex): PlanJob[] =>
+    computers.includes(faction.id)
+      ? [{ factionId: faction.id, factionIndex, history: histories[faction.id] ?? [] }]
+      : []
+  );
+  const planned = jobs.length === 0 ? {} : yield { jobs, planningEntropy, scenarioId: scenario.id, state };
   // The computer players decide which promises to keep, then draft treaties, through the same commands a person uses.
   const diplomatic = planDiplomacy(scenario, state, computers, planned, histories, rolls);
   const orders = Object.fromEntries(
@@ -222,7 +221,7 @@ function seatOf(record: GameRecord, factionId: FactionId): GameRecord["seats"][F
 }
 
 /** Resolves the turn from every faction's saved orders, then opens the next one unless the game is won. */
-function resolve(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy): GameRecord {
+function* resolve(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy): Steps<GameRecord> {
   const submissions = scenario.factions.map((faction): PlayerSubmission => {
     const saved = record.orders[faction.id];
     return {
@@ -276,7 +275,7 @@ function resolve(scenario: Scenario, record: GameRecord, now: number, entropy: R
       state: withChat(result.finalState, chat),
       status: "ended"
     };
-  return openTurn(
+  return yield* openTurn(
     scenario,
     { ...next, state: { ...withChat(result.finalState, chat), turnNumber: turnNumber + 1 } },
     now,
@@ -306,8 +305,13 @@ function withDropped(turn: TurnRecord, record: GameRecord): TurnRecord {
 const everyoneEnded = (record: GameRecord): boolean =>
   (Object.values(record.orders) as readonly FactionOrders[]).every((saved) => saved.ended);
 
-function resolveWhenReady(scenario: Scenario, record: GameRecord, now: number, entropy: ResolveEntropy): GameRecord {
-  return everyoneEnded(record) ? resolve(scenario, record, now, entropy) : record;
+function* resolveWhenReady(
+  scenario: Scenario,
+  record: GameRecord,
+  now: number,
+  entropy: ResolveEntropy
+): Steps<GameRecord> {
+  return everyoneEnded(record) ? yield* resolve(scenario, record, now, entropy) : record;
 }
 
 function refused(refusal: GameRefusal): CommandResult {
@@ -345,18 +349,30 @@ export function applyCommand(
   now: number,
   entropy: ResolveEntropy
 ): CommandResult {
-  const result = judge(scenario, record, playerId, command, now, entropy);
-  return result.ok && result.record !== record ? accepted({ ...result.record, version: record.version + 1 }) : result;
+  return runSync(scenario, applyCommandSteps(scenario, record, playerId, command, now, entropy));
 }
 
-function judge(
+/** `applyCommand`, stopping for the computer players' orders when the command opens a turn. */
+export function* applyCommandSteps(
   scenario: Scenario,
   record: GameRecord,
   playerId: PlayerId,
   command: GameCommand,
   now: number,
   entropy: ResolveEntropy
-): CommandResult {
+): Steps<CommandResult> {
+  const result = yield* judge(scenario, record, playerId, command, now, entropy);
+  return result.ok && result.record !== record ? accepted({ ...result.record, version: record.version + 1 }) : result;
+}
+
+function* judge(
+  scenario: Scenario,
+  record: GameRecord,
+  playerId: PlayerId,
+  command: GameCommand,
+  now: number,
+  entropy: ResolveEntropy
+): Steps<CommandResult> {
   if ((record.schemaVersion as number) !== recordSchemaVersion || record.rulesVersion !== rulesVersion)
     return refused({ code: "version-mismatch" });
   if (record.status === "ended") return refused({ code: "game-ended" });
@@ -365,27 +381,27 @@ function judge(
   switch (command.kind) {
     case "advance":
       return playersOf(record.seats).length === 0
-        ? accepted(resolve(scenario, record, now, entropy))
+        ? accepted(yield* resolve(scenario, record, now, entropy))
         : refused({ code: "not-your-seat" });
     case "expire":
-      return accepted(expire(scenario, record, now, entropy));
+      return accepted(yield* expireSteps(scenario, record, now, entropy));
     case "chat-clear-report":
       return clearChatReport(record, command.by, command.channel, command.id);
     default:
-      return applySeatCommand(scenario, record, playerId, command, now, entropy);
+      return yield* applySeatCommand(scenario, record, playerId, command, now, entropy);
   }
 }
 
 type SeatCommand = Extract<GameCommand, { readonly factionId: FactionId }>;
 
-function applySeatCommand(
+function* applySeatCommand(
   scenario: Scenario,
   record: GameRecord,
   playerId: PlayerId,
   command: SeatCommand,
   now: number,
   entropy: ResolveEntropy
-): CommandResult {
+): Steps<CommandResult> {
   const { factionId } = command;
   // Own keys only: the faction comes from the player.
   const seat = Object.hasOwn(record.seats, factionId) ? record.seats[factionId] : undefined;
@@ -410,11 +426,12 @@ function applySeatCommand(
       );
     case "save-orders":
     case "end-turn":
-      return applyOrders(scenario, record, saved, command, now, entropy);
+      return yield* applyOrders(scenario, record, saved, command, now, entropy);
     case "draft-treaty":
     case "mark-treaty":
     case "abandon-treaty":
     case "end-agreement":
+    case "war-case":
       return applyTreaty(scenario, record, saved, command);
     case "chat-say":
     case "chat-ask":
@@ -460,14 +477,14 @@ function reopen(
 export const maxReopens = 5;
 
 /** Saves a faction's orders whole, after checking every one against the board being planned on. */
-function applyOrders(
+function* applyOrders(
   scenario: Scenario,
   record: GameRecord,
   saved: FactionOrders,
   command: Extract<GameCommand, { readonly orders: unknown }>,
   now: number,
   entropy: ResolveEntropy
-): CommandResult {
+): Steps<CommandResult> {
   const ending = command.kind === "end-turn";
   // A repeated End Turn (a retry of one that arrived) is already done.
   if (saved.ended) return ending ? accepted(record) : refused({ code: "turn-ended" });
@@ -478,7 +495,7 @@ function applyOrders(
     return refused({ code: "stale-revision" });
   if (ending && command.revision === saved.revision)
     return accepted(
-      resolveWhenReady(
+      yield* resolveWhenReady(
         scenario,
         { ...record, orders: { ...record.orders, [command.factionId]: { ...saved, ended: true } } },
         now,
@@ -494,7 +511,12 @@ function applyOrders(
     revision: Math.max(command.revision, saved.revision)
   };
   return accepted(
-    resolveWhenReady(scenario, { ...record, orders: { ...record.orders, [command.factionId]: next } }, now, entropy)
+    yield* resolveWhenReady(
+      scenario,
+      { ...record, orders: { ...record.orders, [command.factionId]: next } },
+      now,
+      entropy
+    )
   );
 }
 
@@ -507,7 +529,10 @@ function applyTreaty(
   scenario: Scenario,
   record: GameRecord,
   saved: FactionOrders,
-  command: Extract<GameCommand, { readonly kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" }>
+  command: Extract<
+    GameCommand,
+    { readonly kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" | "war-case" }
+  >
 ): CommandResult {
   if (saved.ended) return refused({ code: "turn-ended" });
   const committed = new Set(
@@ -544,7 +569,18 @@ export function expireTurn(
   entropy: ResolveEntropy,
   graceMs = 0
 ): CommandResult {
-  const next = expire(scenario, record, now, entropy, graceMs);
+  return runSync(scenario, expireTurnSteps(scenario, record, now, entropy, graceMs));
+}
+
+/** `expireTurn`, stopping for the computer players' orders when the turn resolves. */
+export function* expireTurnSteps(
+  scenario: Scenario,
+  record: GameRecord,
+  now: number,
+  entropy: ResolveEntropy,
+  graceMs = 0
+): Steps<CommandResult> {
+  const next = yield* expireSteps(scenario, record, now, entropy, graceMs);
   return accepted(next === record ? record : { ...next, version: record.version + 1 });
 }
 
@@ -559,10 +595,22 @@ export function resolveReady(
   now: number,
   entropy: ResolveEntropy
 ): CommandResult {
+  return runSync(scenario, resolveReadySteps(scenario, record, now, entropy));
+}
+
+/** `resolveReady`, stopping for the computer players' orders for the next turn. */
+export function* resolveReadySteps(
+  scenario: Scenario,
+  record: GameRecord,
+  now: number,
+  entropy: ResolveEntropy
+): Steps<CommandResult> {
   if (record.status === "ended") return refused({ code: "game-ended" });
   if (record.status === "stopped") return refused({ code: "game-stopped" });
   return accepted(
-    everyoneEnded(record) ? { ...resolve(scenario, record, now, entropy), version: record.version + 1 } : record
+    everyoneEnded(record)
+      ? { ...(yield* resolve(scenario, record, now, entropy)), version: record.version + 1 }
+      : record
   );
 }
 
@@ -578,6 +626,16 @@ export function expire(
   entropy: ResolveEntropy,
   graceMs = 0
 ): GameRecord {
+  return runSync(scenario, expireSteps(scenario, record, now, entropy, graceMs));
+}
+
+function* expireSteps(
+  scenario: Scenario,
+  record: GameRecord,
+  now: number,
+  entropy: ResolveEntropy,
+  graceMs = 0
+): Steps<GameRecord> {
   if (record.status !== "planning") return record;
   const out = (Object.entries(record.orders) as [FactionId, FactionOrders][]).filter(
     ([id, saved]) => !saved.ended && isSpent(record.clocks[id], now, graceMs)
@@ -586,7 +644,7 @@ export function expire(
   const ended = Object.fromEntries(
     out.map(([id, saved]): [string, FactionOrders] => [id, { ...saved, ended: true, timedOut: true }])
   );
-  return resolveWhenReady(scenario, { ...record, orders: { ...record.orders, ...ended } }, now, entropy);
+  return yield* resolveWhenReady(scenario, { ...record, orders: { ...record.orders, ...ended } }, now, entropy);
 }
 
 /**

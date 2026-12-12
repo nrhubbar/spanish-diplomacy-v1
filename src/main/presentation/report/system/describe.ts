@@ -64,6 +64,7 @@ const treatyKinds: Readonly<Record<DiplomacyTurnOutcome["kind"], true>> = {
   "statement-broken": true,
   "ultimatum-answered": true,
   "ultimatum-orders": true,
+  "war-case": true,
   "war-declared": true,
   "war-ended": true
 };

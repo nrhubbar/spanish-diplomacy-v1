@@ -15,6 +15,7 @@ import type {
   TerritoryId
 } from "../types";
 import { clauseFactions, diplomacyOf } from "./state";
+import { barredBy } from "./consent";
 import { diplomacyView } from "./view";
 import { tradeLinked } from "./tradeLink";
 
@@ -202,6 +203,24 @@ function checkGiveItem(
   return closedBy(scenario, state, clause.to, itemId).length > 0 ? { code: "item-closed" } : undefined;
 }
 
+/**
+ * The consent rule: a promise to attack ground is drafted only by sides with a case for war
+ * against everyone holding it (or Military Access there), so no promise binds a side to an
+ * attack the rules would refuse it.
+ */
+function caseNeeded(
+  scenario: Scenario,
+  state: GameState,
+  attackers: readonly FactionId[],
+  territoryId: TerritoryId
+): DiplomacyRefusal | undefined {
+  for (const attacker of attackers) {
+    const against = barredBy(scenario, state, attacker, territoryId)[0];
+    if (against !== undefined) return { against, code: "case-needed" };
+  }
+  return undefined;
+}
+
 /** Checks one clause on its own, against the board and the scenario's limits. */
 export function checkClause(
   context: ClauseContext,
@@ -234,14 +253,21 @@ export function checkClause(
       return clause.pactId === undefined
         ? checkPactRoom(context, clause, all)
         : checkJoin(context, clause, clause.pactId, all);
-    case "joint-attack":
+    case "joint-attack": {
       if (clause.attackers.length < 2 || !unique(clause.attackers)) return { code: "too-few-parties" };
       if (!knownTerritory(scenario, clause.territoryId)) return { code: "unknown-territory" };
+      const uncased = caseNeeded(scenario, state, clause.attackers, clause.territoryId);
+      if (uncased !== undefined) return uncased;
       return turnInRange(context, clause.turn) ? checkPactRoom(context, clause, all) : { code: "turn-out-of-range" };
+    }
     case "act-for-me": {
       if (clause.payer === clause.actor) return { code: "clause-same-side" };
       if (!knownTerritory(scenario, clause.action.territoryId)) return { code: "unknown-territory" };
       if (!turnInRange(context, clause.turn)) return { code: "turn-out-of-range" };
+      if (clause.action.kind !== "stay-out") {
+        const uncased = caseNeeded(scenario, state, [clause.actor], clause.action.territoryId);
+        if (uncased !== undefined) return uncased;
+      }
       return checkTransfer(context, clause.payer, clause.resourceId, clause.amount);
     }
     case "leave-pact": {

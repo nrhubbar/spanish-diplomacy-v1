@@ -10,6 +10,7 @@ import {
   selectedArmy
 } from "../../presentation/board/rail";
 import type { MapPackage, MapPoint, MapSubTerritory } from "../../scenarios/loader";
+import { unwrapLine } from "../camera";
 import type { MapLayerProps } from "./slots";
 
 type Point = { readonly x: number; readonly y: number };
@@ -56,9 +57,11 @@ export function RailLayer({
   const planned = useMemo(() => plannedRides(scenario, game, view.plannedOrders), [game, scenario, view.plannedOrders]);
   if (stationPoints(map).size === 0 || links.length === 0) return null;
 
-  const station = (id: SubTerritoryId): Point | undefined => {
+  /** A station on screen; with `near`, on the side of the world that station is on (a line's far end). */
+  const station = (id: SubTerritoryId, near?: SubTerritoryId): Point | undefined => {
     const entry = stationPoints(map).get(id);
-    return entry === undefined ? undefined : toScreen(entry.capital);
+    const from = near === undefined ? undefined : stationPoints(map).get(near)?.capital;
+    return entry === undefined ? undefined : toScreen(entry.capital, from);
   };
   const branchLines = narrow ? level === "detail" : level !== "overview";
   const shown = rail
@@ -72,7 +75,7 @@ export function RailLayer({
     <g aria-hidden="true" className="rail-layer" data-testid="rail-layer">
       {shown.map((link) => {
         const a = station(link.a);
-        const b = station(link.b);
+        const b = station(link.b, link.a);
         if (a === undefined || b === undefined) return null;
         const d = curve(a, b, link.a < link.b ? 1 : -1);
         const width = 0.8 + 0.45 * link.level;
@@ -107,7 +110,8 @@ export function RailLayer({
         );
       })}
       {traced.map((route) => {
-        const points = routePoints(scenario, map, route).map(toScreen);
+        const line = unwrapLine(routePoints(scenario, map, route), map);
+        const points = line.map((point) => toScreen(point, line[0]));
         return points.length < 2 ? null : (
           <path
             className="move-route"

@@ -103,8 +103,8 @@ hold the handlers, `load.ts` the shared load-and-save.
 
 ## Treaty actions (`http/treaties.ts`)
 
-Five actions, `POST /CreateDraft`, `/AmendDraft`, `/MarkDraft`, `/AbandonDraft`, `/EndAgreement`, run the game service's
-`draft-treaty`, `mark-treaty`, `abandon-treaty` and `end-agreement` commands exactly as a local game does and save with the
+Six actions, `POST /CreateDraft`, `/AmendDraft`, `/MarkDraft`, `/AbandonDraft`, `/EndAgreement`, `/SetWarCase`, run the game
+service's `draft-treaty`, `mark-treaty`, `abandon-treaty`, `end-agreement` and `war-case` commands exactly as a local game does and save with the
 version they loaded (redone on a lost race). They are not orders: they change the board being planned on at once, and a seat
 that has ended its turn is refused (`turn-ended`), as after the deadline (`deadline-passed`).
 

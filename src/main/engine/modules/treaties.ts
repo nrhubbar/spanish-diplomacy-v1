@@ -1,3 +1,4 @@
+import { casesAtIncome } from "../diplomacy/consent";
 import { landItems } from "../diplomacy/items";
 import { keepHandedGround, revealTreaties } from "../diplomacy/reveal";
 import { incomeWithPacts } from "../diplomacy/settle";
@@ -13,7 +14,7 @@ export function treatyModule(): TurnModule {
     id: "treaties",
     steps: {
       control: keepHandedGround,
-      income: incomeWithPacts,
+      income: (draft) => casesAtIncome(incomeWithPacts(draft)),
       reveal: (draft) =>
         settleUltimatums(planUltimatums(draft.input.scenario, draft.input.start, draft.input.submissions))(
           revealTreaties(draft)

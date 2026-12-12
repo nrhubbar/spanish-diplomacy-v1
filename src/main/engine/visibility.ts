@@ -291,6 +291,7 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
       return { factionIds: [outcome.author], scope: "owner" };
     case "ultimatum-answered":
       return { factionIds: outcome.parties, scope: "owner" };
+    case "war-case":
     case "war-declared":
     case "war-ended":
     case "crisis-started":

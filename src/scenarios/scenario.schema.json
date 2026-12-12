@@ -27,6 +27,10 @@
       "description": "Shown in the game setup and online pickers, and served online. A tutorial package is false.",
       "type": "boolean"
     },
+    "experimental": {
+      "description": "true: still being built; the setup and online pickers show an Experimental tag after its name.",
+      "type": "boolean"
+    },
     "map": {
       "type": "string",
       "minLength": 1,
@@ -1184,6 +1188,23 @@
                   "hold"
                 ]
               },
+              "holdUntil": {
+                "description": "With stance hold: when the hold ends. Absent: it never ends. With both fields, whichever comes first ends it.",
+                "type": "object",
+                "properties": {
+                  "turn": {
+                    "description": "From this turn on the side fights.",
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "attacked": {
+                    "description": "true: the side fights once it has fought a battle with any other side.",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
               "computer": {
                 "type": "object",
                 "properties": {
@@ -1526,6 +1547,23 @@
                       "fight",
                       "hold"
                     ]
+                  },
+                  "holdUntil": {
+                    "description": "With stance hold: when the hold ends. Absent: it never ends. With both fields, whichever comes first ends it.",
+                    "type": "object",
+                    "properties": {
+                      "turn": {
+                        "description": "From this turn on the side fights.",
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "attacked": {
+                        "description": "true: the side fights once it has fought a battle with any other side.",
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
                   },
                   "computer": {
                     "type": "object",
@@ -6689,6 +6727,51 @@
             "maxPerFaction",
             "percent",
             "resourceId"
+          ],
+          "additionalProperties": false
+        },
+        "consent": {
+          "description": "Manufacturing consent: a side may move armies into, raid or support battles in ground held by a side it is not at war with only once it has made a case for war against that side. Fighting, or an attack on a fellow pact member, makes the case at once. Absent: no case is needed.",
+          "type": "object",
+          "properties": {
+            "turns": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 12,
+              "description": "Seasons, months or half-months of paid work before a case for war against one side is made."
+            },
+            "cost": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "description": "Stable kebab-case identifier. Never shown to players."
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "description": "Paid at each income step while a case is being made."
+            },
+            "turnsByFaction": {
+              "description": "A side's own number of turns, where it is not `turns`.",
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "description": "Stable kebab-case identifier. Never shown to players."
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 12
+              }
+            }
+          },
+          "required": [
+            "turns",
+            "cost"
           ],
           "additionalProperties": false
         },

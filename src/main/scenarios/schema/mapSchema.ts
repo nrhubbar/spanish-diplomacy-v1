@@ -43,6 +43,10 @@ export const mapSchema = z
     id: slug,
     viewBox: rect.meta({ description: "Coordinate space for geometry, anchors, and labels." }),
     focus: rect.meta({ description: "Area framed by the camera when a game starts." }),
+    wrapWidth: z.number().positive().optional().meta({
+      description:
+        "A map of the whole world: its east and west edges are one meridian, and it repeats every this many view box units (a full turn of longitude). The camera pans east and west without end. Absent: the map stops at its view box."
+    }),
     background: color.meta({
       description: "Fill for space outside the terrain layers; relief layers fade into it at their edges."
     }),

@@ -33,6 +33,8 @@ export interface ScenarioSummary {
   readonly id: ScenarioId;
   /** False for a package the pickers leave out (the tutorial); `chooseScenario` still starts it. */
   readonly listed: boolean;
+  /** Still being built: the pickers show an Experimental tag after its name. */
+  readonly experimental: boolean;
   readonly name: string;
   readonly snapshotLabel: string;
 }
@@ -138,6 +140,7 @@ export function createScenarioRegistry(...sourceSets: readonly PackageSources[])
       [...packages.values()].map(({ scenario }) => ({
         id: scenario.id,
         listed: scenario.listed !== false,
+        experimental: scenario.experimental === true,
         name: scenario.name,
         snapshotLabel: scenario.snapshotLabel
       })),

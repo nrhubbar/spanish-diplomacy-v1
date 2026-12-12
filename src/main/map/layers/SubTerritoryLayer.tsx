@@ -1,4 +1,4 @@
-import { type JSX, memo } from "react";
+import { Fragment, type JSX, memo, type ReactNode } from "react";
 import { requireFaction } from "../../engine/lookup";
 import { hasSubTerritories } from "../../presentation/board/holdings";
 import type { FactionId, GameState, Scenario, SubTerritoryDefinition, TerritoryId } from "../../engine/types";
@@ -54,10 +54,34 @@ function partitionOf({ game, scenarioPackage }: MapLayerProps): Partition | unde
 }
 
 /** The map-to-screen transform as an SVG attribute: the camera is a uniform scale plus a shift. */
-function screenTransform(toScreen: MapLayerProps["toScreen"]): { readonly scale: number; readonly transform: string } {
+function screenTransform(props: MapLayerProps): { readonly scale: number; readonly transform: string } {
+  const toScreen = props.toScreenFlat ?? props.toScreen;
   const origin = toScreen({ x: 0, y: 0 });
   const scale = toScreen({ x: 1, y: 0 }).x - origin.x;
   return { scale, transform: `translate(${String(origin.x)} ${String(origin.y)}) scale(${String(scale)})` };
+}
+
+/** Map-unit drawing repeated for each copy of a whole-world map in view (`copies`). */
+function EachCopy({
+  children,
+  copies
+}: {
+  readonly children: ReactNode;
+  readonly copies?: readonly number[];
+}): JSX.Element {
+  return (
+    <>
+      {(copies ?? [0]).map((shift) =>
+        shift === 0 ? (
+          <Fragment key={shift}>{children}</Fragment>
+        ) : (
+          <g key={shift} transform={`translate(${String(shift)} 0)`}>
+            {children}
+          </g>
+        )
+      )}
+    </>
+  );
 }
 
 interface WashProps {
@@ -103,7 +127,7 @@ export function SubTerritoryWash(props: SubTerritoryLayerProps): JSX.Element | n
   const needed = partition !== undefined && (partition.contested.size > 0 || props.borders === true);
   const paths = useSubTerritoryPaths(needed ? partition.svgPath : undefined);
   if (!needed || paths === undefined) return null;
-  const { scale, transform } = screenTransform(props.toScreen);
+  const { scale, transform } = screenTransform(props);
   return (
     <svg aria-hidden="true" className="map-layer sub-territory-wash">
       <defs>
@@ -118,13 +142,15 @@ export function SubTerritoryWash(props: SubTerritoryLayerProps): JSX.Element | n
         </pattern>
       </defs>
       <g transform={transform}>
-        <WashPaths
-          borders={props.borders ?? false}
-          contested={partition.contested}
-          game={props.game}
-          paths={paths}
-          scenario={props.scenarioPackage.scenario}
-        />
+        <EachCopy {...(props.copies === undefined ? {} : { copies: props.copies })}>
+          <WashPaths
+            borders={props.borders ?? false}
+            contested={partition.contested}
+            game={props.game}
+            paths={paths}
+            scenario={props.scenarioPackage.scenario}
+          />
+        </EachCopy>
       </g>
     </svg>
   );
@@ -154,12 +180,14 @@ export function SubTerritoryLayer(props: SubTerritoryLabelProps): JSX.Element | 
   const shows = (sub: SubTerritoryDefinition): boolean =>
     (sub.territoryId === focusedTerritory && clear.has(sub.id)) || nameShows(clear.get(sub.id), scale, props.maxScale);
   const focusedPath = focused === undefined ? undefined : paths?.get(focused);
-  const { scale, transform } = screenTransform(props.toScreen);
+  const { scale, transform } = screenTransform(props);
   return (
     <svg aria-hidden="true" className="map-layer sub-territory-labels">
       {focusedPath === undefined ? null : (
         <g transform={transform}>
-          <path className="sub-territory-focus-outline" d={focusedPath} fillRule="evenodd" />
+          <EachCopy {...(props.copies === undefined ? {} : { copies: props.copies })}>
+            <path className="sub-territory-focus-outline" d={focusedPath} fillRule="evenodd" />
+          </EachCopy>
         </g>
       )}
       {!zoomed || entries === undefined

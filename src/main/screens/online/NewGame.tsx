@@ -1,5 +1,6 @@
 import { type SyntheticEvent, type JSX, useId, useState } from "react";
 import { BackButton } from "../../components/BackButton";
+import { ExperimentalTag, ScenarioOptions } from "../../components/ScenarioOptions";
 import { useNavigate } from "react-router";
 import type { ScenarioId } from "../../engine/types";
 import { onlineTimerMinutes } from "../../game/clock";
@@ -59,12 +60,9 @@ export function NewGame({ remote }: { readonly remote: Remote }): JSX.Element {
               }}
               value={scenarioId}
             >
-              {scenarios.map((summary) => (
-                <option key={summary.id} value={summary.id}>
-                  {summary.name}
-                </option>
-              ))}
+              <ScenarioOptions scenarios={scenarios} />
             </select>
+            <ExperimentalTag summary={scenarios.find((summary) => summary.id === scenarioId)} />
           </label>
         ) : null}
         <label className="online-field">

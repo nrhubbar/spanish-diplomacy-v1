@@ -17,7 +17,7 @@ export function RoadLayer({
   const { map, scenario } = scenarioPackage;
   const segments = useMemo(() => roadSegments(scenario, map), [map, scenario]);
   if (segments.length === 0) return null;
-  const placed = segments.map((segment) => ({ ...segment, a: toScreen(segment.a), b: toScreen(segment.b) }));
+  const placed = segments.map((segment) => ({ ...segment, a: toScreen(segment.a), b: toScreen(segment.b, segment.a) }));
   return (
     <g className="road-layer" data-testid="road-layer">
       {placed.map(({ a, b, key, level }) => {

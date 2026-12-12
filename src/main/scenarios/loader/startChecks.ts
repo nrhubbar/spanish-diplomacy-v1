@@ -27,6 +27,14 @@ function sidesOf(clause: StartClause): readonly string[] {
  * judged by the engine's own rules once the scenario is indexed (`checkStartingPosition`).
  */
 export function checkStart(document: ScenarioDocument, issues: Issues): void {
+  const consent = document.diplomacy?.consent;
+  if (consent !== undefined) {
+    const factions = idSet(document.factions);
+    for (const id of Object.keys(consent.turnsByFaction ?? {}))
+      issues.ref("diplomacy.consent.turnsByFaction", id, factions, "faction");
+    const resources = idSet(document.resources);
+    for (const id of Object.keys(consent.cost)) issues.ref("diplomacy.consent.cost", id, resources, "resource");
+  }
   const start = document.diplomacy?.start;
   if (start === undefined) return;
   const factions = idSet(document.factions);

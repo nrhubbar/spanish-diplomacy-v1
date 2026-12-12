@@ -11,6 +11,7 @@ import "../i18n/en/app";
 import "../i18n/en/home";
 import { useT } from "../i18n/useT";
 import { LucideIcon } from "../components/icons/lucide";
+import { ExperimentalTag, ScenarioOptions } from "../components/ScenarioOptions";
 
 /** The setup screen's labels. */
 const actorOptions: readonly { readonly disabled?: boolean; readonly label: string; readonly value: ActorKind }[] = [
@@ -36,50 +37,54 @@ export function SetupScreen(): JSX.Element {
     <main className="screen card-screen setup-screen" aria-labelledby="setup-title">
       <p className="screen-kicker">{t("app.setup.kicker", { dot: glyphs.dot, scenario: scenario.snapshotLabel })}</p>
       <h1 id="setup-title">{t("app.setup.title")}</h1>
-      {scenarios.length > 1 ? (
-        <label className="scenario-picker">
-          {t("app.setup.scenario")}
-          <select
-            onChange={(event) => {
-              const chosen = scenarios.find((summary) => summary.id === event.target.value);
-              if (chosen !== undefined) dispatch(chooseScenario(chosen.id));
-            }}
-            value={scenario.id}
-          >
-            {scenarios.map((summary) => (
-              <option key={summary.id} value={summary.id}>
-                {summary.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      <TimerChoice />
-      <p className="screen-copy">{t("app.setup.copy")}</p>
-      <div className="faction-grid">
-        {scenario.factions.map((faction) => (
-          <article className="faction-card" key={faction.id} style={cssVariables({ "--faction-color": faction.color })}>
-            <p className="faction-abbreviation">{faction.abbreviation}</p>
-            <h2>{faction.name}</h2>
-            <p>{faction.motivation}</p>
-            <label htmlFor={`actor-${faction.id}`}>{t("app.setup.player")}</label>
+      {/* Fixed while the game they describe is being set up. */}
+      <fieldset className="setup-fields" disabled={session.starting === true}>
+        {scenarios.length > 1 ? (
+          <label className="scenario-picker">
+            {t("app.setup.scenario")}
             <select
-              id={`actor-${faction.id}`}
               onChange={(event) => {
-                const option = actorOptions.find((candidate) => candidate.value === event.target.value);
-                if (option !== undefined) dispatch(setActorKind({ factionId: faction.id, kind: option.value }));
+                const chosen = scenarios.find((summary) => summary.id === event.target.value);
+                if (chosen !== undefined) dispatch(chooseScenario(chosen.id));
               }}
-              value={session.assignments[faction.id]}
+              value={scenario.id}
             >
-              {actorOptions.map((option) => (
-                <option disabled={option.disabled} key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
+              <ScenarioOptions scenarios={scenarios} />
             </select>
-          </article>
-        ))}
-      </div>
+            <ExperimentalTag summary={scenarios.find((summary) => summary.id === scenario.id)} />
+          </label>
+        ) : null}
+        <TimerChoice />
+        <p className="screen-copy">{t("app.setup.copy")}</p>
+        <div className="faction-grid">
+          {scenario.factions.map((faction) => (
+            <article
+              className="faction-card"
+              key={faction.id}
+              style={cssVariables({ "--faction-color": faction.color })}
+            >
+              <p className="faction-abbreviation">{faction.abbreviation}</p>
+              <h2>{faction.name}</h2>
+              <p>{faction.motivation}</p>
+              <label htmlFor={`actor-${faction.id}`}>{t("app.setup.player")}</label>
+              <select
+                id={`actor-${faction.id}`}
+                onChange={(event) => {
+                  const option = actorOptions.find((candidate) => candidate.value === event.target.value);
+                  if (option !== undefined) dispatch(setActorKind({ factionId: faction.id, kind: option.value }));
+                }}
+                value={session.assignments[faction.id]}
+              >
+                {actorOptions.map((option) => (
+                  <option disabled={option.disabled} key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </article>
+          ))}
+        </div>
+      </fieldset>
       {/* Back and Start stay on screen, however many sides the scenario has. */}
       <footer className="setup-bar">
         {session.feedback === undefined ? null : (
@@ -90,6 +95,7 @@ export function SetupScreen(): JSX.Element {
         <div className="screen-actions">
           <button
             className="secondary-button"
+            disabled={session.starting === true}
             onClick={() => {
               dispatch(returnHome());
             }}
@@ -98,8 +104,9 @@ export function SetupScreen(): JSX.Element {
             {t("home.back")}
           </button>
           <button
-            aria-label={startName}
+            aria-label={session.starting === true ? t("app.setup.starting") : startName}
             className="with-icon"
+            disabled={session.starting === true}
             onClick={() => {
               click();
               dispatch(startGame());
@@ -107,7 +114,7 @@ export function SetupScreen(): JSX.Element {
             type="button"
           >
             <LucideIcon name="play" />
-            {t("app.setup.start")}
+            {session.starting === true ? t("app.setup.starting") : t("app.setup.start")}
           </button>
         </div>
       </footer>

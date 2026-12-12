@@ -14,6 +14,9 @@ export const app = addMessages({
   "app.setup.player": "Player",
   "app.setup.start": "Start",
   "app.setup.startAs": "Start as {side}",
+  "app.setup.starting": "Starting",
+  "app.setup.experimental": "Experimental",
+  "app.setup.experimentalName": "{name} (Experimental)",
 
   "app.timer.legend": "Turn timer",
   "app.timer.warnMinute": "One minute left to plan this turn.",

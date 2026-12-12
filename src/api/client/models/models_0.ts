@@ -1314,6 +1314,63 @@ export interface SetNameOutput {
 }
 
 /**
+ * What every treaty and talk action names: the game, the seat acting and the turn.
+ * @public
+ */
+export interface SetWarCaseInput {
+  /**
+   * A faction's id, as the scenario names it.
+   * @public
+   */
+  factionId: string;
+
+  /**
+   * A game's id (`g-` and hex).
+   * @public
+   */
+  gameId: string;
+
+  /**
+   * A count or number in a request: a turn, a revision, a version.
+   * @public
+   */
+  turnNumber: number;
+
+  /**
+   * The faction the case is against.
+   * @public
+   */
+  against: string;
+
+  /**
+   * Only `true`: give the case up.
+   * @public
+   */
+  drop?: boolean | undefined;
+
+  /**
+   * Only `true`: take back this turn's queued request.
+   * @public
+   */
+  undo?: boolean | undefined;
+}
+
+/**
+ * What a treaty action answers: the caller's own view of its diplomacy, the draft it made or named, and the game's version.
+ * @public
+ */
+export interface SetWarCaseOutput {
+  /**
+   * One of the engine's own shapes (an order, a treaty body, a board, a report), judged by the engine.
+   * @public
+   */
+  diplomacy?: __DocumentType | undefined;
+
+  draftId?: string | undefined;
+  version: number;
+}
+
+/**
  * @public
  */
 export interface StartGameInput {

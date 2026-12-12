@@ -140,6 +140,7 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
       units: new Map(units.map((unit) => [unit.id, unit]))
     },
     ...(document.listed === undefined ? {} : { listed: document.listed }),
+    ...(document.experimental === true ? { experimental: true } : {}),
     name: document.name,
     ...(document.pricing === undefined ? {} : { pricing: pricingOf(document.pricing) }),
     ...(document.manifest === undefined ? {} : { manifest: stampIds<ManifestRules>(document.manifest) }),

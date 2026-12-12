@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ClientCommand, GameClient } from "../../main/game/client";
 import {
+  chooseScenario,
   clickMapTerritory,
+  commandRefused,
+  endTurn,
   joinOnlineGame,
+  openSetup,
+  setActorKind,
+  startGame,
   reopenOrders,
   startNextTurn,
   toggleUnitChoice,
@@ -92,5 +98,60 @@ describe("coming back to a game whose report was read", () => {
     store.dispatch(startNextTurn());
     expect(store.getState().game.session.phase).toBe("planning");
     expect(store.getState().game.readTurn).toBe(1);
+  });
+
+  it("counts the seat as sent from the moment Send is pressed, until the host answers otherwise", () => {
+    const { sent, store, view } = sentStore();
+    const republic = faction("republic");
+    store.dispatch(endTurn());
+    const pressed = store.getState().game.session;
+    expect(pressed.phase === "planning" && pressed.game.ready).toContain(republic);
+    // While the host works (a game on this device waits on its computer players), nothing more changes or goes out.
+    store.dispatch(toggleUnitChoice("nothing" as never));
+    store.dispatch(endTurn());
+    expect(store.getState().game.session).toBe(pressed);
+    expect(sent.filter((command) => command.kind === "game" && command.command.kind === "end-turn")).toHaveLength(1);
+    // Refused: the host's last view stands, and what was wrong is said on the card.
+    store.dispatch(
+      commandRefused({
+        refusal: { code: "bad-orders", refusal: { against: republic, code: "no-case-for-war" } } as never,
+        turnNumber: view.state.turnNumber
+      })
+    );
+    const refused = store.getState().game.session;
+    expect(refused.phase === "planning" && refused.game.ready).not.toContain(republic);
+    expect(refused.phase === "planning" && refused.draft.feedback).toBeTruthy();
+  });
+});
+
+describe("while a game is being set up", () => {
+  it("can be started again when the host refuses the start", () => {
+    const sent: ClientCommand[] = [];
+    const client: GameClient = {
+      ...asksRefused,
+      send: (command) => {
+        sent.push(command);
+      },
+      subscribe: () => () => undefined
+    };
+    const store = createAppStore({ client, registry: testRegistry() });
+    store.dispatch(openSetup());
+    store.dispatch(startGame());
+    store.dispatch(commandRefused({ refusal: { code: "internal" } }));
+    const session = store.getState().game.session;
+    expect(session.phase === "setup" && session.starting).toBeFalsy();
+    store.dispatch(startGame());
+    expect(sent.filter((command) => command.kind === "create")).toHaveLength(2);
+  });
+
+  it("keeps the scenario and the players it was started with", () => {
+    const client: GameClient = { ...asksRefused, send: () => undefined, subscribe: () => () => undefined };
+    const store = createAppStore({ client, registry: testRegistry() });
+    store.dispatch(openSetup());
+    store.dispatch(startGame());
+    const starting = store.getState().game.session;
+    store.dispatch(setActorKind({ factionId: faction("republic"), kind: "computer" }));
+    store.dispatch(chooseScenario(testRegistry().list()[0]!.id));
+    expect(store.getState().game.session).toBe(starting);
   });
 });

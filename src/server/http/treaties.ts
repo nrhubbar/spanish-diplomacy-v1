@@ -79,17 +79,20 @@ function pushOf(before: GameRecord, after: GameRecord): Push {
 }
 
 /** What every treaty action names: the game, the seat acting and the turn. */
-type TreatyRequest = ParsedRequest<"AbandonDraft" | "AmendDraft" | "CreateDraft" | "EndAgreement" | "MarkDraft">;
+type TreatyRequest = ParsedRequest<
+  "AbandonDraft" | "AmendDraft" | "CreateDraft" | "EndAgreement" | "MarkDraft" | "SetWarCase"
+>;
 type TreatyCommand = Extract<
   PlayerCommand,
-  { kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" }
+  { kind: "abandon-treaty" | "draft-treaty" | "end-agreement" | "mark-treaty" | "war-case" }
 >;
 
 const treatyKinds: ReadonlySet<PlayerCommand["kind"]> = new Set([
   "abandon-treaty",
   "draft-treaty",
   "end-agreement",
-  "mark-treaty"
+  "mark-treaty",
+  "war-case"
 ]);
 const isTreaty = (command: PlayerCommand): command is TreatyCommand => treatyKinds.has(command.kind);
 
@@ -125,6 +128,15 @@ export const endAgreement = (deps: Deps, caller: Caller, body: ParsedRequest<"En
     agreementId: body.agreementId,
     how: body.how,
     kind: "end-agreement",
+    ...(body.undo === true ? { undo: true } : {})
+  });
+
+export const setWarCase = (deps: Deps, caller: Caller, body: ParsedRequest<"SetWarCase">): Promise<Reply> =>
+  treatyAction(deps, caller, body, {
+    ...seatOf(body),
+    against: body.against,
+    kind: "war-case",
+    ...(body.drop === true ? { drop: true } : {}),
     ...(body.undo === true ? { undo: true } : {})
   });
 

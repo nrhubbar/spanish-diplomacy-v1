@@ -1,4 +1,5 @@
 import { createReducer } from "@reduxjs/toolkit";
+import { omit } from "../engine/objects";
 import type { ActorKind, FactionId, Scenario, ScenarioId } from "../engine/types";
 import type { GameId, GameRefusal, PlayerView } from "../game/types";
 import type { OnlineRefusal } from "../game/client";
@@ -68,6 +69,29 @@ function setupFor(scenario: Scenario): Session {
 }
 
 /** The player's orders have gone to the host: until they are taken back, nothing the screen does edits them. */
+/**
+ * Send pressed: the seat counts as sent at once, as it will once the host answers, so nothing more
+ * can be changed or sent while the host works (a game on this device waits on its computer players).
+ * The host's next view says what stands.
+ */
+function sending(state: GameState): GameState {
+  const { session } = state;
+  if (session.phase !== "planning" || sent(session)) return state;
+  return {
+    ...state,
+    session: { ...session, game: { ...session.game, ready: [...session.game.ready, session.factionId] } }
+  };
+}
+
+/** A refusal is the host's answer too: the seat is sent only if the host's last view says so. */
+/** The host answered with a refusal: a seat marked sent is unmarked, and a setup that was starting can start again. */
+function unsent(state: GameState): GameState {
+  const { session, view } = state;
+  if (session.phase === "setup" && session.starting === true) return { ...state, session: omit(session, "starting") };
+  if (session.phase !== "planning" || view?.gameId !== session.game.gameId) return state;
+  return { ...state, session: { ...session, game: { ...session.game, ready: view.ready } } };
+}
+
 function sent(session: Session): boolean {
   return session.phase === "planning" && session.game.ready.includes(session.factionId);
 }
@@ -105,7 +129,10 @@ function started(scenarioOf: ScenarioOf, state: GameState): GameState {
   });
   if (unsupported !== undefined)
     return only({ ...session, feedback: { code: "player-needed", factionId: unsupported.id } });
-  return { ...state, session: { assignments: session.assignments, phase: "setup", scenarioId: session.scenarioId } };
+  return {
+    ...state,
+    session: { assignments: session.assignments, phase: "setup", scenarioId: session.scenarioId, starting: true }
+  };
 }
 
 function nextTurn(state: GameState): GameState {
@@ -166,12 +193,17 @@ export function createGameReducer(dependencies: GameReducerDependencies) {
         const [first] = dependencies.registry.list().filter((summary) => summary.listed);
         return only(first === undefined ? { phase: "idle" } : setupFor(scenarioOf(first.id)));
       })
+      // While Start is being set up the choices are fixed: the game being made is the one they show.
       .addCase(act.chooseScenario, (state, { payload }) =>
-        only(state.session.phase === "setup" ? setupFor(scenarioOf(payload)) : state.session)
+        only(
+          state.session.phase === "setup" && state.session.starting !== true
+            ? setupFor(scenarioOf(payload))
+            : state.session
+        )
       )
       .addCase(act.setActorKind, (state, { payload }) => {
         const { session } = state;
-        if (session.phase !== "setup") return state;
+        if (session.phase !== "setup" || session.starting === true) return state;
         const assignments: Assignments = { ...session.assignments, [payload.factionId]: payload.kind };
         return only({ assignments, phase: "setup", scenarioId: session.scenarioId });
       })
@@ -240,8 +272,10 @@ export function createGameReducer(dependencies: GameReducerDependencies) {
       )
       .addCase(act.startNextTurn, nextTurn)
       .addCase(act.viewReceived, (state, { payload }) => withView(state, payload))
-      .addCase(act.commandRefused, (state, { payload: { refusal, turnNumber } }) =>
-        plan(state, (_scenario, planning) => refusedPlan(state, planning, refusal, turnNumber))
-      );
+      .addCase(act.endTurn, sending)
+      .addCase(act.commandRefused, (state, { payload: { refusal, turnNumber } }) => {
+        const answered = unsent(state);
+        return plan(answered, (_scenario, planning) => refusedPlan(answered, planning, refusal, turnNumber));
+      });
   });
 }

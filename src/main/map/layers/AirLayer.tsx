@@ -15,12 +15,18 @@ export function AirLayer({ game, scenarioPackage, toScreen, view }: MapLayerProp
   const baseOf = (unit: UnitState): MapPoint => toScreen(basePoint(scenario, map, game, unit));
   const selected = view.selectedAircraftId === undefined ? undefined : game.units[view.selectedAircraftId];
   const ring =
-    selected === undefined ? undefined : rangeRing(scenario, map, game, selected, baseOf(selected), toScreen);
+    selected === undefined
+      ? undefined
+      : rangeRing(scenario, map, game, selected, basePoint(scenario, map, game, selected), toScreen);
   const lines = (view.plannedAirMissions ?? []).flatMap((order) => {
     const unit = game.units[order.unitId];
     const target = missionOver(scenario, order.mission);
     if (unit === undefined || target === undefined) return [];
-    const to = toScreen(missionPoint(map, order.mission) ?? mapTerritory(map, target).label);
+    // The far end on the side of the world nearest the base: a mission flies the short way.
+    const to = toScreen(
+      missionPoint(map, order.mission) ?? mapTerritory(map, target).label,
+      basePoint(scenario, map, game, unit)
+    );
     return [{ from: baseOf(unit), id: order.unitId, kind: order.mission.kind, to }];
   });
   if (ring === undefined && lines.length === 0) return null;
@@ -72,14 +78,16 @@ function rangeRing(
   map: MapPackage,
   game: GameState,
   unit: UnitState,
-  base: MapPoint,
+  /** The base, in map units. */
+  baseAt: MapPoint,
   toScreen: MapLayerProps["toScreen"]
 ): { readonly r: number; readonly x: number; readonly y: number } | undefined {
   const range = flightRange(scenario, game, unit);
   if (range === undefined) return undefined;
+  const base = toScreen(baseAt);
   let r = 0;
   for (const territoryId of range) {
-    const point = toScreen(mapTerritory(map, territoryId).label);
+    const point = toScreen(mapTerritory(map, territoryId).label, baseAt);
     r = Math.max(r, Math.hypot(point.x - base.x, point.y - base.y));
   }
   return { r, x: base.x, y: base.y };

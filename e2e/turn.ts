@@ -67,7 +67,8 @@ export function startButton(page: Page): Locator {
 export async function startGame(page: Page, scenario?: string): Promise<void> {
   await page.goto("./");
   await page.getByRole("button", { exact: true, name: "Local" }).click();
-  if (scenario !== undefined) await page.getByLabel("Scenario").selectOption({ label: scenario });
+  // A scenario by its id or its name in the picker.
+  if (scenario !== undefined) await page.getByLabel("Scenario").selectOption(scenario);
   await startButton(page).click();
   await expect(page.locator(".map-vector")).toBeVisible();
 }

@@ -20,6 +20,7 @@ import {
   trustIn
 } from "../../presentation/screens/diplomacy/model";
 import { openList } from "./nav";
+import { warCaseLine } from "../../presentation/screens/diplomacy/warCase";
 import { builderOpened } from "../../state/uiSlice";
 import { demandBuild, treatyBuild } from "../../presentation/screens/diplomacy/starts";
 import { IconWord, RefusalLine, SideBadge, TermsTable, TrustBar, useTreaty } from "./parts";
@@ -46,6 +47,8 @@ export function SideCard({ id }: { readonly id: FactionId }): JSX.Element {
   const history = useMemo(() => historyWith(state, viewer, id), [id, state, viewer]);
   const ending = useMemo(() => endable(state, viewer, id), [id, state, viewer]);
   const queued = useMemo(() => queuedFor(state, viewer), [state, viewer]);
+  const warCase = useMemo(() => warCaseLine(scenario, state, viewer, id), [id, scenario, state, viewer]);
+  const send = useTreaty();
   return (
     <div className="dip">
       <BackButton
@@ -93,6 +96,29 @@ export function SideCard({ id }: { readonly id: FactionId }): JSX.Element {
           )}
         </div>
       ) : null}
+      {warCase === undefined ? null : (
+        <section aria-labelledby="dip-case" className="dip-section">
+          <h4 id="dip-case">{t("diplomacyScreen.case.heading")}</h4>
+          <p className="dip-note">{warCase.text}</p>
+          {warCase.theirs === undefined ? null : <p className="dip-note">{warCase.theirs}</p>}
+          {act && warCase.action !== undefined ? (
+            <div className="dip-actions">
+              <button
+                className="dip-button"
+                data-quiet={
+                  warCase.action.request.drop === true || warCase.action.request.undo === true ? true : undefined
+                }
+                onClick={() => {
+                  if (warCase.action !== undefined) send(warCase.action.request);
+                }}
+                type="button"
+              >
+                {warCase.action.label}
+              </button>
+            </div>
+          ) : null}
+        </section>
+      )}
       <section aria-labelledby="dip-force" className="dip-section">
         <h4 id="dip-force">{t("diplomacyScreen.inForceHeading")}</h4>
         {treaties.length === 0 ? (

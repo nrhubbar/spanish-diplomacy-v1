@@ -88,7 +88,12 @@ export function CampaignMap({
   );
   const fit = useMemo(() => cachedFit(map, geometry.shapes, metrics), [geometry.shapes, map, metrics]);
   const bounds = useMemo<CameraBounds>(
-    () => ({ content: map.viewBox, deepestScale: fit.deepestScale, focus: map.focus }),
+    () => ({
+      content: map.viewBox,
+      deepestScale: fit.deepestScale,
+      focus: map.focus,
+      ...(map.wrapWidth === undefined ? {} : { wrapWidth: map.wrapWidth })
+    }),
     [fit.deepestScale, map]
   );
   const { control, turnNumber } = game;

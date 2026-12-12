@@ -73,6 +73,8 @@ export interface MapPackage {
   readonly unitSymbolPaths: ReadonlyMap<UnitTypeId, string>;
   readonly viewBox: MapRect;
   readonly waterLabels: readonly WaterLabel[];
+  /** The map repeats east and west every this many units (`wrapWidth`): a whole world. */
+  readonly wrapWidth?: number;
 }
 
 export interface ScenarioPackage {
