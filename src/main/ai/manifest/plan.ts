@@ -7,13 +7,14 @@ import { slotCount } from "../../engine/manifest/slots";
 import type { ItemId, ManifestItem, ManifestOrder, ManifestPlan } from "../../engine/types";
 import type { OrderPlanner, PlanningContext } from "../orders/planner";
 import { balanceLeft, starves } from "../orders/spending";
+import { tradeOffCost } from "./tradeoffs";
 
 /**
  * The computer player's Manifest orders: a seeded plan follower. Its plans are scenario data
  * (`manifest.plans`): ordered lists of items, one chosen by the seed among those that agree with
  * what the faction has done. It fills each free slot with the first item of its plan that is open
  * and affordable, keeps working on what a slot holds, and drops what it is doing for a setback
- * item the moment one opens (an enemy at the seat). With no plan it takes the cheapest open item.
+ * item the moment one opens (an enemy at the seat). With no plan it takes the cheapest open item, its price counted with what its trade-offs cost it (`tradeoffs.ts`).
  * It uses nothing a person cannot: its own view of the state, and the same validator.
  *
  * Spending rule: it plans last, after Recruit and Build, so the army and the works come first and
@@ -49,12 +50,19 @@ function chosenPlan(context: PlanningContext): ManifestPlan | undefined {
 function wanted(context: PlanningContext, plan: ManifestPlan | undefined): readonly ManifestItem[] {
   const { factionId, scenario } = context;
   const own = itemsFor(scenario, factionId);
-  const planned = (plan?.items ?? []).flatMap((id) => own.filter((item) => item.id === id));
+  // Plan order is its priority; among its items, ones with a heavier trade-off (a later cost, trust lost with a side that matters) wait behind lighter ones (the sort is stable, so equals keep plan order).
+  const planned = (plan?.items ?? [])
+    .flatMap((id) => own.filter((item) => item.id === id))
+    .map((item) => ({ item, weight: tradeOffCost(context, item) }))
+    .sort((a, b) => a.weight - b.weight)
+    .map(({ item }) => item);
   // Items another of its plans names are left alone, so the plan it follows stays the one it follows.
   const named = new Set(plansOf(context).flatMap((candidate) => candidate.items));
   const rest = own
     .filter((item) => !planned.includes(item) && !named.has(item.id))
-    .sort((a, b) => cost(a) - cost(b) || compareIds(a.id, b.id));
+    .map((item) => ({ item, weighed: cost(item) + tradeOffCost(context, item) }))
+    .sort((a, b) => a.weighed - b.weighed || compareIds(a.item.id, b.item.id))
+    .map(({ item }) => item);
   const all = [...planned, ...rest];
   return [...all.filter((item) => item.kind !== "repeatable"), ...all.filter((item) => item.kind === "repeatable")];
 }

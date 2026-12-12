@@ -1,4 +1,5 @@
 import { onGroundBoard, unitKind } from "../units/lookup";
+import { placeIds } from "../lookup";
 import { estimateAttack } from "../combat/estimate";
 import { carrierCapacity } from "../movement/allowance";
 import { routesOfMoves } from "../movement/transit";
@@ -33,7 +34,7 @@ export function forcesFor(
   target: TerritoryId,
   planned: readonly Order[]
 ): readonly ForceOffer[] {
-  return scenario.territories.flatMap(({ id }): ForceOffer[] => {
+  return placeIds(scenario).flatMap((id): ForceOffer[] => {
     if (id === target) return [];
     const ground = unitsIn(view, factionId, id)
       .filter((unit) => unitKind(scenario, view.raised, unit.id) !== "air" && canMove(scenario, view, unit.id))

@@ -4,13 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildSync } from "esbuild";
+import { lambdaExternals } from "../lib/game-lambda.ts";
 
 /**
  * What each Lambda ships. The local platform (in-memory store, the in-process socket, the `Dev <name>`
  * sign-in) and test helpers exist for `npm run dev:server` and the tests: none may be reachable from
  * an entry, or the dev sign-in could be one import away from production.
  */
-const entries = ["authorizer", "http", "purge", "socket", "turn"];
+const entries = ["authorizer", "http", "purge", "socket", "turn", "worker"];
 /** The socket pair is built from the socket-only slice: no scenarios, no engine, no zod, and small. */
 const socketOnly = new Set(["authorizer", "socket"]);
 /** Bytes each bundle may reach: about a quarter above what it is today, so growth is noticed but a dependency bump is not a failure. */
@@ -20,7 +21,8 @@ const caps: Readonly<Record<string, number>> = {
   http: 10_000_000,
   purge: 10_000_000,
   socket: 300_000,
-  turn: 10_000_000
+  turn: 10_000_000,
+  worker: 10_000_000
 };
 
 for (const name of entries) {
@@ -30,7 +32,7 @@ for (const name of entries) {
     const result = buildSync({
       bundle: true,
       entryPoints: [new URL(`../../src/server/lambda/${name}.ts`, import.meta.url).pathname],
-      external: ["@aws-sdk/*"],
+      external: [...lambdaExternals],
       format: "cjs",
       logLevel: "silent",
       metafile: true,

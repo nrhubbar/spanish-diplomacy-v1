@@ -107,7 +107,9 @@ describe("the Production card", () => {
     expect(
       within(within(card).getByRole("list", { name: "Cataluña" })).queryByRole("button", { name: /^Remove/u })
     ).toBeNull();
-    await user.click(within(madrid).getByRole("button", { name: "Remove Infantry regiment × 1" }));
+    await user.click(
+      within(madrid).getByRole("button", { name: t("buy.removeNamed", { name: "Infantry regiment × 1" }) })
+    );
     expect(planned()).toEqual([]);
     expect(within(card).getByRole("list", { name: "Madrid" })).not.toHaveTextContent("Infantry regiment");
     await user.click(within(card).getByRole("button", { name: /^Open Madrid: Farms/u }));

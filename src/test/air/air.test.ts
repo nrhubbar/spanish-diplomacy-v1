@@ -65,7 +65,7 @@ const kinds = (outcomes: readonly TurnOutcome[]): readonly string[] => outcomes.
 const raidOf = (outcomes: readonly TurnOutcome[]) =>
   outcomes.find((outcome): outcome is Extract<TurnOutcome, { kind: "raid" }> => outcome.kind === "raid");
 
-describe("aircraft and their missions (U2)", () => {
+describe("aircraft and their missions", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
 
@@ -117,7 +117,7 @@ describe("aircraft and their missions (U2)", () => {
     ).toBe(true);
   });
 
-  it("never marches: aircraft take only the orders their type allows (W5)", () => {
+  it("never marches: aircraft take only the orders their type allows", () => {
     expect(
       validateMoveOrder(scenario, state, move("republic", "rep-breguet-bombers", "madrid", "castilla-la-mancha")).ok
     ).toBe(false);
@@ -134,7 +134,7 @@ describe("aircraft and their missions (U2)", () => {
   });
 });
 
-describe("raids (U3)", () => {
+describe("raids", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
   const die = pick(rollStream(seed, "raid", 1, 0), 20);
@@ -288,7 +288,7 @@ describe("raids (U3)", () => {
   });
 });
 
-describe("recon, support, grounding and rebasing (U2, U4, D7)", () => {
+describe("recon, support, grounding and rebasing", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
 
@@ -345,7 +345,7 @@ describe("recon, support, grounding and rebasing (U2, U4, D7)", () => {
     expect(defenders).toContain("rep-wad-ras-1");
   });
 
-  it("stays on the ground when the grounded hook says so (weather, T4)", () => {
+  it("stays on the ground when the grounded hook says so (weather)", () => {
     const weather: RuleModule = {
       area: "weather",
       blocks: [],
@@ -359,7 +359,7 @@ describe("recon, support, grounding and rebasing (U2, U4, D7)", () => {
     expect(kinds(result.outcomes)).not.toContain("raid");
   });
 
-  it("rebases an aircraft whose territory the enemy took whole to the nearest airfield in range, or loses it (D17)", () => {
+  it("rebases an aircraft whose territory the enemy took whole to the nearest airfield in range, or loses it", () => {
     // The North holds Madrid whole and no Republican army is left there to contest it.
     const emptied: GameState = {
       ...state,

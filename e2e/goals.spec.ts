@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { holdOutGoals, noGoalsHold, playOneTurnAsTwo } from "./goalsFixture";
 import { cardHost, startGame, topBar } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/goals";
+import "../src/main/i18n/en/summary";
 
 // Per-faction goals: the goal panel behind the turn chip, each side's goal in Sides
 // (World's Standing tab), and the results screen with several winners or nobody.  Their captures are in capture.spec.ts.
@@ -17,7 +20,7 @@ test("the turn chip's goal panel lists the goal's conditions, each with its tick
   await expect(lines.nth(0)).toHaveAttribute("data-held", "false");
   await expect(lines.nth(1)).toContainText("Madrid");
   await expect(lines.nth(1)).toHaveAttribute("data-held", "true");
-  await expect(panel).toContainText("Every side whose goal holds then wins");
+  await expect(panel).toContainText(t("goals.endsWhenHeld"));
 });
 
 test("Sides gives each side's goal in one line", async ({ page }) => {
@@ -58,5 +61,5 @@ test("a last turn that no goal holds on ends with nobody the winner", async ({ p
   await noGoalsHold(page);
   await playOneTurnAsTwo(page);
   await expect(page.getByRole("heading", { level: 1, name: "Nobody wins" })).toBeAttached();
-  await expect(page.getByText("so nobody won")).toBeAttached();
+  await expect(page.getByText(t("summary.lastTurnDraw"))).toBeAttached();
 });

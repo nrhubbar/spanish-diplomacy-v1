@@ -1,20 +1,21 @@
-import type { ParsedRequest } from "../../main/game/api";
+import type { ParsedRequest } from "./request";
 import { parseCommand } from "../../main/game/commandSchema";
 import { endSeatTurn, everyoneEnded, hasEnded, notPlaying } from "../../main/game/online";
 import { applyCommand } from "../../main/game/service";
 import type { FactionOrders, GameRecord } from "../../main/game/types";
+import type { Job } from "../store/port";
 import { deadlineWhenReopened, deadlineWhenSent } from "../turn";
 import { describeError } from "./error";
 import { findGame, gameReply, lateFor, mutate, shapeFor, unusedEntropy, type Decision, type Found } from "./load";
-import { decided } from "./lobby";
+import { decided, jobError } from "./lobby";
 import { isReply, ok, refuse } from "./reply";
 import type { Caller, Deps, Reply } from "./types";
 
 /**
  * Planning a turn: opening a seat (or taking its End Turn back), saving orders and ending the
- * turn. Turn resolution is the turn service's: `StopSeat` only saves the seat as ended, and the
- * last one to stop leaves a due-now deadline in the same save, so the sweep resolves the turn if
- * the inline attempt does not. Every save that changes who is planning states the game's deadline.
+ * turn. Turn resolution is the worker's: `StopSeat` only saves the seat as ended, and the last one
+ * to stop leaves a due-now deadline and the resolve job in the same save, so the sweep asks again
+ * if the job is lost. Every save that changes who is planning states the game's deadline.
  */
 
 /** Refused why nobody may play the game now, else nothing. */
@@ -75,8 +76,9 @@ async function reopened(deps: Deps, found: Found, record: GameRecord): Promise<D
 
 /**
  * End Turn for a seat: the orders of the revision it names become final. When that was the last
- * seat, the turn service resolves the turn (`deps.resolve`): it alone draws resolution entropy and
- * writes turns, and it is safe against a second caller.
+ * seat, the same save writes a due-now deadline and the turn's resolve job (`JOB#resolve#<turn>`):
+ * the worker resolves it (`worker/resolveTurn`) and pushes `turn-resolved`. Nothing resolves in the
+ * request; the reply is the game as it stands (on this machine the job may already have run).
  */
 export function stopSeat(deps: Deps, caller: Caller, body: ParsedRequest<"StopSeat">): Promise<Reply> {
   return mutate(
@@ -87,20 +89,27 @@ export function stopSeat(deps: Deps, caller: Caller, body: ParsedRequest<"StopSe
       const result = endSeatTurn(found.record, found.actor, body);
       if (!result.ok) return refuse(result.refusal.code);
       // A repeat of an End Turn that arrived is already done, but the turn it should have resolved may not be.
-      if (result.record === found.record) return finish(deps, found, found.record);
+      if (result.record === found.record) return finish(deps, found, found.record, true);
       const late = await lateFor(deps, found.record);
       if (late !== undefined) return (await lateRepeat(deps, found, body)) ?? late;
-      // The last seat to stop leaves a deadline that is already due, in the same save.
+      // The last seat to stop leaves a deadline that is already due, and the job, in the same save.
       const due = deadlineWhenSent(result.record, deps.now());
       return {
-        change: due === undefined ? {} : { deadline: due },
+        change: due === undefined ? {} : { deadline: due, job: resolveJob(result.record) },
         record: result.record,
-        reply: (done) => finish(deps, found, done)
+        reply: (done) => finish(deps, found, done, false)
       };
     },
     "orders-sent"
   );
 }
+
+/** The job that resolves the turn a record is on. */
+const resolveJob = (record: GameRecord): Job => ({
+  gameId: record.gameId,
+  kind: "resolve",
+  turnNumber: record.state.turnNumber
+});
 
 /**
  * The deadline row may be the due-now one the LAST seat's save wrote, which a repeat of this
@@ -109,24 +118,32 @@ export function stopSeat(deps: Deps, caller: Caller, body: ParsedRequest<"StopSe
  */
 async function lateRepeat(deps: Deps, found: Found, body: ParsedRequest<"StopSeat">): Promise<Reply | undefined> {
   const fresh = await deps.store.loadGame(found.record.gameId, { now: deps.now(), turns: "none" });
-  return fresh !== undefined && hasEnded(fresh.record, body) ? await finish(deps, found, fresh.record) : undefined;
+  return fresh !== undefined && hasEnded(fresh.record, body)
+    ? await finish(deps, found, fresh.record, true)
+    : undefined;
 }
 
 /**
- * The game after an End Turn: first the turn service gets its chance to resolve, then the caller
- * sees what stands. If it fails the player still has succeeded: their turn is ended and a due
- * deadline is stored, so the sweep resolves the turn within a minute.
+ * The game after an End Turn. When every seat has ended, the platform is told the resolve job is
+ * stored (a repeat asks for it again, in case the first was lost: a second run is harmless), then
+ * the caller sees what stands now. If telling fails the player still has succeeded: the job's item
+ * and a due deadline are stored, and the sweep asks again within a minute.
  */
-async function finish(deps: Deps, found: Found, record: GameRecord): Promise<Reply> {
+async function finish(deps: Deps, found: Found, record: GameRecord, repeat: boolean): Promise<Reply> {
   if (!everyoneEnded(record)) return gameReply(deps, found)(record);
+  const job = resolveJob(record);
+  let error: string | undefined;
+  // The first End Turn's save wrote the item; a repeat asks again only if no run is under way.
+  let wanted = !repeat;
   try {
-    await deps.resolve(record.gameId);
-  } catch (error) {
-    // The trace goes to the log line.
-    return { ...(await gameReply(deps, found)(record)), error: describeError(error) };
+    if (repeat) wanted = await deps.store.requestJob(job, deps.now());
+  } catch (thrown) {
+    error = `job not asked again: ${describeError(thrown)}`;
   }
+  if (wanted) error ??= await jobError(deps, job);
   const again = await findGame(deps, { playerId: found.actor.playerId }, { gameId: record.gameId }, "show");
-  return isReply(again) ? again : ok({ game: await shapeFor(deps, again, again.record) });
+  const reply = isReply(again) ? again : ok({ game: await shapeFor(deps, again, again.record) });
+  return error === undefined ? reply : { ...reply, error };
 }
 
 /** The seat's saved orders, as a reply carries them. */

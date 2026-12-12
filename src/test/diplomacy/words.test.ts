@@ -19,6 +19,9 @@ import {
   withTreasury,
   world
 } from "./fixture";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/diplomacy";
+import "../../main/i18n/en/refusals";
 
 const scenario = world();
 /** The same game without a Manifest block: it knows no item by name. */
@@ -35,7 +38,6 @@ describe("clauses in words", () => {
     [
       {
         from: north,
-        subTerritoryId: scenario.index.subTerritoriesByTerritory.get(territory("la-rioja"))![0]!.id,
         territoryId: territory("la-rioja"),
         to: republic,
         type: "hand-ground"
@@ -53,11 +55,10 @@ describe("clauses in words", () => {
     [
       {
         from: north,
-        territoryIds: [territory("castilla-y-leon"), territory("galicia")],
         to: republic,
         type: "passage"
       },
-      "Republican Government has Military Access to Castilla y León and Galicia, held by Northern Insurgent Command: its units may march through and stay there as guests."
+      t("diplomacy.clausePassage", { from: "Northern Insurgent Command", to: "Republican Government" })
     ],
     [
       { a: republic, b: north, type: "trade-agreement" },
@@ -128,9 +129,19 @@ describe("clauses in words", () => {
     expect(itemName(bare, "anti-tank-guns")).toBe("an item");
     expect(itemName(scenario, "no-such-item-here")).toBe("an item");
     const give: Clause = { from: republic, itemId: "no-such-item-here", to: north, type: "give-item" };
-    expect(clauseText(scenario, give)).toBe("Republican Government gives Northern Insurgent Command an item.");
+    expect(clauseText(scenario, give)).toBe(
+      t("diplomacy.clauseGiveItem", {
+        from: "Republican Government",
+        item: "an item",
+        to: "Northern Insurgent Command"
+      })
+    );
     expect(clauseText(bare, cases.find(([clause]) => clause.type === "give-item")![0])).toBe(
-      "Republican Government gives Northern Insurgent Command an item."
+      t("diplomacy.clauseGiveItem", {
+        from: "Republican Government",
+        item: "an item",
+        to: "Northern Insurgent Command"
+      })
     );
     for (const [clause] of cases) expect(clauseText(scenario, clause)).not.toMatch(/p1|[a-z]+-[a-z]+-[a-z]+/u);
     for (const text of [clauseText(scenario, give), clauseText(bare, give)])
@@ -146,7 +157,11 @@ describe("outcomes in words", () => {
     expect(
       lines({ clauses: [note], endTurn: 4, kind: "treaty-signed", parties: [republic, north], treatyId: "t1" })
     ).toBe(
-      "Republican Government and Northern Insurgent Command signed a treaty, in force until turn 4. Republican Government and Northern Insurgent Command will not attack each other."
+      t("diplomacy.signed", {
+        parties: "Republican Government and Northern Insurgent Command",
+        terms: "Republican Government and Northern Insurgent Command will not attack each other.",
+        turn: "4"
+      })
     );
     expect(
       lines({ clauses: [note], endTurn: 4, kind: "treaty-announced", parties: [republic, north], treatyId: "t1" })
@@ -160,7 +175,12 @@ describe("outcomes in words", () => {
         reason: { code: "not-signed" }
       })
     ).toBe(
-      "The treaty between Republican Government, Northern Insurgent Command and Southern Insurgent Command fell through: not every side signed it. Republican Government signed, Northern Insurgent Command refused and Southern Insurgent Command left it unmarked."
+      t("diplomacy.failed", {
+        marks:
+          "Republican Government signed, Northern Insurgent Command refused and Southern Insurgent Command left it unmarked",
+        parties: "Republican Government, Northern Insurgent Command and Southern Insurgent Command",
+        reason: "not every faction signed it"
+      })
     );
     expect(
       lines({
@@ -172,7 +192,13 @@ describe("outcomes in words", () => {
         to: north,
         treatyId: "t1"
       })
-    ).toBe("Republican Government paid Northern Insurgent Command 5 Funds.");
+    ).toBe(
+      t("diplomacy.paymentTransfer", {
+        amount: "5 Funds",
+        from: "Republican Government",
+        to: "Northern Insurgent Command"
+      })
+    );
     expect(
       lines({
         amount: 5,
@@ -183,7 +209,13 @@ describe("outcomes in words", () => {
         to: north,
         treatyId: "t1"
       })
-    ).toBe("Republican Government paid Northern Insurgent Command 5 Funds under a treaty.");
+    ).toBe(
+      t("diplomacy.paymentSubsidy", {
+        amount: "5 Funds",
+        from: "Republican Government",
+        to: "Northern Insurgent Command"
+      })
+    );
     expect(
       lines({
         amount: 5,
@@ -194,7 +226,9 @@ describe("outcomes in words", () => {
         to: north,
         treatyId: "t1"
       })
-    ).toBe("Republican Government paid Northern Insurgent Command 5 Funds for what was asked.");
+    ).toBe(
+      t("diplomacy.paymentAct", { amount: "5 Funds", from: "Republican Government", to: "Northern Insurgent Command" })
+    );
     expect(
       lines({
         amount: 4,
@@ -204,43 +238,43 @@ describe("outcomes in words", () => {
         to: north,
         treatyId: "t1"
       })
-    ).toBe("Northern Insurgent Command gained 4 Funds from a trade agreement.");
+    ).toBe(t("diplomacy.paymentTrade", { amount: "4 Funds", to: "Northern Insurgent Command" }));
     expect(
       lines({ amount: 5, from: republic, kind: "treaty-payment-missed", resourceId: funds, to: north, treatyId: "t1" })
-    ).toBe("Republican Government could not pay Northern Insurgent Command 5 Funds under a treaty.");
+    ).toBe(
+      t("diplomacy.missed", { amount: "5 Funds", from: "Republican Government", to: "Northern Insurgent Command" })
+    );
     expect(lines({ from: republic, itemId: "anti-tank-guns", kind: "treaty-item", to: north, treatyId: "t1" })).toBe(
-      "Northern Insurgent Command received Anti-tank guns from Republican Government."
+      t("diplomacy.item", { from: "Republican Government", item: "Anti-tank guns", to: "Northern Insurgent Command" })
     );
     expect(
       describeSystemOutcome(
         { from: republic, itemId: "anti-tank-guns", kind: "treaty-item", to: north, treatyId: "t1" },
         { scenario: bare }
       )
-    ).toBe("Northern Insurgent Command received an item from Republican Government.");
+    ).toBe(t("diplomacy.item", { from: "Republican Government", item: "an item", to: "Northern Insurgent Command" }));
     expect(lines({ from: republic, itemId: "no-such-item-here", kind: "treaty-item", to: north, treatyId: "t1" })).toBe(
-      "Northern Insurgent Command received an item from Republican Government."
+      t("diplomacy.item", { from: "Republican Government", item: "an item", to: "Northern Insurgent Command" })
     );
     expect(
       lines({ actor: north, clause: 0, delivered: true, kind: "treaty-action", payer: south, treatyId: "t1" })
-    ).toBe("Northern Insurgent Command did what Southern Insurgent Command asked.");
+    ).toBe(t("diplomacy.actionDone", { actor: "Northern Insurgent Command", payer: "Southern Insurgent Command" }));
     expect(
       lines({ actor: north, clause: 0, delivered: false, kind: "treaty-action", payer: south, treatyId: "t1" })
-    ).toBe(
-      "Northern Insurgent Command did not do what Southern Insurgent Command asked. The payment went back to Southern Insurgent Command."
-    );
+    ).toBe(t("diplomacy.actionNotDone", { actor: "Northern Insurgent Command", payer: "Southern Insurgent Command" }));
     expect(lines({ kind: "treaty-ended", parties: [republic, north], treatyId: "t1" })).toBe(
-      "The treaty between Republican Government and Northern Insurgent Command has ended."
+      t("diplomacy.ended", { parties: "Republican Government and Northern Insurgent Command" })
     );
   });
 
   it("words every reason a draft failed", () => {
     expect(failureText(scenario, { code: "too-many-treaties", factionId: north })).toBe(
-      "Northern Insurgent Command is party to too many treaties"
+      t("diplomacy.failTooMany", { side: "Northern Insurgent Command" })
     );
-    expect(failureText(scenario, { code: "payment-short" })).toBe("a side could not pay what it promised");
-    expect(failureText(scenario, { code: "gift-cap" })).toBe("a gift was larger than the giver's income allows");
+    expect(failureText(scenario, { code: "payment-short" })).toBe(t("diplomacy.failPaymentShort"));
+    expect(failureText(scenario, { code: "gift-cap" })).toBe(t("diplomacy.failGiftCap"));
     expect(failureText(scenario, { code: "no-longer-valid", refusal: { code: "ground-not-held" } })).toBe(
-      "the board changed: The giver does not hold that ground."
+      t("diplomacy.failChanged", { reason: t("diplomacy.refuseGroundNotHeld") })
     );
   });
 
@@ -251,7 +285,7 @@ describe("outcomes in words", () => {
         { ...scenario, diplomacy: { ...scenario.diplomacy!, giftCap: { turnsOfIncome: 2 } } },
         refusal
       )
-    ).toBe("You can give at most 3 Funds this way. A gift may not exceed the giver's income for 2 turns.");
+    ).toBe(t("diplomacy.refuseGiftCap", { max: "3", resource: "Funds", turns: 2 }));
   });
 });
 
@@ -291,20 +325,8 @@ describe("a computer party's marks", () => {
         draftOf([transfer(south, republic, 1), transfer(republic, south, 1)])
       )
     ).toBe("refused");
-    expect(
-      standInMark(
-        board,
-        south,
-        draftOf([{ from: south, territoryIds: [territory("ceuta")], to: republic, type: "passage" }])
-      )
-    ).toBe("refused");
-    expect(
-      standInMark(
-        board,
-        republic,
-        draftOf([{ from: south, territoryIds: [territory("ceuta")], to: republic, type: "passage" }])
-      )
-    ).toBe("signed");
+    expect(standInMark(board, south, draftOf([{ from: south, to: republic, type: "passage" }]))).toBe("refused");
+    expect(standInMark(board, republic, draftOf([{ from: south, to: republic, type: "passage" }]))).toBe("signed");
     const request: Clause = {
       action: { kind: "attack", territoryId: territory("madrid") },
       actor: south,

@@ -18,6 +18,7 @@ import type {
   Scenario,
   ScenarioTheme,
   ScenarioId,
+  SeaZoneDefinition,
   SourceId,
   SubTerritoryId,
   TerritoryDefinition,
@@ -38,7 +39,10 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
   const parts = indexSystems(document);
   const factions = document.factions.map((faction): FactionDefinition => ({
     abbreviation: faction.abbreviation,
-    briefing: { firstTurnHint: faction.briefing.firstTurnHint, objective: faction.briefing.objective },
+    briefing: {
+      ...(faction.briefing.firstTurnHint === undefined ? {} : { firstTurnHint: faction.briefing.firstTurnHint }),
+      objective: faction.briefing.objective
+    },
     color: faction.color,
     defaultActor: faction.defaultActor,
     ...(faction.flag === undefined ? {} : { flag: flagOf(faction.flag) }),
@@ -90,17 +94,23 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
     ...(unit.generalId === undefined ? {} : { generalId: unit.generalId as GeneralId })
   }));
   const unitTypes = indexUnitTypes(document);
+  const seaZones = document.seaZones.map((zone): SeaZoneDefinition => ({
+    id: zone.id as TerritoryId,
+    name: zone.name,
+    ...(zone.weatherZone === undefined ? {} : { weatherZoneId: zone.weatherZone as WeatherZoneId })
+  }));
   const connections = document.connections.map((connection): ConnectionDefinition => {
     const { entry } = connection;
     return {
       between: connection.between as [TerritoryId, TerritoryId],
+      ...(connection.coast === undefined ? {} : { coast: connection.coast as SubTerritoryId }),
       kind: connection.kind,
       ...(connection.label === undefined ? {} : { label: connection.label }),
       ...(entry === undefined ? {} : { entry: entry as [SubTerritoryId, SubTerritoryId] })
     };
   });
 
-  const neighbors = new Map<TerritoryId, Neighbor[]>(territories.map((territory) => [territory.id, []]));
+  const neighbors = new Map<TerritoryId, Neighbor[]>([...territories, ...seaZones].map((place) => [place.id, []]));
   for (const connection of connections) {
     const [a, b] = connection.between;
     neighbors.get(a)?.push({ kind: connection.kind, territoryId: b });
@@ -124,16 +134,19 @@ export function indexScenario(document: ScenarioDocument, modules: ModuleRegistr
       citiesByTerritory,
       factions: new Map(factions.map((faction) => [faction.id, faction])),
       neighbors,
+      seaZones: new Map(seaZones.map((zone) => [zone.id, zone])),
       territories: new Map(territories.map((territory) => [territory.id, territory])),
       unitTypes: new Map(unitTypes.map((type) => [type.id, type])),
       units: new Map(units.map((unit) => [unit.id, unit]))
     },
     ...(document.listed === undefined ? {} : { listed: document.listed }),
     name: document.name,
+    ...(document.pricing === undefined ? {} : { pricing: pricingOf(document.pricing) }),
     ...(document.manifest === undefined ? {} : { manifest: stampIds<ManifestRules>(document.manifest) }),
     modules: selectModules(modules, document.rules),
     rules: document.rules,
     ruleset: document.ruleset,
+    seaZones,
     snapshotLabel: document.snapshotLabel,
     sources: document.sources.map((source) => ({
       id: source.id as SourceId,
@@ -209,4 +222,9 @@ function flagOf(flag: NonNullable<ScenarioDocument["factions"][number]["flag"]>)
 /** The scenario's look: its colours, and the attack lines' bands where it has them. */
 function themeOf(theme: NonNullable<ScenarioDocument["theme"]>): ScenarioTheme {
   return { ...(theme.forecastBands === undefined ? {} : { forecastBands: theme.forecastBands }), ui: theme.ui };
+}
+
+/** The price constants a document names, without the keys it left out. */
+function pricingOf(block: NonNullable<ScenarioDocument["pricing"]>): NonNullable<Scenario["pricing"]> {
+  return Object.fromEntries(Object.entries(block).filter(([, value]) => value !== undefined));
 }

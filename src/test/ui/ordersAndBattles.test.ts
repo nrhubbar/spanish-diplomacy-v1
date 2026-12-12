@@ -38,7 +38,7 @@ function d20(overrides: Partial<BattleOutcome> = {}): BattleOutcome {
   };
 }
 
-describe("d20 battles in the turn report (C14, D1)", () => {
+describe("d20 battles in the turn report", () => {
   it("rings the defender when ground changed hands or the defenders lost more", () => {
     expect(affectedFaction(d20({ ground: 1 }))).toBe("republic");
     expect(affectedFaction(d20({ losses: [loss("rep-wad-ras-1", 300), loss("north-san-quintin-25", 100)] }))).toBe(
@@ -84,7 +84,7 @@ describe("d20 battles in the turn report (C14, D1)", () => {
   });
 });
 
-describe("order choices at the edges (O2, C1, P6)", () => {
+describe("order choices at the edges", () => {
   const scenario = spain();
   const start = initialGameState(scenario);
 

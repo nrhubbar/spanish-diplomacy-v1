@@ -25,7 +25,7 @@ export type CombatRole = "attack" | "defence";
 
 /** Player-facing briefing text for one faction. */
 export interface FactionBriefing {
-  readonly firstTurnHint: string;
+  readonly firstTurnHint?: string;
   readonly objective: string;
 }
 
@@ -125,10 +125,24 @@ export interface TerritoryDefinition {
 
 export interface ConnectionDefinition {
   readonly between: readonly [TerritoryId, TerritoryId];
+  /** On a sea connection between a sea zone and a coastal territory: the sub-territory the zone touches, normally its port. */
+  readonly coast?: SubTerritoryId;
   /** The sub-territory entered on each side, in `between` order. Present with sub-territories. */
   readonly entry?: readonly [SubTerritoryId, SubTerritoryId];
   readonly kind: ConnectionKind;
   readonly label?: string;
+}
+
+/**
+ * A sea zone: a place on the board that nobody holds, that pays nothing and has no
+ * sub-territories. Its id is a `TerritoryId` (units stand in it as in a territory), but it is not
+ * one of `Scenario.territories`: `isSeaZone` tells them apart.
+ */
+export interface SeaZoneDefinition {
+  readonly id: TerritoryId;
+  readonly name: string;
+  /** The zone's weather zone. Present when the weather module is on. */
+  readonly weatherZoneId?: WeatherZoneId;
 }
 
 export interface Neighbor {
@@ -181,6 +195,10 @@ export interface UnitTypeDefinition {
   /** The order kinds a unit of this type may take. */
   readonly orders: readonly UnitOrderKind[];
   readonly recruit?: RecruitRules;
+  /** Sea zones a ship of the type sails a turn. Present exactly on naval types. */
+  readonly seaMoves?: number;
+  /** Points of the amphibious penalty a ship of the type cancels for its side's landing from its zone. Absent: 0. */
+  readonly shoreSupport?: number;
   /** Points of each resource a unit costs every turn, to thousandths, at any strength. */
   readonly upkeep: Resources;
   /** The NATO function its counter shows. */

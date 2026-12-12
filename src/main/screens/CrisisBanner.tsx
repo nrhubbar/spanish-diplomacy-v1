@@ -45,6 +45,7 @@ export function CrisisBanner({
           <p>{notice.text}</p>
           <div className="crisis-banner-actions">
             <button
+              aria-label={notice.openName}
               onClick={() => {
                 onOpenPlace(notice.place);
               }}
@@ -54,6 +55,7 @@ export function CrisisBanner({
             </button>
             {notice.drawLabel === undefined ? null : (
               <button
+                aria-label={notice.drawName}
                 onClick={() => {
                   onDraw(notice);
                 }}

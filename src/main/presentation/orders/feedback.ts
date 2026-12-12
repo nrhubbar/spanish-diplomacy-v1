@@ -75,6 +75,8 @@ export function heldBackText(scenario: Scenario, cause: HeldBackCause, to: Terri
       return t("feedback.laneUsed", { place });
     case "cannot-fight":
       return t("feedback.notAlone");
+    case "fleet-in-the-way":
+      return t("feedback.fleetInTheWay", { place });
   }
 }
 

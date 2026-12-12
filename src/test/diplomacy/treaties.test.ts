@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { incomeFor } from "../../main/engine/economy/income";
 import { diplomacyOf, isActive } from "../../main/engine/diplomacy/state";
-import { holderOf } from "../../main/engine/partition/holders";
+import { holderOf, holdsWhole } from "../../main/engine/partition/holders";
+import { onGroundBoard } from "../../main/engine/units/lookup";
 import type {
   AirMissionOrder,
   Clause,
@@ -141,7 +142,6 @@ describe("revealing marks", () => {
         [
           {
             from: north,
-            subTerritoryId: scenario.index.subTerritoriesByTerritory.get(territory("la-rioja"))![0]!.id,
             territoryId: territory("la-rioja"),
             to: republic,
             type: "hand-ground"
@@ -254,9 +254,7 @@ describe("binding clauses, carried out", () => {
 
   it("hand-ground: control of the named part passes, and the change is reported as a treaty's", () => {
     const part = scenario.index.subTerritoriesByTerritory.get(territory("la-rioja"))![0]!.id;
-    const result = revealed([
-      { from: north, subTerritoryId: part, territoryId: territory("la-rioja"), to: republic, type: "hand-ground" }
-    ]);
+    const result = revealed([{ from: north, territoryId: territory("la-rioja"), to: republic, type: "hand-ground" }]);
     expect(holderOf(scenario, result.finalState.subTerritories, part as never)).toBe(republic);
     expect(result.finalState.control[territory("la-rioja")]).toEqual({ factionId: republic, kind: "controlled" });
     expect(result.subTerritoryChanges).toContainEqual({
@@ -282,15 +280,6 @@ describe("binding clauses, carried out", () => {
       signed(tinyScene, tinyBoard, faction("blue"), body([faction("blue"), faction("red")], [handing]))
     );
     expect(result.finalState.control[territory("lowlands")]).toEqual({ factionId: faction("red"), kind: "controlled" });
-    // An army of the giver standing there takes it again at the control step: the handing is refused up front.
-    expect(() =>
-      drafted(
-        tinyScene,
-        tinyBoard,
-        faction("blue"),
-        body([faction("blue"), faction("red")], [{ ...handing, territoryId: territory("harbor") }])
-      )
-    ).toThrow(/ground-garrisoned/u);
     // An army of a third side in the handed ground keeps what it takes.
     const crowded = signed(
       tinyScene,
@@ -308,21 +297,7 @@ describe("binding clauses, carried out", () => {
       factionId: faction("red"),
       kind: "controlled"
     });
-    // The giver's army still standing there at reveal voids the treaty.
-    const garrison = {
-      ...crowded,
-      units: {
-        ...crowded.units,
-        [unit("blue-marines")]: { ...crowded.units[unit("blue-marines")]!, territoryId: territory("lowlands") }
-      }
-    };
-    expect(turn(tinyScene, garrison).outcomes).toContainEqual(
-      expect.objectContaining({
-        kind: "treaty-failed",
-        reason: { code: "no-longer-valid", refusal: { code: "ground-garrisoned" } }
-      })
-    );
-    // The giver's army that marches in the same turn takes the ground back at the control step.
+    // The giver's army that marches in the same turn is no reason to give the ground back: it is a crisis.
     const marching: readonly PlayerSubmission[] = [
       { factionId: faction("blue"), orders: [move("blue", "blue-marines", "harbor", "lowlands")] }
     ];
@@ -331,7 +306,61 @@ describe("binding clauses, carried out", () => {
       signed(tinyScene, tinyBoard, faction("blue"), body([faction("blue"), faction("red")], [handing])),
       marching
     );
-    expect(back.finalState.control[territory("lowlands")]).toEqual({ factionId: faction("blue"), kind: "controlled" });
+    expect(back.finalState.control[territory("lowlands")]).toEqual({ factionId: faction("red"), kind: "controlled" });
+    expect(back.finalState.diplomacy?.crises).toContainEqual(
+      expect.objectContaining({ holder: faction("red"), other: faction("blue"), territoryId: territory("lowlands") })
+    );
+  });
+
+  it("hand-ground crisis: the receiver may hold the place without units; unsettled at its deadline it is war; the giver leaving ends it", () => {
+    const tinyScene = tinyWorld();
+    const [blue, red] = [faction("blue"), faction("red")];
+    const harbor = territory("harbor");
+    const handing: Clause = { from: blue, territoryId: harbor, to: red, type: "hand-ground" };
+    const begun = next(turn(tinyScene, signed(tinyScene, start(tinyScene), blue, body([blue, red], [handing]))));
+    expect(begun.diplomacy?.crises?.[0]?.cause).toBe("hand-over");
+    // Nobody acts: the receiver has no units in the place, yet the crisis stands and runs to war at its deadline.
+    const later = turn(tinyScene, begun);
+    expect(later.outcomes).toContainEqual(expect.objectContaining({ how: "war", kind: "crisis-ended" }));
+    // The giver moves its units out: the crisis ends as withdrawn, with no war.
+    const out = turn(tinyScene, begun, [
+      { factionId: blue, orders: [move("blue", "blue-marines", "harbor", "lowlands")] }
+    ]);
+    expect(out.outcomes).toContainEqual(expect.objectContaining({ how: "withdrawn", kind: "crisis-ended" }));
+    expect(out.finalState.diplomacy?.wars).toBeUndefined();
+  });
+
+  it("hand-ground: in a territory made of districts, the giver's units inside start a crisis too", () => {
+    const garrisoned = Object.values(board.units).find(
+      (unit) =>
+        unit.factionId === north &&
+        holdsWhole(scenario, board, unit.territoryId, north) &&
+        onGroundBoard(scenario, board.raised, unit.id)
+    );
+    expect(garrisoned).toBeDefined();
+    const place = garrisoned!.territoryId;
+    const result = revealed([{ from: north, territoryId: place, to: republic, type: "hand-ground" }]);
+    expect(holdsWhole(scenario, result.finalState, place, republic)).toBe(true);
+    expect(result.finalState.diplomacy?.crises).toContainEqual(
+      expect.objectContaining({ holder: republic, other: north, territoryId: place })
+    );
+  });
+
+  it("hand-ground: giver's units left in the handed territory start a crisis, which Military Access settles", () => {
+    const tinyScene = tinyWorld();
+    const tinyBoard = start(tinyScene);
+    const [blue, red] = [faction("blue"), faction("red")];
+    const harbor = territory("harbor");
+    const handing: Clause = { from: blue, territoryId: harbor, to: red, type: "hand-ground" };
+    const result = turn(tinyScene, signed(tinyScene, tinyBoard, blue, body([blue, red], [handing])));
+    expect(result.finalState.control[harbor]).toEqual({ factionId: red, kind: "controlled" });
+    const crises = result.finalState.diplomacy?.crises ?? [];
+    expect(crises).toContainEqual(expect.objectContaining({ holder: red, other: blue, territoryId: harbor }));
+    // The receiver grants the giver Military Access: the crisis ends as settled by access.
+    const access: Clause = { from: red, to: blue, type: "passage" };
+    const settled = turn(tinyScene, signed(tinyScene, next(result), red, body([red, blue], [access])));
+    expect(settled.finalState.diplomacy?.crises ?? []).toEqual([]);
+    expect(settled.outcomes).toContainEqual(expect.objectContaining({ how: "access", kind: "crisis-ended" }));
   });
 
   it("passage: the grantee's march goes through the grantor's ground from the next turn, to the treaty's end", () => {
@@ -346,12 +375,11 @@ describe("binding clauses, carried out", () => {
       to: territory("la-rioja"),
       unitId: unit("rep-madrid-security")
     } as const;
-    const result = revealed(
-      [{ from: north, territoryIds: [territory("castilla-y-leon")], to: republic, type: "passage" }],
-      [north, republic],
-      2
-    );
-    expect(validateOrder(scenario, board, march)).toEqual({ ok: false, refusal: { code: "enemy-ground-on-the-way" } });
+    const result = revealed([{ from: north, to: republic, type: "passage" }], [north, republic], 2);
+    expect(validateOrder(scenario, board, march)).toMatchObject({
+      ok: false,
+      refusal: { code: "enemy-ground-on-the-way" }
+    });
     // Not yet in force on the turn it is signed; in force on the next two; gone after.
     expect(validateOrder(scenario, { ...result.finalState }, march).ok).toBe(false);
     expect(validateOrder(scenario, next(result), march)).toEqual({ ok: true });
@@ -384,11 +412,7 @@ describe("binding clauses, carried out", () => {
       to: territory("la-rioja"),
       unitId: unit("rep-madrid-security")
     } as const;
-    const result = revealed(
-      [{ from: north, territoryIds: [territory("castilla-y-leon")], to: republic, type: "passage" }],
-      [north, republic],
-      3
-    );
+    const result = revealed([{ from: north, to: republic, type: "passage" }], [north, republic], 3);
     const crowded = next(result, {
       units: {
         ...result.finalState.units,
@@ -410,20 +434,19 @@ describe("binding clauses, carried out", () => {
     expect(validateOrder(scenario, lost, march).ok).toBe(false);
   });
 
-  it("trade agreement: both sides gain a share of the smaller income each turn while linked, for the treaty's turns", () => {
+  it("trade agreement: each side gains a share of the partner's income each turn while linked, for the treaty's turns", () => {
     const first = revealed([{ a: republic, b: north, type: "trade-agreement" }], [republic, north], 2);
     const plain = baseline();
-    // The smaller income, half of it, rounded down.
-    const share = (result: TurnResolutionResult) =>
-      Math.floor(
-        Math.min(...[republic, north].map((id) => incomeFor(scenario, result.finalState, id).paid[funds] ?? 0)) / 2
-      );
-    expect(share(first)).toBeGreaterThan(0);
-    expect(treasuryOf(first.finalState, republic)).toBe(treasuryOf(plain.finalState, republic) + share(first));
-    expect(treasuryOf(first.finalState, north)).toBe(treasuryOf(plain.finalState, north) + share(first));
+    // Half the partner's income, rounded down: each side earns on the other's.
+    const share = (result: TurnResolutionResult, partner: FactionId) =>
+      Math.floor((incomeFor(scenario, result.finalState, partner).paid[funds] ?? 0) / 2);
+    expect(share(first, north)).toBeGreaterThan(0);
+    expect(share(first, north)).not.toBe(share(first, republic));
+    expect(treasuryOf(first.finalState, republic)).toBe(treasuryOf(plain.finalState, republic) + share(first, north));
+    expect(treasuryOf(first.finalState, north)).toBe(treasuryOf(plain.finalState, north) + share(first, republic));
     const second = turn(scenario, next(first));
     expect(treasuryOf(second.finalState, north)).toBe(
-      treasuryOf(baseline(next(first)).finalState, north) + share(second)
+      treasuryOf(baseline(next(first)).finalState, north) + share(second, republic)
     );
     const third = turn(scenario, next(second));
     expect(treasuryOf(third.finalState, north)).toBe(treasuryOf(baseline(next(second)).finalState, north));

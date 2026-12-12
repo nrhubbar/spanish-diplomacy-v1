@@ -1,3 +1,4 @@
+import { recordSchemaVersion, rulesVersion } from "../../main/game/types";
 import { ConditionalCheckFailedException, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import {
   BatchWriteCommand,
@@ -152,7 +153,7 @@ suite("the DynamoDB store", () => {
     await store.saveGame(next, before.version, 2000, { newTurns });
     for (const row of await rows(table, game.record.gameId)) {
       if (["GAME", "REPORT"].includes(String(row["SK"])) || String(row["SK"]).startsWith("TURN#"))
-        expect(row).toMatchObject({ recordSchemaVersion: 2, rulesVersion: 1, scenarioVersion: "v1" });
+        expect(row).toMatchObject({ recordSchemaVersion, rulesVersion, scenarioVersion: "v1" });
       if (String(row["SK"]).startsWith("MEMBER#")) expect(JSON.stringify(row)).not.toMatch(/[0-9a-f]{64}/u);
     }
   }, 60_000);

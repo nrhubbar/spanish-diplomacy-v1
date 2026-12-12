@@ -10,7 +10,7 @@
       "id": "rivalry-hanoverian-levies",
       "branch": "rivalry",
       "name": "Hanoverian Levies",
-      "description": "One Line infantry division is raised from the Hanoverian army at Hanover; only one power can have it.",
+      "description": "A Line infantry division from the Hanoverian army, with +1 defence in Hanover; only one power can have it.",
       "kind": "contested",
       "factions": [
         "france",
@@ -18,8 +18,8 @@
         "prussia"
       ],
       "cost": {
-        "funds": 10,
-        "manpower": 6
+        "funds": 12,
+        "manpower": 5
       },
       "turns": 2,
       "requires": [
@@ -40,15 +40,24 @@
               "hanover"
             ]
           }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "hanover"
+            ]
+          }
         }
       ],
-      "note": "design note: The Electorate's army was dissolved by the Convention of Artlenburg in 1803; France held the country and Britain and Prussia each wanted its regiments. Price 16 (suggested 16)."
+      "note": "design note: The Electorate's army was dissolved by the Convention of Artlenburg in 1803; France held the country and Britain and Prussia each wanted its regiments. Price 17 (suggested 17)."
     },
     {
       "id": "rivalry-polish-lancers",
       "branch": "rivalry",
       "name": "Polish Lancers",
-      "description": "Two Light cavalry brigades of Polish lancers are raised; only one power can have them.",
+      "description": "Two Polish lancer brigades, and Light cavalry costs 2 less Funds; only one power can have them.",
       "kind": "contested",
       "factions": [
         "austria",
@@ -56,7 +65,7 @@
         "russia"
       ],
       "cost": {
-        "funds": 18,
+        "funds": 23,
         "manpower": 4
       },
       "turns": 2,
@@ -72,9 +81,18 @@
               "lithuania"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-cavalry",
+            "resource": "funds",
+            "amount": 2
+          }
         }
       ],
-      "note": "design note: Austria, Prussia and Russia each held a share of partitioned Poland and each raised uhlan regiments from its Polish nobles. Price 22 (suggested 22)."
+      "note": "design note: Austria, Prussia and Russia each held a share of partitioned Poland and each raised uhlan regiments from its Polish nobles. Price 27 (suggested 27)."
     },
     {
       "id": "rivalry-british-subsidy",

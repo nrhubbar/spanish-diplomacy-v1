@@ -5,6 +5,9 @@ import { initialGameState, resolveTurn } from "../../../main/engine/resolution";
 import type { GameState, MoveLeg, MoveOrder, SubTerritoryId } from "../../../main/engine/types";
 import { validateMoveOrder } from "../../../main/engine/validation";
 import { faction, move, said, spainWithAir, territory, unit, withUnits } from "../../support/support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/refusals";
+import "../../../main/i18n/en/report";
 
 /**
  * Make-it-right regressions for the map and movement review on shipped Spain: rail rides
@@ -29,7 +32,7 @@ const routed = (factionId: string, unitId: string, from: string, legs: readonly 
   legs
 });
 
-describe("rail rides past enemy armies (M-1, M2, Q-MR-16)", () => {
+describe("rail rides past enemy armies", () => {
   const scenario = spainWithAir();
 
   it("does not run a train through contested ground where an enemy army stands", () => {
@@ -101,7 +104,7 @@ describe("rail rides past enemy armies (M-1, M2, Q-MR-16)", () => {
   });
 });
 
-describe("each sea lane names its ports (M-10, M5, Q-CITY-7)", () => {
+describe("each sea lane names its ports", () => {
   const scenario = spainWithAir();
   const toIslands: readonly MoveLeg[] = [{ kind: "sea", to: territory("islas-baleares") }];
   const base = withUnits(scenario, [["rep-durruti-column", "republic", "catalunya"]]);
@@ -132,7 +135,7 @@ describe("each sea lane names its ports (M-10, M5, Q-CITY-7)", () => {
   });
 });
 
-describe("the computer player recruits trucks (M-5, M1, H5)", () => {
+describe("the computer player recruits trucks", () => {
   it("adds one truck column where a Depot allows it, while its trucks carry too few", async () => {
     const { planRecruits } = await import("../../../main/ai/orders/recruit");
     const { seededRandom } = await import("../../../main/engine/random");
@@ -178,7 +181,7 @@ describe("the computer player recruits trucks (M-5, M1, H5)", () => {
   });
 });
 
-describe("capacity and route failures (M-8, M3, M5)", () => {
+describe("capacity and route failures", () => {
   const scenario = spainWithAir();
   const sea = (to: string): MoveLeg => ({ kind: "sea", to: territory(to) });
   // The Republic holds all of the islands, and Mallorca's port is down to level 1: one landing a turn.
@@ -236,21 +239,17 @@ describe("capacity and route failures (M-8, M3, M5)", () => {
         { kind: "land", to: territory("castilla-la-mancha") },
         { kind: "land", to: territory("madrid") }
       ])
-    ).toBe("A route may not enter the same territory twice.");
-    expect(check([{ kind: "rail", to: territory("galicia") }])).toBe(
-      "No rail line your side holds reaches that capital this turn."
-    );
-    expect(check([{ kind: "sea", to: territory("islas-baleares") }])).toBe("No sea lane joins those territories.");
-    expect(check([{ kind: "land", to: territory("catalunya") }])).toBe(
-      "Destination is not connected to the unit's territory."
-    );
-    expect(check([])).toBe("That route can't be ordered.");
+    ).toBe(t("refusals.routeRepeatsTerritory"));
+    expect(check([{ kind: "rail", to: territory("galicia") }])).toBe(t("refusals.noRailToCapital"));
+    expect(check([{ kind: "sea", to: territory("islas-baleares") }])).toBe(t("refusals.noSeaLane"));
+    expect(check([{ kind: "land", to: territory("catalunya") }])).toBe(t("refusals.notConnected"));
+    expect(check([])).toBe(t("refusals.routeShape"));
     expect(
       check([
         { kind: "rail", to: territory("catalunya") },
         { kind: "land", to: territory("castilla-la-mancha") }
       ])
-    ).toBe("A route may not enter the same territory twice.");
+    ).toBe(t("refusals.routeRepeatsTerritory"));
     const astray = {
       ...routed("republic", "rep-wad-ras-1", "madrid", [{ kind: "land", to: territory("castilla-la-mancha") }]),
       to: territory("aragon")
@@ -262,7 +261,7 @@ describe("capacity and route failures (M-8, M3, M5)", () => {
   });
 });
 
-describe("sea lanes that name no ports, and the held-back line (M5, D27.1)", () => {
+describe("sea lanes that name no ports, and the held-back line", () => {
   it("sails from and lands in the faction's best port when a lane has no entry pair", async () => {
     const { departurePort, landingAt } = await import("../../../main/engine/movement/network");
     const base = spainWithAir();
@@ -299,7 +298,11 @@ describe("sea lanes that name no ports, and the held-back line (M5, D27.1)", () 
       { scenario }
     );
     expect(line).toBe(
-      "General Mola's Headquarters stayed in Castilla y Le\u00f3n. With no fighting unit, it could not enter Castilla-La Mancha alone."
+      t("report.stayed", {
+        from: "Castilla y León",
+        reason: "With no fighting unit, it could not enter Castilla-La Mancha alone.",
+        units: "General Mola's Headquarters"
+      })
     );
   });
 });

@@ -1,3 +1,5 @@
+import { jobStaleMs, type Job } from "../../../server/store/port";
+import { runJob } from "../../../server/worker";
 import { describe, expect, it, vi } from "vitest";
 import { describeError } from "../../../server/http/error";
 import { maxBodyBytes, type App } from "../../../server/app";
@@ -22,6 +24,8 @@ function flaky(
   const store: GameStore = {
     ...inner,
     saveGame: async (record, expected, now, change) => {
+      // The setup job's own save (from version 0) is not what these tests race.
+      if (expected === 0) return inner.saveGame(record, expected, now, change);
       saves += 1;
       if (saves <= failures)
         return reason === "contention" ? { ok: false, reason } : { current: expected + 1, ok: false, reason };
@@ -114,7 +118,15 @@ describe("a contended save", () => {
 
   it("answers unknown-game when the game is deleted between the load and the save", async () => {
     const inner = createMemoryStore();
-    const h = harness({ store: { ...inner, saveGame: () => Promise.resolve({ ok: false, reason: "unknown-game" }) } });
+    const h = harness({
+      store: {
+        ...inner,
+        saveGame: (record, expected, now, change) =>
+          expected === 0
+            ? inner.saveGame(record, expected, now, change)
+            : Promise.resolve({ ok: false, reason: "unknown-game" })
+      }
+    });
     const made = await lobby(h);
     expect(
       bodyOf(
@@ -174,7 +186,7 @@ describe("entropy", () => {
     const { gameId } = await started(h);
     await h.call("ana", "StopSeat", { factionId: "republic", gameId, revision: 0, turnNumber: 1 });
     const { handle } = await import("../../../server/http/handlers");
-    const idle = { ...h.deps, resolve: () => Promise.resolve({ outcome: "not-ready" }) };
+    const idle = { ...h.deps, startJob: () => Promise.resolve() };
     const ended = await handle(
       "StopSeat",
       idle,
@@ -185,7 +197,7 @@ describe("entropy", () => {
     expect(bodyOf(ended)["game"].seats.every((seat: { planning: boolean }) => !seat.planning)).toBe(true);
     // The last seat's save left a deadline that is already due: the sweep resolves the turn if the inline call cannot.
     expect(await h.store.getDeadline(gameId as never)).toEqual({ at: h.clock.now, gameId, turnNumber: 1 });
-    const failing = { ...h.deps, resolve: () => Promise.reject(new Error("kms is down")) };
+    const failing = { ...h.deps, startJob: () => Promise.reject(new Error("kms is down")) };
     const again = await handle(
       "StopSeat",
       failing,
@@ -194,7 +206,13 @@ describe("entropy", () => {
     );
     expect(again.status).toBe(200);
     expect(bodyOf(again)["game"].turnNumber).toBe(1);
-    // The same End Turn again lets the turn service finish.
+    // The same End Turn again starts no second run while the job's item stands (its run may be under way)...
+    expect(
+      bodyOf(await h.call("bea", "StopSeat", { factionId: "north", gameId, revision: 0, turnNumber: 1 }))["game"]
+        .turnNumber
+    ).toBe(1);
+    // ...but once that item is older than any run, it was left behind: asked for again, and the turn resolves.
+    h.clock.now += jobStaleMs + 1;
     expect(
       bodyOf(await h.call("bea", "StopSeat", { factionId: "north", gameId, revision: 0, turnNumber: 1 }))["game"]
         .turnNumber
@@ -278,14 +296,14 @@ describe("errors leave a trace", () => {
     expect(JSON.stringify(reply)).not.toContain("unreachable");
   });
 
-  it("logs why the inline resolve failed, while the player still succeeds", async () => {
+  it("logs why the job runner could not be told, while the player still succeeds", async () => {
     const h = harness();
     const { gameId } = await started(h);
     await h.call("ana", "StopSeat", { factionId: "republic", gameId, revision: 0, turnNumber: 1 });
     const { handle } = await import("../../../server/http/handlers");
     const failing = {
       ...h.deps,
-      resolve: () => Promise.reject(Object.assign(new Error("kms is down"), { bytes: "abababababababab" }))
+      startJob: () => Promise.reject(Object.assign(new Error("kms is down"), { bytes: "abababababababab" }))
     };
     const reply = await handle(
       "StopSeat",
@@ -295,7 +313,11 @@ describe("errors leave a trace", () => {
     );
     expect(reply.status).toBe(200);
     expect(reply).not.toHaveProperty("error");
-    expect(h.logs.at(-1)).toMatchObject({ action: "StopSeat", error: "Error: kms is down", outcome: "ok" });
+    expect(h.logs.at(-1)).toMatchObject({
+      action: "StopSeat",
+      error: expect.stringContaining("kms is down") as unknown,
+      outcome: "ok"
+    });
     expect(JSON.stringify(h.logs)).not.toContain("abababab");
   });
 
@@ -325,7 +347,7 @@ describe("errors leave a trace", () => {
   });
 
   it("describes a thrown value that is not an error without guessing at it", () => {
-    expect(describeError("text with a secret")).toBe("a value that is not an error was thrown");
+    expect(describeError("text with a secret")).toBe("a value that is not an error was thrown"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(describeError(new Error("x".repeat(1000))).length).toBe(300);
   });
 });
@@ -356,6 +378,7 @@ describe("the log line", () => {
       gameId,
       outcome: "ok",
       stage: "test",
+      steps: { scenario: 0, store: 0 },
       time: new Date(h.clock.now).toISOString()
     });
     expect(h.logs[2]).toMatchObject({
@@ -448,6 +471,24 @@ describe("the Lambda adapter", () => {
     expect(JSON.stringify(h.logs)).not.toContain("ana@example.com");
     const stored = await h.store.loadGame(game.gameId, { now: h.clock.now, turns: "none" });
     expect(stored?.meta.hostId).toBe("sub-ana");
+  });
+
+  it("refuses the local test seam for seeded dice, and makes no game", async () => {
+    const { h, run } = setup();
+    const result = await run(event({ headers: { "x-dev-seed": "anything" } }));
+    expect(result.statusCode).toBe(400);
+    expect(JSON.parse(result.body)).toEqual({ code: "malformed" });
+    expect((await h.store.listGames("sub-ana" as never, h.clock.now)).items).toEqual([]);
+  });
+
+  it("logs the request's id, and says which request was the first of a cold start", async () => {
+    const { h, run } = setup();
+    await run(event(), { awsRequestId: "req-1" });
+    await run(event());
+    expect(h.logs.map((line) => [line.requestId, line.cold === true])).toEqual([
+      ["req-1", true],
+      [undefined, false]
+    ]);
   });
 
   it("ignores an identity in the body", async () => {
@@ -545,7 +586,14 @@ describe("the pieces behind it", () => {
   it("can open a lobby and start a game of the big scenario", async () => {
     const h = harness();
     const real = shippedScenarios();
-    const deps = { ...h.deps, scenarios: real };
+    const turn = { ...h.turn, scenarios: real };
+    const deps = {
+      ...h.deps,
+      scenarios: real,
+      startJob: async (job: Job) => {
+        await runJob({ log: () => undefined, turn }, job);
+      }
+    };
     const { handle } = await import("../../../server/http/handlers");
     const made = await handle(
       "CreateGame",
@@ -554,9 +602,10 @@ describe("the pieces behind it", () => {
       { scenarioId: "third-coalition-1805", timerMinutes: 1440 }
     );
     const { gameId } = (made.body as { game: { gameId: string } }).game;
+    await handle("StartGame", deps, { playerId: people.ana }, { gameId });
     expect(
-      ((await handle("StartGame", deps, { playerId: people.ana }, { gameId })).body as { game: { status: string } })
-        .game.status
+      ((await handle("GetGame", deps, { playerId: people.ana }, { gameId })).body as { game: { status: string } }).game
+        .status
     ).toBe("PLAYING");
   }, 60_000);
 

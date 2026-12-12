@@ -1,6 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForCameraStill } from "./mapCamera";
 import { bar, cardHost, noOrderYet, selectTerritory, startGame } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/card";
 
 // A mission's target is a row of a list, or its numbered place on the map; there is no drop-down.
 // An aircraft is a unit, ticked in Units; its missions are rows of Orders (no Fly).
@@ -23,7 +25,7 @@ const mission = (page: Page, name: string) =>
 test("plans Air Support by a tap on a numbered territory", async ({ page }) => {
   await startGame(page);
   await tickBomber(page);
-  await mission(page, "Air Support").click();
+  await mission(page, "Support").click();
   await waitForCameraStill(page);
   const targets = cardHost(page).getByRole("list", { exact: true, name: "Air Support" });
   await expect(targets).toBeVisible();
@@ -38,7 +40,7 @@ test("plans Air Support by a tap on a numbered territory", async ({ page }) => {
       .innerText()
   );
   await selectTerritory(page, "castilla-y-leon");
-  await expect(cardHost(page).getByRole("status")).toContainText("Castilla y León");
+  await expect(cardHost(page).getByRole("status")).toContainText("Castilla y León"); // wording-ok: name from the scenario or the app, not catalog wording
   await bar(page, "orders").click();
   await expect(cardHost(page).getByRole("list", { exact: true, name: "Command" })).toContainText(
     /Air Support.*Castilla y León/
@@ -67,7 +69,9 @@ test("leaves with Close, offers only ground another side holds, and raids a dist
   await cardHost(page)
     .getByRole("button", { name: /^Burgos/ })
     .click();
-  await expect(cardHost(page).getByRole("status")).toContainText("flies over Castilla y León");
+  await expect(cardHost(page).getByRole("status")).toContainText(
+    t("card.titleFly", { mission: "flies", place: "Castilla y León" })
+  );
   await bar(page, "orders").click();
   await expect(cardHost(page).getByRole("list", { exact: true, name: "Command" })).toContainText(/Raid.*Burgos/);
 });

@@ -18,9 +18,19 @@ import type {
   UnitId
 } from "../types";
 import { hasFighter } from "../units/fighting";
-import { armyAllowance, fitsAllowance, transportOf } from "./allowance";
+import { armyAllowance, transportOf } from "./allowance";
+import { fleetBlocks, isShip } from "./voyage";
 import { portLandings, railPlaces } from "./network";
-import { armyKey, describeRoute, legsOf, type MoveRoute, railShortage, type RouteCheck, routeClaims } from "./routes";
+import {
+  armyKey,
+  describeRoute,
+  legsOf,
+  type MoveRoute,
+  railShortage,
+  type RouteCheck,
+  routeClaims,
+  routeFits
+} from "./routes";
 
 /** The movement area's turn-only data (`TurnScratch.movement`). */
 export interface MovementScratch {
@@ -107,9 +117,18 @@ export function judgeArmies(
     const cause = ((): HeldBackCause | undefined => {
       if (!check.ok) return { reason: "allowance" };
       const { route } = check;
+      if (fleetBlocks(scenario, state, first.factionId, route, unitIds)) return { reason: "fleet-in-the-way" };
       if (unitIds.some((unitId) => advancing.has(unitId)) && !hasFighter(scenario, state.raised, unitIds))
         return { reason: "cannot-fight" };
-      if (!fitsAllowance(route.cost, route.steps, armyAllowance(scenario, state, first.factionId, first.from, unitIds)))
+      if (
+        !routeFits(
+          scenario,
+          state,
+          route,
+          armyAllowance(scenario, state, first.factionId, first.from, unitIds),
+          unitIds
+        )
+      )
         return { reason: "allowance" };
       const claims = routeClaims(route);
       const rail = railShortage(scenario, state, { places, route }, { departures });
@@ -165,7 +184,10 @@ export const checkArmies: Phase = (draft) => {
   const routes = new Map<UnitId, MoveRoute>();
   const heldUnits = new Set<UnitId>();
   // Aircraft are set aside at this step (a rebase flies on its own, `setAside`): no army checks.
-  const ground = draft.orders.valid.filter((order) => onGroundBoard(scenario, start.raised, order.unitId));
+  // Ships are checked as armies are: their sea moves, and the fleets in their way.
+  const ground = draft.orders.valid.filter(
+    (order) => onGroundBoard(scenario, start.raised, order.unitId) || isShip(scenario, start.raised, order.unitId)
+  );
   const advancing = new Set(classifyMoves(scenario, start, draft.armies, ground).advances.map((order) => order.unitId));
   for (const { army, cause, check } of judgeArmies(scenario, start, ground, advancing)) {
     const [first] = army.orders;

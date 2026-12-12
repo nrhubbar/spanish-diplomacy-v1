@@ -39,5 +39,7 @@ export const manifestOutcomeKinds = [
   "manifest-closed",
   "manifest-rallied",
   "manifest-aid",
-  "manifest-granted"
+  "manifest-granted",
+  "manifest-trust",
+  "manifest-owed"
 ] as const satisfies readonly ManifestTurnOutcome["kind"][];

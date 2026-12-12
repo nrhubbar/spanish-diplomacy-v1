@@ -12,6 +12,9 @@ import { validateSubmission } from "../../main/engine/validation";
 import { describeSystemOutcome, isSystemOutcome } from "../../main/presentation/report/system/describe";
 import { describeOutcome } from "../../main/presentation/report/describe";
 import { faction, move, territory, tiny, unit } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/report";
+import "../../main/i18n/en/refusals";
 
 const recruit: Order = {
   factionId: faction("red"),
@@ -21,7 +24,7 @@ const recruit: Order = {
 };
 const replenish: Order = { factionId: faction("red"), kind: "replenish", unitId: unit("red-guard") };
 
-describe("the flat order union (E8)", () => {
+describe("the flat order union", () => {
   it("tells unit orders and moves apart", () => {
     expect(
       [recruit, replenish, move("red", "red-guard", "westfold", "lowlands")].map((order) => [
@@ -35,7 +38,7 @@ describe("the flat order union (E8)", () => {
     ]);
   });
 
-  it("rejects orders no module handles yet, without disbanding anything (M9, section 2 step 1)", () => {
+  it("rejects orders no module handles yet, without disbanding anything", () => {
     const scenario = tiny();
     const state = initialGameState(scenario);
     const result = resolveTurn(scenario, state, [{ factionId: faction("red"), orders: [recruit, replenish] }], 1);
@@ -46,7 +49,7 @@ describe("the flat order union (E8)", () => {
     ]);
     expect(Object.keys(result.finalState.units)).toEqual(Object.keys(state.units));
     expect(describeOutcome(scenario, rejected[0]!)).toBe(
-      "An order was not carried out. This order is not available in this scenario."
+      t("report.notCarriedOut", { reason: t("refusals.orderUnavailable") })
     );
     expect(result.submittedOrders).toEqual([recruit, replenish]);
   });
@@ -65,7 +68,7 @@ describe("the flat order union (E8)", () => {
     ).toEqual({ ok: false, refusal: { code: "one-order-per-unit" } });
   });
 
-  it("accepts a one-leg path along the connection and nothing longer, until movement lands (M2)", () => {
+  it("accepts a one-leg path along the connection and nothing longer, until movement lands", () => {
     const scenario = tiny();
     const state = initialGameState(scenario);
     const step = {
@@ -97,10 +100,10 @@ describe("outcomes of the Milestone 3 systems", () => {
       kind: "income",
       paid: {}
     } as SystemOutcome;
-    expect(describeSystemOutcome(income, { scenario: tiny() })).toBe("Income from territories held whole: nothing.");
+    expect(describeSystemOutcome(income, { scenario: tiny() })).toBe(t("report.income", { amount: "nothing" }));
   });
 
-  it("heads a battle with its grade (D8)", () => {
+  it("heads a battle with its grade", () => {
     const d20 = {
       attacker: { armies: [], value: 0 },
       defender: { armies: [], value: 0 },
@@ -108,6 +111,6 @@ describe("outcomes of the Milestone 3 systems", () => {
       kind: "battle",
       site: { kind: "assault", occupation: { kind: "held" }, territoryId: territory("harbor") }
     } as unknown as TurnOutcome;
-    expect(describeOutcome(tiny(), d20)).toBe("Battle for Harbor: Stalemate.");
+    expect(describeOutcome(tiny(), d20)).toBe(t("report.battleFor", { result: "Stalemate", territory: "Harbor" }));
   });
 });

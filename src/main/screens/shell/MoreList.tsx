@@ -15,7 +15,7 @@ export interface MoreRow {
 
 /**
  * Menu (what More was): one button per row, full width, icon then word: the screen's own
- * (Rules, Legend, Map layers, Settings, the Briefing), then Exit game, which asks first.
+ * (Settings, then the screen's own), then Exit game, which asks first.
  */
 export function MoreList({
   online,

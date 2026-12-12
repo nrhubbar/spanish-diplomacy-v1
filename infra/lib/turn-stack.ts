@@ -6,6 +6,7 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as destinations from "aws-cdk-lib/aws-lambda-destinations";
 import * as sqs from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
+import type { LogLevel } from "./config.ts";
 import { bundled, gameLambda } from "./game-lambda.ts";
 import type { SocketApi } from "./socket-stack.ts";
 
@@ -40,6 +41,8 @@ export function grantVapid(fn: lambda.Function, vapid: VapidConfig): void {
 
 /** The game table, by name and ARN: the game API stack owns it and passes both. */
 export interface TurnServiceProps {
+  /** The Lambda's `LOG_LEVEL`. Default `info`. */
+  readonly logLevel?: LogLevel;
   /** "dev" or "prod"; goes to the Lambda's log lines. */
   readonly stage: string;
   readonly tableArn: string;
@@ -74,6 +77,7 @@ export class TurnService extends Construct {
       code: bundled("turn.ts"),
       description: "Resolves turns: when every seat has sent, and at deadlines (swept every minute)",
       environment: { STAGE: props.stage, TABLE_NAME: props.tableName },
+      logLevel: props.logLevel ?? "info",
       logsId: "Logs",
       // 1805 turns cost 2 to 4 s on ARM; five computer turns per invocation (the default cap) fit well inside two minutes.
       memorySize: 1024,

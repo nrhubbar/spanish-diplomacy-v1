@@ -132,7 +132,7 @@
         "switzerland"
       ],
       "cost": {
-        "funds": 6,
+        "funds": 5,
         "manpower": 10
       },
       "turns": 2,
@@ -148,7 +148,7 @@
           }
         }
       ],
-      "note": "Design note: Each canton kept its own militia under the Mediation. Priced 16 by the table."
+      "note": "Design note: Each canton kept its own militia under the Mediation. Priced 16 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "switzerland-grisons-riflemen",
@@ -160,7 +160,7 @@
         "switzerland"
       ],
       "cost": {
-        "funds": 11
+        "funds": 8
       },
       "turns": 2,
       "requires": [
@@ -190,7 +190,7 @@
           }
         }
       ],
-      "note": "Design note: The Grisons became a canton in 1803. Priced 11 by the table."
+      "note": "Design note: The Grisons became a canton in 1803. Priced 11 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "switzerland-call-up",
@@ -202,7 +202,7 @@
         "switzerland"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 1,
@@ -218,7 +218,7 @@
           }
         }
       ],
-      "note": "Design note: A Swiss militia was cheap in coin and quick to assemble. Priced 8 by the table."
+      "note": "Design note: A Swiss militia was cheap in coin and quick to assemble. Priced 8 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "switzerland-sharpshooters",

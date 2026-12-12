@@ -71,7 +71,7 @@ const orders: readonly Order[] = [
   }
 ];
 
-describe("a place's units by order (item 4)", () => {
+describe("a place's units by order", () => {
   it("calls a move into a place no one holds a move, not an attack", () => {
     const open: GameState = {
       ...start,
@@ -92,11 +92,11 @@ describe("a place's units by order (item 4)", () => {
     const groups = unitGroups(scenario, start, republic, here, planFromOrders(orders).entries);
     expect(groups.map((group) => [group.id, group.icon, group.title, group.units.length])).toEqual([
       ["none", "units", t("card.groupNone"), here.length - 7],
-      ["move:castilla-y-leon:", "attack", "Attack Castilla y León", 2],
-      ["withdraw:castilla-la-mancha", "withdraw", "Fall back to Castilla-La Mancha", 1],
+      ["move:castilla-y-leon:", "attack", t("card.titleAttack", { place: "Castilla y León" }), 2],
+      ["withdraw:castilla-la-mancha", "withdraw", t("card.titleWithdraw", { place: "Castilla-La Mancha" }), 1],
       ["replenish", "replenish", t("card.actionReplenish"), 1],
       ["air:patrol:madrid", "patrol", "Patrol Madrid", 1],
-      ["air:raid:burgos", "raid", "Raid Burgos, Castilla y León", 1],
+      ["air:raid:burgos", "raid", "Raid Burgos, Castilla y León", 1], // wording-ok: name from the scenario or the app, not catalog wording
       ["sack", "sack", t("card.groupSack"), 1]
     ]);
     const [, attack] = groups;
@@ -116,7 +116,7 @@ describe("a place's units by order (item 4)", () => {
     );
     expect(friendly.map((group) => [group.icon, group.title])).toEqual([
       ["units", t("card.groupNone")],
-      ["move", "Move to Castilla-La Mancha"],
+      ["move", t("card.groupMove", { place: "Castilla-La Mancha" })],
       ["disband", t("card.actionDisband")]
     ]);
     expect(friendly[1]?.odds).toBeUndefined();
@@ -183,7 +183,7 @@ describe("a place's units by order (item 4)", () => {
   });
 });
 
-describe("Change order (item 4)", () => {
+describe("Change order", () => {
   it("takes the unit's order back, ticks it with those already ticked, and says so", () => {
     const session = withCursor(planning(orders), {
       chosenUnitIds: [sierra],
@@ -211,7 +211,7 @@ describe("Change order (item 4)", () => {
       /has no order now\. It is ticked, ready for another\.$/u
     );
     expect(feedbackText(scenario, { code: "order-taken-back", unitIds: [wadRas, covadonga] })).toBe(
-      "2 units have no order now. They are ticked, ready for another."
+      t("feedback.takenBack", { count: 2 })
     );
   });
 
@@ -223,7 +223,7 @@ describe("Change order (item 4)", () => {
   });
 });
 
-describe("a unit dropped on an order group (item 4)", () => {
+describe("a unit dropped on an order group", () => {
   function store(orders: readonly Order[]) {
     const registry = shippedRegistry();
     const state = initialGameState(registry.require(spainId).scenario);
@@ -315,7 +315,7 @@ describe("a unit dropped on an order group (item 4)", () => {
   });
 });
 
-describe("a contested place's roles (item 7)", () => {
+describe("a contested place's roles", () => {
   it("names the attackers and the defender from the stored roles, each side's badge, and nothing elsewhere", () => {
     const asturias = territory("asturias");
     const sides = standingSides(scenario, start, asturias);
@@ -330,7 +330,7 @@ describe("a contested place's roles (item 7)", () => {
       text: "Republican Government attacks, Northern Insurgent Command defends."
     });
     expect(standingBanner(scenario, { attackers: [republic, faction("south")], defender: faction("north") }).text).toBe(
-      "Republican Government and Southern Insurgent Command attack, Northern Insurgent Command defends."
+      "Republican Government and Southern Insurgent Command attack, Northern Insurgent Command defends." // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     );
     expect(standingSides(scenario, start, madrid)).toBeUndefined();
   });

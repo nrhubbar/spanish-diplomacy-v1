@@ -80,7 +80,7 @@ const northSeesMadrid = (state: GameState, untilTurn = state.turnNumber): GameSt
   reveals: [...state.reveals, { territoryId: territory("madrid"), untilTurn, viewerFactionId: north }]
 });
 
-describe("recon stays its flier's own (B1, B2)", () => {
+describe("recon stays its flier's own", () => {
   it("hides a grounded recon from every other viewer, and keeps a grounded raid public", () => {
     const result = resolveTurn(grounded, start, [{ factionId: republic, orders: [recon, raid] }], 7);
     const kinds = (viewer: typeof north | undefined) =>
@@ -128,7 +128,7 @@ describe("recon stays its flier's own (B1, B2)", () => {
   });
 });
 
-describe("rejected orders and replenishment of the dead (m1, m6)", () => {
+describe("rejected orders and replenishment of the dead", () => {
   it("keeps a rejected order as private as the order", () => {
     const refused = (order: Order): TurnOutcome => ({
       kind: "rejected-order",
@@ -175,7 +175,7 @@ describe("rejected orders and replenishment of the dead (m1, m6)", () => {
   });
 });
 
-describe("holds read only public orders (M2)", () => {
+describe("holds read only public orders", () => {
   const holds = (submissions: readonly PlayerSubmission[]) => {
     const result = resolveTurn(scenario, start, submissions, 7);
     return outcomesFor(scenario, result.finalState, result.outcomes, north).filter(
@@ -193,7 +193,7 @@ describe("holds read only public orders (M2)", () => {
   });
 });
 
-describe("time running out submits the whole draft (T5, T6)", () => {
+describe("time running out submits the whole draft", () => {
   const worn: GameState = {
     ...start,
     units: { ...start.units, [unit("rep-otumba-9")]: { ...start.units[unit("rep-otumba-9")]!, strength: 200 } }
@@ -276,7 +276,7 @@ describe("time running out submits the whole draft (T5, T6)", () => {
   });
 });
 
-describe("raised units are numbered as they appear (m7)", () => {
+describe("raised units are numbered as they appear", () => {
   it("names a unit by the units already raised, never by those still in training", () => {
     const ground = spain();
     const base = initialGameState(ground);
@@ -300,16 +300,16 @@ describe("raised units are numbered as they appear (m7)", () => {
     const completed = result.outcomes.filter((outcome) => outcome.kind === "training-completed");
     expect(completed.map((outcome) => outcome.unitId)).toEqual([raisedUnitId(republic, infantry, 1)]);
     expect(result.finalState.raised[raisedUnitId(republic, infantry, 1)]?.serial).toBe(1);
-    expect(unitName(ground, raisedUnitId(republic, infantry, 1))).toBe("Infantry regiment No. 1");
+    expect(unitName(ground, raisedUnitId(republic, infantry, 1))).toBe("Infantry regiment No. 1"); // wording-ok: name from the scenario or the app, not catalog wording
     expect(result.finalState.training.map((entry) => entry.unitId)).toEqual([slow.unitId]);
     // In training it has no number: "Infantry regiment (new)".
     expect(raisedFromId(ground, slow.unitId)).not.toHaveProperty("serial");
-    expect(unitName(ground, slow.unitId)).toBe("Infantry regiment (new)");
+    expect(unitName(ground, slow.unitId)).toBe("Infantry regiment (new)"); // wording-ok: name from the scenario or the app, not catalog wording
     expect(outcomesFor(ground, result.finalState, completed, north)).toEqual(completed);
   });
 });
 
-describe("interceptions of recon flights (CT-46, D27.3)", () => {
+describe("interceptions of recon flights", () => {
   const fighters: AirMissionOrder = {
     factionId: republic,
     kind: "air-mission",

@@ -86,7 +86,7 @@ describe("cross-area rule hooks", () => {
     expect(battle?.kind === "battle" && battle.modifiers).toContainEqual({ kind: "barricades", roll: -1 });
   });
 
-  it("can stop the works growing (T4)", () => {
+  it("can stop the works growing", () => {
     const quiet = resolveTurn(scenario, state, [], 1);
     expect(quiet.finalState.fortification).toEqual({});
     expect(resolveTurn(tiny(), initialGameState(tiny()), [], 1).finalState.fortification).not.toEqual({});
@@ -128,7 +128,7 @@ describe("cross-area rule hooks", () => {
   });
 });
 
-describe("order validation by the owning module (M1, M9)", () => {
+describe("order validation by the owning module", () => {
   const recon: Order = {
     factionId: faction("red"),
     kind: "air-mission",
@@ -201,7 +201,7 @@ describe("the turn's scratch slots", () => {
   });
 });
 
-describe("what each viewer may see ($6, U4)", () => {
+describe("what each viewer may see", () => {
   const scenario = withModule({ area: "air", blocks: [], id: "plain-air", steps: {} });
   const income: TurnOutcome = {
     cut: {},

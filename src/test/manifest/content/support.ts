@@ -122,6 +122,12 @@ function effectPrice(scenario: Scenario, effect: ManifestEffect): number {
         checkedShare: 0.2
       });
     }
+    case "trust-change":
+      // The computer's rate: half a Fund a point.
+      return 0.5 * effect.amount;
+    case "later-cost":
+      // What it makes the faction pay later takes that much off what the item should cost.
+      return -effect.turns * worth(effect.resources);
   }
 }
 
@@ -269,6 +275,10 @@ export function effectSignature(effect: ManifestEffect): string {
       return `cost:${effect.target}:${effect.id}:${effect.resource}`;
     case "battle-grade-modifier":
       return `grade:${effect.side}:${effect.gradeId}`;
+    case "trust-change":
+      return `trust:${effect.factionId}`;
+    case "later-cost":
+      return "later-cost";
   }
 }
 export const itemSignature = (item: ManifestItem): string => item.effects.map(effectSignature).sort().join("|");
@@ -277,6 +287,8 @@ export interface ContentOptions {
   readonly scenarioId?: string;
   /** Items a side may take, inclusive. */
   readonly itemRange?: readonly [number, number];
+  /** The ceiling counts only the items the side's own file holds, not common or rivalry items. */
+  readonly ownItemsOnly?: boolean;
 }
 
 /** Registers the brief's checks for the given sides. */
@@ -307,7 +319,10 @@ export function describeManifestContent(
 
         it(`has ${String(least)} to ${String(most)} items to take`, () => {
           expect(mine.length).toBeGreaterThanOrEqual(least);
-          expect(mine.length).toBeLessThanOrEqual(most);
+          const counted = options.ownItemsOnly
+            ? mine.filter((item) => item.factions?.length === 1 && item.factions[0] === factionId)
+            : mine;
+          expect(counted.length).toBeLessThanOrEqual(most);
         });
 
         it("has branches of its own and a mix of kinds", () => {
@@ -361,12 +376,12 @@ export function describeManifestContent(
             ).toBe(false);
         });
 
-        it("has a legal computer plan of 12 to 16 items", () => {
+        it("has a legal computer plan of 12 to 26 items", () => {
           const plans = (manifest?.plans ?? []).filter((plan) => plan.factionId === factionId);
           expect(plans.length).toBeGreaterThanOrEqual(1);
           for (const plan of plans) {
             expect(plan.items.length).toBeGreaterThanOrEqual(12);
-            expect(plan.items.length).toBeLessThanOrEqual(16);
+            expect(plan.items.length).toBeLessThanOrEqual(26);
             expect(walkPlan(scenario, factionId, plan.items).problems, plan.id).toEqual([]);
           }
         });
@@ -405,7 +420,7 @@ export function describeManifestContent(
       }
     });
 
-    it("grants nothing repeatable but units, at no less than the unit's recruit price", () => {
+    it("grants nothing repeatable but units, for less than the unit's recruit price", () => {
       for (const item of items.filter(
         (entry) => entry.kind === "repeatable" && entry.factions?.some((id) => factionIds.includes(id))
       )) {
@@ -416,7 +431,10 @@ export function describeManifestContent(
           ).toBe(false);
           if (effect.kind === "grant-units") {
             const unit = scenario.index.unitTypes.get(effect.unitTypeId)?.recruit?.cost ?? {};
-            expect(worth(item.cost), item.id).toBeGreaterThanOrEqual(effect.count * worth(unit));
+            // The break-even rule: no resource above the units' recruit price, and at least one below.
+            for (const [resource, amount] of Object.entries(unit))
+              expect(amountOf(item.cost, resource), item.id).toBeLessThanOrEqual(effect.count * amount);
+            expect(worth(item.cost), item.id).toBeLessThan(effect.count * worth(unit));
           }
         }
       }

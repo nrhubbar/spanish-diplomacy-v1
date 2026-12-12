@@ -41,7 +41,8 @@ export const sources = {
   geometry: "scripts/sources/naturalearth/europe-1805.topo.json",
   lakes: "scripts/sources/naturalearth/europe-lakes.geojson",
   manifest: "scripts/sources/europe-manifest.json",
-  rivers: "scripts/sources/naturalearth/europe-rivers.geojson"
+  rivers: "scripts/sources/naturalearth/europe-rivers.geojson",
+  seaZones: "scripts/sources/sea-zones-1805.json"
 } as const;
 
 export const areas = "scripts/map/europe-1805-areas.json";
@@ -53,6 +54,7 @@ export const outputs = {
   detail: "assets/maps/europe-relief-detail.webp",
   geometry: "assets/maps/europe-regions.svg",
   overview: "assets/maps/europe-relief-overview.webp",
+  seaZones: "assets/maps/europe-sea-zones.svg",
   subTerritories: "assets/maps/europe-sub-territories.svg"
 } as const;
 
@@ -71,105 +73,6 @@ export const handBorders: readonly (readonly [string, string])[] = [["gibraltar"
 export const seaLinks: readonly (readonly [string, string])[] = [
   ["candia", "rhodes"],
   ["norrkoping", "visby"]
-];
-
-/** Sea connections between territories, named by the sub-territory whose port is used at each end. */
-export const seaCrossings: readonly (readonly [string, string])[] = [
-  // The Channel, the North Sea and the Atlantic
-  ["boulogne", "london"],
-  ["brest", "plymouth"],
-  ["brest", "cork"],
-  ["antwerp", "london"],
-  ["amsterdam", "london"],
-  ["amsterdam", "york"],
-  ["bremen", "norwich"],
-  ["kiel", "norwich"],
-  ["copenhagen", "norwich"],
-  ["dublin", "york"],
-  ["belfast", "edinburgh"],
-  ["edinburgh", "christiansand"],
-  ["plymouth", "corunna"],
-  ["plymouth", "lisbon"],
-  ["plymouth", "gibraltar"],
-  ["bordeaux", "corunna"],
-  ["la-rochelle", "bilbao"],
-  ["lisbon", "cadiz"],
-  ["lisbon", "tangier"],
-  // The Baltic
-  ["kiel", "copenhagen"],
-  ["aarhus", "christiansand"],
-  ["aarhus", "gothenburg"],
-  ["copenhagen", "malmo"],
-  ["copenhagen", "stralsund"],
-  ["copenhagen", "christiania"],
-  ["malmo", "stralsund"],
-  ["visby", "riga"],
-  ["stockholm", "abo"],
-  ["stockholm", "reval"],
-  ["helsingfors", "reval"],
-  ["helsingfors", "petersburg"],
-  ["danzig", "visby"],
-  ["stettin", "copenhagen"],
-  ["konigsberg", "riga"],
-  ["umea", "uleaborg"],
-  ["stettin", "stralsund"],
-  // The western Mediterranean
-  ["gibraltar", "tangier"],
-  ["gibraltar", "palma"],
-  ["gibraltar", "valletta"],
-  ["cadiz", "tangier"],
-  ["palma", "barcelona"],
-  ["palma", "valencia"],
-  ["palma", "algiers"],
-  ["cartagena", "oran"],
-  ["marseille", "ajaccio"],
-  ["marseille", "palma"],
-  ["marseille", "algiers"],
-  ["genoa", "bastia"],
-  ["bastia", "leghorn"],
-  ["ajaccio", "sassari"],
-  ["cagliari", "palermo"],
-  ["cagliari", "tunis"],
-  ["naples", "palermo"],
-  ["naples", "cagliari"],
-  ["palermo", "tunis"],
-  ["messina", "valletta"],
-  ["valletta", "tripoli"],
-  ["valletta", "tunis"],
-  ["valletta", "corfu"],
-  ["valletta", "candia"],
-  ["valletta", "alexandria"],
-  ["marseille", "valletta"],
-  // The Adriatic, the Aegean and the Levant
-  ["venice", "zara"],
-  ["ancona", "zara"],
-  ["trieste", "ancona"],
-  ["bari", "scutari"],
-  ["bari", "corfu"],
-  ["corfu", "scutari"],
-  ["corfu", "tripolitza"],
-  ["athens", "candia"],
-  ["athens", "smyrna"],
-  ["salonica", "smyrna"],
-  ["rhodes", "smyrna"],
-  ["candia", "alexandria"],
-  ["candia", "benghazi"],
-  ["rhodes", "nicosia"],
-  ["nicosia", "acre"],
-  ["nicosia", "alexandria"],
-  ["alexandria", "acre"],
-  ["salonica", "athens"],
-  // The Black Sea
-  ["constantinople", "sevastopol"],
-  ["constantinople", "odessa"],
-  ["odessa", "sevastopol"],
-  ["odessa", "varna"],
-  ["kaffa", "yekaterinodar"],
-  ["kaffa", "trebizond"],
-  ["kastamonu", "sevastopol"],
-  ["kutaisi", "kaffa"],
-  ["kutaisi", "trebizond"],
-  ["constantinople", "trebizond"]
 ];
 
 export const contextLabels: readonly { readonly text: string; readonly at: LonLat }[] = [
@@ -239,8 +142,6 @@ export const waterLabels: readonly {
   },
   { text: "Bay of Biscay", tier: "operational", at: [[-4.6, 45.3]] },
   { text: "English Channel", tier: "operational", at: [[-2.4, 49.95]] },
-  { text: "Irish Sea", tier: "detail", at: [[-5, 53.7]] },
-  { text: "Skagerrak", tier: "detail", at: [[9.2, 57.9]] },
   { text: "Gulf of Bothnia", tier: "operational", at: [[19.4, 61.6]] },
   { text: "Gulf of Finland", tier: "detail", at: [[25.6, 59.85]] },
   { text: "White Sea", tier: "operational", at: [[37.5, 65.4]] },

@@ -1,7 +1,15 @@
-import { generateComputerSubmission } from "../ai/computerPlayer";
+import { type ComputerPlayerContext, generateComputerSubmission } from "../ai/computerPlayer";
 import { initialGameState, resolveTurn } from "../engine/resolution";
 import { entropyRolls, fromHex, type RollSource, toHex } from "../engine/rolls";
-import type { FactionId, GameState, Order, PlayerSubmission, Scenario, TurnResolutionResult } from "../engine/types";
+import type {
+  FactionId,
+  GameState,
+  Order,
+  PlayerSubmission,
+  Scenario,
+  TurnOutcome,
+  TurnResolutionResult
+} from "../engine/types";
 import { validateSubmission } from "../engine/validation";
 import { outcomesFor } from "../engine/visibility";
 import { beforePlanning } from "../engine/weather";
@@ -116,6 +124,17 @@ export function turnRecord(
   };
 }
 
+/** What a computer player remembers: only the outcomes its faction saw on each turn. */
+export const computerHistory = (record: GameRecord, factionId: FactionId): readonly (readonly TurnOutcome[])[] =>
+  record.turns.map((turn) => outcomesSeen(turn, factionId));
+
+/** The memory a computer player plans with: that history, and the last turn's outcomes. */
+export function computerMemory(record: GameRecord, factionId: FactionId): ComputerPlayerContext {
+  const history = computerHistory(record, factionId);
+  const previousOutcomes = history.at(-1);
+  return { history, ...(previousOutcomes === undefined ? {} : { previousOutcomes }) };
+}
+
 /** Opens a turn for planning: its weather, every computer player's orders, and the clocks. */
 function openTurn(scenario: Scenario, record: GameRecord, now: number, planning: Uint8Array): GameRecord {
   // Step 0: the turn's weather is in the state before anyone plans. The computer players'
@@ -127,22 +146,16 @@ function openTurn(scenario: Scenario, record: GameRecord, now: number, planning:
   const computers = scenario.factions
     .map((faction) => faction.id)
     .filter((id) => seatOf(record, id).kind === "computer");
-  // A computer player remembers only the outcomes its faction saw on each turn.
-  const histories = Object.fromEntries(computers.map((id) => [id, record.turns.map((turn) => outcomesSeen(turn, id))]));
+  const histories = Object.fromEntries(computers.map((id) => [id, computerHistory(record, id)]));
   const planned: Partial<Record<FactionId, readonly Order[]>> = {};
   scenario.factions.forEach((faction, index) => {
     if (!computers.includes(faction.id)) return;
-    const history = histories[faction.id] ?? [];
-    const previousOutcomes = history.at(-1);
     planned[faction.id] = generateComputerSubmission(
       scenario,
       state,
       faction.id,
       rolls.computer(state.turnNumber, index),
-      {
-        history,
-        ...(previousOutcomes === undefined ? {} : { previousOutcomes })
-      }
+      computerMemory(record, faction.id)
     ).orders;
   });
   // The computer players decide which promises to keep, then draft treaties, through the same commands a person uses.

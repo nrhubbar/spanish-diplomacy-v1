@@ -946,23 +946,6 @@
   }
 }
 
-.rules-list {
-  display: grid;
-  gap: $space-5;
-  margin: 0;
-  padding-left: 1.4em;
-  font-size: var(--text-body, 16px);
-}
-
-.map-legend-list {
-  display: grid;
-  gap: $space-4;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-body, 16px);
-}
-
 // The start, setup, settings and hand-off screens at the new sizes.
 .card-screen {
   font-size: var(--text-body, 16px);
@@ -1029,4 +1012,16 @@ h2:focus:not(:focus-visible) {
   text-shadow:
     0 0 2px var(--paper),
     0 0 3px var(--paper);
+}
+
+// A sheet's title with its Close at the top right, like a card's.
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-4;
+
+  h2 {
+    margin: 0;
+  }
 }

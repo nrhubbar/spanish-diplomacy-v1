@@ -61,6 +61,29 @@ Outputs of each stack: `ApiUrl`, `UserPoolId`, `UserPoolClientId`, `HostedUiDoma
 
 CORS and the sign-in redirect addresses admit the stage's own site origin. Dev also admits the local page for `npm run dev:remote`: `http://localhost:5173` for sign-in return and logout (Cognito accepts plain HTTP only for `localhost`, so run the local page at `localhost`, not `127.0.0.1`) and, in the API's CORS list only, `http://127.0.0.1:5173` too. If the client's sign-in return page is not `/` or `/assets/` of the site, add it to `callbackUrls` in the stack.
 
+### The job path (`lib/jobs.ts`, inside the same stack)
+
+The APIs never do slow work in the request: they write a job item and return. A job item has `PK` `GAME#<gameId>`, `SK` `JOB#setup` or `JOB#resolve#<turnNumber>`, and the attributes `kind` (`setup` or `resolve`), `gameId` and, for a resolve, `turnNumber`. From there:
+
+1. **The table's stream** carries new and old images (`NEW_AND_OLD_IMAGES`): the purge reads an expired game's old image, the job pipe a job item's new one. A table has one stream, so it carries both.
+2. **An EventBridge Pipe**, `SpanishDiplomacy[Dev]-Jobs`, reads the stream one record at a time and keeps only new job items: the filter is `{"dynamodb":{"NewImage":{"SK":{"S":[{"prefix":"JOB#"}]}}},"eventName":["INSERT"]}`. It starts one execution per item (fire and forget) with the input `{"image": <$.dynamodb.NewImage>}`. A record it cannot deliver after 5 tries goes to the pipe's dead-letter queue.
+3. **A standard Step Functions state machine**, also `SpanishDiplomacy[Dev]-Jobs`, takes the first element if the pipe sent a batch of one, then builds the job by kind: `{ "kind": "setup", "gameId" }` or `{ "kind": "resolve", "gameId", "turnNumber" }` (the number parsed from DynamoDB's string with `States.StringToJson`). It invokes the worker Lambda with that object. Lambda's own refusals (`Lambda.TooManyRequestsException`, `ServiceException`, `AWSLambdaException`, `SdkClientException`) are retried 6 times from 2 seconds, doubling, so a throttle does not use up the job's tries. Every other error is retried 3 times (after 5, 10 and 20 seconds). If the job still fails, it invokes the worker once more with `{ "kind": "fail", "gameId", "turnNumber" (a resolve's only), "error" }`, which marks the game stuck, and then fails the execution. `error` is text: the last try's Cause (for a Lambda error, its JSON with `errorType` and `errorMessage`), or the error's name when there is no Cause. Reading the job never fails the execution by itself: each attribute is checked before it is used. An item that names its game but has another kind, or a resolve without its turn, gets the same fail call with `error` "The job item could not be read." Only an item with no `gameId` fails at once (`UnknownJob`), because there is no game to mark. The execution times out after 30 minutes.
+4. **The worker Lambda** (`src/server/lambda/worker.ts`; 1024 MB, 2 minutes, ARM) has the same access as the turn function: the table's item calls, `kms:GenerateRandom`, socket posts and the web push key. Its env is `STAGE`, `TABLE_NAME`, `LOG_LEVEL`, `SOCKET_ENDPOINT` and the VAPID pair.
+
+The game Lambda cannot invoke the worker or start an execution: only the pipe's role may `states:StartExecution`, and only the state machine's role may invoke the worker (a test checks both). `JobsFailed` alarms on the state machine's `ExecutionsFailed`, `ExecutionsTimedOut` and `ExecutionsAborted` added together, and `JobDeadLetters` on the pipe's queue. Turn lines the worker logs feed the same `TurnsResolved`, `TurnResolveMs` and `StuckTurns` metrics as the turn function's.
+
+**Not confirmed without a deploy:** whether Pipes sends a batch of one to Step Functions as an array (the state machine accepts both); whether CloudFormation switches the existing tables' stream from `OLD_IMAGE` to `NEW_AND_OLD_IMAGES` in place. A new view type means a new stream ARN, so the purge's stream mapping is replaced and starts again at `LATEST`. A game whose expiry falls during that deploy is not purged (acceptable, one-off: its items stay until removed by hand). Check the first deploy's events for the table and the mapping.
+
+**Log level:** every server Lambda gets `LOG_LEVEL` from the stage (`logLevel` in `lib/config.ts`): `debug` in dev and `info` in prod. The dev gate's Lambda@Edge takes no environment variables, so it has none.
+
+**Dev policies for the job path** (owner step, below):
+- The boundary gains `Jobs`: `states:StartExecution` on `stateMachine:SpanishDiplomacyDev*` and `lambda:InvokeFunction` on `function:SpanishDiplomacyDev*`. That lets the pipe and the state machine each do their one thing.
+- The exec policy gains `DevJobs`: `pipes:*` and `states:*` on `pipe/SpanishDiplomacyDev*` and `stateMachine:SpanishDiplomacyDev*`. `iam:PassRole` for the new roles was already there (`PassDevRolesToServices`, `role/SpanishDiplomacyDev*`).
+- To make room under the 5,400-character cap, `DevAlarms` and `DevDashboardTagging` name their tag calls as `cloudwatch:*Resource`. On alarms and dashboards that matches exactly the three it replaces: `TagResource`, `UntagResource` and `ListTagsForResource`.
+- The data policy does not change.
+
+The Pipes and Step Functions resource schemas also list calls this stack never makes: log delivery, Firehose, customer-managed keys and a Pipes service-linked role. The pipe has no log destination and both use AWS-owned keys. They are excluded in `test/policy-exclusions.ts`, each with its reason, not granted.
+
 ### What the owner sets up for the game API, in this order
 
 1. **Google OAuth client for Cognito.** In Google Cloud Console, Credentials, create an OAuth client of type Web application (one per stage, or one client with both addresses). Authorized redirect URI: `https://<prefix>.auth.us-east-1.amazoncognito.com/oauth2/idpresponse`, where `<prefix>` is `spanish-diplomacy-dev` for dev and `spanish-diplomacy-prod` for production (`authDomainPrefix` in `lib/config.ts`; if AWS says a prefix is taken, change it there and in Google). Keep the client id and secret. This is not the dev gate's client: that one redirects to the site's `/_auth/callback`.
@@ -130,11 +153,13 @@ With `ALARM_EMAIL` set, each stage gets `SpanishDiplomacy[Dev]Alerts` (the one S
 | `TurnDeadLetters`, `PurgeDeadLetters` | a message sits in the turn or purge dead-letter queue |
 | `StuckTurns` | a log line from the turn service with outcome `contention` or `after-commit-failed`, or the Lambda's own "game(s) failed" error record. This is a metric filter on the turn log group (patterns are built in `monitoring-stack.ts` from the same field names the code logs, and tested against sample lines) |
 | `SweepNotRunning` | fewer than 1 turn Lambda invocation in 5 minutes (missing data counts as breaching here) |
+| `JobsFailed` | a background job failed, timed out or was aborted (after its retries, the game is marked stuck) |
+| `JobDeadLetters` | a message sits in the job pipe's dead-letter queue (a job item never started an execution) |
 | `TableThrottles`, `TableSystemErrors` | DynamoDB read or write throttles, or system errors, on the game table |
 
 **Cost alarms:** one AWS Budget, `SpanishDiplomacyMonthly`, limit $50 a month, email when actual spend passes $25, $40 and $50, and when the forecast passes $50. It only mails: nothing is switched off. Budgets show spend with a delay of up to a day.
 
-**Dashboard** `SpanishDiplomacy[Dev]-Overview`: requests and errors by action (Logs Insights over the game log group, so no per-action metric costs), failed or slow actions, API requests and 5xx, turns resolved and stuck, turn resolution time, Lambda duration, errors and throttles, dead letters, DynamoDB consumed capacity, throttles and errors, sweep invocations, RUM sessions, errors and page speed.
+**Dashboard** `SpanishDiplomacy[Dev]-Overview`: requests and errors by action (Logs Insights over the game log group, so no per-action metric costs), failed or slow actions, API requests and 5xx, turns resolved and stuck, turn resolution time, Lambda duration, errors and throttles, dead letters, jobs started and failed, job duration, worker errors, DynamoDB consumed capacity, throttles and errors, sweep invocations, RUM sessions, errors and page speed.
 
 **Logs:** one JSON line per action (`src/server/http/`, `src/server/turn/`), every log group of both stages kept 30 days (the game, allow-list, purge, turn and dev-gate Lambdas; a test checks all of them).
 
@@ -184,7 +209,7 @@ The first dev deploys of Milestone 5 found three missing grants one at a time (`
 - a resource with tags, its own or the stack's (CloudFormation copies stack tags onto every taggable resource), needs its tagging actions on its own ARN;
 - an `Fn::ImportValue` needs `cloudformation:DescribeStacks` on the exporting stack.
 
-Conditions (`aws:RequestTag/stage` and so on) are listed, not evaluated. A test removes the statements the three past fixes added and checks it reports exactly those gaps. It found a fourth before any deploy did: CloudFormation tags the monitoring dashboard, so the policy now allows `cloudwatch:TagResource` on `dashboard/SpanishDiplomacyDev*` (`DevDashboardTagging`, also in that test's list). Each policy stays under IAM's limit of 6,144 characters (whitespace not counted; about 5,300 and 5,400 today, and a test keeps each at most 5,400). If a dev deploy reports AccessDenied anyway, widen only the named action, commit it, and apply the policy with `aws iam create-policy-version --set-as-default`.
+Conditions (`aws:RequestTag/stage` and so on) are listed, not evaluated. A test removes the statements the three past fixes added and checks it reports exactly those gaps. It found a fourth before any deploy did: CloudFormation tags the monitoring dashboard, so the policy now allows `cloudwatch:TagResource` on `dashboard/SpanishDiplomacyDev*` (`DevDashboardTagging`, also in that test's list). Each policy stays under IAM's limit of 6,144 characters (whitespace not counted; 5,377 and 5,388 today, and a test keeps each at most 5,400). If a dev deploy reports AccessDenied anyway, widen only the named action, commit it, and apply the policy with `aws iam create-policy-version --set-as-default`.
 
 ### The live policies are checked before each deploy
 
@@ -199,6 +224,14 @@ aws iam create-policy-version --set-as-default --policy-arn arn:aws:iam::7569888
 STAGE=dev AWS_PROFILE=<the same admin profile> mise run infra:policies
 ```
 The first three apply the files (the boundary, which also caps the deploy role, gained the read of the three dev policies; the exec policy gained the dashboard tagging grant and RUM's service-linked role; the data policy has not changed since the tag and import grants, so skip it if that version is live; a policy keeps at most five versions, so delete the oldest non-default one first if it has five: `aws iam list-policy-versions --policy-arn <arn>`, then `aws iam delete-policy-version --policy-arn <arn> --version-id <oldest>`). The fourth gives the dev deploy role its read grant. The last should print `3 dev managed policies match their files.`
+
+**Owner, after the job path merges** (before its first dev deploy, or the policy check stops the deploy), with admin credentials, from the repository root. The boundary and the exec policy changed; the data policy did not (see "Dev policies for the job path" above):
+```
+aws iam create-policy-version --set-as-default --policy-arn arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-boundary --policy-document file://infra/bootstrap/dev-boundary-policy.json
+aws iam create-policy-version --set-as-default --policy-arn arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec --policy-document file://infra/bootstrap/dev-cfn-exec-policy.json
+STAGE=dev AWS_PROFILE=<the same admin profile> mise run infra:policies
+```
+If a policy already has five versions, delete its oldest non-default version first (as above). The deploy role and its stack do not change.
 
 ### Monitoring reads the game API through imports
 

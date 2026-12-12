@@ -2,6 +2,8 @@ import { mkdirSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { type OnlineHarness, startOnline } from "./onlineHarness";
 import { waitForAnimations } from "./settle";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/online";
 
 // Review captures of the online lobby (tag @capture, so `npm run test:e2e` skips them), on the
 // local API like e2e/online.spec.ts. One test takes both sizes, because the harness's ports are
@@ -49,6 +51,7 @@ test("@capture the lobby: sides, chat and ready", async ({ browser }) => {
 async function lobby(browser: Browser, harness: OnlineHarness): Promise<void> {
   const origin = new URL(harness.appUrl).origin;
   const player = async (name: string): Promise<Page> => {
+    await harness.nameUser(name);
     const context = await browser.newContext({
       baseURL: harness.appUrl,
       storageState: { cookies: [], origins: [{ localStorage: silent, origin }] },
@@ -58,20 +61,20 @@ async function lobby(browser: Browser, harness: OnlineHarness): Promise<void> {
     await page.goto("./");
     await page.getByRole("button", { exact: true, name: "Online" }).click();
     await page.getByLabel("Your name").fill(name);
-    await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+    await page.getByRole("button", { exact: true, name: "Login" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Your games" })).toBeVisible();
     return page;
   };
   const host = await player("alice");
   const guest = await player("bob");
-  await host.getByRole("button", { exact: true, name: "New game" }).click();
+  await host.getByRole("button", { exact: true, name: "New" }).click();
   await host.getByRole("button", { exact: true, name: "Create game" }).click();
-  await expect(host.getByRole("tab", { exact: true, name: "Sides" })).toBeVisible();
+  await expect(host.getByRole("tab", { exact: true, name: t("online.lobby.tabSides") })).toBeVisible();
   const code = (await host.locator(".invite-code").getAttribute("data-code")) ?? "";
-  await guest.getByRole("button", { exact: true, name: "Join with a code" }).click();
+  await guest.getByRole("button", { exact: true, name: t("online.games.join") }).click();
   await guest.getByLabel("Invite code").fill(code);
-  await guest.getByRole("button", { exact: true, name: "Find game" }).click();
-  await expect(guest.getByRole("tab", { exact: true, name: "Sides" })).toBeVisible();
+  await guest.getByRole("button", { exact: true, name: "Find" }).click();
+  await expect(guest.getByRole("tab", { exact: true, name: t("online.lobby.tabSides") })).toBeVisible();
   await expect(host.locator('.seat-row[data-holder="player"]')).toHaveCount(1, other);
   await shots(host, "lobby-sides");
 
@@ -85,7 +88,7 @@ async function lobby(browser: Browser, harness: OnlineHarness): Promise<void> {
   await expect(host.getByRole("tab", { name: /^Chat, \d+ unread$/u })).toBeVisible(other);
   await shots(host, "lobby-chat");
 
-  await guest.getByRole("tab", { exact: true, name: "Sides" }).click();
+  await guest.getByRole("tab", { exact: true, name: t("online.lobby.tabSides") }).click();
   await guest.getByRole("button", { exact: true, name: "Ready" }).click();
   await expect(host.getByRole("button", { exact: true, name: "Start" })).toBeEnabled(other);
   await shots(host, "lobby-ready");

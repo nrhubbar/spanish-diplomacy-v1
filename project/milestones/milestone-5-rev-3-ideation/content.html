@@ -1,0 +1,106 @@
+<!-- section:intro -->
+<p class="eyebrow">Spanish Diplomacy · Milestone 5 Revision 3</p>
+<h1>Revision 3: words, menus, diplomacy, the sea, names and an asynchronous server</h1>
+<p>Your seventeen notes, read against the code, plus the quality audit from after Revision 2. Pick an option under each question, add a note where you like, then press <b>Copy my answers</b> and paste them into the chat. Answers stay in this browser if you come back later.</p>
+<h3>Limits every choice keeps to</h3>
+<ul>
+<li>Phones: the place card shows about 4.5 rows (3.75 at Large text); buttons at least 56 px tall on touch (64 px at Large text), 44/48 px with a mouse; everything readable at Standard and Large text, at 390×844 and 320×640.</li>
+<li>Bundle budget (<code>project/budgets.json</code>): the first load stays under 155 KB gzip. A generated API client (question X1) counts against it.</li>
+<li>No sims unless you say so (question L3). Visual baselines are re-rendered only by the CI workflow.</li>
+</ul>
+<div class="questions" data-idea="limits"></div>
+
+<h3>Already decided or not a design question</h3>
+<div class="table-wrap"><table class="decided"><thead><tr><th>Item</th><th>What happens</th></tr></thead><tbody>
+<tr><td>1. Credits</td><td>One pattern for every kind of credit (question C1). Fonts get their own section; today they hide inside Icons. The audio credit text moves into the catalogs.</td></tr>
+<tr><td>2. Earnings</td><td>The Funds view gets the title <b>Earnings</b> and headed sections: <b>Territories</b> (today's rows), <b>Trade</b> (new: one row per partner faction with its flag and what its trade adds; tap to expand), then <b>Spending</b> and Next turn. The engine already pays trade; the view model gains per-partner amounts.</td></tr>
+<tr><td>3. Menu</td><td>Rules, Legend, Briefing and Map layers leave the in-game menu (where their content goes: question M1). Settings gets a cog; today's "gear" is drawn like a sun.</td></tr>
+<tr><td>4. Map layers</td><td>The switches move into Settings, under Map. <b>Units</b> becomes a layer that can be turned off (today unit stacks always show).</td></tr>
+<tr><td>5. Diplomacy</td><td>One word per option (question D1). Ground becomes <b>Territories</b>; players pick territories, never districts (question D2). Military Access names no places: it opens all the giver's territories while the treaty lasts.</td></tr>
+<tr><td>6. Sea</td><td>Sea zones, ships trained where there's a dockyard, naval battles under the land rules, armies that may cross water with no transport limit. The engine is general; the 1805 data gets zones and ships. The computer player sails too (project rule). Choices: questions S1 to S7.</td></tr>
+<tr><td>7. Words</td><td>"Side" and "sides" become <b>Faction</b> and <b>Factions</b> in every player-facing string (about 240 lines in the catalogs). "← All sides" becomes <b>Back</b>. "Enemy": question W1.</td></tr>
+<tr><td>8. Buttons</td><td>Every button one word; most get an icon too (questions W2, W3). Detail moves into headings and the plain-words line, not the button.</td></tr>
+<tr><td>9. Treaty terms</td><td>The terms become a table (question T1), in the draft card and the treaty view.</td></tr>
+<tr><td>10. 1805 cards</td><td>No break-even cards: a card that grants units must give more than its cost buys at the recruit price, or carry a trade-off. A loader check enforces it. Trees deepen to 4 or 5; the schema's cap of 3 rises to 5. Choices: questions F1, F2.</td></tr>
+<tr><td>11. Names</td><td>Unique display names, stored server-side (a profile item plus a name item written in one transaction, the pattern the invite codes use). In chat they read "Name (flag)". Rules: questions N1 to N3.</td></tr>
+<tr><td>12. Loading</td><td>Every loading line animates its full stop: "Creating your game." → ".." → "..." and round again. With reduced motion it shows "…" and holds still.</td></tr>
+<tr><td>15. Bundling</td><td>The app is already minified; you saw <code>app.tsx</code> because the build publishes source maps (<code>vite.config.ts:51</code>, <code>sourcemap: true</code>). Maps become hidden: built, kept as a CI artifact for reading error stacks, never uploaded to the site. Same in dev and prod.</td></tr>
+<tr><td>16. Async server</td><td>Wrong architecture, as you say. CreateGame plans every computer faction's first turn inside the request (21 of them in 1805), and End Turn resolves the turn inline, both under API Gateway's 29 s limit. CreateGame returns the game's id at once with a "setting up" status; the work and every turn resolution run in a worker with its own time limit. The player follows it with GetGame (question A1, A2).</td></tr>
+<tr><td>17. Logs</td><td>More detail on every server line: step timings (scenario load, computer planning, store writes), the request id, cold starts, retries. Never emails, player ids, orders, chat or dice (question A3).</td></tr>
+</tbody></table></div>
+
+<!-- section:credits -->
+<h2>Credits (item 1)</h2>
+<p>Today every kind of credit looks different: music and sound are sentences with links, maps a heading and a bullet list, icons and fonts three paragraphs, software a fold per library with its licence text. Both versions below use one shape for all six sections. (Fonts shows a self-hosted font only if question Q5 picks one; otherwise it says the game uses your device's fonts.)</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">A · One table</div>{{mock:creditsRows}}<figcaption><b>Work, by, licence</b> in a three-column table in every section; the work's name links to its source. Software uses it too, with the licence text one tap further. Densest: about 8 works on a phone screen.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">B · Cards</div>{{mock:creditsCards}}<figcaption><b>One small card per work</b>: name, author and licence, Source link. Roomier to read, about 4 works a screen; 41 software cards is a long scroll.</figcaption></figure>
+</div>
+<div class="questions" data-idea="credits"></div>
+
+<!-- section:earnings -->
+<h2>Earnings and trade (item 2)</h2>
+<p>Trade pays both partners the same amount: a share of the smaller of their two incomes, when they're linked (by a border or a port, per the scenario). Today you only see it as a line in the turn report.</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">Trade closed</div>{{mock:ledgerClosed}}<figcaption><b>One row per trading partner</b>, flag, name and what it adds this turn.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">Trade open (E1 · A)</div>{{mock:ledgerOpen}}<figcaption><b>Expanded:</b> each treaty, the sum it makes, and what links you. Two short lines per treaty.</figcaption></figure>
+</div>
+<div class="questions" data-idea="earnings"></div>
+
+<!-- section:menu -->
+<h2>Menu and Settings (items 3, 4)</h2>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">In-game menu</div>{{mock:menuAfter}}<figcaption><b>Six rows at most</b>: Settings, the screen's own rows, Pause and Install where they apply, Exit.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">Settings, Map (M1 · A)</div>{{mock:settingsMap}}<figcaption><b>Map</b> holds the layer switches, Units first, with the Legend folded under them.</figcaption></figure>
+</div>
+<div class="questions" data-idea="menu"></div>
+
+<!-- section:diplomacy -->
+<h2>Diplomacy (item 5) and treaty terms (item 9)</h2>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">One word each (D1 · A)</div>{{mock:dipMenu}}<figcaption><b>Back</b> replaces "← All sides". The fourteen kinds as one-word chips.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">Territories, Access</div>{{mock:dipTerritory}}<figcaption><b>Pick a territory</b>; every district the giver holds there goes with it (D2 · A). Access has nothing to pick.</figcaption></figure>
+</div>
+<div class="questions" data-idea="diplomacy"></div>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">T1 · A · From, gives, to</div>{{mock:termsTable}}<figcaption><b>One row per term.</b> Works for treaties of three or more factions.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">T1 · B · Two columns</div>{{mock:termsColumns}}<figcaption><b>What each gives</b>, side by side. Clear for two; breaks down at three.</figcaption></figure>
+</div>
+<div class="questions" data-idea="terms"></div>
+
+<!-- section:words -->
+<h2>Words, buttons, icons (items 7, 8)</h2>
+<p>Button labels with more than one word today include "Send the treaty", "Change the terms", "Add to what you ask", "Join the fight", "Give the order", "Join with a code", "Install the app" and "Try again"; there are dozens. Diplomacy's buttons have no icons at all.</p>
+<div class="questions" data-idea="words"></div>
+
+<!-- section:sea -->
+<h2>The sea (item 6)</h2>
+<p>Today 1805 has no sea zones and no ships: 90 sea links join two ports directly, so London to Gibraltar is one step, one turn. Under the new rules, zones are like territories that nobody holds and that pay nothing; armies may walk across them, ships fight in them like armies on land.</p>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">S1 · A · Coarse</div>{{mock:seaCoarse}}<figcaption><b>About 12 zones</b> for all of 1805's seas. Data work is small; trips take 1 to 3 turns.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">S1 · B · Fine</div>{{mock:seaFine}}<figcaption><b>About 25 zones.</b> More places for fleets to meet and block; twice the data, more map clutter on a phone.</figcaption></figure>
+</div>
+<div class="questions" data-idea="sea"></div>
+
+<!-- section:manifest -->
+<h2>1805 cards (item 10)</h2>
+<p>Today: 422 cards; 361 need nothing before them, 57 need one, 4 need two (the schema caps chains at 3). 111 cards grant units; in a check of 98, every one costs exactly the units' recruit price. Cards can already exclude each other (130 do). No card can change trust today: that's a new effect.</p>
+<div class="questions" data-idea="manifest"></div>
+
+<!-- section:names -->
+<h2>Display names (item 11)</h2>
+<div class="mock-row">
+<figure class="mk-fig"><div class="mk-tag">Choosing a name</div>{{mock:nameSetup}}<figcaption><b>Asked once</b>, the first time you go online; changed later in Settings.</figcaption></figure>
+<figure class="mk-fig"><div class="mk-tag">In chat</div>{{mock:chatName}}<figcaption><b>Name (flag)</b> for people; computer factions keep their faction's name.</figcaption></figure>
+</div>
+<div class="questions" data-idea="names"></div>
+
+<!-- section:server -->
+<h2>Server, API, repository (items 13, 14, 16, 17)</h2>
+<p>Today the API's shapes are Zod schemas in <code>src/main/game/api.ts</code> (30 actions), shared by the client and the server through TypeScript. The repo is one npm package plus <code>infra/</code> with its own; tools are pinned by mise. Moon is a monorepo task runner that also enforces which project may depend on which; proto is moonrepo's tool-version manager, which overlaps with mise.</p>
+<div class="questions" data-idea="server"></div>
+
+<!-- section:audit -->
+<h2>From the quality audit</h2>
+<p>The audit graded the repo B+ (code A−, tests B+, delivery B+): <code>project/milestones/milestone-5-rev-2-audit.md</code>. Its weakest spot is CI failing on chance. Pick what Revision 3 takes on.</p>
+<div class="questions" data-idea="audit"></div>

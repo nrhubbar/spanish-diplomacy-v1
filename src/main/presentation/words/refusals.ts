@@ -48,9 +48,17 @@ export function refusalText(scenario: Scenario, refusal: Refusal): string {
     case "dig-in-demoralized":
       return t("refusals.digInDemoralized");
     case "enemy-ground-on-the-way":
-      return t("refusals.enemyGroundOnTheWay");
+      return t("refusals.enemyGroundOnTheWay", { faction: requireFaction(scenario, refusal.factionId).name });
     case "foot-only":
       return t("refusals.footOnly");
+    case "hostile-fleet-in-zone":
+      return t("refusals.hostileFleetInZone");
+    case "hostile-fleet-on-the-way":
+      return t("refusals.hostileFleetOnTheWay");
+    case "ship-needs-port":
+      return t("refusals.shipNeedsPort");
+    case "ships-keep-to-the-sea":
+      return t("refusals.shipsKeepToTheSea");
     case "lane-port-not-held":
       return t("refusals.lanePortNotHeld");
     case "lane-used":
@@ -167,6 +175,10 @@ export function refusalText(scenario: Scenario, refusal: Refusal): string {
       return t("refusals.needsBuilding", { building: requireBuilding(scenario, refusal.buildingId).name });
     case "needs-capital":
       return t("refusals.needsCapital");
+    case "needs-port":
+      return t("refusals.needsPort");
+    case "excluded-by":
+      return t("refusals.excludedBy", { building: requireBuilding(scenario, refusal.buildingId).name });
     case "needs-city":
       return t("refusals.needsCity");
     case "no-railway":
@@ -253,7 +265,6 @@ export function refusalText(scenario: Scenario, refusal: Refusal): string {
     case "draft-unknown":
     case "draft-without-clauses":
     case "duplicate-party":
-    case "ground-garrisoned":
     case "ground-not-held":
     case "gift-cap":
     case "item-already-held":
@@ -267,12 +278,10 @@ export function refusalText(scenario: Scenario, refusal: Refusal): string {
     case "not-author":
     case "not-a-party":
     case "pact-unknown":
-    case "passage-not-held":
     case "payment-not-affordable":
     case "too-many-clauses":
     case "too-many-drafts":
     case "too-many-parties":
-    case "too-many-territories":
     case "too-many-trade-agreements":
     case "too-few-parties":
     case "trade-not-linked":

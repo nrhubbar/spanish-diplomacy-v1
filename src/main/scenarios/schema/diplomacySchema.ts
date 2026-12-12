@@ -54,7 +54,6 @@ export const diplomacySchema = z
         .default(2)
         .meta({ description: "Ultimatums one faction may have open at once, one to each target." }),
       maxParties: positiveWholeSchema.min(2).max(8).meta({ description: "Parties to one draft." }),
-      maxPassageTerritories: positiveWholeSchema.max(6).meta({ description: "Territories one passage clause names." }),
       maxTreatiesPerSide: positiveWholeSchema
         .max(6)
         .meta({ description: "Treaties in force a side may be party to at once." }),
@@ -112,9 +111,22 @@ export const diplomacySchema = z
         .enum(["any", "border-or-port"])
         .meta({ description: "How two sides must be linked for a trade agreement to pay." }),
       maxPerFaction: positiveWholeSchema,
-      percent: positiveWholeSchema
-        .max(100)
-        .meta({ description: "Whole percent of the smaller partner's income each partner gains a turn." }),
+      percent: positiveWholeSchema.max(100).meta({
+        description:
+          "Whole percent of the partner's income each side gains a turn: each side earns on the other's income, so the poorer side gains more."
+      }),
+      commercial: z
+        .strictObject({
+          buildingId: slugSchema.meta({
+            description: "The building that makes a port a commercial port (in a sub-territory with a port)."
+          }),
+          percent: positiveWholeSchema.max(100).meta({
+            description:
+              "Whole percent of the partner's income a side earns instead of percent, when it holds a commercial port and the partner holds any port."
+          })
+        })
+        .optional()
+        .meta({ description: "Sea trade through a commercial port. Absent: every trade pays percent." }),
       resourceId: slugSchema
     }),
     start: diplomacyStartSchema.optional(),

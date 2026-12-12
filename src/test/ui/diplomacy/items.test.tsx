@@ -50,7 +50,7 @@ async function offer(scenario: Scenario, state: GameState, section: "offer" | "a
   act(() => {
     toScreen(openSide(north));
   });
-  await user.click(screen.getByRole("button", { name: "Propose a treaty" }));
+  await user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
   await user.click(
     screen.getByRole("button", { name: section === "offer" ? "Add to what you offer" : "Add to what you ask" })
   );
@@ -78,9 +78,7 @@ describe("an item clause the engine refuses", () => {
       changed(radios, { excludedBy: ["infiltration-tactics" as ItemId] }),
       holding({ [republic]: [radios], [north]: ["infiltration-tactics"] })
     );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Another item the receiver has finished closes that one to it."
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent(t("diplomacy.refuseItemClosed"));
   });
 
   it("offers the item and says nothing when it can be given", async () => {

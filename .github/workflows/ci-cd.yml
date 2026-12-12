@@ -86,6 +86,15 @@ jobs:
           path: build/dist
           retention-days: 7
           if-no-files-found: error
+      # The site upload skips *.map, so the maps for each build are kept here for decoding production stack traces.
+      - name: Upload source maps
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v7
+        with:
+          name: sourcemaps-${{ github.sha }}
+          path: build/dist/**/*.map
+          retention-days: 30
+          if-no-files-found: error
 
   # The infra unit tests and typecheck run in `verify` (npm run infra:test); this job only proves both stages synthesize strictly.
   infra:
@@ -105,9 +114,27 @@ jobs:
       - run: npm run synth
         working-directory: infra
 
+  # The generated API code (src/api) must be the model's (model/): run `npm run api:gen` after changing it.
+  api:
+    name: Check the generated API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install_args: node java smithy
+      - uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: npm-api-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-api-${{ runner.os }}-
+      - run: npm ci
+      - run: npm run api:check
+
   deploy-dev:
     name: Deploy to dev
-    needs: [verify, infra]
+    needs: [verify, infra, api]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -207,12 +234,13 @@ jobs:
 
   deploy-prod:
     name: Deploy to production
-    needs: [verify, infra]
+    needs: [verify, infra, api]
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production # deployment rule: v* tags only (add a required reviewer); holds the production secrets
     permissions:
+      actions: read # the dev-check step lists this repository's workflow runs and jobs
       contents: read
       id-token: write # OIDC token for the prod deploy role; its trust policy accepts only the production environment
     concurrency:
@@ -226,6 +254,23 @@ jobs:
     outputs:
       api-url: ${{ steps.deploy.outputs.api-url }}
     steps:
+      # Production only ships a commit whose "Verify dev" job passed on a run for main.
+      - name: This commit must have passed Verify dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          passed="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/ci-cd.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&per_page=100" \
+            --jq '.workflow_runs[].id' \
+            | while read -r run_id; do
+                gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100" \
+                  --jq '.jobs[] | select(.name == "Verify dev" and .conclusion == "success") | .id'
+              done)"
+          if [ -z "$passed" ]; then
+            echo "::error::Commit $GITHUB_SHA has no successful 'Verify dev' job on a main run yet. Wait for main's 'Verify dev' job to pass, then re-run this job." >&2
+            exit 1
+          fi
+          echo "Verify dev passed for $GITHUB_SHA (job $(echo "$passed" | head -n1))."
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the next step needs main's history

@@ -56,7 +56,7 @@ const funded = (state: GameState, factionId: typeof republic, funds: number, man
 const typeOf = (id: string): UnitTypeDefinition => scenario.unitTypes.find((type) => type.id === id)!;
 const ids = (orders: readonly RecruitOrder[]): readonly string[] => orders.map((order) => order.unitTypeId);
 
-describe("spending against a leader (D6)", () => {
+describe("spending against a leader", () => {
   // The North holds Galicia beside the Republic's Asturias.
   const units: Placement = [
     ["north-zamora-29", "north", "galicia"],
@@ -120,7 +120,7 @@ describe("spending against a leader (D6)", () => {
   });
 });
 
-describe("mixed armies (D6)", () => {
+describe("mixed armies", () => {
   it("reads the odds table, smoothed between its steps", () => {
     const at = (attack: number, defence: number, roll = 0) =>
       battleOdds(scenario.d20, attack, defence, [{ kind: "odds-overflow", roll }]).takeChance;
@@ -362,7 +362,7 @@ describe("mixed armies (D6)", () => {
   });
 });
 
-describe("upkeep and the orders that spend it (D6)", () => {
+describe("upkeep and the orders that spend it", () => {
   it("never disbands a unit and recruits another that spends the same resource", () => {
     const broke = funded(
       heldWhole(
@@ -429,7 +429,7 @@ describe("upkeep and the orders that spend it (D6)", () => {
   });
 });
 
-describe("the South's opening (D6)", () => {
+describe("the South's opening", () => {
   it("attacks in Andalucia with its units there and from Ceuta and Melilla, and spends no Manpower", () => {
     for (const seed of [1, 2, 3, 4, 5, 6]) {
       const submission = generateComputerSubmission(scenario, start, south, seededRandom(seed));
@@ -452,7 +452,7 @@ describe("the South's opening (D6)", () => {
   });
 });
 
-describe("development's share of the Build orders (D6)", () => {
+describe("development's share of the Build orders", () => {
   it("queues the development target first, ahead of every unlock and on the ordinary budget", () => {
     for (const factionId of [republic, north, south]) {
       const target = developmentTarget(context(start, factionId))!;

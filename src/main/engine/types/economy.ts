@@ -53,6 +53,10 @@ export interface BuildingDefinition extends BuildCost {
   /** Only a sub-territory with a city may build it. */
   readonly cityOnly: boolean;
   readonly effects: readonly BuildingEffect[];
+  /** Buildings it cannot stand beside in one sub-territory, either way round. Absent: none. */
+  readonly excludes?: readonly BuildingId[];
+  /** Only a sub-territory with a port (level 1 or more) may build it. Absent: false. */
+  readonly needsPort?: boolean;
   /** Its picture in the Build list; the plain building picture when left out. */
   readonly icon?: BuildingIcon;
   readonly id: BuildingId;
@@ -129,6 +133,8 @@ export interface UpkeepRules {
 
 /** The numbers of the movement module. */
 export interface MovementRules {
+  /** Sea zones an army at sea moves a turn. Absent: 1. */
+  readonly armyAtSea?: number;
   /** Armies a friendly port lands per turn, per port level. */
   readonly landingsPerPortLevel: number;
   /** The players' word for each move mode (`engine/network/reach.ts` names them); a mode left out keeps the game's own word. */

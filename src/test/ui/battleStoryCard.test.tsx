@@ -7,7 +7,6 @@ import userEvent from "@testing-library/user-event";
 import type { JSX } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BattleStoryOutcome, TurnOutcome } from "../../main/engine/types";
-import { legendEntries, MapLegend } from "../../main/map/MapLegend";
 import { RouteLayer } from "../../main/map/RouteLayer";
 import { groupRoutes, retreatRoutes } from "../../main/map/routes";
 import { staticMapView } from "../../main/map/view";
@@ -32,6 +31,9 @@ import { spainM2, territory } from "../support/support";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/crisis";
 import "../../main/i18n/en/shell";
+import "../../main/i18n/en/battleStory";
+import "../../main/i18n/en/common";
+import "../../main/i18n/en/card";
 
 afterEach(cleanup);
 
@@ -82,15 +84,15 @@ describe("the story card in the turn report", () => {
     const sides = [...card.querySelectorAll(".battle-story-side")];
     expect(sides.map((entry) => entry.querySelector(".battle-story-faction")?.textContent)).toEqual([
       "Republican Government",
-      "Northern Insurgent Command",
-      "Southern Insurgent Command"
+      "Northern Insurgent Command", // wording-ok: name from the scenario or the app, not catalog wording
+      "Southern Insurgent Command" // wording-ok: name from the scenario or the app, not catalog wording
     ]);
     expect(sides[0]?.querySelector(".battle-story-you")?.textContent).toBe("You");
     expect(card.querySelectorAll(".battle-story-you")).toHaveLength(1);
-    expect(within(card).getByText("Faced 3 of the defence of 6, which was split by attack.")).toBeVisible();
-    expect(within(card).getByText("Army r1 stays in La Rioja, which is contested.")).toBeVisible();
+    expect(within(card).getByText(t("battleStory.facingShare", { defence: "6", share: "3" }))).toBeVisible();
+    expect(within(card).getByText(t("battleStory.endContested", { place: "La Rioja", unit: "Army r1" }))).toBeVisible();
     expect(card.querySelector(".battle-story-holder")?.textContent).toContain(
-      "Southern Insurgent Command holds La Rioja."
+      t("battleStory.endHeld", { place: "La Rioja", unit: "Southern Insurgent Command" })
     );
     // The old note for several attackers is replaced by the info button, and the rolls fold under the story.
     expect(card.querySelector(".battle-rule")).toBeNull();
@@ -102,16 +104,16 @@ describe("the story card in the turn report", () => {
     const user = userEvent.setup();
     await user.click(screen.getByText(/Battle for La Rioja/u));
     const button = container.querySelector<HTMLButtonElement>(".battle-story .icon-tip-button")!;
-    expect(button).toHaveAccessibleName("How this was decided: what this means");
+    expect(button).toHaveAccessibleName(t("common.iconTip", { name: t("battleStory.infoName") }));
     await user.click(button);
     const note = screen.getByRole("tooltip");
     expect(note.textContent).toContain(
-      "The defence of 6 was split by attack: 4 against Southern Insurgent Command (12) and 3 against Republican Government (8)."
+      "The defence of 6 was split by attack: 4 against Southern Insurgent Command (12) and 3 against Republican Government (8)." // wording-ok: fragment or sentence assembled from catalog lines and scenario names
     );
     // The whole rule is written out in a disclosure, as a list.
     const steps = container.querySelectorAll(".battle-story-rule ol li");
     expect(steps).toHaveLength(2);
-    expect(container.querySelector(".battle-story-rule summary")?.textContent).toBe("How this was decided");
+    expect(container.querySelector(".battle-story-rule summary")?.textContent).toBe(t("battleStory.infoName"));
     await user.click(button);
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
@@ -136,7 +138,7 @@ describe("the story card in the turn report", () => {
     const { container } = render3("nobody");
     await userEvent.setup().click(screen.getByText(/Battle for La Rioja/u));
     expect(container.querySelector(".battle-story-you")).toBeNull();
-    expect(container.querySelector(".battle-story-faction")?.textContent).toBe("Northern Insurgent Command");
+    expect(container.querySelector(".battle-story-faction")?.textContent).toBe("Northern Insurgent Command"); // wording-ok: name from the scenario or the app, not catalog wording
   });
 
   it("gives a story with no roll a card of its own, which the map can open", () => {
@@ -244,16 +246,6 @@ describe("map lines for units sent home or pushed back", () => {
       []
     );
   });
-
-  it("names them in the legend, only when one is drawn", () => {
-    const scenario = spainM2();
-    const state = initialGameState(scenario);
-    const view = { ...staticMapView, outcomes: defended.result.outcomes };
-    expect(legendEntries(scenario, state, view)).toContain("retreat");
-    expect(legendEntries(scenario, state, staticMapView)).not.toContain("retreat");
-    render(<MapLegend game={state} scenario={scenario} view={view} />);
-    expect(screen.getByText(t("shell.legend.retreat"))).toBeInTheDocument();
-  });
 });
 
 describe("the crisis banner", () => {
@@ -267,16 +259,20 @@ describe("the crisis banner", () => {
       <CrisisBanner onDraw={onDraw} onOpenPlace={onOpenPlace} open={open} scenario={begun.scenario} viewer={republic} />
     );
     const banner = screen.getByRole("region", { name: t("crisis.region") });
-    expect(within(banner).getByText("Crisis in La Rioja")).toBeVisible();
-    expect(within(banner).getByText("Settle it by the end of Turn 2 \u00b7 Early August 1936.")).toBeVisible();
+    expect(within(banner).getByText(t("crisis.title", { place: "La Rioja" }))).toBeVisible();
+    expect(within(banner).getByText(t("crisis.briefOpen", { when: "Turn 2 · Early August 1936" }))).toBeVisible();
     const user = userEvent.setup();
-    await user.click(within(banner).getByText("Crisis in La Rioja"));
-    expect(banner.textContent).toContain("before the end of Turn 2 · Early August 1936");
-    expect(banner.textContent).toContain("Otherwise you will be at war with Southern Insurgent Command.");
-    await user.click(within(banner).getByRole("button", { name: "Open La Rioja" }));
+    await user.click(within(banner).getByText(t("crisis.title", { place: "La Rioja" })));
+    expect(banner.textContent).toContain(
+      "before the end of Turn 2 · Early August 1936" // wording-ok: fragment or sentence assembled from catalog lines and scenario names
+    );
+    expect(banner.textContent).toContain(
+      "Otherwise you will be at war with Southern Insurgent Command." // wording-ok: fragment or sentence assembled from catalog lines and scenario names
+    );
+    await user.click(within(banner).getByRole("button", { name: t("crisis.openPlaceLabel", { place: "La Rioja" }) }));
     expect(onOpenPlace).toHaveBeenCalledWith("la-rioja");
     await user.click(
-      within(banner).getByRole("button", { name: "Ask Southern Insurgent Command for Military Access" })
+      within(banner).getByRole("button", { name: t("crisis.drawOtherLabel", { holder: "Southern Insurgent Command" }) })
     );
     expect(onDraw).toHaveBeenCalledWith(
       expect.objectContaining({ counterpart: "south", status: "open", viewerHolds: false })
@@ -299,9 +295,9 @@ describe("the crisis banner", () => {
         viewer={south}
       />
     );
-    expect(screen.getByText("Crisis in La Rioja is over")).toBeVisible();
+    expect(screen.getByText(t("crisis.endedTitle", { place: "La Rioja" }))).toBeVisible();
     expect(screen.getByText(t("crisis.briefWar"))).toBeVisible();
-    await userEvent.setup().click(screen.getByText("Crisis in La Rioja is over"));
+    await userEvent.setup().click(screen.getByText(t("crisis.endedTitle", { place: "La Rioja" })));
     expect(screen.getByText(/not settled in time/u)).toBeVisible();
     expect(screen.queryByRole("button", { name: /Military Access/u })).toBeNull();
     expect(board.turnNumber).toBe(2);
@@ -325,10 +321,10 @@ describe("drawing up Military Access for a crisis", () => {
     expect(accessBuild(scenario, south, crisis)).toMatchObject({
       asks: [],
       others: ["republic"],
-      offers: [{ from: "south", territoryIds: ["la-rioja"], to: "republic", type: "passage" }]
+      offers: [{ from: "south", to: "republic", type: "passage" }]
     });
     expect(accessBuild(scenario, republic, crisis)).toMatchObject({
-      asks: [{ from: "south", territoryIds: ["la-rioja"], to: "republic", type: "passage" }],
+      asks: [{ from: "south", to: "republic", type: "passage" }],
       others: ["south"],
       offers: []
     });
@@ -356,24 +352,26 @@ describe("several crises, the plain-talks label, a mixed turn and a story withou
     );
     await userEvent.setup().click(screen.getByText(/Battle for La Rioja/u));
     const holder = container.querySelector(".battle-story-holder")?.textContent ?? "";
-    expect(holder).toContain("Republican Government stayed without Military Access");
-    expect(holder).toContain("Northern Insurgent Command stayed without Military Access");
+    expect(holder).toContain("Republican Government stayed without Military Access"); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
+    expect(holder).toContain("Northern Insurgent Command stayed without Military Access"); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     expect(container.querySelectorAll(".battle-story-rule ol li").length).toBe(5);
   });
 
   it("words the button as plain talks where treaties cannot carry Military Access, or where the builder is closed", () => {
     const open = [first];
     expect(crisisNotices(begun.scenario, republic, open)[0]?.drawLabel).toBe(
-      "Ask Southern Insurgent Command for Military Access"
+      t("crisis.drawOther", { holder: "Southern Insurgent Command" })
     );
     expect(crisisNotices(begun.scenario, republic, open, [], false)[0]?.drawLabel).toBe(
-      "Open talks with Southern Insurgent Command"
+      t("crisis.talks", { counterpart: "Southern Insurgent Command" })
     );
     expect(crisisNotices(begun.scenario, south, open, [], false)[0]?.drawLabel).toBe(
-      "Open talks with Republican Government"
+      t("crisis.talks", { counterpart: "Republican Government" })
     );
     const plain = { ...begun.scenario, diplomacy: { ...begun.scenario.diplomacy!, clauses: [] } };
-    expect(crisisNotices(plain, south, open)[0]?.drawLabel).toBe("Open talks with Republican Government");
+    expect(crisisNotices(plain, south, open)[0]?.drawLabel).toBe(
+      t("crisis.talks", { counterpart: "Republican Government" })
+    );
   });
 
   it("keeps a story's card and an ordinary battle's card apart in one turn", () => {

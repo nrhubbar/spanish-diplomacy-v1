@@ -1,4 +1,6 @@
 import { onGroundBoard } from "./units/lookup";
+import { isSeaZone } from "./lookup";
+import { isShip } from "./movement/voyage";
 import type { Armies } from "./board";
 import type {
   GameState,
@@ -92,6 +94,8 @@ export function classifyMoves(
       .map((unit) => `${unit.factionId}|${unit.territoryId}`)
   );
   const isReinforcement = (order: MoveOrder): boolean => {
+    // At sea nothing is taken: a move into a zone, and any ship's move, only goes there (battles at sea are the sea rules').
+    if (isSeaZone(scenario, order.to) || isShip(scenario, state.raised, order.unitId)) return true;
     const destination = state.control[order.to];
     return (
       (destination?.kind === "controlled" && destination.factionId === order.factionId) ||

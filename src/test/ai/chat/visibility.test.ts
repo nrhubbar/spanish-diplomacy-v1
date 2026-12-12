@@ -59,7 +59,7 @@ describe("visibility: private by default", () => {
     expect(channelIds(viewOf(spain, record, ben).state.chat)).toEqual(["pair:republic:north", "table"]);
     // The table is everyone's; a shared screen with no viewer reads only that.
     expect(tableOf(viewOf(spain, record, cy).state.chat)?.map((message) => message.body)).toEqual([
-      "TABLETALK for all"
+      "TABLETALK for all" // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     expect(channelIds(viewFor(spain, record.state, undefined).chat)).toEqual(["table"]);
   });

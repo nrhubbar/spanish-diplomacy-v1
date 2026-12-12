@@ -67,7 +67,7 @@ const mission = (factionId: string, unitId: string, flown: AirMission): AirMissi
   unitId: unit(unitId)
 });
 
-describe("the air battle (R11, pure)", () => {
+describe("the air battle (pure)", () => {
   const table = spainWithAir().air!.battleTable;
   const fighter = plane("f", "patrol", 2);
   const bomber = plane("b", "support", 1, 3);
@@ -143,11 +143,11 @@ describe("the air battle (R11, pure)", () => {
     expect(
       table.map(({ name, support, aircraftLost: lost, upTo }) => [name, support, lost.attacker, lost.defender, upTo])
     ).toEqual([
-      ["Defender commands the air", "defender", 1, 0, 3],
-      ["Defender holds the edge", "defender", 0, 0, 8],
+      ["Defender commands the air", "defender", 1, 0, 3], // wording-ok: air result names come from the scenario data
+      ["Defender holds the edge", "defender", 0, 0, 8], // wording-ok: air result names come from the scenario data
       ["Contested sky", "none", 0, 0, 12],
-      ["Attacker holds the edge", "attacker", 0, 0, 17],
-      ["Attacker commands the air", "attacker", 0, 1, 20]
+      ["Attacker holds the edge", "attacker", 0, 0, 17], // wording-ok: air result names come from the scenario data
+      ["Attacker commands the air", "attacker", 0, 1, 20] // wording-ok: air result names come from the scenario data
     ]);
     // Only anti-air over the battle: the defender has no aircraft to lose.
     expect(aircraftLost(input([bomber], [], 3), table[4]!)).toEqual([]);
@@ -199,7 +199,7 @@ describe("the air battle (R11, pure)", () => {
   });
 });
 
-describe("the air over a battle, from the scenario (R10, R11)", () => {
+describe("the air over a battle, from the scenario", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
   const madrid = territory("madrid");
@@ -367,7 +367,7 @@ describe("the air over a battle, from the scenario (R10, R11)", () => {
   });
 });
 
-describe("the air battle in a turn (R11)", () => {
+describe("the air battle in a turn", () => {
   const scenario = spainWithAir();
   // A Republican attack on Castilla y León with two aircraft on Air Support, against the North's AA battery there.
   const state = raise(
@@ -627,7 +627,7 @@ describe("the air battle in a turn (R11)", () => {
   });
 });
 
-describe("the odds with planned Air Support (R11)", () => {
+describe("the odds with planned Air Support", () => {
   const attackers = [unit("rep-wad-ras-1"), unit("rep-covadonga-4")];
   const aircraft = [unit("rep-breguet-bombers"), unit("rep-ni52-fighters")];
   const target = territory("castilla-y-leon");

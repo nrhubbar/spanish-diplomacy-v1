@@ -1,3 +1,4 @@
+import { isSeaZone, neighborsOf } from "../lookup";
 import { findTypeOfUnit } from "../units/lookup";
 import type { CombatHookContext, RuleHooks } from "../hooks";
 import { hasLinks, linkBetween, passName, territoryOfSub } from "../network/links";
@@ -24,25 +25,44 @@ function wayOf(context: CombatHookContext, unitId: UnitId): MoveRoute | "elsewhe
  * estimate reads the planned routes the same way, and infers the rest from where the attackers stand: a territory
  * whose army cannot March into the battle (no land connection, or no link from its pocket)
  * but has a sea lane there, while the faction does not hold the lane's port.
+ *
+ * Shore support: the attacker's ships standing (at the start of the turn) in any sea zone next to
+ * the landing (the zone it comes ashore from among them) cancel their types' `shoreSupport` points
+ * of the penalty, never turning it into a bonus. Ships in a port ashore give none.
  */
 export function amphibiousModifiers(context: CombatHookContext): readonly CombatModifier[] {
   const { scenario, state, territoryId } = context;
   const roll = scenario.d20.modifiers.amphibious;
   if (roll === 0) return [];
-  const amphibious = (context.attackerUnitIds ?? []).some((unitId) => {
+  const shores = new Set<TerritoryId>();
+  for (const unitId of context.attackerUnitIds ?? []) {
     const way = wayOf(context, unitId);
-    if (way === "elsewhere") return false;
-    if (way !== "unknown") return way.to === territoryId && way.sea?.kind === "amphibious";
+    if (way === "elsewhere") continue;
+    if (way !== "unknown") {
+      if (way.to === territoryId && way.sea?.kind === "amphibious") shores.add(way.staging);
+      continue;
+    }
     const from = state.units[unitId]?.territoryId;
-    return (
+    if (
       from !== undefined &&
       from !== territoryId &&
       !marchesInto(context, unitId, from) &&
       connectionBetween(scenario, from, territoryId, "sea") !== undefined &&
       landingAt(scenario, state, context.attackerFactionId, from, territoryId).kind === "amphibious"
-    );
-  });
-  return amphibious ? [{ kind: "amphibious", roll }] : [];
+    )
+      shores.add(from);
+  }
+  if (shores.size === 0) return [];
+  const offshore = new Set(
+    neighborsOf(scenario, territoryId)
+      .map((neighbor) => neighbor.territoryId)
+      .filter((id) => isSeaZone(scenario, id))
+  );
+  const support = Object.values(state.units)
+    .filter((unit) => unit.factionId === context.attackerFactionId && offshore.has(unit.territoryId))
+    .reduce((sum, unit) => sum + (findTypeOfUnit(scenario, state.raised, unit.id)?.shoreSupport ?? 0), 0);
+  const left = Math.min(0, roll + support);
+  return left === 0 ? [] : [{ kind: "amphibious", roll: left }];
 }
 
 /** The unit could March from `from` into the battle territory: a land connection, and a link its pocket may cross. */

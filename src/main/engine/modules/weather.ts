@@ -1,5 +1,5 @@
 import { requireUnitDefinition } from "../units/lookup";
-import { requireBuilding, subTerritoriesOf } from "../lookup";
+import { isSeaZone, requireBuilding, subTerritoriesOf } from "../lookup";
 import { removeArmies } from "../board";
 import type { RuleHooks } from "../hooks";
 import type { RuleModule } from "../modules";
@@ -13,6 +13,19 @@ import { weatherEffectsIn, weatherIn } from "../weather";
  * Step 0 here records it in the turn report, the hooks give its effects to the other areas,
  * and the step-9 part takes frostbite.
  */
+
+/**
+ * The land effects of the weather in a place: mud, snow and frostbite are of the ground, so a sea
+ * zone has none of them (its weather still rolls the attack of a battle at sea and closes the sea).
+ */
+function landEffectsIn<K extends Parameters<typeof weatherEffectsIn>[3]>(
+  scenario: Scenario,
+  state: GameState,
+  territoryId: TerritoryId,
+  kind: K
+): ReturnType<typeof weatherEffectsIn<K>> {
+  return isSeaZone(scenario, territoryId) ? [] : weatherEffectsIn(scenario, state, territoryId, kind);
+}
 
 /** The turn's weather in the report, as the players saw it before planning. */
 const recordWeather: Phase = (draft) => {
@@ -35,10 +48,7 @@ const recordWeather: Phase = (draft) => {
 const takeFrostbite: Phase = (draft) => {
   const { scenario, start } = draft.input;
   const share = (territoryId: TerritoryId): number =>
-    weatherEffectsIn(scenario, start, territoryId, "frostbite").reduce(
-      (most, effect) => Math.max(most, effect.share),
-      0
-    );
+    landEffectsIn(scenario, start, territoryId, "frostbite").reduce((most, effect) => Math.max(most, effect.share), 0);
   const armies: Record<UnitId, GameState["units"][UnitId]> = { ...draft.armies };
   const brokenUp: UnitId[] = [];
   const events: FrostbiteOutcome[] = [];
@@ -104,12 +114,12 @@ function hasAllWeatherAirbase(
 /** The weather's effects on the other areas, read from the start-of-turn state. */
 const weatherHooks: RuleHooks = {
   allowanceDelta: ({ from, scenario, state }) =>
-    -weatherEffectsIn(scenario, state, from, "movement-penalty").reduce((sum, effect) => sum + effect.amount, 0),
+    -landEffectsIn(scenario, state, from, "movement-penalty").reduce((sum, effect) => sum + effect.amount, 0),
   canDigIn: ({ scenario, state, territoryId }) =>
-    weatherEffectsIn(scenario, state, territoryId, "blocks-digging-in").length === 0,
+    landEffectsIn(scenario, state, territoryId, "blocks-digging-in").length === 0,
   combatModifiers: ({ scenario, state, territoryId }) => weatherModifiers(scenario, state, territoryId),
   grounded: ({ scenario, state, territoryId, unitId }) => {
-    if (weatherEffectsIn(scenario, state, territoryId, "grounds-aircraft").length === 0) return false;
+    if (landEffectsIn(scenario, state, territoryId, "grounds-aircraft").length === 0) return false;
     const factionId = state.units[unitId]?.factionId;
     return factionId === undefined || !hasAllWeatherAirbase(scenario, state, territoryId, factionId);
   }

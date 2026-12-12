@@ -1,6 +1,7 @@
 import { flightRange, onGroundBoard } from "../units/lookup";
 import { territoriesWithin } from "../air/pieces";
 import { flightProblem } from "../air/validation";
+import { placeIds } from "../lookup";
 import { holdsGroundIn, moveRequirementProblem } from "../movement/requirements";
 import { describeRoute, legsOf, type MoveRoute, railFullRefusal, routeChoices } from "../movement/routes";
 import { judgePlannedMoves } from "../movement/transit";
@@ -45,6 +46,8 @@ export function heldBackRefusal(cause: HeldBackCause): MovementRefusal {
       return { code: "lane-used" };
     case "cannot-fight":
       return { code: "cannot-fight-alone" };
+    case "fleet-in-the-way":
+      return { code: "hostile-fleet-on-the-way" };
   }
 }
 
@@ -179,7 +182,7 @@ export function destinations(
       });
   }
   const offers = routeChoices(scenario, view, factionId, from, unitIds, plannedMoves(planned), target);
-  return scenario.territories.flatMap(({ id }): Destination[] => {
+  return placeIds(scenario).flatMap((id): Destination[] => {
     const routes = offers.routes.get(id);
     if (routes !== undefined) return [checked(judged(scenario, view, factionId, unitIds, id, routes, planned))];
     const full = offers.full.get(id);

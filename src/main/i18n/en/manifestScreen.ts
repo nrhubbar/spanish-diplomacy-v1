@@ -6,8 +6,8 @@ import { addMessages } from "../index";
  */
 export const manifestScreen = addMessages({
   "manifestScreen.title": "Manifest",
-  "manifestScreen.noSide": "Choose a side to see its projects.",
-  "manifestScreen.nothing": "This side has no projects.",
+  "manifestScreen.noSide": "Choose a faction to see its projects.",
+  "manifestScreen.nothing": "This faction has no projects.",
 
   "manifestScreen.viewLabel": "Show items as",
   "manifestScreen.viewTree": "Tree",
@@ -74,18 +74,18 @@ export const manifestScreen = addMessages({
   "manifestScreen.gives": "Gives",
   "manifestScreen.closes": "Closes",
   "manifestScreen.opens": "Opens",
-  "manifestScreen.setback": "Only while an enemy stands next to your seat.",
-  "manifestScreen.contested": "Contested: the first side to finish it holds it.",
+  "manifestScreen.setback": "Only while hostile units stand next to {faction}'s seat.",
+  "manifestScreen.contested": "Contested: the first faction to finish it holds it.",
   "manifestScreen.repeatable": "Can be done again.",
 
   "manifestScreen.start": "Start",
   "manifestScreen.resume": "Resume",
-  "manifestScreen.switch": "Switch to this",
+  "manifestScreen.switch": "Switch",
   "manifestScreen.switchWith": "Switch with {item}",
   "manifestScreen.pausesOne": "{item} pauses and keeps its progress.",
   "manifestScreen.pausesPick": "The item you switch with pauses and keeps its progress.",
   "manifestScreen.planned": "Starts this turn in slot {number}. It is in your orders.",
-  "manifestScreen.takeBack": "Take back",
+  "manifestScreen.takeBack": "Undo",
   "manifestScreen.takeBackLabel": "Take back this order",
   "manifestScreen.working": "In slot {number}, {done} of {turns} turns.",
   "manifestScreen.pausedByOrder": "Paused by this turn's order. Take that order back to keep it going.",

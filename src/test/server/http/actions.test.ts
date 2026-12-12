@@ -8,7 +8,9 @@ describe("CreateGame", () => {
     const h = harness();
     const reply = await h.call("ana", "CreateGame", { scenarioId: scenario.id, timerMinutes: 30 });
     expect(reply.status).toBe(200);
-    const game = bodyOf(reply)["game"];
+    // It answers before the game is set up; the setup job (run at once here) makes the lobby.
+    expect(bodyOf(reply)).toMatchObject({ game: { status: "SETTING_UP", version: 0 }, status: "SETTING_UP" });
+    const game = bodyOf(await h.call("ana", "GetGame", { gameId: bodyOf(reply)["gameId"] }))["game"];
     expect(game).toMatchObject({
       host: true,
       scenarioId: scenario.id,
@@ -194,7 +196,9 @@ describe("StartGame and StopGame", () => {
     expect(bodyOf(await h.call("bea", "StartGame", { gameId }))).toEqual({ code: "not-host" });
     expect(bodyOf(await h.call("ana", "StartGame", { gameId }))).toEqual({ code: "not-ready" });
     await readyGuests(h, gameId, ["bea"]);
-    const go = bodyOf(await h.call("ana", "StartGame", { gameId }))["game"];
+    // It answers before the computers plan; the setup job (run at once here) starts the game.
+    expect(bodyOf(await h.call("ana", "StartGame", { gameId }))["game"].status).toBe("SETTING_UP");
+    const go = bodyOf(await h.call("ana", "GetGame", { gameId }))["game"];
     expect(go.status).toBe("PLAYING");
     expect(go.seats.map((seat: { holder: string }) => seat.holder)).toEqual(["PERSON", "PERSON", "COMPUTER"]);
     expect(go.seats.map((seat: { planning: boolean }) => seat.planning)).toEqual([true, true, false]);
@@ -207,7 +211,8 @@ describe("StartGame and StopGame", () => {
     const made = await h.call("ana", "CreateGame", { scenarioId: scenario.id, timerMinutes: 0 });
     const { gameId } = bodyOf(made)["game"];
     await h.call("ana", "DisassociateSeat", { factionId: republic, gameId });
-    expect(bodyOf(await h.call("ana", "StartGame", { gameId }))["game"].status).toBe("PLAYING");
+    await h.call("ana", "StartGame", { gameId });
+    expect(bodyOf(await h.call("ana", "GetGame", { gameId }))["game"].status).toBe("PLAYING");
   });
 
   it("pauses only while one person holds every human seat, refuses play while paused, and resumes", async () => {

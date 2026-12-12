@@ -16,7 +16,7 @@ describe("manifest", () => {
     };
     expect(manifest.name).toBe(APP_IDENTITY.name);
     expect(manifest.short_name).toBe(APP_IDENTITY.shortName);
-    expect(APP_IDENTITY.name).toBe("Spirit of Hegemony");
+    expect(APP_IDENTITY.name).toBe("Spirit of Hegemony"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(APP_IDENTITY.shortName).toBe("Hegemony");
     expect(manifest.display).toBe("standalone");
     expect(manifest.theme_color).toBe("#251e18");
@@ -154,7 +154,7 @@ describe("build plugin", () => {
       "<head><title>Old</title></head>"
     );
     expect(page.tags.length).toBeGreaterThan(5);
-    expect(page.html).toBe("<head><title>Spirit of Hegemony</title></head>");
+    expect(page.html).toBe("<head><title>Spirit of Hegemony</title></head>"); // wording-ok: author or tool message, fixture or id, not player wording
     let handler:
       | ((req: unknown, res: { end: (s: string) => void; setHeader: (a: string, b: string) => void }) => void)
       | undefined;

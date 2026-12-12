@@ -18,6 +18,12 @@ import type {
 import { describeSystemOutcome, isSystemOutcome } from "../../../main/presentation/report/system/describe";
 import { describeOutcome } from "../../../main/presentation/report/describe";
 import { faction, move, spainWithAir, territory, unit } from "../../support/support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/report";
+import "../../../main/i18n/en/refusals";
+import "../../../main/i18n/en/air";
+import "../../../main/i18n/en/card";
+import "../../../main/i18n/en/manifest";
 
 const scenario = spainWithAir();
 const state = initialGameState(scenario);
@@ -40,7 +46,7 @@ const farms: BuildProject = { developmentId: "farms" as DevelopmentId, kind: "de
 const line = (outcome: SystemOutcome, viewer = republic) => describeSystemOutcome(outcome, { scenario, state, viewer });
 
 describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () => {
-  it("name the unit, the place and the amounts for recruitment (R2-R7, C8)", () => {
+  it("name the unit, the place and the amounts for recruitment", () => {
     expect(
       line({
         factionId: republic,
@@ -49,7 +55,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         typeId: "militia-column" as UnitTypeId,
         unitId: militia
       })
-    ).toBe("Militia column No. 3 finished training at Barcelona. It can move next turn.");
+    ).toBe(t("report.trainingDone", { place: "Barcelona", unit: "Militia column No. 3" }));
     expect(
       line({
         kind: "training-started",
@@ -63,10 +69,17 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         turnsLeft: 1,
         unitId: militia
       })
-    ).toBe("Militia column No. 3 began training at Barcelona for 2 Funds and 3k Manpower. Ready in 1 turn.");
+    ).toBe(
+      t("report.trainingStarted", {
+        place: "Barcelona",
+        price: "2 Funds and 3k Manpower",
+        turns: "1 turn",
+        unit: "Militia column No. 3"
+      })
+    );
     expect(
       line({ factionId: republic, kind: "training-paused", territoryId: territory("catalunya"), unitId: militia })
-    ).toContain("while Catalu\u00f1a is contested");
+    ).toContain("while Cataluña is contested"); // wording-ok: fragment or sentence assembled from catalog lines and scenario names
     expect(
       line({
         factionId: republic,
@@ -77,7 +90,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         typeId: "militia-column" as UnitTypeId
       })
     ).toBe(
-      "Militia column at Barcelona was not raised. The capital fell while the unit was training. Its payment is lost."
+      t("report.notRaised", { place: "Barcelona", reason: t("refusals.capitalFellInTraining"), type: "Militia column" })
     );
     expect(
       line({
@@ -87,7 +100,9 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         paid: amount(1, 1),
         recovered: true
       })
-    ).toBe("Militia column No. 3 took in 700 men for 1 Funds and 1k Manpower and recovered its morale.");
+    ).toBe(
+      t("report.replenishedRecovered", { men: "700", price: "1 Funds and 1k Manpower", unit: "Militia column No. 3" })
+    );
     expect(
       line({
         kind: "replenish-applied",
@@ -96,7 +111,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         paid: amount(1, 1),
         recovered: false
       })
-    ).toBe("Militia column No. 3 took in 1,200 men for 1 Funds and 1k Manpower.");
+    ).toBe(t("report.replenished", { men: "1,200", price: "1 Funds and 1k Manpower", unit: "Militia column No. 3" }));
     expect(
       line({
         kind: "replenish-cancelled",
@@ -104,7 +119,12 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         refusal: { code: "unit-fought" },
         refund: amount(1)
       })
-    ).toBe("Militia column No. 3 was not replenished. The unit fought a battle. 1 Funds refunded.");
+    ).toBe(
+      t("report.notReplenished", {
+        reason: "The unit fought a battle. 1 Funds refunded.",
+        unit: "Militia column No. 3"
+      })
+    );
   });
 
   it("name projects, sub-territories and amounts for the economy, keeping a forfeit's payment to its payer ($1-$8)", () => {
@@ -115,7 +135,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         paid: amount(10),
         position: 0
       })
-    ).toBe("Paid 10 Funds for Hospital at Girona. Work starts this turn.");
+    ).toBe(t("report.buildStarts", { amount: "10 Funds", district: "Girona", project: "Hospital" }));
     expect(
       line({
         factionId: republic,
@@ -125,13 +145,13 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         subTerritoryId: sub("girona"),
         turns: 3
       })
-    ).toBe("Farms at Girona, 1 of 3 turns done.");
+    ).toBe(t("report.buildProgressed", { district: "Girona", done: "1", project: "Farms", turns: "3" }));
     expect(line({ factionId: republic, kind: "build-completed", project: farms, subTerritoryId: sub("lleida") })).toBe(
-      "Farms at Lleida raised to level 2."
+      t("report.raisedTo", { district: "Lleida", level: "2", project: "Farms" })
     );
     expect(
       line({ factionId: republic, kind: "build-completed", project: hospital, subTerritoryId: sub("girona") })
-    ).toBe("Hospital built at Girona.");
+    ).toBe(t("report.built", { district: "Girona", project: "Hospital" }));
     const forfeit: SystemOutcome = {
       kind: "build-forfeited",
       lost: amount(6),
@@ -141,10 +161,23 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
       subTerritoryId: sub("malaga")
     };
     expect(line(forfeit, republic)).toBe(
-      "Unfinished Hospital at M\u00e1laga passed from Republican Government to Southern Insurgent Command. The 6 Funds paid for it is lost."
+      [
+        t("report.forfeited", {
+          district: "Málaga",
+          next: "Southern Insurgent Command",
+          previous: "Republican Government",
+          project: "Hospital"
+        }),
+        t("report.forfeitedPaid", { amount: "6 Funds" })
+      ].join(" ")
     );
     expect(line(forfeit, south)).toBe(
-      "Unfinished Hospital at M\u00e1laga passed from Republican Government to Southern Insurgent Command."
+      t("report.forfeited", {
+        district: "Málaga",
+        next: "Southern Insurgent Command",
+        previous: "Republican Government",
+        project: "Hospital"
+      })
     );
     expect(
       line({
@@ -155,7 +188,13 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         refund: amount(6),
         subTerritoryId: sub("malaga")
       })
-    ).toBe("Hospital at M\u00e1laga was not built. The district changed hands before work began. 6 Funds refunded.");
+    ).toBe(
+      t("report.notBuilt", {
+        district: "Málaga",
+        project: "Hospital",
+        reason: "The district changed hands before work began. 6 Funds refunded."
+      })
+    );
     expect(
       line({
         cut: amount(1, 3),
@@ -164,10 +203,15 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         kind: "income",
         paid: amount(14, 27)
       })
-    ).toBe("Income from territories held whole: +14 Funds \u00b7 +27k Manpower. Raids cut 1 Funds and 3k Manpower.");
+    ).toBe(
+      [
+        t("report.income", { amount: "+14 Funds · +27k Manpower" }),
+        t("report.incomeRaids", { amount: "1 Funds and 3k Manpower" })
+      ].join(" ")
+    );
   });
 
-  it("name the target, the raider and what was hit for air missions (U2-U4)", () => {
+  it("name the target, the raider and what was hit for air missions", () => {
     const raid = { aircraftLost: [], kind: "raid", order: bomber, roll: 15, subTerritoryId: sub("sevilla") } as const;
     expect(line({ ...raid, buildingId: "airfield" as BuildingId, result: "building-hit" })).toMatch(
       /^.+ raided Sevilla\. Airfield was hit\.$/u
@@ -195,7 +239,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
       /was grounded by the weather\.$/u
     );
     expect(line({ kind: "recon", order: bomber, territoryId: territory("andalucia"), untilTurn: 3 })).toBe(
-      "Recon over Andaluc\u00eda. Its treasury, builds and recruits are visible until turn 3."
+      t("air.recon", { territory: "Andalucía", turn: "3" })
     );
   });
 
@@ -211,9 +255,9 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
           unitId: unit("rep-wad-ras-1")
         }
       })
-    ).toBe("Wad-Ras Infantry Regiment No. 1 withdrew from Andaluc\u00eda to Murcia.");
+    ).toBe(t("report.withdrew", { from: "Andalucía", to: "Murcia", unit: "Wad-Ras Infantry Regiment No. 1" }));
     expect(line({ after: 1, before: 2, kind: "rail-damaged", subTerritoryId: sub("cordoba") })).toBe(
-      "Fighting damaged the railway at C\u00f3rdoba, from level 2 to 1."
+      t("report.railDamaged", { after: "1", before: "2", district: "Córdoba" })
     );
     expect(
       line({
@@ -224,7 +268,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         to: territory("valencia"),
         unitIds: [unit("rep-wad-ras-1")]
       })
-    ).toBe("Wad-Ras Infantry Regiment No. 1 travelled Madrid \u2192 Valencia (rail).");
+    ).toBe(t("report.travelled", { route: "Madrid → Valencia (rail)", units: "Wad-Ras Infantry Regiment No. 1" }));
     expect(
       line({
         factionId: republic,
@@ -235,7 +279,13 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         to: territory("valencia"),
         unitIds: [unit("rep-wad-ras-1")]
       })
-    ).toBe("Wad-Ras Infantry Regiment No. 1 stayed in Madrid. The trains at Madrid were full.");
+    ).toBe(
+      t("report.stayed", {
+        from: "Madrid",
+        reason: "The trains at Madrid were full.",
+        units: "Wad-Ras Infantry Regiment No. 1"
+      })
+    );
     for (const [left, text] of [
       [1, "had 1 place for 4 units."],
       [3, "had 3 places for 4 units."]
@@ -263,11 +313,17 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         unitIds: [unit("rep-wad-ras-1")]
       })
     ).toBe(
-      "Wad-Ras Infantry Regiment No. 1 stopped in Castilla-La Mancha on the way to Andaluc\u00eda. Southern Insurgent Command entered it, so it will defend it."
+      t("report.intercepted", {
+        at: "Castilla-La Mancha",
+        count: 1,
+        sides: "Southern Insurgent Command",
+        to: "Andalucía",
+        units: "Wad-Ras Infantry Regiment No. 1"
+      })
     );
     expect(
       line({ demoralized: false, factionId: republic, fatigue: 2, kind: "fatigue", unitId: unit("rep-wad-ras-1") })
-    ).toBe("Wad-Ras Infantry Regiment No. 1 is tiring from the attack (fatigue 2).");
+    ).toBe(t("report.tiring", { fatigue: "2", unit: "Wad-Ras Infantry Regiment No. 1" }));
     expect(
       line({
         factionId: republic,
@@ -276,24 +332,24 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         territoryId: territory("madrid"),
         unitIds: [unit("rep-wad-ras-1")]
       })
-    ).toBe("Jos\u00e9 Miaja rallied 1 demoralized unit in Madrid.");
+    ).toBe(t("report.rallied", { count: 1, general: "José Miaja", territory: "Madrid" }));
     expect(
       line({
         kind: "weather-rolled",
         turnNumber: 2,
         weather: { outcomes: { ["meseta" as WeatherZoneId]: "rain" as WeatherId }, roll: 12 }
       })
-    ).toBe("Weather on turn 2: Meseta Rain.");
+    ).toBe(t("report.weather", { turn: "2", zones: "Meseta Rain" }));
     expect(
       line({ arrivesOnTurn: 2, factionId: republic, generalId: "vicente-rojo" as GeneralId, kind: "replacement-due" })
-    ).toBe("Vicente Rojo was called to command. He arrives on turn 2.");
+    ).toBe(t("report.generalDue", { general: "Vicente Rojo", turn: "2" }));
     expect(
       line({
         generalId: "jose-miaja" as GeneralId,
         kind: "general-sacked",
         order: { factionId: republic, kind: "sack", unitId: unit("rep-general-miaja") }
       })
-    ).toBe("Jos\u00e9 Miaja was relieved of command.");
+    ).toBe(t("report.generalSacked", { general: "José Miaja" }));
   });
 
   it("give every other kind a sentence of its own", () => {
@@ -305,12 +361,14 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
       unitIds: [unit("rep-wad-ras-1"), militia]
     } as const;
     expect(line({ ...held, reason: "allowance" })).toBe(
-      "Wad-Ras Infantry Regiment No. 1 and Militia column No. 3 stayed in Madrid. Valencia was too far to reach this turn."
+      t("report.stayed", {
+        from: "Madrid",
+        reason: "Valencia was too far to reach this turn.",
+        units: "Wad-Ras Infantry Regiment No. 1 and Militia column No. 3"
+      })
     );
-    expect(line({ ...held, reason: "port-landings" })).toContain("The port at Valencia had no room left.");
-    expect(line({ ...held, reason: "amphibious-lane" })).toContain(
-      "The sea lane to Valencia already carried a landing."
-    );
+    expect(line({ ...held, reason: "port-landings" })).toContain(t("report.portFull", { to: "Valencia" }));
+    expect(line({ ...held, reason: "amphibious-lane" })).toContain(t("report.laneUsed", { to: "Valencia" }));
     expect(
       line({
         factionId: republic,
@@ -319,7 +377,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         men: 500,
         unitId: unit("rep-wad-ras-1")
       })
-    ).toContain("was cut off in Andaluc\u00eda and surrendered");
+    ).toContain(t("report.pathSurrender", { from: "Andalucía", unit: "Wad-Ras Infantry Regiment No. 1" }));
     expect(
       line({
         factionId: republic,
@@ -328,7 +386,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         territoryId: territory("madrid"),
         unitId: unit("rep-general-miaja")
       })
-    ).toBe("Jos\u00e9 Miaja was killed when his unit broke in Madrid.");
+    ).toBe(t("report.generalDied", { general: "José Miaja", territory: "Madrid" }));
     expect(
       line({
         factionId: republic,
@@ -337,7 +395,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         territoryId: territory("madrid"),
         unitId: unit("general-vicente-rojo")
       })
-    ).toBe("Vicente Rojo took command in Madrid.");
+    ).toBe(t("report.generalArrived", { general: "Vicente Rojo", territory: "Madrid" }));
     expect(
       line({
         factionId: south,
@@ -347,7 +405,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         raiderIds: [],
         territoryId: territory("andalucia")
       })
-    ).toBe("Fighters intercepted enemy aircraft over Andaluc\u00eda.");
+    ).toBe(t("air.intercepted", { faction: "Southern Insurgent Command", lost: 0, territory: "Andalucía" }));
     expect(
       line({
         factionId: south,
@@ -357,7 +415,7 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         raiderIds: [],
         territoryId: territory("andalucia")
       })
-    ).toBe("Fighters shot down 1 enemy aircraft over Andaluc\u00eda.");
+    ).toBe(t("air.intercepted", { faction: "Southern Insurgent Command", lost: 1, territory: "Andalucía" }));
     expect(
       line({ applied: true, battleIndex: 0, kind: "air-support", order: bomber, territoryId: territory("andalucia") })
     ).toMatch(/ gave Air Support in the battle for Andaluc\u00eda\.$/u);
@@ -389,15 +447,15 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
     ).toMatch(/ was destroyed on the ground\.$/u);
     expect(
       line({ factionId: republic, kind: "frostbite", men: 125, territoryId: territory("aragon"), unitId: militia })
-    ).toBe("Militia column No. 3 lost 125 men to frostbite in Arag\u00f3n.");
+    ).toBe(t("report.frostbite", { men: "125", place: "Aragón", unit: "Militia column No. 3" }));
     expect(line({ factionId: republic, heldUnitCount: 3, kind: "time-ran-out" })).toBe(
-      "Republican Government's time ran out: 3 units held."
+      t("report.timeRanOut", { count: 3, side: "Republican Government" })
     );
     expect(line({ demoralized: true, factionId: republic, fatigue: 3, kind: "fatigue", unitId: militia })).toContain(
       "is demoralized"
     );
     expect(line({ demoralized: false, factionId: republic, fatigue: 0, kind: "fatigue", unitId: militia })).toBe(
-      "Militia column No. 3 rested and is no longer fatigued."
+      t("report.rested", { unit: "Militia column No. 3" })
     );
     expect(
       line({
@@ -408,16 +466,22 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         refund: {},
         subTerritoryId: sub("girona")
       })
-    ).toBe("Hospital at Girona was not built. Needs 2 more Funds.");
+    ).toBe(
+      t("report.notBuilt", {
+        district: "Girona",
+        project: "Hospital",
+        reason: t("refusals.needsMore", { amounts: t("refusals.moreOf", { amount: 2, resource: "Funds" }) })
+      })
+    );
     expect(line({ cut: {}, cutSubTerritoryIds: [], factionId: republic, kind: "income", paid: amount(14) })).toBe(
-      "Income from territories held whole: +14 Funds."
+      t("report.income", { amount: "+14 Funds" })
     );
     expect(
       describeSystemOutcome(
         { factionId: republic, kind: "build-completed", project: farms, subTerritoryId: sub("lleida") },
         { scenario }
       )
-    ).toBe("Farms at Lleida raised a level.");
+    ).toBe(t("report.raisedOne", { district: "Lleida", project: "Farms" }));
     expect(
       line({
         kind: "build-queued",
@@ -425,9 +489,9 @@ describe("report lines carry the outcome's data (m3r1 contract follow-ups)", () 
         paid: amount(6),
         position: 2
       })
-    ).toBe("Paid 6 Funds for Farms at Girona. It starts after 2 other builds.");
+    ).toBe(t("report.buildWaits", { ahead: 2, amount: "6 Funds", district: "Girona", project: "Farms" }));
     expect(line({ kind: "weather-rolled", turnNumber: 2, weather: { outcomes: {}, roll: 12 } })).toBe(
-      "The weather for turn 2 is set."
+      t("report.weatherRolled", { turn: "2" })
     );
     expect(
       line({

@@ -35,9 +35,13 @@ export async function openLobby(
   scenarioId: string,
   others: readonly Seat[],
   hostFaction: string,
-  timerMinutes = 0
+  timerMinutes = 0,
+  seed?: string
 ): Promise<Table> {
-  const made = expectShape(await host.createGame({ factionId: hostFaction, scenarioId, timerMinutes }), gameReply).game;
+  const made = expectShape(
+    await host.createGame({ factionId: hostFaction, scenarioId, timerMinutes }, seed),
+    gameReply
+  ).game;
   const inviteCode = made.inviteCode;
   if (inviteCode === undefined) throw new Error("The host was not shown the invite code.");
   for (const seat of others)
@@ -66,9 +70,10 @@ export async function startTable(
   scenarioId: string,
   others: readonly Seat[],
   hostFaction: string,
-  timerMinutes = 0
+  timerMinutes = 0,
+  seed?: string
 ): Promise<Table> {
-  const table = await openLobby(host, scenarioId, others, hostFaction, timerMinutes);
+  const table = await openLobby(host, scenarioId, others, hostFaction, timerMinutes, seed);
   await readyGuests(table);
   expectShape(await host.startGame({ gameId: table.gameId }), gameReply);
   return table;
@@ -232,5 +237,5 @@ export function expectRefusal(reply: Reply, code: string, status?: number): void
 }
 
 /** A game where the host is the only person: every other seat is a computer, so End Turn resolves the turn at once. */
-export const soloGame = (host: Player, scenarioId = spain, hostFaction = "republic"): Promise<Table> =>
-  startTable(host, scenarioId, [], hostFaction);
+export const soloGame = (host: Player, scenarioId = spain, hostFaction = "republic", seed?: string): Promise<Table> =>
+  startTable(host, scenarioId, [], hostFaction, 0, seed);

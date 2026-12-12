@@ -119,12 +119,10 @@ describe("treaty commands and who may send them", () => {
     const record = game();
     const code = (clauses: Clause[]) => codeOf(record, ana, draft(record, republic, body([republic, north], clauses)));
     expect(code([transfer(republic, north, 90)])).toBe("bad-treaty:payment-not-affordable");
-    const northern = scenario.index.subTerritoriesByTerritory.get("castilla-y-leon" as never)![0]!.id;
     expect(
       code([
         {
           from: republic,
-          subTerritoryId: northern,
           territoryId: "castilla-y-leon" as never,
           to: north,
           type: "hand-ground"
@@ -134,11 +132,8 @@ describe("treaty commands and who may send them", () => {
     expect(code([{ from: republic, itemId: "anti-tank-guns", to: north, type: "give-item" }])).toBe(
       "bad-treaty:item-not-held"
     );
-    expect(code([{ from: republic, territoryId: "madrid" as never, to: north, type: "hand-ground" }])).toBe(
+    expect(code([{ from: republic, territoryId: "atlantis" as never, to: north, type: "hand-ground" }])).toBe(
       "bad-treaty:unknown-territory"
-    );
-    expect(code([{ from: republic, territoryIds: ["castilla-y-leon" as never], to: north, type: "passage" }])).toBe(
-      "bad-treaty:passage-not-held"
     );
     expect(code(Array.from({ length: 5 }, () => transfer(republic, north, 1)))).toBe("bad-treaty:too-many-clauses");
     expect(code([])).toBe("bad-treaty:draft-without-clauses");
@@ -405,9 +400,9 @@ describe("what a player may send", () => {
     ).toBe(true);
     const everyClause = [
       { amount: 1, from: "a", resourceId: "funds", to: "b", type: "transfer" },
-      { from: "a", subTerritoryId: "s", territoryId: "t", to: "b", type: "hand-ground" },
+      { from: "a", territoryId: "t", to: "b", type: "hand-ground" },
       { from: "a", itemId: "i", to: "b", type: "give-item" },
-      { from: "a", secret: true, territoryIds: ["t"], to: "b", type: "passage" },
+      { from: "a", secret: true, to: "b", type: "passage" },
       { a: "a", b: "b", type: "trade-agreement" },
       { amount: 1, from: "a", resourceId: "funds", to: "b", type: "subsidy" },
       { members: ["a", "b"], type: "non-aggression" },
@@ -447,7 +442,6 @@ describe("what a player may send", () => {
       transferOf({ amount: 2_000_000 }),
       transferOf({ from: "constructor" }),
       transferOf({ secret: false }),
-      clausesOf({ from: "a", territoryIds: [], to: "b", type: "passage" }),
       clausesOf({ members: ["a"], type: "non-aggression" }),
       clausesOf({
         action: { kind: "dance", territoryId: "t" },
@@ -480,15 +474,6 @@ describe("what a player may send", () => {
     });
     expect(parseCommand(parties(submissionLimits.parties)).ok).toBe(true);
     expect(parseCommand(parties(submissionLimits.parties + 1)).ok).toBe(false);
-    const places = (count: number) =>
-      clausesOf({
-        from: "a",
-        territoryIds: Array.from({ length: count }, (_, index) => `place-${String(index)}`),
-        to: "b",
-        type: "passage"
-      });
-    expect(parseCommand(places(submissionLimits.territories)).ok).toBe(true);
-    expect(parseCommand(places(submissionLimits.territories + 1)).ok).toBe(false);
   });
 });
 
@@ -511,7 +496,6 @@ describe("the scenario block", () => {
       maxLifetime: 6,
       maxOpenDrafts: 3,
       maxParties: 3,
-      maxPassageTerritories: 4,
       maxTreatiesPerSide: 2,
       maxTreatyBytes: 6000
     },

@@ -139,46 +139,22 @@ describe("every clause type, as written", () => {
     expect(refusalOf(body([republic, north], [transfer(south, north, 5)]), republic)).toBe("clause-party-unknown");
   });
 
-  it("hand-ground: the giver must hold the part and have no units in it", () => {
-    const part = {
+  it("hand-ground: the giver must hold the whole territory, units or no units in it", () => {
+    const whole = {
       from: north,
-      subTerritoryId: "la-rioja-sub" as never,
-      territoryId: territory("la-rioja"),
+      territoryId: territory("castilla-y-leon"),
       to: republic,
       type: "hand-ground"
     } as const;
-    const real = scenario.index.subTerritoriesByTerritory.get(territory("la-rioja"))![0]!.id;
-    const held = { ...part, subTerritoryId: real };
-    expect(ok(held, [republic, north])).toBe("accepted");
-    expect(ok({ ...held, from: republic, to: north })).toBe("ground-not-held");
-    expect(ok({ ...held, subTerritoryId: undefined } as never)).toBe("unknown-territory");
-    expect(ok(part as never)).toBe("unknown-territory");
-    expect(ok({ ...held, territoryId: "atlantis" as never })).toBe("unknown-territory");
-    expect(ok({ ...held, to: north })).toBe("clause-same-side");
-    const garrisoned = {
-      ...held,
-      territoryId: territory("navarra"),
-      subTerritoryId: scenario.index.subTerritoriesByTerritory.get(territory("navarra"))![0]!.id
-    };
-    expect(ok(garrisoned)).toBe("ground-garrisoned");
+    expect(ok(whole, [republic, north])).toBe("accepted");
+    expect(ok({ ...whole, from: republic, to: north })).toBe("ground-not-held");
+    expect(ok({ ...whole, territoryId: "atlantis" as never })).toBe("unknown-territory");
+    expect(ok({ ...whole, to: north })).toBe("clause-same-side");
   });
 
-  it("passage: only through ground the grantor holds whole, a few territories", () => {
-    const passage = {
-      from: north,
-      territoryIds: [territory("castilla-y-leon")],
-      to: republic,
-      type: "passage"
-    } as const;
+  it("passage: names no places, and needs two different factions", () => {
+    const passage = { from: north, to: republic, type: "passage" } as const;
     expect(ok(passage)).toBe("accepted");
-    expect(ok({ ...passage, territoryIds: [territory("madrid")] })).toBe("passage-not-held");
-    expect(ok({ ...passage, territoryIds: [territory("asturias")] })).toBe("passage-not-held");
-    expect(ok({ ...passage, territoryIds: [] })).toBe("too-many-territories");
-    expect(ok({ ...passage, territoryIds: [territory("galicia"), territory("navarra"), territory("la-rioja")] })).toBe(
-      "too-many-territories"
-    );
-    expect(ok({ ...passage, territoryIds: [territory("galicia"), territory("galicia")] })).toBe("unknown-territory");
-    expect(ok({ ...passage, territoryIds: ["atlantis" as never] })).toBe("unknown-territory");
     expect(ok({ ...passage, to: north })).toBe("clause-same-side");
   });
 

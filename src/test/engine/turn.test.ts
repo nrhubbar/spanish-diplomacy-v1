@@ -50,7 +50,7 @@ function hold(scenario: Scenario, state: GameState, turns: number): readonly Tur
   return results;
 }
 
-describe("M22 digging in (C7)", () => {
+describe("digging in", () => {
   it("gains one level per quiet turn up to the scenario's max, for the faction that holds", () => {
     const { scenario, state } = battlefield(tiny(), [a("b1", "blue", "harbor"), a("r1", "red", "westfold")]);
     const levels = hold(scenario, state, 3).map((result) => result.finalState.fortification[territory("harbor")]);
@@ -114,7 +114,7 @@ describe("M22 digging in (C7)", () => {
     expect(allLeave.finalState.fortification[territory("harbor")]).toBeUndefined();
   });
 
-  describe("needs an entrencher: a healthy army of the holder that stayed (O3)", () => {
+  describe("needs an entrencher: a healthy army of the holder that stayed", () => {
     const works = { fortification: { [territory("harbor")]: { factionId: faction("blue"), level: 1 } } };
 
     it("digs in when one healthy army stays and another moves out", () => {
@@ -181,7 +181,7 @@ describe("M22 digging in (C7)", () => {
   });
 });
 
-describe("M23 morale (C6)", () => {
+describe("morale", () => {
   const demoralizedRed = battlefield(tiny(), [
     a("r1", "red", "westfold", { demoralized: true }),
     a("b1", "blue", "lowlands"),
@@ -208,7 +208,7 @@ describe("M23 morale (C6)", () => {
     ]);
   });
 
-  it("treats a demoralized army's attack order as impossible (M9)", () => {
+  it("treats a demoralized army's attack order as impossible", () => {
     const { scenario, state } = demoralizedRed;
     const result = play(scenario, state, [move("red", "r1", "westfold", "lowlands")], loadedDice([2]));
     expect(result.outcomes.find((outcome) => outcome.kind === "invalid-order")).toMatchObject({
@@ -257,7 +257,7 @@ describe("M23 morale (C6)", () => {
   });
 });
 
-describe("M24 faction modifiers: popular resistance (C17)", () => {
+describe("faction modifiers: popular resistance", () => {
   const madrid = (cityController: "republic" | "north") => {
     const base = battlefield(spainM2(), [
       regiment("r1", "republic", "madrid"),
@@ -349,7 +349,7 @@ describe("M24 faction modifiers: popular resistance (C17)", () => {
   });
 });
 
-describe("M25 no recovery of men (C13)", () => {
+describe("no recovery of men", () => {
   it("never restores men lost to attrition", () => {
     const { scenario, state } = battlefield(tiny(), [
       a("r1", "red", "westfold"),
@@ -363,7 +363,7 @@ describe("M25 no recovery of men (C13)", () => {
   });
 });
 
-describe("M26 resolution order and dice", () => {
+describe("resolution order and dice", () => {
   it("indexes meeting battles first, then territory battles by territory id, then standing battles", () => {
     const { scenario, state } = battlefield(spainM2(), [
       regiment("n1", "north", "aragon"),
@@ -462,7 +462,7 @@ describe("M26 resolution order and dice", () => {
   });
 });
 
-describe("M27 standing battles in shared territories (D29)", () => {
+describe("standing battles in shared territories", () => {
   it("makes the attacker the scenario names attack the other side where they stand, without works", () => {
     const scenario = spainM2();
     const start = initialGameState(scenario);
@@ -535,7 +535,7 @@ describe("M27 standing battles in shared territories (D29)", () => {
     expect(battlesOf(play(scenario, state, []))).toEqual([]);
   });
 
-  it("keeps the attacker the scenario names, whatever the dice and the attack values (item 23)", () => {
+  it("keeps the attacker the scenario names, whatever the dice and the attack values", () => {
     const { scenario, state } = battlefield(tiny(), [
       a("r1", "red", "isle", { strength: 10 }),
       a("b1", "blue", "isle"),
@@ -671,7 +671,7 @@ describe("M27 standing battles in shared territories (D29)", () => {
   });
 });
 
-describe("M7 control after battles", () => {
+describe("control after battles", () => {
   it("hands a taken territory and its cities to the attacker", () => {
     const { scenario, state } = battlefield(tiny(), [
       a("b1", "blue", "harbor", { strength: 40 }),
@@ -810,7 +810,7 @@ describe("turn invariants over seeded computer games", () => {
   });
 });
 
-describe("standing orders: Entrench and Rest (O1, O2, O5)", () => {
+describe("standing orders: Entrench and Rest", () => {
   it("entrenches a healthy army and rests a demoralized one", () => {
     expect(standingOrder({ morale: { demoralized: false, quietTurns: 0 } })).toBe("entrench");
     expect(standingOrder({ morale: { demoralized: true, quietTurns: 0 } })).toBe("rest");

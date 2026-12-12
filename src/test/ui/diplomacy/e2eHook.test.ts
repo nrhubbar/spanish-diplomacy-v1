@@ -10,5 +10,6 @@ describe("the e2e store hook", () => {
     expect(files.length).toBeGreaterThan(0);
     for (const name of files) expect(readFileSync(`${assets}/${name}`, "utf8"), name).not.toContain("__e2eStore");
     for (const name of files) expect(readFileSync(`${assets}/${name}`, "utf8"), name).not.toContain("__e2eAdvise");
+    for (const name of files) expect(readFileSync(`${assets}/${name}`, "utf8"), name).not.toContain("__e2eSeed");
   });
 });

@@ -30,22 +30,6 @@
   stroke-width: 1.4;
 }
 
-.legend-main-road,
-.legend-track {
-  height: 0;
-  border: 0;
-  border-top: 2px solid palette(umber);
-}
-
-.legend-track {
-  border-top: 1px dashed palette(umber, 0.7);
-}
-
-.legend-pass svg {
-  width: 1rem;
-  height: 1rem;
-}
-
 // Past 250% every sub-territory shows its border, dashed and quiet.
 .sub-territory-wash .sub-territory-border {
   stroke: palette(ink, 0.45);

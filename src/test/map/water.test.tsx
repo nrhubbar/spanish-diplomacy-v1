@@ -110,13 +110,13 @@ describe("water data (map package)", () => {
   it("rejects malformed paths, duplicate rivers, and water outside the view box", () => {
     expect(tinyWithWater({ rivers: [river("a", "main", { path: "M0 0 L5 5" })] }).join(" ")).toContain("Polylines");
     expect(tinyWithWater({ rivers: [river("a", "main"), river("a", "tributary")] })).toEqual([
-      'map.rivers[1]: duplicate river id "a"'
+      'map.rivers[1]: duplicate river id "a"' // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     expect(tinyWithWater({ rivers: [{ ...river("a", "main"), labelPath: "M0 0l-5 0" }] })).toEqual([
-      "map.rivers.a: leaves the view box"
+      "map.rivers.a: leaves the view box" // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     expect(tinyWithWater({ waterLabels: [{ text: "Far", tier: "detail", x: 900, y: 0 }] })).toEqual([
-      'map.waterLabels[0] "Far": outside the view box'
+      'map.waterLabels[0] "Far": outside the view box' // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     expect(
       checkWater(
@@ -129,7 +129,7 @@ describe("water data (map package)", () => {
   });
 });
 
-describe("water names (W1, W2, W5)", () => {
+describe("water names", () => {
   it("shows each tier from its zoom", () => {
     expect(waterTierShown("overview", "overview")).toBe(true);
     expect(waterTierShown("operational", "overview")).toBe(false);
@@ -140,7 +140,7 @@ describe("water names (W1, W2, W5)", () => {
 
   it("sets open seas in Spanish capitals and spreads them along their water", () => {
     expect(displayText("Oc\u00e9ano Atl\u00e1ntico", waterLabelType.overview)).toBe("OC\u00c9ANO ATL\u00c1NTICO");
-    expect(displayText("Golfo de C\u00e1diz", waterLabelType.operational)).toBe("Golfo de C\u00e1diz");
+    expect(displayText("Golfo de C\u00e1diz", waterLabelType.operational)).toBe("Golfo de C\u00e1diz"); // wording-ok: author or tool message, fixture or id, not player wording
     const type = waterLabelType.overview;
     expect(spreadSpacing("MAR", type, 10)).toBe(type.letterSpacing);
     expect(spreadSpacing("MAR", type, 10000)).toBe(type.widest);
@@ -235,7 +235,7 @@ describe("water names (W1, W2, W5)", () => {
   });
 });
 
-describe("water layer (R1, R2, R5)", () => {
+describe("water layer", () => {
   const rivers = [river("ebro", "main", { mouth: "M200 100l5 0" }), river("sil", "tributary")];
 
   it("draws main rivers at every zoom and tributaries from the operational zoom, under main rivers", () => {
@@ -321,7 +321,7 @@ describe("water layer (R1, R2, R5)", () => {
     expect([bay?.getAttribute("x"), bay?.getAttribute("y"), bay?.textContent]).toEqual([
       "5",
       "6",
-      "Bah\u00eda de Palma"
+      "Bah\u00eda de Palma" // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     expect(container.querySelector(".map-river-label tspan")?.getAttribute("dy")).toBe(
       String(-riverLabelType.lift * 2)

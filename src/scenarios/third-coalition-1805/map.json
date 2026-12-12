@@ -4478,6 +4478,297 @@
       }
     }
   },
+  "seaZones": {
+    "svg": "assets/maps/europe-sea-zones.svg",
+    "entries": {
+      "sea-dover-strait": {
+        "unitAnchor": {
+          "x": -852.9,
+          "y": -263.2
+        },
+        "label": {
+          "x": -852.9,
+          "y": -297.2,
+          "tier": "detail"
+        }
+      },
+      "sea-western-channel": {
+        "unitAnchor": {
+          "x": -1352.9,
+          "y": -119.5
+        },
+        "label": {
+          "x": -1352.9,
+          "y": -153.5,
+          "tier": "detail"
+        }
+      },
+      "sea-irish-sea": {
+        "unitAnchor": {
+          "x": -1300.6,
+          "y": -581.6
+        },
+        "label": {
+          "x": -1300.6,
+          "y": -615.6,
+          "tier": "detail"
+        }
+      },
+      "sea-skagerrak": {
+        "unitAnchor": {
+          "x": -284.5,
+          "y": -920.1
+        },
+        "label": {
+          "x": -284.5,
+          "y": -954.1,
+          "tier": "detail"
+        }
+      },
+      "sea-baltic-west": {
+        "unitAnchor": {
+          "x": -27.3,
+          "y": -497.2
+        },
+        "label": {
+          "x": -27.3,
+          "y": -531.2,
+          "tier": "detail"
+        }
+      },
+      "sea-baltic-east": {
+        "unitAnchor": {
+          "x": 336.5,
+          "y": -692.5
+        },
+        "label": {
+          "x": 336.5,
+          "y": -726.5,
+          "tier": "detail"
+        }
+      },
+      "sea-north-sea-north": {
+        "unitAnchor": {
+          "x": -753.8,
+          "y": -1055.2
+        },
+        "label": {
+          "x": -753.8,
+          "y": -1089.2,
+          "tier": "detail"
+        }
+      },
+      "sea-north-sea-south": {
+        "unitAnchor": {
+          "x": -738.1,
+          "y": -614.7
+        },
+        "label": {
+          "x": -738.1,
+          "y": -648.7,
+          "tier": "detail"
+        }
+      },
+      "sea-finisterre": {
+        "unitAnchor": {
+          "x": -2001.7,
+          "y": 362.3
+        },
+        "label": {
+          "x": -2001.7,
+          "y": 328.3,
+          "tier": "detail"
+        }
+      },
+      "sea-portuguese-coast": {
+        "unitAnchor": {
+          "x": -2094.2,
+          "y": 661.2
+        },
+        "label": {
+          "x": -2094.2,
+          "y": 627.2,
+          "tier": "detail"
+        }
+      },
+      "sea-gibraltar": {
+        "unitAnchor": {
+          "x": -1942.3,
+          "y": 1264.7
+        },
+        "label": {
+          "x": -1942.3,
+          "y": 1230.7,
+          "tier": "detail"
+        }
+      },
+      "sea-alboran": {
+        "unitAnchor": {
+          "x": -1551.4,
+          "y": 1377.4
+        },
+        "label": {
+          "x": -1551.4,
+          "y": 1343.4,
+          "tier": "detail"
+        }
+      },
+      "sea-ligurian": {
+        "unitAnchor": {
+          "x": -478.2,
+          "y": 678.3
+        },
+        "label": {
+          "x": -478.2,
+          "y": 644.3,
+          "tier": "detail"
+        }
+      },
+      "sea-gulf-of-lion": {
+        "unitAnchor": {
+          "x": -839.6,
+          "y": 781.4
+        },
+        "label": {
+          "x": -839.6,
+          "y": 747.4,
+          "tier": "detail"
+        }
+      },
+      "sea-balearic": {
+        "unitAnchor": {
+          "x": -764.2,
+          "y": 1185.1
+        },
+        "label": {
+          "x": -764.2,
+          "y": 1151.1,
+          "tier": "detail"
+        }
+      },
+      "sea-adriatic-south": {
+        "unitAnchor": {
+          "x": 259.2,
+          "y": 922.7
+        },
+        "label": {
+          "x": 259.2,
+          "y": 888.7,
+          "tier": "detail"
+        }
+      },
+      "sea-adriatic-north": {
+        "unitAnchor": {
+          "x": 2.3,
+          "y": 762
+        },
+        "label": {
+          "x": 2.3,
+          "y": 728,
+          "tier": "detail"
+        }
+      },
+      "sea-tyrrhenian-north": {
+        "unitAnchor": {
+          "x": -362,
+          "y": 916.3
+        },
+        "label": {
+          "x": -362,
+          "y": 882.3,
+          "tier": "detail"
+        }
+      },
+      "sea-tyrrhenian-south": {
+        "unitAnchor": {
+          "x": -311.8,
+          "y": 1169.1
+        },
+        "label": {
+          "x": -311.8,
+          "y": 1135.1,
+          "tier": "detail"
+        }
+      },
+      "sea-aegean": {
+        "unitAnchor": {
+          "x": 1008.4,
+          "y": 1453.3
+        },
+        "label": {
+          "x": 1008.4,
+          "y": 1419.3,
+          "tier": "detail"
+        }
+      },
+      "sea-black-sea": {
+        "unitAnchor": {
+          "x": 1295.4,
+          "y": 577.5
+        },
+        "label": {
+          "x": 1295.4,
+          "y": 543.5,
+          "tier": "detail"
+        }
+      },
+      "sea-levant": {
+        "unitAnchor": {
+          "x": 1430.4,
+          "y": 1672.8
+        },
+        "label": {
+          "x": 1430.4,
+          "y": 1638.8,
+          "tier": "detail"
+        }
+      },
+      "sea-ionian": {
+        "unitAnchor": {
+          "x": 317.1,
+          "y": 1645
+        },
+        "label": {
+          "x": 317.1,
+          "y": 1611,
+          "tier": "detail"
+        }
+      },
+      "sea-biscay-south": {
+        "unitAnchor": {
+          "x": -1500.3,
+          "y": 375.6
+        },
+        "label": {
+          "x": -1500.3,
+          "y": 341.6,
+          "tier": "detail"
+        }
+      },
+      "sea-biscay-north": {
+        "unitAnchor": {
+          "x": -1834.7,
+          "y": -3.7
+        },
+        "label": {
+          "x": -1834.7,
+          "y": -37.7,
+          "tier": "detail"
+        }
+      },
+      "sea-western-approaches": {
+        "unitAnchor": {
+          "x": -1612.3,
+          "y": -369.6
+        },
+        "label": {
+          "x": -1612.3,
+          "y": -403.6,
+          "tier": "detail"
+        }
+      }
+    }
+  },
   "cities": {
     "paris": {
       "x": -907.1,
@@ -5587,18 +5878,6 @@
       "y": -137.2
     },
     {
-      "text": "Irish Sea",
-      "tier": "detail",
-      "x": -1283.2,
-      "y": -578.8
-    },
-    {
-      "text": "Skagerrak",
-      "tier": "detail",
-      "x": -340.3,
-      "y": -880.8
-    },
-    {
       "text": "Gulf of Bothnia",
       "tier": "operational",
       "x": 233.9,
@@ -5672,7 +5951,10 @@
     "foot-artillery": "assets/icons/napoleonic/foot-artillery.svg",
     "horse-artillery": "assets/icons/napoleonic/horse-artillery.svg",
     "general": "assets/icons/napoleonic/general.svg",
-    "great-captain": "assets/icons/napoleonic/great-captain.svg"
+    "great-captain": "assets/icons/napoleonic/great-captain.svg",
+    "gunboat": "assets/icons/napoleonic/gunboat.svg",
+    "frigate": "assets/icons/napoleonic/frigate.svg",
+    "ship-of-the-line": "assets/icons/napoleonic/ship-of-the-line.svg"
   },
   "attribution": [
     {

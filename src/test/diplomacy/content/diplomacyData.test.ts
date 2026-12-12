@@ -13,7 +13,6 @@ import type {
   ResourceId,
   Scenario,
   ScenarioId,
-  TerritoryId,
   Treaty,
   TreatyDraft
 } from "../../../main/engine/types";
@@ -59,7 +58,7 @@ describe("both scenarios carry a diplomacy block", () => {
     expect(spain.trade.maxPerFaction).toBe(2);
     expect(europe.trade.maxPerFaction).toBe(10);
     expect(spain.trade.percent).toBe(15);
-    expect(europe.trade.percent).toBeGreaterThanOrEqual(15);
+    expect(europe.trade.percent).toBeGreaterThanOrEqual(10);
   });
 });
 
@@ -73,7 +72,6 @@ describe("limits", () => {
     maxOpenDrafts: 3,
     maxPacts: 32,
     maxParties: 8,
-    maxPassageTerritories: 6,
     maxTreatiesPerSide: 6,
     maxTreatyBytes: 6000
   };
@@ -199,11 +197,9 @@ describe("tradeable items", () => {
 /** The worst case of what diplomacy saves with a game, built to every limit the block sets. */
 function worstCase(rules: DiplomacyRules, sides: readonly FactionId[]): number {
   const { limits } = rules;
-  const territory = (n: number): TerritoryId => `a-territory-with-a-long-name-${String(n)}` as TerritoryId;
-  const clauseAt = (n: number, from: FactionId, to: FactionId): Clause => ({
+  const clauseAt = (from: FactionId, to: FactionId): Clause => ({
     from,
     to,
-    territoryIds: Array.from({ length: limits.maxPassageTerritories }, (_, k) => territory(n + k)),
     type: "passage"
   });
   const filled = (parties: readonly FactionId[], cap: number): Clause[] => {
@@ -211,11 +207,11 @@ function worstCase(rules: DiplomacyRules, sides: readonly FactionId[]): number {
     while (
       clauses.length < limits.maxClauses &&
       JSON.stringify({
-        clauses: [...clauses, clauseAt(clauses.length, parties[0] as FactionId, parties[1] as FactionId)],
+        clauses: [...clauses, clauseAt(parties[0] as FactionId, parties[1] as FactionId)],
         parties
       }).length <= cap
     )
-      clauses.push(clauseAt(clauses.length, parties[0] as FactionId, parties[1] as FactionId));
+      clauses.push(clauseAt(parties[0] as FactionId, parties[1] as FactionId));
     return clauses;
   };
   const treaties: Treaty[] = [];

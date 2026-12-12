@@ -15,6 +15,7 @@ import "../i18n/en/shell";
 import { useT } from "../i18n/useT";
 import "../i18n/en/app";
 import "../i18n/en/drag";
+import { LoadingText } from "../components/LoadingText";
 
 interface MapScreenFrameProps {
   /** A strip between the top bar and the map: a crisis the viewer is in. */
@@ -39,6 +40,17 @@ interface MapScreenFrameProps {
 /** One side's row on a marker, spoken: "Republic: 5 units, attack 12, defence 23". */
 function rowWords(scenario: Scenario, row: TerritoryMarker["rows"][number], words: typeof t): string {
   const side = requireFaction(scenario, row.factionId).name;
+  const ships = row.ships ?? 0;
+  if (ships > 0) {
+    const base = words(row.count === 0 ? "shell.map.rowShips" : "shell.map.rowUnitsShips", {
+      attack: row.attack,
+      defence: row.defence,
+      ships,
+      side,
+      units: row.count
+    });
+    return row.aircraft === 0 ? base : `${base}, ${words("shell.map.rowAircraftTail", { aircraft: row.aircraft })}`;
+  }
   if (row.count === 0) return words("shell.map.rowOnlyAircraft", { aircraft: row.aircraft, side });
   const values = { attack: row.attack, defence: row.defence, side, units: row.count };
   return row.aircraft === 0
@@ -126,7 +138,7 @@ export function MapScreenFrame({
       <div className="game-stage" data-card={card !== undefined} ref={setStage}>
         {assets === undefined ? (
           <div className="map-loading" role="status">
-            {t("app.loadingMap")}
+            <LoadingText text={t("app.loadingMap")} />
           </div>
         ) : (
           <CampaignMap

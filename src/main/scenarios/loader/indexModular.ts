@@ -1,7 +1,9 @@
 import { linkKey } from "../../engine/network/links";
 import { linkWorks } from "../../engine/types";
 import type {
+  D20Rules,
   DiplomacyRules,
+  MovementRules,
   BuildableId,
   BuildingDefinition,
   BuildingId,
@@ -124,9 +126,11 @@ export function indexSystems(document: ScenarioDocument): ModularParts {
     effects: building.effects.map((effect) =>
       effect.kind === "replenish-discount" ? { ...effect, resource: effect.resource as ResourceId } : effect
     ),
+    ...(building.excludes.length === 0 ? {} : { excludes: building.excludes as BuildingId[] }),
     ...(building.icon === undefined ? {} : { icon: building.icon }),
     id: building.id as BuildingId,
     name: building.name,
+    ...(building.needsPort ? { needsPort: true } : {}),
     turns: building.turns,
     ...(building.upgradeOf === undefined ? {} : { upgradeOf: building.upgradeOf as BuildingId })
   }));
@@ -217,6 +221,7 @@ function ruleBlocks(document: ScenarioDocument): Pick<Scenario, "d20"> & Partial
     ...(diplomacy === undefined ? {} : { diplomacy: indexDiplomacy(diplomacy) }),
     d20: {
       ...d20,
+      modifiers: d20Modifiers(d20.modifiers),
       factionModifiers: d20.factionModifiers.map(factionModifier),
       grades: d20.grades.map((grade) => ({ ...grade, id: grade.id as GradeId })),
       table: d20.table as GradeId[][]
@@ -230,10 +235,28 @@ function ruleBlocks(document: ScenarioDocument): Pick<Scenario, "d20"> & Partial
             railDamageOnContest: improvements.railDamageOnContest
           }
         }),
-    ...(movement === undefined ? {} : { movement }),
+    ...(movement === undefined ? {} : { movement: movementRules(movement) }),
     ...(recruitment === undefined ? {} : { recruitment }),
     ...(upkeep === undefined ? {} : { upkeep }),
     ...(weather === undefined ? {} : { weather: indexWeather(weather) })
+  };
+}
+
+/** The d20 modifiers, the optional at-sea defence left out when the data has none. */
+function d20Modifiers({ atSeaDefence, ...modifiers }: ScenarioDocument["d20"]["modifiers"]): D20Rules["modifiers"] {
+  return { ...modifiers, ...(atSeaDefence === undefined ? {} : { atSeaDefence }) };
+}
+
+/** The movement block, optional parts left out when the data has none. */
+function movementRules({
+  armyAtSea,
+  landingsPerPortLevel,
+  modeNames
+}: NonNullable<ScenarioDocument["movement"]>): MovementRules {
+  return {
+    landingsPerPortLevel,
+    ...(armyAtSea === undefined ? {} : { armyAtSea }),
+    ...(modeNames === undefined ? {} : { modeNames })
   };
 }
 
@@ -278,6 +301,8 @@ export function indexUnitTypes(document: ScenarioDocument): UnitTypeDefinition[]
       : { moveRequires: { buildingIds: type.moveRequires.buildings.map((id) => id as BuildingId) } }),
     name: type.name,
     orders: type.orders,
+    ...(type.seaMoves === undefined ? {} : { seaMoves: type.seaMoves }),
+    ...(type.shoreSupport === undefined ? {} : { shoreSupport: type.shoreSupport }),
     symbol: type.symbol,
     upkeep: resources(type.upkeep),
     ...(type.air === undefined ? {} : { air: type.air }),
@@ -306,7 +331,20 @@ function indexDiplomacy(diplomacy: NonNullable<ScenarioDocument["diplomacy"]>): 
     giftCap: diplomacy.giftCap,
     limits: diplomacy.limits,
     ...(diplomacy.start === undefined ? {} : { start: indexStart(diplomacy.start) }),
-    trade: { ...diplomacy.trade, resourceId: diplomacy.trade.resourceId as ResourceId },
+    trade: {
+      link: diplomacy.trade.link,
+      maxPerFaction: diplomacy.trade.maxPerFaction,
+      percent: diplomacy.trade.percent,
+      resourceId: diplomacy.trade.resourceId as ResourceId,
+      ...(diplomacy.trade.commercial === undefined
+        ? {}
+        : {
+            commercial: {
+              buildingId: diplomacy.trade.commercial.buildingId as BuildingId,
+              percent: diplomacy.trade.commercial.percent
+            }
+          })
+    },
     trust: {
       ...diplomacy.trust,
       rivals: diplomacy.trust.rivals.map(([a, b]) => [a as FactionId, b as FactionId] as const),

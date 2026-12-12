@@ -17,8 +17,11 @@ export interface CrisisNotice {
   readonly brief: string;
   /** The label of the button that opens the place. */
   readonly openLabel: string;
+  /** The same button named in full for a screen reader. */
+  readonly openName: string;
   /** The label of the button that draws up Military Access; absent once the crisis is over. */
   readonly drawLabel?: string;
+  readonly drawName?: string;
   readonly key: string;
   readonly place: TerritoryId;
   /** `open`: still to settle. The others: how it ended. */
@@ -76,6 +79,7 @@ export function crisisNotices(
       counterpart: viewerHolds ? crisis.other : crisis.holder,
       key: `${status}:${crisis.territoryId}:${crisis.holder}:${crisis.other}`,
       openLabel: t("crisis.openPlace", { place }),
+      openName: t("crisis.openPlaceLabel", { place }),
       place: crisis.territoryId,
       status,
       viewerHolds
@@ -85,6 +89,11 @@ export function crisisNotices(
       return {
         ...base,
         brief: t("crisis.briefOpen", { when }),
+        drawName: !withAccess
+          ? t("crisis.talksLabel", { counterpart: viewerHolds ? other : holder })
+          : viewerHolds
+            ? t("crisis.drawHolderLabel", { other })
+            : t("crisis.drawOtherLabel", { holder }),
         drawLabel: !withAccess
           ? t("crisis.talks", { counterpart: viewerHolds ? other : holder })
           : viewerHolds

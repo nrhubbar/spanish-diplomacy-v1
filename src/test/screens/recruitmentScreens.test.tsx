@@ -15,6 +15,8 @@ import { faction, spain, spainId, testRegistry, testStore, testGame } from "../s
 import { shapeOf } from "../support/drafts";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/card";
+import "../../main/i18n/en/refusals";
+import "../../main/i18n/en/buy";
 
 // The app's lazy screens, loaded before any test looks for one.
 beforeAll(preloadLazyScreens);
@@ -64,7 +66,7 @@ async function openRecruit(user: ReturnType<typeof userEvent.setup>, territoryId
   expect(card().querySelector('details[data-section="recruit"]')).not.toBeNull();
 }
 
-describe("the Recruit list and the Replenish order (X4, X7)", () => {
+describe("the Recruit list and the Replenish order", () => {
   const start = initialGameState(spain());
   const worn = Object.values(start.units).find(
     (unit) => unit.factionId === republic && unit.territoryId === "catalunya"
@@ -98,7 +100,7 @@ describe("the Recruit list and the Replenish order (X4, X7)", () => {
     );
     expect(foreign).toBeDefined();
     expect(within(card()).queryByRole("button", { name: `One more ${foreign!.name}` })).toBeNull();
-    await user.click(within(card()).getByRole("button", { name: "One more Militia column" }));
+    await user.click(within(card()).getByRole("button", { name: t("buy.moreOf", { name: "Militia column" }) }));
     const session = store.getState().game.session;
     expect(session.phase === "planning" ? shapeOf(session).recruits.length : 0).toBe(1);
   });
@@ -121,11 +123,12 @@ describe("the Recruit list and the Replenish order (X4, X7)", () => {
     const again = renderPlanning(poor);
     await openRecruit(again.user, "madrid");
     // 9 Funds: one infantry regiment (6) leaves too little for a second.
-    await again.user.click(within(card()).getByRole("button", { name: "One more Infantry regiment" }));
-    expect(within(card()).getByRole("button", { name: "One more Infantry regiment" })).toHaveAttribute(
-      "aria-disabled",
-      "true"
+    await again.user.click(
+      within(card()).getByRole("button", { name: t("buy.moreOf", { name: "Infantry regiment" }) })
     );
+    expect(
+      within(card()).getByRole("button", { name: t("buy.moreOf", { name: "Infantry regiment" }) })
+    ).toHaveAttribute("aria-disabled", "true");
     expect(reasonOf("One more Infantry regiment")).toMatch(/^Needs [\d.]+ more Funds\.$/u);
     cleanup();
     // 12 Funds: three militia columns (4 each) take it all, and the place takes three orders a turn.
@@ -136,13 +139,13 @@ describe("the Recruit list and the Replenish order (X4, X7)", () => {
     const full = renderPlanning(exact);
     await openRecruit(full.user, "madrid");
     for (let index = 0; index < 3; index += 1)
-      await full.user.click(within(card()).getByRole("button", { name: "One more Militia column" }));
+      await full.user.click(within(card()).getByRole("button", { name: t("buy.moreOf", { name: "Militia column" }) }));
     expect(within(card()).getByRole("status", { name: "3 ordered" })).toBeInTheDocument();
-    expect(within(card()).getByRole("button", { name: "One more Militia column" })).toHaveAttribute(
+    expect(within(card()).getByRole("button", { name: t("buy.moreOf", { name: "Militia column" }) })).toHaveAttribute(
       "aria-disabled",
       "true"
     );
-    expect(reasonOf("One more Militia column")).toBe("At most 3 new units a turn can be recruited there.");
+    expect(reasonOf("One more Militia column")).toBe(t("refusals.recruitFull", { slots: 3 }));
     const session = full.store.getState().game.session;
     expect(session.phase === "planning" ? shapeOf(session).recruits.length : 0).toBe(3);
   });

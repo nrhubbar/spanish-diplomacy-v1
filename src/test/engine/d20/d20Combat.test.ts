@@ -135,7 +135,7 @@ function onlyBattle(result: TurnResolutionResult): BattleOutcome {
   return battle;
 }
 
-describe("the d20 table and odds (D1, D3)", () => {
+describe("the d20 table and odds", () => {
   it("reads the explicit table, shows a column as bands, and spreads chances over the 20 faces", () => {
     const scenario = d20Scenario();
     const rules = scenario.d20;
@@ -161,8 +161,8 @@ describe("the d20 table and odds (D1, D3)", () => {
   });
 });
 
-describe("d20 modifiers (D3-D5, C6, U6)", () => {
-  it("gives the defender works at the d20's roll a pip (R8), faction modifiers from the d20 block, and barricades for a city it holds", () => {
+describe("d20 modifiers", () => {
+  it("gives the defender works at the d20's roll a pip, faction modifiers from the d20 block, and barricades for a city it holds", () => {
     const base = field(d20Scenario(), [
       { faction: "red", id: "r1", territory: "highlands" },
       { faction: "blue", id: "b1", territory: "harbor" }
@@ -259,7 +259,7 @@ describe("d20 modifiers (D3-D5, C6, U6)", () => {
     expect(kinds(muddy)).not.toContain("unit-bonus");
   });
 
-  it("makes a side Fatigued when fatigued units carry at least half its value (declog D6)", () => {
+  it("makes a side Fatigued when fatigued units carry at least half its value", () => {
     const { scenario, state } = field(d20Scenario(), [
       { faction: "red", id: "r1", territory: "highlands" },
       { faction: "red", id: "r2", territory: "highlands" },
@@ -278,7 +278,7 @@ describe("d20 modifiers (D3-D5, C6, U6)", () => {
   });
 });
 
-describe("what a grade does to a side (D2, D6)", () => {
+describe("what a grade does to a side", () => {
   it("takes a share of each unit's men, breaks up units below 10 percent, and demoralizes the weakest half", () => {
     const { scenario, state } = field(d20Scenario(), [
       { faction: "blue", id: "b1", territory: "harbor" },
@@ -357,7 +357,7 @@ describe("what a grade does to a side (D2, D6)", () => {
   });
 });
 
-describe("d20 battles in a turn (M17-M21, P4, P5)", () => {
+describe("d20 battles in a turn", () => {
   const assault = [
     { faction: "red", id: "r1", territory: "highlands" },
     { faction: "blue", id: "b1", territory: "harbor" }
@@ -407,14 +407,14 @@ describe("d20 battles in a turn (M17-M21, P4, P5)", () => {
     ]).toEqual(["westfold", "westfold"]);
   });
 
-  it("treats partial ground as a stalemate where the territory has one sub-territory (Q-D20-7)", () => {
+  it("treats partial ground as a stalemate where the territory has one sub-territory", () => {
     const { scenario, state } = field(every("pushed"), assault);
     const result = play(scenario, state, [move("red", "r1", "highlands", "harbor")], loadedD20([10]));
     expect(onlyBattle(result).ground).toBe(0);
     expect(result.finalState.units[unit("r1")]?.territoryId).toBe("highlands");
   });
 
-  it("turns artillery alone back without a battle (D5)", () => {
+  it("turns artillery alone back without a battle", () => {
     const { scenario, state } = field(every("destroyed"), [
       { faction: "red", id: "g1", territory: "highlands", type: "cannon" },
       { faction: "blue", id: "b1", territory: "harbor" }
@@ -424,7 +424,7 @@ describe("d20 battles in a turn (M17-M21, P4, P5)", () => {
     expect(result.outcomes[0]).toMatchObject({ kind: "bounced-move" });
   });
 
-  it("matches the estimate's grade for the rolled face (C15)", () => {
+  it("matches the estimate's grade for the rolled face", () => {
     const { scenario, state } = field(d20Scenario(), assault);
     const estimate = estimateAttack(scenario, state, faction("red"), [unit("r1")], territory("harbor"));
     if (estimate.kind !== "battle") throw new Error("expected a d20 estimate");
@@ -442,7 +442,7 @@ describe("d20 battles in a turn (M17-M21, P4, P5)", () => {
   });
 });
 
-describe("standing battles and three-way defence (M27, C2, C3)", () => {
+describe("standing battles and three-way defence", () => {
   it("fights a standing battle where two factions share a territory, and only the attacker tires", () => {
     const { scenario, state } = field(every("level"), [
       { faction: "red", id: "r1", territory: "isle" },
@@ -457,7 +457,7 @@ describe("standing battles and three-way defence (M27, C2, C3)", () => {
     expect(tired).toEqual([battle.attackerFactionId === faction("red") ? "r1" : "b1"]);
   });
 
-  it("starts with the attacker the scenario names for a contested territory (item 23)", () => {
+  it("starts with the attacker the scenario names for a contested territory", () => {
     const { scenario, state } = field(every("level"), [
       { faction: "red", id: "r1", territory: "isle" },
       { faction: "blue", id: "b1", territory: "isle" }
@@ -530,7 +530,7 @@ describe("standing battles and three-way defence (M27, C2, C3)", () => {
   });
 });
 
-describe("fatigue and morale (C4-C6, M22, M23)", () => {
+describe("fatigue and morale", () => {
   it("demoralizes a unit that attacks at the top of the track, and resets a quiet unit in uncontested ground", () => {
     const { scenario, state } = field(every("level"), [
       { faction: "red", id: "r1", territory: "highlands" },
@@ -556,7 +556,7 @@ describe("fatigue and morale (C4-C6, M22, M23)", () => {
     });
   });
 
-  it("lets a demoralized unit recover by resting only in uncontested ground (C4)", () => {
+  it("lets a demoralized unit recover by resting only in uncontested ground", () => {
     const { scenario, state } = field(every("level"), [
       { demoralized: true, faction: "red", id: "r1", territory: "highlands" },
       { demoralized: true, faction: "red", id: "r2", territory: "isle" },
@@ -567,7 +567,7 @@ describe("fatigue and morale (C4-C6, M22, M23)", () => {
     expect(result.finalState.units[unit("r2")]?.morale.demoralized).toBe(true);
   });
 
-  it("digs in a pip a turn, up to the scenario's cap in pips (R8)", () => {
+  it("digs in a pip a turn, up to the scenario's cap in pips", () => {
     const { scenario, state } = field(every("level"), [{ faction: "red", id: "r1", territory: "highlands" }]);
     const once = play(scenario, state, [], loadedD20([]));
     expect(once.finalState.fortification[territory("highlands")]).toEqual({ factionId: "red", level: 1 });
@@ -582,7 +582,7 @@ describe("fatigue and morale (C4-C6, M22, M23)", () => {
   });
 });
 
-describe("the computer player on the d20 (C15, H5)", () => {
+describe("the computer player on the d20", () => {
   // These boards count on one-step reach; under `allowance` rail would bring other units in.
   const singleStep = (document: Json): void => {
     (document["rules"] as Json)["movement"] = "single-step";
@@ -621,7 +621,7 @@ describe("the computer player on the d20 (C15, H5)", () => {
     expect(plan(calm, worn)).not.toContainEqual(["r2", "lowlands"]);
   });
 
-  it("never sends artillery to attack alone (D5)", () => {
+  it("never sends artillery to attack alone", () => {
     const { scenario, state } = field(d20Scenario(undefined, singleStep), [
       { faction: "red", id: "g1", territory: "highlands", type: "cannon" },
       { faction: "red", id: "r2", territory: "westfold" },

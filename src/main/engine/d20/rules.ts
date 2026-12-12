@@ -1,5 +1,5 @@
 import { dieFaces } from "../dice";
-import { requireTerritory, requireUnitType } from "../lookup";
+import { requireUnitType, weatherZoneOf } from "../lookup";
 import { requireUnitDefinition } from "../units/lookup";
 import type {
   CombatRole,
@@ -47,7 +47,7 @@ export function weatherIn(
   territoryId: TerritoryId | undefined
 ): WeatherId | undefined {
   if (weather === undefined || territoryId === undefined) return undefined;
-  const zone = requireTerritory(scenario, territoryId).weatherZoneId;
+  const zone = weatherZoneOf(scenario, territoryId);
   return zone === undefined ? undefined : weather.outcomes[zone];
 }
 

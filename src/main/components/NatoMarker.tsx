@@ -17,6 +17,8 @@ const signs: Readonly<Record<UnitSymbol, JSX.Element>> = {
   ),
   infantry: <path d="M5 5 595 395M595 5 5 395" />,
   militia: <path d="M5 5 595 395M595 5 5 395" strokeDasharray="6 4" />,
+  // A surface ship: a hull under a mast (sea-engine).
+  naval: <path d="M140 230H460L400 300H200ZM300 100V230M300 120 380 200H300" />,
   security: <path d="M5 5 595 395M595 5 5 395M300 115 428 200 300 285 172 200Z" />,
   transport: <path d="M220 200A80 80 0 1 0 380 200 80 80 0 1 0 220 200ZM300 120V280M220 200H380" />
 };

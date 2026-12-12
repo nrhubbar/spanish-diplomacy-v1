@@ -118,6 +118,19 @@ export function actionLabel(kind: ActionKind): string {
   return t(actionKeys[kind]);
 }
 
+const rowKeys: Partial<Readonly<Record<ActionKind, MessageKey>>> = {
+  "dig-in": "card.rowDigIn",
+  move: "card.rowMove",
+  sack: "card.rowSack",
+  support: "card.rowSupport"
+};
+
+/** An action's one word on its button; its card and headings keep the longer name (Air Support, Sack general). */
+function rowLabel(kind: ActionKind): string {
+  const key = rowKeys[kind];
+  return key === undefined ? actionLabel(kind) : t(key);
+}
+
 /** Refusals the contested line already says (said once, on the place's card): their rows are left out there. */
 const contestedRefusals: ReadonlySet<Refusal["code"]> = new Set([
   "move-in-contested-ground",
@@ -154,7 +167,7 @@ export function orderRows(
           : refusalText(scenario, offer.availability.refusal);
       return {
         kind: offer.kind,
-        label: actionLabel(offer.kind),
+        label: rowLabel(offer.kind),
         main: mainKinds.has(offer.kind),
         offer,
         ...(reason === undefined ? {} : { reason })

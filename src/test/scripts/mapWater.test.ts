@@ -163,7 +163,7 @@ describe("river lines (pipeline)", () => {
   });
 
   it("escapes every non-ASCII character in generated JSON", () => {
-    expect(asciiJson({ name: "R\u00edo Mi\u00f1o" })).toBe('{\n  "name": "R\\u00edo Mi\\u00f1o"\n}\n');
+    expect(asciiJson({ name: "R\u00edo Mi\u00f1o" })).toBe('{\n  "name": "R\\u00edo Mi\\u00f1o"\n}\n'); // wording-ok: author or tool message, fixture or id, not player wording
   });
 });
 

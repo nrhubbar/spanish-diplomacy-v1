@@ -76,7 +76,7 @@ const peace = (): GameState =>
     ["rep-vitoria-8", "republic", "madrid"]
   ]);
 
-describe("Air Support at its odds (R11)", () => {
+describe("Air Support at its odds", () => {
   const least = 0.35;
   const open = { antiAir: 0, patrols: [] };
   const average = (types: readonly UnitTypeDefinition[], against: Parameters<typeof supportFrom>[3] = open) =>
@@ -112,7 +112,7 @@ describe("Air Support at its odds (R11)", () => {
   });
 });
 
-describe("what a raid costs (U3)", () => {
+describe("what a raid costs", () => {
   const state = peace();
   const site = (id: string) => state.subTerritories[id as SubTerritoryId]!;
   const at = (id: string, patch: Partial<ReturnType<typeof site>>): GameState => ({

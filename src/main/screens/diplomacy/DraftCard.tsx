@@ -6,10 +6,10 @@ import "../../i18n/en/diplomacyScreen";
 import { useDiplomacy, useHeadingFocus } from "./context";
 import { markOf } from "../../presentation/screens/diplomacy/model";
 import { openList } from "./nav";
-import { RefusalLine, useTreaty } from "./parts";
+import { IconWord, RefusalLine, TermsTable, useTreaty } from "./parts";
 import { builderOpened } from "../../state/uiSlice";
 import { amendBuild } from "../../presentation/screens/diplomacy/starts";
-import { placeName, sentence, sideNames, turnsWord } from "../../presentation/screens/diplomacy/words";
+import { placeName, sideNames, turnsWord } from "../../presentation/screens/diplomacy/words";
 
 /**
  * A treaty waiting: its terms in words, who else is in it, your own mark and the buttons that set
@@ -81,7 +81,7 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
             }}
             type="button"
           >
-            {t("diplomacyScreen.readAgain")}
+            <IconWord icon="eye" word={t("diplomacyScreen.readAgain")} />
           </button>
         </div>
       ) : amended.includes(draft.id) ? (
@@ -91,16 +91,15 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
       ) : null}
       <section aria-labelledby="dip-terms" className="dip-section">
         <h4 id="dip-terms">{t("diplomacyScreen.termsHeading")}</h4>
-        <ul className="dip-list">
-          {draft.clauses.map((clause, index) => (
-            <li key={index}>{sentence(scenario, clause)}</li>
-          ))}
-          <li>{t("diplomacyScreen.summaryLasts", { turns: turnsWord(draft.lifetime) })}</li>
-          {threat === undefined ? null : (
-            <li>{t("diplomacyScreen.threatens", { place: placeName(scenario, threat) })}</li>
-          )}
-          {demand && mine ? <li>{t("diplomacyScreen.yourOrdersWait")}</li> : null}
-        </ul>
+        <TermsTable
+          caption={t("diplomacyScreen.summaryLasts", { turns: turnsWord(draft.lifetime) })}
+          clauses={draft.clauses}
+          scenario={scenario}
+        />
+        {threat === undefined ? null : (
+          <p className="dip-note">{t("diplomacyScreen.threatens", { place: placeName(scenario, threat) })}</p>
+        )}
+        {demand && mine ? <p className="dip-note">{t("diplomacyScreen.yourOrdersWait")}</p> : null}
       </section>
       <p className="dip-markline">
         <span>{t("diplomacyScreen.yourMark")}</span>
@@ -124,7 +123,7 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
                 }}
                 type="button"
               >
-                {t("diplomacyScreen.sign")}
+                <IconWord icon="check" word={t("diplomacyScreen.sign")} />
               </button>
               <button
                 aria-pressed={mark === "refused"}
@@ -135,7 +134,7 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
                 }}
                 type="button"
               >
-                {t("diplomacyScreen.refuse")}
+                <IconWord icon="ban" word={t("diplomacyScreen.refuse")} />
               </button>
             </>
           )}
@@ -148,7 +147,7 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
               }}
               type="button"
             >
-              {t("diplomacyScreen.changeTerms")}
+              <IconWord icon="pencil" word={t("diplomacyScreen.changeTerms")} />
             </button>
           )}
           <button
@@ -158,7 +157,7 @@ export function DraftCard({ id }: { readonly id: string }): JSX.Element {
             onClick={withdraw}
             type="button"
           >
-            {t("diplomacyScreen.withdraw")}
+            <IconWord icon="undo-2" word={t("diplomacyScreen.withdraw")} />
           </button>
         </div>
       ) : null}

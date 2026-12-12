@@ -55,7 +55,7 @@ const toOrder = (route: MoveRoute, unitId: UnitId): MoveOrder => ({
   unitId
 });
 
-describe("the rail layer (X6)", () => {
+describe("the rail layer", () => {
   it("draws every rail line and station at the detail zoom, main lines and branch lines", () => {
     const container = renderLayer();
     const layer = container.querySelector("[data-testid='rail-layer']");
@@ -205,7 +205,7 @@ describe("the rail layer (X6)", () => {
   });
 });
 
-describe("route points (X5)", () => {
+describe("route points", () => {
   const { map, scenario } = spainPackage();
   const game = initialGameState(scenario);
   const capital = (id: string) => map.subTerritories?.entries.get(sub(id))?.capital;

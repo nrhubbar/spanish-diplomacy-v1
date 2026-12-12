@@ -54,7 +54,7 @@ const roles = (attacker: string, defender: string, extraAttackers?: readonly str
   }
 });
 
-describe("standing roles at the start (item 23)", () => {
+describe("standing roles at the start", () => {
   it("designates the attacker of every contested territory in both shipped scenarios", () => {
     expect(initialGameState(scenario).standingRoles).toEqual({
       andalucia: { attacker: "south", defender: "republic" },
@@ -115,7 +115,7 @@ describe("standing roles at the start (item 23)", () => {
   });
 });
 
-describe("settling the roles (item 23)", () => {
+describe("settling the roles", () => {
   const settle = (present: Armies, previous: GameState["standingRoles"], battles: readonly RoleBattle[] = []) =>
     settleStandingRoles(scenario, start, present, previous, battles)[where];
 
@@ -166,7 +166,7 @@ describe("settling the roles (item 23)", () => {
   });
 });
 
-describe("reading the roles from a state (item 23)", () => {
+describe("reading the roles from a state", () => {
   it("reads the stored roles, and the settled ones where none are stored", () => {
     const at = (state: GameState, id: string) => standingRoleAt(scenario, state, territory(id));
     expect(at(start, "andalucia")).toEqual({ attacker: "south", defender: "republic" });

@@ -1,9 +1,10 @@
-import { type JSX, type SyntheticEvent, useEffect, useState } from "react";
+import { type JSX, type ReactNode, type SyntheticEvent, useEffect, useState } from "react";
 import { LucideIcon } from "../../components/icons/lucide";
 import { useClick } from "../../components/MenuButton";
-import type { FactionId } from "../../engine/types";
+import type { FactionDefinition, FactionId } from "../../engine/types";
 import type { LobbyMessage, OnlineGame } from "../../game/client";
 import "../../i18n/en/online";
+import { Byline } from "./Byline";
 import { useT } from "../../i18n/useT";
 import type { Remote } from "../../remote";
 import { Progress } from "./common";
@@ -35,12 +36,20 @@ export function useLobbyChat(
   return [messages, setMessages];
 }
 
+/** Who said a line: the name a person chose with their faction's flag, else the faction. */
+function speaker(game: OnlineGame, author: FactionId, factions: ReadonlyMap<FactionId, FactionDefinition>): ReactNode {
+  const faction = factions.get(author);
+  const name = game.seats.find((seat) => seat.factionId === author)?.name;
+  if (faction === undefined) return "";
+  return name === undefined ? faction.name : <Byline faction={faction} name={name} />;
+}
+
 /** The Chat tab: the lines, and a form to say one. A person with no side is asked to take one first. */
 export function LobbyChat({
   game,
   limit,
   messages,
-  names,
+  factions,
   onTalk,
   remote,
   side
@@ -49,7 +58,7 @@ export function LobbyChat({
   /** The scenario's longest line (`rules.limits.textMax`). */
   readonly limit: number;
   readonly messages: readonly LobbyMessage[];
-  readonly names: ReadonlyMap<FactionId, string>;
+  readonly factions: ReadonlyMap<FactionId, FactionDefinition>;
   readonly onTalk: (lines: readonly LobbyMessage[]) => void;
   readonly remote: Remote;
   readonly side: FactionId | undefined;
@@ -83,7 +92,7 @@ export function LobbyChat({
         <ol aria-live="polite" className="lobby-lines">
           {messages.map((message) => (
             <li key={message.id}>
-              <b>{message.mine ? t("online.lobby.you") : (names.get(message.author) ?? "")}</b> {message.text}
+              <b>{message.mine ? t("online.lobby.you") : speaker(game, message.author, factions)}</b> {message.text}
             </li>
           ))}
         </ol>

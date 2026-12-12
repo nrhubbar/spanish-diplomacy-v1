@@ -2,7 +2,7 @@ import type { TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import type { GameId, GameRecord, PlayerId, TurnRecord } from "../../../main/game/types";
 import { gzipMarker, listKey, pack, playersOf, splitRecord, summaryOf, type Parts } from "../../store/codec";
 import { StoreError, type DeadlineChange, type GameMeta, type SaveChange } from "../../store/port";
-import { keys } from "../../store/table";
+import { jobItem, keys } from "../../store/table";
 import type { Stored } from "./dynamoRows";
 
 /**
@@ -20,6 +20,8 @@ const maxWrites = 100;
 export interface SaveOf {
   readonly change: SaveChange;
   readonly meta: GameMeta;
+  /** The time of the save, for a job item's `createdAt`. */
+  readonly now: number;
   readonly previous: Stored | undefined;
   readonly record: GameRecord;
   readonly tableName: string;
@@ -37,7 +39,10 @@ export function gameWrites(save: SaveOf): Write[] {
     ...memberWrites(save),
     ...(save.change.deadline === undefined
       ? []
-      : [deadlineWrite(save.tableName, save.record.gameId, save.change.deadline)])
+      : [deadlineWrite(save.tableName, save.record.gameId, save.change.deadline)]),
+    ...(save.change.job === undefined
+      ? []
+      : [{ Put: { Item: jobItem(save.change.job, save.now), TableName: save.tableName } }])
   ];
   if (writes.length > maxWrites)
     throw new StoreError("too-large", `A save may change at most ${String(maxWrites)} items.`);

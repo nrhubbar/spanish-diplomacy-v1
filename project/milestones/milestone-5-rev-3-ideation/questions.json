@@ -1,0 +1,319 @@
+[
+  {
+    "id": "L1", "idea": "limits",
+    "text": "Token budget for Revision 3?",
+    "context": "Rough estimate: words, menus, diplomacy, credits, earnings, names 2 to 3M; sea 2 to 3M; cards 1 to 1.5M; async server and logs 1M; Smithy and moon 0.5 to 2M depending on X1 and X2; audit items 1 to 1.5M. Revision 2 used about 6.5M.",
+    "options": [
+      { "label": "A. 10M, soft, reported at each stage", "rationale": "Room for everything on the list; you see the running total after every merge.", "recommended": true },
+      { "label": "B. 7M, hard", "rationale": "The sea and the 1805 cards wait for Revision 4 (see L2 · B)." },
+      { "label": "C. No cap, reported at each stage", "rationale": "Work until done." }
+    ]
+  },
+  {
+    "id": "L2", "idea": "limits",
+    "text": "The sea and the deeper 1805 cards are the biggest items. When are they built?",
+    "options": [
+      { "label": "A. In Revision 3, as a second wave", "rationale": "Wave 1: words, menus, diplomacy, names, server, audit. Wave 2: sea, then cards, each after the engine work is merged and reviewed.", "recommended": true },
+      { "label": "B. Designed now, built in Revision 4", "rationale": "Revision 3 writes the sea and card specs only; smaller and sooner to playtest." },
+      { "label": "C. In Revision 3, alongside everything else", "rationale": "Fastest overall; more merge conflicts in the engine and scenario data." }
+    ]
+  },
+  {
+    "id": "L3", "idea": "limits",
+    "text": "Sims for the sea and the cards?",
+    "context": "The computer player must use ships. Hand-tuning without sims can miss a computer that never sails, or one card that's always picked.",
+    "options": [
+      { "label": "A. None; tune by hand and test the computer's naval moves with unit tests", "rationale": "Your standing rule.", "recommended": true },
+      { "label": "B. One small 1805 sim at the end (about 50 games)", "rationale": "Checks that fleets get built and used and that no card dominates. Costs CI time and some tokens." }
+    ]
+  },
+  {
+    "id": "C1", "idea": "credits",
+    "text": "One pattern for every credit?",
+    "options": [
+      { "label": "A. One table: work, by, licence", "rationale": "Densest and the most uniform; the work's name is the link.", "recommended": true },
+      { "label": "B. A card per work", "rationale": "Roomier, longer to scroll." }
+    ]
+  },
+  {
+    "id": "E1", "idea": "earnings",
+    "text": "What does an expanded trade partner show?",
+    "options": [
+      { "label": "A. Each treaty, the sum, what links you", "rationale": "\"10% of the smaller income: Spain 34, you 52\" and \"Linked by the border at Pyrénées\".", "recommended": true },
+      { "label": "B. Each treaty and its amount only", "rationale": "Shorter; the rule is in the treaty itself." },
+      { "label": "C. Amount by resource (Funds, Manpower)", "rationale": "Only matters if a scenario trades more than Funds." }
+    ]
+  },
+  {
+    "id": "E2", "idea": "earnings",
+    "text": "Should Trade also show in the Manpower view?",
+    "options": [
+      { "label": "A. Only where the scenario trades manpower", "rationale": "No empty sections.", "recommended": true },
+      { "label": "B. Always, with \"No trade\" when empty", "rationale": "Same shape in both views." }
+    ]
+  },
+  {
+    "id": "M1", "idea": "menu",
+    "text": "Where do Rules, Legend and Briefing go?",
+    "options": [
+      { "label": "A. Legend folds into Settings, Map; Rules and Briefing only on the setup screen", "rationale": "Nothing is lost; the in-game menu stays short.", "recommended": true },
+      { "label": "B. Removed from the game entirely", "rationale": "The tutorial teaches; less to maintain." },
+      { "label": "C. One Help screen holding all three, opened from Settings", "rationale": "Still reachable in game, one tap deeper." }
+    ]
+  },
+  {
+    "id": "M2", "idea": "menu",
+    "text": "The layer presets (Orders, Logistics, Economy)?",
+    "options": [
+      { "label": "A. Drop them; just the switches", "rationale": "Fewer words and controls.", "recommended": true },
+      { "label": "B. Keep them as one row of chips above the switches", "rationale": "One tap to a useful set." }
+    ]
+  },
+  {
+    "id": "D1", "idea": "diplomacy",
+    "text": "The fourteen kinds, one word each?",
+    "context": "Today: A payment, Regular payments, Ground, An item, Military Access, Trade, Peace, A defensive pact, A coalition, Join a pact, An attack together, An action you pay for, Leave a pact, A look at the books. Write your own words in the note if you like.",
+    "options": [
+      { "label": "A. Payment, Subsidy, Territories, Item, Access, Trade, Peace, Defence, Coalition, Join, Attack, Service, Withdraw, Books", "rationale": "Close to today's meaning; Service is \"an action you pay for\".", "recommended": true },
+      { "label": "B. Funds, Tribute, Territories, Gift, Access, Trade, Peace, Alliance, Coalition, Join, Strike, Hire, Leave, Ledger", "rationale": "More period flavour; Alliance and Coalition are easier to confuse." }
+    ]
+  },
+  {
+    "id": "D2", "idea": "diplomacy",
+    "text": "Handing over a territory the giver holds only part of?",
+    "options": [
+      { "label": "A. Every district the giver holds there goes", "rationale": "Any territory the giver has a foot in can be offered; the card says how many districts change hands.", "recommended": true },
+      { "label": "B. Only territories the giver holds whole", "rationale": "Simplest to read; fewer territories on offer in a war-torn map." }
+    ]
+  },
+  {
+    "id": "T1", "idea": "terms",
+    "text": "The treaty terms table?",
+    "options": [
+      { "label": "A. From, gives, to: one row per term", "rationale": "Works for any number of factions.", "recommended": true },
+      { "label": "B. A column per faction: what each gives", "rationale": "Clearest for two factions; awkward for three or more." }
+    ]
+  },
+  {
+    "id": "W1", "idea": "words",
+    "text": "\"Enemy\" becomes \"Occupying forces\" where?",
+    "context": "\"Enemy\" appears in 9 strings: the place card's \"Enemy forces\" heading and unit counts, air, goals, the manifest and a refusal.",
+    "options": [
+      { "label": "A. The place card's forces heading and counts; other sentences name the faction", "rationale": "\"Occupying forces\" fits troops in a place; \"Russia holds Ulm\" reads better than \"the occupying forces hold Ulm\".", "recommended": true },
+      { "label": "B. Every \"enemy\" becomes \"occupying\"", "rationale": "One word everywhere, some sentences get awkward." }
+    ]
+  },
+  {
+    "id": "W2", "idea": "words",
+    "text": "The button rule?",
+    "options": [
+      { "label": "A. One word everywhere; icon and word on main actions and menu rows; Close is the × alone", "rationale": "Matches your note; × is understood without a word.", "recommended": true },
+      { "label": "B. Icon and word on every button, Close included", "rationale": "Fully uniform; a little wider." },
+      { "label": "C. One word; icons only where they are today", "rationale": "Least work; fewer icons to learn." }
+    ]
+  },
+  {
+    "id": "W3", "idea": "words",
+    "text": "Keeping the icon set small?",
+    "options": [
+      { "label": "A. One icon per verb, from one list in one module; a test fails on an icon not in the list", "rationale": "Send always looks like Send. Adding an icon is a deliberate edit to the list.", "recommended": true },
+      { "label": "B. A written guideline only", "rationale": "No check; drifts over time." }
+    ]
+  },
+  {
+    "id": "S1", "idea": "sea",
+    "text": "How fine are the 1805 sea zones?",
+    "options": [
+      { "label": "A. Coarse: about 12", "rationale": "London to Gibraltar in 2 turns at 2 zones a turn.", "recommended": true },
+      { "label": "B. Fine: about 25", "rationale": "London to Gibraltar in 3 turns; more blocking play, twice the data." }
+    ]
+  },
+  {
+    "id": "S2", "idea": "sea",
+    "text": "How far does anything move at sea in a turn?",
+    "context": "On land the base allowance is 1 territory a turn. Coming ashore ends the move.",
+    "options": [
+      { "label": "A. 2 zones a turn, ships and armies alike", "rationale": "Hits your 2 to 3 turns for London to Gibraltar with either zone size.", "recommended": true },
+      { "label": "B. 1 zone a turn, like land", "rationale": "Slow: 3 to 5 turns for London to Gibraltar." },
+      { "label": "C. By ship type: frigates 3, ships of the line 2, armies 1", "rationale": "Richer; armies at sea crawl and need escorts." }
+    ]
+  },
+  {
+    "id": "S3", "idea": "sea",
+    "text": "Ship types for 1805?",
+    "multi": true,
+    "options": [
+      { "label": "Ship of the line", "rationale": "The battle fleet: strong, costly, needs a large dockyard.", "recommended": true },
+      { "label": "Frigate", "rationale": "Cheap and fast; scouts and harries.", "recommended": true },
+      { "label": "Gunboat", "rationale": "Coastal defence, cheap, weak in open sea.", "recommended": true },
+      { "label": "Transport", "rationale": "Only useful once transport limits exist (you said not yet)." }
+    ]
+  },
+  {
+    "id": "S4", "idea": "sea",
+    "text": "An army at sea meets an enemy fleet?",
+    "options": [
+      { "label": "A. They fight; the army has a heavy penalty and can't win the zone alone", "rationale": "Fleets matter without transport rules; escorting armies is worth it.", "recommended": true },
+      { "label": "B. The army can't enter a zone holding an enemy fleet", "rationale": "Simple blockade rule; no army-versus-ship battles." },
+      { "label": "C. Armies at sea are never attacked", "rationale": "Pure \"walk on water\"; fleets only fight fleets." }
+    ]
+  },
+  {
+    "id": "S5", "idea": "sea",
+    "text": "Shore support in 1805?",
+    "options": [
+      { "label": "A. Not in 1805; the rule exists as scenario data for later eras", "rationale": "As you suggested; no tuning needed now.", "recommended": true },
+      { "label": "B. Ships of the line next to a landing halve the amphibious penalty", "rationale": "Gives fleets a land role now." }
+    ]
+  },
+  {
+    "id": "S6", "idea": "sea",
+    "text": "What's a dockyard?",
+    "options": [
+      { "label": "A. A new building, needing a port of level 1 or more", "rationale": "A deliberate investment; ships of the line need level 2.", "recommended": true },
+      { "label": "B. Any port of level 1 or more", "rationale": "No new building; every port trains ships." }
+    ]
+  },
+  {
+    "id": "S7", "idea": "sea",
+    "text": "Spain 1936?",
+    "options": [
+      { "label": "A. Unchanged: keeps today's direct sea links", "rationale": "As you said, the sea barely matters there. The engine keeps both models.", "recommended": true },
+      { "label": "B. Gets zones and the two navies", "rationale": "Historical, more data and tuning." }
+    ]
+  },
+  {
+    "id": "F1", "idea": "manifest",
+    "text": "Which 1805 trees go 4 or 5 deep?",
+    "options": [
+      { "label": "A. The great powers' (France, United Kingdom, Austria, Russia, Prussia, Spain, Ottoman Empire); minors keep 2 or 3", "rationale": "Depth where players spend most turns; about 60 new or reworked cards.", "recommended": true },
+      { "label": "B. Every faction's", "rationale": "22 factions; several times the data work." }
+    ]
+  },
+  {
+    "id": "F2", "idea": "manifest",
+    "text": "Kinds of perk and trade-off to use?",
+    "multi": true,
+    "options": [
+      { "label": "Units plus a discount or bonus", "rationale": "\"2 line infantry, and recruiting them costs 20% less for 5 turns.\"", "recommended": true },
+      { "label": "Trust lost with a named faction (new effect)", "rationale": "\"2 guard regiments; Austria trusts you less.\"", "recommended": true },
+      { "label": "Shuts another card", "rationale": "Already possible; used more deliberately.", "recommended": true },
+      { "label": "A later cost (income or manpower for some turns)", "rationale": "New effect; pay over time." },
+      { "label": "Trust gained with a named faction", "rationale": "The same new effect, the other way." }
+    ]
+  },
+  {
+    "id": "N1", "idea": "names",
+    "text": "Name rules?",
+    "options": [
+      { "label": "A. 3 to 20 letters, numbers, spaces or hyphens; unique ignoring case; change it any time", "rationale": "The old name is freed when you change.", "recommended": true },
+      { "label": "B. Same, but fixed once chosen", "rationale": "Names stay stable in old chats; mistakes need you to fix them." }
+    ]
+  },
+  {
+    "id": "N2", "idea": "names",
+    "text": "Where else do names show?",
+    "multi": true,
+    "options": [
+      { "label": "Lobby seats", "rationale": "See who has taken which faction.", "recommended": true },
+      { "label": "The games list (who is hosting)", "rationale": "Helps pick the right game.", "recommended": true },
+      { "label": "The turn report (who played each faction)", "rationale": "Mostly redundant with flags." }
+    ]
+  },
+  {
+    "id": "N3", "idea": "names",
+    "text": "Offensive names?",
+    "options": [
+      { "label": "A. A short blocklist; refused with a plain message", "rationale": "Cheap; your playtesters are a known group.", "recommended": true },
+      { "label": "B. None; Report covers it", "rationale": "No list to maintain." }
+    ]
+  },
+  {
+    "id": "A1", "idea": "server",
+    "text": "How does work leave the request?",
+    "options": [
+      { "label": "A. A queue (SQS) feeding a worker Lambda, with retries and a dead-letter queue", "rationale": "Failed setups and turns retry and are alarmed; the sweep's dead-letter queue already works this way.", "recommended": true },
+      { "label": "B. The API invokes the worker Lambda asynchronously", "rationale": "Fewer parts; Lambda's own retry and failure destination." },
+      { "label": "C. Step Functions", "rationale": "Visible step history; more infrastructure than this needs today." }
+    ]
+  },
+  {
+    "id": "A2", "idea": "server",
+    "text": "How does the player learn the game is ready or the turn resolved?",
+    "options": [
+      { "label": "A. The existing socket pushes it; GetGame polling is the fallback when the socket is down", "rationale": "Instant when connected, still works without.", "recommended": true },
+      { "label": "B. Polling GetGame only", "rationale": "Simplest; a short wait every time." }
+    ]
+  },
+  {
+    "id": "A3", "idea": "server",
+    "text": "Log levels?",
+    "options": [
+      { "label": "A. A level per stage: dev debug, prod info", "rationale": "Info adds step timings and request ids everywhere; debug adds each computer faction's planning summary in dev.", "recommended": true },
+      { "label": "B. One level, more detail everywhere", "rationale": "Same lines in dev and prod; more log cost in prod." }
+    ]
+  },
+  {
+    "id": "X1", "idea": "server",
+    "text": "Smithy for the API (item 14)?",
+    "context": "Smithy would replace the Zod shapes in src/main/game/api.ts as the source of truth and generate TypeScript types, a client and server stubs. It needs Java at build time (already in mise) and changes every handler's signature.",
+    "options": [
+      { "label": "A. Full adoption in Revision 3: all 30 actions modelled, client and server generated, Zod API shapes removed", "rationale": "One source of truth now; the biggest single card (Opus), touches every handler and the client." },
+      { "label": "B. A spike: model one group (the lobby), generate the client and server, measure bundle size and the build, then decide", "rationale": "Learns the real cost before rewriting 30 actions; finishes in this revision either way.", "recommended": true },
+      { "label": "C. Later", "rationale": "Keep Zod for now." }
+    ]
+  },
+  {
+    "id": "X2", "idea": "server",
+    "text": "Moon and proto (item 13)?",
+    "options": [
+      { "label": "A. An evaluation doc with a recommendation and a trial branch: engine, client, server and infra as moon projects with dependency rules", "rationale": "You see it working before the move; proto against mise is compared on paper.", "recommended": true },
+      { "label": "B. Adopt moon now", "rationale": "Split into projects in this revision; touches every import path and CI step." },
+      { "label": "C. Evaluation doc only", "rationale": "Cheapest; no trial." }
+    ]
+  },
+  {
+    "id": "Q1", "idea": "audit",
+    "text": "Which audit findings does Revision 3 take on?",
+    "multi": true,
+    "options": [
+      { "label": "1. Seeded dice for the local server and Playwright; turn chance assertions into invariants", "rationale": "Stops CI failing on chance.", "recommended": true },
+      { "label": "2. Test wording through catalog keys, with a check against new literal sentences", "rationale": "Copy edits stop breaking tests; pairs with items 7 and 8.", "recommended": true },
+      { "label": "3. A request timeout in the online client", "rationale": "A hung request no longer blocks every action.", "recommended": true },
+      { "label": "4. Prod release requires dev to have passed", "rationale": "One step in the workflow.", "recommended": true },
+      { "label": "6. Mark the IAM policy test's assumed exclusions", "rationale": "Fewer surprises at deploy time." },
+      { "label": "8. Phone Playwright projects in the gate", "rationale": "The phone-first game gets tested phone-shaped.", "recommended": true },
+      { "label": "9. Tuning numbers into scenario data (pricing, computer trust thresholds)", "rationale": "Needed before the 1805 cards are retuned.", "recommended": true },
+      { "label": "10. Server: the dropped failures and the purge backoff", "rationale": "Small, and the async work touches the same code.", "recommended": true },
+      { "label": "11. Client seams (tutorial reading the report's DOM, World tab rule twice)", "rationale": "Small cards." },
+      { "label": "12. Engine and AI type shortcuts", "rationale": "Small cards." },
+      { "label": "13. Test hygiene (codes in test names, three stale tests, rule tests on small maps)", "rationale": "Cheaper, faster tests." }
+    ]
+  },
+  {
+    "id": "Q2", "idea": "audit",
+    "text": "Test users for dev, so the API suite runs against the deployed API?",
+    "options": [
+      { "label": "A. Yes: two test users in the dev user pool, their passwords as GitHub secrets, the suite runs after each dev deploy", "rationale": "The deployed API gets real coverage; dev only, never prod.", "recommended": true },
+      { "label": "B. No; the skipped run prints a warning instead", "rationale": "Nothing new in Cognito." }
+    ]
+  },
+  {
+    "id": "Q3", "idea": "audit",
+    "text": "The tutorial can be won on turn 1 (the first attack can take Sevilla and Córdoba). Change it?",
+    "options": [
+      { "label": "A. The goal holds only from the end of turn 3", "rationale": "Players see the later lessons (Air Support, farms); one condition in the data.", "recommended": true },
+      { "label": "B. A third city in the goal", "rationale": "Takes longer naturally; changes the tutorial's plan." },
+      { "label": "C. Leave it", "rationale": "A fast win is fine for a tutorial." }
+    ]
+  },
+  {
+    "id": "Q5", "idea": "audit",
+    "text": "Map labels are sized by estimate and may overlap on Apple devices (why mapClutter fails on your Mac). Fix?",
+    "options": [
+      { "label": "A. Measure each label's width in the browser, once per font", "rationale": "Right on every device; no download.", "recommended": true },
+      { "label": "B. Self-host one font (e.g. Source Serif 4, OFL)", "rationale": "Same look everywhere; about 30 to 60 KB more to download; credited under Fonts." },
+      { "label": "C. Both", "rationale": "Uniform look and exact sizes." }
+    ]
+  }
+]

@@ -108,6 +108,27 @@ export const mapSchema = z
         description:
           "Optional sub-territories (provinces and scenario splits). Their outer edges follow the territory regions."
       }),
+    seaZones: z
+      .strictObject({
+        svg: assetPath.meta({
+          description:
+            "SVG with one path per sea zone, its element id `zone-` followed by the zone id, read even-odd. Zones are clipped to the water: none covers land."
+        }),
+        entries: z.record(
+          slug,
+          z.strictObject({
+            unitAnchor: z
+              .strictObject(point)
+              .meta({ description: "Where ships and armies at sea stand, inside the zone." }),
+            label: z.strictObject({ ...point, tier: z.enum(["overview", "detail"]) })
+          })
+        )
+      })
+      .optional()
+      .meta({
+        description:
+          "Optional sea zones: the places ships sail. Drawn light and dashed over the sea, and selectable like a territory. Zones the scenario does not list are ignored."
+      }),
     cities: z.record(slug, z.strictObject({ ...point, tier: z.enum(["overview", "detail"]) })),
     contextLabels: z.array(z.strictObject({ text: z.string().min(1), ...point })),
     rivers: z

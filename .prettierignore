@@ -2,6 +2,9 @@
 *.json
 *.geojson
 infra/cdk.out
+# The API code smithy-typescript generates (npm run api:gen); api:check compares it byte for byte
+src/api/client
+src/api/server
 build
 coverage
 e2e/baselines
@@ -16,3 +19,4 @@ assets
 public
 node_modules
 infra/node_modules
+scripts/questions-template.html

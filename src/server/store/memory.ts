@@ -1,4 +1,5 @@
 import type { GameId, GameRecord, PlayerId, TurnRecord } from "../../main/game/types";
+import { nameKey } from "./names";
 import {
   checkItem,
   checkTurns,
@@ -28,6 +29,7 @@ import type {
   GameMeta,
   GameStore,
   GameSummary,
+  Job,
   JsonValue,
   LoadOptions,
   NewStoredGame,
@@ -35,11 +37,13 @@ import type {
   PageRequest,
   ReadItems,
   SaveResult,
+  SetNameResult,
   StoredGame,
+  StoredJob,
   StoredLogItem
 } from "./port";
-import { StoreError } from "./port";
-import { connectionTtlSeconds } from "./table";
+import { jobStaleMs, StoreError } from "./port";
+import { connectionTtlSeconds, jobOf, jobItem, jobSortKey } from "./table";
 
 type Sync = {
   [Method in keyof GameStore]: GameStore[Method] extends (...args: infer Args) => Promise<infer Result>
@@ -65,9 +69,19 @@ interface Entry {
 export function createMemoryStore(): GameStore {
   const games = new Map<GameId, Entry>();
   const invites = new Map<string, GameId>();
+  /** Display names: each player's own, and who holds each lowercased name. */
+  const names = new Map<PlayerId, string>();
+  const claims = new Map<string, PlayerId>();
   const connections = new Map<string, { readonly connection: Connection; readonly expires: number }>();
   const logs = new Map<string, StoredLogItem[]>();
   const deadlines = new Map<GameId, Deadline>();
+  /** Job items by `<game>#<sort key>`, kept as the item DynamoDB would hold. */
+  const jobs = new Map<string, StoredJob>();
+  const jobKey = (job: Job): string => `${job.gameId}#${jobSortKey(job)}`;
+  const putJob = (job: Job | undefined, now: number): void => {
+    const kept = job === undefined ? undefined : jobOf(jobItem(job, now));
+    if (job !== undefined && kept !== undefined) jobs.set(jobKey(job), kept);
+  };
 
   const parse = (text: string): unknown => JSON.parse(text);
   const open = (body: Uint8Array): unknown => unpack(body, gzipMarker);
@@ -142,10 +156,14 @@ export function createMemoryStore(): GameStore {
       });
       invites.set(game.inviteCode, record.gameId);
       setDeadline(record.gameId, game.deadline);
+      putJob(game.job, now);
       return { ok: true };
     },
     deleteGame: (gameId) => {
       purge(gameId);
+    },
+    deleteJob(job) {
+      jobs.delete(jobKey(job));
     },
     dueDeadlines(now, limit) {
       return [...deadlines.values()]
@@ -155,10 +173,20 @@ export function createMemoryStore(): GameStore {
     },
     expiresAt: (gameId) => games.get(gameId)?.expires,
     getDeadline: (gameId) => deadlines.get(gameId),
+    getNames: (playerIds) =>
+      Object.fromEntries(playerIds.flatMap((id) => (names.has(id) ? [[id, names.get(id)]] : []))) as Record<
+        string,
+        string
+      >,
     listConnections: (gameId) =>
       [...connections.values()]
         .filter(({ connection }) => connection.gameId === gameId)
         .map(({ connection }) => connection),
+    listJobs: (gameId) =>
+      [...jobs.entries()]
+        .filter(([key]) => key.startsWith(`${gameId}#`))
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([, job]) => ({ ...job })),
     listGames(playerId, now, request: PageRequest = {}): Page<GameSummary> {
       const size = pageSize(request.limit, 25, 100);
       const after = request.nextToken === undefined ? undefined : decodeToken(request.nextToken).key;
@@ -216,6 +244,24 @@ export function createMemoryStore(): GameStore {
         .slice(0, size)
         .map(copy);
     },
+    requestJob(job, now) {
+      const key = jobKey(job);
+      const held = jobs.get(key);
+      if (held !== undefined && held.createdAt < now - jobStaleMs) jobs.delete(key);
+      if (jobs.has(key)) return false;
+      putJob(job, now);
+      return true;
+    },
+    setName(playerId, name): SetNameResult {
+      const key = nameKey(name);
+      const holder = claims.get(key);
+      if (holder !== undefined && holder !== playerId) return { ok: false, reason: "name-taken" };
+      const old = names.get(playerId);
+      if (old !== undefined && nameKey(old) !== key) claims.delete(nameKey(old));
+      claims.set(key, playerId);
+      names.set(playerId, name);
+      return { ok: true };
+    },
     removeConnection(connectionId) {
       connections.delete(connectionId);
     },
@@ -236,6 +282,7 @@ export function createMemoryStore(): GameStore {
         version: record.version
       });
       setDeadline(record.gameId, change.deadline);
+      putJob(change.job, now);
       return { ok: true };
     }
   };
@@ -246,6 +293,7 @@ export function createMemoryStore(): GameStore {
     if (code !== undefined && invites.get(code) === gameId) invites.delete(code);
     games.delete(gameId);
     deadlines.delete(gameId);
+    for (const key of [...jobs.keys()]) if (key.startsWith(`${gameId}#`)) jobs.delete(key);
     for (const key of [...logs.keys()]) if (key.startsWith(`${gameId}#`)) logs.delete(key);
     for (const [id, { connection }] of connections) if (connection.gameId === gameId) connections.delete(id);
   }

@@ -63,6 +63,8 @@ export function modifierName(modifier: CombatModifier, scenario?: Scenario): str
       return weatherModifierName(modifier.weatherId);
     case "amphibious":
       return t("common.mod.amphibious");
+    case "at-sea":
+      return t("common.mod.atSea");
     case "pass":
       return `${modifier.name} pass`;
     case "air-support":

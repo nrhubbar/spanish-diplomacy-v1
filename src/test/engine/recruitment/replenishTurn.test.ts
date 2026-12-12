@@ -57,7 +57,7 @@ const ofKind = <Kind extends TurnOutcome["kind"]>(outcomes: readonly TurnOutcome
 describe.each(boards)("a whole turn with %s", (_name, scenarioOf) => {
   const scenario = scenarioOf();
 
-  it("a holder that rests entrenches; one that replenishes holds without entrenching (Q-RECR-5)", () => {
+  it("a holder that rests entrenches; one that replenishes holds without entrenching", () => {
     const state = loneHolder(scenario);
     const rested = resolveTurn(scenario, state, submissions([]), 11);
     expect(rested.finalState.fortification[murcia]?.level ?? 0).toBeGreaterThan(0);
@@ -73,7 +73,7 @@ describe.each(boards)("a whole turn with %s", (_name, scenarioOf) => {
     expect(replenished.finalState.fortification[murcia]).toBeUndefined();
   });
 
-  it("Snow keeps the works where they were (T4)", () => {
+  it("Snow keeps the works where they were", () => {
     const snowy = loneHolder(scenario, "snow" as WeatherId);
     const dug: GameState = { ...snowy, fortification: { [murcia]: { factionId: republic, level: 1 } } };
     const result = resolveTurn(scenario, dug, submissions([]), 11);
@@ -89,7 +89,7 @@ describe.each(boards)("a whole turn with %s", (_name, scenarioOf) => {
   });
 });
 
-describe("a capital that falls with purchases in it (M4, $5, U3)", () => {
+describe("a capital that falls with purchases in it", () => {
   const scenario = withoutUpkeep(pinned(spainWithAir()));
   const north = faction("north");
   const murciaSub = "murcia" as never;

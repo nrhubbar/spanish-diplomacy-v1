@@ -72,7 +72,9 @@ export const manifestEffectKinds = [
   "grant-building",
   "unlocks-recruit",
   "cost-modifier",
-  "battle-grade-modifier"
+  "battle-grade-modifier",
+  "trust-change",
+  "later-cost"
 ] as const;
 
 /** What a finished item does. The first six are standing modifiers; the rest are new to the engine. */
@@ -123,7 +125,11 @@ export type ManifestEffect =
       readonly kind: "battle-grade-modifier";
       readonly lossPercent?: number;
       readonly side: "attacker" | "defender";
-    };
+    }
+  /** When the item lands, `factionId`'s trust in the item's faction moves by `amount` (ledger `factionId>owner`), once. */
+  | { readonly amount: number; readonly factionId: FactionId; readonly kind: "trust-change" }
+  /** `resources` leave the faction's stock at the start of each of the `turns` turns after the item lands. */
+  | { readonly kind: "later-cost"; readonly resources: Resources; readonly turns: number };
 
 export const itemKinds = ["unique", "common", "contested", "repeatable"] as const;
 export type ItemKind = (typeof itemKinds)[number];
@@ -181,7 +187,7 @@ export interface ManifestRules {
 }
 
 /** The most items in a requirement chain, counting the item itself. */
-export const maxChainDepth = 3;
+export const maxChainDepth = 5;
 
 /** One faction's finished item. */
 export interface DoneItem {
@@ -197,9 +203,18 @@ export interface DoneItem {
   readonly turn: number;
 }
 
+/** A `later-cost` of a finished item: `resources` a turn for `turnsLeft` more turns. */
+export interface LaterCost {
+  readonly itemId: ItemId;
+  readonly resources: Resources;
+  readonly turnsLeft: number;
+}
+
 /** One faction's manifesting. Private to it: other seats see only `done` (see `game/projection.ts`). */
 export interface FactionManifest {
   readonly done: Readonly<Record<ItemId, DoneItem>>;
+  /** `later-cost` payments still to make, oldest first. Absent while there are none. Private to the owner. */
+  readonly owing?: readonly LaterCost[];
   /** Turns of progress of every item started and not finished; an item here has been paid for. */
   readonly progress: Readonly<Record<ItemId, number>>;
   /** What each slot works on; `null` is an empty slot. Its length is the scenario's `slots.max`. */

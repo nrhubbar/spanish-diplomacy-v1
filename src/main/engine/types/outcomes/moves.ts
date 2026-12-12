@@ -68,7 +68,7 @@ export interface ReinforcementArrivedOutcome {
 
 /** Why an army's move could not go this turn. */
 export type HeldBackCause =
-  | { readonly reason: "allowance" | "port-landings" | "amphibious-lane" | "cannot-fight" }
+  | { readonly reason: "allowance" | "port-landings" | "amphibious-lane" | "cannot-fight" | "fleet-in-the-way" }
   | { readonly rail: RailShortage; readonly reason: "rail-full" };
 
 /**
@@ -106,5 +106,23 @@ export interface MoveTransitOutcome {
   readonly unitIds: readonly UnitId[];
 }
 
+/** Ships in a port taken this turn: lost with it. */
+export interface ShipsLostOutcome {
+  readonly factionId: FactionId;
+  readonly kind: "ships-lost";
+  readonly territoryId: TerritoryId;
+  readonly unitIds: readonly UnitId[];
+}
+
+/** Ships in an ally's port when its Military Access ended: they put to sea, into the zone off it. */
+export interface ShipsPutToSeaOutcome {
+  readonly factionId: FactionId;
+  readonly from: TerritoryId;
+  readonly kind: "ships-put-to-sea";
+  readonly to: TerritoryId;
+  readonly unitIds: readonly UnitId[];
+}
+
 /** Every outcome of the movement area. Adding a kind here is all the union needs. */
-export type MovementTurnOutcome = MoveHeldBackOutcome | MoveInterceptedOutcome | MoveTransitOutcome;
+export type MovementTurnOutcome =
+  MoveHeldBackOutcome | MoveInterceptedOutcome | MoveTransitOutcome | ShipsLostOutcome | ShipsPutToSeaOutcome;

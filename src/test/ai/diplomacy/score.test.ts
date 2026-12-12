@@ -53,16 +53,8 @@ describe("the treaty scorer", () => {
         body([north, south], [{ from: north, itemId: "anti-tank-guns", to: south, type: "give-item" }]),
         south
       ],
-      [
-        "passage",
-        body([north, south], [{ from: north, territoryIds: [territoryId(ground)], to: south, type: "passage" }]),
-        north
-      ],
-      [
-        "passage-received",
-        body([north, south], [{ from: north, territoryIds: [territoryId(ground)], to: south, type: "passage" }]),
-        south
-      ],
+      ["passage", body([north, south], [{ from: north, to: south, type: "passage" }]), north],
+      ["passage-received", body([north, south], [{ from: north, to: south, type: "passage" }]), south],
       ["trade", body([republic, north], [{ a: republic, b: north, type: "trade-agreement" }]), republic],
       ["peace", body([north, south], [{ members: [north, south], type: "non-aggression" }]), south],
       [
@@ -321,6 +313,9 @@ const ground = (state: ReturnType<typeof board>, sides: readonly string[]): read
 
 describe("the leader brake", () => {
   const trade = (a: FactionId, b: FactionId): DraftBody => body([a, b], [{ a, b, type: "trade-agreement" }], 6);
+  // A trade's worth grows with the partner's income, so the brake is shown on a pact that does not.
+  const pact = (a: FactionId, b: FactionId): DraftBody =>
+    body([a, b], [{ members: [a, b], type: "non-aggression" }], 6);
 
   it("scores the same treaty lower with a runaway leader than with an even field", () => {
     const even = board(europe);
@@ -334,8 +329,8 @@ describe("the leader brake", () => {
       [f("russia"), f("france")],
       [f("austria"), f("france")]
     ] as const) {
-      const evenScore = scoreTreaty(viewOf(europe, even, self), self, trade(self, other));
-      const aheadScore = scoreTreaty(viewOf(europe, runaway, self), self, trade(self, other));
+      const evenScore = scoreTreaty(viewOf(europe, even, self), self, pact(self, other));
+      const aheadScore = scoreTreaty(viewOf(europe, runaway, self), self, pact(self, other));
       expect(aheadScore.score, `${self} with ${other}`).toBeLessThan(evenScore.score);
       expect(
         aheadScore.reasons.some((reason) => reason.code === "leader-cold" && reason.side === other),

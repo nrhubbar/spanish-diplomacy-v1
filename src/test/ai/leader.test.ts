@@ -51,7 +51,7 @@ const held: Placement = [
   ["north-flandes-5", "north", "la-rioja"]
 ];
 
-describe("striking a leader one step from victory (D6)", () => {
+describe("striking a leader one step from victory", () => {
   it("weighs the leader's ground as much as its own deciding ground, at one step and at two", () => {
     const { profile } = viewOf(tiny(), withUnits(tiny(), []), faction("blue"));
     expect(alarmAt(profile, 1)).toBe(profile.victoryAlarm.critical);

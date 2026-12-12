@@ -715,7 +715,7 @@ function defenderSidesAt(
   );
   const secretGuest = (factionId: FactionId): boolean => {
     const host = hostOf(scenario, board, factionId, site.territoryId);
-    return host !== undefined && secretAccess(board, host, factionId, site.territoryId);
+    return host !== undefined && secretAccess(board, host, factionId);
   };
   return factionsOf(site.defenders.map(({ unit }) => unit)).map((factionId) => ({
     factionId,

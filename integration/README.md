@@ -87,7 +87,7 @@ exercises order validation, and nothing in the suite knows a map.
 3. A game: `startTable(host, spain, [{ factionId: "north", player: bea }], "republic")`, or `openLobby` for a
    lobby; play with `playTurn(table, seats, turnNumber)`; wait with `untilTurn` / `untilGame`.
 4. Assertions: `expectShape(reply, schema)` for a success (add a schema to `support/schemas.ts` if needed),
-   `expectRefusal(reply, "code")` for a refusal. A new refusal code goes in `support/codes.ts` first.
+   `expectRefusal(reply, "code")` for a refusal. A new refusal code goes in the Smithy model first (`model/errors.smithy`); `support/codes.ts` reads it from there.
 5. Needs the fast clock? `cast(target, name, names, { fast: true })` and `describe.skipIf(!target.capabilities.fastClock)`.
 6. Games are independent: never rely on another test's game. A started game cannot be deleted (it expires
    after 90 days); delete lobbies you make (`ana.deleteGame`).

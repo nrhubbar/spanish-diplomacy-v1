@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { cardHost, endTurn } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/app";
+import "../src/main/i18n/en/home";
 
 // Smoke test against a production build, served the way `npm run personal-prod` serves it.
 // Run with: npm run build, serve build/dist, then PROD_URL=http://127.0.0.1:8090/ npx playwright test e2e/production.spec.ts
@@ -14,19 +17,19 @@ test("the production build plays without test fixtures or console errors", async
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(productionUrl ?? "");
   await page.getByRole("button", { exact: true, name: "Local" }).click();
-  await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("app.setup.title") })).toBeVisible();
   // Exactly the shipped scenarios, so no test fixture is among them, with Spain chosen.
   const scenarios = page.getByLabel("Scenario");
   await expect(scenarios.locator("option")).toHaveText(["Spain, July 1936", "Europe, September 1805"]);
   await expect(scenarios).toHaveValue("spanish-civil-war-1936");
-  await page.getByRole("button", { name: /^Start (as .+|the campaign)$/ }).click();
+  await page.getByRole("button", { name: /^Start/ }).click();
   await expect(page.locator(".map-vector")).toBeVisible();
   await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
   // A first visit is told the music is on, in a notice over the corner of the bottom bar.
   const notices = page.getByRole("complementary", { name: "Notifications" });
-  await expect(notices).toContainText("Music is on");
+  await expect(notices).toContainText(t("home.notice.musicOn"));
   await notices.getByRole("button", { exact: true, name: "Dismiss" }).click();
-  await expect(notices.getByText("Music is on")).toHaveCount(0);
+  await expect(notices.getByText(t("home.notice.musicOn"))).toHaveCount(0);
   // One marker for each territory with forces, a row per side: sixteen on turn 1, with
   // Madrid's units as one row whose box says their attack and defence.
   await expect(page.locator(".map-marker")).toHaveCount(16);

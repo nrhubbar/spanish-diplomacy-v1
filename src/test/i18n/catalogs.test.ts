@@ -50,10 +50,16 @@ describe("English catalogs", () => {
     }
   });
 
-  it("use the glossary's words: district, unit, side, British spelling, no device words", () => {
+  it("use the glossary's words: district, unit, faction, British spelling, no device words", () => {
     const banned =
-      /sub-territor|\barm(y|ies)\b|\bfaction|\bqueue|\bd20\b|\bclick|\bhover|\bkeyboard|neighbor|defense\b|\bcolor|;/iu;
+      /sub-territor|\barm(y|ies)\b|\bqueue|\bd20\b|\bclick|\bhover|\bkeyboard|neighbor|defense\b|\bcolor|;/iu;
     for (const [key, area] of keys) expect(areas[area]?.[key], key).not.toMatch(banned);
+  });
+
+  it("say faction for a player, and side only for the two sides of a battle", () => {
+    const side = /(?<!\{)\bsides?\b(?![}]|\s+bonus)/iu;
+    for (const [key, area] of keys)
+      if (!["battle", "battleStory", "card"].includes(area)) expect(areas[area]?.[key], key).not.toMatch(side);
   });
 
   it("are imported by every module that uses their keys, so the words load with the code", () => {

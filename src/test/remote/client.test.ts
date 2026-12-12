@@ -5,6 +5,8 @@ import { harness, lobby, north, republic, started } from "../server/http/harness
 import { scenario } from "../server/fixtures";
 import { airWorld } from "../diplomacy/fixture";
 import { addressOf, faction, fakeSockets, gid, handlerFetch, player, until, fakeTimeEachTest } from "./support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/remote";
 
 fakeTimeEachTest();
 
@@ -42,7 +44,9 @@ describe("two players, one game, through the real handlers", () => {
     ok(await ana.client.online.start(made.gameId));
     expect(latest(ana)).toMatchObject({ seats: [republic], status: "planning", viewer: republic });
     expect(latest(ana)?.assignments).toMatchObject({ [republic]: "local-human", [north]: "online-human" });
-    sockets.ana.all[0]?.open();
+    // Ana's open game keeps its socket; the waits for the game to be made and started closed theirs.
+    const anaSocket = () => sockets.ana.all.find((socket) => !socket.closed());
+    anaSocket()?.open();
     sockets.bea.all[0]?.open();
     sockets.bea.all[0]?.message({
       gameId: made.gameId,
@@ -85,7 +89,7 @@ describe("two players, one game, through the real handlers", () => {
     expect(latest(bea)?.history.map((turn) => turn.turnNumber)).toEqual([1]);
 
     // Ana is told by the socket, and fetches once: GetGame, then GetTurn.
-    sockets.ana.all[0]?.message({
+    anaSocket()?.message({
       gameId: made.gameId,
       kind: "resolved",
       turnNumber: 2,
@@ -243,7 +247,7 @@ describe("the lobby", () => {
       refusal: { code: "not-your-seat" }
     });
     expect(await ana.client.online.lobbyChat(gid("g-unknown"), republic)).toMatchObject({ ok: false });
-    expect(hostRefusalText({ code: "not-ready", online: true })).toBe("Everyone must be ready before the game starts.");
+    expect(hostRefusalText({ code: "not-ready", online: true })).toBe(t("remote.notReady"));
   });
 
   it("lists every page of the player's games", async () => {
@@ -292,5 +296,25 @@ describe("every refusal has words", () => {
         )
       ).size
     ).toBe(3);
+  });
+});
+
+describe("display names, through the real handlers", () => {
+  it("reads and sets a name, says why one is refused, and carries names on the seats and the host", async () => {
+    const h = harness();
+    const ana = player(h, "ana");
+    const bea = player(h, "bea");
+    expect(ok(await ana.client.online.profile())).toEqual({});
+    expect(ok(await ana.client.online.setName(" Ana  Lopez "))).toBe("Ana Lopez");
+    expect(ok(await ana.client.online.profile())).toEqual({ name: "Ana Lopez" });
+    expect(await bea.client.online.setName("ana lopez")).toEqual({ ok: false, refusal: { code: "name-taken" } });
+    expect(await bea.client.online.setName("x")).toEqual({ ok: false, refusal: { code: "name-invalid" } });
+    expect(await bea.client.online.setName("Big Shit")).toEqual({ ok: false, refusal: { code: "name-blocked" } });
+
+    const made = ok(await ana.client.online.create({ scenarioId: scenario.id, timerMinutes: 0 }));
+    const seen = ok(await bea.client.online.find({ inviteCode: made.inviteCode ?? "" }));
+    expect(seen.hostName).toBe("Ana Lopez");
+    expect(seen.seats.find((seat) => seat.factionId === republic)?.name).toBe("Ana Lopez");
+    expect(seen.seats.find((seat) => seat.factionId === north)?.name).toBeUndefined();
   });
 });

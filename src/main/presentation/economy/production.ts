@@ -74,7 +74,8 @@ const notHere: ReadonlySet<Refusal["code"]> = new Set([
   "project-unavailable",
   "not-buildable-here",
   "needs-capital",
-  "needs-city"
+  "needs-city",
+  "needs-port"
 ]);
 
 /*

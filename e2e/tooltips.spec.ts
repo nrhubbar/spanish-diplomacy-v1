@@ -1,5 +1,10 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { cardHost, openFold, selectTerritory, startGame } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/common";
+import "../src/main/i18n/en/card";
+import "../src/main/i18n/en/buy";
+import "../src/main/i18n/en/unitBlock";
 
 // Every tooltip is readable and tied to its icon. On a 390-wide phone
 // each one of the place card's facts grid, the train-capacity icon of a unit that can't join a
@@ -90,7 +95,7 @@ test("a unit the trains leave behind is greyed with a train and a slash, and its
   const left = madrid.locator("li[data-blocked='rail']");
   await expect(left).not.toHaveCount(0);
   await expect(left.first().getByRole("checkbox")).toBeDisabled();
-  const icon = left.first().getByRole("button", { name: "Can't join: Madrid is out of train capacity" });
+  const icon = left.first().getByRole("button", { name: t("unitBlock.railFull", { territory: "Can't join: Madrid" }) });
   await expect(icon.locator("svg[data-icon='block-rail']")).toBeVisible();
   await readable(page, icon, /^Madrid is out of train capacity$/u);
   await icon.scrollIntoViewIfNeeded();
@@ -102,7 +107,9 @@ test("a unit the trains leave behind is greyed with a train and a slash, and its
     .first()
     .getByRole("button", { name: /^Details of / })
     .click();
-  await expect(left.first().locator("tr[data-stat='blocked']")).toContainText("Madrid is out of train capacity");
+  await expect(left.first().locator("tr[data-stat='blocked']")).toContainText(
+    t("unitBlock.railFull", { territory: "Madrid" })
+  );
 });
 
 test("a unit type's and a building's info pane fit the screen, scroll inside, and keep the list where it was", async ({
@@ -112,9 +119,9 @@ test("a unit type's and a building's info pane fit the screen, scroll inside, an
   await selectTerritory(page, "madrid", { units: false });
   const card = cardHost(page);
   const recruit = await openFold(page, "recruit");
-  const list = recruit.getByRole("list", { name: "Units to raise" });
+  const list = recruit.getByRole("list", { name: t("buy.typesLabel") });
   const before = await list.boundingBox();
-  const info = recruit.getByRole("button", { name: "More about Artillery group" });
+  const info = recruit.getByRole("button", { name: t("card.moreOf", { name: "Artillery group" }) });
   await info.scrollIntoViewIfNeeded();
   const where = await list.boundingBox();
   await info.tap();
@@ -135,7 +142,7 @@ test("a unit type's and a building's info pane fit the screen, scroll inside, an
     )
   ).toBe(0);
   await expect(pane.getByRole("table", { name: "Artillery group" })).toContainText("Bonus");
-  await readable(page, pane.getByRole("button", { name: "Cost: what this means" }), /Cost/u);
+  await readable(page, pane.getByRole("button", { name: t("common.iconTip", { name: "Cost" }) }), /Cost/u);
   await page.screenshot({ path: `${shots}/unit-info-pane.png` });
   await pane.getByRole("button", { name: "Close" }).tap();
   await expect(pane).toHaveCount(0);

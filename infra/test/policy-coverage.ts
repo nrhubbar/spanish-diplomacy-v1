@@ -132,6 +132,8 @@ export function sampleArn(stackName: string, logicalId: string, resource: Resour
       return arn("lambda", `function:${name("FunctionName")}`);
     case "AWS::Logs::LogGroup":
       return arn("logs", `log-group:${name("LogGroupName")}`);
+    case "AWS::Pipes::Pipe":
+      return arn("pipes", `pipe/${name("Name")}`);
     case "AWS::RUM::AppMonitor":
       return arn("rum", `appmonitor/${name("Name")}`);
     case "AWS::S3::Bucket":
@@ -140,6 +142,8 @@ export function sampleArn(stackName: string, logicalId: string, resource: Resour
       return arn("sns", name("TopicName"));
     case "AWS::SQS::Queue":
       return arn("sqs", name("QueueName"));
+    case "AWS::StepFunctions::StateMachine":
+      return arn("states", `stateMachine:${name("StateMachineName")}`);
     default:
       return undefined;
   }

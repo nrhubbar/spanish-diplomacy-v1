@@ -29,7 +29,6 @@ import type { pwa } from "./pwa";
 import type { refusals } from "./refusals";
 import type { remote } from "./remote";
 import type { report } from "./report";
-import type { rules } from "./rules";
 import type { shell } from "./shell";
 import type { summary } from "./summary";
 import type { tutorial } from "./tutorial";
@@ -70,7 +69,6 @@ export type English = typeof aiDiplomacy &
   typeof refusals &
   typeof remote &
   typeof report &
-  typeof rules &
   typeof shell &
   typeof summary &
   typeof tutorial &

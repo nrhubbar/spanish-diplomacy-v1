@@ -1,6 +1,6 @@
 import type { FactionId, Scenario } from "../../main/engine/types";
 import type { Actor, Due } from "../../main/game/online";
-import { pastDeadline } from "../../main/game/online";
+import { notReady, pastDeadline } from "../../main/game/online";
 import { seatsOf } from "../../main/game/projection";
 import { recordProblem } from "../../main/game/service";
 import type { GameId, GameRecord, PlayerId, ResolveEntropy } from "../../main/game/types";
@@ -58,7 +58,8 @@ export async function findGame(deps: Deps, caller: Caller, ref: GameRef, use: Us
   if (!host && !holds && code !== stored.meta.inviteCode) return refuse("unknown-game");
   const rules = deps.scenarios(stored.record.scenarioId);
   if (rules === undefined) return refuse("version-mismatch");
-  const problem = use === "play" ? recordProblem(stored.record, rules.version) : undefined;
+  // A game still being set up, or one the worker gave up on, takes no action: it may only be read or deleted.
+  const problem = use === "play" ? (notReady(stored.record) ?? recordProblem(stored.record, rules.version)) : undefined;
   if (problem !== undefined) return refuse(problem.code);
   return {
     actor: { host, playerId: caller.playerId },
@@ -148,14 +149,29 @@ export async function lateFor(deps: Deps, record: GameRecord): Promise<Reply | u
   return pastDeadline(record, await dueOf(deps, record), deps.now()) ? refuse("deadline-passed") : undefined;
 }
 
+/** The people whose names a view of this game shows: the host and whoever holds a seat, each once. */
+export const namedIn = (found: Found): readonly PlayerId[] => [
+  ...new Set([
+    found.meta.hostId,
+    ...Object.values(found.record.seats).flatMap((seat) => (seat.kind === "human" ? [seat.playerId] : []))
+  ])
+];
+
 /** The game as the caller sees it, with its deadline as the store holds it. */
-export async function shapeFor(deps: Deps, found: Found, record: GameRecord): Promise<ReturnType<typeof gameShape>> {
+export async function shapeFor(
+  deps: Deps,
+  found: Found,
+  record: GameRecord,
+  known?: Readonly<Record<string, string>>
+): Promise<ReturnType<typeof gameShape>> {
   const due =
     record.status === "planning" && record.phase === undefined && record.timerMinutes > 0
       ? await deps.store.getDeadline(record.gameId)
       : undefined;
   const at = due?.turnNumber === record.state.turnNumber ? due.at : undefined;
-  return gameShape(found.scenario, record, found.meta, found.actor.playerId, at);
+  // Names are read for the host and the people seated: nobody else's.
+  const names = known ?? (await deps.store.getNames(namedIn(found)));
+  return gameShape(found.scenario, record, found.meta, found.actor.playerId, at, names);
 }
 
 /** The reply most actions give: the game as the caller now sees it. */

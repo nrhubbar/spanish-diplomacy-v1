@@ -2,7 +2,7 @@ import { addMessages } from "../index";
 
 /**
  * The battle cards of the turn report: where a battle was, who holds the place now, the summary
- * line, and the note that explains a battle of more than two sides. Side names take no "the".
+ * line, and the note that explains a battle of more than two factions. Faction names take no "the".
  */
 export const battle = addMessages({
   "battle.road": "the road between {places}",
@@ -10,7 +10,7 @@ export const battle = addMessages({
   "battle.column": "{column}:1",
 
   "battle.roadWon": "{side} won the road and moved on.",
-  "battle.roadNone": "Neither side won the road. Both turned back.",
+  "battle.roadNone": "Neither faction won the road. Both turned back.",
   "battle.held": "{place} held by {sides}.",
   "battle.taken": "{side} took {place}.",
   "battle.leftEmpty": "{place} was left empty.",
@@ -26,9 +26,9 @@ export const battle = addMessages({
     "Units of {attacker} and {defender} set out along {road} from opposite ends and met on the way.",
   "battle.meetingFight":
     "{attacker} had the greater attack and attacked with {attack} against a defence of {defence}. On the road neither side gets a dug-in or side bonus.",
-  "battle.meetingNone": "Neither side won, so both returned to where they started.",
+  "battle.meetingNone": "Neither faction won, so both returned to where they started.",
   "battle.meetingWon":
-    "{side} won and carried on as if the road were clear. The other side returned to where it started.",
+    "{side} won and carried on as if the road were clear. The other faction returned to where it started.",
 
   "battle.standingTitle": "Why units sharing a territory fought",
   "battle.standingSides": "Units of {sides} were all still in {place} after the other battles.",
@@ -37,14 +37,14 @@ export const battle = addMessages({
   "battle.standingRule":
     "Neither side gets a dug-in bonus in a standing battle. The defender can only hold or withdraw. Results apply as in any other battle, and a defender that must retreat leaves the territory.",
 
-  "battle.entryTitle": "How several sides entering one territory are decided",
+  "battle.entryTitle": "How several factions entering one territory are decided",
   "battle.entrySides": "No unit held {place} when {sides} entered it together.",
   "battle.entryDefender":
-    "{defender} had the greatest attack, so it stood as defender, with its attack of {defence} as its defence and no dug-in bonus. The other sides fought it, splitting that defence in proportion to their attack.",
+    "{defender} had the greatest attack, so it stood as defender, with its attack of {defence} as its defence and no dug-in bonus. The other factions fought it, splitting that defence in proportion to their attack.",
 
   "battle.assaultTitle": "How a battle with several attackers is decided",
   "battle.assaultSides":
-    "{attackers} attacked {place} at once. Sides not at war with each other attacked as one, adding their attack. Sides at war split the defence in proportion to their attack, and each fought its share. Each result hit only the share of the defence it fought.",
+    "{attackers} attacked {place} at once. Factions not at war with each other attacked as one, adding their attack. Factions at war split the defence in proportion to their attack, and each fought its share. Each result hit only the share of the defence it fought.",
   "battle.assaultResults":
     "The defenders' losses from every share added up. A result that drove them out counted only from a group that faced more than half of the defence.",
 

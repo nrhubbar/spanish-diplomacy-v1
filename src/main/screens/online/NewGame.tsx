@@ -31,6 +31,8 @@ export function NewGame({ remote }: { readonly remote: Remote }): JSX.Element {
   const create = (event: SyntheticEvent): void => {
     event.preventDefault();
     if (scenario === undefined || side === undefined) return;
+    // The server answers at once and sets the game up after; `create` resolves once it is ready (or could not be set up), and only then does this move on.
+    // LoadingText: swap this plain sentence for <LoadingText> (online.new.creating) when components/LoadingText.tsx lands.
     void doing
       .run(t("online.new.creating"), () =>
         remote.client.online.create({ factionId: side, scenarioId: scenario.id, timerMinutes: minutes })

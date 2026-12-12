@@ -15,14 +15,12 @@ import {
 } from "../../main/map/camera";
 import { idleGesture, pointerDown, pointerMove, pointerUp } from "../../main/map/gesture";
 import { classifyKeyTarget, mapKeyIntent, shouldHandleMapKey } from "../../main/map/keyboard";
-import { legendEntries } from "../../main/map/MapLegend";
 import { prepareGeometry, prepareSymbol } from "../../main/map/markup";
 import { intersects, placeCounters, visibleContextLabels } from "../../main/map/placement";
 import { groupRoutes, routeCurve } from "../../main/map/routes";
 import { terrainFrustum, terrainRenderMetrics } from "../../main/map/terrainRendering";
-import { staticMapView } from "../../main/map/view";
-import { initialGameState, resolveTurn } from "../../main/engine/resolution";
-import { type BattleOutcome, type BouncedMoveOutcome, type GradeId, isMoveOrder } from "../../main/engine/types";
+import { resolveTurn } from "../../main/engine/resolution";
+import { type BattleOutcome, type BouncedMoveOutcome, type GradeId } from "../../main/engine/types";
 import {
   bounceReason,
   describeOutcome,
@@ -31,8 +29,12 @@ import {
 } from "../../main/presentation/report/describe";
 import { controllerName, listNames, unitDesignation } from "../../main/presentation/words/names";
 import { turnLabel } from "../../main/presentation/turn/calendar";
-import { faction, move, spain, territory, testRegistry, tiny, tinyId, unit, withUnits } from "../support/support";
-import { pinned } from "../support/pinned";
+import { faction, move, territory, testRegistry, tiny, tinyId, unit, withUnits } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/report";
+import "../../main/i18n/en/battle";
+import "../../main/i18n/en/card";
+import "../../main/i18n/en/orders";
 
 const bounds: CameraBounds = {
   content: { height: 200, width: 200, x: 0, y: 0 },
@@ -100,7 +102,7 @@ describe("gestures", () => {
   });
 });
 
-describe("keyboard (B3)", () => {
+describe("keyboard", () => {
   it("maps keys to intents", () => {
     expect(mapKeyIntent("w")).toEqual({ direction: "up", kind: "pan" });
     expect(mapKeyIntent("ArrowRight")).toEqual({ direction: "right", kind: "pan" });
@@ -157,7 +159,7 @@ describe("context labels", () => {
   });
 });
 
-describe("counter placement (V3, V4, V7)", () => {
+describe("counter placement", () => {
   const metrics = { gap: 2, height: 20, perRow: 2, width: 30 };
 
   it("stacks units sharing an anchor and wraps rows", () => {
@@ -207,7 +209,7 @@ describe("counter placement (V3, V4, V7)", () => {
   });
 });
 
-describe("routes (V10)", () => {
+describe("routes", () => {
   it("groups identical routes and counts them", () => {
     const scenario = tiny();
     const state = withUnits(scenario, [
@@ -250,7 +252,7 @@ describe("routes (V10)", () => {
     ]);
   });
 
-  it("bows the sea lanes' arcs (order lines follow the links instead, U8)", () => {
+  it("bows the sea lanes' arcs (order lines follow the links instead)", () => {
     const curve = routeCurve({ x: 0, y: 0 }, { x: 100, y: 0 });
     expect(curve.control.y).toBeGreaterThan(0);
     expect(curve.end).toEqual({ x: 100, y: 0 });
@@ -258,7 +260,7 @@ describe("routes (V10)", () => {
 });
 
 describe("markup and rendering helpers", () => {
-  it("parses geometry once into focusable territories and outline copies (B14)", () => {
+  it("parses geometry once into focusable territories and outline copies", () => {
     const { map } = testRegistry().require(tinyId);
     const svg =
       '<svg xmlns="http://www.w3.org/2000/svg"><metadata>x</metadata><script>alert(1)</script><path id="tf-harbor" onclick="evil()" d="M0 0 L1 1"/><path id="tf-westfold" d="M0 0"/><path id="context" d="M0 0"/></svg>';
@@ -286,7 +288,7 @@ describe("markup and rendering helpers", () => {
     expect(terrainFrustum({ height: 10, width: 20, x: 5, y: 7 })).toEqual({ bottom: -17, left: 5, right: 25, top: -7 });
   });
 
-  it("stops zooming where the map's deepest scale is reached, for this viewport (U-13)", () => {
+  it("stops zooming where the map's deepest scale is reached, for this viewport", () => {
     // The framing scale here is min(400 / 100, 400 / 100) = 4 pixels a unit, without insets.
     const plain = { height: 400, insetBottom: 0, insetRight: 0, width: 400 };
     const deep: CameraBounds = { ...bounds, deepestScale: 40 };
@@ -300,7 +302,7 @@ describe("markup and rendering helpers", () => {
     expect(zoomCameraAt(initialCamera(plain, deep), 12, { x: 200, y: 200 }, plain, deep).zoom).toBe(10);
   });
 
-  it("pans the least that brings a place clear of the card (U-7)", () => {
+  it("pans the least that brings a place clear of the card", () => {
     const plain = { height: 400, insetBottom: 0, insetRight: 0, width: 400 };
     const camera = initialCamera(plain, bounds);
     // The point (100, 140) is drawn at (200, 360): under a card covering the bottom half.
@@ -316,45 +318,6 @@ describe("markup and rendering helpers", () => {
     // An area narrower than two margins brings the place to its middle.
     const narrow = revealPoint(camera, { x: 100, y: 140 }, { height: 60, width: 400, x: 0, y: 0 }, 48, plain, bounds);
     expect(mapToScreen({ x: 100, y: 140 }, narrow, plain, bounds).y).toBeCloseTo(30);
-  });
-
-  it("builds legend entries from what is shown (V9)", () => {
-    const scenario = pinned(spain());
-    const state = initialGameState(scenario);
-    // m11: Spain has rail on the board from the start.
-    expect(legendEntries(scenario, state, staticMapView)).toEqual(["contested", "sea", "rail"]);
-    // Equal attacks meeting head-on bounce without a battle; Spain's shared territories
-    // also fight their standing battles, so their results join the legend.
-    const result = resolveTurn(
-      scenario,
-      state,
-      [
-        { factionId: faction("republic"), orders: [move("republic", "rep-wad-ras-1", "madrid", "castilla-y-leon")] },
-        { factionId: faction("north"), orders: [move("north", "north-san-marcial-22", "castilla-y-leon", "madrid")] }
-      ],
-      1
-    );
-    expect(
-      legendEntries(scenario, state, {
-        ...staticMapView,
-        outcomes: result.outcomes,
-        plannedOrders: result.submittedOrders.filter(isMoveOrder)
-      })
-    ).toEqual([
-      "contested",
-      "sea",
-      "planned",
-      "forecast-impossible",
-      "forecast-unlikely",
-      "forecast-even",
-      "forecast-likely",
-      "bounced",
-      "attacker-eliminated",
-      "both-demoralized",
-      "defender-demoralized",
-      "defender-exchange",
-      "rail"
-    ]);
   });
 });
 
@@ -380,12 +343,12 @@ describe("player-facing text", () => {
       1
     );
     const text = result.outcomes.map((outcome) => describeOutcome(scenario, outcome)).join(" | ");
-    expect(text).toContain("met Blue Union head-on");
+    expect(text).toContain("met Blue Union head-on"); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     expect(text).toContain("impossible order");
     expect(describeOutcome(scenario, { factionId: faction("red"), kind: "no-move" })).toContain("no units");
     expect(
       describeOutcome(scenario, { factionId: faction("red"), kind: "no-move", unitId: "red-guard" as never })
-    ).toBe("Red Guard held.");
+    ).toBe(t("report.held", { unit: "Red Guard" }));
     const bounce = {
       count: 1,
       order: move("red", "red-rangers", "highlands", "harbor"),
@@ -393,7 +356,7 @@ describe("player-facing text", () => {
       units: "Red Rangers"
     };
     expect(bounceReason(scenario, { holdingFactionIds: [faction("blue")], kind: "held" }, bounce)).toBe(
-      "Red Rangers was turned back at Harbor by Blue Union."
+      "Red Rangers was turned back at Harbor by Blue Union." // wording-ok: fragment or sentence assembled from catalog lines and scenario names
     );
     expect(
       bounceReason(
@@ -401,8 +364,15 @@ describe("player-facing text", () => {
         { kind: "standoff", opposingFactionIds: [faction("blue"), faction("red")] },
         { ...bounce, count: 2, units: "Red Rangers and Red Guard" }
       )
-    ).toBe("Red Rangers and Red Guard were turned back at Harbor. Blue Union and Red League also tried to enter.");
-    expect(listNames(["A", "B", "C"])).toBe("A, B and C");
+    ).toBe(
+      t("report.turnedBackStandoff", {
+        count: 2,
+        sides: "Blue Union and Red League",
+        to: "Harbor",
+        units: "Red Rangers and Red Guard"
+      })
+    );
+    expect(listNames(["A", "B", "C"])).toBe("A, B and C"); // wording-ok: list formatter fixture
     expect(turnLabel(scenario, 1)).toContain("Day 1");
     expect(turnLabel(scenario, 2)).toBe("Turn 2");
     expect(controllerName(scenario, { factionIds: [], kind: "contested" })).toBe("Contested");
@@ -423,7 +393,10 @@ describe("player-facing text", () => {
       order: move("red", "red-rangers", "highlands", "harbor")
     });
     expect(text).toBe(
-      "Red Rangers was turned back at Harbor by Blue Union. Blue Union took Highlands behind it, and it was lost."
+      [
+        t("report.turnedBackBy", { count: 1, sides: "Blue Union", to: "Harbor", units: "Red Rangers" }),
+        t("report.lostBehind", { captor: "Blue Union", count: 1, from: "Highlands" })
+      ].join(" ")
     );
   });
 
@@ -459,13 +432,13 @@ describe("player-facing text", () => {
       site: { kind: "assault", occupation: { kind: "held" }, territoryId: territory("harbor") },
       surrenderedUnitIds: []
     };
-    expect(describeOutcome(scenario, battle)).toBe("Battle for Harbor: Stalemate.");
+    expect(describeOutcome(scenario, battle)).toBe(t("report.battleFor", { result: "Stalemate", territory: "Harbor" }));
     expect(
       describeOutcome(scenario, {
         ...battle,
         site: { between: [territory("harbor"), territory("highlands")], kind: "meeting" }
       })
-    ).toBe("Battle on the road between Harbor and Highlands: Stalemate.");
+    ).toBe(t("report.battleOnRoad", { places: "Harbor and Highlands", result: "Stalemate" }));
     expect(groupOutcomes([battle])[0]?.unitIds).toEqual(["red-guard", "red-rangers", "blue-marines"]);
     const bounced: BouncedMoveOutcome = {
       cause: { holdingFactionIds: [faction("blue")], kind: "held" },
@@ -474,11 +447,14 @@ describe("player-facing text", () => {
       retreatedTo: territory("westfold")
     };
     expect(describeOutcome(scenario, bounced)).toBe(
-      "Red Rangers was turned back at Harbor by Blue Union. It fell back to Westfold."
+      [
+        t("report.turnedBackBy", { count: 1, sides: "Blue Union", to: "Harbor", units: "Red Rangers" }),
+        t("battle.effect.retreat", { place: "Westfold", unit: "It" })
+      ].join(" ")
     );
     expect(
       describeOutcomeGroup(scenario, { outcome: bounced, unitIds: [unit("red-rangers"), unit("red-guard")] })
-    ).toContain("They fell back to Westfold.");
+    ).toContain(t("battle.effect.retreat", { place: "Westfold", unit: "They" }));
     expect(
       describeOutcome(scenario, {
         factionId: faction("red"),
@@ -486,12 +462,12 @@ describe("player-facing text", () => {
         territoryId: territory("westfold"),
         unitId: unit("red-guard")
       })
-    ).toBe("Red Guard recovered its morale in Westfold.");
+    ).toBe(t("report.recovered", { territory: "Westfold", unit: "Red Guard" }));
     expect(
       describeOutcome(scenario, {
         kind: "reinforcement-arrived",
         order: move("red", "red-rangers", "highlands", "westfold")
       })
-    ).toBe("Red Rangers reinforced Westfold from Highlands.");
+    ).toBe(t("report.reinforced", { from: "Highlands", to: "Westfold", units: "Red Rangers" }));
   });
 });

@@ -11,6 +11,7 @@ import { checkManifest } from "./loader/manifestChecks";
 import { checkMap, indexMap } from "./loader/map";
 import { checkModular } from "./loader/modularChecks";
 import { checkPersonas } from "./loader/personas";
+import { checkSea } from "./loader/seaChecks";
 import { checkSystems } from "./loader/systemChecks";
 import { checkGoals } from "./loader/victoryChecks";
 import { mapSchema } from "./schema/mapSchema";
@@ -59,6 +60,8 @@ export interface MapPackage {
   readonly id: string;
   readonly regions: ReadonlyMap<string, TerritoryId>;
   readonly rivers: readonly MapRiver[];
+  /** The sea zones the scenario lists and the map draws: each zone's region element in the SVG. */
+  readonly seaZones?: { readonly regions: ReadonlyMap<string, TerritoryId>; readonly svgPath: string };
   readonly stripSelectors: readonly string[];
   /** The sub-territory geometry (one path per id, read even-odd) and its label and capital points. */
   readonly subTerritories?: {
@@ -129,7 +132,14 @@ export function loadPackage(input: PackageInput): ScenarioPackage {
   if (!map.success) throw new PackageValidationError(input.mapPath, formatZodIssues(map.error));
   const issues = [...checkStartingPosition(scenario), ...checkMap(document, map.data, input.assetPaths)];
   if (issues.length > 0) throw new PackageValidationError(input.scenarioPath, issues);
-  return { map: indexMap(map.data), scenario, version };
+  return {
+    map: indexMap(
+      map.data,
+      document.seaZones.map((zone) => zone.id)
+    ),
+    scenario,
+    version
+  };
 }
 
 /** FNV-1a over two lanes: tells one version of a document from another; not a secret. */
@@ -159,6 +169,7 @@ function checkScenario(document: ScenarioDocument, modules: ModuleRegistry): rea
   const issues = createIssues();
   checkCore(document, issues);
   checkModular(document, issues, modules);
+  checkSea(document, issues);
   checkPersonas(document, issues);
   checkSystems(document, issues);
   checkManifest(document, issues);

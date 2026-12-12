@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveTurn } from "../../main/engine/resolution";
 import { entropyBytes, entropyRolls, fromHex, toHex } from "../../main/engine/rolls";
 import type { GameEvent } from "../../main/game/client";
-import { createLocalHost, secureEntropy } from "../../main/game/localHost";
+import { createLocalHost, e2eEntropy, secureEntropy } from "../../main/game/localHost";
 import { playerView } from "../../main/game/projection";
 import { applyCommand, createGame, drawEntropy, replayTurn } from "../../main/game/service";
 import type { GameId, GameRecord, ResolveEntropy, PlayerId, Seat } from "../../main/game/types";
@@ -193,13 +193,14 @@ describe("what players are sent", () => {
           expect(sent).not.toContain(secret);
           checked += 1;
         }
-        expect(sent).not.toMatch(/entropy|"seed/i);
+        expect(sent).not.toMatch(/entropy|"seed/i); // wording-ok: author or tool message, fixture or id, not player wording
       }
     }
     expect(checked).toBeGreaterThan(0);
   });
 
   it("holds none in anything the local host sends", () => {
+    // wording-ok: author or tool message, fixture or id, not player wording
     const filled = {
       getRandomValues: <T extends ArrayBufferView | null>(array: T): T => {
         new Uint8Array((array as ArrayBufferView).buffer).fill(0xab);
@@ -210,16 +211,16 @@ describe("what players are sent", () => {
     const client = createLocalHost({ random: filled, scenario: (id) => shippedRegistry().require(id) });
     client.subscribe((event) => events.push(event));
     client.send({
-      assignments: { north: "computer", republic: "local-human", south: "computer" } as never,
-      kind: "create",
+      assignments: { north: "computer", republic: "local-human", south: "computer" } as never, // wording-ok: author or tool message, fixture or id, not player wording
+      kind: "create", // wording-ok: author or tool message, fixture or id, not player wording
       scenarioId: spainId,
       timerMinutes: 0
     });
     const game = client.record();
     client.send({
-      command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 },
-      gameId: game?.gameId ?? ("" as GameId),
-      kind: "game"
+      command: { factionId: republic, kind: "end-turn", orders: [], revision: 1, turnNumber: 1 }, // wording-ok: author or tool message, fixture or id, not player wording
+      gameId: game?.gameId ?? ("" as GameId), // wording-ok: author or tool message, fixture or id, not player wording
+      kind: "game" // wording-ok: author or tool message, fixture or id, not player wording
     });
     expect(client.record()?.turns).toHaveLength(1);
     const sent = JSON.stringify(events);
@@ -282,5 +283,23 @@ describe("the local host", () => {
   it("makes its draws from the platform's source by default", () => {
     expect(secureEntropy(globalThis.crypto)).toHaveLength(entropyBytes);
     expect(toHex(secureEntropy(globalThis.crypto))).not.toBe(toHex(secureEntropy(globalThis.crypto)));
+  });
+});
+
+describe("the browser tests' seeded dice", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("repeat for one seed and key, differ by seed and by key, and exist only in the e2e build", () => {
+    vi.stubEnv("MODE", "e2e");
+    const first = e2eEntropy("t1|0", "one");
+    expect(first).toHaveLength(entropyBytes);
+    expect(e2eEntropy("t1|0", "one")).toEqual(first);
+    expect(e2eEntropy("t1|1", "one")).not.toEqual(first);
+    expect(e2eEntropy("t1|0", "two")).not.toEqual(first);
+    expect(e2eEntropy("t1|0", undefined)).toBeUndefined();
+    vi.stubEnv("MODE", "production");
+    expect(e2eEntropy("t1|0", "one")).toBeUndefined();
   });
 });

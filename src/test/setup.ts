@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { configure } from "@testing-library/react";
-import { beforeEach } from "vitest";
+import { afterEach, beforeEach, expect, vi } from "vitest";
+import type { createServe as CreateServe } from "../api/serve";
 
 // findBy* and waitFor wait up to 45 s rather than 1 s, for the same reason as the test timeout:
 // the first of a file's tests to reach a lazy screen loads all of it (the map's geometry is the
@@ -8,6 +9,52 @@ import { beforeEach } from "vitest";
 // 20 s was not enough when several worktrees ran the full suite at once: the map
 // timed out in 6 or 7 files a run, all passing alone. It stays under the 60 s test timeout.
 configure({ asyncUtilTimeout: 45_000 });
+
+// Every success a handler gives is checked against what the generated server wrote from it (a member
+// the model does not name would be dropped on the way out, so the model must name everything sent),
+// and against what the browser's generated client reads back from that.
+const dropped: string[] = [];
+vi.mock("../api/serve", async (load) => {
+  const real = await load<{ createServe: typeof CreateServe }>();
+  return {
+    ...real,
+    createServe: <Context>(run: Parameters<typeof CreateServe<Context>>[0]) => {
+      const given = new Map<Context, unknown>();
+      const serve = real.createServe<Context>(async (name, input, context) => {
+        const body = await run(name, input, context);
+        given.set(context, body);
+        return body;
+      });
+      return async (name: Parameters<ReturnType<typeof CreateServe>>[0], json: string, context: Context) => {
+        const served = await serve(name, json, context);
+        const body = given.get(context);
+        given.delete(context);
+        if (served.status === 200 && body !== undefined) {
+          const sent = JSON.stringify(JSON.parse(JSON.stringify(body)) as unknown);
+          const kept = JSON.stringify(served.body === "" ? {} : (JSON.parse(served.body) as unknown));
+          if (sorted(sent) !== sorted(kept)) dropped.push(`${name}: ${sent} became ${kept}`);
+          // And the browser's client reads what was written as a success.
+          const { callApi } = await import("../api/call");
+          const read = await callApi(name, JSON.parse(json) as never, () =>
+            Promise.resolve({ status: 200, text: served.body })
+          );
+          if (read.kind !== "ok") dropped.push(`${name}: the client cannot read ${served.body}`);
+        }
+        return served;
+      };
+    }
+  };
+});
+const sorted = (json: string): string =>
+  JSON.stringify(JSON.parse(json) as unknown, (_key, value: unknown) =>
+    typeof value === "object" && value !== null && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      : value
+  );
+afterEach(() => {
+  const found = dropped.splice(0);
+  expect(found, "the model leaves out a member the server sends").toEqual([]);
+});
 
 // Server tests run under Node, which has no DOM: everything below is for jsdom only.
 if (typeof HTMLElement !== "undefined") {

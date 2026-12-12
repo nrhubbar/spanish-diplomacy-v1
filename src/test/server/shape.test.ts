@@ -16,8 +16,8 @@ const importsOf = (text: string): string[] =>
   [...text.matchAll(/(?:from|import) "([^"]+)"/gu)].map((match) => match[1] ?? "");
 
 describe("the Lambda entry files", () => {
-  it("are the five the stacks name", () => {
-    expect(entries.sort()).toEqual(["authorizer.ts", "http.ts", "purge.ts", "socket.ts", "turn.ts"]);
+  it("are the six the stacks name", () => {
+    expect(entries.sort()).toEqual(["authorizer.ts", "http.ts", "purge.ts", "socket.ts", "turn.ts", "worker.ts"]);
   });
 
   it.each(entries)(

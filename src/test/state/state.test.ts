@@ -48,6 +48,8 @@ import {
   seedNextGame
 } from "../support/support";
 import { compactShapeOf, shapeOf } from "../support/drafts";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/refusals";
 
 function startWith(assignments: Record<string, ActorKind>, scenarioId: ScenarioId = spainId, seed = 11) {
   const store = testStore();
@@ -78,7 +80,7 @@ describe("setup", () => {
     expect(session(store).phase).toBe("idle");
   });
 
-  it("refuses unsupported actors with inline feedback (B12)", () => {
+  it("refuses unsupported actors with inline feedback", () => {
     const store = startWith({ north: "online-human" });
     expect(session(store)).toMatchObject({
       feedback: { code: "player-needed", factionId: expect.anything() as unknown },
@@ -107,7 +109,7 @@ describe("setup", () => {
 });
 
 describe("turn coordination", () => {
-  it("resolves at once when the only local player ends the turn (T1)", () => {
+  it("resolves at once when the only local player ends the turn", () => {
     const store = startWith({});
     expect(session(store)).toMatchObject({ factionId: "republic", phase: "planning" });
     store.dispatch(endTurn());
@@ -181,7 +183,7 @@ describe("turn coordination", () => {
     expect(next.phase === "resolution" && next.game.state.turnNumber).toBe(2);
   });
 
-  it("replays identically from the same seed (R3)", () => {
+  it("replays identically from the same seed", () => {
     // Four turns on two seeds: a Spain turn's planning cost grows with the turn number, and six
     // turns on three seeds timed out under the full suite. Replay is the same proof at any length.
     const run = (seed: number) => {
@@ -228,7 +230,7 @@ describe("planning drafts", () => {
     return compactShapeOf(current);
   };
 
-  it("ticks no army on opening a place, then toggles single armies (U-20, Revision 3)", () => {
+  it("ticks no army on opening a place, then toggles single armies", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("valencia")));
     expect(draftOf(store)).toEqual({ orders: [], selectedTerritoryId: "valencia", selectedUnitIds: [] });
@@ -250,7 +252,7 @@ describe("planning drafts", () => {
     expect(draftOf(store)).toEqual({ orders: [], selectedUnitIds: [] });
   });
 
-  it("gives the ticked armies an order on a tap on the target, then unticks them all (note 11, U-20, Revision 3)", () => {
+  it("gives the ticked armies an order on a tap on the target, then unticks them all", () => {
     const store = startWith({});
     store.dispatch(clickMapTerritory(territory("valencia")));
     store.dispatch(toggleUnitChoice(unit("rep-guadalajara-10")));
@@ -306,7 +308,7 @@ describe("planning drafts", () => {
     });
   });
 
-  it("leaves an open target list alone on a tap off its targets, and plans nothing it does not list (U-10, B8)", () => {
+  it("leaves an open target list alone on a tap off its targets, and plans nothing it does not list", () => {
     const store = startWith({});
     store.dispatch(proposeAction("move"));
     expect(draftOf(store)).toEqual({ orders: [], selectedUnitIds: [] });
@@ -339,7 +341,7 @@ describe("planning drafts", () => {
   });
 });
 
-describe("standing orders: Dig in and Rest (O1-O5, U-16)", () => {
+describe("standing orders: Dig in and Rest", () => {
   const planningOf = (store: ReturnType<typeof testStore>): PlanningSession => {
     const current = session(store);
     if (current.phase !== "planning") throw new Error(`Expected planning, got ${current.phase}`);
@@ -381,7 +383,7 @@ describe("standing orders: Dig in and Rest (O1-O5, U-16)", () => {
     expect(offer?.availability.ok).toBe(false);
     if (offer?.availability.ok !== false) throw new Error("Expected a refusal.");
     expect(told(scenario, { code: "refused", refusals: [offer.availability.refusal] })).toBe(
-      "Demoralized units can't dig in. They rest."
+      t("refusals.digInDemoralized")
     );
   });
 
@@ -424,7 +426,7 @@ describe("standing orders: Dig in and Rest (O1-O5, U-16)", () => {
   });
 });
 
-describe("Replenish in one action (R5, U12)", () => {
+describe("Replenish in one action", () => {
   it("replenishes the open place's worn units, and does nothing with no place open", () => {
     const scenario = spain();
     const start = initialGameState(scenario);
@@ -461,7 +463,7 @@ describe("Replenish in one action (R5, U12)", () => {
   });
 });
 
-describe("routing (R5)", () => {
+describe("routing", () => {
   it("maps each phase to one path and allows settings in and out of games", () => {
     const store = startWith({});
     expect(routeForSession({ phase: "idle" })).toBe(paths.home);
@@ -473,7 +475,7 @@ describe("routing (R5)", () => {
     expect(session(store)).toEqual({ phase: "idle" });
   });
 
-  it("refuses the retired reveal path in every phase (T1)", () => {
+  it("refuses the retired reveal path in every phase", () => {
     const retired = "/reveal";
     expect(Object.values(paths)).not.toContain(retired);
     const store = startWith({});
@@ -488,7 +490,7 @@ describe("routing (R5)", () => {
 });
 
 describe("map asset loading", () => {
-  it("loads assets once and surfaces failures as notifications (B9)", async () => {
+  it("loads assets once and surfaces failures as notifications", async () => {
     const store = testStore();
     await store.dispatch(loadMapAssets(tinyId));
     expect(store.getState().mapAssets.status[tinyId]).toBe("ready");

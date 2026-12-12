@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createDevAuth } from "../../main/remote/devAuth";
 import { createRemoteClient } from "../../main/remote/client";
-import { createTransport } from "../../main/remote/transport";
+import { createTransport, timeoutSignal } from "../../main/remote/transport";
 import { harness, republic, north, started } from "../server/http/harness";
 import {
   fakeSockets,
@@ -61,6 +61,8 @@ describe("a dropped socket", () => {
       await Promise.resolve();
     }
     await until(() => sockets.all.length === 2);
+    // A look the timers started is let finish before counting.
+    await tick(30);
     const before = fetched.calls.count("GetGame");
     sockets.all[1]?.open();
     sockets.all[1]?.message({ gameId, turnNumber: 1, type: "watching", version });
@@ -248,6 +250,49 @@ describe("busy and the network", () => {
     expect(await transport.call("ListGames", {})).toMatchObject({ ok: false, refusal: { code: "network" } });
     expect(calls).toBe(4);
     expect(waits).toEqual([50, 100, 125]);
+  });
+
+  it("gives up a call that takes too long as a network failure: retried, except CreateGame", async () => {
+    const asked: number[] = [];
+    let calls = 0;
+    const transport = createTransport({
+      ...options,
+      auth: signedIn(),
+      // The line hangs: only the timeout's signal ends the call.
+      fetch: (_input, init) => {
+        calls += 1;
+        return init?.signal?.aborted === true
+          ? Promise.reject(new DOMException("timed out", "TimeoutError"))
+          : new Promise(() => undefined);
+      },
+      sleep: () => Promise.resolve(),
+      timeoutMs: 1234,
+      timeoutSignal: (ms) => {
+        asked.push(ms);
+        return AbortSignal.abort();
+      }
+    });
+    expect(await transport.call("ListGames", {})).toMatchObject({ ok: false, refusal: { code: "network" } });
+    expect(calls).toBe(4);
+    expect(asked).toEqual([1234, 1234, 1234, 1234]);
+    calls = 0;
+    expect(await transport.call("CreateGame", { scenarioId: "s", timerMinutes: 0 })).toMatchObject({
+      ok: false,
+      refusal: { code: "network" }
+    });
+    expect(calls).toBe(1);
+  });
+
+  it("ends a call after its time with AbortSignal.timeout, or a timer where the browser lacks it", async () => {
+    const native = vi.fn((ms: number) => AbortSignal.abort(ms));
+    expect(timeoutSignal(1234, { timeout: native }).aborted).toBe(true);
+    expect(native).toHaveBeenCalledWith(1234);
+    const fallback = timeoutSignal(1000, {});
+    expect(fallback.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(fallback.aborted).toBe(true);
+    expect((fallback.reason as DOMException).name).toBe("TimeoutError");
+    expect(timeoutSignal(5).aborted).toBe(false);
   });
 
   it("treats a 503 with no body as busy, a refusal we do not know as internal, and nonsense as a bad response", async () => {

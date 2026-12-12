@@ -17,7 +17,7 @@ import {
 } from "../../main/i18n";
 import { argumentNames, formatMessage } from "../../main/i18n/format";
 import "../../main/i18n/en/report";
-import "../../main/i18n/en/rules";
+import "../../main/i18n/en/shell";
 import { useT } from "../../main/i18n/useT";
 import { outcomeLine } from "../../main/presentation/report/outcomeText";
 
@@ -39,41 +39,41 @@ afterEach(async () => {
 describe("message format", () => {
   it("fills placeholders once, so values that look like placeholders stay literal", () => {
     expect(format("{unit} held {territory}.", { territory: "Madrid", unit: "{territory}" })).toBe(
-      "{territory} held Madrid."
+      "{territory} held Madrid." // wording-ok: formatter fixture, not player wording
     );
     expect(format("Lost {men} men.", { men: 1480 })).toBe("Lost 1,480 men.");
-    expect(format("No names here.")).toBe("No names here.");
+    expect(format("No names here.")).toBe("No names here."); // wording-ok: formatter fixture, not player wording
   });
 
   it("leaves a missing value, or a brace that never closes, as written", () => {
-    expect(format("{unit} held {territory}.", { unit: "Column" })).toBe("Column held {territory}.");
+    expect(format("{unit} held {territory}.", { unit: "Column" })).toBe("Column held {territory}."); // wording-ok: formatter fixture, not player wording
     expect(format("Open {brace", { brace: "x" })).toBe("Open {brace");
   });
 
   it("chooses plural branches by the language's rules, exact matches first", () => {
     const units = "{count, plural, =0 {No units} one {# unit} other {# units}} in {place}";
     expect([0, 1, 2, 1200].map((count) => format(units, { count, place: "León" }))).toEqual([
-      "No units in León",
-      "1 unit in León",
-      "2 units in León",
-      "1,200 units in León"
+      "No units in León", // wording-ok: formatter fixture, not player wording
+      "1 unit in León", // wording-ok: formatter fixture, not player wording
+      "2 units in León", // wording-ok: formatter fixture, not player wording
+      "1,200 units in León" // wording-ok: formatter fixture, not player wording
     ]);
-    expect(format("{count, plural, other {# men at {place}}}", { count: 1, place: "Teruel" })).toBe("1 men at Teruel");
+    expect(format("{count, plural, other {# men at {place}}}", { count: 1, place: "Teruel" })).toBe("1 men at Teruel"); // wording-ok: formatter fixture, not player wording
     expect(
       format("{count, plural, one {it} other {them}} and {count, plural, one {# left} other {# left}}", { count: 3 })
-    ).toBe("them and 3 left");
+    ).toBe("them and 3 left"); // wording-ok: formatter fixture, not player wording
   });
 
   it("keeps a plural whose count is missing or not a number, or that has no branch for it", () => {
     expect(format("{count, plural, one {# unit} other {# units}}", {})).toBe(
-      "{count, plural, one {# unit} other {# units}}"
+      "{count, plural, one {# unit} other {# units}}" // wording-ok: formatter fixture, not player wording
     );
     expect(format("{count, plural, one {# unit} other {# units}}", { count: "two" })).toBe(
-      "{count, plural, one {# unit} other {# units}}"
+      "{count, plural, one {# unit} other {# units}}" // wording-ok: formatter fixture, not player wording
     );
-    expect(format("{count, plural, one {# unit}}", { count: 2 })).toBe("{count, plural, one {# unit}}");
+    expect(format("{count, plural, one {# unit}}", { count: 2 })).toBe("{count, plural, one {# unit}}"); // wording-ok: formatter fixture, not player wording
     expect(format("{count, plural, one {# unit} other {# units", { count: 2 })).toBe(
-      "{count, plural, one {# unit} other {# units"
+      "{count, plural, one {# unit} other {# units" // wording-ok: formatter fixture, not player wording
     );
   });
 
@@ -89,8 +89,8 @@ describe("message format", () => {
 
 describe("t", () => {
   it("reads the English catalog and fills it", () => {
-    expect(t("report.held", { unit: "Durruti Column" })).toBe("Durruti Column held.");
-    expect(t("rules.noOrder")).toBe("A unit with no order digs in.");
+    expect(t("report.held", { unit: "Durruti Column" })).toBe("Durruti Column held."); // wording-ok: formatter fixture, not player wording
+    expect(t("shell.settings.reviewOff")).toBe("End sends your orders at once."); // wording-ok: formatter fixture, not player wording
     expect(messageArguments("report.recovered")).toEqual(["unit", "territory"]);
   });
 
@@ -109,7 +109,7 @@ describe("t", () => {
     expect(formatNumber(1480)).toBe("1,480");
     expect(formatNumber(0.5, { style: "percent" })).toBe("50%");
     expect(formatNumber(0.5, { style: "percent" })).toBe("50%");
-    expect([[], ["A"], ["A", "B"], ["A", "B", "C"]].map(formatList)).toEqual(["", "A", "A and B", "A, B and C"]);
+    expect([[], ["A"], ["A", "B"], ["A", "B", "C"]].map(formatList)).toEqual(["", "A", "A and B", "A, B and C"]); // wording-ok: formatter fixture, not player wording
   });
 });
 
@@ -120,16 +120,16 @@ describe("setLocale", () => {
     const before = currentTranslator();
     await setLocale(german);
     expect(currentLocale()).toBe("de");
-    expect(t("rules.title")).toBe("Regeln");
+    expect(t("shell.more.title")).toBe("Menü");
     expect(t("report.held", { unit: "Kolonne" })).toBe("Kolonne hielt.");
-    expect(t("rules.noOrder")).toBe("A unit with no order digs in.");
+    expect(t("shell.settings.reviewOff")).toBe("End sends your orders at once."); // wording-ok: formatter fixture, not player wording
     expect(formatNumber(1480)).toBe("1.480");
     expect(currentTranslator()).not.toBe(before);
     expect(heard).toHaveBeenCalledTimes(1);
     stop();
     await setLocale("en");
     expect(heard).toHaveBeenCalledTimes(1);
-    expect(t("rules.title")).toBe("Rules");
+    expect(t("shell.more.title")).toBe("Menu");
   });
 
   it("lets the last of two overlapping calls win", async () => {
@@ -137,7 +137,7 @@ describe("setLocale", () => {
     const second = setLocale("en");
     await Promise.all([first, second]);
     expect(currentLocale()).toBe("en");
-    expect(t("rules.title")).toBe("Rules");
+    expect(t("shell.more.title")).toBe("Menu");
   });
 
   it("does not let a refused language cancel one still loading", async () => {
@@ -153,7 +153,7 @@ describe("setLocale", () => {
     const english = lines();
     await setLocale(german);
     const translated = lines();
-    expect(translated).not.toContain("Barrikaden sperren die Zugänge.");
+    expect(translated).not.toContain("Barrikaden sperren die Zugänge."); // wording-ok: formatter fixture, not player wording
     expect(translated).toEqual(english);
   });
 
@@ -166,15 +166,15 @@ describe("setLocale", () => {
 describe("useT", () => {
   function Title(): React.JSX.Element {
     const translate = useT();
-    return createElement("h1", null, translate("rules.title"));
+    return createElement("h1", null, translate("shell.more.title"));
   }
 
   it("renders again when the language changes", async () => {
     render(createElement(Title));
-    expect(screen.getByRole("heading").textContent).toBe("Rules");
+    expect(screen.getByRole("heading").textContent).toBe("Menu");
     await act(async () => {
       await setLocale(german);
     });
-    expect(screen.getByRole("heading").textContent).toBe("Regeln");
+    expect(screen.getByRole("heading").textContent).toBe("Menü");
   });
 });

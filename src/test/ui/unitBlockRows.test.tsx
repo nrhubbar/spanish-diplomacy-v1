@@ -84,8 +84,10 @@ describe("units that can't join the move", () => {
     expect(within(second!).getByRole("checkbox", { name: "Second" })).toBeDisabled();
     expect(within(first!).getByRole("checkbox", { name: "First" })).toBeEnabled();
     expect(within(first!).queryByRole("button", { name: /Can't join/u })).toBeNull();
-    await user.click(within(second!).getByRole("button", { name: "Can't join: Madrid is out of train capacity" }));
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Madrid is out of train capacity");
+    await user.click(
+      within(second!).getByRole("button", { name: t("unitBlock.railFull", { territory: "Can't join: Madrid" }) })
+    );
+    expect(screen.getByRole("tooltip")).toHaveTextContent(t("unitBlock.railFull", { territory: "Madrid" }));
     expect(within(second!).getByRole("button", { name: /Can't join/u })).toHaveAttribute(
       "aria-describedby",
       screen.getByRole("tooltip").id
@@ -110,7 +112,7 @@ describe("units that can't join the move", () => {
     );
     const row = container.querySelector("tr[data-stat='blocked']");
     expect(row).toHaveTextContent(t("unitBlock.rowTitle"));
-    expect(row).toHaveTextContent("Madrid is out of train capacity");
+    expect(row).toHaveTextContent(t("unitBlock.railFull", { territory: "Madrid" }));
     expect(within(row as HTMLElement).getByRole("rowheader")).toBeVisible();
     cleanup();
     const plain = render(
@@ -137,7 +139,7 @@ describe("units that can't join the move", () => {
     const left = within(section).getByRole("checkbox", { name: unitName(scenario, leftBehind as UnitId) });
     expect(left).toBeDisabled();
     expect(
-      within(section).getAllByRole("button", { name: "Can't join: Madrid is out of train capacity" })
+      within(section).getAllByRole("button", { name: t("unitBlock.railFull", { territory: "Can't join: Madrid" }) })
     ).not.toHaveLength(0);
     expect(
       within(section)

@@ -8,9 +8,7 @@ import {
   chooseMove,
   endTurn,
   giveOrderTo,
-  menuDialog,
   noOrderYet,
-  openMenuPage,
   selectTerritory,
   sendOrders,
   startButton,
@@ -20,6 +18,13 @@ import {
   unitGroup,
   unitsSection
 } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/feedback";
+import "../src/main/i18n/en/card";
+import "../src/main/i18n/en/app";
+import "../src/main/i18n/en/summary";
+import "../src/main/i18n/en/tutorial";
+import "../src/main/i18n/en/orders";
 
 // User-story acceptance tests. They assert what a player sees and
 // never inspect Redux state.
@@ -27,7 +32,7 @@ import {
 async function openSetup(page: Page): Promise<void> {
   await page.goto("./");
   await page.getByRole("button", { exact: true, name: "Local" }).click();
-  await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("app.setup.title") })).toBeVisible();
 }
 
 async function start(page: Page): Promise<void> {
@@ -83,12 +88,14 @@ test("plays a mixed local and computer turn straight through to the results", as
   // The card is the place's again; Units has a group for the order given, its five units under it.
   await expect(unitGroup(card(page, "Madrid"), "Move to Castilla-La Mancha").getByRole("listitem")).toHaveCount(5);
   // End turn opens the Orders list: Madrid's armies have their order, the rest are still to do.
-  await page.getByRole("button", { exact: true, name: "End turn" }).click();
+  await page.getByRole("button", { exact: true, name: "End" }).click();
   const orders = card(page, "Orders");
-  await expect(orders.getByRole("list", { name: "Moves" })).toContainText("Madrid to Castilla-La Mancha");
-  await expect(orders.getByRole("list", { name: "Still to do" })).toBeVisible();
+  await expect(orders.getByRole("list", { name: "Moves" })).toContainText(
+    t("orders.route", { from: "Madrid", to: "Castilla-La Mancha" })
+  );
+  await expect(orders.getByRole("list", { name: t("orders.stillToDo") })).toBeVisible();
   await expectAccessible(page);
-  await orders.getByRole("button", { exact: true, name: "Send orders" }).click();
+  await orders.getByRole("button", { exact: true, name: "Send" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeAttached();
   await mapReady(page);
   const report = card(page, "Turn report");
@@ -104,7 +111,7 @@ test("plays a mixed local and computer turn straight through to the results", as
   });
   await expect(battle.locator("details.battle-rule").first()).toHaveAttribute("open", "");
   await expectAccessible(page);
-  await page.getByRole("button", { exact: true, name: "Start planning" }).click();
+  await page.getByRole("button", { exact: true, name: "Plan" }).click();
   await mapReady(page);
   await expect(topBar(page)).toHaveAttribute("aria-label", /Turn 2 . Early August 1936/);
 });
@@ -118,13 +125,13 @@ test("writes the odds approximately on the targets, the forecast and the Orders 
   // Madrid's armies would meet the Northern command in Castilla y Le\u00f3n.
   const odds = /^\u2248 \d+:\d+ \u00b7 \d+%$/;
   const row = cardHost(page)
-    .getByRole("list", { name: "Move from Madrid" })
+    .getByRole("list", { name: t("card.targetsMove", { place: "Madrid" }) })
     .getByRole("button", { name: /^Castilla y Le\u00f3n/ });
   await expect(row.locator(".odds-tag")).toHaveText(odds);
   await expectAccessible(page);
   // The tap gives the order at once; the odds were on the row.
   await row.click();
-  await expect(card(page, "Madrid").getByRole("status")).toContainText("Castilla y Le\u00f3n");
+  await expect(card(page, "Madrid").getByRole("status")).toContainText("Castilla y Le\u00f3n"); // wording-ok: name from the scenario or the app, not catalog wording
   // The order's group in Units carries the same odds in its heading.
   await expect(unitGroup(card(page, "Madrid"), "Attack Castilla y Le\u00f3n").locator(".group-count")).toHaveText(
     /^5 \u00b7 \u2248 \d+:\d+ \u00b7 \d+%$/
@@ -132,36 +139,7 @@ test("writes the odds approximately on the targets, the forecast and the Orders 
   await expect((await ordersList(page)).getByRole("list", { name: "Moves" })).toContainText(
     /Madrid to Castilla y Le\u00f3n.*\u2248 \d+:\d+ \u00b7 \d+%/
   );
-  // What the odds are made of is one line of the Rules, in Menu.
-  const menu = await openMenuPage(page, "Rules");
-  await expect(menu).toContainText("Attack against defence gives the odds.");
   await expectAccessible(page);
-});
-
-test("keeps the Briefing in Menu, and stays accessible (B1, B4)", async ({ page }) => {
-  await openSetup(page);
-  await start(page);
-  await mapReady(page);
-  // The map alone at rest, even on turn 1.
-  await expect(cardHost(page)).toHaveCount(0);
-  const briefing = await openMenuPage(page, "Briefing");
-  await expect(briefing.getByRole("heading", { name: "Objective" })).toBeVisible();
-  await expect(briefing.getByRole("heading", { name: "Intelligence report" })).toBeVisible();
-  // Goals: the Briefing lists the side's goal, each condition with its tick, beside the territories meter.
-  const goal = briefing.locator(".goal-list li");
-  await expect(goal).toHaveCount(2);
-  await expect(goal.nth(0)).toContainText("hold 10 territories");
-  await expect(goal.nth(1)).toContainText("Madrid");
-  await expect(briefing.getByRole("meter", { name: /^Territories: \d+ held, 10 of 18 needed$/ })).toBeAttached();
-  await expectAccessible(page);
-  // The back link returns to Menu's list; Close shuts Menu and leaves the map alone.
-  await briefing.getByRole("button", { exact: true, name: "Menu" }).click();
-  await expect(briefing.getByRole("button", { exact: true, name: "Briefing" })).toBeVisible();
-  await briefing.getByRole("button", { exact: true, name: "Close" }).click();
-  await expect(menuDialog(page)).toBeHidden();
-  await expect(cardHost(page)).toHaveCount(0);
-  await selectTerritory(page, "madrid");
-  await expect(card(page, "Madrid").getByRole("heading", { name: "Madrid" })).toBeVisible();
 });
 
 test("passes the device privately between three local players", async ({ page }) => {
@@ -175,13 +153,13 @@ test("passes the device privately between three local players", async ({ page })
   ] as const) {
     await expect(page.getByRole("heading", { name: `Pass to ${name}` })).toBeVisible();
     await expectAccessible(page);
-    await page.getByRole("button", { name: `Continue to ${name}` }).click();
+    await page.getByRole("button", { name: t("app.handoff.continue") }).click();
     await mapReady(page);
     await sendOrders(page);
     await expect(page.getByRole("heading", { name: `Pass to ${next}` })).toBeVisible();
     await expect(page.getByText(`${name} has submitted its orders`)).toBeVisible();
   }
-  await page.getByRole("button", { name: "Continue to Southern Insurgent Command" }).click();
+  await page.getByRole("button", { name: t("app.handoff.continue", { side: "Southern Insurgent Command" }) }).click();
   await endTurn(page);
 });
 
@@ -206,8 +184,8 @@ test("gives two colocated armies different destinations", async ({ page }) => {
   await chooseMove(page, { tick: false });
   await giveOrderTo(page, "Castilla y Le\u00f3n");
   const moves = (await ordersList(page)).getByRole("list", { name: "Moves" });
-  await expect(moves).toContainText("Madrid to Castilla-La Mancha");
-  await expect(moves).toContainText("Madrid to Castilla y Le\u00f3n");
+  await expect(moves).toContainText(t("orders.route", { from: "Madrid", to: "Castilla-La Mancha" }));
+  await expect(moves).toContainText(t("orders.route", { from: "Madrid", to: "Castilla y León" }));
 });
 
 test("ends the fixture scenario in victory and blocks the next turn", async ({ page }) => {
@@ -217,20 +195,22 @@ test("ends the fixture scenario in victory and blocks the next turn", async ({ p
   // A second local player who holds keeps the outcome independent of computer play and dice.
   await page.locator("#actor-blue").selectOption("local-human");
   await start(page);
-  await page.getByRole("button", { name: "Continue to Red League" }).click();
+  await page.getByRole("button", { name: t("app.handoff.continue", { side: "Red League" }) }).click();
   await mapReady(page);
   await selectTerritory(page, "westfold");
   await chooseMove(page);
   await giveOrderTo(page, "Lowlands");
   await sendOrders(page);
-  await page.getByRole("button", { name: "Continue to Blue Union" }).click();
+  await page.getByRole("button", { name: t("app.handoff.continue", { side: "Blue Union" }) }).click();
   await mapReady(page);
   await sendOrders(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Red League wins" })).toBeAttached();
+  await expect(
+    page.getByRole("heading", { level: 1, name: t("summary.wins", { winners: "Red League" }) })
+  ).toBeAttached();
   await expect(page.getByRole("button", { name: /^Plan turn/ })).toHaveCount(0);
   await expectAccessible(page);
-  await page.getByRole("button", { exact: true, name: "New campaign" }).click();
-  await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
+  await page.getByRole("button", { exact: true, name: "New" }).click();
+  await expect(page.getByRole("heading", { name: t("app.setup.title") })).toBeVisible();
 });
 
 test("plays a turn with the keyboard alone (B3)", async ({ page }) => {
@@ -243,28 +223,32 @@ test("plays a turn with the keyboard alone (B3)", async ({ page }) => {
   // Units is open from the start, and Tick all is a toggle like any other button.
   await tickAllBox(madrid).focus();
   await page.keyboard.press("Enter");
-  await madrid.getByRole("button", { exact: true, name: "Move or attack" }).focus();
+  await madrid.getByRole("button", { exact: true, name: t("card.rowMove") }).focus();
   await page.keyboard.press("Enter");
   // Focus moves into the new card instead of being lost with the button that opened it.
   await expect(cardHost(page).locator(":focus")).toHaveCount(1);
   // A target's row gives the order at once.
   await cardHost(page)
-    .getByRole("list", { name: "Move from Madrid" })
+    .getByRole("list", { name: t("card.targetsMove", { place: "Madrid" }) })
     .getByRole("button", { name: /^Castilla-La Mancha/ })
     .focus();
   await page.keyboard.press("Enter");
   await expect(cardHost(page).locator(":focus")).toHaveCount(1);
-  await expect(madrid.getByRole("status")).toHaveText("5 units ordered to Castilla-La Mancha.");
+  await expect(madrid.getByRole("status")).toHaveText(
+    t("feedback.moveGiven", { count: 5, place: "Castilla-La Mancha" })
+  );
   // No zoom buttons: the map takes plus and minus.
   const surface = page.locator(".map-surface");
   await surface.focus();
   await page.keyboard.press("+");
   await expect(surface).toHaveAttribute("data-zoom", "1.25");
-  await page.getByRole("button", { exact: true, name: "End turn" }).focus();
+  await page.getByRole("button", { exact: true, name: "End" }).focus();
   await page.keyboard.press("Enter");
   const orders = card(page, "Orders");
-  await expect(orders.getByRole("list", { name: "Moves" })).toContainText("Madrid to Castilla-La Mancha");
-  await orders.getByRole("button", { exact: true, name: "Send orders" }).focus();
+  await expect(orders.getByRole("list", { name: "Moves" })).toContainText(
+    t("orders.route", { from: "Madrid", to: "Castilla-La Mancha" })
+  );
+  await orders.getByRole("button", { exact: true, name: "Send" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeAttached();
 });
@@ -279,7 +263,9 @@ test("moves the Army of Africa across the Strait (B1, OD-7)", async ({ page }) =
   await chooseMove(page);
   await expect(page.locator('[data-highlight="destination"][data-territory-highlight="andalucia"]')).toBeAttached();
   await giveOrderTo(page, "Andaluc\u00eda");
-  await expect((await ordersList(page)).getByRole("list", { name: "Moves" })).toContainText("Ceuta to Andaluc\u00eda");
+  await expect((await ordersList(page)).getByRole("list", { name: "Moves" })).toContainText(
+    t("orders.route", { from: "Ceuta", to: "Andalucía" })
+  );
   await endTurn(page);
   const report = card(page, "Turn report");
   // The player's own side's lines are under its own heading.
@@ -533,7 +519,9 @@ test("reports missing terrain textures and keeps the game playable", async ({ pa
 test("guards direct routes and keeps settings accessible", async ({ page }) => {
   for (const path of ["./#/orders", "./#/handoff", "./#/resolution", "./#/game-over"]) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Spirit of Hegemony" }) // wording-ok: name from the scenario or the app, not catalog wording
+    ).toBeVisible();
   }
   await expectAccessible(page);
   await page.getByRole("button", { name: "Settings" }).click();

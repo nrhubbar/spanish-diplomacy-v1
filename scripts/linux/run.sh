@@ -27,6 +27,8 @@ trap cleanup EXIT
 mkdir "$context/infra"
 cp package.json package-lock.json scripts/linux/Dockerfile "$context"
 cp infra/package.json infra/package-lock.json "$context/infra"
+# A local package the lock installs from disk (package.json's re2-wasm).
+cp -R packages "$context/packages"
 docker build --tag "$image" --build-arg "PLAYWRIGHT_VERSION=$playwright" --build-arg "NODE_VERSION=$node" "$context"
 
 # What to copy in: everything tracked or new and not ignored, less deleted files and node_modules

@@ -11,6 +11,10 @@ const target = resolveTarget(process.env);
 if (target.kind === "skip") {
   // One clear line, then an empty, passing run: the dev stage has no test users yet.
   console.log(`[api-integration] SKIPPED: ${target.reason}.`);
+  // In GitHub Actions this shows as a yellow warning on the run, so a skipped dev API suite is not mistaken for a pass.
+  if (process.env["GITHUB_ACTIONS"] === "true") {
+    console.log(`::warning title=Dev API tests skipped::The dev API integration tests did not run: ${target.reason}.`);
+  }
   process.exitCode = 0;
 }
 

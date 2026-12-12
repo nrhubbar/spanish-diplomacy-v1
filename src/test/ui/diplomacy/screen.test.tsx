@@ -25,6 +25,7 @@ import {
 import { t } from "../../../main/i18n";
 import "../../../main/i18n/en/diplomacyScreen";
 import "../../../main/i18n/en/diplomacy";
+import "../../../main/i18n/en/aiDiplomacy";
 
 beforeEach(() => {
   localStorage.clear();
@@ -42,10 +43,10 @@ function show(state: GameState = started(), store = planningStore(state)) {
 describe("the list of sides", () => {
   it("shows the other sides as quiet rows with a stance and a trust bar that has words", () => {
     show();
-    expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: t("diplomacyScreen.sidesHeading") })).toBeInTheDocument();
     // Spain starts with every pair of sides at war.
     const row = screen.getByRole("button", { name: /^Northern Insurgent Command\. At war\. Trusts you 35 of 100\./u });
-    expect(within(row).getByRole("img", { name: "Trusts you 35 of 100" })).toBeInTheDocument();
+    expect(within(row).getByRole("img", { name: t("diplomacyScreen.trust", { trust: "35" }) })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Republican Government/u })).toBeNull();
   });
 
@@ -78,11 +79,11 @@ describe("the list of sides", () => {
   it("opens a side's card on a tap, and goes back to the list", async () => {
     const { user } = show();
     await user.click(screen.getByRole("button", { name: /^Southern Insurgent Command/u }));
-    expect(screen.getByRole("heading", { name: "Southern Insurgent Command" })).toHaveFocus();
-    expect(screen.getByRole("button", { name: "Propose a treaty" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Southern Insurgent Command" })).toHaveFocus(); // wording-ok: name from the scenario or the app, not catalog wording
+    expect(screen.getByRole("button", { name: t("diplomacyScreen.propose") })).toBeInTheDocument();
     expect(screen.getByText(t("diplomacyScreen.nothingInForce"))).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "All sides" }));
-    expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.back") }));
+    expect(screen.getByRole("heading", { name: t("diplomacyScreen.sidesHeading") })).toBeInTheDocument();
   });
 
   it("shows an online game the same sides", () => {
@@ -94,7 +95,7 @@ describe("the list of sides", () => {
         <DiplomacyScreen scenario={spainFull} state={started()} viewer={republic} />
       </OnlineContext>
     );
-    expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: t("diplomacyScreen.sidesHeading") })).toBeInTheDocument();
   });
 });
 
@@ -119,10 +120,16 @@ describe("a side's card", () => {
       screen.getByRole("heading", { name: t("diplomacyScreen.historyHeading") }).parentElement as HTMLElement
     ).getAllByRole("listitem");
     expect(lines[0]).toHaveTextContent("Turn 4");
-    expect(lines[0]).toHaveTextContent("Northern Insurgent Command kept its word to Republican Government.");
+    expect(lines[0]).toHaveTextContent(
+      t("aiDiplomacy.keptWordAnywhere", { others: "Republican Government", side: "Northern Insurgent Command" })
+    );
     expect(lines[0]).toHaveTextContent("+2");
     expect(lines[1]).toHaveTextContent(
-      "Northern Insurgent Command broke a promise to Republican Government by attacking."
+      t("diplomacyScreen.ledger.broke", {
+        from: "Northern Insurgent Command",
+        how: "attacking",
+        to: "Republican Government"
+      })
     );
     expect(lines[1]).toHaveTextContent("\u221240");
   });
@@ -147,8 +154,8 @@ describe("a side's card", () => {
       toScreen(openSide(north));
     });
     expect(screen.getByText("Until turn 9")).toBeInTheDocument();
-    expect(screen.getByText("It takes a turn and costs 5 trust.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /^Give notice/u }));
+    expect(screen.getByText(t("diplomacyScreen.noticeCost", { cost: "5" }))).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${t("diplomacyScreen.noticeButton")}`, "u") }));
     await waitFor(() => {
       expect(store.getState().game.view?.state.diplomacy?.intents).toEqual([{ by: republic, how: "notice", id: "t1" }]);
     });
@@ -164,10 +171,13 @@ describe("a side's card", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    await user.click(screen.getByRole("button", { name: /^Leave now/u }));
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${t("diplomacyScreen.leaveNow")}`, "u") }));
     const warning = screen.getByRole("alertdialog", { name: t("diplomacyScreen.breachTitle") });
     expect(warning).toHaveTextContent(
-      "This would break your promise to Northern Insurgent Command (defensive pact: leaving a pact without notice)."
+      t("diplomacyScreen.breachLine", {
+        names: "Northern Insurgent Command",
+        what: "defensive pact: leaving a pact without notice"
+      })
     );
     expect(warning).toHaveTextContent("40 points less");
     await user.click(within(warning).getByRole("button", { name: "Cancel" }));
@@ -181,13 +191,13 @@ describe("the treaty builder", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    await shown.user.click(screen.getByRole("button", { name: "Propose a treaty" }));
+    await shown.user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
     return shown;
   }
 
   it("starts empty, with who it is with, and asks to add something", async () => {
     await build();
-    expect(screen.getByRole("heading", { name: "Propose a treaty" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: t("diplomacyScreen.builderTitle") })).toHaveFocus();
     expect(screen.getByRole("button", { name: /^Northern Insurgent Command/u })).toHaveAttribute(
       "aria-pressed",
       "true"
@@ -202,13 +212,15 @@ describe("the treaty builder", () => {
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.transfer") }));
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToAsk") }));
-    await user.click(screen.getByRole("button", { name: "Military Access" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.passage") }));
     const plain = screen.getByRole("heading", { name: t("diplomacyScreen.summaryHeading") })
       .parentElement as HTMLElement;
-    expect(plain).toHaveTextContent("You offer: Republican Government gives Northern Insurgent Command 5 Funds.");
+    expect(plain).toHaveTextContent(
+      t("diplomacyScreen.summaryOffer", { clauses: "Republican Government gives Northern Insurgent Command 5 Funds." })
+    );
     expect(plain).toHaveTextContent("You ask: ");
-    expect(plain).toHaveTextContent("has Military Access to");
-    expect(plain).toHaveTextContent("It lasts 3 turns.");
+    expect(plain).toHaveTextContent("has Military Access to"); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
+    expect(plain).toHaveTextContent(t("diplomacyScreen.summaryLasts", { turns: "3 turns" }));
   });
 
   it("changes an amount by one with the stepper, within the scenario's largest", async () => {

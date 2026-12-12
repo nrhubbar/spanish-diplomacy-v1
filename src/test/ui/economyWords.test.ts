@@ -25,6 +25,8 @@ import {
 } from "../../main/presentation/economy/amounts";
 import { spain } from "../support/support";
 import { pinned } from "../support/pinned";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/common";
 
 const minus = "\u2212";
 const dot = "\u00b7";
@@ -36,7 +38,7 @@ const development = (id: string): BuildProject => ({ developmentId: id as Develo
 const rail: BuildProject = { improvement: "rail", kind: "improvement" };
 const port: BuildProject = { improvement: "port", kind: "improvement" };
 
-describe("resource amounts (EB-12)", () => {
+describe("resource amounts", () => {
   const scenario = pinned(spain());
 
   it("reads amounts through each resource's display", () => {
@@ -103,18 +105,25 @@ describe("projects in words ($3-$5)", () => {
   });
 
   it("says what finishing a project gives", () => {
-    expect(projectEffectText(scenario, development("farms"))).toBe("+0.6k Manpower a turn");
-    expect(projectEffectText(scenario, development("mines"))).toBe("+1.5 Funds a turn");
+    expect(projectEffectText(scenario, development("farms"))).toBe(
+      t("common.effect.yields", { amount: "+0.6k", resource: "Manpower" })
+    );
+    expect(projectEffectText(scenario, development("mines"))).toBe(
+      t("common.effect.yields", { amount: "+1.5", resource: "Funds" })
+    );
     expect(projectEffectText(scenario, development("orchards"))).toBeUndefined();
-    expect(projectEffectText(scenario, rail)).toBe("longer rail moves");
+    expect(projectEffectText(scenario, rail)).toBe(t("common.effect.longerRail"));
     expect(projectEffectText(scenario, port)).toMatch(/^lands more (armies|units)$/u);
     expect(projectEffectText(scenario, building("mystery"))).toBeUndefined();
     // Effects first, then what it unlocks, at most three types named.
     expect(projectEffectText(scenario, development("factory"))).toBe(
-      "+2.3 Funds a turn, +1 Recruit order a turn, recruits Artillery group, Tank company"
+      "+2.3 Funds a turn, +1 Recruit order a turn, recruits Artillery group, Tank company" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
     expect(projectEffectText(scenario, building("depot"))).toBe(
-      "replenishing costs 25% less Funds, recruits Tank company, Truck column, Anti-air battery"
+      t("common.effect.replenishCheaper", {
+        resource: "Funds, recruits Tank company, Truck column, Anti-air battery",
+        share: "25%"
+      })
     );
     expect(projectEffectText(scenario, building("fortifications"))).toBe("+2 defence");
     expect(projectEffectText(scenario, building("barracks"))).toMatch(

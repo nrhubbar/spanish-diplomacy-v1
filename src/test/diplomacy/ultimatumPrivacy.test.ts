@@ -58,7 +58,7 @@ const march: Order = {
   to: place,
   unitId: "rep-wad-ras-1" as never
 };
-const demand: Clause = { from: north, territoryIds: [place], to: republic, type: "passage" };
+const demand: Clause = { from: north, to: republic, type: "passage" };
 const ultimatum = (
   orders: readonly Order[] = [march],
   clauses: readonly Clause[] = [demand],

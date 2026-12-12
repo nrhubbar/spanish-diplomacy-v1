@@ -3,8 +3,10 @@ import { omit } from "../engine/objects";
 import type { FactionId, Scenario } from "../engine/types";
 import { applyChat } from "./chat";
 import { pausedClock, planningBudgetMs, playersOf, runningClock, runningClocks } from "./clock";
+import { initialGameState } from "../engine/resolution";
 import { createGame, resumeGame } from "./service";
 import type { CommandResult, FactionOrders, GameId, GameRecord, PlayerId, Seat, SeatClock } from "./types";
+import { recordSchemaVersion, rulesVersion } from "./types";
 
 /**
  * The rules only an online game has: a lobby whose seats people take and give back, a host who
@@ -33,6 +35,7 @@ export type OnlineRefusalCode =
   | "deadline-passed"
   | "game-ended"
   | "game-stopped"
+  | "game-stuck"
   | "in-lobby"
   | "no-request"
   | "not-host"
@@ -42,6 +45,7 @@ export type OnlineRefusalCode =
   | "not-your-seat"
   | "request-pending"
   | "seat-taken"
+  | "setting-up"
   | "turn-ended"
   | "unknown-seat"
   | "version-mismatch"
@@ -71,9 +75,18 @@ export const everyoneEnded = (record: GameRecord): boolean =>
 
 /** Why nobody may play the game now (in its lobby, paused or over), or nothing. */
 export function notPlaying(record: GameRecord): { readonly code: OnlineRefusalCode } | undefined {
+  const waiting = notReady(record);
+  if (waiting !== undefined) return waiting;
   if (record.status === "ended") return { code: "game-ended" };
   if (record.phase === "lobby") return { code: "not-started" };
   if (record.status === "stopped") return { code: "game-stopped" };
+  return undefined;
+}
+
+/** A game nobody may touch yet ("setting-up") or ever again ("stuck"): its own code, else nothing. */
+export function notReady(record: GameRecord): { readonly code: OnlineRefusalCode } | undefined {
+  if (record.status === "setting-up") return { code: "setting-up" };
+  if (record.status === "stuck") return { code: "game-stuck" };
   return undefined;
 }
 
@@ -116,6 +129,50 @@ export function openLobby(
 }
 
 /**
+ * What CreateGame stores at once: the lobby as it will be, but with the starting board only and no
+ * turn opened (no computer has planned), at version 0 and status "setting-up". The worker's
+ * `finishSetup` makes it the real lobby (version 1). Cheap: no planning runs in the request.
+ */
+export function pendingLobby(scenario: Scenario, lobby: NewLobby): GameRecord | undefined {
+  const hostSeat = lobby.hostSeat ?? scenario.factions[0]?.id;
+  if (hostSeat === undefined || !hasFaction(scenario, hostSeat)) return undefined;
+  const seats = Object.fromEntries(
+    scenario.factions.map((faction): [FactionId, Seat] => [
+      faction.id,
+      faction.id === hostSeat ? { kind: "human", playerId: lobby.hostId } : { kind: "computer" }
+    ])
+  );
+  return {
+    clocks: {},
+    gameId: lobby.gameId,
+    orders: {},
+    phase: "lobby",
+    planningEntropy: "",
+    rulesVersion,
+    scenarioId: scenario.id,
+    scenarioVersion: lobby.scenarioVersion,
+    schemaVersion: recordSchemaVersion,
+    seats,
+    state: initialGameState(scenario),
+    status: "setting-up",
+    timerMinutes: lobby.timerMinutes,
+    turns: [],
+    version: 0
+  };
+}
+
+/** The worker's half of CreateGame: a pending lobby becomes the lobby `openLobby` makes, one version on. */
+export function finishSetup(scenario: Scenario, pending: GameRecord, now: number, planning: Uint8Array): GameRecord {
+  const game = {
+    gameId: pending.gameId,
+    scenarioVersion: pending.scenarioVersion,
+    seats: pending.seats,
+    timerMinutes: pending.timerMinutes
+  };
+  return { ...createGame(scenario, game, now, planning), phase: "lobby", version: pending.version + 1 };
+}
+
+/**
  * The host's Start: a lobby becomes a game whose open seats the computer plays, on a fresh first
  * turn (`planning`); a paused game resumes. Every seat's clock runs with the turn, so what a seat
  * shows agrees with the server's deadline.
@@ -130,24 +187,8 @@ export function startGame(
   if (record.status === "ended") return refused("game-ended");
   if (record.phase === undefined && record.status === "planning") return accepted(record);
   if (record.phase === "lobby") {
-    const game = {
-      gameId: record.gameId,
-      scenarioVersion: start.scenarioVersion,
-      seats: record.seats,
-      timerMinutes: record.timerMinutes
-    };
-    // Every other person must have pressed Ready: the host's Start is the host's own.
-    const waiting = (Object.entries(record.seats) as [FactionId, Seat][]).some(
-      ([id, seat]) => seat.kind === "human" && seat.playerId !== actor.playerId && !(record.ready ?? []).includes(id)
-    );
-    if (waiting) return refused("not-ready");
-    const made = createGame(scenario, game, start.now, start.planning);
-    // The lobby talk goes on into the game (its counts do not).
-    const started =
-      record.state.chat === undefined
-        ? made
-        : { ...made, state: { ...made.state, chat: omit(record.state.chat, "acts") } };
-    return accepted({ ...started, clocks: runningClocks(started, start.now), version: record.version + 1 });
+    const waiting = lobbyWaiting(record, actor);
+    return waiting === undefined ? accepted(startLobby(scenario, record, start)) : refused(waiting);
   }
   // A game stopped because this server lacks its rules or scenario data cannot be played by this code.
   if (record.stopReason === "needs-version") return refused("version-mismatch");
@@ -155,6 +196,49 @@ export function startGame(
   if (record.stopReason === "too-large") return refused("game-stopped");
   const resumed = resumeGame(record, start.now);
   return accepted({ ...resumed, clocks: runningClocks(resumed, start.now) });
+}
+
+/** Why the host may not start this lobby yet: not the host, or another person has not pressed Ready. */
+function lobbyWaiting(record: GameRecord, actor: Actor): "not-host" | "not-ready" | undefined {
+  if (!actor.host) return "not-host";
+  // Every other person must have pressed Ready: the host's Start is the host's own.
+  const waiting = (Object.entries(record.seats) as [FactionId, Seat][]).some(
+    ([id, seat]) => seat.kind === "human" && seat.playerId !== actor.playerId && !(record.ready ?? []).includes(id)
+  );
+  return waiting ? "not-ready" : undefined;
+}
+
+/**
+ * The online server's Start of a lobby, in two halves so no request plans a turn: this one (the
+ * request) checks the host may start it and keeps the lobby as it is, marked "setting-up" and no
+ * longer a lobby, one version on. The worker's half is `startLobby`. Anything but a lobby is for
+ * `startGame` (a repeat, a resume).
+ */
+export function pendingStart(record: GameRecord, actor: Actor): OnlineResult {
+  const waiting = lobbyWaiting(record, actor);
+  if (waiting !== undefined) return refused(waiting);
+  return accepted({ ...omit(record, "phase"), status: "setting-up", version: record.version + 1 });
+}
+
+/** A lobby (or one `pendingStart` marked) as the game it starts, on fresh first plans, one version on. */
+export function startLobby(
+  scenario: Scenario,
+  record: GameRecord,
+  start: { readonly now: number; readonly planning: Uint8Array; readonly scenarioVersion: string }
+): GameRecord {
+  const game = {
+    gameId: record.gameId,
+    scenarioVersion: start.scenarioVersion,
+    seats: record.seats,
+    timerMinutes: record.timerMinutes
+  };
+  const made = createGame(scenario, game, start.now, start.planning);
+  // The lobby talk goes on into the game (its counts do not).
+  const started =
+    record.state.chat === undefined
+      ? made
+      : { ...made, state: { ...made.state, chat: omit(record.state.chat, "acts") } };
+  return { ...started, clocks: runningClocks(started, start.now), version: record.version + 1 };
 }
 
 /** The host's pause: only while one person holds every human seat, so nobody else loses time. */

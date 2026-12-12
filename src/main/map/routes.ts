@@ -2,6 +2,7 @@ import { orderLine } from "../engine/network/lines";
 import type {
   BattleOutcome,
   BattleResult,
+  ConnectionDefinition,
   FactionId,
   GameState,
   MoveLeg,
@@ -357,4 +358,14 @@ function distance(a: MapPoint, b: MapPoint): number {
 function normalOf(a: MapPoint, b: MapPoint): MapPoint {
   const length = distance(a, b);
   return length === 0 ? { x: 0, y: 0 } : { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
+}
+
+/**
+ * The sea links the map draws as dashed lanes: only direct crossings between two coasts. A link
+ * that starts or ends in a sea zone needs no line, since the zones' shared borders show it.
+ */
+export function seaLanes(scenario: Scenario): readonly ConnectionDefinition[] {
+  return scenario.connections.filter(
+    (connection) => connection.kind === "sea" && !connection.between.some((id) => scenario.index.seaZones.has(id))
+  );
 }

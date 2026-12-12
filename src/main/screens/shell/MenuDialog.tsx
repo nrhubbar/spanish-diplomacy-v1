@@ -3,7 +3,7 @@ import { ShellIcon } from "../../components/header/ShellIcon";
 import "../../i18n/en/shell";
 import { useT } from "../../i18n/useT";
 
-/** One page of Menu: its list, or a page a row opens (Rules, Legend, Settings...). */
+/** One page of Menu: its list, or a page a row opens (Settings). */
 export interface MenuPage {
   /** The link above the title back to Menu's list; the list itself has none. */
   readonly back?: { readonly label: string; readonly onBack: () => void };

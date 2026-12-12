@@ -7,6 +7,7 @@ node = "24.17.0"
 java = "temurin-21.0.13+9.0.LTS"
 git-lfs = "3.8.1"
 aws-cli = "2.41.1"
+smithy = "1.75.1"
 
 [tasks.setup]
 description = "Install Git LFS hooks, pull LFS files, and install npm dependencies"

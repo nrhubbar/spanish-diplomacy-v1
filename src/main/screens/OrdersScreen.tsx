@@ -33,7 +33,6 @@ import { placeOf, placeUnitIds, planOrders, type PlanningSession } from "../stat
 import { canGuide } from "../tutorial/eligibility";
 import { TutorialLoader } from "../tutorial/Loader";
 import { guideHolds, tutorialWanted } from "../state/tutorialSlice";
-import { BriefingView } from "./BriefingView";
 import { DragLayer } from "./DragLayer";
 import { ordersCard } from "./cards/OrdersCard";
 import { productionCard } from "./cards/ProductionCard";
@@ -230,11 +229,8 @@ function Orders({
       ]
     : [];
   const more = useMore({
-    briefing: <BriefingView factionId={factionId} scenario={scenario} state={game.state} />,
     extra: guideRows,
-    game: game.state,
-    scenario,
-    view
+    scenario
   });
   // Asked from Menu: Menu steps aside for the guide.
   useEffect(() => {

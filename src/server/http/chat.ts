@@ -1,6 +1,6 @@
 import { tableId } from "../../main/engine/chat/state";
 import type { ChatState, FactionId } from "../../main/engine/types";
-import type { ParsedRequest } from "../../main/game/api";
+import type { ParsedRequest } from "./request";
 import { parseCommand } from "../../main/game/commandSchema";
 import { notPlaying, sayInLobby, type OnlineRefusalCode } from "../../main/game/online";
 import { seatsOf } from "../../main/game/projection";

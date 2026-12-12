@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/card";
 
 // The steps of a turn that several suites share: starting a game, the bottom bar and the
 // top bar's Menu, selecting a place, the card's folds and the Units section's order groups, Move or attack and its targets, and ending
@@ -9,7 +11,7 @@ export type BarButton = "map" | "orders" | "report";
 
 /**
  * A bottom-bar button. Found by its `data-bar`, because its words also begin other buttons'
- * names ("Map layers", "Turn report") and Orders carries a count.
+ * names ("Turn report") and Orders carries a count.
  */
 export function bar(page: Page, id: BarButton): Locator {
   return page.locator(`.bottom-bar [data-bar="${id}"]`);
@@ -41,7 +43,7 @@ export async function openMenu(page: Page): Promise<Locator> {
   return menu;
 }
 
-/** Opens a page of Menu by its row (Rules, Legend, Map layers, Settings, Briefing). */
+/** Opens a page of Menu by its row (Settings). */
 export async function openMenuPage(page: Page, row: string): Promise<Locator> {
   const menu = menuDialog(page);
   if (!(await menu.isVisible())) await openMenu(page);
@@ -52,10 +54,10 @@ export async function openMenuPage(page: Page, row: string): Promise<Locator> {
 
 /**
  * Setup's start button, in its bar at the foot: "Start as {side}" for
- * the one player at this device, "Start the campaign" for several or none.
+ * the one player at this device, "Start" for several or none.
  */
 export function startButton(page: Page): Locator {
-  return page.getByRole("button", { name: /^Start (as .+|the campaign)$/ });
+  return page.getByRole("button", { name: /^Start( as .+)?$/ });
 }
 
 /**
@@ -159,7 +161,9 @@ export async function tickAll(page: Page): Promise<void> {
  */
 export async function chooseMove(page: Page, { tick = true }: { readonly tick?: boolean } = {}): Promise<void> {
   if (tick) await tickAll(page);
-  await cardHost(page).getByRole("button", { exact: true, name: "Move or attack" }).click();
+  await cardHost(page)
+    .getByRole("button", { exact: true, name: t("card.rowMove") })
+    .click();
   await expect(cardHost(page).getByRole("list", { name: /^Move from / })).toBeVisible();
 }
 
@@ -178,9 +182,9 @@ export async function giveOrderTo(page: Page, place: string): Promise<void> {
 
 /** End turn opens the Orders list; Send orders, its last button, ends the turn. */
 export async function sendOrders(page: Page): Promise<void> {
-  await page.getByRole("button", { exact: true, name: "End turn" }).click();
+  await page.getByRole("button", { exact: true, name: "End" }).click();
   const orders = page.getByRole("complementary", { exact: true, name: "Orders" });
-  await orders.getByRole("button", { exact: true, name: "Send orders" }).click();
+  await orders.getByRole("button", { exact: true, name: "Send" }).click();
   await expect(orders).toHaveCount(0);
 }
 

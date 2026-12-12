@@ -1,5 +1,6 @@
 import { type JSX, useState } from "react";
 import type { ForceOffer, TargetOffer } from "../../engine/actions";
+import { placeIds } from "../../engine/lookup";
 import type { Refusal, Scenario, TerritoryId, UnitId } from "../../engine/types";
 import { Fold } from "../../components/Fold";
 import { useAppDispatch } from "../../hooks";
@@ -80,6 +81,7 @@ export function TargetList({
                       <>
                         <button
                           aria-expanded={open}
+                          aria-label={t("card.routeOf", { place: row.name })}
                           className="row-button route-toggle"
                           onClick={() => {
                             setRouting(open ? undefined : id);
@@ -87,7 +89,7 @@ export function TargetList({
                           type="button"
                         >
                           <OrderIcon kind="route" />
-                          <span>{t("card.routeOf", { place: row.name })}</span>
+                          <span>{t("card.route")}</span>
                         </button>
                         {open ? (
                           <PickList
@@ -205,7 +207,7 @@ export function ForceFolds({
   const refusals = target === undefined ? new Map<UnitId, Refusal>() : forceBlocks(scenario, session, target);
   const blockedHere = (from: TerritoryId): readonly UnitId[] =>
     [...refusals.keys()].filter((id) => state.units[id]?.territoryId === from);
-  const sections = scenario.territories.flatMap(({ id }) => {
+  const sections = placeIds(scenario).flatMap((id) => {
     const force = forces.find((each) => each.from === id);
     const left = blockedHere(id);
     return force !== undefined || left.some((unitId) => blockKindOf(refusals.get(unitId) as Refusal) === "rail")
@@ -247,7 +249,8 @@ export function ForceFolds({
                 row={{
                   icon: sent ? "remove" : "add",
                   id: from,
-                  label: sent ? t("card.removeNamed", { name: place }) : t("card.addNamed", { name: place }),
+                  label: sent ? t("card.remove") : t("card.add"),
+                  name: sent ? t("card.removeNamed", { name: place }) : t("card.addNamed", { name: place }),
                   onPress: () => dispatch(toggleProposalForce(from)),
                   pressed: sent,
                   ...(reason === undefined ? {} : { reason })

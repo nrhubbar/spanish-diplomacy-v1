@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router";
@@ -42,14 +42,29 @@ describe("Settings", () => {
 });
 
 describe("Credits", () => {
-  it("has five closed sections, named for what they credit", () => {
+  it("has six closed sections, named for what they credit", () => {
     show("credits");
     const titles = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
     expect(titles).toEqual(
-      ["music", "effects", "maps", "icons", "software"].map((key) => t(`home.credits.${key}` as "home.credits.music"))
+      ["music", "effects", "fonts", "icons", "maps", "software"].map((key) =>
+        t(`home.credits.${key}` as "home.credits.music")
+      )
     );
     expect(document.querySelectorAll("details.credit-section[open]")).toHaveLength(0);
     expect(screen.getAllByRole("button")[0]).toHaveTextContent(t("home.back"));
+  });
+
+  it("shows every work as a card with its name, author and licence, and a Source link where it has one", () => {
+    show("credits");
+    const track = screen.getByRole("heading", { name: t("home.credits.work.shadows") }).closest("article");
+    expect(track).toHaveTextContent(t("home.credits.work.shadowsBy"));
+    expect(within(track as HTMLElement).getAllByRole("link")).toHaveLength(2);
+    expect(within(track as HTMLElement).getByRole("link", { name: t("home.credits.source") })).toBeInTheDocument();
+    const fonts = screen.getByRole("heading", { name: t("home.credits.fontsName") }).closest("article");
+    expect(fonts).toHaveTextContent(t("home.credits.fontsNotBundled"));
+    expect(within(fonts as HTMLElement).queryByRole("link")).toBeNull();
+    const lucide = screen.getByRole("heading", { name: t("home.credits.lucideName") }).closest("article");
+    expect(lucide?.querySelector("details.licence")).toHaveTextContent(t("home.credits.licence"));
   });
 
   it("fetches the software list when Software opens, and lists each library", async () => {
@@ -59,7 +74,10 @@ describe("Credits", () => {
     const user = show("credits");
     expect(fetcher).not.toHaveBeenCalled();
     await user.click(screen.getByRole("heading", { name: t("home.credits.software") }));
-    expect(await screen.findByText("react 19.0.0, MIT")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "react 19.0.0" })).toBeInTheDocument();
+    const card = screen.getByRole("heading", { name: "react 19.0.0" }).closest("article");
+    expect(card).toHaveTextContent("MIT");
+    expect(card?.querySelector("details.licence")).toHaveTextContent(t("home.credits.licence"));
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 

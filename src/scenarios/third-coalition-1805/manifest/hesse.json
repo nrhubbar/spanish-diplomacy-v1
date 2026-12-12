@@ -243,7 +243,7 @@
         "hesse"
       ],
       "cost": {
-        "funds": 8,
+        "funds": 7,
         "manpower": 3
       },
       "turns": 2,
@@ -259,7 +259,7 @@
           }
         }
       ],
-      "note": "Design note: Hessian jaegers were known from the American war. Priced 11 by the table."
+      "note": "Design note: Hessian jaegers were known from the American war. Priced 11 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "hesse-kassel-guard",
@@ -271,7 +271,7 @@
         "hesse"
       ],
       "cost": {
-        "funds": 10,
+        "funds": 9,
         "manpower": 6
       },
       "turns": 3,
@@ -296,7 +296,7 @@
           }
         }
       ],
-      "note": "Design note: The Hessian Guard was the elector's pride. Priced 16 by the table."
+      "note": "Design note: The Hessian Guard was the elector's pride. Priced 16 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "hesse-darmstadt-chevaulegers",
@@ -308,7 +308,7 @@
         "hesse"
       ],
       "cost": {
-        "funds": 11
+        "funds": 9
       },
       "turns": 2,
       "requires": [
@@ -332,7 +332,7 @@
           }
         }
       ],
-      "note": "Design note: Hesse-Darmstadt kept a small cavalry contingent. Priced 11 by the table."
+      "note": "Design note: Hesse-Darmstadt kept a small cavalry contingent. Priced 11 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "hesse-skirmishers",

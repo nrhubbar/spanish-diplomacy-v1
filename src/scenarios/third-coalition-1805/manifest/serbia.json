@@ -255,7 +255,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 1,
@@ -276,7 +276,7 @@
           "sourceId": "petrovich-1976"
         }
       ],
-      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 8, chosen 8."
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 8, chosen 8. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "serbia-headmens-levy",
@@ -774,7 +774,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 2
       },
       "turns": 2,
@@ -795,7 +795,7 @@
           "sourceId": "petrovich-1976"
         }
       ],
-      "note": "design note: riders from the lands along the Sava. Price: suggested 11, chosen 11."
+      "note": "design note: riders from the lands along the Sava. Price: suggested 11, chosen 11. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "serbia-captured-guns",
@@ -808,7 +808,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 14,
+        "funds": 13,
         "manpower": 1
       },
       "turns": 2,
@@ -840,7 +840,7 @@
           "sourceId": "enwiki-first-serbian-uprising"
         }
       ],
-      "note": "design note: the Serbs took Ottoman guns. Price: suggested 15, chosen 15."
+      "note": "design note: the Serbs took Ottoman guns. Price: suggested 15, chosen 15. Lowered below the recruit price so it is a real saving, not a plain sale."
     }
   ],
   "plan": {

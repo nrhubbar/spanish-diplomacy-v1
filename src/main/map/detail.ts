@@ -5,6 +5,7 @@ import type { SemanticLevel } from "./camera";
 import type { MapFit } from "./mapFit";
 import { intersects } from "./placement";
 import type { MarkerSize, MarkerSpot } from "./shapes";
+import { measuredSize } from "./textMeasure";
 
 /**
  * How much of its forces a territory draws, chosen by its size on the
@@ -160,9 +161,34 @@ function pad(rect: MapRect, by: number): MapRect {
   return { height: rect.height + 2 * by, width: rect.width + 2 * by, x: rect.x - by, y: rect.y - by };
 }
 
-/** How wide a name prints, in pixels, at a text size: a bold serif face runs wide, and its halo adds a little. */
+/**
+ * The label face as the map's stylesheet sets it: bold serif, in small capitals. The family list is
+ * `--serif` in `styles/_base.scss`; keep the two the same.
+ */
+const labelFace = (labelPx: number): string =>
+  `small-caps 700 ${labelPx}px "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif`;
+
+/** Room added to a name's measured width for its paper halo, in pixels. */
+const labelHalo = 4;
+
+/** The room a name takes: its width with the halo, and how far its line reaches above and below the baseline. */
+export interface NameBox {
+  readonly ascent: number;
+  readonly descent: number;
+  readonly width: number;
+}
+
+/** A name's box at a text size, measured in the browser; without a canvas, an estimate. */
+export function nameBox(name: string, labelPx: number): NameBox {
+  const size = measuredSize(name, labelFace(labelPx));
+  return size === undefined
+    ? { ascent: labelPx * 0.93, descent: labelPx * 0.37, width: Math.ceil(name.length * labelPx * 0.68) + labelHalo }
+    : { ascent: size.ascent, descent: size.descent, width: Math.ceil(size.width) + labelHalo };
+}
+
+/** How wide a name prints, in pixels, at a text size. */
 export function nameWidth(name: string, labelPx: number): number {
-  return Math.ceil(name.length * labelPx * 0.68) + 4;
+  return nameBox(name, labelPx).width;
 }
 
 /** The rectangle of a label on screen, in pixels from the map's origin. */
@@ -414,12 +440,12 @@ export function nameRequests(
 ): readonly LabelRequest[] {
   return [...map.territories].flatMap(([territoryId, entry]): LabelRequest[] => {
     if (entry.label.tier === "detail" && level === "overview") return [];
-    const width = nameWidth(territoryName(scenario, territoryId), labelPx);
+    const { ascent, descent, width } = nameBox(territoryName(scenario, territoryId), labelPx);
     const control = game.control[territoryId];
     return [
       {
-        height: labelPx * 1.3,
-        offset: { x: -width / 2, y: -labelPx * 0.93 },
+        height: ascent + descent,
+        offset: { x: -width / 2, y: -ascent },
         own: viewer !== undefined && control?.kind === "controlled" && control.factionId === viewer,
         point: entry.label,
         room: fit.territories.get(territoryId)?.spot.room ?? 0,

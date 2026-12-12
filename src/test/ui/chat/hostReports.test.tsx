@@ -90,13 +90,17 @@ describe("the host's reported messages", () => {
       )
     );
     expect(await screen.findByText(/reported a message in the table on turn 2: Abuse\./u)).toBeInTheDocument();
-    expect(screen.getByText("A message in a conversation you are not in was reported on turn 3.")).toBeInTheDocument();
+    expect(screen.getByText(t("chatScreen.reported.hidden", { turn: "3" }))).toBeInTheDocument();
   });
 
   it("clears a report by its handle", async () => {
     const clear = vi.fn(() => Promise.resolve<ChatReply>({ ok: true }));
     show(hostPort(() => Promise.resolve([full, hidden]), clear));
-    await userEvent.click(await screen.findByRole("button", { name: "Clear report 2 of 2, from turn 3" }));
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: t("chatScreen.reported.clearLabel", { count: "2", n: "2", turn: "3" })
+      })
+    );
     expect(clear).toHaveBeenCalledWith("h2");
     await waitFor(() => {
       expect(screen.queryByText(/not in was reported/u)).toBeNull();
@@ -113,7 +117,11 @@ describe("the host's reported messages", () => {
     ];
     show(hostPort(reports, () => Promise.resolve(replies.shift() ?? { ok: true })));
     const press = async (): Promise<void> => {
-      await userEvent.click(await screen.findByRole("button", { name: "Clear report 1 of 1, from turn 3" }));
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: t("chatScreen.reported.clearLabel", { count: "1", n: "1", turn: "3" })
+        })
+      );
     };
     await press();
     expect(await screen.findByRole("alert")).toHaveTextContent(t("chatScreen.reported.gone"));
@@ -135,7 +143,11 @@ describe("the host's reported messages", () => {
         () => Promise.reject(new Error("down"))
       )
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Clear report 1 of 1, from turn 3" }));
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: t("chatScreen.reported.clearLabel", { count: "1", n: "1", turn: "3" })
+      })
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent(t("chatScreen.notSent"));
   });
 });
@@ -178,7 +190,9 @@ describe("showing the message", () => {
         </ChatPortProvider>
       </Provider>
     );
-    const buttons = await screen.findAllByRole("button", { name: "Show the message of report 1 of 2" });
+    const buttons = await screen.findAllByRole("button", {
+      name: t("chatScreen.reported.showLabel", { count: "2", n: "1" })
+    });
     expect(buttons).toHaveLength(1);
     await userEvent.click(buttons[0] as HTMLElement);
     await waitFor(() => {
@@ -204,7 +218,11 @@ describe("what the list guards against", () => {
     const replies: ChatReply[] = [{ ok: false, refusal: { code: "not-host", online: true } }, { ok: true }];
     show(hostPort(reports, () => Promise.resolve(replies.shift() ?? { ok: true })));
     const clearIt = async (): Promise<void> => {
-      await userEvent.click(await screen.findByRole("button", { name: "Clear report 2 of 2, from turn 3" }));
+      await userEvent.click(
+        await screen.findByRole("button", {
+          name: t("chatScreen.reported.clearLabel", { count: "2", n: "2", turn: "3" })
+        })
+      );
     };
     await clearIt();
     await waitFor(() => {
@@ -267,7 +285,7 @@ describe("what the list guards against", () => {
     );
     expect(await screen.findByText(/Something else\./u)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Show the message/u })).toHaveLength(1);
-    expect(screen.getByText("A message in a conversation you are not in was reported on turn 4.")).toBeInTheDocument();
+    expect(screen.getByText(t("chatScreen.reported.hidden", { turn: "4" }))).toBeInTheDocument();
   });
 
   it("moves the keyboard to the next row, then to the heading", async () => {
@@ -277,8 +295,14 @@ describe("what the list guards against", () => {
         () => Promise.resolve({ ok: true })
       )
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Clear report 1 of 2, from turn 2" }));
-    const last = await screen.findByRole("button", { name: "Clear report 1 of 1, from turn 3" });
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: t("chatScreen.reported.clearLabel", { count: "2", n: "1", turn: "2" })
+      })
+    );
+    const last = await screen.findByRole("button", {
+      name: t("chatScreen.reported.clearLabel", { count: "1", n: "1", turn: "3" })
+    });
     await waitFor(() => {
       expect(last).toHaveFocus();
     });

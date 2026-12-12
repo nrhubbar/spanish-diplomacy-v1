@@ -5,7 +5,6 @@ import type {
   FactionId,
   GameState,
   Scenario,
-  TerritoryId,
   TurnResolutionResult
 } from "../../main/engine/types";
 import { withoutStart } from "../ai/diplomacy/support";
@@ -38,15 +37,10 @@ export const everyoneAtWar: DiplomacyState = {
   wars: [pair(north, republic), pair(north, south), pair(republic, south)]
 };
 
-/** Military Access from `from` to `to` in `places`, in force from `signedTurn`. */
-export const access = (
-  from: FactionId,
-  to: FactionId,
-  places: readonly TerritoryId[],
-  signedTurn = 0
-): DiplomacyState["treaties"][number] => ({
+/** Military Access from `from` to `to`, in force from `signedTurn`. */
+export const access = (from: FactionId, to: FactionId, signedTurn = 0): DiplomacyState["treaties"][number] => ({
   author: from,
-  clauses: [{ from, territoryIds: places, to, type: "passage" } satisfies Clause],
+  clauses: [{ from, to, type: "passage" } satisfies Clause],
   endTurn: 20,
   id: `${from}-t1`,
   parties: [from, to],

@@ -8,6 +8,7 @@ export const feedback = addMessages({
   "feedback.tooFar": "{place} is too far for these units this turn.",
   "feedback.portFull": "The port at {place} has no room for another landing this turn.",
   "feedback.laneUsed": "The sea lane to {place} already carries a landing this turn.",
+  "feedback.fleetInTheWay": "An enemy fleet bars the way to {place}.",
   "feedback.notAlone": "A general moves with a fighting unit.",
   "feedback.takenBack":
     "{count, plural, one {{unit} has no order now. It is ticked, ready for another.} other {# units have no order now. They are ticked, ready for another.}}",

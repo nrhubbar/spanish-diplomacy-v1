@@ -3,6 +3,7 @@ import {
   bordering,
   fearOf,
   groundIncome,
+  heldWhole,
   holderOfTerritory,
   incomeOf,
   motivesOf,
@@ -14,11 +15,23 @@ import {
   wantOf,
   warBetween
 } from "../../../main/ai/diplomacy/facts";
+import { DEFAULT_AI_THRESHOLDS, aiThresholdsOf } from "../../../main/ai/diplomacy/thresholds";
 import { entriesFor, hostility } from "../../../main/ai/diplomacy/value";
 import { legalMoves } from "../../../main/ai/orders/move";
-import type { Clause, FactionId, GameState, UnitId } from "../../../main/engine/types";
+import type { AiDiplomacyRules, Clause, FactionId, GameState, UnitId } from "../../../main/engine/types";
 import { validateMoveOrder } from "../../../main/engine/validation";
-import { board, f, funds, giveGround, manpower, spainScenario, territoryId, viewOf, withPact } from "./support";
+import {
+  board,
+  f,
+  funds,
+  giveGround,
+  manpower,
+  spainScenario,
+  territoryId,
+  viewOf,
+  withPact,
+  withoutAiDiplomacy
+} from "./support";
 
 const spain = spainScenario();
 const [republic, north, south] = [f("republic"), f("north"), f("south")];
@@ -39,7 +52,7 @@ const everything = (): readonly Clause[] => [
   { from: north, territoryId: territoryId(held(north)), to: republic, type: "hand-ground" },
   { from: north, ...pieceOf(held(north)), territoryId: territoryId(held(north)), to: republic, type: "hand-ground" },
   { from: north, itemId: "anti-tank-guns", to: south, type: "give-item" },
-  { from: north, territoryIds: [territoryId(held(north))], to: south, type: "passage" },
+  { from: north, to: south, type: "passage" },
   { a: north, b: south, type: "trade-agreement" },
   { members: [north, south], pact: "defensive", type: "non-aggression" },
   { members: [north, south, republic], pact: "coalition", type: "non-aggression" },
@@ -178,6 +191,19 @@ describe("what each clause is worth to each side, from the public board", () => 
     expect(hostility(viewOf(spain, mid, north), north, south)).toBe(0.3);
     expect(hostility({ ...view, scenario: { ...spain, diplomacy: undefined } } as never, republic, north)).toBe(0.3);
   });
+
+  it("reads its trust cut-offs from the scenario's thresholds, defaulting when absent", () => {
+    const mid = {
+      ...state,
+      diplomacy: { drafts: [], next: {}, treaties: [], trust: { entries: [], values: { "north>south": 50 } } }
+    };
+    const rules = spain.ai.diplomacy as AiDiplomacyRules;
+    const tuned = { ...spain, ai: { ...spain.ai, diplomacy: { ...rules, thresholds: { coldTrust: 60 } } } };
+    expect(hostility(viewOf(tuned, mid, north), north, south)).toBe(0.7);
+    expect(aiThresholdsOf(spain)).toEqual(DEFAULT_AI_THRESHOLDS);
+    expect(aiThresholdsOf(tuned).transferCap).toBe(30);
+    expect(aiThresholdsOf(withoutAiDiplomacy(spain))).toEqual(DEFAULT_AI_THRESHOLDS);
+  });
 });
 
 describe("public facts", () => {
@@ -188,10 +214,10 @@ describe("public facts", () => {
     expect(resourceIncome(view, republic, funds)).toBeGreaterThan(0);
     expect(strengthOf(view, republic)).toBeGreaterThan(strengthOf(view, south));
     const place = held(republic);
-    const sub = part(place);
     expect(groundIncome(view, territoryId(place))).toBeGreaterThanOrEqual(0);
-    expect(groundIncome(view, territoryId(place), sub)).toBeGreaterThanOrEqual(0);
-    expect(groundIncome(view, territoryId(place), "nowhere" as never)).toBe(0);
+    // Military Access from a side covers exactly the territories it holds whole.
+    expect(heldWhole(view, republic)).toContain(territoryId(place));
+    expect(heldWhole(view, republic).every((id) => !heldWhole(view, north).includes(id))).toBe(true);
     expect(bordering(view, republic, north)).toBe(true);
     expect(bordering(view, republic, north)).toBe(true);
     expect(bordering(view, south, north)).toBe(false);

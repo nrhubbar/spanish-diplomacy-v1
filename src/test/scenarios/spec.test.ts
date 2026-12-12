@@ -74,7 +74,7 @@ describe("published specification", () => {
     expect(createScenarioRegistry(builtInSources).problems).toEqual([]);
   });
 
-  it("finds every map asset for every package (L11)", async () => {
+  it("finds every map asset for every package", async () => {
     for (const summary of testRegistry().list()) {
       const assets = await testRegistry().loadAssets(summary.id);
       expect(assets.geometrySvg.length).toBeGreaterThan(100);
@@ -108,49 +108,49 @@ describe("loader rules", () => {
 
   it.each([
     [
-      "L1 schema",
+      "schema",
       (scenario: Json) => {
         scenario["ruleset"] = "m4-combined-arms";
       },
       "ruleset"
     ],
     [
-      "L1 map schema",
+      "map schema",
       (_scenario: Json, map: Json) => {
         map["specVersion"] = 1;
       },
       "specVersion"
     ],
     [
-      "L2 duplicate ids",
+      "duplicate ids",
       (scenario: Json) => {
         list(scenario["units"]).push(clone(list(scenario["units"])[0]!));
       },
       "(L2)"
     ],
     [
-      "L3 unknown reference",
+      "unknown reference",
       (scenario: Json) => {
         list(scenario["units"])[0]!["cityId"] = "las-palmas";
       },
       "unknown city"
     ],
     [
-      "L3 unknown objective",
+      "unknown objective",
       (scenario: Json) => {
         list(scenario["factions"])[0]!["objectiveTerritoryIds"] = ["atlantis"];
       },
       "unknown territory"
     ],
     [
-      "L4 city outside territory",
+      "city outside territory",
       (scenario: Json) => {
         list(scenario["units"])[0]!["cityId"] = "port-town";
       },
       "(L4)"
     ],
     [
-      "L5 contested duplicates",
+      "contested duplicates",
       (scenario: Json) => {
         list(scenario["territories"])[4]!["initialControl"] = {
           "@type": "contested",
@@ -160,7 +160,7 @@ describe("loader rules", () => {
       "(L5)"
     ],
     [
-      "L5 contested attacker not contesting",
+      "contested attacker not contesting",
       (scenario: Json) => {
         list(scenario["territories"])[4]!["initialControl"] = {
           "@type": "contested",
@@ -170,21 +170,21 @@ describe("loader rules", () => {
       "is not one of the contested factions"
     ],
     [
-      "L6 self loop",
+      "self loop",
       (scenario: Json) => {
         list(scenario["connections"]).push({ "@type": "land", "@data": { between: ["harbor", "harbor"] } });
       },
       "(L6)"
     ],
     [
-      "L6 duplicate connection",
+      "duplicate connection",
       (scenario: Json) => {
         list(scenario["connections"]).push({ "@type": "land", "@data": { between: ["highlands", "westfold"] } });
       },
       "(L6)"
     ],
     [
-      "L7 unreachable",
+      "unreachable",
       (scenario: Json) => {
         scenario["connections"] = list(scenario["connections"]).filter(
           (connection) => !((connection["@data"] as Json)["between"] as string[]).includes("isle")
@@ -193,14 +193,14 @@ describe("loader rules", () => {
       "(L7)"
     ],
     [
-      "L7 isolated but connected",
+      "isolated but connected",
       (scenario: Json) => {
         list(scenario["territories"])[4]!["isolated"] = { reason: "test" };
       },
       "(L7)"
     ],
     [
-      "L8 empty faction",
+      "empty faction",
       (scenario: Json) => {
         scenario["units"] = list(scenario["units"]).filter((unit) => unit["factionId"] !== "blue");
         for (const territory of list(scenario["territories"])) {
@@ -211,217 +211,217 @@ describe("loader rules", () => {
       "(L8)"
     ],
     [
-      "L9 starts at threshold",
+      "starts at threshold",
       (scenario: Json) => {
         list(scenario["territories"])[3]!["initialControl"] = { "@type": "controlled", "@data": { factionId: "red" } };
       },
       "(L9)"
     ],
     [
-      "L10 missing territory entry",
+      "missing territory entry",
       (_scenario: Json, map: Json) => {
         delete (map["territories"] as Json)["isle"];
       },
       'missing "isle"'
     ],
     [
-      "L10 anchor outside view box",
+      "anchor outside view box",
       (_scenario: Json, map: Json) => {
         ((map["territories"] as Json)["harbor"] as Json)["unitAnchor"] = { x: 999, y: 1 };
       },
       "outside the view box"
     ],
     [
-      "L10 missing city position",
+      "missing city position",
       (_scenario: Json, map: Json) => {
         delete (map["cities"] as Json)["port-town"];
       },
       'missing "port-town"'
     ],
     [
-      "L10 region bound to unknown territory",
+      "region bound to unknown territory",
       (_scenario: Json, map: Json) => {
         (map["regions"] as Json)["tf-ghost"] = { territoryId: "ghost" };
       },
       "unknown territory"
     ],
     [
-      "L10 territory without geometry",
+      "territory without geometry",
       (_scenario: Json, map: Json) => {
         delete ((map["territories"] as Json)["isle"] as Json)["shape"];
       },
       "needs a bound SVG region"
     ],
     [
-      "L10 missing unit symbol",
+      "missing unit symbol",
       (_scenario: Json, map: Json) => {
         map["unitSymbols"] = {};
       },
       "unitSymbols"
     ],
     [
-      "L11 missing asset",
+      "missing asset",
       (_scenario: Json, map: Json) => {
         (map["geometry"] as Json)["svg"] = "assets/maps/missing.svg";
       },
       "(L11)"
     ],
     [
-      "L1 unit type without values",
+      "unit type without values",
       (scenario: Json) => {
         delete list(scenario["unitTypes"])[0]!["attack"];
       },
       "unitTypes.0.attack"
     ],
     [
-      "L1 negative unit type value",
+      "negative unit type value",
       (scenario: Json) => {
         list(scenario["unitTypes"])[0]!["defence"] = -1;
       },
       "unitTypes.0.defence"
     ],
     [
-      "L1 fractional unit type value",
+      "fractional unit type value",
       (scenario: Json) => {
         list(scenario["unitTypes"])[0]!["attack"] = 2.5;
       },
       "unitTypes.0.attack"
     ],
     [
-      "L1 army without strength",
+      "army without strength",
       (scenario: Json) => {
         delete list(scenario["units"])[0]!["strength"];
       },
       "units.0.strength"
     ],
     [
-      "L1 army without full strength",
+      "army without full strength",
       (scenario: Json) => {
         delete list(scenario["units"])[0]!["fullStrength"];
       },
       "units.0.fullStrength"
     ],
     [
-      "L1 designation too long",
+      "designation too long",
       (scenario: Json) => {
         list(scenario["units"])[0]!["designation"] = "RANGE";
       },
       "units.0.designation"
     ],
     [
-      "L1 lower-case designation",
+      "lower-case designation",
       (scenario: Json) => {
         list(scenario["units"])[0]!["designation"] = "rr";
       },
       "units.0.designation"
     ],
     [
-      "L1 retired approximateStrength",
+      "retired approximateStrength",
       (scenario: Json) => {
         list(scenario["units"])[0]!["approximateStrength"] = 500;
       },
       "approximateStrength"
     ],
     [
-      "L1 missing combat block",
+      "missing combat block",
       (scenario: Json) => {
         delete scenario["combat"];
       },
       "combat"
     ],
     [
-      "L1 missing d20 block",
+      "missing d20 block",
       (scenario: Json) => {
         delete scenario["d20"];
       },
       "d20"
     ],
     [
-      "L1 table with six columns",
+      "table with six columns",
       (scenario: Json) => {
         list(d20(scenario)["table"]).pop();
       },
       "d20.table"
     ],
     [
-      "L1 table column with twenty scores",
+      "table column with twenty scores",
       (scenario: Json) => {
         (list(d20(scenario)["table"])[3] as unknown as string[]).pop();
       },
       "d20.table.3"
     ],
     [
-      "L1 negative below-1:1 penalty",
+      "negative below-1:1 penalty",
       (scenario: Json) => {
         (d20(scenario)["modifiers"] as Json)["belowOneToOnePenalty"] = -1;
       },
       "d20.modifiers.belowOneToOnePenalty"
     ],
     [
-      "L1 zero digging-in step",
+      "zero digging-in step",
       (scenario: Json) => {
         combat(scenario)["diggingIn"] = { max: 3, perTurn: 0 };
       },
       "combat.diggingIn.perTurn"
     ],
     [
-      "L1 demoralization factor above 1",
+      "demoralization factor above 1",
       (scenario: Json) => {
         combat(scenario)["demoralizationFactor"] = 1.5;
       },
       "combat.demoralizationFactor"
     ],
     [
-      "L1 demoralization factor of 0",
+      "demoralization factor of 0",
       (scenario: Json) => {
         combat(scenario)["demoralizationFactor"] = 0;
       },
       "combat.demoralizationFactor"
     ],
     [
-      "L1 unknown modifier condition",
+      "unknown modifier condition",
       (scenario: Json) => {
         modifier(scenario)["when"] = "sometimes";
       },
       "d20.factionModifiers.0.when"
     ],
     [
-      "L1 negative modifier",
+      "negative modifier",
       (scenario: Json) => {
         modifier(scenario)["defence"] = -1;
       },
       "d20.factionModifiers.0.defence"
     ],
     [
-      "L2 duplicate modifier ids",
+      "duplicate modifier ids",
       (scenario: Json) => {
         list(d20(scenario)["factionModifiers"]).push(clone(modifier(scenario)));
       },
       'd20.factionModifiers: duplicate id "harbor-batteries" (L2)'
     ],
     [
-      "L3 army of an unknown type",
+      "army of an unknown type",
       (scenario: Json) => {
         list(scenario["units"])[0]!["type"] = "cavalry";
       },
       'unknown unit type "cavalry" (L3)'
     ],
     [
-      "L3 modifier for an unknown faction",
+      "modifier for an unknown faction",
       (scenario: Json) => {
         modifier(scenario)["factionId"] = "green";
       },
       'd20.factionModifiers[0].factionId: unknown faction "green" (L3)'
     ],
     [
-      "L12 strength above full strength",
+      "strength above full strength",
       (scenario: Json) => {
         list(scenario["units"])[0]!["strength"] = 501;
       },
       "units[0].strength: 501 men exceeds fullStrength 500 (L12)"
     ],
     [
-      "L13 modifier without effect",
+      "modifier without effect",
       (scenario: Json) => {
         modifier(scenario)["defence"] = 0;
       },
@@ -468,7 +468,7 @@ describe("loader rules", () => {
       urlAssets: {}
     };
     const registry = createScenarioRegistry(sources);
-    expect(registry.problems.map((problem) => problem.message).join("")).toContain("duplicate scenario id");
+    expect(registry.problems.map((problem) => problem.message).join("")).toContain("duplicate scenario id"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("rejects a missing asset when loading", async () => {

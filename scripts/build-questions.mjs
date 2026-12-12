@@ -59,8 +59,8 @@ swap("<title>Milestone 3 Ideation</title>", `<title>${title}</title>`);
 swap('var KEY = "m3-ideation-answers-v1";', `var KEY = "${key}";`);
 swap('["# Milestone 3 ideation answers", ""]', JSON.stringify([`# ${title}: answers`, ""]));
 swap(
-  "lg.appendChild(head); fs.appendChild(lg);",
-  'lg.appendChild(head); if (q.context) lg.appendChild(el("p", "q-ctx", q.context)); fs.appendChild(lg);'
+  "lg.appendChild(head);\n      fs.appendChild(lg);",
+  'lg.appendChild(head);\n      if (q.context) lg.appendChild(el("p", "q-ctx", q.context));\n      fs.appendChild(lg);'
 );
 swap(
   "</style>",
@@ -72,8 +72,8 @@ swap(
   'var short = !(q.options && q.options.length); var nl = el("label", "notes-label", short ? "Your answer" : "Other / notes");'
 );
 swap(
-  'ta.rows = 1; ta.placeholder = "Optional: another option, a condition, or a reason";',
-  'ta.rows = short ? 3 : 1; ta.placeholder = short ? "Type your answer" : "Optional: another option, a condition, or a reason";'
+  'ta.rows = 1;\n      ta.placeholder = "Optional: another option, a condition, or a reason";',
+  'ta.rows = short ? 3 : 1;\n      ta.placeholder = short ? "Type your answer" : "Optional: another option, a condition, or a reason";'
 );
 swap(
   'lines.push("  - Answer: " + (picked.length ? picked.join("; ") : "(no option chosen)"));',

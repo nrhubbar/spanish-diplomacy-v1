@@ -50,35 +50,35 @@ describe("the manifest block", () => {
           find(block, "drill")["branch"] = "nowhere";
         })
       )
-    ).toContain('manifest.items[0].branch: unknown branch "nowhere" (L3)');
+    ).toContain('manifest.items[0].branch: unknown branch "nowhere" (L3)'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           find(block, "columns")["requires"] = [done("ghost")];
         })
       ).join("\n")
-    ).toContain('unknown item "ghost"');
+    ).toContain('unknown item "ghost"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           find(block, "columns")["excludedBy"] = ["ghost"];
         })
       ).join("\n")
-    ).toContain('unknown item "ghost"');
+    ).toContain('unknown item "ghost"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           find(block, "drill")["factions"] = ["green"];
         })
       ).join("\n")
-    ).toContain('unknown faction "green"');
+    ).toContain('unknown faction "green"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           find(block, "loan")["cost"] = { gold: 1 };
         })
       ).join("\n")
-    ).toContain('unknown resource "gold"');
+    ).toContain('unknown resource "gold"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
@@ -87,7 +87,7 @@ describe("the manifest block", () => {
           ];
         })
       ).join("\n")
-    ).toContain('unknown unit type "zeppelin"');
+    ).toContain('unknown unit type "zeppelin"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
@@ -96,7 +96,7 @@ describe("the manifest block", () => {
           ];
         })
       ).join("\n")
-    ).toContain('unknown grade "nope"');
+    ).toContain('unknown grade "nope"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
@@ -117,14 +117,14 @@ describe("the manifest block", () => {
           items(block).push(structuredClone(find(block, "drill")));
         })
       ).join("\n")
-    ).toContain('duplicate id "drill"');
+    ).toContain('duplicate id "drill"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           block["slots"] = { base: 2, max: 1 };
         })
       ).join("\n")
-    ).toContain("base cannot exceed max");
+    ).toContain("base cannot exceed max"); // wording-ok: author or tool message, fixture or id, not player wording
     // Citations are the authoring check's (`citationProblems`), so a shipped copy without them loads.
     expect(
       issuesOf(
@@ -142,28 +142,28 @@ describe("the manifest block", () => {
           find(block, "drill")["factions"] = ["red", "blue"];
         })
       ).join("\n")
-    ).toContain("exactly one faction");
+    ).toContain("exactly one faction"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           find(block, "condor")["factions"] = ["red"];
         })
       ).join("\n")
-    ).toContain("two or more factions");
+    ).toContain("two or more factions"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           find(block, "drill")["tradeable"] = true;
         })
       ).join("\n")
-    ).toContain("only a common item may be tradeable");
+    ).toContain("only a common item may be tradeable"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           find(block, "radios")["effects"] = [{ "@type": "grant-stock", "@data": { amount: { funds: 1 } } }];
         })
       ).join("\n")
-    ).toContain("a tradeable item cannot grant stock, units or buildings");
+    ).toContain("a tradeable item cannot grant stock, units or buildings"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
@@ -177,7 +177,7 @@ describe("the manifest block", () => {
           find(block, "loan")["excludedBy"] = ["drill"];
         })
       ).join("\n")
-    ).toContain("repeatable item cannot be excluded");
+    ).toContain("repeatable item cannot be excluded"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
@@ -185,76 +185,57 @@ describe("the manifest block", () => {
           delete find(block, "loan")["factions"];
         })
       ).join("\n")
-    ).toContain("needs its factions");
+    ).toContain("needs its factions"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
-  it("refuses cycles and chains deeper than three", () => {
+  it("refuses cycles and chains deeper than the cap", () => {
     const cycle = withManifest((block) => {
       find(block, "drill")["requires"] = [done("columns")];
     });
     expect(issuesOf(cycle).join("\n")).toContain("requirement cycle");
-    const deep = withManifest((block) => {
-      items(block).push({
-        id: "fourth",
-        branch: "army",
-        name: "x",
-        description: "x",
-        kind: "unique",
-        factions: ["red"],
-        cost: { funds: 1 },
-        turns: 1,
-        note: "n",
-        requires: [done("columns")],
-        effects: [{ "@type": "rally" }]
+    // drill -> columns is two deep; extend it with items that each need the one before.
+    const chain = (extra: number) =>
+      withManifest((block) => {
+        let previous = "columns";
+        for (let n = 1; n <= extra; n += 1) {
+          const id = `link-${String(n)}`;
+          items(block).push({
+            id,
+            branch: "army",
+            name: "x",
+            description: "x",
+            kind: "unique",
+            factions: ["red"],
+            cost: { funds: 1 },
+            turns: 1,
+            note: "n",
+            requires: [done(previous)],
+            effects: [{ "@type": "rally" }]
+          });
+          previous = id;
+        }
       });
-      find(block, "columns")["requires"] = [done("drill")];
-    });
-    // drill -> columns -> fourth is three deep: allowed.
-    expect(issuesOf(deep)).toEqual([]);
-    const tooDeep = withManifest((block) => {
-      items(block).push({
-        id: "fourth",
-        branch: "army",
-        name: "x",
-        description: "x",
-        kind: "unique",
-        factions: ["red"],
-        cost: { funds: 1 },
-        turns: 1,
-        note: "n",
-        requires: [done("columns")],
-        effects: [{ "@type": "rally" }]
-      });
-      items(block).push({
-        id: "fifth",
-        branch: "army",
-        name: "x",
-        description: "x",
-        kind: "unique",
-        factions: ["red"],
-        cost: { funds: 1 },
-        turns: 1,
-        note: "n",
-        requires: [done("fourth")],
-        effects: [{ "@type": "rally" }]
-      });
-    });
-    expect(issuesOf(tooDeep).join("\n")).toContain(`chains are at most ${String(maxChainDepth)}`);
+    expect(issuesOf(chain(maxChainDepth - 2))).toEqual([]);
+    expect(issuesOf(chain(maxChainDepth - 1)).join("\n")).toContain(`chains are at most ${String(maxChainDepth)}`);
+  });
+
+  it("holds the cap at five", () => {
+    expect(maxChainDepth).toBe(5);
   });
 
   it("refuses an item that can never be reached", () => {
     const blocked = withManifest((block) => {
       find(block, "columns")["excludedBy"] = ["drill"];
     });
-    expect(issuesOf(blocked).join("\n")).toContain('"columns" can never be started');
+    expect(issuesOf(blocked).join("\n")).toContain('"columns" can never be started'); // wording-ok: author or tool message, fixture or id, not player wording
     const stranger = withManifest((block) => {
       find(block, "columns")["requires"] = [done("depot-works")];
     });
-    expect(issuesOf(stranger).join("\n")).toContain('"columns" can never be reached by "red"');
+    expect(issuesOf(stranger).join("\n")).toContain('"columns" can never be reached by "red"'); // wording-ok: author or tool message, fixture or id, not player wording
     const common = withManifest((block) => {
       find(block, "anti-tank")["requires"] = [done("drill")];
     });
-    expect(issuesOf(common).join("\n")).toContain('"anti-tank" can never be reached by "blue"');
+    expect(issuesOf(common).join("\n")).toContain('"anti-tank" can never be reached by "blue"'); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("checks effects", () => {
@@ -263,30 +244,104 @@ describe("the manifest block", () => {
         find(block, "drill")["effects"] = [{ "@type": kind, "@data": data }];
       });
     expect(issuesOf(effect("cost-modifier", { target: "unit", id: "foot", resource: "funds" })).join("\n")).toContain(
-      "either an amount or a share"
+      "either an amount or a share" // wording-ok: author or tool message, fixture or id, not player wording
     );
     expect(
       issuesOf(effect("cost-modifier", { target: "unit", id: "foot", resource: "funds", amount: 1, share: 0.5 })).join(
         "\n"
       )
-    ).toContain("either an amount or a share");
+    ).toContain("either an amount or a share"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(effect("cost-modifier", { target: "building", id: "foot", resource: "funds", amount: 1 })).join("\n")
-    ).toContain('unknown building "foot"');
+    ).toContain('unknown building "foot"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(issuesOf(effect("battle-grade-modifier", { side: "attacker", gradeId: "stalemate" })).join("\n")).toContain(
       "changes nothing"
     );
-    expect(issuesOf(effect("unlocks-recruit", { unitTypeId: "guns" })).join("\n")).toContain("cannot be recruited");
+    expect(issuesOf(effect("unlocks-recruit", { unitTypeId: "guns" })).join("\n")).toContain("cannot be recruited"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(issuesOf(effect("grant-building", { buildingId: "ghost", at: ["westfold"] })).join("\n")).toContain(
-      'unknown building "ghost"'
+      'unknown building "ghost"' // wording-ok: author or tool message, fixture or id, not player wording
     );
-    expect(issuesOf(effect("grant-stock", { amount: { gold: 1 } })).join("\n")).toContain('unknown resource "gold"');
+    expect(issuesOf(effect("grant-stock", { amount: { gold: 1 } })).join("\n")).toContain('unknown resource "gold"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(issuesOf(effect("replenish-discount", { resource: "gold", share: 0.1 })).join("\n")).toContain(
-      'unknown resource "gold"'
+      'unknown resource "gold"' // wording-ok: author or tool message, fixture or id, not player wording
     );
     expect(issuesOf(effect("recruit-slots", { extra: 1, territoryIds: ["nowhere"] })).join("\n")).toContain(
-      'unknown territory "nowhere"'
+      'unknown territory "nowhere"' // wording-ok: author or tool message, fixture or id, not player wording
     );
+  });
+
+  describe("break-even cards", () => {
+    const grantOnly = (block: Json, cost: Json): void => {
+      const card = find(block, "volunteers");
+      card["cost"] = cost;
+      card["effects"] = [{ "@type": "grant-units", "@data": { unitTypeId: "foot", count: 2, at: ["westfold"] } }];
+    };
+    // Two foot recruit for 8 Funds and 4 Manpower.
+    const message = "grants units for what they cost to recruit"; // wording-ok: author or tool message, not player wording
+
+    it("refuses a card that sells units at their recruit price, naming the card", () => {
+      const issues = issuesOf(withManifest((block) => grantOnly(block, { funds: 8, manpower: 4 }))).join("\n");
+      expect(issues).toContain(message);
+      expect(issues).toContain('"volunteers"');
+    });
+
+    it("compares each resource: one dearer than the units' price is not a discount", () => {
+      // Foot cost 4 Funds and 2 Manpower each: 7 Funds and 5 Manpower is cheaper in Funds but dearer in Manpower.
+      const dearer = withManifest((block) => grantOnly(block, { funds: 7, manpower: 5 }));
+      expect(issuesOf(dearer).join("\n")).toContain(message);
+    });
+
+    it("accepts a card that costs less, has a bonus, or carries a trade-off", () => {
+      expect(issuesOf(withManifest((block) => grantOnly(block, { funds: 8, manpower: 3 })))).toEqual([]);
+      const extra = (effect: Json) =>
+        withManifest((block) => {
+          grantOnly(block, { funds: 8, manpower: 4 });
+          (find(block, "volunteers")["effects"] as Json[]).push(effect);
+        });
+      expect(issuesOf(extra({ "@type": "grant-stock", "@data": { amount: { funds: 1 } } }))).toEqual([]);
+      expect(issuesOf(extra({ "@type": "later-cost", "@data": { resources: { funds: 1 }, turns: 2 } }))).toEqual([]);
+      expect(
+        issuesOf(
+          withManifest((block) => {
+            grantOnly(block, { funds: 8, manpower: 4 });
+            find(block, "volunteers")["excludedBy"] = ["militias"];
+          })
+        )
+      ).toEqual([]);
+    });
+
+    it("can be switched off for a scenario that is still being reworked", () => {
+      const document = withManifest((block) => grantOnly(block, { funds: 8, manpower: 4 }));
+      document["manifestRules"] = { breakEvenCheck: false };
+      expect(issuesOf(document)).toEqual([]);
+    });
+  });
+
+  it("refuses trust-change and later-cost where they cannot work", () => {
+    const effect = (kind: string, data: Json): Json =>
+      withManifest((block) => {
+        find(block, "drill")["effects"] = [{ "@type": kind, "@data": data }];
+      });
+    // The fixture has no diplomacy block: the effect loads and does nothing there.
+    expect(issuesOf(effect("trust-change", { factionId: "blue", amount: -5 }))).toEqual([]);
+    expect(issuesOf(effect("trust-change", { factionId: "green", amount: -5 })).join("\n")).toContain(
+      'unknown faction "green"' // wording-ok: author or tool message, not player wording
+    );
+    expect(issuesOf(effect("trust-change", { factionId: "red", amount: -5 })).join("\n")).toContain("in itself"); // wording-ok: author or tool message, not player wording
+    expect(issuesOf(effect("trust-change", { factionId: "blue", amount: 0 })).length).toBeGreaterThan(0);
+    expect(issuesOf(effect("later-cost", { resources: { gold: 1 }, turns: 2 })).join("\n")).toContain(
+      'unknown resource "gold"' // wording-ok: author or tool message, not player wording
+    );
+    expect(issuesOf(effect("later-cost", { resources: { funds: 1 }, turns: 0 })).length).toBeGreaterThan(0);
+    expect(
+      issuesOf(
+        withManifest((block) => {
+          find(block, "radios")["effects"] = [
+            { "@type": "later-cost", "@data": { resources: { funds: 1 }, turns: 2 } }
+          ];
+        })
+      ).join("\n")
+    ).toContain("tradeable item cannot"); // wording-ok: author or tool message, not player wording
   });
 
   it("checks aid tables", () => {
@@ -296,26 +351,26 @@ describe("the manifest block", () => {
           find(block, "volunteers")["aid"] = { table: [{ upTo: 10, change: 0 }] };
         })
       ).join("\n")
-    ).toContain("bands must rise and end at 20");
+    ).toContain("bands must rise and end at 20"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       issuesOf(
         withManifest((block) => {
           find(block, "drill")["aid"] = { table: [{ upTo: 20, change: 0 }] };
         })
       ).join("\n")
-    ).toContain("needs a grant-units effect");
+    ).toContain("needs a grant-units effect"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("refuses a slot building with no manifest block", () => {
     const document = manifestDocument();
     delete document["manifest"];
-    expect(issuesOf(document).join("\n")).toContain("has no manifest block");
+    expect(issuesOf(document).join("\n")).toContain("has no manifest block"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("refuses enemy-next-to-seat without seats", () => {
     const document = manifestDocument();
     (document["factions"] as Json[])[0]!["seatTerritoryId"] = undefined;
     delete (document["factions"] as Json[])[0]!["seatTerritoryId"];
-    expect(issuesOf(document).join("\n")).toContain('needs "red" to name a seatTerritoryId');
+    expect(issuesOf(document).join("\n")).toContain('needs "red" to name a seatTerritoryId'); // wording-ok: author or tool message, fixture or id, not player wording
   });
 });

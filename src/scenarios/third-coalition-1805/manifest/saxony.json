@@ -400,7 +400,7 @@
         "saxony"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 15,
         "manpower": 2
       },
       "turns": 3,
@@ -430,7 +430,7 @@
           "sourceId": "enwiki-royal-saxon-army"
         }
       ],
-      "note": "Design note: Saxon cuirassiers were among the best heavy horse in Germany. Priced 18 by the table."
+      "note": "Design note: Saxon cuirassiers were among the best heavy horse in Germany. Priced 18 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "saxony-saxon-drill",
@@ -590,7 +590,7 @@
         "saxony"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 1,
@@ -606,7 +606,7 @@
           }
         }
       ],
-      "note": "Design note: A militia company costs little and is raised quickly. Priced 8 by the table."
+      "note": "Design note: A militia company costs little and is raised quickly. Priced 8 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     }
   ],
   "plan": {

@@ -15,6 +15,9 @@ import type {
 } from "../../../main/engine/types";
 import { faction, said, spainWithAir, territory, tiny } from "../../support/support";
 import { initialGameState, resolveTurn } from "../../../main/engine/resolution";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/manifest";
+import "../../../main/i18n/en/refusals";
 
 const scenario = spainWithAir();
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
@@ -34,7 +37,10 @@ const examples: {
   "capital-fell-in-training": [{}, "The capital fell while the unit was training. Its payment is lost."],
   "demoralized-attack": [{}, "A demoralized unit cannot attack. It can move only into empty or friendly territory."],
   "dig-in-demoralized": [{}, "Demoralized units can't dig in. They rest."],
-  "enemy-ground-on-the-way": [{}, "Only the last step of a move may enter enemy or contested ground."],
+  "enemy-ground-on-the-way": [
+    { factionId: faction("republic") },
+    "Only the last step of a move may enter ground that is not friendly to Republican Government."
+  ],
   "foot-only": [{}, "Only foot units can cross where there is no road."],
   "full-strength": [{}, "This unit is at full strength and in good order."],
   "full-strength-demoralized": [
@@ -42,7 +48,13 @@ const examples: {
     "This unit is at full strength. It recovers its morale by resting, or with a general's rally."
   ],
   "grounded-by-weather": [{}, "Grounded by the weather."],
-  "lane-port-not-held": [{}, "A unit can sail only from the lane's port, and your side must hold it."],
+  "hostile-fleet-in-zone": [{}, "An enemy fleet holds that sea. Only ships can sail in to fight it."],
+  "hostile-fleet-on-the-way": [{}, "An enemy fleet blocks the way across that sea."],
+  "ship-needs-port": [{}, "Ships can put in only at a port your faction or an ally holds."],
+  "ships-keep-to-the-sea": [{}, "Ships keep to the sea and the ports."],
+  "needs-port": [{}, "Needs a port."],
+  "excluded-by": [{ buildingId: "barracks" as BuildingId }, "Can't be built beside the Barracks."],
+  "lane-port-not-held": [{}, "A unit can sail only from the lane's port, and your faction must hold it."],
   "lane-used": [{}, "One unit a turn can storm the coast along this lane."],
   "link-busy": [{}, "Another work on this link is being built."],
   "link-main-line-already": [{}, "This is a main line already."],
@@ -61,10 +73,10 @@ const examples: {
   ],
   "manifest-locked": [
     { unmet: [{ kind: "turn-at-least", turn: 4 }, { kind: "enemy-next-to-seat" }] },
-    "Needs turn 4 or later and an enemy next to your seat."
+    "Needs turn 4 or later and hostile units next to your seat."
   ],
   "manifest-no-such-slot": [{ slots: 1 }, "You have 1 Manifest slot."],
-  "manifest-not-for-faction": [{}, "This item belongs to another side."],
+  "manifest-not-for-faction": [{}, "This item belongs to another faction."],
   "manifest-short": [{ short: [{ amount: 2, resourceId: "funds" as ResourceId }] }, "Not enough Funds."],
   "manifest-slot-used": [{}, "That slot already has an order this turn."],
   "manifest-taken": [{ by: faction("south") }, "Southern Insurgent Command holds it already."],
@@ -86,27 +98,27 @@ const examples: {
   "needs-city": [{}, "Needs a city."],
   "no-airfield": [{}, "The aircraft has no airfield to fly from."],
   "no-border-from-pocket": [{}, "Your ground there does not border it."],
-  "no-rail-line": [{}, "No rail line your side holds reaches it this turn."],
-  "no-rail-to-capital": [{}, "No rail line your side holds reaches that capital this turn."],
+  "no-rail-line": [{}, "No rail line your faction holds reaches it this turn."],
+  "no-rail-to-capital": [{}, "No rail line your faction holds reaches that capital this turn."],
   "no-railway": [{}, "No railway runs here."],
   "no-sea-lane": [{}, "No sea lane joins those territories."],
   "not-buildable-here": [{ subTerritoryId: sub("madrid") }, "Can't be built in Madrid."],
-  "move-needs-building": [{ buildingId: "airfield" as BuildingId }, "It needs your side's Airfield there."],
-  "rebase-needs-own-ground": [{}, "Aircraft can rebase only where your side holds ground."],
+  "move-needs-building": [{ buildingId: "airfield" as BuildingId }, "It needs your faction's Airfield there."],
+  "rebase-needs-own-ground": [{}, "Aircraft can rebase only where your faction holds ground."],
   "not-connected": [{}, "Destination is not connected to the unit's territory."],
   "one-order-per-unit": [{}, "A unit can receive only one order per turn."],
-  "order-of-another-faction": [{}, "An order belongs to another side."],
+  "order-of-another-faction": [{}, "An order belongs to another faction."],
   "order-unavailable": [{}, "This order is not available in this scenario."],
   "port-full": [{}, "The landing port takes no more units this turn."],
   "out-of-reach": [{}, "Out of reach this turn."],
   "payment-short-at-reveal": [{}, "Not enough to pay when the orders were revealed."],
   "project-unavailable": [{}, "Not available in this scenario."],
-  "raid-own-ground": [{}, "Raids target ground another side holds."],
+  "raid-own-ground": [{}, "Raids target ground another faction holds."],
   "rail-full": [
     { boarding: sub("madrid"), left: 1, places: 3 },
     "Rail has only 1 place left at Madrid this turn, and 3 units would board."
   ],
-  "recon-own-ground": [{}, "Recon looks at ground another side holds."],
+  "recon-own-ground": [{}, "Recon looks at ground another faction holds."],
   "recruit-contested": [
     { territoryId: territory("murcia") },
     "Murcia is contested. No new units can be recruited there."
@@ -145,7 +157,7 @@ const examples: {
   "sea-closed": [{}, "The sea is closed by winter storms this turn."],
   "site-captured": [{}, "The district changed hands before work began."],
   "site-not-held": [{ subTerritoryId: sub("segovia") }, "Segovia is not yours."],
-  "submission-of-another-faction": [{}, "These orders belong to another side."],
+  "submission-of-another-faction": [{}, "These orders belong to another faction."],
   "support-full": [{ max: 2 }, "At most 2 aircraft give Air Support to one battle."],
   "target-out-of-range": [{}, "The target is out of range."],
   "type-cannot-disband": [{ unitTypeId: type("general") }, "General units cannot disband."],
@@ -158,7 +170,7 @@ const examples: {
   "unit-fell-back": [{}, "The unit fell back."],
   "unit-fought": [{}, "The unit fought a battle."],
   "unit-lost": [{}, "The unit was lost before the men arrived."],
-  "unit-of-another-faction": [{}, "Selected unit belongs to another side."],
+  "unit-of-another-faction": [{}, "Selected unit belongs to another faction."],
   "unknown-site": [{}, "Unknown district."],
   "unknown-target": [{}, "Unknown target."],
   "unknown-territory": [{}, "Unknown territory."],
@@ -172,18 +184,18 @@ const examples: {
   "withdraw-not-contested": [{}, "Withdraw is only for contested ground. Use Move."],
   "withdraw-target": [{}, "Withdraw to a neighbouring territory you hold whole."],
   "amount-out-of-range": [{}, "That amount is not allowed."],
-  "party-committed": [{}, "A side in this treaty has already ended its turn."],
+  "party-committed": [{}, "A faction in this treaty has already ended its turn."],
   "duplicate-clause": [{}, "The same pact is asked for twice in one treaty."],
   "too-many-ultimatums": [{ max: 2 }, "At most 2 ultimatums can be open at once."],
-  "ultimatum-open": [{}, "An ultimatum to that side is already open."],
-  "agreement-unknown": [{}, "That pact or treaty is not there, or the side is not in it."],
-  "nothing-to-revoke": [{}, "That treaty gives no Military Access to this side's ground."],
+  "ultimatum-open": [{}, "An ultimatum to that faction is already open."],
+  "agreement-unknown": [{}, "That pact or treaty is not there, or the faction is not in it."],
+  "nothing-to-revoke": [{}, "That treaty gives no Military Access to this faction's ground."],
   "pact-not-joinable": [
     {},
     "That pact cannot be joined: every member must be in the treaty, and an aggression pact is closed."
   ],
-  "too-many-pacts": [{ max: 2 }, "A side can be in at most 2 pacts."],
-  "ultimatum-author": [{}, "Only the side that sent an ultimatum can change or mark it."],
+  "too-many-pacts": [{ max: 2 }, "A faction can be in at most 2 pacts."],
+  "ultimatum-author": [{}, "Only the faction that sent an ultimatum can change or mark it."],
   "ultimatum-too-many-orders": [{ max: 2 }, "An ultimatum can carry at most 2 orders."],
   "ultimatum-order-invalid": [{}, "An order attached to the ultimatum could not be given now."],
   "ultimatum-order-kind": [{}, "An ultimatum carries only moves and air missions."],
@@ -191,23 +203,22 @@ const examples: {
   "ultimatum-unit-twice": [{}, "A unit can have only one order attached to an ultimatum."],
   "unit-already-ordered": [{}, "A unit already has an order this turn, so it cannot be attached to an ultimatum."],
   "draft-changed": [{}, "The treaty was changed after you read it. Read it again before you mark it."],
-  "draft-too-large": [{}, "That is more than one side may keep in drafts."],
-  "ground-named-twice": [{}, "The same ground is handed over twice."],
-  "side-eliminated": [{}, "A side that is out of the game cannot be in a treaty."],
-  "too-many-drafts-naming": [{ max: 4 }, "That side is already named in 4 open drafts."],
+  "draft-too-large": [{}, "That is more than one faction may keep in drafts."],
+  "ground-named-twice": [{}, "The same territory is handed over twice."],
+  "side-eliminated": [{}, "A faction that is out of the game cannot be in a treaty."],
+  "too-many-drafts-naming": [{ max: 4 }, "That faction is already named in 4 open drafts."],
   "clause-not-allowed": [{}, "That kind of clause is not allowed here."],
-  "clause-party-unknown": [{}, "A clause names a side that is not part of the treaty."],
-  "clause-same-side": [{}, "A clause needs two different sides."],
-  "draft-locked": [{}, "Another side has already ended its turn, so the draft can no longer change."],
+  "clause-party-unknown": [{}, "A clause names a faction that is not part of the treaty."],
+  "clause-same-side": [{}, "A clause needs two different factions."],
+  "draft-locked": [{}, "Another faction has already ended its turn, so the draft can no longer change."],
   "draft-unknown": [{}, "That draft is not there."],
   "draft-without-clauses": [{}, "A treaty needs at least one clause."],
-  "duplicate-party": [{}, "A side is named twice."],
+  "duplicate-party": [{}, "A faction is named twice."],
   "gift-cap": [
     { max: 3, resourceId: "funds" as ResourceId },
     "You can give at most 3 Funds this way. A gift may not exceed the giver's income for a turn."
   ],
-  "ground-garrisoned": [{}, "Ground cannot be handed over while its giver's units stand in it."],
-  "ground-not-held": [{}, "The giver does not hold that ground."],
+  "ground-not-held": [{}, "The giver does not hold all of that territory."],
   "item-already-held": [{}, "The receiver already has that item."],
   "item-closed": [{}, "Another item the receiver has finished closes that one to it."],
   "item-not-for-receiver": [{}, "That item is not one the receiver can have."],
@@ -216,18 +227,16 @@ const examples: {
   "lifetime-out-of-range": [{ max: 9 }, "A treaty lasts between 1 and 9 turns."],
   "mark-unknown": [{}, "A mark is Signed, Refused or Abandoned."],
   "no-diplomacy": [{}, "This scenario has no treaties."],
-  "not-a-party": [{}, "Only a side in the treaty can do that."],
-  "not-author": [{}, "Only the side that wrote the draft can do that."],
-  "pact-unknown": [{}, "That pact is not there, or the side is not in it."],
-  "passage-not-held": [{}, "The giver does not hold all of that ground."],
+  "not-a-party": [{}, "Only a faction in the treaty can do that."],
+  "not-author": [{}, "Only the faction that wrote the draft can do that."],
+  "pact-unknown": [{}, "That pact is not there, or the faction is not in it."],
   "payment-not-affordable": [{}, "The payer does not have that much."],
-  "too-few-parties": [{}, "A treaty needs at least two sides."],
+  "too-few-parties": [{}, "A treaty needs at least two factions."],
   "too-many-clauses": [{ max: 6 }, "A treaty can have at most 6 clauses."],
   "too-many-drafts": [{ max: 4 }, "At most 4 drafts can be open at once."],
-  "too-many-parties": [{ max: 3 }, "A treaty can have at most 3 sides."],
-  "too-many-territories": [{ max: 4 }, "Military Access can name at most 4 territories."],
-  "too-many-trade-agreements": [{ max: 2 }, "A side can have at most 2 trade agreements."],
-  "trade-not-linked": [{}, "These sides share no border and do not both hold a port."],
+  "too-many-parties": [{ max: 3 }, "A treaty can have at most 3 factions."],
+  "too-many-trade-agreements": [{ max: 2 }, "A faction can have at most 2 trade agreements."],
+  "trade-not-linked": [{}, "These factions share no border and do not both hold a port."],
   "turn-out-of-range": [{}, "That turn is outside the treaty's turns."],
   "unknown-resource": [{}, "That resource is not in this game."]
 };
@@ -247,10 +256,10 @@ describe("the words of every refusal", () => {
 
   it("count the train places, and join the missing buildings by place", () => {
     expect(said(scenario, { boarding: sub("madrid"), code: "rail-full", left: 0, places: 2 })).toBe(
-      "Rail has no places left at Madrid this turn."
+      t("refusals.railFull", { station: "Madrid" })
     );
     expect(said(scenario, { boarding: sub("madrid"), code: "rail-full", left: 2, places: 3 })).toBe(
-      "Rail has only 2 places left at Madrid this turn, and 3 units would board."
+      t("refusals.railShort", { left: 2, places: "3", station: "Madrid" })
     );
     expect(
       said(scenario, {
@@ -258,10 +267,10 @@ describe("the words of every refusal", () => {
         missing: [barracks, { buildingId: "airfield" as BuildingId, kind: "building" }],
         territoryId: territory("asturias")
       })
-    ).toBe("Needs Barracks and Airfield in Oviedo.");
+    ).toBe(t("manifest.refusal.locked", { conditions: "Barracks and Airfield in Oviedo" }));
     expect(
       said(scenario, { code: "requirements-missing", missing: [factory], territoryId: territory("asturias") })
-    ).toBe("Needs Factory in Asturias.");
+    ).toBe(t("manifest.refusal.locked", { conditions: "Factory in Asturias" }));
     expect(refusalsText(scenario, [])).toBe("");
   });
 
@@ -272,12 +281,12 @@ describe("the words of every refusal", () => {
       ...scenario,
       linkModifiers: { ...scenario.linkModifiers, road: { ...road, motorLevel: "main" } }
     };
-    expect(said(mainOnly, { code: "motor-needs-road" })).toBe("Motor needs a main road all the way.");
+    expect(said(mainOnly, { code: "motor-needs-road" })).toBe(t("refusals.motorNeedsMainRoad", { mode: "Motor" }));
   });
 
   it("name a Manifest item from the scenario, and throw where the scenario has no such item", () => {
     const closed: Refusal = { by: ["revolutionary-columns" as never], code: "manifest-closed" };
-    expect(refusalText(scenario, closed)).toBe("Closed by Revolutionary columns.");
+    expect(refusalText(scenario, closed)).toBe(t("manifest.refusal.closed", { items: "Revolutionary columns" }));
     expect(tiny().manifest).toBeUndefined();
     expect(() => refusalText(tiny(), closed)).toThrow();
   });

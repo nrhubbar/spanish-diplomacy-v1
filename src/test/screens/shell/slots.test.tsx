@@ -27,10 +27,10 @@ describe("the top bar without an economy or a timer", () => {
     expect([...container.querySelectorAll(".top-bar > *")].map((element) => element.className)).toEqual([
       "top-side top-turn",
       "top-stats",
-      "top-chip top-button top-menu"
+      "top-chip top-button top-menu" // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     expect([...container.querySelectorAll(".top-stats > *")].map((element) => element.className)).toEqual([
-      "top-chip top-button top-world"
+      "top-chip top-button top-world" // wording-ok: author or tool message, fixture or id, not player wording
     ]);
   });
 });

@@ -35,6 +35,10 @@ import {
   withUnits,
   testGame
 } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/summary";
+import "../../main/i18n/en/report";
+import "../../main/i18n/en/app";
 
 afterEach(cleanup);
 
@@ -77,7 +81,7 @@ function renderWith(store: ReturnType<typeof testStore>, element: React.JSX.Elem
   );
 }
 
-describe("the timer's clock (T5)", () => {
+describe("the timer's clock", () => {
   it("doubles turn 1 and gives every turn the full time", () => {
     expect(planningBudgetMs(5, 1)).toBe(600_000);
     expect(planningBudgetMs(5, 2)).toBe(300_000);
@@ -106,7 +110,7 @@ describe("the timer's clock (T5)", () => {
   });
 });
 
-describe("the timer chip (T5, T6)", () => {
+describe("the timer chip", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: 1_000_000, toFake: ["Date", "setInterval", "clearInterval"] });
   });
@@ -123,15 +127,12 @@ describe("the timer chip (T5, T6)", () => {
   it("counts down, warns at a minute and ten seconds, and submits the planned orders when time runs out", () => {
     const store = planningStore(1);
     renderWith(store, <TimerChip scenario={spain()} state={initialGameState(spain())} />);
-    expect(screen.getByRole("timer")).toHaveAccessibleName("Time left to plan: 1:00");
+    expect(screen.getByRole("timer")).toHaveAccessibleName(t("app.timer.left", { time: "1:00" }));
     act(() => {
       vi.advanceTimersByTime(51_000);
     });
-    expect(screen.getByRole("timer")).toHaveAccessibleName("Time left to plan: 0:09");
-    expect(screen.getByText("Ten seconds left. Planned orders go in when time runs out.")).toHaveAttribute(
-      "aria-live",
-      "polite"
-    );
+    expect(screen.getByRole("timer")).toHaveAccessibleName(t("app.timer.left", { time: "0:09" }));
+    expect(screen.getByText(t("app.timer.warnSeconds"))).toHaveAttribute("aria-live", "polite");
     expect(store.getState().timer.clock?.warned).toEqual([10]);
     expect(store.getState().notifications.notifications).toEqual([]);
     act(() => {
@@ -149,14 +150,14 @@ describe("the timer chip (T5, T6)", () => {
     vi.useRealTimers();
     const store = planningStore(5);
     renderWith(store, <TimerChip scenario={spain()} state={initialGameState(spain())} />);
-    await userEvent.click(screen.getByRole("button", { name: "Pause the turn timer" }));
+    await userEvent.click(screen.getByRole("button", { name: t("app.timer.pause") }));
     expect(screen.getByRole("dialog", { name: "Paused" })).toHaveTextContent(/5:00 left to plan/);
     await userEvent.click(screen.getByRole("button", { name: "Resume" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
-describe("the setup choice and readiness (T5, T6)", () => {
+describe("the setup choice and readiness", () => {
   it("offers Off, 1, 5 and 10 minutes for a game on this device", async () => {
     const store = planningStore(0);
     renderWith(store, <TimerChoice />);
@@ -175,7 +176,7 @@ describe("the setup choice and readiness (T5, T6)", () => {
   });
 });
 
-describe("weather in the report (T3)", () => {
+describe("weather in the report", () => {
   it("reports the turn's conditions: time, weather and frostbite", () => {
     const state = {
       ...withUnits(spain(), [
@@ -197,8 +198,8 @@ describe("weather in the report (T3)", () => {
       1
     );
     render(<TurnConditions result={result} scenario={spain()} />);
-    expect(screen.getByText("Republican Government's time ran out: 1 unit held.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Weather this turn")).toHaveTextContent("Meseta: Severe cold");
+    expect(screen.getByText(t("report.timeRanOut", { count: 1, side: "Republican Government" }))).toBeInTheDocument();
+    expect(screen.getByLabelText(t("summary.weather"))).toHaveTextContent("Meseta: Severe cold"); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     expect(
       screen.getByText(/^Militia column No\. 1 lost 5 men to frostbite in Castilla-La Mancha/)
     ).toBeInTheDocument();
@@ -223,13 +224,11 @@ describe("weather in the report (T3)", () => {
       1
     );
     render(<TurnConditions result={result} scenario={spain()} viewer={faction("republic")} />);
-    expect(
-      screen.getByText("You did not send orders in time. Your saved orders were used. 1 unit without orders held.")
-    ).toBeInTheDocument();
+    expect(screen.getByText([t("report.lateSaved"), t("report.lateHeld", { count: 1 })].join(" "))).toBeInTheDocument();
   });
 });
 
-describe("time running out in hot-seat play (T5)", () => {
+describe("time running out in hot-seat play", () => {
   afterEach(() => {
     vi.useRealTimers();
   });

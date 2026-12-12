@@ -19,7 +19,7 @@ import { validateMoveOrder } from "../../engine/validation";
 import { groundIncome, motivesOf, treatyViewFor, wantOf, type TreatyView } from "./facts";
 import { scoreTreaty } from "./score";
 import type { ReasonRecord } from "../../engine/types";
-import { suggestedPrice, DEFAULT_PRICE_CONSTANTS } from "../../engine/economy/pricing";
+import { suggestedPrice, priceConstantsOf } from "../../engine/economy/pricing";
 
 /**
  * Keep or break. Each turn a computer player looks at the orders it has planned and asks the
@@ -96,7 +96,7 @@ function attackGain(
   const worth =
     suggestedPrice(
       { incomeFundsPerTurn: groundIncome(view, territoryId), type: "hand-over-ground" },
-      { constants: DEFAULT_PRICE_CONSTANTS }
+      { constants: priceConstantsOf(view.scenario) }
     ) + wantOf(view.scenario, motivesOf(view.scenario, faction), faction, territoryId);
   const force = attackers.reduce((sum, order) => sum + (view.state.units[order.unitId]?.strength ?? 0), 0);
   const defence = Object.values(view.state.units)

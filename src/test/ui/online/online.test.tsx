@@ -36,6 +36,7 @@ import "../../../main/i18n/en/online";
 import "../../../main/i18n/en/shell";
 import "../../../main/i18n/en/orders";
 import "../../../main/i18n/en/remote";
+import "../../../main/i18n/en/diplomacyScreen";
 
 // The app's lazy screens, loaded before any test looks for one.
 beforeAll(preloadLazyScreens);
@@ -102,8 +103,10 @@ function setup({ auth = { kind: "signed-in", name: "ana" }, dev = true, online =
     lobbyChat: vi.fn(() => Promise.resolve(ok([] as readonly LobbyMessage[]))),
     list: vi.fn(() => Promise.resolve(ok([] as readonly OnlineGame[]))),
     open: vi.fn(() => Promise.resolve(ok(game()))),
+    profile: vi.fn(() => Promise.resolve(ok({ name: "Ana" }))),
     requestSeat: vi.fn(() => Promise.resolve(ok(game()))),
     sayInLobby: vi.fn(() => Promise.resolve(ok([] as readonly LobbyMessage[]))),
+    setName: vi.fn((name: string) => Promise.resolve(ok(name))),
     setReady: vi.fn(() => Promise.resolve(ok(game()))),
     start: vi.fn(() => Promise.resolve(ok(game()))),
     subscribeGame: vi.fn((listener: (g: OnlineGame) => void) => {
@@ -252,7 +255,7 @@ describe("sign in", () => {
     const s = setup({ auth: { kind: "signed-out" } });
     const { user } = show(s);
     await user.type(await screen.findByLabelText(/Your name/u), "bob");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Login" }));
     expect(s.signIn).toHaveBeenCalledWith("bob");
     expect(await screen.findByRole("heading", { name: "Your games" })).toBeInTheDocument();
   });
@@ -260,7 +263,7 @@ describe("sign in", () => {
     const s = setup({ auth: { kind: "signed-out" }, dev: false });
     const { user } = show(s, "/online/join/ABCD2345");
     expect(await screen.findByText(/code ABCD2345/u)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: t("online.signIn.google") }));
+    await user.click(screen.getByRole("button", { name: t("online.signIn.googleLabel") }));
     expect(s.signIn).toHaveBeenCalled();
     expect(window.sessionStorage.length).toBe(1);
   });
@@ -272,7 +275,7 @@ describe("sign in", () => {
         <SignIn auth={s.remote.auth} dev={false} search="?error=access_denied" />
       </MemoryRouter>
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("not on the list");
+    expect(screen.getByRole("alert")).toHaveTextContent(t("online.signIn.refused"));
   });
   it("goes back", async () => {
     const s = setup({ auth: { kind: "signed-out" } });
@@ -282,12 +285,86 @@ describe("sign in", () => {
   });
 });
 
+const nameField = /^Name/u; // wording-ok: the field's own label, its hint follows
+
+describe("your name", () => {
+  it("is asked for before the games the first time, and saved", async () => {
+    const s = setup({ online: { profile: vi.fn(() => Promise.resolve(ok({}))) } });
+    const { user } = show(s);
+    expect(await screen.findByRole("heading", { name: t("online.name.title") })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: t("online.games.title") })).toBeNull();
+    await user.type(screen.getByLabelText(nameField), "Ana Lopez");
+    await user.click(screen.getByRole("button", { name: t("online.name.save") }));
+    expect(s.api.setName).toHaveBeenCalledWith("Ana Lopez");
+    expect(await screen.findByRole("heading", { name: t("online.games.title") })).toBeInTheDocument();
+  });
+  it("is checked here before it is sent, and a refusal is said in words", async () => {
+    const taken = vi.fn(() => Promise.resolve(no("name-taken")));
+    const s = setup({ online: { profile: vi.fn(() => Promise.resolve(ok({}))), setName: taken } });
+    const { user } = show(s);
+    await user.type(await screen.findByLabelText(nameField), "x!");
+    await user.click(screen.getByRole("button", { name: t("online.name.save") }));
+    expect(await screen.findByText(t("online.name.invalid"))).toBeInTheDocument();
+    expect(taken).not.toHaveBeenCalled();
+    await user.clear(screen.getByLabelText(nameField));
+    await user.type(screen.getByLabelText(nameField), "Ana");
+    await user.click(screen.getByRole("button", { name: t("online.name.save") }));
+    expect(await screen.findByText(t("online.name.taken"))).toBeInTheDocument();
+  });
+  it("is asked of the server once, not at every online screen", async () => {
+    const s = setup();
+    const { user } = show(s);
+    await user.click(await screen.findByRole("button", { name: "New" }));
+    expect(await screen.findByRole("heading", { name: "New game" })).toBeInTheDocument();
+    expect(s.api.profile).toHaveBeenCalledTimes(1);
+  });
+  it("is changed from Settings, the screen opening with the name it has", async () => {
+    const s = setup();
+    const { user } = show(s, "/settings");
+    await user.click(await screen.findByRole("button", { name: t("home.settingsScreen.nameChange") }));
+    const field = await screen.findByLabelText(nameField);
+    expect(field).toHaveValue("Ana");
+    await user.clear(field);
+    await user.type(field, "Ana B");
+    await user.click(screen.getByRole("button", { name: t("online.name.save") }));
+    expect(s.api.setName).toHaveBeenCalledWith("Ana B");
+    expect(await screen.findByRole("heading", { name: t("home.settings") })).toBeInTheDocument();
+  });
+  it("shows on lobby seats, with the host in the games list", async () => {
+    const named = game({
+      host: false,
+      hostName: "Ana Lopez",
+      seats: [
+        {
+          factionId: f("republic"),
+          holder: "PERSON",
+          mine: false,
+          host: true,
+          planning: true,
+          ready: false,
+          name: "Ana Lopez"
+        },
+        { factionId: f("north"), holder: "OPEN", mine: false, host: false, planning: false, ready: false },
+        { factionId: f("south"), holder: "OPEN", mine: false, host: false, planning: false, ready: false }
+      ]
+    });
+    const s = setup({
+      online: { list: vi.fn(() => Promise.resolve(ok([named]))), open: vi.fn(() => Promise.resolve(ok(named))) }
+    });
+    const { user } = show(s);
+    const row = await screen.findByRole("button", { name: /Spain/u });
+    expect(row).toHaveTextContent(t("online.games.host", { name: "Ana Lopez" }));
+    await user.click(row);
+    expect(await screen.findByText("Ana Lopez")).toBeInTheDocument();
+  });
+});
+
 describe("your games", () => {
   it("says so in one line when empty, and offers New game and Join", async () => {
     const s = setup();
     show(s);
     expect(await screen.findByText(t("online.games.empty"))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "New game" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("online.games.join") })).toBeInTheDocument();
   });
   it("lists games, the one waiting on you first", async () => {
@@ -311,6 +388,20 @@ describe("your games", () => {
     await user.click(rows[1]!);
     expect(await screen.findByRole("heading", { name: "Spain, July 1936" })).toBeInTheDocument();
   });
+  it("lists a game being set up with the lobbies, and one the server gave up on last", async () => {
+    const making = game({ gameId: id("g1"), status: "SETTING_UP", version: 0 });
+    const broken = game({ gameId: id("g2"), status: "STUCK" });
+    const lobby = game({ gameId: id("g3") });
+    const s = setup({ online: { list: vi.fn(() => Promise.resolve(ok([broken, making, lobby]))) } });
+    show(s);
+    const rows = await screen.findAllByRole("button", { name: /Spain/u });
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining(t("online.status.settingUp")),
+      expect.stringContaining(t("online.status.lobby")),
+      expect.stringContaining(t("online.status.stuck"))
+    ]);
+    expect(rows[0]).not.toHaveTextContent("Turn");
+  });
   it("says what is happening and what failed, in words", async () => {
     let first = true;
     const list = vi.fn(() => {
@@ -322,14 +413,14 @@ describe("your games", () => {
     });
     const s = setup({ online: { list } });
     const { user } = show(s);
-    expect(await screen.findByRole("alert")).toHaveTextContent("could not be reached");
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("remote.network"));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText(t("online.games.empty"))).toBeInTheDocument();
   });
   it("shows the loading words first, and signs out", async () => {
     const s = setup({ online: { list: vi.fn(() => new Promise<never>(() => undefined)) } });
     const { user } = show(s);
-    expect(await screen.findByText(/Looking for your games/u)).toBeInTheDocument();
+    expect(await screen.findByText(`${t("online.games.loading")}…`)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: t("online.signOut") }));
     expect(s.signOut).toHaveBeenCalled();
   });
@@ -380,7 +471,9 @@ describe("lobby", () => {
     expect(await screen.findByText(t("online.lobby.copied"))).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: t("online.lobby.copyLink") }));
     expect(await navigator.clipboard.readText()).toContain("?join=ABCD2345");
-    await user.click(screen.getByRole("button", { name: "Leave Republican Government" }));
+    await user.click(
+      screen.getByRole("button", { name: t("online.lobby.leaveSide", { side: "Republican Government" }) })
+    );
     expect(s.api.leaveSeat).toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: t("online.lobby.start") }));
     expect(s.api.start).toHaveBeenCalled();
@@ -562,8 +655,8 @@ describe("lobby", () => {
     });
     const s = setup({ online: { open } });
     const { user } = show(s, "/online/game/g1");
-    expect(await screen.findByRole("alert")).toHaveTextContent("could not be found");
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("remote.unknownGame"));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("ABCD2345")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(s.api.close).toHaveBeenCalled();
@@ -572,7 +665,7 @@ describe("lobby", () => {
     const playing = game({ status: "PLAYING" });
     const s = setup({ online: { open: vi.fn(() => Promise.resolve(ok(playing))) } });
     show(s, "/online/game/g1");
-    expect(await screen.findByText(/Opening the game/u)).toBeInTheDocument();
+    expect(await screen.findByText(`${t("online.lobby.loading")}…`)).toBeInTheDocument();
   });
 });
 
@@ -675,7 +768,7 @@ describe("join", () => {
     });
     const s = setup({ online: { find: vi.fn(() => Promise.resolve(ok(taken))) } });
     show(s, "/online/join/ABCD2345");
-    expect(await screen.findByText(/You have Northern Insurgent Command\. Start playing\./u)).toBeInTheDocument();
+    expect(await screen.findByText(/You have Northern Insurgent Command\. Play\./u)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("onlineMore.join.play") })).toBeInTheDocument();
   });
   it("goes straight to the lobby of a game the player is already in", async () => {
@@ -740,7 +833,7 @@ describe("a game under way", () => {
     expect(screen.queryByRole("button", { name: t("online.stopped.resume") })).toBeNull();
     s.push(playing({ status: "STOPPED", version: 4 }));
     expect(await screen.findByText(/Paused\. You can resume/u)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Your games" }));
+    await user.click(screen.getByRole("button", { name: "Games" }));
     expect(await screen.findByRole("heading", { name: "Your games" })).toBeInTheDocument();
     // Once there, where the player went is forgotten: a stale link to Orders goes to the start screen.
     await waitFor(() => {
@@ -758,8 +851,8 @@ describe("a game under way", () => {
     await user.click(chip);
     const sheet = await screen.findByRole("dialog", { name: "Orders sent" });
     // Your own side says "You", the other person is "Player 2" (the server holds no names).
-    expect(within(sheet).getByText("You: Orders sent")).toBeInTheDocument();
-    expect(within(sheet).getByText("Player 2: Still planning")).toBeInTheDocument();
+    expect(within(sheet).getByText(`${t("online.game.you")}: ${t("online.game.sent")}`)).toBeInTheDocument();
+    expect(within(sheet).getByText(t("online.game.player", { n: "2: Still planning" }))).toBeInTheDocument();
     expect(within(sheet).getByText(/Turn ends in 1:/u)).toBeInTheDocument();
     await user.click(within(sheet).getByRole("button", { name: t("online.game.allow") }));
     expect(s.api.answerSeatRequest).toHaveBeenCalledWith(id("g1"), "south", true);
@@ -788,9 +881,9 @@ describe("a game under way", () => {
     const { s, user } = await inGame();
     s.emit({ kind: "refused", refusal: { code: "orders-changed", online: true } });
     expect(await screen.findByRole("alert")).toHaveTextContent(/another device|changed/u);
-    await user.click(screen.getByRole("button", { name: "I have read them" }));
+    await user.click(screen.getByRole("button", { name: t("online.changed.ok") }));
     await waitFor(() => {
-      expect(screen.queryByRole("button", { name: "I have read them" })).toBeNull();
+      expect(screen.queryByRole("button", { name: t("online.changed.ok") })).toBeNull();
     });
   });
   it("counts the orders sent, and has Sign out in Menu", async () => {
@@ -856,8 +949,8 @@ describe("a game under way: orders and Menu", () => {
     });
     expect(await screen.findByText(/Orders sent\. Waiting for 1 other player\./u)).toBeInTheDocument();
     // The bar's button reads as done, and opens the list, which says so and offers Change orders.
-    await user.click(screen.getByRole("button", { name: "Orders sent" }));
-    expect(await screen.findByRole("complementary", { name: "Orders" })).toHaveTextContent("Change orders");
+    await user.click(screen.getByRole("button", { name: "Sent" }));
+    expect(await screen.findByRole("complementary", { name: "Orders" })).toHaveTextContent("Change");
     expect(screen.queryByRole("button", { name: t("orders.sendOrders") })).toBeNull();
   });
   it("offers no Change orders once the server will not take the orders back, or time is up", async () => {
@@ -881,7 +974,7 @@ describe("a game under way: orders and Menu", () => {
       );
     });
     expect(await screen.findByText(/Orders sent\. Waiting for 1 other player\./u)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Change orders" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
   });
   it("offers the host Pause game when the server would allow it, and sends the pause", async () => {
     const s = setup();
@@ -910,7 +1003,7 @@ describe("a tapped notification", () => {
   it("keeps the game across sign-in, and opens it after", async () => {
     const s = setup({ auth: { kind: "signed-out" }, dev: false });
     const { user } = show(s, "/online/game/g1");
-    await user.click(await screen.findByRole("button", { name: t("online.signIn.google") }));
+    await user.click(await screen.findByRole("button", { name: t("online.signIn.googleLabel") }));
     expect(window.sessionStorage.getItem("spanish-diplomacy.game")).toBe("g1");
     cleanup();
     const back = setup();
@@ -946,7 +1039,7 @@ describe("helpers", () => {
     expect(takeJoinCode(store)).toBe("ZZZZ2222");
   });
   it("words times", () => {
-    expect(timeLeftText(0)).toBe("Time is up");
+    expect(timeLeftText(0)).toBe(t("online.time.up"));
     expect(timeLeftText(65_000)).toBe("1:05");
     expect(timeLeftText(59_900)).toBe("1:00");
     expect(timeLeftText(3 * 3_600_000 + 20 * 60_000)).toBe("3 h 20 min");
@@ -954,11 +1047,11 @@ describe("helpers", () => {
     expect(timeLeftText(2 * 86_400_000 + 5 * 3_600_000)).toBe("2 d 5 h");
     expect(timerWords(0)).toBe("No timer");
     // Turn 1 gets double time on the server, and the lobby says so.
-    expect(turnTimeWords(10)).toBe("20 minutes for the first turn, then 10 minutes");
-    expect(turnTimeWords(30)).toBe("1 hour for the first turn, then 30 minutes");
-    expect(turnTimeWords(1440)).toBe("48 hours for the first turn, then 24 hours");
-    expect(turnTimeWords(4320)).toBe("6 days for the first turn, then 3 days");
-    expect(turnTimeWords(0)).toBe("No time limit");
+    expect(turnTimeWords(10)).toBe(t("onlineMore.lobby.timerFirst", { first: "20 minutes", timer: "10 minutes" }));
+    expect(turnTimeWords(30)).toBe(t("onlineMore.lobby.timerFirst", { first: "1 hour", timer: "30 minutes" }));
+    expect(turnTimeWords(1440)).toBe(t("onlineMore.lobby.timerFirst", { first: "48 hours", timer: "24 hours" }));
+    expect(turnTimeWords(4320)).toBe(t("onlineMore.lobby.timerFirst", { first: "6 days", timer: "3 days" }));
+    expect(turnTimeWords(0)).toBe(t("online.game.noDeadline"));
     expect(timerWords(4320)).toBe("3 days");
     expect(timerWords(7)).toBe("7 min");
   });
@@ -988,7 +1081,7 @@ describe("helpers", () => {
     });
     const { user } = show(s, "/");
     await user.type(await screen.findByLabelText(/Your name/u), "bob");
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(screen.getByRole("button", { name: "Login" }));
     expect(await screen.findByRole("tab", { name: t("online.lobby.tabSides") })).toBeInTheDocument();
     expect(await screen.findByText(t("online.lobby.you"))).toBeInTheDocument();
     window.history.replaceState(null, "", "/");

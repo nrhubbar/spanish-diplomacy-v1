@@ -66,7 +66,13 @@ describe("treaties waiting", () => {
   it("are listed under Waiting with who is in them, the terms in words and your mark", () => {
     show(drafted());
     const row = screen.getByRole("button", { name: /^A treaty with Northern Insurgent Command/u });
-    expect(row).toHaveTextContent("Northern Insurgent Command gives Republican Government 4 Funds.");
+    expect(row).toHaveTextContent(
+      t("diplomacy.clauseTransfer", {
+        amount: "4 Funds",
+        from: "Northern Insurgent Command",
+        to: "Republican Government"
+      })
+    );
     expect(row).toHaveTextContent(t("diplomacyScreen.mark.unmarked"));
   });
 
@@ -74,7 +80,9 @@ describe("treaties waiting", () => {
     const { store, user } = show(drafted());
     await user.click(screen.getByRole("button", { name: /^A treaty with/u }));
     expect(screen.getByRole("heading", { name: t("diplomacyScreen.draftTitle") })).toHaveFocus();
-    expect(screen.getByText("With Northern Insurgent Command.")).toBeInTheDocument();
+    expect(
+      screen.getByText(t("diplomacyScreen.waitingFor", { others: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
     expect(screen.getByText(t("diplomacyScreen.markVisible"))).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.sign") }));
     await waitFor(() => {
@@ -126,13 +134,23 @@ describe("treaties waiting", () => {
       }
     };
     view.rerender(again(changed));
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "The terms changed and every mark was cleared. Read them again."
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent(t("diplomacyScreen.changed"));
     expect(screen.getByRole("button", { name: t("diplomacyScreen.sign") })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "I have read them" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.readAgain") }));
     expect(screen.getByRole("button", { name: t("diplomacyScreen.sign") })).toBeEnabled();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows the terms as a table: one row for each clause, From, Gives, To, and the length as its caption", async () => {
+    const { user } = show(drafted(republic, [gift(republic, north)]));
+    await user.click(screen.getByRole("button", { name: /^A treaty with/u }));
+    const table = screen.getByRole("table");
+    for (const key of ["termFrom", "termGives", "termTo"] as const)
+      expect(within(table).getByRole("columnheader", { name: t(`diplomacyScreen.${key}`) })).toBeInTheDocument();
+    expect(within(table).getAllByRole("row")).toHaveLength(2);
+    expect(
+      within(table).getByText(t("diplomacyScreen.summaryLasts", { turns: t("diplomacyScreen.turns", { count: 3 }) }))
+    ).toBeInTheDocument();
   });
 
   it("changes the terms of a waiting draft and says every mark was cleared", async () => {
@@ -141,7 +159,7 @@ describe("treaties waiting", () => {
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.changeTerms") }));
     expect(screen.getByText(t("diplomacyScreen.changesClear"))).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "More" }));
-    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.sendChanges") }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.send") }));
     await waitFor(() => {
       expect(store.getState().game.view?.state.diplomacy?.drafts[0]?.revision).toBe(2);
     });
@@ -157,14 +175,16 @@ describe("a demand with a threat", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    expect(screen.getByRole("button", { name: "Propose a treaty" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("diplomacyScreen.propose") })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.demand") }));
     expect(screen.getByRole("heading", { name: t("diplomacyScreen.demandTitle") })).toBeInTheDocument();
     expect(
       screen.getByText(/The orders you attach run only if Northern Insurgent Command refuses\. Refusing means war\./u)
     ).toBeInTheDocument();
     expect(screen.getByText(t("diplomacyScreen.demandLeaves"))).toBeInTheDocument();
-    expect(screen.getByText("If Northern Insurgent Command refuses, you are at war.")).toBeInTheDocument();
+    expect(
+      screen.getByText(t("diplomacyScreen.demandWar", { side: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
   });
 
   it("sends the demand with its attached orders, which leave the normal plan", async () => {

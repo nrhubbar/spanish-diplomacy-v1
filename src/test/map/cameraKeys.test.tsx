@@ -55,7 +55,7 @@ async function mountCamera(given: CameraBounds = bounds) {
   return hook;
 }
 
-describe("smooth keyboard panning in the camera hook (K1)", () => {
+describe("smooth keyboard panning in the camera hook", () => {
   beforeEach(() => {
     now = 0;
     frames = new Map();
@@ -175,7 +175,7 @@ describe("smooth keyboard panning in the camera hook (K1)", () => {
   });
 });
 
-describe("zoom keys and the card's reveal (U-13, U-7)", () => {
+describe("zoom keys and the card's reveal", () => {
   it("zooms by a factor on plus and minus, stops at the map's deepest scale, and resets on zero", async () => {
     const { result } = await mountCamera({ ...bounds, deepestScale: 1000 });
     const framing = pixelsPerUnit({ ...result.current.camera, zoom: 1 }, result.current.viewport, bounds);

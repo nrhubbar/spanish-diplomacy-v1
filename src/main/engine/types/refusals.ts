@@ -52,8 +52,10 @@ export type MovementRefusal =
   | Plain<"cannot-fight-alone">
   | Plain<"demoralized-attack">
   | Plain<"dig-in-demoralized">
-  | Plain<"enemy-ground-on-the-way">
+  | (Plain<"enemy-ground-on-the-way"> & { readonly factionId: FactionId })
   | Plain<"foot-only">
+  | Plain<"hostile-fleet-in-zone">
+  | Plain<"hostile-fleet-on-the-way">
   | Plain<"lane-port-not-held">
   | Plain<"lane-used">
   | Plain<"march-neighbours-only">
@@ -81,6 +83,8 @@ export type MovementRefusal =
   | Plain<"route-shape">
   | Plain<"same-destination">
   | Plain<"sea-closed">
+  | Plain<"ship-needs-port">
+  | Plain<"ships-keep-to-the-sea">
   | Plain<"unit-cannot-move">;
 
 /** Contested ground. */
@@ -110,6 +114,10 @@ export type BuildRefusal =
   | Plain<"already-queued">
   | Plain<"build-contested">
   | (Plain<"needs-building"> & { readonly buildingId: BuildingId })
+  | (Plain<"excluded-by"> & {
+      /** A building of the site this one cannot stand beside. */ readonly buildingId: BuildingId;
+    })
+  | Plain<"needs-port">
   | Plain<"needs-capital">
   | Plain<"needs-city">
   | Plain<"link-busy">
@@ -173,7 +181,6 @@ export type DiplomacyRefusal =
   | Plain<"draft-unknown">
   | Plain<"draft-without-clauses">
   | Plain<"duplicate-party">
-  | Plain<"ground-garrisoned">
   | Plain<"ground-not-held">
   | (Plain<"gift-cap"> & {
       /** Most the giver may give, in this resource, net of what it gets back. */ readonly max: number;
@@ -190,12 +197,10 @@ export type DiplomacyRefusal =
   | Plain<"not-author">
   | Plain<"not-a-party">
   | Plain<"pact-unknown">
-  | Plain<"passage-not-held">
   | Plain<"payment-not-affordable">
   | (Plain<"too-many-clauses"> & { readonly max: number })
   | (Plain<"too-many-drafts"> & { readonly max: number })
   | (Plain<"too-many-parties"> & { readonly max: number })
-  | (Plain<"too-many-territories"> & { readonly max: number })
   | (Plain<"too-many-trade-agreements"> & { readonly max: number })
   | Plain<"too-few-parties">
   | Plain<"trade-not-linked">

@@ -21,6 +21,7 @@ export const common = addMessages({
   "common.mod.fatigued": "Fatigued",
   "common.mod.defendersFatigued": "Defenders fatigued",
   "common.mod.amphibious": "Amphibious assault",
+  "common.mod.atSea": "Caught at sea",
   "common.mod.bomber": "Bomber support",
   "common.mod.bomberDefender": "Bomber support for the defender",
   "common.mod.fortifications": "Fortifications",

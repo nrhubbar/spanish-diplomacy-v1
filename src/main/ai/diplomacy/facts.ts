@@ -1,5 +1,5 @@
 import { onGroundBoard } from "../../engine/units/lookup";
-import { incomeFor, subTerritoryYield, territoryIncome } from "../../engine/economy/income";
+import { incomeFor, territoryIncome } from "../../engine/economy/income";
 import { atWar, trustOf } from "../../engine/diplomacy/trust";
 import { diplomacyOf } from "../../engine/diplomacy/state";
 import { neighborsOf } from "../../engine/lookup";
@@ -11,7 +11,6 @@ import type {
   PactRecord,
   ResourceId,
   Scenario,
-  SubTerritoryId,
   TerritoryId,
   UnitState
 } from "../../engine/types";
@@ -78,7 +77,7 @@ export const fearOf = (motives: AiMotives, other: FactionId): number =>
 
 interface Facts {
   readonly borders: Map<string, boolean>;
-  readonly grounds: Map<string, number>;
+  readonly grounds: Map<TerritoryId, number>;
   readonly paid: Map<FactionId, Readonly<Record<string, number | undefined>>>;
   readonly exposures: Map<string, number>;
   /** Strength standing in each territory, by side (thousands of men). */
@@ -151,21 +150,21 @@ export function holderOfTerritory(view: TreatyView, territoryId: TerritoryId): F
   return control?.kind === "controlled" ? control.factionId : undefined;
 }
 
-/** What a territory, or one part of it, pays a turn to its holder. */
-export function groundIncome(view: TreatyView, territoryId: TerritoryId, subTerritoryId?: SubTerritoryId): number {
+/** What a territory pays a turn to its holder. */
+export function groundIncome(view: TreatyView, territoryId: TerritoryId): number {
   const facts = factsOf(view);
-  const key = `${territoryId}|${subTerritoryId ?? ""}`;
-  const cached = facts.grounds.get(key);
+  const cached = facts.grounds.get(territoryId);
   if (cached !== undefined) return cached;
-  const site = subTerritoryId === undefined ? undefined : view.state.subTerritories[subTerritoryId];
-  const made =
-    subTerritoryId === undefined
-      ? territoryIncome(view.scenario, view.state, territoryId)
-      : site === undefined
-        ? 0
-        : total(subTerritoryYield(view.scenario, site));
-  facts.grounds.set(key, made);
+  const made = territoryIncome(view.scenario, view.state, territoryId);
+  facts.grounds.set(territoryId, made);
   return made;
+}
+
+/** The territories a side holds whole on this board, in scenario order: what Military Access from it covers. */
+export function heldWhole(view: TreatyView, factionId: FactionId): readonly TerritoryId[] {
+  return view.scenario.territories
+    .map((territory) => territory.id)
+    .filter((id) => holderOfTerritory(view, id) === factionId);
 }
 
 /** What each side's fighting units stand for in each territory, in thousands of men: worked out once a board. */

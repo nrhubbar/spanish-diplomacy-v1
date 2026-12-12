@@ -33,6 +33,6 @@ export const buy = addMessages({
   "buy.atDistrict": "{district} {dot} {status}",
   "buy.productionTitle": "Production",
   "buy.productionNone": "Nothing in training or being built.",
-  "buy.productionIntro": "Everything your side is training or building, by place. Tap a row to open its place.",
+  "buy.productionIntro": "Everything your faction is training or building, by place. Tap a row to open its place.",
   "buy.openAt": "Open {place}: {name}"
 } as const);

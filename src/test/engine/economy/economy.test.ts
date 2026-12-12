@@ -46,6 +46,9 @@ import {
 import { loadPackage } from "../../../main/scenarios/loader";
 import { modularMap, modularScenario } from "../../support/modularFixture";
 import { faction, said, spain, territory, unit } from "../../support/support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/refusals";
+import "../../../main/i18n/en/manifest";
 
 const assetPaths = new Set([
   "src/test/fixtures/scenarios/tiny-front/geometry.svg",
@@ -96,7 +99,7 @@ const start = (): GameState => {
   return { ...state, subTerritories: { ...state.subTerritories, [sub("west-hills")]: { ...hills, rail: 0 } } };
 };
 
-describe("resource arithmetic ($1)", () => {
+describe("resource arithmetic", () => {
   it("adds, subtracts, checks and pays", () => {
     expect(sumResources(funds(2), funds(3), { ["manpower" as never]: 1 })).toEqual({ funds: 5, manpower: 1 });
     expect(subtractResources(funds(2), funds(3))).toEqual({ funds: -1 });
@@ -111,7 +114,7 @@ describe("resource arithmetic ($1)", () => {
   });
 });
 
-describe("holdings (W6)", () => {
+describe("holdings", () => {
   it("reads whole and contested territories from sub-territory holders", () => {
     const state = withSites(start(), { "west-hills": { holder: faction("blue") } });
     expect(wholeHolder(scenario, start().subTerritories, territory("westfold"))).toBe("red");
@@ -120,7 +123,7 @@ describe("holdings (W6)", () => {
   });
 });
 
-describe("income ($2, $3)", () => {
+describe("income", () => {
   it("sums development yields in territories held whole", () => {
     expect(subTerritoryYield(scenario, { development: { ["farms" as never]: 2 } })).toEqual({ manpower: 2 });
     const red = incomeFor(scenario, start(), faction("red"));
@@ -175,7 +178,7 @@ describe("income ($2, $3)", () => {
   });
 });
 
-describe("Build orders ($4, $5)", () => {
+describe("Build orders", () => {
   it("validates against the catalogue's limits", () => {
     const state = start();
     expect(
@@ -185,16 +188,16 @@ describe("Build orders ($4, $5)", () => {
       said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-town-quarter"), building("barracks")))
     ).toBe("Already built.");
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-hills"), building("palace")))).toBe(
-      "Capital district only."
+      t("refusals.needsCapital")
     );
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("highlands"), building("palace")))).toBe(
-      "Needs a city."
+      t("refusals.needsCity")
     );
     expect(
       said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-town-quarter"), building("paved-airfield")))
-    ).toBe("Needs Airfield first.");
+    ).toBe(t("refusals.needsBuilding", { building: "Airfield" }));
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("west-hills"), develop("industry")))).toBe(
-      "Needs a city."
+      t("refusals.needsCity")
     );
     expect(siteRefusal(scenario, state, faction("red"), sub("west-town-quarter"), building("palace"))).toBeUndefined();
     expect(said(scenario, siteRefusal(scenario, state, faction("red"), sub("nowhere"), rail))).toBe(
@@ -206,7 +209,7 @@ describe("Build orders ($4, $5)", () => {
         scenario,
         siteRefusal(scenario, withSites(state, { "west-hills": { rail: 1 } }), faction("red"), sub("west-hills"), rail)
       )
-    ).toBe("Max level is 1.");
+    ).toBe(t("refusals.maxLevel", { level: "1" }));
     const contested = withSites(state, {
       highlands: { holder: faction("red") },
       "west-hills": { holder: faction("blue") }
@@ -224,7 +227,7 @@ describe("Build orders ($4, $5)", () => {
           build("red", "west-town-quarter", building("palace"))
         )
       )
-    ).toBe("Needs 7 more Funds.");
+    ).toBe(t("refusals.needsMore", { amounts: t("refusals.moreOf", { amount: 7, resource: "Funds" }) }));
   });
 
   it("counts queued items toward levels and upgrades", () => {
@@ -234,7 +237,7 @@ describe("Build orders ($4, $5)", () => {
     ]);
     expect(
       said(scenario, siteRefusal(scenario, queued, faction("red"), sub("west-town-quarter"), building("airfield")))
-    ).toBe("Already being built.");
+    ).toBe(t("refusals.alreadyQueued"));
     expect(
       siteRefusal(scenario, queued, faction("red"), sub("west-town-quarter"), building("paved-airfield"))
     ).toBeUndefined();
@@ -307,7 +310,7 @@ describe("Build orders ($4, $5)", () => {
   });
 });
 
-describe("queues on capture and in contested ground ($5, $8)", () => {
+describe("queues on capture and in contested ground", () => {
   const busy = (): GameState =>
     withSites(start(), {
       "west-hills": {
@@ -359,7 +362,7 @@ describe("queues on capture and in contested ground ($5, $8)", () => {
   });
 });
 
-describe("building effects through the hooks ($4)", () => {
+describe("building effects through the hooks", () => {
   const fortified: Scenario = {
     ...scenario,
     index: {
@@ -413,7 +416,7 @@ describe("building effects through the hooks ($4)", () => {
   });
 });
 
-describe("resource display scale (EB-12)", () => {
+describe("resource display scale", () => {
   const spanish = spain();
   const manpower = "manpower" as never;
   const fundsId = "funds" as never;
@@ -429,9 +432,9 @@ describe("resource display scale (EB-12)", () => {
     expect(resourceAmountInFull(spanish, manpower, 1234)).toBe("1,234,000");
     expect(resourceAmount(spanish, fundsId, 42)).toBe("42");
     expect(resourceAmountInFull(spanish, fundsId, 42)).toBe("42");
-    expect(amountText(spanish, { [fundsId]: 6, [manpower]: 3 } as Resources)).toBe("6 Funds \u00b7 3k Manpower");
+    expect(amountText(spanish, { [fundsId]: 6, [manpower]: 3 } as Resources)).toBe("6 Funds \u00b7 3k Manpower"); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(signedAmountText(spanish, { [fundsId]: -2, [manpower]: 1 } as Resources)).toBe(
-      "\u22122 Funds \u00b7 +1k Manpower"
+      "\u22122 Funds \u00b7 +1k Manpower" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
   });
 

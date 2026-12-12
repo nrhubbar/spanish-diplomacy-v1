@@ -34,7 +34,7 @@ describe("sim edges", () => {
     expect(text).toContain("decided n/a");
     expect(text).not.toContain("median length");
     expect(text).toContain("red n/a");
-    expect(text).toContain("freezes n/a pts");
+    expect(text).toContain("freezes n/a pts"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(text).toContain("turns -1.00 [-2.00, -0.50]");
   });
 
@@ -72,7 +72,7 @@ describe("sim edges", () => {
     const cell = summary.cells[0]!;
     expect(formatSummary({ ...summary, cells: [{ ...cell, metrics }] }, "out")).toContain("freezes 50.0%");
     expect(formatSummary({ ...summary, cells: [{ ...cell, metrics }] }, "out")).toContain(
-      "draws 1 (the last turn, no goal held)"
+      "draws 1 (the last turn, no goal held)" // wording-ok: author or tool message, fixture or id, not player wording
     );
     expect(formatSummary(summary, "out")).not.toContain("draws");
     // A seed drawn in one run and frozen in the other is not a freeze difference.

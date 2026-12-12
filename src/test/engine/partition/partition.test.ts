@@ -28,7 +28,7 @@ function holding(state: GameState, id: string): FactionId | undefined {
   return state.subTerritories[sub(id)]?.holder;
 }
 
-describe("control from sub-territory holders (P1, W6, P7)", () => {
+describe("control from sub-territory holders", () => {
   it("starts Pais Vasco and Extremadura contested, as their holders say", () => {
     const scenario = spain();
     const state = initialGameState(scenario);
@@ -43,7 +43,7 @@ describe("control from sub-territory holders (P1, W6, P7)", () => {
     });
   });
 
-  it("counts a territory toward victory only when one faction holds all of it (P7)", () => {
+  it("counts a territory toward victory only when one faction holds all of it", () => {
     const scenario = spain();
     const state = initialGameState(scenario);
     const south = victoryProgress(scenario, state).find((entry) => entry.factionId === "south");
@@ -52,7 +52,7 @@ describe("control from sub-territory holders (P1, W6, P7)", () => {
   });
 });
 
-describe("which ground falls first (P4)", () => {
+describe("which ground falls first", () => {
   it("takes the losers' ground nearest the attack's origin first and the capital last", () => {
     const scenario = spain();
     const state = initialGameState(scenario);
@@ -71,7 +71,7 @@ describe("which ground falls first (P4)", () => {
     expect(order.indexOf(sub("cordoba"))).toBeLessThan(order.indexOf(sub("cadiz")));
   });
 
-  it("measures an attack from across the sea from the landing port (D5)", () => {
+  it("measures an attack from across the sea from the landing port", () => {
     const scenario = spain();
     const state = initialGameState(scenario);
     // Ceuta has no land connection to Andalucia: the Strait lands at Cadiz.
@@ -86,7 +86,7 @@ describe("which ground falls first (P4)", () => {
     expect(new Set(order)).toEqual(new Set(["sevilla", "cadiz", "huelva", "cordoba", "granada"]));
   });
 
-  it("takes nothing on a partial grade where the territory has one sub-territory (P5)", () => {
+  it("takes nothing on a partial grade where the territory has one sub-territory", () => {
     const scenario = spain();
     expect(groundTaken(scenario, territory("murcia"), [sub("murcia")], 1)).toEqual([]);
     expect(groundTaken(scenario, territory("murcia"), [sub("murcia")], "all")).toEqual(["murcia"]);
@@ -97,7 +97,7 @@ describe("which ground falls first (P4)", () => {
   });
 });
 
-describe("battle ground (P4, P5)", () => {
+describe("battle ground", () => {
   it("flips a d20 grade's partial ground outer-first, and the whole territory on 'all'", () => {
     const scenario = spain();
     const state = initialGameState(scenario);
@@ -119,7 +119,7 @@ describe("battle ground (P4, P5)", () => {
   });
 });
 
-describe("occupation and the sweep (P3)", () => {
+describe("occupation and the sweep", () => {
   it("takes a whole enemy territory with no army in it at once", () => {
     const scenario = spain();
     const state = withUnits(scenario, [["rep-santander-column", "republic", "cantabria"]]);
@@ -143,7 +143,7 @@ describe("occupation and the sweep (P3)", () => {
     expect(result.finalState.cityControl["burgos" as never]).toBe("republic");
   });
 
-  it("flips contested ground whole where one side alone has ground armies (R2)", () => {
+  it("flips contested ground whole where one side alone has ground armies", () => {
     const scenario = spain();
     const state = withUnits(scenario, [
       ["rep-castilla-3", "republic", "extremadura"],
@@ -169,7 +169,7 @@ describe("occupation and the sweep (P3)", () => {
     ]);
   });
 
-  it("does not flip where a territory-level garrison stands: C\u00e1ceres, \u00c1lava, Mallorca, Ibiza and Menorca (D23)", () => {
+  it("does not flip where a territory-level garrison stands: C\u00e1ceres, \u00c1lava, Mallorca, Ibiza and Menorca", () => {
     // Units stand in a territory, not a sub-territory, so a garrison anywhere in Extremadura
     // defends C\u00e1ceres: the faction there is not alone, and the turn is a standing battle.
     const scenario = spain();
@@ -202,7 +202,7 @@ describe("occupation and the sweep (P3)", () => {
   });
 });
 
-describe("contested ground orders (C1) and the path rule (P6)", () => {
+describe("contested ground orders and the path rule", () => {
   it("refuses a move out of contested ground but offers Withdraw through own ground", () => {
     const scenario = spain();
     const state = initialGameState(scenario);
@@ -223,7 +223,7 @@ describe("contested ground orders (C1) and the path rule (P6)", () => {
     ).toEqual({ ok: true });
   });
 
-  it("cuts off the Oviedo pocket: no withdrawal and no retreat (Q-PART-2 rule 2)", () => {
+  it("cuts off the Oviedo pocket: no withdrawal and no retreat", () => {
     const scenario = spain();
     const state = initialGameState(scenario);
     expect(withdrawRoutes(scenario, state, faction("north"), territory("asturias"))).toEqual([]);
@@ -277,7 +277,7 @@ describe("contested ground orders (C1) and the path rule (P6)", () => {
   });
 });
 
-describe("the loader keeps initialControl and holders in step (L26)", () => {
+describe("the loader keeps initialControl and holders in step", () => {
   it("rejects a territory whose initialControl disagrees with its holders", async () => {
     const { loadPackage, PackageValidationError } = await import("../../../main/scenarios/loader");
     const { modularMap, modularScenario } = await import("../../support/modularFixture");
@@ -306,7 +306,7 @@ describe("the loader keeps initialControl and holders in step (L26)", () => {
   });
 });
 
-describe("the computer player in contested ground (H5)", () => {
+describe("the computer player in contested ground", () => {
   it("withdraws from hopeless contested ground through its own sub-territories", async () => {
     const { planWithdrawals } = await import("../../../main/ai/orders/withdraw");
     const { seededRandom } = await import("../../../main/engine/random");

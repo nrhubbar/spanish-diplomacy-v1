@@ -39,7 +39,7 @@ const planned = (store: ReturnType<typeof planning>) =>
     .map((order) => order.kind)
     .sort();
 
-describe("looking at a district never drops planned orders (U-31)", () => {
+describe("looking at a district never drops planned orders", () => {
   it("keeps air missions and a general's sacking through the districts of a Build list, another place, and back", () => {
     const store = planning();
     store.dispatch(openSubject({ kind: "unit", unitId: "rep-general-miaja" as UnitId }));

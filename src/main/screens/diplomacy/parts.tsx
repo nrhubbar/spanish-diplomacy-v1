@@ -1,6 +1,9 @@
 import { type JSX, useCallback } from "react";
 import type { FactionDefinition } from "../../engine/types";
 import { Flag } from "../../components/Flag";
+import { LucideIcon, type LucideName } from "../../components/icons/lucide";
+import type { Clause, Scenario } from "../../engine/types";
+import { termRow } from "../../presentation/diplomacy/treaties";
 import { useAppDispatch, useAppSelector } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
@@ -56,5 +59,55 @@ export function RefusalLine(): JSX.Element | null {
     <p className="dip-refusal" role="alert">
       {text}
     </p>
+  );
+}
+
+/** A button's face: its icon and one word. */
+export function IconWord({ icon, word }: { readonly icon: LucideName; readonly word: string }): JSX.Element {
+  return (
+    <span className="dip-icon-word">
+      <LucideIcon name={icon} />
+      <span>{word}</span>
+    </span>
+  );
+}
+
+/**
+ * The terms of a treaty as a table: one row for each clause, From, Gives, To. The caption says how
+ * long it lasts. Names wrap, so it fits a narrow phone without scrolling sideways.
+ */
+export function TermsTable({
+  caption,
+  clauses,
+  scenario
+}: {
+  readonly caption: string;
+  readonly clauses: readonly Clause[];
+  readonly scenario: Scenario;
+}): JSX.Element {
+  const t = useT();
+  return (
+    <table className="dip-terms">
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t("diplomacyScreen.termFrom")}</th>
+          <th scope="col">{t("diplomacyScreen.termGives")}</th>
+          <th scope="col">{t("diplomacyScreen.termTo")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {clauses.map((clause, index) => {
+          const row = termRow(scenario, clause);
+          return (
+            <tr key={index}>
+              <td>{row.from}</td>
+              <td>{row.gives}</td>
+              <td>{row.to}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

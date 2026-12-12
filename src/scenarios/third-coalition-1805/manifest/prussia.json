@@ -245,19 +245,27 @@
           "sourceId": "duffy-frederick-army-1974"
         }
       ],
-      "note": "design note: The Prussian hussars were built on the model of Frederick's generals. Price 5 (suggested 5)."
+      "note": "design note: The Prussian hussars were built on the model of Frederick's generals. Price 5 (suggested 5).",
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-gardes-du-corps"
+          }
+        }
+      ]
     },
     {
       "id": "prussia-gardes-du-corps",
       "branch": "prussia-legacy",
       "name": "Gardes du Corps",
-      "description": "The King's household cavalry adds 1 Heavy cavalry division at Berlin.",
+      "description": "The King's household cavalry adds 1 Heavy cavalry division at Berlin, and Heavy cavalry costs 3 Funds less.",
       "kind": "unique",
       "factions": [
         "prussia"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 23,
         "manpower": 2
       },
       "turns": 3,
@@ -271,9 +279,26 @@
               "brandenburg"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "heavy-cavalry",
+            "resource": "funds",
+            "amount": 3
+          }
         }
       ],
-      "note": "design note: The Gardes du Corps were the royal household cavalry. Price 18 (suggested 18)."
+      "note": "design note: The Gardes du Corps were the royal household cavalry. Heavy cavalry bought later is cheaper because the household regiments train the rest. Price 25 (suggested 25).",
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-potsdam-guards"
+          }
+        }
+      ]
     },
     {
       "id": "prussia-cantonment-barracks",
@@ -338,13 +363,13 @@
       "id": "prussia-horse-artillery-train",
       "branch": "prussia-reform",
       "name": "Horse Artillery Train",
-      "description": "The mounted batteries add 1 Horse artillery at Berlin.",
+      "description": "The mounted batteries add 1 Horse artillery at Berlin, and Horse artillery costs 3 Funds less.",
       "kind": "unique",
       "factions": [
         "prussia"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 23,
         "manpower": 1
       },
       "turns": 3,
@@ -358,6 +383,15 @@
               "brandenburg"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "horse-artillery",
+            "resource": "funds",
+            "amount": 3
+          }
         }
       ],
       "sources": [
@@ -365,19 +399,27 @@
           "sourceId": "duffy-frederick-army-1974"
         }
       ],
-      "note": "design note: Frederick the Great had created the first Prussian horse artillery in 1759. Price 17 (suggested 17)."
+      "note": "design note: Frederick the Great had created the first Prussian horse artillery in 1759. Later batteries are cheaper because the academy trains the gunners. Price 24 (suggested 24).",
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-war-academy"
+          }
+        }
+      ]
     },
     {
       "id": "prussia-late-mobilisation",
       "branch": "prussia-mobilisation",
       "name": "Mobilise the Army",
-      "description": "At last the army goes on a war footing: 2 Line infantry divisions join you.",
+      "description": "At last the army goes on a war footing: 2 Line infantry divisions join you, and the pay follows later.",
       "kind": "unique",
       "factions": [
         "prussia"
       ],
       "cost": {
-        "funds": 20,
+        "funds": 11,
         "manpower": 12
       },
       "turns": 3,
@@ -386,6 +428,12 @@
           "@type": "turn-at-least",
           "@data": {
             "turn": 4
+          }
+        },
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-canton-levy"
           }
         }
       ],
@@ -400,6 +448,15 @@
               "silesia"
             ]
           }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 2
+            },
+            "turns": 3
+          }
         }
       ],
       "sources": [
@@ -407,7 +464,7 @@
           "sourceId": "duffy-austerlitz-1977"
         }
       ],
-      "note": "design note: Prussia mobilised late, in the closing weeks of 1805, when the allies were already beaten at Austerlitz. Price 32 (suggested 32)."
+      "note": "design note: Prussia mobilised late, in the closing weeks of 1805, when the allies were already beaten at Austerlitz. Men called from the farms are missed at harvest and in the cantons. Price 23 (suggested 26). The up-front price plus the later cost stays below the recruit price."
     },
     {
       "id": "prussia-canton-levy",
@@ -476,7 +533,7 @@
         "prussia"
       ],
       "cost": {
-        "funds": 8,
+        "funds": 7,
         "manpower": 3
       },
       "turns": 1,
@@ -498,7 +555,7 @@
           "sourceId": "duffy-frederick-army-1974"
         }
       ],
-      "note": "design note: Fusilier battalions were formed from 1787 to serve as skirmishers. Price 11 (suggested 11)."
+      "note": "design note: Fusilier battalions were formed from 1787 to serve as skirmishers. Lowered by 1 Fund below the recruit price so that it is not a plain sale."
     },
     {
       "id": "prussia-silesian-fortresses",
@@ -559,27 +616,564 @@
         }
       ],
       "note": "design note: The Prussian army fought from magazines. Price 3 (suggested 3)."
+    },
+    {
+      "id": "prussia-demarcation-line",
+      "branch": "prussia-neutrality",
+      "name": "Northern Neutrality Line",
+      "description": "Replacing manpower costs 15% less, and France trusts you more.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-armed-neutrality"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "manpower",
+            "share": 0.15
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: The Peace of Basel (1795) drew a line across north Germany that French armies respected; Prussia recruited and traded behind it. Price 6 (suggested 6)."
+    },
+    {
+      "id": "prussia-hanover-occupation",
+      "branch": "prussia-neutrality",
+      "name": "Occupy Hanover",
+      "description": "A Line infantry division joins you in Westphalia, but Britain trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 6,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-haugwitz-mission"
+          }
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 6
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "westphalia",
+              "brandenburg"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "united-kingdom",
+            "amount": -8
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: France held the British king's Hanover, and Napoleon offered it to Prussia (the Schoenbrunn treaty, December 1805). Taking it meant a quarrel with London. Price 12 (suggested 12)."
+    },
+    {
+      "id": "prussia-haugwitz-mission",
+      "branch": "prussia-neutrality",
+      "name": "Haugwitz Goes to Napoleon",
+      "description": "+2 on the die when you defend, and France trusts you much more.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-demarcation-line"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 2
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 8
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: Count Haugwitz went to Napoleon's headquarters in November 1805 with Prussia's ultimatum, and after Austerlitz signed the Schoenbrunn treaty instead. Price 8 (suggested 8)."
+    },
+    {
+      "id": "prussia-close-the-ports",
+      "branch": "prussia-neutrality",
+      "name": "Close the Northern Ports",
+      "description": "Replacing losses costs 20% less Funds, but Britain trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-hanover-occupation"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.2
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "united-kingdom",
+            "amount": -6
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-war-of-the-third-coalition"
+        }
+      ],
+      "note": "design note: Prussia shut its North Sea and Baltic ports to British ships in 1806 to please France, and trade with Britain was cut off. Price 2 (suggested 2)."
+    },
+    {
+      "id": "prussia-oath-at-the-tomb",
+      "branch": "prussia-neutrality",
+      "name": "Oath at Frederick's Tomb",
+      "description": "+2 on the die when you defend; Russia trusts you more, and Austria a little more.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-potsdam-convention"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 2
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "russia",
+            "amount": 8
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "austria",
+            "amount": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: On 3 November 1805 Tsar Alexander and the King swore friendship at the tomb of Frederick the Great in Potsdam. Price 10 (suggested 10)."
+    },
+    {
+      "id": "prussia-army-of-observation",
+      "branch": "prussia-mobilisation",
+      "name": "Army of Observation",
+      "description": "Two Line infantry divisions join you in Silesia; they cost Funds later, and France trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 9,
+        "manpower": 12
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-oath-at-the-tomb"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 2,
+            "at": [
+              "silesia",
+              "brandenburg"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 2
+            },
+            "turns": 3
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": -10
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: Under the Potsdam convention Prussia was to send an army toward Bohemia; keeping it in the field was costly and ended any hope of French goodwill. Price 21 (suggested 21)."
+    },
+    {
+      "id": "prussia-hohenlohe-march",
+      "branch": "prussia-mobilisation",
+      "name": "Hohenlohe's Column Marches",
+      "description": "+1 on the die in battles with a general, and 1 more Recruit order a turn in Silesia.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-army-of-observation"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "silesia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-friedrich-ludwig-prince-of-hohenlohe-ingelfingen"
+        }
+      ],
+      "note": "design note: Prince Hohenlohe commanded the Silesian and Saxon corps that were to join the Russians against Napoleon. Price 7 (suggested 7)."
+    },
+    {
+      "id": "prussia-old-guard-council",
+      "branch": "prussia-legacy",
+      "name": "Brunswick's Council of War",
+      "description": "+2 on the die in battles with a general and +1 when you attack; pensions cost Funds for 2 turns.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-hussar-tradition"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 2
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-charles-william-ferdinand-duke-of-brunswick"
+        }
+      ],
+      "note": "design note: The Duke of Brunswick and the generals of the Seven Years' War still shaped Prussian doctrine; their staff was costly to keep. Price 4 (suggested 4)."
+    },
+    {
+      "id": "prussia-war-academy",
+      "branch": "prussia-reform",
+      "name": "Berlin War Academy",
+      "description": "Foot artillery costs 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-scharnhorst-circle"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-prussian-army-of-the-napoleonic-wars"
+        }
+      ],
+      "note": "design note: Scharnhorst founded the Military Society in Berlin in 1801 and taught artillery and staff work to a generation of officers. Price 5 (suggested 5)."
+    },
+    {
+      "id": "prussia-light-infantry-schools",
+      "branch": "prussia-reform",
+      "name": "Light Infantry Schools",
+      "description": "A Light infantry brigade joins you in Brandenburg, and Light infantry costs 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 16
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-horse-artillery-train"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "brandenburg",
+              "east-prussia"
+            ]
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-prussian-army-of-the-napoleonic-wars"
+        }
+      ],
+      "note": "design note: Reformers wanted skirmishers trained in open order; the Prussian Jaeger and fusilier schools followed from 1805. Price 16 (suggested 16)."
+    },
+    {
+      "id": "prussia-furlough-reserve",
+      "branch": "prussia-reform",
+      "name": "Furlough Reserve",
+      "description": "+1 Recruit order a turn in Brandenburg and Silesia; furloughed men cost 1 Manpower a turn for 4 turns.",
+      "kind": "unique",
+      "factions": [
+        "prussia"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "prussia-light-infantry-schools"
+          }
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 6
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "brandenburg",
+              "silesia"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 1
+            },
+            "turns": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-prussian-army-of-the-napoleonic-wars"
+        }
+      ],
+      "note": "design note: Under the canton system most Prussian soldiers spent the year on furlough on their farms; recalling them to a standing reserve took men from the land. Price 5 (suggested 5)."
     }
   ],
   "plan": {
-    "id": "prussia-armed-neutrality",
+    "id": "prussia-plan",
     "items": [
       "prussia-armed-neutrality",
+      "prussia-demarcation-line",
       "prussia-frederician-drill",
       "prussia-potsdam-guards",
+      "prussia-gardes-du-corps",
       "prussia-hussar-tradition",
       "prussia-canton-levy",
-      "prussia-gardes-du-corps",
-      "prussia-silesian-fortresses",
-      "prussia-horse-artillery-train",
-      "prussia-magazine-system",
       "prussia-late-mobilisation",
-      "prussia-cantonment-barracks",
+      "prussia-silesian-fortresses",
+      "prussia-magazine-system",
+      "prussia-haugwitz-mission",
+      "prussia-hanover-occupation",
       "common-vaccination",
       "rivalry-polish-lancers",
       "common-conscription-rolls",
-      "common-corps-organisation",
-      "prussia-fusilier-muster"
+      "common-corps-organisation"
     ]
   }
 }

@@ -1,6 +1,12 @@
 import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { cardHost, startGame } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/common";
+import "../src/main/i18n/en/diplomacyScreen";
+import "../src/main/i18n/en/crisis";
+import "../src/main/i18n/en/card";
+import "../src/main/i18n/en/battleStory";
 
 // Battles with several sides: the crisis banner on the planning screen,
 // at a phone's width. The crisis is handed to the game as the engine would have recorded it.
@@ -39,16 +45,16 @@ test("a crisis the player is in shows a banner that opens the place and the trea
   });
   const banner = page.getByRole("region", { name: "Crises" });
   await expect(banner).toBeVisible();
-  await expect(banner).toContainText("Crisis in La Rioja");
-  await expect(banner).toContainText("Settle it by the end of Turn 2");
+  await expect(banner).toContainText(t("crisis.title", { place: "La Rioja" }));
+  await expect(banner).toContainText("Settle it by the end of Turn 2"); // wording-ok: fragment or sentence assembled from catalog lines and scenario names
   await page.screenshot({ path: `${out}/crisis-banner-folded-390.png` });
-  await banner.getByText("Crisis in La Rioja").click();
-  await expect(banner).toContainText("Ask Northern Insurgent Command for Military Access");
+  await banner.getByText(t("crisis.title", { place: "La Rioja" })).click();
+  await expect(banner).toContainText(t("crisis.drawOther", { holder: "Northern Insurgent Command" }));
   await page.screenshot({ path: `${out}/crisis-banner-390.png` });
-  await banner.getByRole("button", { name: "Open La Rioja" }).click();
+  await banner.getByRole("button", { name: t("crisis.openPlace", { place: "La Rioja" }) }).click();
   await expect(cardHost(page)).toContainText("La Rioja");
   await banner.getByRole("button", { name: /^Ask Northern Insurgent Command for Military Access/ }).click();
-  await expect(cardHost(page).getByRole("heading", { name: "Propose a treaty" })).toBeVisible();
+  await expect(cardHost(page).getByRole("heading", { name: t("diplomacyScreen.propose") })).toBeVisible();
   await expect(cardHost(page)).toContainText("Military Access");
   await page.screenshot({ path: `${out}/crisis-builder-390.png` });
 });
@@ -173,7 +179,7 @@ for (const setting of settings) {
       await expect(report.locator(".battle-story-side")).toHaveCount(3);
       await expect(page.getByRole("region", { name: "Crises" })).toBeVisible();
       await page.screenshot({ path: `${out}/story-card-${setting.label}.png` });
-      await report.getByRole("button", { name: "How this was decided: what this means" }).click();
+      await report.getByRole("button", { name: t("common.iconTip", { name: t("battleStory.infoName") }) }).click();
       const note = page.getByRole("tooltip");
       await expect(note).toBeVisible();
       // The whole note is on screen, whatever the card's own scrolling.

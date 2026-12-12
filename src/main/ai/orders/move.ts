@@ -182,14 +182,17 @@ export function legalMoves(scenario: Scenario, state: GameState, unit: UnitState
       !(findTypeOfUnit(scenario, state.raised, unit.id)?.orders.includes("move") ?? true)
     )
       return [];
-    return [...unitRoutes(scenario, state, unit).values()].map((route): MoveOrder => ({
-      factionId: unit.factionId,
-      from: unit.territoryId,
-      kind: "move",
-      ...(route.shape === "step" ? {} : { legs: route.legs }),
-      to: route.to,
-      unitId: unit.id
-    }));
+    // Voyages through sea zones are the sea planner's (`orders/sea.ts`); a landing from one is a move like any other.
+    return [...unitRoutes(scenario, state, unit).values()]
+      .filter((route) => route.shape !== "voyage")
+      .map((route): MoveOrder => ({
+        factionId: unit.factionId,
+        from: unit.territoryId,
+        kind: "move",
+        ...(route.shape === "step" ? {} : { legs: route.legs }),
+        to: route.to,
+        unitId: unit.id
+      }));
   }
   return neighborsOf(scenario, unit.territoryId)
     .map((neighbor): MoveOrder => ({

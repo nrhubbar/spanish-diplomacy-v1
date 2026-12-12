@@ -4,7 +4,7 @@ import { requireFaction } from "../../engine/lookup";
 import { useAppDispatch } from "../../hooks";
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
-import type { FactionId } from "../../engine/types";
+import type { Clause, FactionId } from "../../engine/types";
 import { TalkButton } from "./chat/Entries";
 import { BreachNote } from "./BreachNote";
 import { useDiplomacy, useHeadingFocus } from "./context";
@@ -22,11 +22,10 @@ import {
 import { openList } from "./nav";
 import { builderOpened } from "../../state/uiSlice";
 import { demandBuild, treatyBuild } from "../../presentation/screens/diplomacy/starts";
-import { RefusalLine, SideBadge, TrustBar, useTreaty } from "./parts";
+import { IconWord, RefusalLine, SideBadge, TermsTable, TrustBar, useTreaty } from "./parts";
 import {
   ledgerLine,
   pactTypeWord,
-  sentences,
   sideNames,
   stanceWord,
   trustWords
@@ -78,7 +77,7 @@ export function SideCard({ id }: { readonly id: FactionId }): JSX.Element {
             }}
             type="button"
           >
-            {t("diplomacyScreen.propose")}
+            <IconWord icon="scroll-text" word={t("diplomacyScreen.propose")} />
           </button>
           {rules.limits.maxAttachedOrders === 0 ? null : (
             <button
@@ -89,7 +88,7 @@ export function SideCard({ id }: { readonly id: FactionId }): JSX.Element {
               }}
               type="button"
             >
-              {t("diplomacyScreen.demand")}
+              <IconWord icon="megaphone" word={t("diplomacyScreen.demand")} />
             </button>
           )}
         </div>
@@ -106,7 +105,7 @@ export function SideCard({ id }: { readonly id: FactionId }): JSX.Element {
                 id={treaty.id}
                 note={t("diplomacyScreen.treatyUntil", { turn: treaty.endTurn })}
                 queued={queued.find((entry) => entry.id === treaty.id)}
-                terms={sentences(scenario, treaty.clauses)}
+                clauses={treaty.clauses}
                 endable={ending.treaties.includes(treaty)}
               />
             ))}
@@ -130,7 +129,6 @@ export function SideCard({ id }: { readonly id: FactionId }): JSX.Element {
                   type: pactTypeWord(pact.type)
                 })}
                 queued={queued.find((entry) => entry.id === pact.id)}
-                terms=""
                 endable={ending.pacts.includes(pact)}
               />
             ))}
@@ -168,11 +166,12 @@ interface AgreementProps {
   readonly id: string;
   readonly note: string;
   readonly queued: { readonly how: "notice" | "now" } | undefined;
-  readonly terms: string;
+  /** The clauses of a treaty, shown as a table; a pact has none. */
+  readonly clauses?: readonly Clause[];
 }
 
 /** A treaty or pact in force: its terms, and the ways to end it (a notice, or at once), each with its cost in words. */
-function Agreement({ endable, id, note, queued, terms }: AgreementProps): JSX.Element {
+function Agreement({ clauses, endable, id, note, queued }: AgreementProps): JSX.Element {
   const t = useT();
   const { act, scenario, state, viewer } = useDiplomacy();
   const send = useTreaty();
@@ -182,8 +181,11 @@ function Agreement({ endable, id, note, queued, terms }: AgreementProps): JSX.El
   const notice = rules.trust.notice;
   return (
     <li className="dip-agreement">
-      <span className="dip-agreement-note">{note}</span>
-      {terms === "" ? null : <span className="dip-agreement-terms">{terms}</span>}
+      {clauses === undefined ? (
+        <span className="dip-agreement-note">{note}</span>
+      ) : (
+        <TermsTable caption={note} clauses={clauses} scenario={scenario} />
+      )}
       {queued !== undefined ? (
         <>
           <span className="dip-agreement-state" role="status">
@@ -200,7 +202,7 @@ function Agreement({ endable, id, note, queued, terms }: AgreementProps): JSX.El
               }}
               type="button"
             >
-              {t("diplomacyScreen.takeBack")}
+              <IconWord icon="undo-2" word={t("diplomacyScreen.takeBack")} />
             </button>
           ) : null}
         </>
@@ -229,7 +231,7 @@ function Agreement({ endable, id, note, queued, terms }: AgreementProps): JSX.El
               }}
               type="button"
             >
-              {t("diplomacyScreen.noticeButton")}
+              <IconWord icon="bell" word={t("diplomacyScreen.noticeButton")} />
               <span className="dip-button-note">{t("diplomacyScreen.noticeCost", { cost: notice })}</span>
             </button>
             <button
@@ -241,7 +243,7 @@ function Agreement({ endable, id, note, queued, terms }: AgreementProps): JSX.El
               }}
               type="button"
             >
-              {t("diplomacyScreen.leaveNow")}
+              <IconWord icon="log-out" word={t("diplomacyScreen.leaveNow")} />
               <span className="dip-button-note">{t("diplomacyScreen.leaveNowCost")}</span>
             </button>
           </div>

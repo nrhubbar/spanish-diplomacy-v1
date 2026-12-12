@@ -23,7 +23,7 @@ const remote = (header: string | undefined | null = "Dev ana") =>
 
 describe("push sender", () => {
   it("calls the two push actions with the player's token", async () => {
-    const send = vi.fn(() => Promise.resolve(new Response("{}", { status: 200 })));
+    const send = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 })));
     const sender = pushSender(remote(), send);
     await sender.create({ endpoint: "https://e", keys: { auth: "a", p256dh: "p" } });
     await sender.remove("https://e");

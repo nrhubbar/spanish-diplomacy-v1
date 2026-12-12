@@ -6,7 +6,7 @@ import type { GameId, GameRecord } from "../../main/game/types";
 import { retentionSeconds } from "../../server/store/codec";
 import { createDynamoStore } from "../../server/platform/cloud/dynamoStore";
 import { createMemoryStore } from "../../server/store/memory";
-import { StoreError, type GameStore } from "../../server/store/port";
+import { jobStaleMs, StoreError, type GameStore } from "../../server/store/port";
 import { type Emulator, localClient, requireEmulator, startDynamoLocal } from "./dynamoLocal";
 import { ana, bea, makeTable, newGame, nextCode, scenario, scenarioVersion, south, step } from "./fixtures";
 
@@ -198,6 +198,25 @@ describe.each(adapters)("the game store ($name)", ({ make, skip }) => {
         reason: "invite-code-taken"
       });
       expect((await store.loadByInviteCode(code, all()))?.record.gameId).toBe(game.record.gameId);
+    });
+
+    it("keeps one holder per name ignoring case, frees a changed name and lets a name change case", async () => {
+      expect(await store.getNames([ana, bea])).toEqual({});
+      expect(await store.setName(ana, "Ana Lopez", 1)).toEqual({ ok: true });
+      expect(await store.setName(bea, "ana lopez", 2)).toEqual({ ok: false, reason: "name-taken" });
+      expect(await store.setName(ana, "Ana Lopez", 3)).toEqual({ ok: true });
+      expect(await store.setName(ana, "ANA LOPEZ", 4)).toEqual({ ok: true });
+      expect(await store.getNames([ana, bea])).toEqual({ [ana]: "ANA LOPEZ" });
+      expect(await store.setName(ana, "Anita", 5)).toEqual({ ok: true });
+      expect(await store.setName(bea, "ana lopez", 6)).toEqual({ ok: true });
+      expect(await store.setName(ana, "BEA", 7)).toEqual({ ok: true });
+      expect(await store.getNames([ana, bea])).toEqual({ [ana]: "BEA", [bea]: "ana lopez" });
+    });
+
+    it("takes the same new name sent twice at once from one player, and refuses it to another", async () => {
+      const results = await Promise.all([store.setName(ana, "Twice Over", 1), store.setName(ana, "Twice Over", 1)]);
+      expect(results).toEqual([{ ok: true }, { ok: true }]);
+      expect(await store.setName(bea, "twice-over", 2)).toEqual({ ok: false, reason: "name-taken" });
     });
 
     it("finds a game by its invite code", async () => {
@@ -515,6 +534,42 @@ describe.each(adapters)("the game store ($name)", ({ make, skip }) => {
       await store.clearDeadline(id, 2);
       expect(await store.getDeadline(id)).toBeUndefined();
       await store.clearDeadline(id, 2);
+    });
+
+    it("keeps a job's item, written with a new game or a save, asked for again, listed and deleted", async () => {
+      const game = newGame();
+      const { gameId } = game.record;
+      const setup = { gameId, kind: "setup" } as const;
+      expect(
+        await store.createGame({ hostId: ana, inviteCode: nextCode(), job: setup, record: game.record }, 1000)
+      ).toEqual({
+        ok: true
+      });
+      expect(await store.listJobs(gameId)).toEqual([{ ...setup, createdAt: 1000 }]);
+      const { before, next } = step(game);
+      const resolve = { gameId, kind: "resolve", turnNumber: 2 } as const;
+      expect(await store.saveGame(next, before.version, 1500, { job: resolve })).toEqual({ ok: true });
+      expect(await store.listJobs(gameId)).toEqual([
+        { ...resolve, createdAt: 1500 },
+        { ...setup, createdAt: 1000 }
+      ]);
+      // A refused save writes no job.
+      expect((await store.saveGame(next, before.version, 1600, { job: { ...resolve, turnNumber: 3 } })).ok).toBe(false);
+      // Asked for again while its run may be under way: left as it is, and no new run.
+      expect(await store.requestJob(resolve, 2000)).toBe(false);
+      expect(await store.listJobs(gameId)).toContainEqual({ ...resolve, createdAt: 1500 });
+      // Left behind (older than any run): replaced, a new item.
+      expect(await store.requestJob(resolve, 1500 + jobStaleMs + 1)).toBe(true);
+      // Gone: written.
+      await store.deleteJob(setup);
+      await store.deleteJob(setup);
+      expect(await store.requestJob(setup, 3000)).toBe(true);
+      expect(await store.listJobs(gameId)).toEqual([
+        { ...resolve, createdAt: 1500 + jobStaleMs + 1 },
+        { ...setup, createdAt: 3000 }
+      ]);
+      await store.purgeGame(gameId);
+      expect(await store.listJobs(gameId)).toEqual([]);
     });
 
     it("purges a game and everything kept for it, and its invite code can be used again", async () => {

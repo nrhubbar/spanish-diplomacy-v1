@@ -8,6 +8,7 @@ import { buildApp } from "../lib/app.ts";
 import type { DeployParams, StageName } from "../lib/config.ts";
 import { connectThrottle, socketThrottle } from "../lib/socket-stack.ts";
 import { buildSync } from "esbuild";
+import { lambdaExternals } from "../lib/game-lambda.ts";
 
 const params: DeployParams = {
   devAllowedEmails: ["gate@example.com"],
@@ -114,14 +115,14 @@ for (const stage of ["dev", "prod"] as const) {
     }
   });
 
-  test(`${stage}: ManageConnections only on this API's connections, for the socket, game and turn Lambdas`, () => {
+  test(`${stage}: ManageConnections only on this API's connections, for the socket, game, turn and worker Lambdas`, () => {
     const t = stack(stage);
     const grants = all(t, "AWS::IAM::Policy").flatMap((p) =>
       (p["Properties"].PolicyDocument.Statement as Props[]).filter((st) =>
         JSON.stringify(st.Action).includes("execute-api")
       )
     );
-    assert.equal(grants.length, 3);
+    assert.equal(grants.length, 4);
     for (const grant of grants) {
       assert.equal(grant.Action, "execute-api:ManageConnections");
       const resource = JSON.stringify(grant.Resource);
@@ -129,19 +130,20 @@ for (const stage of ["dev", "prod"] as const) {
       assert.ok(resource.includes(`/${stage}/POST/@connections/*`), resource);
     }
     // Nothing else may call the gateway's management API.
-    assert.equal(JSON.stringify(t.toJSON().Resources).split("execute-api:ManageConnections").length - 1, 3);
+    assert.equal(JSON.stringify(t.toJSON().Resources).split("execute-api:ManageConnections").length - 1, 4);
   });
 
-  test(`${stage}: the game and turn Lambdas learn the push endpoint; the socket Lambdas read only the table`, () => {
+  test(`${stage}: the game, turn and worker Lambdas learn the push endpoint; the socket Lambdas read only the table`, () => {
     const t = stack(stage);
     const functions = all(t, "AWS::Lambda::Function");
     const withEndpoint = functions.filter((f) => f["Properties"].Environment?.Variables?.SOCKET_ENDPOINT !== undefined);
-    assert.equal(withEndpoint.length, 2);
+    assert.equal(withEndpoint.length, 3);
     for (const fn of withEndpoint)
       assert.match(JSON.stringify(fn["Properties"].Environment.Variables.SOCKET_ENDPOINT), /execute-api/u);
     const authorizer = functions.find((f) => f["Properties"].Description?.startsWith("Checks the Cognito token"))!;
     assert.deepEqual(Object.keys(authorizer["Properties"].Environment.Variables).sort(), [
       "CLIENT_ID",
+      "LOG_LEVEL",
       "STAGE",
       "USER_POOL_ID"
     ]);
@@ -190,7 +192,7 @@ test("the Lambdas bundle from the game's own source, and neither the token nor t
     const result = buildSync({
       bundle: true,
       entryPoints: [new URL(`../../src/server/lambda/${file}`, import.meta.url).pathname],
-      external: ["@aws-sdk/*"],
+      external: [...lambdaExternals],
       format: "cjs",
       logLevel: "silent",
       metafile: true,

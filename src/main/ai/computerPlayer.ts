@@ -10,6 +10,7 @@ import { planMoves } from "./orders/move";
 import type { ComputerPlayerContext, OrderPlanner, PlanningContext } from "./orders/planner";
 import { planDisbands } from "./orders/disband";
 import { planRecruits } from "./orders/recruit";
+import { planSeaMoves, planShips } from "./orders/sea";
 import { planRebases } from "./orders/rebase";
 import { planReplenishment } from "./orders/replenish";
 import { planSackings } from "./orders/sack";
@@ -25,10 +26,12 @@ export { legalMoves } from "./orders/move";
  */
 const planners: readonly OrderPlanner<Order>[] = [
   planMoves,
+  planSeaMoves,
   planWithdrawals,
   planDisbands,
   planReplenishment,
   planRecruits,
+  planShips,
   planBuilds,
   planAirMissions,
   planSackings,

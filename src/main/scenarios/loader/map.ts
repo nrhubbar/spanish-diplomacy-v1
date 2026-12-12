@@ -38,6 +38,14 @@ export function checkMap(
   for (const id of Object.keys(map.territories)) {
     if (!territories.has(id)) issues.push(`map.territories.${id}: unknown territory (L10)`);
   }
+  for (const zone of document.seaZones) {
+    const entry = map.seaZones?.entries[zone.id];
+    if (entry === undefined) {
+      issues.push(`map.seaZones.entries: missing "${zone.id}" (L10)`);
+    } else if (!inside(entry.unitAnchor)) {
+      issues.push(`map.seaZones.entries.${zone.id}.unitAnchor: outside the view box (L10)`);
+    }
+  }
   const cityIds = new Set(document.cities.map((city) => city.id));
   for (const city of document.cities) {
     const position = map.cities[city.id];
@@ -53,6 +61,7 @@ export function checkMap(
 
   const assets = [
     map.geometry.svg,
+    ...(document.seaZones.length > 0 && map.seaZones !== undefined ? [map.seaZones.svg] : []),
     ...Object.values(map.unitSymbols),
     ...(map.terrain?.layers.map((layer) => layer.image) ?? [])
   ];
@@ -68,7 +77,21 @@ export function checkMap(
   return issues;
 }
 
-export function indexMap(document: MapDocument): MapPackage {
+type SeaZoneEntry = NonNullable<MapDocument["seaZones"]>["entries"][string];
+
+/** The zone's SVG element id: `zone-` and the zone's id. */
+export const seaZoneRegionId = (zoneId: string): string => `zone-${zoneId}`;
+
+/**
+ * The map package, indexed. Sea zones are kept for the scenario's zones only, so a map may draw
+ * more than a scenario lists; a listed zone gets a territory entry too, so anchors, names and
+ * selection treat it as a place.
+ */
+export function indexMap(document: MapDocument, seaZoneIds: readonly string[] = []): MapPackage {
+  const zones = seaZoneIds.flatMap((id): (readonly [TerritoryId, SeaZoneEntry])[] => {
+    const entry = document.seaZones?.entries[id];
+    return entry === undefined ? [] : [[id as TerritoryId, entry]];
+  });
   return {
     attribution: document.attribution.map((entry) => ({
       text: entry.text,
@@ -83,6 +106,14 @@ export function indexMap(document: MapDocument): MapPackage {
     regions: new Map(
       Object.entries(document.regions).map(([regionId, region]) => [regionId, region.territoryId as TerritoryId])
     ),
+    ...(document.seaZones === undefined || zones.length === 0
+      ? {}
+      : {
+          seaZones: {
+            regions: new Map(zones.map(([id]) => [seaZoneRegionId(id), id])),
+            svgPath: document.seaZones.svg
+          }
+        }),
     stripSelectors: document.geometry.stripSelectors,
     ...(document.subTerritories === undefined
       ? {}
@@ -104,16 +135,20 @@ export function indexMap(document: MapDocument): MapPackage {
             layers: document.terrain.layers.map((layer) => ({ bounds: layer.bounds, imagePath: layer.image }))
           }
         }),
-    territories: new Map(
-      Object.entries(document.territories).map(([id, territory]) => [
-        id as TerritoryId,
-        {
-          label: territory.label,
-          unitAnchor: territory.unitAnchor,
-          ...(territory.shape === undefined ? {} : { shape: territory.shape })
-        }
-      ])
-    ),
+    territories: new Map([
+      ...Object.entries(document.territories).map(
+        ([id, territory]) =>
+          [
+            id as TerritoryId,
+            {
+              label: territory.label,
+              unitAnchor: territory.unitAnchor,
+              ...(territory.shape === undefined ? {} : { shape: territory.shape })
+            }
+          ] as const
+      ),
+      ...zones.map(([id, entry]) => [id, { label: entry.label, unitAnchor: entry.unitAnchor }] as const)
+    ]),
     unitSymbolPaths: new Map(Object.entries(document.unitSymbols).map(([id, path]) => [id as UnitTypeId, path])),
     viewBox: document.viewBox,
     ...indexWater(document)

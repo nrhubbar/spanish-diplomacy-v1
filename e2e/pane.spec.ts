@@ -11,6 +11,11 @@ import {
   topBar,
   unitsSection
 } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/feedback";
+import "../src/main/i18n/en/buy";
+import "../src/main/i18n/en/orders";
+import "../src/main/i18n/en/card";
 
 // The card host's size, Invade and Reinforce, and the casualties, in a real layout.
 
@@ -24,7 +29,7 @@ async function invade(page: Page, territoryId: string, name: string): Promise<vo
 }
 
 /** Give the order, at the end of a scroll; greyed, its name carries its reason. */
-const give = (page: Page) => cardHost(page).getByRole("button", { name: /^Give the order/ });
+const give = (page: Page) => cardHost(page).getByRole("button", { exact: true, name: "Order" });
 
 test("the card docks right, 400 px wide, under the top bar, beside the dock, and nothing scrolls sideways", async ({
   isMobile,
@@ -77,7 +82,7 @@ test("Invade lists every force that can reach, with the forecast on top and Give
     "aria-pressed",
     "true"
   );
-  await expect(card.getByText("1 unit from Cantabria")).toBeVisible();
+  await expect(card.getByText(t("card.counted", { count: 1, place: "Cantabria" }))).toBeVisible();
   await expect(card.getByText(/^≈ \d+:\d+ · \d+%$/)).toBeVisible();
   await expect(give(page)).toBeEnabled();
   // A tap on a force's place on the map adds it too.
@@ -93,9 +98,11 @@ test("Invade lists every force that can reach, with the forecast on top and Give
   );
   expect(await card.locator(".card-body").evaluate((body) => body.scrollWidth <= body.clientWidth)).toBe(true);
   await give(page).click();
-  await expect(card.getByRole("status")).toContainText("Castilla y León");
+  await expect(card.getByRole("status")).toContainText("Castilla y León"); // wording-ok: name from the scenario or the app, not catalog wording
   await bar(page, "orders").click();
-  await expect(card.getByRole("list", { exact: true, name: "Moves" })).toContainText("Cantabria to Castilla y León");
+  await expect(card.getByRole("list", { exact: true, name: "Moves" })).toContainText(
+    t("orders.route", { from: "Cantabria", to: "Castilla y León" })
+  );
 });
 
 test("taking back an attack takes its Air Support off the map too", async ({ isMobile, page }) => {
@@ -109,21 +116,21 @@ test("taking back an attack takes its Air Support off the map too", async ({ isM
   await noOrderYet(card)
     .getByRole("checkbox", { name: /^Breguet XIX Light Bombers/ })
     .check();
-  await card.getByRole("button", { name: /^Air Support/ }).click();
+  await card.getByRole("button", { name: /^Support/ }).click();
   await card
     .getByRole("list", { name: "Air Support" })
     .getByRole("button", { name: /^Castilla y León/ })
     .click();
-  await expect(card.getByRole("status")).toContainText("Castilla y León");
+  await expect(card.getByRole("status")).toContainText("Castilla y León"); // wording-ok: name from the scenario or the app, not catalog wording
   await expect(page.locator(".map-routes .map-route")).toHaveCount(1);
   await expect(page.locator(".air-mission-line")).toHaveCount(1);
   await bar(page, "orders").click();
-  await card.getByRole("button", { exact: true, name: "Remove Madrid to Castilla y León" }).click();
+  await card
+    .getByRole("button", { exact: true, name: t("buy.removeNamed", { name: "Madrid to Castilla y León" }) })
+    .click();
   await expect(page.locator(".map-routes .map-route")).toHaveCount(0);
   await expect(page.locator(".air-mission-line")).toHaveCount(0);
-  await expect(card).toContainText(
-    "Air Support over Castilla y León is cancelled too. None of your units go there now."
-  );
+  await expect(card).toContainText(t("feedback.supportCancelled", { places: "Castilla y León" }));
 });
 
 test("on a phone the card takes the bottom half, and up to 85% for Units or Invade", async ({ isMobile, page }) => {
@@ -189,5 +196,7 @@ test("Reinforce sends a force by the route the trains can take, and the order ho
   await expect(card.getByRole("heading", { name: "Valencia" })).toBeVisible();
   await expect(card.locator(".card-feedback")).toHaveAttribute("data-tone", "given");
   // An order that comes from elsewhere is listed after Units' groups.
-  await expect(unitsSection(card).getByRole("list", { name: "Orders here" })).toContainText("Madrid to Valencia");
+  await expect(unitsSection(card).getByRole("list", { name: "Orders here" })).toContainText(
+    t("orders.route", { from: "Madrid", to: "Valencia" })
+  );
 });

@@ -1,5 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { sendOrders, startButton } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/app";
 
 // The Tiny Front fixture with other end rules, for the results screens that need several winners
 // or nobody (e2e/goals.spec.ts and the captures).
@@ -43,10 +45,10 @@ export async function playOneTurnAsTwo(page: Page): Promise<void> {
   await page.getByLabel("Scenario").selectOption("tiny-front");
   await page.locator("#actor-blue").selectOption("local-human");
   await startButton(page).click();
-  await page.getByRole("button", { name: "Continue to Red League" }).click();
+  await page.getByRole("button", { name: t("app.handoff.continue", { side: "Red League" }) }).click();
   await expect(page.locator(".map-vector")).toBeVisible();
   await sendOrders(page);
-  await page.getByRole("button", { name: "Continue to Blue Union" }).click();
+  await page.getByRole("button", { name: t("app.handoff.continue", { side: "Blue Union" }) }).click();
   await expect(page.locator(".map-vector")).toBeVisible();
   await sendOrders(page);
 }

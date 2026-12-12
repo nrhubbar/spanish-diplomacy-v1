@@ -52,7 +52,7 @@ function initialControl(scenario: Scenario): GameState["control"] {
   return Object.fromEntries(scenario.territories.map((definition) => [definition.id, definition.initialControl]));
 }
 
-describe("M11 reinforcement (C10)", () => {
+describe("reinforcement", () => {
   it("always arrives in its faction's territory and joins its defence against an attack that turn", () => {
     const { scenario, state } = battlefield(tiny(), [a("r1", "red", "westfold"), a("b1", "blue", "harbor")]);
     const result = play(
@@ -107,7 +107,7 @@ describe("M11 reinforcement (C10)", () => {
     expect(result.finalState.control[territory("harbor")]).toEqual({ factionId: "red", kind: "controlled" });
   });
 
-  it("keys on friendly armies that stay: without one, the move into a shared territory attacks (OD-7)", () => {
+  it("keys on friendly armies that stay: without one, the move into a shared territory attacks", () => {
     const { scenario, state } = battlefield(tiny(), [
       a("r0", "red", "harbor"),
       a("r1", "red", "highlands"),
@@ -127,7 +127,7 @@ describe("M11 reinforcement (C10)", () => {
     });
   });
 
-  it("does not count an army disbanded for an impossible order as staying (M9)", () => {
+  it("does not count an army disbanded for an impossible order as staying", () => {
     const { scenario, state } = battlefield(tiny(), [
       a("r0", "red", "harbor"),
       a("r1", "red", "highlands"),
@@ -145,7 +145,7 @@ describe("M11 reinforcement (C10)", () => {
   });
 });
 
-describe("M12 values (C4, C5)", () => {
+describe("values", () => {
   it("combines one faction's armies from several origins into one side, each fighting from its origin", () => {
     const { scenario, state } = battlefield(tiny(), [
       a("r1", "red", "westfold"),
@@ -193,7 +193,7 @@ describe("M12 values (C4, C5)", () => {
   });
 });
 
-describe("M13-M15 odds, modifiers, and the table (C2, C3)", () => {
+describe("odds, modifiers, and the table", () => {
   const types = [
     unitType("wall", 1, 6),
     ...[3, 6, 12, 18, 24, 30, 36].map((attack) => unitType(`a${String(attack)}`, attack, 1))
@@ -260,7 +260,7 @@ describe("M13-M15 odds, modifiers, and the table (C2, C3)", () => {
     });
   });
 
-  it("matches the attack estimate for every face, with works and a faction modifier (C15)", () => {
+  it("matches the attack estimate for every face, with works and a faction modifier", () => {
     const base = battlefield(tiny(), [
       a("r1", "red", "highlands"),
       a("r2", "red", "highlands"),
@@ -304,7 +304,7 @@ describe("M13-M15 odds, modifiers, and the table (C2, C3)", () => {
   });
 });
 
-describe("M16 results (C2a)", () => {
+describe("results (C2a)", () => {
   // Red r1 (attack 4) from Westfold against Blue b1 in the Lowlands. At 60 men b1 defends at 3,
   // so the odds are 1:1 and the die reads the column directly.
   const setup = (blueMen = 60) =>
@@ -476,7 +476,7 @@ describe("M16 results (C2a)", () => {
 
 // Several attackers at one place follow the rule of battles with several sides: `engine/d20/battleSides.test.ts`.
 
-describe("M19 entry battles in empty territory (section 1.6 step 3)", () => {
+describe("entry battles in empty territory (section 1.6 step 3)", () => {
   it("makes the greatest entrant stand, defending with its attack and no works", () => {
     const { scenario, state } = battlefield(
       tiny(),
@@ -535,7 +535,7 @@ describe("M19 entry battles in empty territory (section 1.6 step 3)", () => {
     expect([at(result, "r1"), at(result, "b1")]).toEqual(["westfold", "harbor"]);
   });
 
-  it("makes the territory's holder stand (C3), three sides at once at war, the others splitting its attack as its defence", () => {
+  it("makes the territory's holder stand, three sides at once at war, the others splitting its attack as its defence", () => {
     const control = {
       ...initialControl(spainM2()),
       [territory("la-rioja")]: { factionIds: [faction("north"), faction("republic")], kind: "contested" as const }
@@ -624,7 +624,7 @@ describe("M19 entry battles in empty territory (section 1.6 step 3)", () => {
   });
 });
 
-describe("M20 head-on meeting battles (C9)", () => {
+describe("head-on meeting battles", () => {
   const works = { fortification: { [territory("harbor")]: { factionId: faction("blue"), level: 2 } } };
 
   it("lets the stronger side attack on the road, with no works or faction modifiers, and the winner continues", () => {
@@ -799,7 +799,7 @@ describe("M20 head-on meeting battles (C9)", () => {
   });
 });
 
-describe("M21 returns, retreats, and surrender (C11)", () => {
+describe("returns, retreats, and surrender", () => {
   // North attacks the Republic in Castilla-La Mancha from Aragon: 12 against 6 is 2:1, and
   // popular resistance (Toledo, Albacete) takes 1, so a 5 drives the defender out.
   const ousted = (extra: readonly ArmySpec[]) => {

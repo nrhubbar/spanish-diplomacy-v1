@@ -4,6 +4,7 @@ import type { GameId, GameRecord, ResolveEntropy } from "../../main/game/types";
 import { diplomacyView } from "../../main/engine/diplomacy/view";
 import type { Scenario } from "../../main/engine/types";
 import type { Scenarios } from "../app/ports";
+import { describeError } from "../http/error";
 import { StoreError, type DeadlineChange, type GameStore, type SaveResult, type StoredGame } from "../store/port";
 
 export type ResolveReason = "all-sent" | "deadline";
@@ -56,10 +57,13 @@ export interface LogLine {
   readonly orders?: number;
   /** When something went wrong that an operator should read: the error's name and message only. */
   readonly error?: string;
-  readonly outcome: ResolveOutcome | "after-commit-failed";
+  /** `stuck`: the job state machine gave up on this turn after every retry (worker/fail.ts). */
+  readonly outcome: ResolveOutcome | "after-commit-failed" | "stuck";
   readonly reason: ResolveReason;
   readonly refusals?: number;
   readonly stage: string;
+  /** Where a committed turn's time went, in milliseconds: reading the game, resolving it (and planning the next), saving it. */
+  readonly steps?: { readonly load: number; readonly resolve: number; readonly store: number };
   readonly time: string;
   readonly turn?: number;
 }
@@ -72,8 +76,13 @@ export interface TurnDeps {
    * Lambda that owns these deps calls it once before it returns; `resolveTurn` never does.
    */
   readonly settle?: () => Promise<void>;
+  /**
+   * The debug-level line: after a committed turn, what each computer faction planned for the next
+   * one, as counts by order kind (never the orders). Absent, nothing is said.
+   */
+  readonly debug?: (line: object) => void;
   /** Fetches 2 x 32 bytes, once per resolution, before the synchronous service runs. */
-  readonly entropy: () => Promise<ResolveEntropy>;
+  readonly entropy: (gameId: GameId, turn: number) => Promise<ResolveEntropy>;
   readonly log: (line: LogLine) => void;
   /**
    * Turns a game of computers may resolve in one invocation before it re-triggers itself. Default
@@ -100,7 +109,9 @@ export interface ResolveOptions {
   readonly turnNumber?: number;
 }
 
-const stopped = (record: GameRecord): boolean => record.status === "stopped";
+/** Nobody is waited on: paused or stopped, still being set up, or given up on by the worker. */
+const stopped = (record: GameRecord): boolean =>
+  record.status === "stopped" || record.status === "setting-up" || record.status === "stuck";
 const everyoneEnded = (record: GameRecord): boolean =>
   Object.values(record.orders).every((saved) => saved?.ended === true);
 const countOf = (turn: GameRecord["turns"][number] | undefined, kinds: readonly string[]): number =>
@@ -256,7 +267,9 @@ export async function resolveTurn(
   };
 
   while (resolved < cap) {
+    const loading = deps.now();
     const stored = carried ?? (await deps.store.loadGame(gameId, { now: deps.now(), turns: "all" }));
+    const loadMs = deps.now() - loading;
     carried = undefined;
     const step = await decide(deps, stored, reason, options, resolved === 0);
     if (step.kind === "park") {
@@ -285,7 +298,8 @@ export async function resolveTurn(
     const { game, scenario } = step;
     const { record } = game;
     const turn = record.state.turnNumber;
-    entropy ??= await deps.entropy();
+    entropy ??= await deps.entropy(gameId, turn);
+    const resolving = deps.now();
     const result =
       reason === "deadline" && resolved === 0 && !everyoneEnded(record)
         ? atDeadline(scenario, record, deps.now(), entropy)
@@ -298,6 +312,8 @@ export async function resolveTurn(
     const next = opened(record, result.record, deps.now(), deps.idleTurnLimit ?? 3);
     const newTurns = next.turns.slice(game.turnCount);
     const humans = playersOf(next.seats).length > 0;
+    const storing = deps.now();
+    const resolveMs = storing - resolving;
     let saved: SaveResult;
     try {
       saved = await deps.store.saveGame(next, record.version, deps.now(), {
@@ -307,12 +323,17 @@ export async function resolveTurn(
     } catch (error) {
       if (!(error instanceof StoreError) || error.code !== "too-large") throw error;
       // The turn cannot be kept, and trying again every minute never will: stop the game where it stands (what is stored fits), say why, and leave the sweep.
-      await deps.store.saveGame(
+      const parked = await deps.store.saveGame(
         { ...record, status: "stopped", stopReason: "too-large", version: record.version + 1 },
         record.version,
         deps.now(),
         { deadline: "clear" }
       );
+      // Someone saved first: decide again from what is stored now.
+      if (!parked.ok) {
+        if (retry(parked, turn)) continue;
+        break;
+      }
       outcome = "too-large";
       line("too-large", { error: `${error.name}: ${error.message}`, turn });
       break;
@@ -328,7 +349,15 @@ export async function resolveTurn(
       battles: countOf(finished, ["battle"]),
       orders: Object.values(record.orders).reduce((sum, seat) => sum + (seat?.orders.length ?? 0), 0),
       refusals: countOf(finished, ["invalid-order", "rejected-order"]),
+      steps: { load: loadMs, resolve: resolveMs, store: deps.now() - storing },
       turn
+    });
+    deps.debug?.({
+      action: "ResolveTurn",
+      gameId,
+      planned: plannedCounts(next),
+      stage: deps.stage,
+      turn: next.state.turnNumber
     });
     entropy = undefined;
     busy = 0;
@@ -354,6 +383,19 @@ export async function resolveTurn(
   return { gameId, outcome, resolved };
 }
 
+/** What each computer seat planned for the turn now open, as counts by order kind: nothing of the orders themselves. */
+export function plannedCounts(record: GameRecord): Readonly<Record<string, Readonly<Record<string, number>>>> {
+  return Object.fromEntries(
+    Object.entries(record.seats).flatMap(([id, seat]) => {
+      if (seat.kind !== "computer") return [];
+      const counts: Record<string, number> = {};
+      for (const order of record.orders[id as keyof GameRecord["orders"]]?.orders ?? [])
+        counts[order.kind] = (counts[order.kind] ?? 0) + 1;
+      return [[id, counts]];
+    })
+  );
+}
+
 async function announce(
   deps: TurnDeps,
   turn: CommittedTurn,
@@ -361,8 +403,8 @@ async function announce(
 ): Promise<void> {
   try {
     await deps.afterCommit?.(turn);
-  } catch {
-    line("after-commit-failed", { turn: turn.resolvedTurn });
+  } catch (error) {
+    line("after-commit-failed", { error: describeError(error), turn: turn.resolvedTurn });
   }
 }
 

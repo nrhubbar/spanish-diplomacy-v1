@@ -71,7 +71,7 @@ describe("resources", () => {
   });
 });
 
-describe("where and what a faction may recruit (R2, R3, D7)", () => {
+describe("where and what a faction may recruit", () => {
   const start = initialGameState(scenario);
 
   it("recruits at the capital of an uncontested territory it holds", () => {
@@ -79,7 +79,7 @@ describe("where and what a faction may recruit (R2, R3, D7)", () => {
     expect(validateOrder(scenario, start, recruit("north", "catalunya", "infantry-regiment")).ok).toBe(false);
   });
 
-  it("refuses contested ground, read from control or from sub-territory holders (W6, C8)", () => {
+  it("refuses contested ground, read from control or from sub-territory holders", () => {
     expect(isContested(scenario, start, territory("asturias"))).toBe(true);
     // Pais Vasco is controlled by the Republic but Alava is held by the North.
     expect(isContested(scenario, start, territory("pais-vasco"))).toBe(true);
@@ -112,19 +112,19 @@ describe("where and what a faction may recruit (R2, R3, D7)", () => {
     expect(validateOrder(scenario, start, recruit("north", "castilla-y-leon", "colonial-veterans")).ok).toBe(true);
   });
 
-  it("takes two orders a turn, one more for each Factory level (D3, D7)", () => {
+  it("takes two orders a turn, one more for each Factory level", () => {
     expect(recruitSlots(scenario, start, territory("la-rioja"))).toBe(2);
     expect(recruitSlots(scenario, start, territory("castilla-y-leon"))).toBe(3);
     expect(recruitSlots(scenario, start, territory("catalunya"))).toBe(4);
   });
 
-  it("is refused outright without the recruitment module (M9)", () => {
+  it("is refused outright without the recruitment module", () => {
     const off = { ...scenario, rules: { ...scenario.rules, recruitment: "none" } };
     expect(validateOrder(off, start, recruit("republic", "catalunya", "militia-column")).ok).toBe(false);
   });
 });
 
-describe("Recruit orders through the turn (R4, R6, R7)", () => {
+describe("Recruit orders through the turn", () => {
   const start = funded(initialGameState(scenario), { funds: 30, manpower: 10 } as Resources);
 
   it("pays at reveal, trains, and appears at the end of the last training turn", () => {
@@ -144,7 +144,7 @@ describe("Recruit orders through the turn (R4, R6, R7)", () => {
       serial: 1,
       type: "militia-column"
     });
-    expect(unitName(scenario, militiaId)).toBe("Militia column No. 1");
+    expect(unitName(scenario, militiaId)).toBe("Militia column No. 1"); // wording-ok: name from the scenario or the app, not catalog wording
     // Paid 8 Funds and 4 Manpower, then step 11's income, on the ground
     // held after step 8 (the turn-1 flips take Alava and Caceres).
     expect(turn1.finalState.treasuries[republic]).toEqual(
@@ -164,7 +164,7 @@ describe("Recruit orders through the turn (R4, R6, R7)", () => {
     expect(unitIdentityFromId(scenario, infantryId)).toMatchObject({ fullStrength: 700, type: "infantry-regiment" });
   });
 
-  it("refunds past the D7 limit and when funds run out", () => {
+  it("refunds past the limit and when funds run out", () => {
     const poor = funded(initialGameState(scenario), { funds: 4, manpower: 10 } as Resources);
     const result = play(poor, [
       recruit("republic", "valencia", "militia-column"),
@@ -186,7 +186,7 @@ describe("Recruit orders through the turn (R4, R6, R7)", () => {
     ]);
   });
 
-  it("C8: other types pause while their territory is contested; militia finish; a fallen capital loses it", () => {
+  it("other types pause while their territory is contested; militia finish; a fallen capital loses it", () => {
     const base = initialGameState(scenario);
     const item = (typeId: string, serial: number) => ({
       factionId: republic,
@@ -223,7 +223,7 @@ describe("Recruit orders through the turn (R4, R6, R7)", () => {
     expect(ofKind(play(fallen, []).outcomes, "training-refunded")).toHaveLength(2);
   });
 
-  it("D28.2: a fallen capital refunds training not yet started and keeps the payment of training under way", () => {
+  it("a fallen capital refunds training not yet started and keeps the payment of training under way", () => {
     const base = initialGameState(scenario);
     const barcelona = sub("barcelona");
     const paid = { funds: 6, manpower: 1 } as Resources;
@@ -259,7 +259,7 @@ describe("Recruit orders through the turn (R4, R6, R7)", () => {
   });
 });
 
-describe("Replenish (R5)", () => {
+describe("Replenish", () => {
   const base = funded(initialGameState(scenario), { funds: 20, manpower: 10 } as Resources);
   const durruti = Object.values(base.units).find(
     (entry) => entry.factionId === republic && entry.territoryId === "catalunya"
@@ -364,7 +364,7 @@ describe("Replenish (R5)", () => {
   });
 });
 
-describe("recruited units in the rest of the engine (R6)", () => {
+describe("recruited units in the rest of the engine", () => {
   it("carry their record in the state, are named from their id, and fight like any unit", () => {
     const id = raisedUnitId(north, type("militia-column"), 4);
     const record = raisedRecord(scenario, north, type("militia-column"), 4)!;
@@ -376,7 +376,7 @@ describe("recruited units in the rest of the engine (R6)", () => {
       serial: 4,
       type: "militia-column"
     });
-    expect(unitName(scenario, id)).toBe("Militia column No. 4");
+    expect(unitName(scenario, id)).toBe("Militia column No. 4"); // wording-ok: name from the scenario or the app, not catalog wording
     expect(raisedFromId(scenario, unit("rep-wad-ras-1"))).toBeUndefined();
     const base = initialGameState(scenario);
     const state: GameState = {

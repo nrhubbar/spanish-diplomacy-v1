@@ -73,7 +73,7 @@ describe("channels", () => {
     const table = chat.channels.find((channel) => channel.id === tableId);
     expect(table?.messages.map((message) => [message.id, message.author, message.kind, message.body])).toEqual([
       ["1", republic, "say", "hello there"],
-      ["2", north, "say", "<b>markup</b> stays text"]
+      ["2", north, "say", "<b>markup</b> stays text"] // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     expect(chat.channels.find((channel) => channel.id === "pair:republic:north")?.messages[0]?.id).toBe("1");
   });
@@ -201,9 +201,9 @@ describe("channels", () => {
       (chat.channels.find((candidate) => candidate.id === channel)?.messages ?? [])
         .filter((message) => message.author === victim)
         .map((message) => message.body);
-    expect(bodies(tableId)).toEqual(["victim at the table"]);
-    expect(bodies(`pair:${victim}:${partner}`)).toEqual(["victim in the pair"]);
-    expect(bodies(group.channel)).toEqual(["victim in the group"]);
+    expect(bodies(tableId)).toEqual(["victim at the table"]); // wording-ok: author or tool message, fixture or id, not player wording
+    expect(bodies(`pair:${victim}:${partner}`)).toEqual(["victim in the pair"]); // wording-ok: author or tool message, fixture or id, not player wording
+    expect(bodies(group.channel)).toEqual(["victim in the group"]); // wording-ok: author or tool message, fixture or id, not player wording
     // And its allowance of the turn is its own: what everyone else did in the channels took none of it.
     const last = euRules.limits.keepTurns;
     for (const channel of [tableId, `pair:${victim}:${partner}`, group.channel])
@@ -530,7 +530,7 @@ describe("what a seat may read of the chat", () => {
     chat = muted.chat;
     const south_ = chatView(chat, south);
     expect(south_?.channels.map((channel) => channel.id)).toEqual([tableId, "pair:north:south", group.channel]);
-    expect(JSON.stringify(south_)).not.toContain("secret to north");
+    expect(JSON.stringify(south_)).not.toContain("secret to north"); // wording-ok: author or tool message, fixture or id, not player wording
     const own = chatView(chat, republic);
     expect(own?.channels.map((channel) => channel.id)).toEqual([tableId, "pair:republic:north", group.channel]);
     expect(own?.channels[0]?.messages.map((message) => message.body)).toEqual(["table talk"]);

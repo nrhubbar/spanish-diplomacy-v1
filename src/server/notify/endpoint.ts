@@ -1,4 +1,5 @@
-import { maxEndpointLength } from "../../main/game/api";
+/** The model's limit on a push endpoint (`PushEndpoint` in model/push.smithy): long enough for every real one. */
+export const maxEndpointLength = 1000;
 
 /**
  * Which push services the server will call. A subscription's endpoint is a URL the browser chose,

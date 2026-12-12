@@ -1,5 +1,7 @@
 import { type JSX, useState } from "react";
 import "../../i18n/en/home";
+import { CreditCard } from "./CreditCard";
+import { LoadingText } from "../../components/LoadingText";
 import { useT } from "../../i18n/useT";
 
 /** One library the game ships, as the build wrote it down (`scripts/licences.ts`). */
@@ -48,14 +50,21 @@ export function SoftwareCredits(): JSX.Element {
         <small>{t("home.credits.softwareSummary")}</small>
       </summary>
       <div className="credit-body">
-        {loaded === undefined || loaded.status === "loading" ? <p>{t("home.credits.softwareLoading")}</p> : null}
+        {loaded === undefined || loaded.status === "loading" ? (
+          <p>
+            <LoadingText text={t("home.credits.softwareLoading")} />
+          </p>
+        ) : null}
         {loaded?.status === "failed" ? <p role="alert">{t("home.credits.softwareFailed")}</p> : null}
         {loaded?.status === "ready"
           ? loaded.list.map((entry) => (
-              <details className="licence" key={`${entry.name}@${entry.version}`}>
-                <summary>{`${entry.name} ${entry.version}, ${entry.licence}`}</summary>
-                <pre className="licence-text">{entry.text ?? entry.author ?? entry.licence}</pre>
-              </details>
+              <CreditCard
+                author={entry.author}
+                key={`${entry.name}@${entry.version}`}
+                licence={{ text: entry.licence }}
+                licenceText={entry.text ?? entry.author ?? entry.licence}
+                name={`${entry.name} ${entry.version}`}
+              />
             ))
           : null}
       </div>

@@ -18,7 +18,7 @@ function withArmy(state: GameState, changed: UnitState): GameState {
   return { ...state, units: { ...state.units, [changed.id]: changed } };
 }
 
-describe("army and side values (M12, C4, C5, C6)", () => {
+describe("army and side values", () => {
   const scenario = tiny();
   const state = initialGameState(scenario);
 
@@ -78,7 +78,7 @@ describe("army and side values (M12, C4, C5, C6)", () => {
   });
 });
 
-describe("odds (M13, M14, C3)", () => {
+describe("odds", () => {
   it.each([
     [1, 1, "1:1", 1, 0, 0],
     [5, 3, "1:1", 1, 0, 0],
@@ -106,7 +106,7 @@ describe("odds (M13, M14, C3)", () => {
   });
 });
 
-describe("situational modifiers (M14, M22, M24, C7, C17)", () => {
+describe("situational modifiers", () => {
   const scenario = tiny();
   const start = initialGameState(scenario);
   const dug: GameState = {
@@ -248,7 +248,7 @@ describe("situational modifiers (M14, M22, M24, C7, C17)", () => {
   });
 });
 
-describe("attack estimates (C15)", () => {
+describe("attack estimates", () => {
   const scenario = tiny();
   const start = initialGameState(scenario);
 

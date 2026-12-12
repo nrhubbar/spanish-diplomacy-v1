@@ -1,8 +1,8 @@
 import { addMessages } from "../index";
 
 /**
- * Goals in words: each side's goal as a line of things to do, for the turn chip's
- * goal panel and the Sides list. Plain English, written so it reads for any side.
+ * Goals in words: each faction's goal as a line of things to do, for the turn chip's
+ * goal panel and the Factions list. Plain English, written so it reads for any faction.
  */
 export const goals = addMessages({
   "goals.itemDone": "finish {item}",
@@ -17,7 +17,7 @@ export const goals = addMessages({
   "goals.hasBuildingIn": "have {building} in {territory}",
   "goals.turnAtLeast": "last until turn {turn}",
   "goals.turnAtMost": "by turn {turn}",
-  "goals.enemyNext": "have an enemy next to its seat",
+  "goals.enemyNext": "have hostile units next to {faction}'s seat",
   "goals.holdsCount": "hold {count, plural, one {# territory} other {# territories}}",
   "goals.holdsCountOf": "hold {count} of {places}",
   "goals.sideAtMost": "keep {side} to {count, plural, one {# territory} other {# territories}} or fewer",
@@ -33,7 +33,8 @@ export const goals = addMessages({
   "goals.line": "{conditions}.",
   "goals.lineHoldOut": "{conditions}, when the game ends.",
   "goals.endTurn": "The game ends after turn {turn} at the latest.",
-  "goals.endsWhenHeld": "The game ends as soon as a side reaches its goal. Every side whose goal holds then wins.",
+  "goals.endsWhenHeld":
+    "The game ends as soon as a faction reaches its goal. Every faction whose goal holds then wins.",
   "goals.held": "Done",
   "goals.notHeld": "Not yet"
 });

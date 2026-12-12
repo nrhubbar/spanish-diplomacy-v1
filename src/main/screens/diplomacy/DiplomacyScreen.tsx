@@ -9,6 +9,7 @@ import { useOnlineGame } from "../online/OnlineContext";
 import { onlinePort } from "./chat/onlinePort";
 import { ChatPortProvider } from "./chat/port";
 import type { WorldSlotProps } from "../shell/WorldTabs";
+import { LoadingText } from "../../components/LoadingText";
 import { Builder } from "./Builder";
 import { DiplomacyProvider, type DiplomacyContext } from "./context";
 import { DraftCard } from "./DraftCard";
@@ -81,7 +82,7 @@ export default function DiplomacyScreen({ scenario, state, viewer }: WorldSlotPr
           <Suspense
             fallback={
               <p className="pane-hint world-slot-note" role="status">
-                {t("shell.world.loading")}
+                <LoadingText text={t("shell.world.loading")} />
               </p>
             }
           >

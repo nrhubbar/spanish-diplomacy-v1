@@ -18,4 +18,5 @@ ENV DYNAMODB_LOCAL_HOME=/opt/dynamodb-local
 WORKDIR /game
 COPY package.json package-lock.json ./
 COPY infra/package.json infra/package-lock.json infra/
+COPY packages packages/
 RUN npm ci --no-audit --no-fund && npm ci --prefix infra --no-audit --no-fund

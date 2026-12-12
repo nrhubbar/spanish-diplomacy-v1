@@ -1,4 +1,5 @@
-import { subTerritoriesOf } from "../../engine/lookup";
+import { subTerritoriesOf, requireSubTerritory } from "../../engine/lookup";
+import { tradeBreakdown } from "../../engine/diplomacy/income";
 import { carryOf, carryScale } from "../../engine/carry";
 import { plannedSpend } from "../../engine/economy/catalogue";
 import { holdersIn } from "../../engine/economy/holdings";
@@ -43,7 +44,11 @@ export interface LedgerLine {
 
 export interface LedgerRow {
   readonly key: string;
-  readonly kind: "expense" | "raid" | "territory";
+  readonly kind: "expense" | "raid" | "territory" | "trade";
+  /** A trade row's partner, whose flag it shows. */
+  readonly partner?: FactionId;
+  /** A trade row's lines, one fact each, opened from the row. */
+  readonly details?: readonly string[];
   readonly label: string;
   /** The row's breakdown, opened from the row. */
   readonly lines?: readonly LedgerLine[];
@@ -63,6 +68,8 @@ export interface Ledger {
   readonly now: number;
   readonly resourceId: ResourceId;
   readonly rows: readonly LedgerRow[];
+  /** Whether the scenario trades this resource, so the view has a Trade section (possibly empty). */
+  readonly trades: boolean;
   /** What this turn's Build and Recruit orders spend. */
   readonly spent: number;
   readonly held: number;
@@ -152,8 +159,10 @@ export function ledgersFor(
     const carried = toThousandth(
       replenish - (amountOf(replenishOwed, id) + amountOf(carryOf(state, viewer), id)) / carryScale
     );
+    const trade = scenario.diplomacy?.trade.resourceId === id ? tradeRows(scenario, state, viewer) : undefined;
     const rows: readonly LedgerRow[] = [
       ...places,
+      ...(trade ?? []),
       ...(cut === 0 ? [] : [expense("raids", t("app.ledger.raids"), t("app.ledger.raidsNote"), -cut, "raid")]),
       ...(carried === 0 ? [] : [expense("carried", t("app.ledger.carried"), t("app.ledger.carriedNote"), carried)]),
       expense("builds", t("app.ledger.builds"), t(queued === 0 ? "app.ledger.buildsNone" : "app.ledger.buildsPaid"), 0),
@@ -172,8 +181,49 @@ export function ledgersFor(
       now: held - spent,
       resourceId: id,
       rows,
+      trades: trade !== undefined,
       spent,
       total: toThousandth(rows.reduce((sum, row) => sum + row.value, 0))
+    };
+  });
+}
+
+/** One row per trade partner, summing its treaties, with the lines that say where the amount comes from. */
+function tradeRows(scenario: Scenario, state: GameState, viewer: FactionId): readonly LedgerRow[] {
+  const nameOf = (id: FactionId): string => scenario.factions.find((faction) => faction.id === id)?.name ?? id;
+  const byPartner = new Map<FactionId, ReturnType<typeof tradeBreakdown>[number][]>();
+  for (const entry of tradeBreakdown(scenario, state, viewer))
+    byPartner.set(entry.partner, [...(byPartner.get(entry.partner) ?? []), entry]);
+  return [...byPartner].map(([partner, entries]): LedgerRow => {
+    const details = entries.flatMap((entry): string[] => {
+      const { link } = entry;
+      return [
+        // The share is always of the partner's income.
+        t("app.ledger.tradeLine", { gain: entry.gain, name: nameOf(entry.basisOf), percent: entry.percent }),
+        entry.expiresInTurns === undefined
+          ? t("app.ledger.tradeNoEnd")
+          : t("app.ledger.tradeExpires", { turns: entry.expiresInTurns }),
+        ...(link === undefined
+          ? []
+          : [
+              link.kind === "border"
+                ? t("app.ledger.tradeBorder", {
+                    territory:
+                      scenario.territories.find((place) => place.id === link.territoryId)?.name ?? link.territoryId
+                  })
+                : t("app.ledger.tradeSea", { port: requireSubTerritory(scenario, link.subTerritoryId).name })
+            ])
+      ];
+    });
+    return {
+      details,
+      key: `trade-${partner}`,
+      kind: "trade",
+      label: nameOf(partner),
+      loss: 0,
+      partner,
+      value: entries.reduce((sum, entry) => sum + entry.gain, 0),
+      yield: 0
     };
   });
 }

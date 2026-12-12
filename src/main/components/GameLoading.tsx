@@ -2,23 +2,27 @@ import { Component, type ComponentType, type JSX, lazy, type ReactNode, useState
 import { gameReady, loadGame, needsReload, noteChunkFailure } from "../runtime/seam";
 import "../i18n/en/home";
 import { useT } from "../i18n/useT";
+import { LoadingText } from "./LoadingText";
+import { LucideIcon } from "./icons/lucide";
 
 /** Try again, and Reload when trying has failed twice. The same two buttons on the Start screen and on a route. */
 function FailureActions({ onRetry, reload }: { readonly onRetry: () => void; readonly reload: boolean }): JSX.Element {
   const t = useT();
   return (
     <div className="screen-actions">
-      <button onClick={onRetry} type="button">
+      <button className="with-icon" onClick={onRetry} type="button">
+        <LucideIcon name="rotate-ccw" />
         {t("home.loading.retry")}
       </button>
       {reload ? (
         <button
-          className="secondary-button"
+          className="secondary-button with-icon"
           onClick={() => {
             window.location.reload();
           }}
           type="button"
         >
+          <LucideIcon name="rotate-cw" />
           {t("home.loading.reload")}
         </button>
       ) : null}
@@ -47,7 +51,7 @@ export function GameLoadNote({
   return (
     <div className="game-load-note">
       <p aria-live="polite" role="status">
-        {loading ? t("home.loading.board") : null}
+        {loading ? <LoadingText text={t("home.loading.board")} /> : null}
         {failed ? t("home.loading.failed") : null}
       </p>
       {failed ? <FailureActions onRetry={onRetry} reload={reload} /> : null}
@@ -61,7 +65,7 @@ export function GameLoadingScreen(): JSX.Element {
   return (
     <main aria-busy="true" className="screen card-screen">
       <p className="screen-copy" role="status">
-        {t("home.loading.board")}
+        <LoadingText text={t("home.loading.board")} />
       </p>
     </main>
   );

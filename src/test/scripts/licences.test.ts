@@ -56,11 +56,11 @@ describe("the shipped software list", () => {
     ]);
     expect(list[0]?.text).toMatch(/^Copyright \(c\) Ada\n\nPermission is hereby granted/);
     expect(list[1]?.text).toMatch(/^Copyright \(c\) the b contributors/);
-    expect(list[2]?.text).toContain("Neither the name");
-    expect(list[3]?.text).toBe("Apache License Version 2.0");
+    expect(list[2]?.text).toContain("Neither the name"); // wording-ok: author or tool message, fixture or id, not player wording
+    expect(list[3]?.text).toBe("Apache License Version 2.0"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(list[4]?.text).toMatch(/^Copyright Eve\n\nApache License/);
     expect(list[5]?.text).not.toContain("provided that");
-    expect(list[6]?.text).not.toContain("Neither the name");
+    expect(list[6]?.text).not.toContain("Neither the name"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(unlicensed(list)).toEqual(["h@1"]);
     expect(unlicensed([{ licence: "UNKNOWN", name: "x", text: "t", version: "1" }])).toEqual(["x@1"]);
   });
@@ -87,7 +87,7 @@ describe("the shipped software list", () => {
       "/w/node_modules/e/package.json": JSON.stringify({ name: "e", version: "1", license: "MIT" })
     };
     const read = (path: string) => files[path];
-    expect(collectLicences(["/n/a"], read)[0]?.text).toBe("licence a\n\nNOTICE\n\nnotice a");
+    expect(collectLicences(["/n/a"], read)[0]?.text).toBe("licence a\n\nNOTICE\n\nnotice a"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(withDependencies(["/w/node_modules/c"], read)).toEqual(["/w/node_modules/c", "/w/node_modules/e"]);
     expect(withDependencies(["/n/c", "/n/a"], read)).toEqual(["/n/c", "/n/a", "/n/c/node_modules/d"]);
   });

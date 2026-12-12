@@ -25,7 +25,7 @@ import { ClauseRow } from "./ClauseRow";
 import { applyFix, type Fix } from "./computer";
 import { useDiplomacy, useHeadingFocus } from "./context";
 import { Opinions } from "./Opinions";
-import { RefusalLine, useTreaty } from "./parts";
+import { IconWord, RefusalLine, useTreaty } from "./parts";
 
 /** What every section reads: the treaty being written, the builder's model, and how to change the treaty. */
 interface SectionProps {
@@ -110,11 +110,7 @@ export function Builder(): JSX.Element {
           {build.demand ? null : <p className="dip-note">{t("diplomacyScreen.unmarked")}</p>}
           {build.amend === undefined ? null : <p className="dip-note">{t("diplomacyScreen.changesClear")}</p>}
           <button aria-disabled={!model.sendable} className="dip-button" data-main onClick={sendIt} type="button">
-            {build.demand
-              ? t("diplomacyScreen.demandSend")
-              : build.amend === undefined
-                ? t("diplomacyScreen.send")
-                : t("diplomacyScreen.sendChanges")}
+            <IconWord icon="send" word={build.demand ? t("diplomacyScreen.demandSend") : t("diplomacyScreen.send")} />
           </button>
         </div>
       ) : (
@@ -237,6 +233,7 @@ function ClauseSections({ build, change, model }: SectionProps): JSX.Element {
             )}
             <button
               aria-expanded={open}
+              aria-label={t(section === "ask" ? "diplomacyScreen.addToAsk" : "diplomacyScreen.addToOffer")}
               className="dip-button"
               data-quiet
               onClick={() => {
@@ -244,7 +241,7 @@ function ClauseSections({ build, change, model }: SectionProps): JSX.Element {
               }}
               type="button"
             >
-              {t(section === "ask" ? "diplomacyScreen.addToAsk" : "diplomacyScreen.addToOffer")}
+              <IconWord icon="plus" word={t("diplomacyScreen.add")} />
             </button>
             {open ? (
               <ul aria-label={t("diplomacyScreen.menuLabel")} className="dip-menu">

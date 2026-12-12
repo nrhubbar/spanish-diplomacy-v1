@@ -11,6 +11,12 @@ import {
   unitGroup,
   unitsSection
 } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/buy";
+import "../src/main/i18n/en/feedback";
+import "../src/main/i18n/en/card";
+import "../src/main/i18n/en/drag";
+import "../src/main/i18n/en/shell";
 
 // Planning flows on a real page: a target's tap gives the order at once with Undo,
 // Menu on its own dialog layer, and units dragged onto a place.
@@ -56,13 +62,13 @@ test("a tap on a target gives the order at once, and Undo takes it back (item 13
   await selectTerritory(page, "madrid");
   await chooseMove(page);
   await cardHost(page)
-    .getByRole("list", { name: "Move from Madrid" })
+    .getByRole("list", { name: t("card.targetsMove", { place: "Madrid" }) })
     .getByRole("button", { name: /^Castilla-La Mancha/ })
     .click();
   // No forecast and no Give the order in between: the card is Madrid's again, saying what was ordered.
   const card = page.getByRole("complementary", { exact: true, name: "Madrid" });
-  await expect(card.getByRole("status")).toHaveText("5 units ordered to Castilla-La Mancha.");
-  await expect(card.getByRole("button", { name: /^Give the order/ })).toHaveCount(0);
+  await expect(card.getByRole("status")).toHaveText(t("feedback.moveGiven", { count: 5, place: "Castilla-La Mancha" }));
+  await expect(card.getByRole("button", { exact: true, name: "Order" })).toHaveCount(0);
   await expect(routes(page)).toHaveCount(1);
   await expect(bar(page, "orders")).toHaveAccessibleName("Orders 5");
   await card.getByRole("button", { exact: true, name: "Undo" }).click();
@@ -101,11 +107,11 @@ test("Menu is a dialog of its own: the focus stays inside, and Escape hands it b
     reached.add(where);
   }
   // Every row of Menu's list was reached on the way.
-  for (const row of ["Rules", "Legend", "Map layers", "Settings", "Briefing", "Exit game"])
+  for (const row of [t("shell.more.settings"), t("shell.more.exit")])
     expect([...reached].some((text) => text.includes(row))).toBe(true);
   // A page and back keep the focus inside too.
-  await menu.getByRole("button", { exact: true, name: "Rules" }).click();
-  await expect(menu.getByRole("heading", { exact: true, name: "Rules" })).toBeFocused();
+  await menu.getByRole("button", { exact: true, name: "Settings" }).click();
+  await expect(menu.getByRole("heading", { exact: true, name: "Settings" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(menuButton).toBeFocused();
@@ -145,13 +151,13 @@ test("a unit dragged from the card onto a place is ordered there at once, with U
   );
   await page.mouse.up();
   const status = page.locator(".drag-status");
-  await expect(status).toContainText("1 unit ordered to Castilla-La Mancha");
+  await expect(status).toContainText(t("drag.given", { count: 1, place: "Castilla-La Mancha" }));
   await expect(routes(page)).toHaveCount(1);
   // The drag ticked nothing on its way: Covadonga has a group of its own, and No order yet none ticked.
   await expect(unitGroup(cardHost(page), "Move to Castilla-La Mancha").getByRole("listitem")).toHaveCount(1);
   await expect(noOrderYet(cardHost(page)).getByRole("heading")).toHaveText(/^No order yet\D*6$/);
   await status.getByRole("button", { exact: true, name: "Undo" }).click();
-  await expect(status).toContainText("Order taken back");
+  await expect(status).toContainText(t("drag.undone"));
   await expect(routes(page)).toHaveCount(0);
 });
 
@@ -168,18 +174,20 @@ test("units ticked in No order yet are ordered as a group; Change order takes on
   // The order rows sit under No order yet's units.
   await none
     .getByRole("list", { exact: true, name: "Orders" })
-    .getByRole("button", { exact: true, name: "Move or attack" })
+    .getByRole("button", { exact: true, name: t("card.rowMove") })
     .click();
   await cardHost(page)
-    .getByRole("list", { name: "Move from Madrid" })
+    .getByRole("list", { name: t("card.targetsMove", { place: "Madrid" }) })
     .getByRole("button", { name: /^Castilla y Le\u00f3n/ })
     .click();
-  await expect(card.getByRole("status")).toHaveText("2 units ordered to Castilla y Le\u00f3n.");
+  await expect(card.getByRole("status")).toHaveText(t("feedback.moveGiven", { count: 2, place: "Castilla y León" }));
   // The two make a group of their own, its heading with the count, the odds and Remove.
   const attack = unitGroup(card, "Attack Castilla y Le\u00f3n");
   await expect(attack.locator(".group-count")).toHaveText(/^2 \u00b7 \u2248 \d+:\d+ \u00b7 \d+%$/);
   await expect(attack.getByRole("listitem")).toHaveCount(2);
-  await expect(attack.getByRole("button", { exact: true, name: "Remove Attack Castilla y Le\u00f3n" })).toBeVisible();
+  await expect(
+    attack.getByRole("button", { exact: true, name: t("buy.removeNamed", { name: "Attack Castilla y León" }) })
+  ).toBeVisible();
   await expect(none.getByRole("heading")).toHaveText(/^No order yet\D*5$/);
   // Change order: Covadonga goes back to No order yet, ticked for another order.
   await attack.getByRole("button", { name: /^Change the order of Covadonga/ }).click();
@@ -208,12 +216,12 @@ test("a tap on the map still opens a place's card once an air mission is planned
   await noOrderYet(card)
     .getByRole("checkbox", { name: /^Breguet XIX Light Bombers/ })
     .check();
-  await card.getByRole("button", { name: /^Air Support/ }).click();
+  await card.getByRole("button", { name: /^Support/ }).click();
   await card
     .getByRole("list", { name: "Air Support" })
     .getByRole("button", { name: /^Castilla y Le\u00f3n/ })
     .click();
-  await expect(card.getByRole("status")).toContainText("Castilla y Le\u00f3n");
+  await expect(card.getByRole("status")).toContainText("Castilla y Le\u00f3n"); // wording-ok: name from the scenario or the app, not catalog wording
   await expect(page.locator(".air-mission-line")).toHaveCount(1);
   await card.getByRole("button", { exact: true, name: "Close" }).click();
   await expect(cardHost(page)).toHaveCount(0);

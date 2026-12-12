@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PRICE_CONSTANTS,
+  priceConstantsOf,
   PRICED_CLAUSE_TYPES,
   PRICED_EFFECT_TYPES,
   PriceInputError,
@@ -11,6 +12,7 @@ import {
   roundPrice,
   suggestedPrice
 } from "../../main/engine/economy/pricing";
+import { spainScenario } from "../ai/diplomacy/support";
 
 /** Each row is one worked example in project/specs/price-table.md. */
 const ctx = { constants: DEFAULT_PRICE_CONSTANTS };
@@ -81,7 +83,7 @@ describe("price table: clause types (worked examples)", () => {
     ["passage: threat 2 a turn for 3 turns", { type: "passage", threatFundsPerTurn: 2, turns: 3 }, 6],
     [
       "trade-agreement: smaller partner has 8 Funds, gain 1 a turn",
-      { type: "trade-agreement", smallerPartnerIncomeFunds: 8 },
+      { type: "trade-agreement", partnerIncomeFunds: 8 },
       5
     ],
     ["subsidy: 2 Funds a turn", { type: "subsidy", fundsPerTurn: 2 }, 9],
@@ -144,8 +146,8 @@ describe("rounding", () => {
   });
 
   it("rounds down the trade gain before paying it over the payback turns", () => {
-    expect(price({ type: "trade-agreement", smallerPartnerIncomeFunds: 6 })).toBe(0);
-    expect(price({ type: "trade-agreement", smallerPartnerIncomeFunds: 7 })).toBe(5);
+    expect(price({ type: "trade-agreement", partnerIncomeFunds: 6 })).toBe(0);
+    expect(price({ type: "trade-agreement", partnerIncomeFunds: 7 })).toBe(5);
   });
 
   it("resolves float error at a tie (9.9 and 4.95 are not split)", () => {
@@ -187,7 +189,7 @@ describe("monotonicity: a stronger effect never costs less", () => {
     ["funds-or-manpower", (n) => ({ type: "funds-or-manpower", funds: n, manpower: 0 })],
     ["hand-over-ground", (n) => ({ type: "hand-over-ground", incomeFundsPerTurn: n })],
     ["passage", (n) => ({ type: "passage", threatFundsPerTurn: n, turns: 3 })],
-    ["trade-agreement", (n) => ({ type: "trade-agreement", smallerPartnerIncomeFunds: n })],
+    ["trade-agreement", (n) => ({ type: "trade-agreement", partnerIncomeFunds: n })],
     ["subsidy", (n) => ({ type: "subsidy", fundsPerTurn: n })],
     ["non-aggression", (n) => ({ type: "non-aggression", threatFundsPerTurn: n, turns: 10, trust: 50 })],
     ["joint-attack", (n) => ({ type: "joint-attack", targetIncomeFunds: n })],
@@ -235,7 +237,7 @@ describe("refusals", () => {
     ["negative income", { type: "hand-over-ground", incomeFundsPerTurn: -1 }],
     ["negative item price", { type: "give-manifest-item", itemPrice: -1, onPlan: true }],
     ["negative passage turns", { type: "passage", threatFundsPerTurn: 1, turns: -1 }],
-    ["negative trade income", { type: "trade-agreement", smallerPartnerIncomeFunds: -1 }],
+    ["negative trade income", { type: "trade-agreement", partnerIncomeFunds: -1 }],
     ["negative subsidy", { type: "subsidy", fundsPerTurn: -1 }],
     ["trust above 100", { type: "non-aggression", threatFundsPerTurn: 1, turns: 1, trust: 101 }],
     ["negative joint-attack target", { type: "joint-attack", targetIncomeFunds: -1 }],
@@ -243,5 +245,24 @@ describe("refusals", () => {
     ["negative pact value", { type: "leave-pact", pactValueFundsPerTurn: -1 }]
   ])("refuses %s", (_name, item) => {
     expect(() => price(item)).toThrow(PriceInputError);
+  });
+});
+
+describe("a scenario's price constants", () => {
+  const scenario = spainScenario();
+  it("take the game length from the end turn and let a pricing block override the rest", () => {
+    const base = priceConstantsOf(scenario);
+    expect(base.gameTurns).toBe(30);
+    expect(base.minimumPrice).toBe(DEFAULT_PRICE_CONSTANTS.minimumPrice);
+    const tuned = priceConstantsOf({
+      ...scenario,
+      pricing: { paybackShare: 0.3 },
+      victory: { ...scenario.victory, endTurn: 20 }
+    });
+    expect(tuned.gameTurns).toBe(20);
+    expect(paybackTurns(tuned)).toBeCloseTo(6);
+    const open = { ...scenario.victory } as { endTurn?: number } & typeof scenario.victory;
+    delete open.endTurn;
+    expect(priceConstantsOf({ ...scenario, victory: open }).gameTurns).toBe(30);
   });
 });

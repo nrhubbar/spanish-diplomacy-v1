@@ -85,13 +85,13 @@ describe("the treaty push, on the wire", () => {
     ] as const) {
       await handle(
         "StopSeat",
-        { ...r.deps, resolve: () => Promise.resolve({ outcome: "not-ready" }) },
+        { ...r.deps, startJob: () => Promise.resolve() },
         { playerId: people[who] },
         { factionId: faction, gameId: r.gameId, revision: 0, turnNumber: 1 }
       );
     }
     r.socket.frames.clear();
-    expect((await app.resolve(r.gameId as never)).outcome).toBe("resolved");
+    expect((await app.work({ gameId: r.gameId, kind: "resolve", turnNumber: 1 })).outcome).toBe("resolved");
   }
   const kinds = (r: Rig, who: string): string[] => (frames(r, who) as { kind: string }[]).map((frame) => frame.kind);
 

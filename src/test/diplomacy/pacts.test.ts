@@ -470,12 +470,7 @@ describe("an ultimatum's answer is bound to the revision its target read", () =>
       scenario,
       board,
       republic,
-      body(
-        [republic, north],
-        [{ from: north, territoryIds: [scenario.territories[0]!.id], to: republic, type: "passage" }],
-        2,
-        { ultimatum: { orders: [] } }
-      )
+      body([republic, north], [{ from: north, to: republic, type: "passage" }], 2, { ultimatum: { orders: [] } })
     );
     expect(markDraft(sent.state, north, sent.id, "signed", 1).ok).toBe(true);
     const amended = amendDraft(
@@ -483,12 +478,7 @@ describe("an ultimatum's answer is bound to the revision its target read", () =>
       sent.state,
       republic,
       sent.id,
-      body(
-        [republic, north],
-        [{ from: north, territoryIds: [scenario.territories[0]!.id], to: republic, type: "passage" }],
-        3,
-        { ultimatum: { orders: [] } }
-      ),
+      body([republic, north], [{ from: north, to: republic, type: "passage" }], 3, { ultimatum: { orders: [] } }),
       new Set(),
       1
     );

@@ -10,7 +10,7 @@ import type { PreparedGeometry } from "./markup";
 import { contextLabelType } from "./placement";
 import { RouteLayer, type RouteForecast } from "./RouteLayer";
 import { cityId } from "./ornaments";
-import { routeCurve } from "./routes";
+import { routeCurve, seaLanes } from "./routes";
 import { highlightedTerritoryId, type MapView } from "./view";
 import { RiverLayer, WaterLabelLayer } from "./WaterLayer";
 import type { VisibleWater } from "./waterLabels";
@@ -54,12 +54,23 @@ const Geometry = memo(function Geometry({ markup }: { readonly markup: string })
  * Region borders, drawn from the same outlines as the regions but in their own layer, so rivers
  * can sit between the territory wash and the borders.
  */
-const Borders = memo(function Borders({ outlines }: { readonly outlines: PreparedGeometry["outlines"] }): JSX.Element {
+const Borders = memo(function Borders({
+  outlines,
+  seaZones
+}: {
+  readonly outlines: PreparedGeometry["outlines"];
+  readonly seaZones: PreparedGeometry["seaZones"];
+}): JSX.Element {
   return (
     <g
       aria-hidden="true"
       className="map-borders"
-      dangerouslySetInnerHTML={{ __html: [...outlines.values()].join("") }}
+      dangerouslySetInnerHTML={{
+        __html: [...outlines]
+          .filter(([id]) => !seaZones.has(id))
+          .map(([, outline]) => outline)
+          .join("")
+      }}
     />
   );
 });
@@ -143,7 +154,7 @@ export function VectorLayer({
         )}
       </g>
       <RiverLayer level={level} rivers={map.rivers} unit={unit} />
-      <Borders outlines={geometry.outlines} />
+      <Borders outlines={geometry.outlines} seaZones={geometry.seaZones} />
       <g className="map-highlights" aria-hidden="true">
         {view.changedTerritoryIds.map((id) => (
           <Highlight geometry={geometry} key={`changed-${id}`} kind="changed" map={map} territoryId={id} />
@@ -156,20 +167,18 @@ export function VectorLayer({
         )}
       </g>
       <g className="map-sea-lanes" aria-hidden="true">
-        {scenario.connections
-          .filter((connection) => connection.kind === "sea")
-          .map((connection) => {
-            const [a, b] = connection.between;
-            const curve = routeCurve(anchor(a), anchor(b), 0.12);
-            return (
-              <path
-                d={`M ${String(curve.start.x)} ${String(curve.start.y)} Q ${String(curve.control.x)} ${String(curve.control.y)} ${String(curve.end.x)} ${String(curve.end.y)}`}
-                key={`${a}-${b}`}
-                strokeDasharray={`${String(2 * unit)} ${String(5 * unit)}`}
-                strokeWidth={1.6 * unit}
-              />
-            );
-          })}
+        {seaLanes(scenario).map((connection) => {
+          const [a, b] = connection.between;
+          const curve = routeCurve(anchor(a), anchor(b), 0.12);
+          return (
+            <path
+              d={`M ${String(curve.start.x)} ${String(curve.start.y)} Q ${String(curve.control.x)} ${String(curve.control.y)} ${String(curve.end.x)} ${String(curve.end.y)}`}
+              key={`${a}-${b}`}
+              strokeDasharray={`${String(2 * unit)} ${String(5 * unit)}`}
+              strokeWidth={1.6 * unit}
+            />
+          );
+        })}
       </g>
       {/* The screen-space underlay (rail), above the shapes and under every name. */}
       {underlay === undefined ? null : (
@@ -201,6 +210,7 @@ export function VectorLayer({
           const name = territoryName(scenario, territoryId);
           return (
             <text
+              className={geometry.seaZones.has(territoryId) ? "map-zone-name" : undefined}
               fontSize={labelPx * unit}
               key={territoryId}
               strokeWidth={3.5 * unit}

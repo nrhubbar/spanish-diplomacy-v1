@@ -223,7 +223,7 @@
         "ottoman-empire"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 2,
@@ -241,7 +241,7 @@
           }
         }
       ],
-      "note": "design note: Governors raised irregular levies on the sultan's call; priced at the unit's own recruit price, so it only saves time. Price 8 (suggested 8)."
+      "note": "design note: Governors raised irregular levies on the sultan's call; one Fund under the unit's recruit price, so it only saves time. Lowered by 1 Fund below the recruit price so that it is not a plain sale."
     },
     {
       "id": "ottoman-empire-trust-the-pashas",
@@ -310,13 +310,13 @@
       "id": "ottoman-empire-ali-pasha-troops",
       "branch": "ottoman-empire-provinces",
       "name": "Ali Pasha's Troops",
-      "description": "Two Light infantry brigades of Albanians join you in Albania.",
+      "description": "Two Light infantry brigades of Albanians join you in Albania; their pay is due later.",
       "kind": "unique",
       "factions": [
         "ottoman-empire"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 8,
         "manpower": 6
       },
       "turns": 2,
@@ -344,6 +344,15 @@
               "albania"
             ]
           }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 2
+            },
+            "turns": 3
+          }
         }
       ],
       "sources": [
@@ -351,7 +360,7 @@
           "sourceId": "enwiki-ali-pasha-of-yanina"
         }
       ],
-      "note": "design note: Ali Pasha of Janina commanded a large private army of Albanians and nominally served the sultan. Price 22 (suggested 22)."
+      "note": "design note: Ali Pasha of Janina commanded a large private army of Albanians and nominally served the sultan. Ali Pasha supplied his troops on credit and expected to be paid later. Price 14 (suggested 16). The up-front price plus the later cost stays below the recruit price."
     },
     {
       "id": "ottoman-empire-vidin-pardon",
@@ -371,6 +380,12 @@
           "@type": "holds-city",
           "@data": {
             "cityId": "vidin"
+          }
+        },
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-aga-council"
           }
         }
       ],
@@ -517,13 +532,13 @@
       "id": "ottoman-empire-belgrade-garrison",
       "branch": "ottoman-empire-frontier",
       "name": "Belgrade Garrison",
-      "description": "A Janissaries unit joins you in Bosnia.",
+      "description": "A Janissaries unit joins you at Belgrade or in Bosnia, with +1 defence there; Austria trusts you less.",
       "kind": "unique",
       "factions": [
         "ottoman-empire"
       ],
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 5
       },
       "turns": 2,
@@ -532,6 +547,12 @@
           "@type": "holds-city",
           "@data": {
             "cityId": "belgrade"
+          }
+        },
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-ocak-barracks"
           }
         }
       ],
@@ -542,8 +563,26 @@
             "unitTypeId": "janissaries",
             "count": 1,
             "at": [
+              "serbia",
               "bosnia"
             ]
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "bosnia",
+              "serbia"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "austria",
+            "amount": -4
           }
         }
       ],
@@ -552,7 +591,7 @@
           "sourceId": "enwiki-first-serbian-uprising"
         }
       ],
-      "note": "design note: The Serbian rising of 1804 began after the Belgrade Janissary dahis were killed; the pasha held the city. Price 14 (suggested 14)."
+      "note": "design note: The Serbian rising of 1804 began after the Belgrade Janissary dahis were killed; the pasha held the city. Austria watched every Ottoman garrison on the Sava. Price 13 (suggested 13)."
     },
     {
       "id": "ottoman-empire-last-stand",
@@ -667,13 +706,13 @@
       "id": "ottoman-empire-tophane-foundry",
       "branch": "ottoman-empire-treasury",
       "name": "Tophane Foundry",
-      "description": "A Foot artillery unit joins you at Constantinople.",
+      "description": "A Foot artillery unit joins you at Constantinople, and new Arsenals cost 4 Funds less.",
       "kind": "unique",
       "factions": [
         "ottoman-empire"
       ],
       "cost": {
-        "funds": 14,
+        "funds": 19,
         "manpower": 1
       },
       "turns": 2,
@@ -683,6 +722,12 @@
           "@data": {
             "buildingId": "arsenal",
             "territoryId": "thrace"
+          }
+        },
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-engineering-school"
           }
         }
       ],
@@ -696,9 +741,18 @@
               "thrace"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "building",
+            "id": "arsenal",
+            "resource": "funds",
+            "amount": 4
+          }
         }
       ],
-      "note": "design note: The Tophane cannon foundry at Constantinople was the empire's main gun works. Price 15 (suggested 15)."
+      "note": "design note: The Tophane cannon foundry at Constantinople was the empire's main gun works. The foundry's workshops also made fittings that cheapened new arsenals. Price 20 (suggested 20)."
     },
     {
       "id": "ottoman-empire-kapudan-fleet",
@@ -728,6 +782,444 @@
         }
       ],
       "note": "design note: The Kapudan Pasha's fleet from the Imperial Arsenal covered the Aegean and the eastern Mediterranean coasts. Price 4 (suggested 4)."
+    },
+    {
+      "id": "ottoman-empire-nizam-rumelia",
+      "branch": "ottoman-empire-new-order",
+      "name": "Nizam Regiments in Rumelia",
+      "description": "Two Line infantry divisions join you in Thrace; their pay costs Funds for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 11,
+        "manpower": 12
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-new-regiments"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 2,
+            "at": [
+              "thrace",
+              "bulgaria"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 2
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: Selim III moved Nizam-i Cedid regiments to Rumelia in 1805-06; the new revenue never covered their pay in full. Price 23 (suggested 26). The up-front price plus the later cost stays below the recruit price."
+    },
+    {
+      "id": "ottoman-empire-army-of-the-danube",
+      "branch": "ottoman-empire-new-order",
+      "name": "Army of the Danube",
+      "description": "+1 on the die in battles with a general and 1 more Recruit order in Bulgaria; it costs Manpower for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-nizam-rumelia"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "bulgaria"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 1
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: A standing army on the Danube under a vizier was the aim of the reforms; the janissary garrisons resented it. Price 4 (suggested 4)."
+    },
+    {
+      "id": "ottoman-empire-mortar-corps",
+      "branch": "ottoman-empire-treasury",
+      "name": "Mortar Corps",
+      "description": "+1 on the die when you attack, and Foot artillery costs 2 Funds less.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-tophane-foundry"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: The mortar corps (Humbaraci) were reorganised by Selim III on European lines and given new barracks. Price 7 (suggested 7)."
+    },
+    {
+      "id": "ottoman-empire-siege-train",
+      "branch": "ottoman-empire-treasury",
+      "name": "Siege Train",
+      "description": "Two Foot artillery units join you in Bulgaria; their upkeep costs Funds for 2 turns.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 19,
+        "manpower": 2
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-mortar-corps"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 2,
+            "at": [
+              "bulgaria",
+              "thrace"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 3
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: Heavy guns were hauled to the Danube fortresses; moving and feeding a siege train was a costly business. Price 21 (suggested 24). The up-front price plus the later cost stays below the recruit price."
+    },
+    {
+      "id": "ottoman-empire-ocak-barracks",
+      "branch": "ottoman-empire-new-order",
+      "name": "Ocak Barracks",
+      "description": "+1 Recruit order a turn in Thrace and Bulgaria.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 9
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-janissary-pay"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "thrace",
+              "bulgaria"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: The janissary ocaks were barracked in the cities and drew pay for men who often did not exist; paying them well brought them back to the colours. Price 9 (suggested 9)."
+    },
+    {
+      "id": "ottoman-empire-aga-council",
+      "branch": "ottoman-empire-frontier",
+      "name": "Agha's Council",
+      "description": "+1 on the die in battles with a general, and Funds replacements cost 10% less.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-belgrade-garrison"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: The janissary agha sat in the imperial council and spoke for the corps; keeping him content kept the capital quiet. Price 5 (suggested 5)."
+    },
+    {
+      "id": "ottoman-empire-french-mission",
+      "branch": "ottoman-empire-court",
+      "name": "French Military Mission",
+      "description": "Replacing losses costs 15% less Manpower, and France trusts you more.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-french-embassy"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "manpower",
+            "share": 0.15
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: French officers and engineers served in the Ottoman army from Selim's time and again after 1806. Price 6 (suggested 6)."
+    },
+    {
+      "id": "ottoman-empire-dardanelles-forts",
+      "branch": "ottoman-empire-court",
+      "name": "Dardanelles Forts",
+      "description": "+3 defence in Thrace, Macedonia and Western Anatolia, but Britain trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-french-mission"
+          }
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 5
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 3,
+            "territoryIds": [
+              "thrace",
+              "western-anatolia",
+              "macedonia"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "united-kingdom",
+            "amount": -4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: French engineers rebuilt the forts of the straits in 1807; in doing so Constantinople drifted away from Britain. Price 3 (suggested 3)."
+    },
+    {
+      "id": "ottoman-empire-french-gunners",
+      "branch": "ottoman-empire-court",
+      "name": "French Gunners",
+      "description": "A Foot artillery unit joins you in Thrace; Britain trusts you less and France more.",
+      "kind": "unique",
+      "factions": [
+        "ottoman-empire"
+      ],
+      "cost": {
+        "funds": 13,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "ottoman-empire-dardanelles-forts"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "thrace"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "united-kingdom",
+            "amount": -6
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-nizam-i-djedid-army"
+        }
+      ],
+      "note": "design note: French gunners trained the Ottoman artillery during the later war with Britain and Russia. Price 14 (suggested 14)."
     }
   ],
   "plan": {
@@ -737,16 +1229,18 @@
       "ottoman-empire-european-drill",
       "ottoman-empire-engineering-school",
       "ottoman-empire-new-regiments",
+      "ottoman-empire-nizam-rumelia",
+      "ottoman-empire-tophane-foundry",
       "ottoman-empire-new-revenue",
       "ottoman-empire-trust-the-pashas",
       "ottoman-empire-ali-pasha-troops",
       "ottoman-empire-provincial-levy",
       "ottoman-empire-danube-fortresses",
-      "ottoman-empire-belgrade-garrison",
       "ottoman-empire-russian-treaty",
-      "ottoman-empire-tophane-foundry",
       "ottoman-empire-straits-batteries",
-      "ottoman-empire-vidin-pardon"
+      "ottoman-empire-mortar-corps",
+      "ottoman-empire-army-of-the-danube",
+      "ottoman-empire-kapudan-fleet"
     ]
   },
   "sources": []

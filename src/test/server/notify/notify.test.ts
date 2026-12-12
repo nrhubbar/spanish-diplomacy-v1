@@ -2,7 +2,7 @@ import { createECDH } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { GameId, PlayerId } from "../../../main/game/types";
 import { handle } from "../../../server/http/handlers";
-import { createSweep, settledResolve } from "../../../server/app/turn";
+import { resolveTurn as resolveJob, runJob } from "../../../server/worker";
 import { vapidFromSecret, pushNotifier, type PushEnvironment } from "../../../server/app/push";
 import { composeAfterCommit } from "../../../server/turn/compose";
 import type { TurnDeps } from "../../../server/turn";
@@ -570,9 +570,9 @@ describe("what the review asked for", () => {
     }
   });
 
-  it("the turn Lambda settles notifications before it returns, even when a game failed", async () => {
+  it("the worker settles notifications before it returns, even when the resolution failed", async () => {
     const settle = vi.fn(() => Promise.resolve());
-    const base = {
+    const turn = {
       entropy: () => Promise.reject(new Error("no")),
       log: () => undefined,
       now: () => 1,
@@ -581,20 +581,13 @@ describe("what the review asked for", () => {
       },
       settle,
       stage: "t",
-      store: createMemoryStore()
+      store: { ...createMemoryStore(), loadGame: () => Promise.reject(new Error("store down")) } as never
     };
-    await createSweep(base)({ source: "aws.events" });
+    await expect(resolveJob({ log: () => undefined, turn }, "g-1" as GameId, 1)).rejects.toThrow("store down");
     expect(settle).toHaveBeenCalledTimes(1);
-    const failing = {
-      ...base,
-      settle,
-      store: { ...createMemoryStore(), dueDeadlines: () => Promise.reject(new Error("store down")) } as never
-    };
-    await expect(createSweep(failing)({})).rejects.toThrow("store down");
-    expect(settle).toHaveBeenCalledTimes(2);
   });
 
-  it("through the game API: the StopSeat that resolves the turn sends the push before it answers", async () => {
+  it("through the game API: the resolve job the last StopSeat asks for sends the push before it is done", async () => {
     const h = harness();
     const push = createMemoryPushStore();
     const service = fakeService();
@@ -622,7 +615,13 @@ describe("what the review asked for", () => {
       stage: "t",
       store: h.store
     };
-    const deps = { ...h.deps, push, resolve: settledResolve(turnDeps) };
+    const deps = {
+      ...h.deps,
+      push,
+      startJob: async (job: Parameters<typeof runJob>[1]) => {
+        await runJob({ log: () => undefined, turn: turnDeps }, job);
+      }
+    };
     const call = (who: keyof typeof people, action: string, body: unknown) =>
       handle(action, deps, { playerId: people[who] }, body);
     const { gameId } = await started(h);

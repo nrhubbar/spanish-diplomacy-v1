@@ -168,7 +168,7 @@ describe("the guided first turn", () => {
     const { user } = renderPlanning("g-9a8b7c", false);
     await screen.findByRole("application", { name: /map/u });
     await user.click(document.querySelector<HTMLElement>(".top-menu")!);
-    await screen.findByRole("button", { name: "Rules" });
+    await screen.findByRole("button", { name: t("shell.more.settings") });
     expect(screen.queryByRole("button", { name: t("home.start.guide") })).toBeNull();
   });
 });
@@ -219,7 +219,7 @@ describe("the last line", () => {
         victory: { ended: "goal", factionIds: [won ? republic : faction("north")] }
       }
     };
-    const store = testStore({ briefing: { autoOpenedFor: [republic] }, game: { session } }, registry);
+    const store = testStore({ game: { session } }, registry);
     store.dispatch(tutorialSet({ run: { ...begin("local-1", 1), lessons: ["first-orders"] }, wanted: false }));
     render(
       <Provider store={store}>

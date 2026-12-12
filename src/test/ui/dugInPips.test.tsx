@@ -14,7 +14,7 @@ import { spainWithAir, unit } from "../support/support";
  */
 afterEach(cleanup);
 
-describe("note 12: the d20 works badge", () => {
+describe("the d20 works badge", () => {
   it("stores pips, so two quiet turns show two filled pips of three and a roll of 4", () => {
     const scenario = spainWithAir();
     const start = initialGameState(scenario);
@@ -37,7 +37,7 @@ describe("note 12: the d20 works badge", () => {
   });
 });
 
-describe("works in words (R8)", () => {
+describe("works in words", () => {
   it("reads the figures' works, a pip as 1 when the roll is unknown, and nothing without works", () => {
     const scenario = spainWithAir();
     const state = initialGameState(scenario);

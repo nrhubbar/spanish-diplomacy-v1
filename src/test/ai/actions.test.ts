@@ -96,7 +96,7 @@ function relink(state: GameState, a: string, b: string, modifiers: readonly Link
   };
 }
 
-describe("March, Motor and the foot rule (R5)", () => {
+describe("March, Motor and the foot rule", () => {
   // Madrid and Castilla-La Mancha joined only by links with no road: foot units cross, trucks don't.
   // Without rail rules, so no ride goes round.
   const noRail: Scenario = {
@@ -440,7 +440,7 @@ describe("March, Motor and the foot rule (R5)", () => {
   });
 });
 
-describe("Air Support and Patrol (R10, R11)", () => {
+describe("Air Support and Patrol", () => {
   const attack = [
     move("republic", "rep-wad-ras-1", "madrid", "castilla-y-leon"),
     move("republic", "rep-covadonga-4", "madrid", "castilla-y-leon")
@@ -561,7 +561,7 @@ describe("Air Support and Patrol (R10, R11)", () => {
   });
 });
 
-describe("link works (R7)", () => {
+describe("link works", () => {
   const regiments = scenario.units.filter(
     (entry) => entry.factionId === republic && scenario.index.unitTypes.get(entry.type)?.kind === "ground"
   );

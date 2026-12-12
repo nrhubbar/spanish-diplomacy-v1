@@ -18,6 +18,7 @@ import {
 import { z } from "zod";
 import { codesSeen } from "../support/recorder";
 import {
+  createdReply,
   currentTurnReply,
   deletedReply,
   gameReply,
@@ -44,8 +45,8 @@ const humans = <Draft extends { readonly author: string }>(
 const target = currentTarget();
 const dev = target.kind === "dev";
 const enough = target.capabilities.maxActors >= 3;
-/** Codes provoked in another suite (the fast clock; the talk suite, `chat.api.ts`). */
-const elsewhere = new Set(["bad-chat", "chat-limit", "deadline-passed"]);
+/** Codes provoked in another suite (the fast clock; the talk suite, `chat.api.ts`; the names suite, `names.api.ts`). */
+const elsewhere = new Set(["bad-chat", "chat-limit", "deadline-passed", "name-invalid", "name-blocked", "name-taken"]);
 /** On a deployed stage API Gateway answers these before any code runs, with no code in the body. */
 const gatewayOnly = new Set(["unauthorized", "unknown-action"]);
 
@@ -130,7 +131,7 @@ describe.skipIf(!enough)("contract", () => {
           scenarioId: spain,
           timerMinutes: 0
         }),
-        gameReply
+        createdReply
       ).game;
       expect(made.host).toBe(true);
       expect(expectShape(await dan.getGame({ gameId: made.gameId }), refusalSchema, 404).code).toBe("unknown-game");
@@ -567,11 +568,18 @@ describe.skipIf(!enough)("contract", () => {
       expectRefusal(await ana.call("ListTurns", {}), "malformed", 400);
     });
     it("shows past turns, singly and in pages of ten", async () => {
-      // A long game that does not end early on a victory: Europe, played by one passive person, 11 turns.
-      const own = await soloGame(ana, europe, "france");
+      // A long game: Europe, played by one passive person, 11 turns. The seed keeps it from ending early on a victory;
+      // if it ever did (a different board or dice), there is nothing to page and the test ends here.
+      const own = await soloGame(ana, europe, "france", "pages");
       expect(expectShape(await ana.listTurns({ gameId: own.gameId }), turnsReply)).toEqual({ turns: [] });
       const seat = { factionId: "france", player: ana };
-      for (let turn = 1; turn <= 11; turn += 1) await playTurn(own, [seat], turn, { empty: ["france"] });
+      for (let turn = 1; turn <= 11; turn += 1) {
+        await playTurn(own, [seat], turn, { empty: ["france"], mayEnd: true });
+        if ((await getGame(ana, own.gameId)).status === "ENDED") {
+          expect(target.capabilities.seeds, "seed 'pages' no longer keeps this game going; pick another").toBe(false);
+          return;
+        }
+      }
       const first = expectShape(await ana.listTurns({ factionId: "france", gameId: own.gameId }), turnsReply);
       expect(first.turns.map((turn) => turn.turnNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
       expect(first.nextToken).toBeTypeOf("string");

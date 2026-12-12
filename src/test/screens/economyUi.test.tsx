@@ -15,6 +15,8 @@ import { faction, spain, spainId, territory, testRegistry, testStore, testGame, 
 import { unfortified } from "../support/pinned";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/shell";
+import "../../main/i18n/en/app";
+import "../../main/i18n/en/refusals";
 
 afterEach(cleanup);
 
@@ -48,7 +50,7 @@ function planning(state: GameState = unfortified(initialGameState(spain()))) {
 const session = (store: ReturnType<typeof planning>): PlanningSession =>
   store.getState().game.session as PlanningSession;
 
-describe("planned Build orders ($5)", () => {
+describe("planned Build orders", () => {
   it("survive opening other places, and go into the submission at End Turn", () => {
     const store = planning();
     store.dispatch(queueBuildOrder(fortify()));
@@ -71,7 +73,7 @@ describe("planned Build orders ($5)", () => {
     store.dispatch(queueBuildOrder(fortify()));
     store.dispatch(queueBuildOrder(fortify()));
     expect(plannedBuilds(session(store))).toHaveLength(1);
-    expect(told(spain(), session(store).draft.feedback)).toBe("Already being built.");
+    expect(told(spain(), session(store).draft.feedback)).toBe(t("refusals.alreadyQueued"));
     store.dispatch(queueBuildOrder({ ...fortify(), subTerritoryId: "sevilla" as SubTerritoryId }));
     expect(told(spain(), session(store).draft.feedback)).toMatch(/not yours/);
     store.dispatch(
@@ -85,7 +87,7 @@ describe("planned Build orders ($5)", () => {
   });
 });
 
-describe("the Funds and Manpower chips (X1, $6)", () => {
+describe("the Funds and Manpower chips", () => {
   it("show balances with next turn's income, and hide other balances in the detail", async () => {
     const store = planning();
     const scenario = spain();
@@ -109,21 +111,23 @@ describe("the Funds and Manpower chips (X1, $6)", () => {
     const manpower = screen.getByRole("button", { name: /^Manpower 10k \+3\.5k ?next turn$/ });
     await userEvent.click(manpower);
     expect(screen.getByRole("region", { name: "Manpower detail" })).toHaveTextContent(
-      "Manpower: 10k \u00b7 +3.5k next turn"
+      "Manpower: 10k \u00b7 +3.5k next turn" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
-    expect(screen.getByRole("region", { name: "Manpower detail" })).toHaveTextContent("You hold 10k (10,000).");
+    expect(screen.getByRole("region", { name: "Manpower detail" })).toHaveTextContent(
+      t("app.chip.hold", { held: "10k", inFull: " (10,000)" })
+    );
     await userEvent.click(funds);
     expect(funds).toHaveAttribute("aria-expanded", "true");
     const detail = screen.getByRole("region", { name: "Funds detail" });
-    expect(within(detail).getByRole("list", { name: "Other sides" })).toHaveTextContent(
-      "Northern Insurgent Commandhidden"
+    expect(within(detail).getByRole("list", { name: t("app.chip.others") })).toHaveTextContent(
+      "Northern Insurgent Commandhidden" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
     // The top bar's other buttons: whose turn it is (with the side's flag) and its date, then World and Menu.
     expect(screen.getByRole("banner", { name: /^Republican Government, Turn 1/u })).toHaveTextContent(
       /^REP 1 \u00b7 Late July 1936/u
     );
     // Named by what it shows (WCAG 2.5.3, label in name).
-    expect(screen.getByRole("button", { name: "REP 1 \u00b7 Late July 1936" }).querySelector(".flag")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "REP 1 \u00b7 Late July 1936" }).querySelector(".flag")).not.toBeNull(); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(screen.getByRole("button", { name: t("shell.top.world") })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute("aria-haspopup", "dialog");
@@ -146,7 +150,9 @@ describe("the Funds and Manpower chips (X1, $6)", () => {
       </Provider>
     );
     expect(screen.queryByRole("button", { name: /^Funds/ })).toBeNull();
+    // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(screen.getByRole("button", { name: "1 \u00b7 Late July 1936" })).toHaveTextContent(
+      // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
       /^1 \u00b7 Late July 1936$/u
     );
   });

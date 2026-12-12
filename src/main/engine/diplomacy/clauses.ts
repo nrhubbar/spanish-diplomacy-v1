@@ -1,9 +1,7 @@
-import { subTerritoriesOf } from "../lookup";
-import { onGroundBoard } from "../units/lookup";
 import { incomeFor } from "../economy/income";
 import { closedBy } from "../manifest/conditions";
 import { appliesTo, entryOf, isDone, itemOf } from "../manifest/items";
-import { holdsWhole, holderOf } from "../partition/holders";
+import { holdsWhole } from "../partition/holders";
 import type {
   Clause,
   DiplomacyRefusal,
@@ -98,38 +96,7 @@ function checkHandGround(
 ): DiplomacyRefusal | undefined {
   const { scenario, state } = context;
   if (!knownTerritory(scenario, clause.territoryId)) return { code: "unknown-territory" };
-  const parts = subTerritoriesOf(scenario, clause.territoryId);
-  if (parts.length === 0) {
-    if (clause.subTerritoryId !== undefined) return { code: "unknown-territory" };
-    const control = state.control[clause.territoryId];
-    if (control?.kind !== "controlled" || control.factionId !== clause.from) return { code: "ground-not-held" };
-  } else {
-    const part = parts.find((sub) => sub.id === clause.subTerritoryId);
-    if (part === undefined) return { code: "unknown-territory" };
-    if (holderOf(scenario, state.subTerritories, part.id) !== clause.from) return { code: "ground-not-held" };
-  }
-  const garrisoned = Object.values(state.units).some(
-    (unit) =>
-      unit.factionId === clause.from &&
-      unit.territoryId === clause.territoryId &&
-      onGroundBoard(scenario, state.raised, unit.id)
-  );
-  return garrisoned ? { code: "ground-garrisoned" } : undefined;
-}
-
-function checkPassage(
-  context: ClauseContext,
-  clause: Extract<Clause, { type: "passage" }>
-): DiplomacyRefusal | undefined {
-  const { scenario, state, rules } = context;
-  if (clause.territoryIds.length === 0 || clause.territoryIds.length > rules.limits.maxPassageTerritories)
-    return { code: "too-many-territories", max: rules.limits.maxPassageTerritories };
-  if (!unique(clause.territoryIds)) return { code: "unknown-territory" };
-  for (const territoryId of clause.territoryIds) {
-    if (!knownTerritory(scenario, territoryId)) return { code: "unknown-territory" };
-    if (!holdsWhole(scenario, state, territoryId, clause.from)) return { code: "passage-not-held" };
-  }
-  return undefined;
+  return holdsWhole(scenario, state, clause.territoryId, clause.from) ? undefined : { code: "ground-not-held" };
 }
 
 /** Trade agreements each faction has in force (or is about to have, in this draft). */
@@ -255,7 +222,7 @@ export function checkClause(
     case "give-item":
       return clause.from === clause.to ? { code: "clause-same-side" } : checkGiveItem(context, clause, all);
     case "passage":
-      return clause.from === clause.to ? { code: "clause-same-side" } : checkPassage(context, clause);
+      return clause.from === clause.to ? { code: "clause-same-side" } : undefined;
     case "trade-agreement": {
       if (clause.a === clause.b) return { code: "clause-same-side" };
       if (!tradeLinked(scenario, state, clause.a, clause.b)) return { code: "trade-not-linked" };
@@ -347,9 +314,7 @@ export function checkGiftCap(
 
 /** Every clause and the draft as a whole: the first refusal, or nothing. */
 export function checkClauses(context: ClauseContext, clauses: readonly Clause[]): DiplomacyRefusal | undefined {
-  const grounds = clauses.flatMap((clause) =>
-    clause.type === "hand-ground" ? [`${clause.territoryId}|${clause.subTerritoryId ?? ""}`] : []
-  );
+  const grounds = clauses.flatMap((clause) => (clause.type === "hand-ground" ? [clause.territoryId] : []));
   if (new Set(grounds).size !== grounds.length) return { code: "ground-named-twice" };
   for (const clause of clauses) {
     const refusal = checkClause(context, clause, clauses);

@@ -18,6 +18,9 @@ import { loadPackage } from "../../../main/scenarios/loader";
 import { projectEffectText } from "../../../main/presentation/economy/amounts";
 import { faction, said, spain, territory } from "../../support/support";
 import { modularMap, modularScenario } from "../../support/modularFixture";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/manifest";
+import "../../../main/i18n/en/card";
 
 type Json = Record<string, unknown>;
 
@@ -43,7 +46,7 @@ function withSites(
   };
 }
 
-describe("the Factory's starting sites (D3)", () => {
+describe("the Factory's starting sites", () => {
   const funds = (state: GameState, id: FactionId): number =>
     incomeFor(scenario, state, id).paid["funds" as ResourceId] ?? 0;
   const held = (id: string, owner: FactionId): GameState =>
@@ -91,7 +94,7 @@ describe("the Factory's starting sites (D3)", () => {
   });
 });
 
-describe("a requirement that names a development track (D3, R3)", () => {
+describe("a requirement that names a development track", () => {
   const artillery = scenario.index.unitTypes.get("artillery-group" as UnitTypeId);
   const asturias = territory("asturias");
   const heldWhole = (id: string, owner: FactionId, levels: Readonly<Record<string, number>>): GameState =>
@@ -140,7 +143,9 @@ describe("a requirement that names a development track (D3, R3)", () => {
       artillery
     );
     expect(lock.missing).toEqual([{ buildingId: "barracks", kind: "building" }, factory]);
-    expect(said(scenario, lock.refusals[0])).toBe("Needs Barracks in Oviedo and Factory in Asturias.");
+    expect(said(scenario, lock.refusals[0])).toBe(
+      t("manifest.refusal.locked", { conditions: "Barracks in Oviedo and Factory in Asturias" })
+    );
     const only = typeLock(
       scenario,
       withSites(heldWhole("asturias", faction("republic"), { asturias: 1 }), (_, site) => ({ ...site, buildings: [] })),
@@ -148,7 +153,7 @@ describe("a requirement that names a development track (D3, R3)", () => {
       asturias,
       artillery
     );
-    expect(said(scenario, only.refusals[0])).toBe("Needs Barracks in Oviedo.");
+    expect(said(scenario, only.refusals[0])).toBe(t("manifest.refusal.locked", { conditions: "Barracks in Oviedo" }));
   });
 
   it("gives one more Recruit order for every level in the territory", () => {
@@ -160,12 +165,12 @@ describe("a requirement that names a development track (D3, R3)", () => {
 
   it("says what a level gives", () => {
     expect(projectEffectText(scenario, factory)).toBe(
-      "+2.3 Funds a turn, +1 Recruit order a turn, recruits Artillery group, Tank company"
+      "+2.3 Funds a turn, +1 Recruit order a turn, recruits Artillery group, Tank company" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
   });
 });
 
-describe("the loader's checks of the merged catalogue (D3)", () => {
+describe("the loader's checks of the merged catalogue", () => {
   const paths = new Set([
     "src/test/fixtures/scenarios/tiny-front/geometry.svg",
     "src/test/fixtures/scenarios/tiny-front/foot.svg"
@@ -196,7 +201,7 @@ describe("the loader's checks of the merged catalogue (D3)", () => {
       problems((document) => {
         tracks(document).push({ ...tracks(document)[0], id: "barracks" });
       })
-    ).toContain('"barracks" is also a building id (L2)');
+    ).toContain('"barracks" is also a building id (L2)'); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(
       problems((document) => {
         recruited(document).requires = ["nowhere"];

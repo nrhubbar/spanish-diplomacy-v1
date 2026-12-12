@@ -63,7 +63,7 @@ function session(outcomes: readonly TurnOutcome[], phase: "game-over" | "resolut
 
 async function renderReport(start: Session, path = "/resolution") {
   const user = userEvent.setup();
-  const store = testStore({ briefing: { autoOpenedFor: [faction("republic")] }, game: { session: start } });
+  const store = testStore({ game: { session: start } });
   render(
     <Provider store={store}>
       <RegistryContext value={testRegistry()}>
@@ -86,7 +86,7 @@ function region(territoryId: string): Element {
 const highlighted = (): string | null | undefined =>
   document.querySelector('[data-highlight="origin"]')?.getAttribute("data-territory-highlight");
 
-describe("turn report focus (F1, U-23)", () => {
+describe("turn report focus", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -129,7 +129,7 @@ describe("turn report focus (F1, U-23)", () => {
     expect(openBattles()).toEqual(["murcia"]);
   });
 
-  it("focuses a marker's territory and marks that marker as chosen (U-10)", async () => {
+  it("focuses a marker's territory and marks that marker as chosen", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes()));
     const marker = document.querySelector<HTMLElement>('.map-marker[data-territory-id="asturias"]');
     if (marker === null) throw new Error("no Asturias marker");
@@ -146,15 +146,15 @@ describe("turn report focus (F1, U-23)", () => {
   it("tells what happened at a place without a battle, each side's lines under its heading, or that nothing did", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes()));
     await user.click(region("valencia"));
-    const note = screen.getByRole("region", { name: "What happened in Valencia" });
+    const note = screen.getByRole("region", { name: t("summary.at", { place: "Valencia" }) });
     expect(
       within(note)
         .getAllByRole("heading", { level: 4 })
         .map((heading) => heading.textContent)
-    ).toContain("Republican Government (you)");
+    ).toContain(t("summary.scoreYou", { side: "Republican Government" }));
     expect(within(note).getByText(/recovered its morale in Valencia/)).toBeVisible();
     await user.click(region("galicia"));
-    expect(screen.getByText("Nothing happened in Galicia this turn.")).toBeVisible();
+    expect(screen.getByText(t("summary.nothingAt", { place: "Galicia" }))).toBeVisible();
     expect(highlighted()).toBe("galicia");
   });
 
@@ -166,9 +166,9 @@ describe("turn report focus (F1, U-23)", () => {
     expect(highlighted()).toBeUndefined();
     expect(cardTitle()).toBe("Turn report");
     await user.click(region("galicia"));
-    expect(screen.getByText("Nothing happened in Galicia this turn.")).toBeVisible();
+    expect(screen.getByText(t("summary.nothingAt", { place: "Galicia" }))).toBeVisible();
     await user.click(screen.getByRole("application", { name: /map/ }));
-    expect(screen.queryByText("Nothing happened in Galicia this turn.")).toBeNull();
+    expect(screen.queryByText(t("summary.nothingAt", { place: "Galicia" }))).toBeNull();
   });
 
   it("focuses by keyboard, keeping keyboard focus on the map", async () => {
@@ -181,7 +181,7 @@ describe("turn report focus (F1, U-23)", () => {
     expect(document.activeElement).toBe(region("murcia"));
   });
 
-  it("opens the report again on a tap after the player closed it, and leaves the map alone on Map (U-7)", async () => {
+  it("opens the report again on a tap after the player closed it, and leaves the map alone on Map", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes()));
     expect(screen.getByRole("complementary", { name: t("summary.turnReport") })).toBeVisible();
     await user.click(screen.getByRole("button", { name: t("shell.bar.map") }));
@@ -211,7 +211,7 @@ describe("turn report focus (F1, U-23)", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  it("focuses a place from a row of the Funds detail, even the place already focused (Revision 2)", async () => {
+  it("focuses a place from a row of the Funds detail, even the place already focused", async () => {
     const { user } = await renderReport(session(spainShowcaseOutcomes()));
     await user.click(region("madrid"));
     expect(highlighted()).toBe("madrid");
@@ -233,7 +233,7 @@ describe("turn report focus (F1, U-23)", () => {
   });
 });
 
-describe("turn report focus helpers (F1)", () => {
+describe("turn report focus helpers", () => {
   it("finds a territory's cards, the road meetings at either end included", () => {
     const groups = groupBattles(spainShowcaseOutcomes());
     expect(battleKeysAt(groups, territory("navarra"))).toEqual([`meeting:${["navarra", "pais-vasco"].join(":")}`]);

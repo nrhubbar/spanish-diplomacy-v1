@@ -1,3 +1,4 @@
+import type { PriceConstants } from "../economy/pricing";
 import type {
   BuildingId,
   CityId,
@@ -33,6 +34,7 @@ import type {
   FactionDefinition,
   Neighbor,
   ScenarioTheme,
+  SeaZoneDefinition,
   SourceDefinition,
   TerritoryDefinition,
   UnitDefinition,
@@ -61,7 +63,10 @@ export interface ScenarioIndex {
   readonly generals: ReadonlyMap<GeneralId, GeneralDefinition>;
   /** Every link by its sub-territories, keyed `a|b` with the ids sorted. Empty without sub-territories. */
   readonly links: ReadonlyMap<string, LinkDefinition>;
+  /** Each territory's and each sea zone's neighbours, by connection kind. */
   readonly neighbors: ReadonlyMap<TerritoryId, readonly Neighbor[]>;
+  /** The sea zones by id. Empty without them. */
+  readonly seaZones: ReadonlyMap<TerritoryId, SeaZoneDefinition>;
   /** Sub-territories bordering each sub-territory, inside and across territory borders. */
   readonly subTerritoryNeighbors: ReadonlyMap<SubTerritoryId, readonly SubTerritoryId[]>;
   readonly subTerritories: ReadonlyMap<SubTerritoryId, SubTerritoryDefinition>;
@@ -79,6 +84,8 @@ export interface ScenarioIndex {
  */
 export interface Scenario {
   readonly ai: AiRules;
+  /** Price table constants that override the defaults; the game length comes from `victory.endTurn`. */
+  readonly pricing?: Partial<Omit<PriceConstants, "gameTurns" | "tradeRate" | "promiseBaseWeight">>;
   readonly air?: AirRules;
   readonly buildings: readonly BuildingDefinition[];
   readonly calendar?: CalendarRules;
@@ -117,6 +124,8 @@ export interface Scenario {
   readonly resources: readonly ResourceDefinition[];
   readonly rules: RulesSelection;
   readonly ruleset: RulesetId;
+  /** Sea zones, in scenario order. Empty in a scenario without them (its sea connections join territories directly). */
+  readonly seaZones: readonly SeaZoneDefinition[];
   readonly snapshotLabel: string;
   readonly sources: readonly SourceDefinition[];
   readonly subTerritories: readonly SubTerritoryDefinition[];

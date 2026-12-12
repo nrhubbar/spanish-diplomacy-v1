@@ -26,7 +26,7 @@ const territoryName = (scenario: Scenario, id: string): string => requireTerrito
 const sideName = (scenario: Scenario, id: FactionId): string => requireFaction(scenario, id).name;
 
 /** One leaf as a thing to do. */
-function leafWords(scenario: Scenario, leaf: ManifestLeaf): string {
+function leafWords(scenario: Scenario, leaf: ManifestLeaf, factionId: FactionId): string {
   switch (leaf.kind) {
     case "item-done":
       return t("goals.itemDone", { item: itemName(scenario, leaf.itemId) });
@@ -54,7 +54,7 @@ function leafWords(scenario: Scenario, leaf: ManifestLeaf): string {
     case "turn-at-most":
       return t("goals.turnAtMost", { turn: leaf.turn });
     case "enemy-next-to-seat":
-      return t("goals.enemyNext");
+      return t("goals.enemyNext", { faction: sideName(scenario, factionId) });
     case "holds-count":
       if (leaf.of === undefined) return t("goals.holdsCount", { count: leaf.count });
       // Every one of the list: "hold Madrid", not "hold 1 of Madrid".
@@ -83,10 +83,10 @@ function leafWords(scenario: Scenario, leaf: ManifestLeaf): string {
 }
 
 /** One condition of a goal as a thing to do: a leaf, or "A or B". */
-export function goalConditionText(scenario: Scenario, condition: ManifestCondition): string {
+export function goalConditionText(scenario: Scenario, condition: ManifestCondition, factionId: FactionId): string {
   return condition.kind === "any-of"
-    ? t("goals.anyOf", { options: formatEither(condition.of.map((leaf) => leafWords(scenario, leaf))) })
-    : leafWords(scenario, condition);
+    ? t("goals.anyOf", { options: formatEither(condition.of.map((leaf) => leafWords(scenario, leaf, factionId))) })
+    : leafWords(scenario, condition, factionId);
 }
 
 /** The share rule, the goal of a side with none of its own, as a thing to do. */
@@ -119,7 +119,7 @@ export function goalLines(scenario: Scenario, state: GameState, factionId: Facti
     return [{ holds: entry !== undefined && meetsShare(entry), text: shareText(scenario) }];
   }
   return goal.requires.map((condition) => {
-    const text = goalConditionText(scenario, condition);
+    const text = goalConditionText(scenario, condition, factionId);
     const holds = conditionMet(scenario, state, factionId, condition);
     // A count short of its number says how many are held now ("hold 10 territories (7 now)"); a list to hold whole does not.
     const counted =
@@ -139,7 +139,7 @@ export function goalSentence(scenario: Scenario, factionId: FactionId): string {
   const conditions =
     goal === undefined
       ? shareText(scenario)
-      : listNames(goal.requires.map((condition) => goalConditionText(scenario, condition)));
+      : listNames(goal.requires.map((condition) => goalConditionText(scenario, condition, factionId)));
   const sentence = t(goal?.ends === false ? "goals.lineHoldOut" : "goals.line", { conditions });
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }

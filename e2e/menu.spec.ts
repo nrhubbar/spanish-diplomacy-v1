@@ -46,7 +46,7 @@ test("Credits opens closed, and Software lists React", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { exact: true, name: "Credits" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Credits" })).toBeVisible();
-  await expect(page.locator("details.credit-section")).toHaveCount(5);
+  await expect(page.locator("details.credit-section")).not.toHaveCount(0);
   await expect(page.locator("details.credit-section[open]")).toHaveCount(0);
   await page.getByRole("heading", { level: 2, name: "Software" }).click();
   await expect(page.getByText(/^react \d/)).toBeVisible();

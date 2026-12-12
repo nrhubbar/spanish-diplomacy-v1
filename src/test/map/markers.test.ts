@@ -63,7 +63,7 @@ function requests({ fit, scenarioPackage }: typeof spainFit): readonly MarkerReq
   });
 }
 
-describe("territory outlines (U-12)", () => {
+describe("territory outlines", () => {
   it("reads moveto, relative and absolute lines, curves' end points and closes", () => {
     const rings = pathRings(
       "M0 0l10 0 0 10-10 0zM20 20H30V30L20 30zm5 5c1 1 2 2 3 0q1 1 2 0s1 1 2 0t1 0a1 1 0 0 1 1 1z"
@@ -166,7 +166,10 @@ describe("territory outlines (U-12)", () => {
 
   it("gives every territory of both maps an outline and a spot inside it", () => {
     for (const { fit, scenarioPackage } of [spainFit, europeFit]) {
-      expect(fit.territories.size).toBe(scenarioPackage.scenario.territories.length);
+      // Every place has a room: each territory and each sea zone.
+      expect(fit.territories.size).toBe(
+        scenarioPackage.scenario.territories.length + scenarioPackage.scenario.seaZones.length
+      );
       for (const [, room] of fit.territories) {
         expect(room.spot.room).toBeGreaterThan(0);
         expect(insideShape(room.shape, room.spot.point)).toBe(true);
@@ -175,7 +178,7 @@ describe("territory outlines (U-12)", () => {
   });
 });
 
-describe("markers (U-11)", () => {
+describe("markers", () => {
   it("groups each territory's units into one row per side, in faction order, a contested place's attacker first", () => {
     const { scenario } = spainFit.scenarioPackage;
     const game = initialGameState(scenario);
@@ -257,7 +260,7 @@ describe("markers (U-11)", () => {
   });
 });
 
-describe("the markers' text size (U-3, U-4)", () => {
+describe("the markers' text size", () => {
   it("follows a pixel --text-small, and falls back to 14 px for anything else", () => {
     expect(readTextSmall("16px")).toBe(16);
     expect(readTextSmall(" 19px ")).toBe(19);
@@ -269,7 +272,7 @@ describe("the markers' text size (U-3, U-4)", () => {
   });
 });
 
-describe("deepest zoom (U-13)", () => {
+describe("deepest zoom", () => {
   it("is the scale at which the reference marker fits the smallest territory, for each map", () => {
     for (const { fit } of [spainFit, europeFit]) {
       expect(fit.smallest).toBeDefined();
@@ -307,7 +310,7 @@ describe("territories without an outline", () => {
   });
 });
 
-describe("callouts (U-12)", () => {
+describe("callouts", () => {
   const overlaps = (boxes: readonly { readonly box: { height: number; width: number; x: number; y: number } }[]) =>
     boxes.flatMap((a, i) =>
       boxes
@@ -437,8 +440,8 @@ describe("callouts (U-12)", () => {
   });
 });
 
-describe("a general on the map (N10)", () => {
-  it("is counted on his territory's marker, not told on the map by hover (U-9, U-11)", () => {
+describe("a general on the map", () => {
+  it("is counted on his territory's marker, not told on the map by hover", () => {
     const { scenario } = shippedRegistry().require(spainId);
     const initial = initialGameState(scenario);
     const miaja = Object.values(initial.units).find(

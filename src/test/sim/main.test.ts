@@ -36,9 +36,9 @@ describe("sim command line", () => {
     expect(summary.cells.map((cell) => cell.id)).toEqual(["baseline", "cap"]);
     expect(lines).toHaveLength(16);
     expect(lines.slice(0, 4).map((line) => line.seed)).toEqual([1, 2, 3, 4]);
-    expect(run.err.join("")).toContain("16 games on 2 worker threads");
+    expect(run.err.join("")).toContain("16 games on 2 worker threads"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(run.err.join("")).toContain("sim: 16/16");
-    expect(run.out.join("")).toContain("cap vs baseline (8 seeds)");
+    expect(run.out.join("")).toContain("cap vs baseline (8 seeds)"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("writes the same files whatever the worker count and the order games finish in", async () => {
@@ -62,7 +62,7 @@ describe("sim command line", () => {
   it("prints help and exits 2 on bad input, before playing anything", async () => {
     const help = io();
     expect(await runCli(["--help"], help.io)).toBe(0);
-    expect(help.out.join("")).toContain("Usage: npm run sim");
+    expect(help.out.join("")).toContain("Usage: npm run sim"); // wording-ok: author or tool message, fixture or id, not player wording
     const cases: readonly [readonly string[], Readonly<Record<string, string>>, RegExp][] = [
       [["--games", "x"], {}, /positive whole number/],
       [["--scenario", "nowhere"], {}, /Unknown scenario/],
@@ -175,7 +175,7 @@ describe("sim command line", () => {
     expect(/^[\x20-\x7e\n]*$/.test(text)).toBe(true);
     const summary = JSON.parse(readFileSync(join(out, "r", "summary.json"), "utf8")) as Summary;
     expect(formatSummary(summary, "x")).not.toContain("blunder");
-    expect(text).toContain("stalled: 5 or more quiet turns");
+    expect(text).toContain("stalled: 5 or more quiet turns"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(runStamp(new Date("2026-01-02T03:04:05.678Z"))).toBe("20260102-030405");
   });
 });

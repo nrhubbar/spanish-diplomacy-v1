@@ -1,6 +1,6 @@
 import { armyValue, oddsForValues } from "../engine/combat";
 import { territoryIncome } from "../engine/economy/income";
-import { citiesIn, requireAiProfile, requireFaction, requireTerritory } from "../engine/lookup";
+import { citiesIn, isSeaZone, requireAiProfile, requireFaction, requireTerritory } from "../engine/lookup";
 import type { AiProfile, FactionId, GameState, Scenario, TerritoryId, UnitId, UnitState } from "../engine/types";
 import { hostOf } from "../engine/d20/sides";
 import { canFight } from "../engine/units/fighting";
@@ -85,8 +85,11 @@ export function assess(scenario: Scenario, state: GameState, factionId: FactionI
   const watch = victoryWatch(scenario, state, factionId, profile, forces.pressureOn);
   const worth = territoryWorth(scenario, state, factionId, profile, objectives);
   const stakes = new Map<TerritoryId, number>();
+  // A sea zone is nobody's to hold: leaving one, or standing in one, puts nothing at stake.
   const stake = (territoryId: TerritoryId): number =>
-    cached(stakes, territoryId, () => worth.base(territoryId) * (1 + watch.alarmFor(territoryId)));
+    isSeaZone(scenario, territoryId)
+      ? 0
+      : cached(stakes, territoryId, () => worth.base(territoryId) * (1 + watch.alarmFor(territoryId)));
   const relief = (territoryId: TerritoryId): Relief | undefined => {
     const control = state.control[territoryId];
     if (control?.kind !== "controlled" || control.factionId === factionId) return undefined;

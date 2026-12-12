@@ -12,10 +12,11 @@ import { UnitList } from "../../main/screens/cards/UnitList";
 import { unit } from "../support/support";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/diplomacyScreen";
+import "../../main/i18n/en/card";
 
 afterEach(cleanup);
 
-describe("the card's row pieces (Revision 2)", () => {
+describe("the card's row pieces", () => {
   it("draws an order's icon by its kind, and the plain chevron for a kind it does not know", () => {
     const { container } = render(
       <>
@@ -119,18 +120,18 @@ describe("the card's row pieces (Revision 2)", () => {
     expect(screen.getByText("4-6")).toBeVisible();
     await user.click(screen.getByText("First"));
     expect(ticked).toHaveBeenCalledWith(unit("first"));
-    expect(screen.getByText("Ordered to Madrid")).toBeVisible();
-    const details = screen.getByRole("button", { name: "Details of Second" });
+    expect(screen.getByText(t("card.unitMoving", { place: "Madrid" }))).toBeVisible();
+    const details = screen.getByRole("button", { name: t("card.detailsOf", { name: "Second" }) });
     expect(details).toHaveAttribute("aria-expanded", "false");
     await user.click(details);
     expect(details).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Table of second")).toBeVisible();
+    expect(screen.getByText("Table of second")).toBeVisible(); // wording-ok: text written in the test, not catalog wording
     await user.click(details);
-    expect(screen.queryByText("Table of second")).toBeNull();
+    expect(screen.queryByText("Table of second")).toBeNull(); // wording-ok: text written in the test, not catalog wording
     cleanup();
     render(<UnitList label="Ordered" onSwap={swapped} rows={rows} />);
     expect(screen.queryByRole("checkbox")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Change the order of First" }));
+    await user.click(screen.getByRole("button", { name: t("card.swapOf", { name: "First" }) }));
     expect(swapped).toHaveBeenCalledWith(unit("first"));
     cleanup();
     render(<UnitList label="Theirs" rows={rows} />);

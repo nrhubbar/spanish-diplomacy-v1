@@ -1,7 +1,8 @@
+import { operationGroups } from "../../api/operations";
 import type { Scenarios } from "../app/ports";
-import type { GameId, PlayerId } from "../../main/game/types";
+import type { PlayerId } from "../../main/game/types";
 import type { PushStore } from "../notify/store";
-import type { GameStore } from "../store/port";
+import type { GameStore, Job } from "../store/port";
 import type { GameChange } from "../socket/types";
 
 /** What a handler needs, passed in so tests (and `npm run dev:server`) can fake all of it. */
@@ -14,11 +15,12 @@ export interface Deps {
   /** 64 fresh random bytes per call (KMS GenerateRandom in a Lambda). Never returned in any response. */
   readonly entropy: () => Promise<Uint8Array>;
   /**
-   * The turn service's `resolveIfReady`, bound to its own dependencies (it draws its own entropy):
-   * called after a seat has been saved as ended, it resolves the turn only if everyone has ended.
-   * Safe to call any number of times. A rejection means nothing was committed.
+   * Called after a save that wrote a job's item (a new game's setup, a turn every seat has ended):
+   * tells the platform, which runs the worker (local) or leaves it to the table's stream (cloud).
+   * The action never does the work itself. Absent: nothing is told (the stream alone runs jobs).
+   * A rejection goes to the action's log line, never to the player: the job's item is stored.
    */
-  readonly resolve: (gameId: GameId) => Promise<{ readonly outcome: string }>;
+  readonly startJob?: (job: Job) => Promise<void>;
   /** One JSON-able line per action. The adapter writes it to the log as one line. */
   readonly log: (line: ActionLog) => void;
   readonly now: () => number;
@@ -47,7 +49,15 @@ export interface ActionLog {
   readonly outcome: string;
   /** A talk refusal's reason: the engine's code. Never what was said. */
   readonly reason?: string;
+  /** The platform's id for the request (Lambda's request id), when the host gave one. */
+  readonly requestId?: string;
+  /** The first request this process served (a Lambda cold start), when the host says so. */
+  readonly cold?: true;
+  /** Saves tried again after a lost race. */
+  readonly retries?: number;
   readonly stage: string;
+  /** Where the time went, in milliseconds (scenario load, store). */
+  readonly steps?: Readonly<Record<string, number>>;
   readonly time: string;
   readonly turn?: number;
 }
@@ -56,83 +66,25 @@ export interface Reply {
   readonly body: unknown;
   /** Set when the answer hides an error from the player: goes to the action's log line, never to the response. */
   readonly error?: string;
+  /** More for the action's log line, never the response: saves tried again after a lost race, and where the time went. */
+  readonly detail?: { readonly retries?: number; readonly steps?: Readonly<Record<string, number>> };
   readonly status: number;
 }
 
-export const actionNames = [
-  "CreateGame",
-  "GetGame",
-  "ListGames",
-  "StartGame",
-  "StopGame",
-  "DeleteGame",
-  "AssociateSeat",
-  "DisassociateSeat",
-  "ReadySeat",
-  "StartSeat",
-  "StopSeat",
-  "CreateOrders",
-  "GetTurn",
-  "ListTurns",
-  "RequestSeat",
-  "ApproveSeat",
-  "CreatePushSubscription",
-  "DeletePushSubscription",
-  "CreateDraft",
-  "AmendDraft",
-  "MarkDraft",
-  "AbandonDraft",
-  "EndAgreement",
-  "ChatSay",
-  "ChatAsk",
-  "ChatOpenGroup",
-  "ChatMute",
-  "ChatReport",
-  "ChatClearReport",
-  "AdviseTreaty"
-] as const;
-export type ActionName = (typeof actionNames)[number];
+/** Every action, from the API's model (`model/`, through `npm run api:gen`): the stack makes one route of each. */
+export const actionNames = Object.keys(operationGroups) as readonly (keyof typeof operationGroups)[];
+export type ActionName = keyof typeof operationGroups;
 
 /**
  * What each action is about, so a subset is read from here rather than listed again: `game` (the
  * games, seats and turns), `treaty` (drafts and agreements), `talk` (chat), `advice` (a computer's
- * opinion of a draft) and `push` (a device's subscription, not about any game). Treaty, talk and
- * advice are the chatty routes the gateway throttles on their own.
+ * opinion of a draft) and `push` (a device's subscription, not about any game) and `profile` (the caller's own display
+ * name). Treaty, talk and advice are the chatty routes the gateway throttles on their own. Each operation's group is
+ * its one `@tags` entry in the model.
  */
-export type ActionGroup = "advice" | "game" | "push" | "talk" | "treaty";
+export type ActionGroup = (typeof operationGroups)[ActionName];
 
-export const actionGroups = {
-  AbandonDraft: "treaty",
-  AdviseTreaty: "advice",
-  AmendDraft: "treaty",
-  ApproveSeat: "game",
-  AssociateSeat: "game",
-  ChatAsk: "talk",
-  ChatClearReport: "talk",
-  ChatMute: "talk",
-  ChatOpenGroup: "talk",
-  ChatReport: "talk",
-  ChatSay: "talk",
-  CreateDraft: "treaty",
-  CreateGame: "game",
-  CreateOrders: "game",
-  CreatePushSubscription: "push",
-  DeleteGame: "game",
-  DeletePushSubscription: "push",
-  DisassociateSeat: "game",
-  ReadySeat: "game",
-  EndAgreement: "treaty",
-  GetGame: "game",
-  GetTurn: "game",
-  ListGames: "game",
-  ListTurns: "game",
-  MarkDraft: "treaty",
-  RequestSeat: "game",
-  StartGame: "game",
-  StartSeat: "game",
-  StopGame: "game",
-  StopSeat: "game"
-} as const satisfies Readonly<Record<ActionName, ActionGroup>>;
+export const actionGroups: Readonly<Record<ActionName, ActionGroup>> = operationGroups;
 
 /** The actions of the groups named, in the order of `actionNames`. */
 export const actionsIn = (...groups: readonly ActionGroup[]): readonly ActionName[] =>

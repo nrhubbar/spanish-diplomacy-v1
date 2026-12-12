@@ -17,7 +17,7 @@ const republic = faction("republic");
 const battles = (outcomes: readonly TurnOutcome[]): readonly BattleOutcome[] =>
   outcomes.filter((outcome): outcome is BattleOutcome => outcome.kind === "battle");
 
-describe("the Report's headline (U-23)", () => {
+describe("the Report's headline", () => {
   it("reads places taken and lost from the turn's control changes when the screen has them", () => {
     const changes: readonly ControlChange[] = [
       {
@@ -111,7 +111,7 @@ describe("the Report's headline (U-23)", () => {
   });
 });
 
-describe("the Report's battles and scores (U-23)", () => {
+describe("the Report's battles and scores", () => {
   it("puts ground lost first, then the most men lost, then the viewer's other battles, then the rest", () => {
     const outcomes = spainShowcaseOutcomes();
     const ordered = battlesWorstFirst(outcomes, republic);
@@ -143,7 +143,7 @@ describe("the Report's battles and scores (U-23)", () => {
     expect(sideScores(scenario, initialGameState(scenario), undefined)).toHaveLength(scenario.factions.length);
   });
 
-  it("offers the Rail layer only where the scenario has rail (U-35)", () => {
+  it("offers the Rail layer only where the scenario has rail", () => {
     expect(layersFor(spain())).toContain("rail");
     const europe = shippedRegistry().require("third-coalition-1805" as ScenarioId).scenario;
     expect(layersFor(europe)).not.toContain("rail");

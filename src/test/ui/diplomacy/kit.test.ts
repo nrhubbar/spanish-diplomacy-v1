@@ -15,7 +15,6 @@ import {
   sectionOf,
   startClause,
   tradeableItems,
-  wholeGroundOf,
   withCounterpart
 } from "../../../main/presentation/screens/diplomacy/clauseKit";
 import {
@@ -32,6 +31,8 @@ import { amendBuild } from "../../../main/presentation/screens/diplomacy/starts"
 import { ledgerLine, stanceWord, trustWords } from "../../../main/presentation/screens/diplomacy/words";
 import { createDraft } from "../../../main/engine/diplomacy/drafts";
 import { north, republic, south, spainFull, started } from "./harness";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/diplomacyScreen";
 
 const funds = "funds" as ResourceId;
 const rules = spainFull.diplomacy as NonNullable<typeof spainFull.diplomacy>;
@@ -102,7 +103,6 @@ describe("starting clauses", () => {
 
   it("reads ground held, whole and in parts, and strips or sets the secret mark", () => {
     expect(groundOf(spainFull, board, republic).length).toBeGreaterThan(0);
-    expect(wholeGroundOf(spainFull, board, republic).length).toBeGreaterThan(0);
     const clause: Clause = { amount: 1, from: republic, resourceId: funds, secret: true, to: north, type: "transfer" };
     expect(bodyClauses([clause], [], false)[0]).not.toHaveProperty("secret");
     expect(bodyClauses([], [clause], true)[0]).toHaveProperty("secret", true);
@@ -174,7 +174,7 @@ describe("the words", () => {
   it("word every kind of ledger line", () => {
     for (const kind of ["kept", "carried-out", "notice", "ultimatum", "war"] as const)
       expect(ledgerLine(spainFull, entry(kind)).text).toContain("Northern");
-    expect(ledgerLine(spainFull, { change: 0, kind: "kept", turn: 1 }).text).toBe("A pact kept its word.");
+    expect(ledgerLine(spainFull, { change: 0, kind: "kept", turn: 1 }).text).toBe(t("diplomacyScreen.ledger.keptAll"));
     expect(ledgerLine(spainFull, entry("broke", -40)).change).toContain("40");
     for (const breach of [
       "raided",
@@ -189,7 +189,7 @@ describe("the words", () => {
     ] as const)
       expect(ledgerLine(spainFull, { ...entry("broke"), breach }).text).toMatch(/by \w/u);
     expect(stanceWord("war")).toBe("At war");
-    expect(trustWords(40)).toBe("Trusts you 40 of 100");
+    expect(trustWords(40)).toBe(t("diplomacyScreen.trust", { trust: "40" }));
   });
   it("move the tab between its places", () => {
     expect(openSide(north).payload).toEqual({ id: north, view: "side" });

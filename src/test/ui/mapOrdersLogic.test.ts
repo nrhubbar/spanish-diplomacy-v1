@@ -10,7 +10,7 @@ const republic = faction("republic");
 const castile = territory("castilla-y-leon");
 const madrid = territory("madrid");
 
-describe("the legs a move carries (CT-6)", () => {
+describe("the legs a move carries", () => {
   it("carries none for a plain step, and the route's own for a ride", () => {
     const offered = moveRoutes(scenario, start, republic, madrid, [unit("rep-wad-ras-1")]).get(castile);
     if (offered === undefined) throw new Error("fixture");

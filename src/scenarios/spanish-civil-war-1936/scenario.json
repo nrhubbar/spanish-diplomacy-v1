@@ -9685,7 +9685,7 @@
           "republic"
         ],
         "cost": {
-          "funds": 4,
+          "funds": 3,
           "manpower": 3
         },
         "turns": 1,
@@ -10019,7 +10019,7 @@
         ],
         "cost": {
           "funds": 8,
-          "manpower": 3
+          "manpower": 1
         },
         "turns": 2,
         "requires": [
@@ -10084,7 +10084,7 @@
         ],
         "cost": {
           "funds": 7,
-          "manpower": 2
+          "manpower": 1
         },
         "turns": 2,
         "requires": [
@@ -10137,7 +10137,7 @@
         ],
         "cost": {
           "funds": 10,
-          "manpower": 4
+          "manpower": 2
         },
         "turns": 2,
         "requires": [
@@ -10457,7 +10457,7 @@
           "north"
         ],
         "cost": {
-          "funds": 9
+          "funds": 8
         },
         "turns": 2,
         "requires": [
@@ -10492,7 +10492,7 @@
           "north"
         ],
         "cost": {
-          "funds": 6,
+          "funds": 5,
           "manpower": 1
         },
         "turns": 2,
@@ -10705,7 +10705,7 @@
         ],
         "cost": {
           "funds": 16,
-          "manpower": 4
+          "manpower": 2
         },
         "turns": 2,
         "requires": [
@@ -10755,7 +10755,7 @@
         ],
         "cost": {
           "funds": 15,
-          "manpower": 4
+          "manpower": 2
         },
         "turns": 3,
         "requires": [
@@ -11284,7 +11284,7 @@
           "south"
         ],
         "cost": {
-          "funds": 4,
+          "funds": 3,
           "manpower": 3
         },
         "turns": 1,
@@ -11323,7 +11323,7 @@
         ],
         "cost": {
           "funds": 7,
-          "manpower": 2
+          "manpower": 1
         },
         "turns": 2,
         "requires": [
@@ -11373,7 +11373,7 @@
         ],
         "cost": {
           "funds": 16,
-          "manpower": 3
+          "manpower": 2
         },
         "turns": 3,
         "requires": [
@@ -11462,7 +11462,7 @@
         ],
         "cost": {
           "funds": 8,
-          "manpower": 2
+          "manpower": 1
         },
         "turns": 2,
         "requires": [
@@ -11509,7 +11509,7 @@
         ],
         "cost": {
           "funds": 10,
-          "manpower": 4
+          "manpower": 2
         },
         "turns": 3,
         "requires": [
@@ -11580,7 +11580,7 @@
         ],
         "cost": {
           "funds": 8,
-          "manpower": 3
+          "manpower": 1
         },
         "turns": 2,
         "requires": [
@@ -11962,7 +11962,6 @@
       "maxOpenDrafts": 2,
       "maxPacts": 2,
       "maxParties": 3,
-      "maxPassageTerritories": 3,
       "maxTreatiesPerSide": 3,
       "maxTreatyBytes": 2500
     },

@@ -11,6 +11,7 @@ import { type LayerId, shownLayers } from "./layers/layerChoice";
 import { MapLayers } from "./MapLayers";
 import { type MapFit, mapFit } from "./mapFit";
 import { type MarkerMetrics, markerMetrics, referenceSize, type TerritoryMarker } from "./markers";
+import { placeIds } from "../engine/lookup";
 import { prepareGeometry } from "./markup";
 import { unitAt } from "./stacks";
 import { dragging } from "./unitDrag";
@@ -82,8 +83,8 @@ export function CampaignMap({
   const shown = shownLayers(layers, view);
   const metrics = useMarkerMetrics();
   const geometry = useMemo(
-    () => prepareGeometry(assets.geometrySvg, map, (id) => territoryName(scenario, id)),
-    [assets.geometrySvg, map, scenario]
+    () => prepareGeometry(assets.geometrySvg, map, (id) => territoryName(scenario, id), assets.seaZonesSvg),
+    [assets.geometrySvg, assets.seaZonesSvg, map, scenario]
   );
   const fit = useMemo(() => cachedFit(map, geometry.shapes, metrics), [geometry.shapes, map, metrics]);
   const bounds = useMemo<CameraBounds>(
@@ -228,7 +229,7 @@ export function CampaignMap({
 /** The territory a tap on this element means: a region, a marker, a callout or a battle mark. */
 export function territoryAt(target: Element, { scenario }: Pick<ScenarioPackage, "scenario">): TerritoryId | undefined {
   const value = target.closest("[data-territory-id]")?.getAttribute("data-territory-id");
-  return scenario.territories.find((candidate) => candidate.id === value)?.id;
+  return placeIds(scenario).find((candidate) => candidate === value);
 }
 
 /** A map's fit is the same every time it mounts, at a given text size: worked out once. */

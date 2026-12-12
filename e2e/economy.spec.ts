@@ -1,5 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { bar, cardHost, noOrderYet, openFold, selectTerritory, startGame, tickAll, topBar, unitsSection } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/buy";
+import "../src/main/i18n/en/card";
+import "../src/main/i18n/en/feedback";
 
 async function startCampaign(page: Page): Promise<void> {
   await startGame(page);
@@ -44,7 +48,7 @@ test("Disband is an order for several units, with one forecast, and each place's
   await expect(card.getByRole("heading", { name: "Disband 4 units" })).toBeVisible();
   await expect(card).toContainText("No refund.");
   await expect(card).toContainText(/Upkeep saved: [\d.]+ Funds, [\d.]+k Manpower a turn\./);
-  await card.getByRole("button", { exact: true, name: "Give the order" }).click();
+  await card.getByRole("button", { exact: true, name: t("card.giveOrder") }).click();
   await expect(card.getByRole("status")).toBeVisible();
   await expect(topBar(page).getByRole("button", { name: /^Manpower/ })).not.toHaveText(before);
   await selectTerritory(page, "cantabria");
@@ -53,7 +57,7 @@ test("Disband is an order for several units, with one forecast, and each place's
     .getByRole("list", { exact: true, name: "Orders" })
     .getByRole("button", { exact: true, name: "Disband" })
     .click();
-  await card.getByRole("button", { exact: true, name: "Give the order" }).click();
+  await card.getByRole("button", { exact: true, name: t("card.giveOrder") }).click();
   await bar(page, "orders").click();
   const disband = card.getByRole("list", { exact: true, name: "Disband" });
   const lines = disband.getByRole("button", { name: /^Remove / });
@@ -63,13 +67,13 @@ test("Disband is an order for several units, with one forecast, and each place's
   await expect(disband).toContainText("Madrid");
 });
 
-test("on a phone the place card's actions are large rows along the bottom", async ({ page }) => {
+test("@phone on a phone the place card's actions are large rows along the bottom", async ({ page }) => {
   await page.setViewportSize({ height: 844, width: 390 });
   await startCampaign(page);
   await selectTerritory(page, "madrid");
   const card = cardHost(page);
   await tickAll(page);
-  const row = card.getByRole("button", { exact: true, name: "Dig in" });
+  const row = card.getByRole("button", { exact: true, name: "Dig" });
   await expect(row).toBeVisible();
   // Every target 56 px on touch; 40 px with a fine pointer, as this project's.
   const fine = await page.evaluate(() => matchMedia("(pointer: fine)").matches);
@@ -81,7 +85,7 @@ test("on a phone the place card's actions are large rows along the bottom", asyn
   expect(Math.abs((box?.width ?? 0) - 390)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await row.click();
-  await expect(card.getByRole("status")).toHaveText("5 units dig in.");
+  await expect(card.getByRole("status")).toHaveText(t("feedback.dugIn", { count: 5 }));
 });
 
 test("a general's card says what he does to the dice", async ({ page }) => {
@@ -103,7 +107,7 @@ test("a Factory is ordered in a city for Funds and Manpower, and pays 2.3 Funds 
     .filter({ has: page.locator("summary", { hasText: "Albacete" }) });
   await expect(district).not.toHaveAttribute("open");
   await district.locator("> summary").click();
-  const albacete = district.getByRole("list", { exact: true, name: "Projects in Albacete" });
+  const albacete = district.getByRole("list", { exact: true, name: t("buy.projectsLabel", { district: "Albacete" }) });
   const factory = albacete.getByRole("listitem").filter({ hasText: /Factory/ });
   await expect(factory).toContainText("4 Funds");
   await expect(factory).toContainText("4k Manpower");

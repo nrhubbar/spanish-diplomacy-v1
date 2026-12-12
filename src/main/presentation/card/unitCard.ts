@@ -1,3 +1,4 @@
+import { isSeaZone } from "../../engine/lookup";
 import { findTypeOfUnit } from "../../engine/units/lookup";
 import type { FactionId, GameState, Scenario, TerritoryId, UnitId, UnitState, UnitSymbol } from "../../engine/types";
 import { armyFigures } from "./army";
@@ -68,19 +69,24 @@ export function stackCardOf(scenario: Scenario, state: GameState, unitId: UnitId
     : unitCardView(scenario, state, unit);
 }
 
-/** The units a press on a place's marker drags: the side's there that move on the ground. */
+/**
+ * The units a press on a place's marker drags: the side's there that move on the ground, or on
+ * the sea; where soldiers and ships share a place (a port), the soldiers, and only ships when
+ * there are no soldiers. Aircraft have their own cards.
+ */
 export function markerDragUnits(
   scenario: Scenario,
   state: GameState,
   factionId: FactionId,
   territoryId: TerritoryId
 ): readonly UnitId[] {
-  return Object.values(state.units)
-    .filter(
-      (unit) =>
-        unit.territoryId === territoryId &&
-        unit.factionId === factionId &&
-        findTypeOfUnit(scenario, state.raised, unit.id)?.kind !== "air"
-    )
-    .map((unit) => unit.id);
+  const here = Object.values(state.units).filter(
+    (unit) =>
+      unit.territoryId === territoryId &&
+      unit.factionId === factionId &&
+      findTypeOfUnit(scenario, state.raised, unit.id)?.kind !== "air"
+  );
+  const soldiers = here.filter((unit) => findTypeOfUnit(scenario, state.raised, unit.id)?.kind !== "naval");
+  // An army at sea walks like a ship; in port the soldiers go by land and the ships by sea.
+  return (isSeaZone(scenario, territoryId) || soldiers.length === 0 ? here : soldiers).map((unit) => unit.id);
 }

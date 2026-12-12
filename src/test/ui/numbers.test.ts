@@ -19,7 +19,7 @@ const minus = "−";
 const funds = "funds" as ResourceId;
 const manpower = "manpower" as ResourceId;
 
-describe("tenths (N5)", () => {
+describe("tenths", () => {
   it.each([
     [0, "0"],
     [7, "7"],

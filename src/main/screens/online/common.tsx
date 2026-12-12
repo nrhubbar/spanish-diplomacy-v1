@@ -4,6 +4,8 @@ import { hostRefusalText } from "../../presentation/words/hostRefusals";
 import "../../i18n/en/online";
 import { t } from "../../i18n";
 import { useT } from "../../i18n/useT";
+import { LoadingText } from "../../components/LoadingText";
+import { LucideIcon } from "../../components/icons/lucide";
 
 /** What a refusal says, in plain words, never its code. */
 export function refusalWords(refusal: OnlineRefusal): string {
@@ -33,8 +35,7 @@ export function Progress({
   if (busy !== undefined)
     return (
       <p aria-busy="true" className="online-progress" role="status">
-        {busy}
-        {"…"}
+        <LoadingText text={busy} />
       </p>
     );
   if (problem === undefined) return null;
@@ -42,7 +43,8 @@ export function Progress({
     <div className="inline-feedback online-problem" role="alert">
       <p>{problem}</p>
       {onRetry === undefined ? null : (
-        <button className="secondary-button" onClick={onRetry} type="button">
+        <button className="secondary-button with-icon" onClick={onRetry} type="button">
+          <LucideIcon name="rotate-ccw" />
           {words("online.tryAgain")}
         </button>
       )}

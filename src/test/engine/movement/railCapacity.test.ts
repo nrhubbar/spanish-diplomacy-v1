@@ -39,6 +39,9 @@ import {
 } from "../../../main/state/planning";
 import { faction, play, said, spainWithAir, territory, testGame, unit, told } from "../../support/support";
 import { draftOf, type DraftShape, shapeOf } from "../../support/drafts";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/refusals";
+import "../../../main/i18n/en/online";
 
 /** A station's trains take a number of units a turn, and an army whole or not at all. */
 
@@ -159,13 +162,13 @@ describe("the trains' places", () => {
 
   it("names the places left", () => {
     expect(said(scenario, railFullRefusal({ boarding: station(madrid), left: 0, places: 2 }))).toBe(
-      "Rail has no places left at Madrid this turn."
+      t("refusals.railFull", { station: "Madrid" })
     );
     expect(said(scenario, railFullRefusal({ boarding: station(madrid), left: 1, places: 2 }))).toBe(
-      "Rail has only 1 place left at Madrid this turn, and 2 units would board."
+      t("refusals.railShort", { left: 1, places: "2", station: "Madrid" })
     );
     expect(said(scenario, railFullRefusal({ boarding: station(madrid), left: 2, places: 3 }))).toBe(
-      "Rail has only 2 places left at Madrid this turn, and 3 units would board."
+      t("refusals.railShort", { left: 2, places: "3", station: "Madrid" })
     );
     expect(() =>
       said(scenario, railFullRefusal({ boarding: "nowhere" as SubTerritoryId, left: 2, places: 3 }))
@@ -191,7 +194,7 @@ describe("the trains' places", () => {
           []
         )
       )
-    ).toContain("only 2 places left");
+    ).toContain(t("refusals.railShort", { left: 2, places: 3, station: "Madrid" }));
     expect(
       said(
         scenario,
@@ -202,7 +205,7 @@ describe("the trains' places", () => {
           pair.map((id) => ride(id))
         )
       )
-    ).toContain("no places left");
+    ).toContain(t("refusals.railFull", { station: "Madrid" }));
     const { legs, ...step } = ride(lastOne);
     expect(legs).toHaveLength(1);
     expect(
@@ -236,7 +239,7 @@ describe("giving a rail order", () => {
     // A destination with another way there is not refused.
     expect([...offers.full.keys()].some((to) => offers.routes.has(to))).toBe(false);
     expect(refusalText(scenario, railFullRefusal(offers.full.get(valencia)!))).toBe(
-      "Rail has only 2 places left at Madrid this turn, and 3 units would board."
+      t("refusals.railShort", { left: 2, places: "3", station: "Madrid" })
     );
   });
 
@@ -258,7 +261,7 @@ describe("giving a rail order", () => {
     const refused = chooseTarget(scenario, choosing, { kind: "territory", territoryId: valencia });
     expect(shapeOf(giveOrder(scenario, refused)).orders).toEqual([]);
     expect(told(scenario, refused.draft.feedback)).toBe(
-      "Rail has only 2 places left at Madrid this turn, and 3 units would board."
+      t("refusals.railShort", { left: 2, places: "3", station: "Madrid" })
     );
     const pairChoosing = propose(scenario, session({ selectedTerritoryId: madrid, selectedUnitIds: pair }), "move");
     const sent = giveOrder(
@@ -351,7 +354,7 @@ describe("the computer player's trains", () => {
     expect(steps.boarding(first, valencia)).toBeUndefined();
   });
 
-  it("still sends one army a port level and keeps the rest home (M5)", () => {
+  it("still sends one army a port level and keeps the rest home", () => {
     const isles = territory("islas-baleares");
     const port = start.subTerritories["mallorca" as SubTerritoryId] as SubTerritoryState;
     const open: GameState = {

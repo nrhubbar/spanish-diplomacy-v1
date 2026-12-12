@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import "../i18n/en/hostRefusals";
+import "../i18n/en/online";
 import "../i18n/en/remote";
 import { registerOnlineWords } from "../presentation/words/hostRefusals";
 
@@ -28,12 +29,22 @@ export function onlineRefusalText(refusal: { readonly code: string; readonly rea
             : refusal.reason === "too-large"
               ? t("remote.gameStopped.tooLarge")
               : t("remote.gameStopped.plain");
+    case "game-stuck":
+      return t("online.refusal.stuck");
+    case "setting-up":
+      return t("online.refusal.settingUp");
     case "in-lobby":
       return t("remote.notStarted");
     case "internal":
       return t("remote.internal");
     case "malformed":
       return t("remote.malformed");
+    case "name-blocked":
+      return t("online.name.blocked");
+    case "name-invalid":
+      return t("online.name.invalid");
+    case "name-taken":
+      return t("online.name.taken");
     case "network":
       return t("remote.network");
     case "no-request":

@@ -11,6 +11,10 @@ import { askText, chatRefusalText, messageText, replyText } from "../../../main/
 import { loadDiplomacyWords } from "../../../main/presentation/diplomacy/treatyWords";
 import { describeSystemOutcome } from "../../../main/presentation/report/system/describe";
 import { board, draws, f, spainScenario } from "./support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/chat";
+import "../../../main/i18n/en/orders";
+import "../../../main/i18n/en/card";
 
 const spain = spainScenario();
 const [republic, north, south] = [f("republic"), f("north"), f("south")];
@@ -57,7 +61,7 @@ describe("a computer's answer in words, made at display time", () => {
     };
     expect(replyText(spain, north, keep, republic)).toContain("Madrid");
     expect(replyText(spain, north, { ...keep, place: undefined } as never, republic)).toContain(
-      "No. That ground is worth"
+      "No. That ground is worth" // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     );
   });
 
@@ -65,7 +69,7 @@ describe("a computer's answer in words, made at display time", () => {
     expect(replyText(spain, north, { ...body, claim: "hedge", intent: "fear" }, republic)).toMatch(/\S/u);
     // A faction with no voice is worded by the common lines alone, without a lead or a tail.
     expect(replyText(spain, "ghost" as never, body, republic)).toBe(
-      "I do not plan to attack you. Our trust stands at 35."
+      "I do not plan to attack you. Our trust stands at 35." // wording-ok: reply lines written in the scenario data
     );
     expect(replyText({ ...spain, voices: undefined } as never, north, body, republic)).toBe("");
   });
@@ -91,9 +95,9 @@ describe("a message as it is read", () => {
 
   it("shows a person's words as written, a question as the fixed list words it, and an answer in its voice", () => {
     expect(messageText(spain, message("republic", "Hello <i>there</i>", "say"), republic)).toBe("Hello <i>there</i>");
-    expect(messageText(spain, message("republic", { intent: "attack" }, "ask"), republic)).toBe("Will you attack me?");
+    expect(messageText(spain, message("republic", { intent: "attack" }, "ask"), republic)).toBe(t("chat.ask.attack"));
     expect(messageText(spain, message("republic", { intent: "attack", subject: south }, "ask"), republic)).toBe(
-      "Will you attack the Southern Command?"
+      t("chat.ask.attackSide", { side: "the Southern Command" })
     );
     expect(messageText(spain, message("north", body, "reply"), republic)).toContain("35");
   });
@@ -119,17 +123,17 @@ describe("a message as it is read", () => {
       (intent) => askText(spain, { intent, subject: south }, republic, republic)
     );
     expect(wording).toEqual([
-      "Will you attack the Southern Command?",
-      "Will you sign a pact with me?",
-      "Who do you fear?",
-      "What do you want?",
-      "Will you keep your promise to the Southern Command?",
-      "Why did you refuse?",
-      "Who is your friend?",
-      "What would it take?",
-      "Would you join us against the Southern Command?"
+      t("chat.ask.attackSide", { side: "the Southern Command" }),
+      t("chat.ask.pact"),
+      t("chat.ask.fear"),
+      t("chat.ask.want"),
+      t("chat.ask.keepSide", { side: "the Southern Command" }),
+      t("chat.ask.why"),
+      t("chat.ask.friend"),
+      t("chat.ask.take"),
+      t("chat.ask.join", { side: "the Southern Command" })
     ]);
-    expect(askText(spain, { intent: "keep" }, republic, republic)).toBe("Will you keep your promise to me?");
+    expect(askText(spain, { intent: "keep" }, republic, republic)).toBe(t("chat.ask.keep"));
   });
 
   it("words every refusal in plain English with no code in it", () => {
@@ -158,23 +162,29 @@ describe("a statement that did not hold, in the report", () => {
     describeSystemOutcome(outcome, { scenario: spain, ...(viewer === undefined ? {} : { viewer }) });
 
   it("says what the computer told the reader, with the line it said", () => {
-    expect(line(base, republic)).toBe("The Northern Command told you it would not attack the Southern Command.");
-    expect(line({ ...base, side: republic }, republic)).toBe("The Northern Command told you it would not attack you.");
-    expect(line(base)).toBe("The Northern Command told the Republic it would not attack the Southern Command.");
+    expect(line(base, republic)).toBe(
+      t("chat.brokeNoAttack", { side: "the Southern Command", speaker: "The Northern Command", to: "you" })
+    );
+    expect(line({ ...base, side: republic }, republic)).toBe(
+      t("chat.brokeNoAttack", { side: "you", speaker: "The Northern Command", to: "you" })
+    );
+    expect(line(base)).toBe(
+      t("chat.brokeNoAttack", { side: "the Southern Command", speaker: "The Northern Command", to: "the Republic" })
+    );
   });
 
   it("words a promised attack, a promised join and a promise kept in the same plain way, and a table statement as said to the table", () => {
     expect(line({ ...base, claim: "yes" }, republic)).toBe(
-      "The Northern Command told you it would attack the Southern Command, and did not."
+      t("chat.brokeAttack", { side: "the Southern Command", speaker: "The Northern Command", to: "you" })
     );
     expect(line({ ...base, claim: "yes", intent: "join" }, republic)).toBe(
-      "The Northern Command told you it would join the attack on the Southern Command, and did not."
+      t("chat.brokeJoin", { side: "the Southern Command", speaker: "The Northern Command", to: "you" })
     );
     expect(line({ ...base, claim: "yes", intent: "keep" }, republic)).toBe(
-      "The Northern Command told you it would keep its promise to the Southern Command, and broke it."
+      t("chat.brokeKeep", { side: "the Southern Command", speaker: "The Northern Command", to: "you" })
     );
     expect(line({ ...base, channel: "table" }, republic)).toBe(
-      "The Northern Command told the table it would not attack the Southern Command."
+      t("chat.brokeNoAttack", { side: "the Southern Command", speaker: "The Northern Command", to: "the table" })
     );
     const bare: StatementBrokenOutcome = { ...base };
     delete (bare as { side?: unknown }).side;

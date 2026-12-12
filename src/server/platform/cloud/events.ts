@@ -1,4 +1,4 @@
-import type { App } from "../../app";
+import type { App, WorkerEvent, WorkerResult } from "../../app";
 import type { Authorizer, SocketApp } from "../../app/socket";
 import { purgedGameOf, type StreamRecordLike } from "../../store/table";
 
@@ -10,6 +10,8 @@ import { purgedGameOf, type StreamRecordLike } from "../../store/table";
 /** API Gateway HTTP API (payload version 2). The gateway's JWT authorizer has already checked the token; who it names is read from the claims and from nowhere else. */
 export interface HttpEvent {
   readonly body?: string | null;
+  /** API Gateway lowercases the names. */
+  readonly headers?: Readonly<Record<string, string | undefined>>;
   readonly isBase64Encoded?: boolean;
   readonly rawPath?: string;
   readonly requestContext?: {
@@ -26,26 +28,50 @@ export interface HttpResult {
 
 const headers = { "cache-control": "no-store", "content-type": "application/json" } as const;
 
+/** The part of Lambda's context object the log line reads. */
+export interface LambdaContext {
+  readonly awsRequestId?: string;
+}
+
 /** One route per action, `POST /<Action>`. CORS is set on the API (infra), for the site's origin only. */
-export const httpAdapter =
-  (app: App) =>
-  async (event: HttpEvent): Promise<HttpResult> => {
+export const httpAdapter = (app: App) => {
+  // The first request of this execution environment is its cold start.
+  let served = false;
+  return async (event: HttpEvent, context?: LambdaContext): Promise<HttpResult> => {
+    // The local server's test seam for seeded dice never works here: a caller who sends it is told so, and nothing runs.
+    if (event.headers?.["x-dev-seed"] !== undefined)
+      return { body: JSON.stringify({ code: "malformed" }), headers, statusCode: 400 };
     const sub = event.requestContext?.authorizer?.jwt?.claims?.["sub"];
     const text = event.body ?? "";
+    const cold = !served;
+    served = true;
     const reply = await app.http({
       action: (event.rawPath ?? "").replace(/^\//u, ""),
       body: event.isBase64Encoded === true ? Buffer.from(text, "base64").toString("utf8") : text,
+      cold,
       method: event.requestContext?.http?.method ?? "",
+      requestId: context?.awsRequestId,
       sub: typeof sub === "string" ? sub : undefined
     });
     return { body: JSON.stringify(reply.body), headers, statusCode: reply.status };
   };
+};
 
 /** The one-minute EventBridge rule, or a direct invoke naming a game: `{ "gameId": "..." }`. */
 export const turnAdapter =
   (app: App) =>
   (event: { readonly gameId?: string; readonly source?: string }): ReturnType<App["sweep"]> =>
     app.sweep(event);
+
+/**
+ * The worker Lambda, invoked by the job state machine with `{ kind, gameId, turnNumber? }` read
+ * from a JOB item (`setup`, `resolve`), or by its Catch with `{ kind: "fail", gameId, turnNumber?,
+ * error }`. A thrown error fails the task, and the state machine retries it.
+ */
+export const workerAdapter =
+  (app: App) =>
+  (event: WorkerEvent): Promise<WorkerResult> =>
+    app.work(event);
 
 /** API Gateway WebSocket API: one Lambda serves `$connect`, `$disconnect` and `$default`. */
 export interface SocketEvent {

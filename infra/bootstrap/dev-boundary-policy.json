@@ -106,6 +106,18 @@
         "arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec",
         "arn:aws:iam::756988898359:policy/spanish-diplomacy-dev-cfn-exec-data"
       ]
+    },
+    {
+      "Sid": "Jobs",
+      "Effect": "Allow",
+      "Action": [
+        "states:StartExecution",
+        "lambda:InvokeFunction"
+      ],
+      "Resource": [
+        "arn:aws:states:us-east-1:756988898359:stateMachine:SpanishDiplomacyDev*",
+        "arn:aws:lambda:us-east-1:756988898359:function:SpanishDiplomacyDev*"
+      ]
     }
   ]
 }

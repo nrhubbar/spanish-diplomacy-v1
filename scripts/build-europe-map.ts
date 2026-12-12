@@ -23,6 +23,7 @@ import {
   ringArea
 } from "./map/geometry.ts";
 import { asciiJson, hslaColor, roundPoint } from "./map/package.ts";
+import { type SeaZoneSource, traceZones } from "./map/seaZones.ts";
 import { lambertConformalConic, webMercatorPixel } from "./map/projection.ts";
 import {
   blur,
@@ -283,13 +284,8 @@ for (const {
   if (known === undefined || km > known.km)
     landConnections.set(key, { between: [from, to], entry: [a, b], km, kind: "land" });
 }
-const seaConnections = config.seaCrossings.map(([a, b]): Connection => ({
-  between: [requirePart(a).territoryId, requirePart(b).territoryId],
-  entry: [a, b],
-  km: distance(a, b),
-  kind: "sea"
-}));
-const connections = [...landConnections.values(), ...seaConnections];
+/** Sea crossings are the sea zones' connections in scenario.json, not land connections. */
+const connections = [...landConnections.values()];
 const km = (value: number): number => Math.round(value * 10) / 10;
 
 const cityPoint = (id: string): Point => roundPoint(requirePart(id).capital);
@@ -460,6 +456,38 @@ await writeFile(
   )
 );
 
+// Sea zones: hand-drawn polygons, clipped against every bit of land the map draws.
+const seaZoneSource = JSON.parse(await readFile(new URL(config.sources.seaZones, root), "utf8")) as {
+  zones: SeaZoneSource[];
+};
+const landRings = [...parts.flatMap((part) => part.rings), ...neutralRings];
+const landOfZones = edgeIndex(landRings);
+const { edges: seaZoneEdges, zones: seaZones } = traceZones({
+  bounds: config.viewBox,
+  cell: 3,
+  isLand: landOfZones.contains,
+  minimumArea: 120,
+  project: ([longitude, latitude]) => project([longitude, latitude]),
+  tolerance: 2.2,
+  zones: seaZoneSource.zones
+});
+await writeFile(
+  new URL(config.outputs.seaZones, root),
+  svg("sea-zones", [
+    ...seaZones.map((zone) => path(`zone-${zone.id}`, zone.rings)),
+    `<path id="sea-zone-borders" d="${seaZoneEdges.map((edge) => relativePath(edge, 1, true)).join("")}" fill="none"/>`
+  ])
+);
+const seaZoneEntries = Object.fromEntries(
+  seaZones.map((zone) => [
+    zone.id,
+    {
+      unitAnchor: roundPoint(zone.anchor),
+      label: { ...roundPoint({ x: zone.anchor.x, y: zone.anchor.y - 34 }), tier: "detail" }
+    }
+  ])
+);
+
 const mapUrl = new URL(config.mapDocument, root);
 /** The unit symbols are written by hand in map.json and kept through a rebuild. */
 const { unitSymbols } = JSON.parse(await readFile(mapUrl, "utf8")) as { unitSymbols: Record<string, string> };
@@ -496,6 +524,7 @@ await writeFile(
         ])
       )
     },
+    seaZones: { svg: config.outputs.seaZones, entries: seaZoneEntries },
     cities: Object.fromEntries(
       cities.map(({ id }) => [id, { ...cityPoint(id), tier: majorTowns.has(id) ? "overview" : "detail" }])
     ),

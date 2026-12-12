@@ -166,10 +166,11 @@ test("dev monitoring roles carry the boundary, and dev resources are tagged stag
   });
 });
 
-test("metric filters sit on the game and turn log groups; no per-action metrics", () => {
+test("metric filters sit on the game, turn and worker log groups; no per-action metrics", () => {
   const t = monitoring("prod");
   const filters = resources(t, "AWS::Logs::MetricFilter");
-  assert.deepEqual(filters.map((f) => f["Properties"].MetricTransformations[0].MetricName).sort(), [
+  // The turn and worker logs feed the same turn metrics.
+  assert.deepEqual([...new Set(filters.map((f) => f["Properties"].MetricTransformations[0].MetricName))].sort(), [
     "GameErrors",
     "GameRequests",
     "StuckTurns",

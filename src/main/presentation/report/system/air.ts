@@ -1,4 +1,4 @@
-import { requireBuilding, requireDevelopment } from "../../../engine/lookup";
+import { requireBuilding, requireDevelopment, requireFaction } from "../../../engine/lookup";
 import { subTerritoryYield } from "../../../engine/economy/income";
 import { holdsWhole } from "../../../engine/partition/holders";
 import type {
@@ -151,6 +151,7 @@ export const airLines: ReportLines<AirTurnOutcome> = {
     t("air.recon", { territory: territoryLabel(context.scenario, outcome.territoryId), turn: outcome.untilTurn }),
   interception: (outcome, { scenario }) =>
     t("air.intercepted", {
+      faction: requireFaction(scenario, outcome.factionId).name,
       lost: outcome.lostUnitIds.length,
       territory: territoryLabel(scenario, outcome.territoryId)
     }),

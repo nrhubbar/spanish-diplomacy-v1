@@ -17,7 +17,6 @@ export const drag = addMessages({
   "drag.partial": "Nothing ordered to {place}: only {ordered} of {places} places could send their units, so none went.",
   "drag.undo": "Undo",
   "drag.undone": "Order taken back",
-  "drag.hint": "Drag onto a place to order it there, or tick it, then choose Move or attack and a place.",
-  "drag.hintMarker":
-    "Drag onto another place to move your units from here, or open the place and choose Move or attack."
+  "drag.hint": "Drag onto a place to order it there, or tick it, then choose Move and a place.",
+  "drag.hintMarker": "Drag onto another place to move your units from here, or open the place and choose Move."
 });

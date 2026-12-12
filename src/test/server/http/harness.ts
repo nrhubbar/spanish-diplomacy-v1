@@ -1,7 +1,8 @@
 import type { FactionId, Scenario } from "../../../main/engine/types";
 import type { PlayerId } from "../../../main/game/types";
 import { handle } from "../../../server/http/handlers";
-import { resolveIfReady, type TurnDeps } from "../../../server/turn";
+import type { TurnDeps } from "../../../server/turn";
+import { runJob } from "../../../server/worker";
 import type { ActionLog, Deps, Reply } from "../../../server/http/types";
 import { createMemoryStore } from "../../../server/store/memory";
 import type { GameStore } from "../../../server/store/port";
@@ -28,6 +29,8 @@ export interface Harness {
   readonly deps: Deps;
   readonly logs: ActionLog[];
   readonly store: GameStore;
+  /** The turn service's deps the harness's jobs run with. */
+  readonly turn: TurnDeps;
 }
 
 /** The handlers on an in-memory store, a clock that moves only when told, and entropy that is different every call. */
@@ -51,7 +54,8 @@ export function harness(options: { scenario?: Scenario; store?: GameStore } = {}
     bytes.push(fresh);
     return Promise.resolve(fresh);
   };
-  // The turn service, on the same store, clock and entropy source: the only thing that resolves a turn.
+  // The turn service, on the same store, clock and entropy source: the only thing that resolves a turn. The worker runs
+  // each job an action asks for at once, before the action answers, so a test reads the game as the job left it.
   const turn: TurnDeps = {
     entropy: async () => {
       const fresh = await entropy();
@@ -69,9 +73,11 @@ export function harness(options: { scenario?: Scenario; store?: GameStore } = {}
       logs.push(line);
     },
     now: () => clock.now,
-    resolve: (gameId) => resolveIfReady(turn, gameId),
     scenarios: (id) => (id === scenario.id ? { scenario, version: scenarioVersion } : undefined),
     stage: "test",
+    startJob: async (job) => {
+      await runJob({ log: () => undefined, turn }, job);
+    },
     store
   };
   return {
@@ -80,7 +86,8 @@ export function harness(options: { scenario?: Scenario; store?: GameStore } = {}
     clock,
     deps,
     logs,
-    store
+    store,
+    turn
   };
 }
 

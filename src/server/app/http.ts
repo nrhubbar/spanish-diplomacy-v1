@@ -1,5 +1,6 @@
 import type { PlayerId } from "../../main/game/types";
 import { handle, isAction, statusOfCode } from "../http/handlers";
+import type { RefusalCode } from "../http/reply";
 import type { Deps } from "../http/types";
 
 /**
@@ -17,6 +18,10 @@ export interface HttpCall {
   readonly method: string;
   /** The verified subject of the caller's token, or nothing. */
   readonly sub: string | undefined;
+  /** The host's id for the request (Lambda's `awsRequestId`), for the log line. */
+  readonly requestId?: string | undefined;
+  /** The first request this process serves (a Lambda cold start), for the log line. */
+  readonly cold?: boolean;
 }
 
 export interface HttpReply {
@@ -34,7 +39,8 @@ const subject = (sub: string | undefined): PlayerId | undefined =>
 export function createHttp(deps: Deps): (call: HttpCall) => Promise<HttpReply> {
   return async (call) => {
     // A call refused before any action runs still logs its one line.
-    const refusal = (code: string, status = statusOfCode(code)): HttpReply => {
+    // `unauthorized` (401) is the gateway's own refusal, before any action: not one of the model's codes.
+    const refusal = (code: RefusalCode | "unauthorized", status: number): HttpReply => {
       deps.log({
         action: "none",
         durationMs: 0,
@@ -47,15 +53,19 @@ export function createHttp(deps: Deps): (call: HttpCall) => Promise<HttpReply> {
     const playerId = subject(call.sub);
     if (playerId === undefined) return refusal("unauthorized", 401);
     if (call.method !== "POST") return refusal("unknown-action", 405);
-    if (!isAction(call.action)) return refusal("unknown-action");
+    if (!isAction(call.action)) return refusal("unknown-action", statusOfCode("unknown-action"));
     if (call.body.length > maxBodyBytes) return refusal("malformed", 413);
     let parsed: unknown;
     try {
       parsed = call.body === "" ? {} : JSON.parse(call.body);
     } catch {
-      return refusal("malformed");
+      return refusal("malformed", statusOfCode("malformed"));
     }
-    const reply = await handle(call.action, deps, { playerId }, parsed);
+    const context = {
+      ...(call.requestId === undefined ? {} : { requestId: call.requestId }),
+      ...(call.cold === true ? { cold: true } : {})
+    };
+    const reply = await handle(call.action, deps, { playerId }, parsed, context);
     return { body: reply.body, status: reply.status };
   };
 }

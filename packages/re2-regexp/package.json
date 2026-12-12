@@ -1,0 +1,9 @@
+{
+  "name": "re2-wasm",
+  "version": "1.0.2-regexp.0",
+  "private": true,
+  "description": "Stands in for re2-wasm under @smithy/server-common (see model/README.md): the same RE2 class over the platform's RegExp.",
+  "license": "UNLICENSED",
+  "main": "index.cjs",
+  "types": "index.d.ts"
+}

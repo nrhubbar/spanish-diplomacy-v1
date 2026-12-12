@@ -24,7 +24,7 @@ afterEach(() => {
   document.documentElement.style.removeProperty("--pane-width");
 });
 
-describe("the pane's width (item 22)", () => {
+describe("the pane's width", () => {
   it("stays between 300 and 640, and keeps the map clear on a narrow stage", () => {
     expect(paneLimits()).toEqual({ max: 640, min: 300 });
     expect(paneLimits(800)).toEqual({ max: 480, min: 300 });
@@ -155,7 +155,7 @@ describe("the pane's width (item 22)", () => {
   });
 });
 
-describe("each turn's opening camera (item 20)", () => {
+describe("each turn's opening camera", () => {
   const bounds: CameraBounds = {
     content: { height: 1000, width: 2000, x: 0, y: 0 },
     focus: { height: 1000, width: 2000, x: 0, y: 0 }
@@ -249,7 +249,7 @@ describe("each turn's opening camera (item 20)", () => {
   });
 });
 
-describe("the Start screen (item 2)", () => {
+describe("the Start screen", () => {
   it("puts its buttons one per row, outside any row grid", () => {
     render(
       <Provider store={testStore()}>

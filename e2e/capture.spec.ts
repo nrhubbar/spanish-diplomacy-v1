@@ -21,6 +21,17 @@ import {
   unitGroup,
   unitsSection
 } from "./turn";
+import { seedTrade } from "./seeds";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/chat";
+import "../src/main/i18n/en/chatScreen";
+import "../src/main/i18n/en/diplomacyScreen";
+import "../src/main/i18n/en/app";
+import "../src/main/i18n/en/buy";
+import "../src/main/i18n/en/card";
+import "../src/main/i18n/en/summary";
+import "../src/main/i18n/en/shell";
+import "../src/main/i18n/en/orders";
 
 // Visual review pass: walks every screen and state and saves full-page captures under
 // build/e2e/screenshots. Run with `npm run e2e:capture` while iterating on the UI.
@@ -59,10 +70,12 @@ function card(page: Page, title: string) {
 
 test("@capture walks every screen", async ({ page }) => {
   await page.goto("./");
-  await expect(page.getByRole("heading", { level: 1, name: "Spirit of Hegemony" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Spirit of Hegemony" }) // wording-ok: name from the scenario or the app, not catalog wording
+  ).toBeVisible();
   await capture(page, "01-home");
   await page.getByRole("button", { exact: true, name: "Local" }).click();
-  await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("app.setup.title") })).toBeVisible();
   await capture(page, "02-setup");
   // With the 1805 scenario's many sides the cards scroll under a bar that
   // keeps Back and the start button in sight.
@@ -92,19 +105,6 @@ test("@capture walks every screen", async ({ page }) => {
   // link returns to the list.
   const menu = await openMenu(page);
   await capture(page, "05a-menu");
-  for (const [row, name] of [
-    ["Rules", "05b-rules"],
-    ["Legend", "05c-legend"],
-    ["Map layers", "05d-map-layers"],
-    ["Briefing", "05e-briefing"]
-  ] as const) {
-    await menu.getByRole("button", { exact: true, name: row }).click();
-    await expect(menu.getByRole("heading", { exact: true, name: row })).toBeVisible();
-    await capture(page, name);
-    await menu.getByRole("button", { exact: true, name: "Menu" }).click();
-    await expect(menu.getByRole("heading", { exact: true, name: "Menu" })).toBeVisible();
-  }
-
   // Settings at both sizes, and the planning screen at Large.
   await menu.getByRole("button", { exact: true, name: "Settings" }).click();
   await expect(menu.getByRole("heading", { exact: true, name: "Settings" })).toBeVisible();
@@ -147,7 +147,7 @@ test("@capture walks every screen", async ({ page }) => {
   await capture(page, "08d-results-map");
 
   // Turn 2: last turn's Report from the bottom bar.
-  await page.getByRole("button", { exact: true, name: "Start planning" }).click();
+  await page.getByRole("button", { exact: true, name: "Plan" }).click();
   await waitForMap(page);
   await bar(page, "report").click();
   await expect(card(page, "Report")).toBeVisible();
@@ -167,9 +167,9 @@ test("@capture handoff", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Blue Union" })).toBeVisible();
   await page.locator("#actor-blue").selectOption("local-human");
   await startButton(page).click();
-  await expect(page.getByRole("heading", { name: "Pass to Red League" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("app.handoff.title", { side: "Red League" }) })).toBeVisible();
   await capture(page, "11-handoff");
-  await page.getByRole("button", { name: /Continue to Red League/ }).click();
+  await page.getByRole("button", { name: /Continue/ }).click();
   await waitForMap(page);
   await capture(page, "12-fixture-planning");
   await selectTerritory(page, "westfold");
@@ -180,13 +180,15 @@ test("@capture handoff", async ({ page }) => {
     .click();
   await expect(cardHost(page).getByRole("status")).toContainText("Lowlands");
   await sendOrders(page);
-  await expect(page.getByRole("heading", { name: "Pass to Blue Union" })).toBeVisible();
-  await expect(page.getByText("Red League has submitted its orders")).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("app.handoff.title", { side: "Blue Union" }) })).toBeVisible();
+  await expect(page.getByText("Red League has submitted its orders")).toBeVisible(); // wording-ok: fragment or sentence assembled from catalog lines and scenario names
   await capture(page, "13a-handoff-next-player");
-  await page.getByRole("button", { name: /Continue to Blue Union/ }).click();
+  await page.getByRole("button", { name: /Continue/ }).click();
   await waitForMap(page);
   await sendOrders(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Red League wins" })).toBeAttached();
+  await expect(
+    page.getByRole("heading", { level: 1, name: t("summary.wins", { winners: "Red League" }) })
+  ).toBeAttached();
   await waitForMap(page);
   await page.mouse.move(0, 0);
   await capture(page, "13b-game-over");
@@ -207,7 +209,7 @@ test("@capture order flows", async ({ page }) => {
   await waitForCameraStill(page);
   await capture(page, "17b-move-targets");
   await host
-    .getByRole("list", { name: "Move from Madrid" })
+    .getByRole("list", { name: t("card.targetsMove", { place: "Madrid" }) })
     .getByRole("button", { name: /^Castilla y Le\u00f3n/ })
     .click();
   await expect(host.getByRole("button", { exact: true, name: "Undo" })).toBeVisible();
@@ -228,13 +230,13 @@ test("@capture order flows", async ({ page }) => {
   await unitGroup(host, "Attack Castilla y Le\u00f3n")
     .getByRole("button", { name: /^Change the order of Madrid Assault/ })
     .click();
-  await expect(host.getByRole("status")).toContainText("ready for another");
+  await expect(host.getByRole("status")).toContainText("ready for another"); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
   await expect(noOrderYet(host).getByRole("checkbox", { name: /^Madrid Assault/ })).toBeChecked();
   await capture(page, "17n-change-order");
   // Units grouped by order: the guards' new order, to Castilla-La Mancha, makes a second group.
   await chooseMove(page, { tick: false });
   await host
-    .getByRole("list", { name: "Move from Madrid" })
+    .getByRole("list", { name: t("card.targetsMove", { place: "Madrid" }) })
     .getByRole("button", { name: /^Castilla-La Mancha/ })
     .click();
   await expect(unitGroup(host, "Move to Castilla-La Mancha")).toBeVisible();
@@ -245,8 +247,8 @@ test("@capture order flows", async ({ page }) => {
   const force = fold(host, "force");
   await force.locator("> summary").click();
   await force.getByRole("button", { name: /^Add / }).click();
-  await expect(host.getByRole("button", { exact: true, name: "Give the order" })).toBeEnabled();
-  await host.getByRole("button", { exact: true, name: "Give the order" }).scrollIntoViewIfNeeded();
+  await expect(host.getByRole("button", { exact: true, name: t("card.giveOrder") })).toBeEnabled();
+  await host.getByRole("button", { exact: true, name: t("card.giveOrder") }).scrollIntoViewIfNeeded();
   await capture(page, "17e-invade");
   // Invade's fold: the odds, a closed and indented section per sending place, On the die closed.
   await force.locator("> summary").click();
@@ -264,7 +266,7 @@ test("@capture order flows", async ({ page }) => {
   // The buying sections, each leading with its queue.
   await selectTerritory(page, "catalunya");
   await openFold(page, "recruit");
-  await host.getByRole("button", { exact: true, name: "One more Infantry regiment" }).click();
+  await host.getByRole("button", { exact: true, name: t("buy.moreOf", { name: "Infantry regiment" }) }).click();
   await expect(host.getByRole("status", { name: "1 ordered" })).toBeVisible();
   await capture(page, "17f-recruit");
   await selectTerritory(page, "castilla-la-mancha");
@@ -289,7 +291,7 @@ test("@capture order flows", async ({ page }) => {
   await expect(host.getByRole("heading", { name: "Which district?" })).toBeVisible();
   await capture(page, "17i-raid-district");
   // End turn opens the Orders list.
-  await page.getByRole("button", { exact: true, name: "End turn" }).click();
+  await page.getByRole("button", { exact: true, name: "End" }).click();
   const orders = page.getByRole("complementary", { exact: true, name: "Orders" });
   await expect(orders).toBeVisible();
   await capture(page, "17j-orders-list");
@@ -312,7 +314,7 @@ test("@capture weather and turn timer", async ({ page }) => {
   await expect(page.getByRole("timer")).toBeVisible();
   await expect(cardHost(page)).toContainText("Cataluña");
   await capture(page, "14b-planning-timer-weather");
-  await page.getByRole("button", { name: "Pause the turn timer" }).click();
+  await page.getByRole("button", { name: t("app.timer.pause") }).click();
   await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
   await capture(page, "14c-paused");
   await page.getByRole("button", { name: "Resume" }).click();
@@ -385,19 +387,31 @@ test("@capture the Manifest tree, Europe", async ({ page }) => {
   await capture(page, "19-manifest-tree");
 });
 
+test("@capture Europe's sea zones on the map and a zone's card, at 390 wide", async ({ page }) => {
+  await page.setViewportSize({ height: 844, width: 390 });
+  await startGame(page, "Europe, September 1805");
+  await waitForMap(page);
+  await capture(page, "19b-sea-zones-map");
+  await selectTerritory(page, "sea-gibraltar", { units: false });
+  await expect(cardHost(page).locator(".card-header h2")).toHaveText("Strait of Gibraltar"); // wording-ok: zone name from the scenario
+  await openFold(page, "enemy");
+  await waitForCameraStill(page);
+  await capture(page, "19c-sea-zone-card");
+});
+
 test("@capture the Diplomacy tab: the sides, a side, the treaty builder", async ({ page }) => {
   await startGame(page);
   await waitForMap(page);
   const host = await openWorldTab(page, "Diplomacy");
-  await expect(host.getByRole("heading", { exact: true, name: "Other sides" })).toBeVisible();
+  await expect(host.getByRole("heading", { exact: true, name: t("diplomacyScreen.sidesHeading") })).toBeVisible();
   await capture(page, "20a-diplomacy-sides");
   await host.getByRole("button", { name: /^Northern Insurgent Command\./ }).click();
-  await expect(host.getByRole("heading", { name: "Northern Insurgent Command" })).toBeVisible();
+  await expect(host.getByRole("heading", { name: "Northern Insurgent Command" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
   await capture(page, "20b-diplomacy-side");
-  await host.getByRole("button", { name: "Propose a treaty" }).click();
-  await host.getByRole("button", { exact: true, name: "Add to what you offer" }).click();
-  await host.getByRole("button", { exact: true, name: "Trade" }).click();
-  await expect(host.getByRole("heading", { name: "In plain words" })).toBeVisible();
+  await host.getByRole("button", { name: t("diplomacyScreen.propose") }).click();
+  await host.getByRole("button", { exact: true, name: t("diplomacyScreen.addToOffer") }).click();
+  await host.getByRole("button", { exact: true, name: t("diplomacyScreen.choice.tradeAgreement") }).click();
+  await expect(host.getByRole("heading", { name: t("diplomacyScreen.summaryHeading") })).toBeVisible();
   await capture(page, "20c-treaty-builder");
 });
 
@@ -408,10 +422,14 @@ test("@capture Talk: a computer's answer", async ({ page }) => {
   await expect(host.getByRole("region", { name: "Talk" })).toBeVisible();
   await capture(page, "21a-talk");
   await host.getByRole("button", { name: /^Southern Insurgent Command\./ }).click();
-  await host.getByRole("button", { name: "Talk with Southern Insurgent Command" }).click();
+  await host.getByRole("button", { name: t("chatScreen.talkLabel", { name: "Southern Insurgent Command" }) }).click();
   await host.getByRole("button", { exact: true, name: "Ask" }).click();
   await capture(page, "21b-talk-ask");
-  await host.getByRole("button", { name: "Ask Southern Insurgent Command: Will you sign a pact with me?" }).click();
+  await host
+    .getByRole("button", {
+      name: `${t("chatScreen.askTitle", { name: "Southern Insurgent Command" })}: ${t("chat.ask.pact")}`
+    })
+    .click();
   await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(1);
   await capture(page, "21c-talk-answer");
 });
@@ -450,6 +468,49 @@ test("@capture the main menu, Settings and Credits", async ({ page }) => {
   await page.getByRole("heading", { level: 2, name: "Software" }).click();
   await expect(page.getByText(/^react \d/)).toBeVisible();
   await capture(page, "credits-software");
+});
+
+test("@capture Revision 3's screens: Settings' Map, Earnings with Trade, the terms table, Credits open", async ({
+  page
+}) => {
+  await startGame(page);
+  await waitForMap(page);
+  const menu = await openMenu(page);
+  await menu.getByRole("button", { exact: true, name: "Settings" }).click();
+  await menu.getByRole("region", { name: t("shell.settings.map") }).scrollIntoViewIfNeeded();
+  await capture(page, "24a-settings-map");
+  await menu.getByRole("button", { exact: true, name: "Close" }).click();
+  await seedTrade(page);
+  await topBar(page)
+    .getByRole("button", { name: /^Funds/ })
+    .click();
+  const detail = page.getByRole("region", { name: "Funds detail" });
+  await detail.locator('tr[data-section="trade"] button.ledger-fold').click();
+  await detail.locator("button.ledger-partner").click();
+  await capture(page, "24b-earnings-trade");
+  await detail.getByRole("button", { name: "Close" }).click();
+  const host = await openWorldTab(page, "Diplomacy");
+  await host.getByRole("button", { name: /^Northern Insurgent Command\./ }).click();
+  await host.getByRole("button", { name: t("diplomacyScreen.propose") }).click();
+  await host.getByRole("button", { exact: true, name: t("diplomacyScreen.addToAsk") }).click();
+  await host.getByRole("button", { exact: true, name: t("diplomacyScreen.choice.handGround") }).click();
+  await host.getByRole("button", { exact: true, name: t("diplomacyScreen.addToOffer") }).click();
+  await host.getByRole("button", { exact: true, name: t("diplomacyScreen.choice.passage") }).click();
+  await capture(page, "24c-builder-kinds");
+  await host.getByRole("button", { name: t("diplomacyScreen.send") }).click();
+  await host.getByRole("button", { name: /^A treaty with Northern Insurgent Command/ }).click();
+  await expect(host.locator("table.dip-terms")).toBeVisible();
+  await capture(page, "24d-terms-table");
+});
+
+test("@capture every credit card, open", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { exact: true, name: "Credits" }).click();
+  const sections = page.locator("details.credit-section");
+  await expect(sections.first()).toBeVisible();
+  for (const section of await sections.all()) await section.locator("> summary").click();
+  await expect(page.getByText(/^react \d/)).toBeVisible();
+  await capture(page, "credits-open");
 });
 
 test("@capture the main menu on a landscape phone", async ({ page }) => {

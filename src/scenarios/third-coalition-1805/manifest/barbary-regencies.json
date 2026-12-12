@@ -338,7 +338,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 5
       },
       "turns": 2,
@@ -367,7 +367,7 @@
           "sourceId": "abun-nasr-1987"
         }
       ],
-      "note": "design note: recruits came from Anatolia and the Levant. Price: suggested 14, chosen 14."
+      "note": "design note: recruits came from Anatolia and the Levant. Price: suggested 14, chosen 14. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "barbary-regencies-tunis-foundry",
@@ -578,7 +578,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 5
       },
       "turns": 1,
@@ -599,7 +599,7 @@
           "sourceId": "abun-nasr-1987"
         }
       ],
-      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 14, chosen 14."
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 14, chosen 14. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "barbary-regencies-desert-approaches",

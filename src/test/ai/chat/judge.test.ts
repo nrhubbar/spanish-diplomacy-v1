@@ -235,8 +235,13 @@ describe("why it refused, by what weighed most", () => {
         ])
       ).claim
     ).not.toBe("none");
-    expect(why(draftState(board(spain), [{ a: republic, b: north, type: "trade-agreement" }])).claim).toMatch(
-      /margin|other|leader|wary|war/u
-    );
+    // A small gift with nothing in return falls short by a margin (a trade pays each side now, so it is no example).
+    expect(
+      why(
+        draftState(board(spain), [
+          { amount: 1, from: north, resourceId: "funds" as never, to: republic, type: "transfer" }
+        ])
+      ).claim
+    ).toMatch(/margin|other|leader|wary|war/u);
   });
 });

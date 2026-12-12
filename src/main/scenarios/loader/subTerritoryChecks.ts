@@ -90,6 +90,11 @@ function checkSiteData(
     if (building.capitalOnly && !site.capital)
       issues.add(`${path}.buildings: "${id}" is built only in a capital (L18)`);
     if (building.cityOnly && !site.city) issues.add(`${path}.buildings: "${id}" needs a city (L18)`);
+    if (building.needsPort && sub.port === 0) issues.add(`${path}.buildings: "${id}" needs a port (L18)`);
+    for (const other of sub.buildings) {
+      const clash = building.excludes.includes(other) || (buildings.get(other)?.excludes.includes(id) ?? false);
+      if (clash && id < other) issues.add(`${path}.buildings: "${id}" and "${other}" cannot stand together (L18)`);
+    }
     if (building.upgradeOf !== undefined && !sub.buildings.includes(building.upgradeOf)) {
       issues.add(`${path}.buildings: "${id}" needs "${building.upgradeOf}" first (L18)`);
     }
@@ -118,8 +123,11 @@ function checkBorders(
     else if (seen.has(key)) issues.add(`${path}: duplicate border ${a} - ${b} (L19)`);
     seen.add(key);
   });
+  const zones = new Set(document.seaZones.map((zone) => zone.id));
   document.connections.forEach((connection, index) => {
     const path = `connections[${index}]`;
+    // A connection to a sea zone names its coast instead (`seaChecks.ts`).
+    if (connection.between.some((id) => zones.has(id))) return;
     if (connection.entry === undefined) {
       if (subTerritories.size > 0) issues.add(`${path}: needs entry sub-territories (L19)`);
       return;

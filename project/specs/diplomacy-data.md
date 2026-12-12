@@ -18,7 +18,6 @@ Schema maxima: treaties per side 6, parties 8, clauses 8, passage territories 6,
 | maxLifetime | 10 | 15 | A third and a half of the 30-turn game; longer pacts are renewed, so notice and trust stay live |
 | maxClauses | 5 | 8 | Spain has few things to trade; Europe is at the schema maximum |
 | maxParties | 3 | 8 | Spain: all sides (the loader refuses more than the faction count); Europe: the schema maximum, for coalitions |
-| maxPassageTerritories | 3 | 6 | Spain has 18 territories; Europe has 105 |
 | maxTreatiesPerSide | 3 | 6 | Spain has two possible partners |
 | maxTreatyBytes | 2500 | 4500 | Under the 6000 maximum so the 22-side worst case leaves room (section 5) |
 | maxOpenDrafts | 2 | 3 | Per author; Spain one per partner |

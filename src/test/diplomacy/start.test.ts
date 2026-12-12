@@ -39,9 +39,9 @@ const subsidy = (from: string, to: string, amount: number): Json => ({
   "@type": "subsidy",
   "@data": { amount, from, resourceId: "funds", to }
 });
-const passage = (from: string, to: string, territoryIds: readonly string[]): Json => ({
+const passage = (from: string, to: string): Json => ({
   "@type": "passage",
-  "@data": { from, territoryIds, to }
+  "@data": { from, to }
 });
 const trade = (a: string, b: string): Json => ({ "@type": "trade-agreement", "@data": { a, b } });
 const treaty = (
@@ -86,7 +86,7 @@ describe("the start block's schema", () => {
             [
               pact(["north", "south"], { pact: "coalition", secret: true }),
               subsidy("north", "south", 1),
-              passage("north", "south", ["navarra"]),
+              passage("north", "south"),
               trade("north", "south"),
               { "@type": "open-books", "@data": { shown: "north", viewer: "south" } }
             ]
@@ -187,7 +187,7 @@ describe("the loader's checks on the document", () => {
             ["north", "south"],
             [
               subsidy("north", "nobody", 1),
-              passage("ghost", "south", ["navarra"]),
+              passage("ghost", "south"),
               trade("north", "phantom"),
               { "@type": "open-books", "@data": { shown: "spectre", viewer: "south" } }
             ]
@@ -227,7 +227,7 @@ describe("the loader's checks on the document", () => {
             ["north", "south"],
             [
               subsidy("north", "nobody", 1),
-              passage("ghost", "south", ["navarra"]),
+              passage("ghost", "south"),
               trade("north", "phantom"),
               { "@type": "open-books", "@data": { shown: "spectre", viewer: "south" } }
             ]
@@ -296,11 +296,6 @@ describe("the loader's checks on the board: the same clause rules and limits as 
       'diplomacy.start.treaties: "t": refused by the diplomacy rules (clause-party-unknown)'
     ),
     refusal(
-      "passage through ground the grantor does not hold",
-      { treaties: [treaty("t", ["north", "south"], [passage("north", "south", ["madrid"])])] },
-      'diplomacy.start.treaties: "t": refused by the diplomacy rules (passage-not-held)'
-    ),
-    refusal(
       "a subsidy over the gift cap",
       { treaties: [treaty("t", ["north", "south"], [subsidy("north", "south", 10)], 10)] },
       'diplomacy.start.treaties: "t": refused by the diplomacy rules (gift-cap, at most 9)'
@@ -366,9 +361,9 @@ describe("the loader's checks on the board: the same clause rules and limits as 
 
   it("names a refusal that carries no limit by its code alone", () => {
     const [issue] = issuesOf(
-      spainWith({ ...peace, treaties: [treaty("t", ["north", "south"], [passage("north", "south", ["madrid"])])] })
+      spainWith({ ...peace, treaties: [treaty("t", ["north", "south"], [trade("north", "republic")])] })
     );
-    expect(issue).toBe('diplomacy.start.treaties: "t": refused by the diplomacy rules (passage-not-held)');
+    expect(issue).toBe('diplomacy.start.treaties: "t": refused by the diplomacy rules (clause-party-unknown)'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(issue).not.toContain("at most");
   });
 
@@ -386,7 +381,7 @@ describe("the loader's checks on the board: the same clause rules and limits as 
           ((document["diplomacy"] as Json)["limits"] as Json)["maxPacts"] = 1;
         })
       )
-    ).toEqual(['diplomacy.start.treaties: "b": refused by the diplomacy rules (too-many-pacts, at most 1)']);
+    ).toEqual(['diplomacy.start.treaties: "b": refused by the diplomacy rules (too-many-pacts, at most 1)']); // wording-ok: author or tool message, fixture or id, not player wording
   });
 });
 
@@ -396,11 +391,7 @@ describe("the board built from the data", () => {
       treaty(
         "nationalist-pact",
         ["north", "south"],
-        [
-          pact(["north", "south"], { pact: "coalition" }),
-          subsidy("north", "south", 1),
-          passage("north", "south", ["navarra"])
-        ],
+        [pact(["north", "south"], { pact: "coalition" }), subsidy("north", "south", 1), passage("north", "south")],
         6
       ),
       treaty(
@@ -481,7 +472,7 @@ describe("the board built from the data", () => {
   });
 });
 
-describe("L9 sees the starting treaties", () => {
+describe("sees the starting treaties", () => {
   const goal = (document: Json): void => {
     (document["victory"] as Json)["goals"] = {
       ...((document["victory"] as Json)["goals"] as Json),
@@ -495,7 +486,7 @@ describe("L9 sees the starting treaties", () => {
   it("refuses a scenario whose starting pact meets a goal that ends the game", () => {
     expect(
       issuesOf(spainWith({ treaties: [treaty("t", ["north", "south"], [pact(["north", "south"])])], wars: [] }, goal))
-    ).toEqual(["victory.goals.south: the goal holds at the start, so the game would end on turn 1 (L9)"]);
+    ).toEqual(["victory.goals.south: the goal holds at the start, so the game would end on turn 1 (L9)"]); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("loads it without the starting pact", () => {
@@ -562,7 +553,7 @@ describe("Europe 1805 starts with the treaties and wars of 1 September 1805", ()
     const subsidies = clauses.flatMap((clause) => (clause.type === "subsidy" ? [`${clause.from}>${clause.to}`] : []));
     expect(subsidies).toEqual(["united-kingdom>russia", "united-kingdom>austria", "united-kingdom>sweden"]);
     const passages = clauses.flatMap((clause) => (clause.type === "passage" ? [`${clause.from}>${clause.to}`] : []));
-    expect(passages).toEqual(["austria>russia", "sweden>united-kingdom", "batavian-republic>france"]);
+    expect(passages).toEqual(["austria>russia", "sweden>united-kingdom", "batavian-republic>france", "spain>france"]);
     expect(
       conditionMet(scenario, board, side("portugal"), {
         clause: "trade-agreement",

@@ -75,14 +75,20 @@ export function PushButton({
   return (
     <>
       <button
-        className={variant === "row" ? "action-row" : "secondary-button"}
+        aria-label={t(state === "subscribed" ? "pwa.push.disableLong" : "pwa.push.enableLong")}
+        className={variant === "row" ? "action-row" : "secondary-button with-icon"}
         disabled={busy}
         onClick={() => {
           void press();
         }}
         type="button"
       >
-        {t(state === "subscribed" ? "pwa.push.disable" : "pwa.push.enable")}
+        <svg aria-hidden="true" className="shell-icon" focusable="false" viewBox="0 0 24 24">
+          <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />
+        </svg>
+        <span className={variant === "row" ? "action-label" : undefined}>
+          {t(state === "subscribed" ? "pwa.push.disable" : "pwa.push.enable")}
+        </span>
       </button>
       {failed ? (
         <p className="push-note" role="alert">

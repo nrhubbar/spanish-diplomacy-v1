@@ -508,11 +508,11 @@ describe("the turn service", () => {
     // Bea's End Turn is saved without resolving; the turn service (with its push wired) resolves.
     await handle(
       "StopSeat",
-      { ...w.deps, resolve: () => Promise.resolve({ outcome: "not-ready" }) },
+      { ...w.deps, startJob: () => Promise.resolve() },
       { playerId: people.bea },
       { factionId: north, gameId, revision: 0, turnNumber: 1 }
     );
-    const result = await app.resolve(gameId as never);
+    const result = await app.work({ gameId, kind: "resolve", turnNumber: 1 });
     expect(result.outcome).toBe("resolved");
     const all = [...parsed(w.socket.frames.get("conn-ana")), ...posts.map((p) => JSON.parse(p) as unknown)];
     expect(all).toContainEqual(
@@ -529,12 +529,12 @@ describe("the turn service", () => {
     await w.call("ana", "StopSeat", { factionId: republic, gameId, revision: 0, turnNumber: 1 });
     await handle(
       "StopSeat",
-      { ...w.deps, resolve: () => Promise.resolve({ outcome: "not-ready" }) },
+      { ...w.deps, startJob: () => Promise.resolve() },
       { playerId: people.bea },
       { factionId: north, gameId, revision: 0, turnNumber: 1 }
     );
     w.socket.frames.clear();
-    expect((await app.resolve(gameId as never)).outcome).toBe("resolved");
+    expect((await app.work({ gameId, kind: "resolve", turnNumber: 1 })).outcome).toBe("resolved");
     expect(posts).toEqual([]);
     expect(w.socket.frames.size).toBe(0);
   });

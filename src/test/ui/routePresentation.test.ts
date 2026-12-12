@@ -6,7 +6,7 @@ import { faction, spainWithAir, territory, unit } from "../support/support";
 
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 
-describe("sub-territory names (X5)", () => {
+describe("sub-territory names", () => {
   it("names sub-territories, and throws on one the scenario lacks", () => {
     const scenario = spainWithAir();
     expect(subTerritoryName(scenario, sub("burgos"))).toBe("Burgos");
@@ -14,7 +14,7 @@ describe("sub-territory names (X5)", () => {
   });
 });
 
-describe("the offered routes (X5)", () => {
+describe("the offered routes", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
   const madrid = territory("madrid");

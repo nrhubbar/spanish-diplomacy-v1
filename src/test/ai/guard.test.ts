@@ -318,7 +318,7 @@ const improvementCases: Record<
   }
 };
 
-describe("the computer player can give every order (R12 coverage guard)", () => {
+describe("the computer player can give every order (coverage guard)", () => {
   it.each(Object.entries(orderCases))("gives a %s order", (kind, produce) => {
     expect(produce().some((order) => order.kind === kind)).toBe(true);
   });

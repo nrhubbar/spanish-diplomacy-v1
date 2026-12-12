@@ -7,8 +7,9 @@ import { type DieEffect, dieEffects } from "../battle/dieEffects";
 import { roleOf, standingBanner, type StandingRoleKind, type StandingSides, standingSides } from "../battle/standing";
 import type { PlanEntryShape, PlanKeyShape } from "../orders/feedback";
 import { orderGroups, type OrderRow as GivenRow } from "../orders/orderList";
+import { isSeaZone } from "../../engine/lookup";
 import { listNames, territoryName, unitName } from "../words/names";
-import { enemySides, groundHere, type SideForces } from "./forces";
+import { countText, enemySides, groundHere, type SideForces } from "./forces";
 import { type OrderRow, orderRows, type StandingKind, standingOrderKind, unitOrderRows } from "./orderRows";
 import { type Fact, factGrid, placeFacts, type PlaceFacts, placeModifiers } from "./placeFacts";
 import { pieceFacts } from "./unitFacts";
@@ -91,6 +92,8 @@ export interface PlaceCardView {
   readonly production: readonly ("recruit" | "build")[];
   /** The order buttons. */
   readonly rows: readonly OrderRow[];
+  /** The place is a sea zone: nobody holds it, and it has no economy rows. */
+  readonly sea: boolean;
   readonly sent: boolean;
   /** The banner of a standing battle here. */
   readonly standing?: { readonly note: string; readonly roles: StandingSides; readonly text: string };
@@ -119,7 +122,10 @@ function enemyForces(scenario: Scenario, input: PlaceCardInput, roles?: Standing
   const sum = (value: (side: EnemySideView) => number): number => sides.reduce((total, side) => total + value(side), 0);
   const values = t("card.attackDefence", { attack: sum((side) => side.attack), defence: sum((side) => side.defence) });
   const count = t("card.enemyCount", {
-    count: sum((side) => side.units),
+    count: countText(
+      sum((side) => side.units),
+      sum((side) => side.ships)
+    ),
     most: sum((side) => side.mostDefence),
     values
   });
@@ -190,6 +196,7 @@ export function buildPlaceCardView(scenario: Scenario, input: PlaceCardInput): P
         ).length > 0
     ),
     rows: orderRows(scenario, offers, rowsLeftOut(invading), contested, input.assembling),
+    sea: isSeaZone(scenario, territoryId),
     sent: input.sent,
     ...(roles === undefined ? {} : { standing: { ...standingBanner(scenario, roles), roles } }),
     ...(standingKind === undefined ? {} : { standingKind }),

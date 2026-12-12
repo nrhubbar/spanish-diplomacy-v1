@@ -43,7 +43,7 @@ function ledBy(estimate: AttackEstimate): readonly CombatModifier[] {
     : [];
 }
 
-describe("a general's command bonus and trait (D4, U5, U6)", () => {
+describe("a general's command bonus and trait", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
   const attackers = ["north-san-marcial-22", "north-san-quintin-25"].map(unit);
@@ -96,7 +96,7 @@ describe("a general's command bonus and trait (D4, U5, U6)", () => {
     ]);
   });
 
-  it("counts only the best single general on a side (declog D5)", () => {
+  it("counts only the best single general on a side", () => {
     const rojo = replacementFromId(scenario, "general-vicente-rojo" as UnitId);
     if (rojo === undefined) throw new Error("no Rojo");
     const twoGenerals: GameState = {
@@ -131,7 +131,7 @@ describe("a general's command bonus and trait (D4, U5, U6)", () => {
   });
 });
 
-describe("sacking and replacements (U5, D7)", () => {
+describe("sacking and replacements", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
 
@@ -228,7 +228,7 @@ describe("sacking and replacements (U5, D7)", () => {
   });
 });
 
-describe("rallies and deaths (C5, U5, D7)", () => {
+describe("rallies and deaths", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
 
@@ -332,7 +332,7 @@ describe("rallies and deaths (C5, U5, D7)", () => {
   });
 });
 
-describe("generals come back (Revision 2)", () => {
+describe("generals come back", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
   const deadly: Scenario = { ...scenario, generalRules: { ...scenario.generalRules!, deathRoll: 20 } };
@@ -464,7 +464,7 @@ describe("generals come back (Revision 2)", () => {
   });
 });
 
-describe("a scenario without generals or air (CT-21)", () => {
+describe("a scenario without generals or air", () => {
   it("has no generals and no air, and starts with none", () => {
     const scenario = tiny();
     expect(scenario.generals).toEqual([]);

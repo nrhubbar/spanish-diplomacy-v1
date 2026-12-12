@@ -413,7 +413,7 @@
         "spain"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 2,
@@ -436,19 +436,19 @@
           "sourceId": "enwiki-spanish-army-peninsular-war"
         }
       ],
-      "note": "design note: Spain kept provincial militias for home defence; priced at the unit's own recruit price. Price 8 (suggested 8)."
+      "note": "design note: Spain kept provincial militias for home defence; one Fund under the unit's recruit price. Lowered by 1 Fund below the recruit price so that it is not a plain sale."
     },
     {
       "id": "spain-royal-guards",
       "branch": "spain-army",
       "name": "Royal Guards",
-      "description": "A Grenadier division joins you at Madrid.",
+      "description": "A Grenadier division joins you at Madrid, and Grenadiers cost 3 Funds less.",
       "kind": "unique",
       "factions": [
         "spain"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 23,
         "manpower": 5
       },
       "turns": 2,
@@ -466,6 +466,12 @@
             "buildingId": "arsenal",
             "territoryId": "castile"
           }
+        },
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-segovia-guns"
+          }
         }
       ],
       "effects": [
@@ -478,21 +484,30 @@
               "castile"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "grenadiers",
+            "resource": "funds",
+            "amount": 3
+          }
         }
       ],
-      "note": "design note: The Spanish and Walloon Guards were the court's elite regiments. Price 21 (suggested 21)."
+      "note": "design note: The Spanish and Walloon Guards were the court's elite regiments. Later grenadiers are cheaper because the guards train the recruits. Price 28 (suggested 28)."
     },
     {
       "id": "spain-tuscan-garrison",
       "branch": "spain-coast",
       "name": "Tuscan Garrison",
-      "description": "A Militia and landwehr unit joins you in Tuscany.",
+      "description": "A Militia and landwehr unit joins you in Tuscany, and France trusts you more.",
       "kind": "unique",
       "factions": [
         "spain"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 5,
         "manpower": 5
       },
       "turns": 2,
@@ -501,6 +516,12 @@
           "@type": "holds-territory",
           "@data": {
             "territoryId": "tuscany"
+          }
+        },
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-french-liaison"
           }
         }
       ],
@@ -514,9 +535,16 @@
               "tuscany"
             ]
           }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 5
+          }
         }
       ],
-      "note": "design note: Spanish troops held Etruria for its Bourbon queen after 1801. Price 8 (suggested 8)."
+      "note": "design note: Spanish troops held Etruria for its Bourbon queen after 1801. France valued the Spanish garrison that kept its Italian client state quiet. Price 10 (suggested 10)."
     },
     {
       "id": "spain-coast-batteries",
@@ -638,6 +666,420 @@
         }
       ],
       "note": "design note: Yellow fever struck Cadiz and Andalusia in 1804. Price 8 (suggested 8)."
+    },
+    {
+      "id": "spain-ferrol-yards",
+      "branch": "spain-fleet",
+      "name": "Ferrol Yards",
+      "description": "+1 Recruit order a turn in Galicia and Valencia; the repair bill takes Funds for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-rebuild-fleet"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "spanish-galicia",
+              "valencia"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-anglo-spanish-war-1796-1808"
+        }
+      ],
+      "note": "design note: After Trafalgar the yards at Ferrol and Cartagena were the main places where hulls could be refitted, on a thin treasury. Price 6 (suggested 6)."
+    },
+    {
+      "id": "spain-gravina-squadron",
+      "branch": "spain-fleet",
+      "name": "Gravina's Squadron",
+      "description": "+1 on the die when you defend, and Funds replacements 15% cheaper; crews cost Manpower for 2 turns.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-ferrol-yards"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "defence",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.15
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 1
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-anglo-spanish-war-1796-1808"
+        }
+      ],
+      "note": "design note: Admiral Gravina brought the damaged Spanish ships back to Cadiz after Trafalgar and began to rebuild a squadron; crews were short. Price 4 (suggested 4)."
+    },
+    {
+      "id": "spain-naval-muster",
+      "branch": "spain-fleet",
+      "name": "Naval Muster",
+      "description": "Replacing losses costs 20% less Manpower, and France trusts you more.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 8
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-gravina-squadron"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "manpower",
+            "share": 0.2
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 5
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-anglo-spanish-war-1796-1808"
+        }
+      ],
+      "note": "design note: The old registry of seamen, the Matricula del Mar, supplied the crews; France wanted the Spanish fleet back at sea. Price 8 (suggested 8)."
+    },
+    {
+      "id": "spain-segovia-guns",
+      "branch": "spain-army",
+      "name": "Segovia Gun Train",
+      "description": "A Foot artillery unit joins you in Castile, and replacing losses costs 10% less Manpower.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 17,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-artillery-college"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "castile"
+            ]
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "manpower",
+            "share": 0.1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-spanish-army-peninsular-war"
+        }
+      ],
+      "note": "design note: The Segovia artillery college sent trained gun crews to the field army; its cadets also staffed the depots. Price 18 (suggested 18)."
+    },
+    {
+      "id": "spain-generalissimo",
+      "branch": "spain-army",
+      "name": "Godoy as Generalissimo",
+      "description": "+1 on the die in battles with a general, +1 Recruit order in Castile; the court costs Funds for 2 turns.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-royal-guards"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "castile"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-manuel-godoy"
+        }
+      ],
+      "note": "design note: Godoy held the title of Generalissimo from 1801 and ran the army through favourites; the court around him was expensive. Price 5 (suggested 5)."
+    },
+    {
+      "id": "spain-french-liaison",
+      "branch": "spain-france",
+      "name": "French Staff Liaison",
+      "description": "+1 on the die when you attack and in battles with a general; France trusts you more.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 6
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-french-alliance"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "command-bonus",
+          "@data": {
+            "roll": 1
+          }
+        },
+        {
+          "@type": "roll-modifier",
+          "@data": {
+            "role": "attack",
+            "roll": 1
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-manuel-godoy"
+        }
+      ],
+      "note": "design note: French officers sat in the Spanish headquarters under the alliance of 1796 and the subsidy treaty of 1803. Price 6 (suggested 6)."
+    },
+    {
+      "id": "spain-border-army",
+      "branch": "spain-france",
+      "name": "Army at Badajoz",
+      "description": "A Line infantry division joins you in Castile; Portugal trusts you less and France more.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 9,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-french-liaison"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "castile"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "portugal",
+            "amount": -6
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-manuel-godoy"
+        }
+      ],
+      "note": "design note: Godoy had marched on Portugal in the War of the Oranges (1801) and France kept pressing Lisbon to close its ports to Britain. Price 15 (suggested 15)."
+    },
+    {
+      "id": "spain-lisbon-ultimatum",
+      "branch": "spain-france",
+      "name": "Ultimatum to Lisbon",
+      "description": "A Light cavalry division joins you in Castile; Portugal trusts you much less and France more.",
+      "kind": "unique",
+      "factions": [
+        "spain"
+      ],
+      "cost": {
+        "funds": 8,
+        "manpower": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "spain-border-army"
+          }
+        },
+        {
+          "@type": "turn-at-least",
+          "@data": {
+            "turn": 5
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "castile"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "portugal",
+            "amount": -8
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "france",
+            "amount": 6
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-manuel-godoy"
+        }
+      ],
+      "note": "design note: France and Spain later demanded that Portugal close its ports to British ships and threatened to invade if it refused. Price 10 (suggested 10)."
     }
   ],
   "plan": {
@@ -647,14 +1089,16 @@
       "spain-naval-stores",
       "spain-combined-fleet",
       "spain-french-alliance",
+      "spain-french-liaison",
+      "spain-tuscan-garrison",
       "spain-american-silver",
       "spain-army-reform",
       "spain-artillery-college",
-      "spain-provincial-militia",
+      "spain-segovia-guns",
       "spain-royal-guards",
+      "spain-rebuild-fleet",
       "spain-coast-batteries",
       "spain-levante-fortress",
-      "spain-tuscan-garrison",
       "rivalry-frontier-forts",
       "rivalry-french-grenadiers"
     ]

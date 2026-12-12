@@ -124,7 +124,7 @@ export function retreatDestination(
     const control = start.control[id];
     if (control?.kind !== "controlled") return undefined;
     if (control.factionId === factionId) return "own";
-    return hasMilitaryAccess(board, control.factionId, factionId, id) ? "host" : undefined;
+    return hasMilitaryAccess(board, control.factionId, factionId) ? "host" : undefined;
   };
   const candidates = neighborsOf(scenario, from)
     .map((neighbor) => neighbor.territoryId)

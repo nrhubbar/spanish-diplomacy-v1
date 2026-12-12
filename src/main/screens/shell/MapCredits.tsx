@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 import { useRegistry } from "../../hooks";
 import "../../i18n/en/home";
+import { CreditCard } from "./CreditCard";
 import { useT } from "../../i18n/useT";
 
 /** The maps' sources: one heading per map, named by the first scenario that uses it. It loads with the game (the scenarios and their credits are theirs), so it joins the section when the game has loaded. */
@@ -19,8 +20,7 @@ export default function MapCredits(): JSX.Element {
   return (
     <>
       {maps.map(({ attribution, id, name }) => (
-        <section key={id}>
-          <h3>{name}</h3>
+        <CreditCard key={id} name={name}>
           <ul className="plain-list">
             {attribution.map((entry) => (
               <li key={entry.text}>
@@ -36,7 +36,7 @@ export default function MapCredits(): JSX.Element {
               </li>
             ))}
           </ul>
-        </section>
+        </CreditCard>
       ))}
     </>
   );

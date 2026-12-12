@@ -4,7 +4,11 @@ import { reportReasons, type ChatMessage, type FactionId, type ReportReason } fr
 import { requireFaction } from "../../../engine/lookup";
 import { useT } from "../../../i18n/useT";
 import "../../../i18n/en/chatScreen";
+import "../../../i18n/en/online";
+import { playerOf } from "../../../presentation/screens/online/names";
 import { messageText } from "../../../presentation/diplomacy/chat";
+import { Byline } from "../../online/Byline";
+import { useOnline } from "../../online/OnlineContext";
 import { useDiplomacy } from "../context";
 import { useTalk } from "./talk";
 
@@ -20,6 +24,7 @@ export function Message({ channel, message, reported }: MessageProps): JSX.Eleme
   const t = useT();
   const talk = useTalk();
   const { assignments, scenario, viewer } = useDiplomacy();
+  const { game: online } = useOnline();
   const [menu, setMenu] = useState<"closed" | "options" | "reasons">("closed");
   const author = requireFaction(scenario, message.author);
   const own = message.author === viewer;
@@ -31,14 +36,24 @@ export function Message({ channel, message, reported }: MessageProps): JSX.Eleme
       ? t("chatScreen.you")
       : t("chatScreen.youTo", { name: requireFaction(scenario, to).name })
     : author.name;
+  // In an online game a person is shown by the name they chose, and a computer's faction says so.
+  const who = own ? ({ kind: "unknown" } as const) : playerOf(online, message.author);
+  const shown =
+    who.kind === "person" ? (
+      <Byline faction={author} name={who.name} />
+    ) : who.kind === "computer" ? (
+      t("online.name.computer", { faction: author.name })
+    ) : (
+      from
+    );
   const closeMenu = (): void => {
     setMenu("closed");
   };
   return (
     <li className="chat-msg" data-author={message.author} data-id={message.id} data-kind={message.kind} data-own={own}>
       <p className="chat-from">
-        {own ? null : <Flag faction={author} />}
-        <span className="chat-from-name">{from}</span>
+        {own || who.kind === "person" ? null : <Flag faction={author} />}
+        <span className="chat-from-name">{shown}</span>
         {person ? (
           <button
             aria-expanded={menu !== "closed"}

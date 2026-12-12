@@ -59,9 +59,7 @@
       "Action": [
         "cloudwatch:PutMetricAlarm",
         "cloudwatch:DeleteAlarms",
-        "cloudwatch:TagResource",
-        "cloudwatch:UntagResource",
-        "cloudwatch:ListTagsForResource"
+        "cloudwatch:*Resource"
       ],
       "Resource": "arn:aws:cloudwatch:us-east-1:756988898359:alarm:SpanishDiplomacyDev*"
     },
@@ -78,11 +76,7 @@
     {
       "Sid": "DevDashboardTagging",
       "Effect": "Allow",
-      "Action": [
-        "cloudwatch:TagResource",
-        "cloudwatch:UntagResource",
-        "cloudwatch:ListTagsForResource"
-      ],
+      "Action": "cloudwatch:*Resource",
       "Resource": "arn:aws:cloudwatch::756988898359:dashboard/SpanishDiplomacyDev*"
     },
     {
@@ -259,6 +253,18 @@
       "Effect": "Allow",
       "Action": "cloudformation:DescribeStacks",
       "Resource": "arn:aws:cloudformation:us-east-1:756988898359:stack/SpanishDiplomacyDev*/*"
+    },
+    {
+      "Sid": "DevJobs",
+      "Effect": "Allow",
+      "Action": [
+        "pipes:*",
+        "states:*"
+      ],
+      "Resource": [
+        "arn:aws:pipes:us-east-1:756988898359:pipe/SpanishDiplomacyDev*",
+        "arn:aws:states:us-east-1:756988898359:stateMachine:SpanishDiplomacyDev*"
+      ]
     }
   ]
 }

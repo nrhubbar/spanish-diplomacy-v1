@@ -1,5 +1,5 @@
 import type { FactionId, TreatyDraft } from "../../main/engine/types";
-import type { ParsedRequest } from "../../main/game/api";
+import type { ParsedRequest } from "./request";
 import { parseCommand } from "../../main/game/commandSchema";
 import { notPlaying } from "../../main/game/online";
 import { applyCommand } from "../../main/game/service";

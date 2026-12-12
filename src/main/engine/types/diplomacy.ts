@@ -1,4 +1,4 @@
-import type { FactionId, ResourceId, SubTerritoryId, TerritoryId } from "../ids";
+import type { BuildingId, FactionId, ResourceId, TerritoryId } from "../ids";
 import type { Crisis } from "./outcomes/battle";
 import type { Order } from "./orders";
 
@@ -47,11 +47,9 @@ export interface TransferClause extends ClauseBase {
   readonly type: "transfer";
 }
 
-/** Binding: control of one part of a territory passes, if none of the giver's units stand in it. */
+/** Binding: control of a whole territory passes. Giver's units left inside start a crisis (see `d20/crisis.ts`). */
 export interface HandGroundClause extends ClauseBase {
   readonly from: FactionId;
-  /** The part handed over, in a territory made of sub-territories; absent where the territory is one piece. */
-  readonly subTerritoryId?: SubTerritoryId;
   readonly territoryId: TerritoryId;
   readonly to: FactionId;
   readonly type: "hand-ground";
@@ -65,13 +63,12 @@ export interface GiveItemClause extends ClauseBase {
   readonly type: "give-item";
 }
 
-/** Binding permission: the grantee's marches may go through the grantor's named territories, for the treaty's turns. */
+/** Binding permission: the grantee's marches may go through every territory the grantor holds whole, for the treaty's turns. */
 export interface PassageClause extends ClauseBase {
   /** The grantor, whose ground it is. */
   readonly from: FactionId;
   /** The grantee. */
   readonly to: FactionId;
-  readonly territoryIds: readonly TerritoryId[];
   readonly type: "passage";
 }
 
@@ -260,7 +257,7 @@ export interface Breach {
   readonly turn: number;
 }
 
-export const ledgerKinds = ["kept", "carried-out", "notice", "broke", "ultimatum", "war"] as const;
+export const ledgerKinds = ["kept", "carried-out", "notice", "broke", "ultimatum", "war", "manifest"] as const;
 export type LedgerKind = (typeof ledgerKinds)[number];
 
 /**
@@ -365,7 +362,6 @@ export interface DiplomacyRules {
     /** Drafts one faction may have open at once, as author. */
     readonly maxOpenDrafts: number;
     readonly maxParties: number;
-    readonly maxPassageTerritories: number;
     /** Bytes (as JSON) all the treaties in force one side is party to may take together. */
     readonly maxTreatyBytes: number;
     /** Treaties in force a side may be party to at once. */
@@ -379,8 +375,10 @@ export interface DiplomacyRules {
     /** How trade agreements link two sides. */
     readonly link: "any" | "border-or-port";
     readonly maxPerFaction: number;
-    /** Whole percent of the smaller partner's income each partner gains a turn. */
+    /** Whole percent of the partner's income each side gains a turn. */
     readonly percent: number;
+    /** Sea trade through a commercial port: a side holding `buildingId` in a port sub-territory earns `percent` of a partner that holds any port. */
+    readonly commercial?: { readonly buildingId: BuildingId; readonly percent: number };
     readonly resourceId: ResourceId;
   };
 }

@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import { type JSX, useId } from "react";
 import { OrderIcon } from "../../components/icons/orderIcons";
 import type { OrderRow } from "../../presentation/card/orderRows";
 
@@ -12,6 +12,8 @@ export interface RowButton {
   readonly label: string;
   /** The card's main button (Give the order, Send orders, the order most often given). */
   readonly main?: boolean;
+  /** The longer name a screen reader hears, when the one word is not enough alone. */
+  readonly name?: string;
   readonly onPress: () => void;
   /** On or off, for a button that adds and removes. */
   readonly pressed?: boolean;
@@ -21,10 +23,13 @@ export interface RowButton {
 
 /** One button per row, full width, its icon then its word, and under the word why it is greyed. */
 export function ActionRow({ row }: { readonly row: RowButton }): JSX.Element {
+  const reasonId = useId();
   return (
     <button
       {...(row.expanded === undefined ? {} : { "aria-expanded": row.expanded })}
       {...(row.pressed === undefined ? {} : { "aria-pressed": row.pressed })}
+      {...(row.name === undefined ? {} : { "aria-label": row.name })}
+      {...(row.reason === undefined ? {} : { "aria-describedby": reasonId })}
       aria-disabled={row.reason === undefined ? undefined : true}
       className="action-row"
       data-kind={row.icon}
@@ -34,7 +39,11 @@ export function ActionRow({ row }: { readonly row: RowButton }): JSX.Element {
     >
       <OrderIcon kind={row.icon} />
       <span className="action-label">{row.label}</span>
-      {row.reason === undefined ? null : <span className="action-reason">{row.reason}</span>}
+      {row.reason === undefined ? null : (
+        <span aria-hidden="true" className="action-reason" id={reasonId}>
+          {row.reason}
+        </span>
+      )}
     </button>
   );
 }

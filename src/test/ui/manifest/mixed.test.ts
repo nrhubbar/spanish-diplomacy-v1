@@ -7,6 +7,8 @@ import { changeRecruitQuantity, queueManifestOrder, removeFromPlan } from "../..
 import type { PlanningSession } from "../../../main/state/planning";
 import { territory } from "../../support/support";
 import { front, item, planOf, planningStore, red, started, withEntry, withFunds } from "./harness";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/orders";
 
 const order = (id: string, slot = 0): ManifestOrder => ({ factionId: red, itemId: item(id), kind: "manifest", slot });
 const foot = "foot" as UnitTypeId;
@@ -82,7 +84,7 @@ describe("the Orders list", () => {
     // A plan the planner would refuse (the host refuses it too): the list still says so.
     const overspent: readonly Order[] = [...planOf(store).map((entry) => entry.order), order("drill")];
     expect(stillToDo(front, state, red, overspent, new Set())[0]!.text).toBe(
-      "These orders cost 3 Funds more than you have. Remove one."
+      t("orders.overspent", { amount: "3 Funds" })
     );
     expect(todo(store, state).some((text) => text.includes("more than you have"))).toBe(false);
   });

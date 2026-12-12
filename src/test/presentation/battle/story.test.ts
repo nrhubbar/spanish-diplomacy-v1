@@ -17,6 +17,8 @@ import {
   turnAt
 } from "../../support/battleStoryFixtures";
 import { loadedDice, move, play } from "../../support/support";
+import "../../../main/i18n/en/card";
+import "../../../main/i18n/en/manifest";
 
 /** The story card's words and the crisis banner's, read from real battles resolved by the engine. */
 
@@ -51,15 +53,15 @@ describe("the story of a split defence with three sides", () => {
   it("tells each attacker's share of the defence, its roll in words, and its losses", () => {
     expect(side(view, "republic")?.facts).toEqual([
       t("battleStory.howAlone"),
-      "Brought an attack of 8.",
-      "Faced 3 of the defence of 6, which was split by attack.",
-      "Odds 2:1. Rolled 17, a score of 17. Result: Defender destroyed.",
+      t("battleStory.attackBrought", { attack: "8" }),
+      t("battleStory.facingShare", { defence: "6", share: "3" }),
+      t("battleStory.rolled", { die: "17", grade: "Defender destroyed", odds: "2:1", score: "17" }),
       t("battleStory.won"),
-      "Lost no men."
+      t("battleStory.lostMen", { men: 0 })
     ]);
-    expect(side(view, "south")?.facts[2]).toBe("Faced 4 of the defence of 6, which was split by attack.");
+    expect(side(view, "south")?.facts[2]).toBe(t("battleStory.facingShare", { defence: "6", share: "4" }));
     expect(side(view, "north")?.facts).toEqual([
-      "Stood with a defence of 6.",
+      t("battleStory.defenceStood", { defence: "6" }),
       t("battleStory.defenceTakes"),
       "Lost 84 men."
     ]);
@@ -70,14 +72,19 @@ describe("the story of a split defence with three sides", () => {
     expect(side(view, "republic")?.units.map((unit) => unit.kind)).toEqual(["contested", "contested"]);
     expect(side(view, "north")?.units.map((unit) => unit.kind)).toEqual(["pushed-back"]);
     expect(view.holder).toEqual([
-      "Southern Insurgent Command holds La Rioja. Several groups won. Its group had the most attack left after its losses: 12 against 8.",
-      "The other winners stay, so La Rioja is contested."
+      t("battleStory.holdMost", { holder: "Southern Insurgent Command", left: "12", others: "8", place: "La Rioja" }),
+      t("battleStory.contested", { place: "La Rioja" })
     ]);
   });
 
   it("explains the rule with this battle's numbers", () => {
     expect(view.rule.steps[0]).toBe(
-      "Southern Insurgent Command and Republican Government attacked La Rioja, and they are not all on one side. The defence of 6 was split by attack: 4 against Southern Insurgent Command (12) and 3 against Republican Government (8). Each share rounds up, in the defender's favour."
+      t("battleStory.ruleSplit", {
+        attackers: "Southern Insurgent Command and Republican Government",
+        defence: "6",
+        place: "La Rioja",
+        shares: "4 against Southern Insurgent Command (12) and 3 against Republican Government (8)"
+      })
     );
     expect(view.rule.steps).toHaveLength(2);
   });
@@ -88,27 +95,29 @@ describe("the story of a combined operation", () => {
     const { result, scenario } = turnAt(2, 3, [17]);
     const view = lines(storyOf(result), scenario);
     expect(side(view, "republic")?.facts.slice(0, 3)).toEqual([
-      "Fought in a combined operation with Southern Insurgent Command. Their attack was added together and they rolled once.",
-      "Brought an attack of 8.",
-      "Faced the whole defence of 6."
+      t("battleStory.howCombined", { partners: "Southern Insurgent Command" }),
+      t("battleStory.attackBrought", { attack: "8" }),
+      t("battleStory.facingWhole", { defence: "6" })
     ]);
-    expect(view.holder[0]).toBe(
-      "Southern Insurgent Command holds La Rioja. Only its group won, and Southern Insurgent Command brought the most attack in it."
-    );
+    expect(view.holder[0]).toBe(t("battleStory.holdOnly", { holder: "Southern Insurgent Command", place: "La Rioja" }));
     expect(view.holder[1]).toBe(
-      "Republican Government stayed without Military Access from Southern Insurgent Command, so a crisis began. It must be settled by the end of Turn 2 · Early August 1936."
+      t("battleStory.crisisBegan", {
+        holder: "Southern Insurgent Command",
+        other: "Republican Government",
+        when: "Turn 2 · Early August 1936"
+      })
     );
     expect(view.rule.steps.map((step) => step.slice(0, 40))).toEqual([
-      "Southern Insurgent Command and Republica",
-      "Southern Insurgent Command and Republica",
-      "One group won, so the side that brought ",
-      "Republican Government stayed in La Rioja"
+      "Southern Insurgent Command and Republica", // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
+      "Southern Insurgent Command and Republica", // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
+      t("battleStory.ruleOnly").slice(0, 40),
+      "Republican Government stayed in La Rioja" // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     ]);
     expect(view.rule.steps[1]).toContain(
-      "are not at war, so they attacked as one. Their attack of 20 was added together and rolled once."
+      "are not at war, so they attacked as one. Their attack of 20 was added together and rolled once." // wording-ok: fragment of a rule step assembled from catalog lines
     );
     expect(view.rule.steps[3]).toContain(
-      "must grant Republican Government Military Access there, or one of them must move all its units out"
+      "must grant Republican Government Military Access there, or one of them must move all its units out" // wording-ok: fragment of a rule step assembled from catalog lines
     );
   });
 
@@ -116,10 +125,12 @@ describe("the story of a combined operation", () => {
     const { result, scenario } = turnAt(2, 3, [17], {
       drafts: [],
       next: {},
-      treaties: [access(south, republic, [rioja])]
+      treaties: [access(south, republic)]
     });
     const view = lines(storyOf(result), scenario);
-    expect(side(view, "republic")?.units[0]?.text).toBe("Army r1 stays in La Rioja as a guest.");
+    expect(side(view, "republic")?.units[0]?.text).toBe(
+      t("battleStory.endGuest", { place: "La Rioja", unit: "Army r1" })
+    );
     expect(view.holder).toHaveLength(1);
     expect(view.rule.steps.at(-1)).toBe(t("battleStory.ruleGuests"));
     expect(view.rule.steps.some((step) => step.includes("crisis"))).toBe(false);
@@ -131,7 +142,7 @@ describe("the other endings and reasons", () => {
     const { result, scenario } = turnAt(3, 3, [17, 17], everyoneAtWar);
     const view = lines(storyOf(result), scenario);
     expect(view.holder[0]).toBe(
-      "Republican Government holds La Rioja. Several groups won with 12 attack left each. A tie goes to the side holding the capital, then to the last holder of the place, then to a fixed order of the sides."
+      t("battleStory.holdTie", { holder: "Republican Government", left: "12", place: "La Rioja" })
     );
     expect(view.rule.steps).toContain(t("battleStory.ruleTie"));
   });
@@ -139,11 +150,13 @@ describe("the other endings and reasons", () => {
   it("tells a defended place, with the losing attackers sent home", () => {
     const { result, scenario } = turnAt(3, 3, [2, 2], everyoneAtWar);
     const view = lines(storyOf(result), scenario);
-    expect(view.holder).toEqual(["Northern Insurgent Command held La Rioja. No attacking side won its share."]);
+    expect(view.holder).toEqual([
+      t("battleStory.holdDefended", { holder: "Northern Insurgent Command", place: "La Rioja" })
+    ]);
     expect(side(view, "republic")?.units.map((unit) => unit.text)).toEqual([
-      "Army r1 went home to País Vasco.",
-      "Army r2 went home to País Vasco.",
-      "Army r3 went home to País Vasco."
+      t("battleStory.endHome", { to: "País Vasco", unit: "Army r1" }),
+      t("battleStory.endHome", { to: "País Vasco", unit: "Army r2" }),
+      t("battleStory.endHome", { to: "País Vasco", unit: "Army r3" })
     ]);
     expect(side(view, "republic")?.facts.at(-1)).toBe("2 units demoralized.");
     expect(side(view, "republic")?.facts.slice(-3, -1)).toEqual([t("battleStory.lostShare"), "Lost 30 men."]);
@@ -168,12 +181,12 @@ describe("the other endings and reasons", () => {
     } as unknown as BattleStoryOutcome;
     const view = lines(changed, scenario);
     expect(side(view, "republic")?.units.map((unit) => unit.text)).toEqual([
-      "Army r1 was pushed back to La Rioja.",
-      "Army r2 surrendered."
+      t("battleStory.endPushed", { to: "La Rioja", unit: "Army r1" }),
+      t("battleStory.endSurrendered", { unit: "Army r2" })
     ]);
     expect(side(view, "south")?.facts).toContain(t("battleStory.noAttack"));
     expect(side(view, "republic")?.facts).toContain(t("battleStory.walkedIn"));
-    expect(view.holder).toEqual(["Nobody holds La Rioja now."]);
+    expect(view.holder).toEqual([t("battleStory.holdNobody", { place: "La Rioja" })]);
   });
 
   it("words an entry and a standing battle, a guest defender, and a whole defence faced", () => {
@@ -181,18 +194,20 @@ describe("the other endings and reasons", () => {
     const story = storyOf(result);
     const entry = lines({ ...story, site: "entry" }, scenario);
     expect(entry.lead).toBe(
-      "Southern Insurgent Command and Republican Government entered La Rioja together. Nobody held it."
+      t("battleStory.leadEntry", {
+        attackers: "Southern Insurgent Command and Republican Government",
+        place: "La Rioja"
+      })
     );
-    expect(side(entry, "republic")?.facts[2]).toBe(
-      "Faced the strongest side's attack of 6, which stood as the defence."
-    );
-    expect(entry.rule.steps).toContain("Nobody held La Rioja, so the strongest side's attack stood as the defence.");
+    expect(side(entry, "republic")?.facts[2]).toBe(t("battleStory.facingEntryWhole", { defence: "6" }));
+    expect(entry.rule.steps).toContain(t("battleStory.ruleEntry", { place: "La Rioja" }));
     const splitEntry = lines({ ...story, site: "entry", split: true }, scenario);
-    expect(side(splitEntry, "republic")?.facts[2]).toBe(
-      "Faced 6 of the strongest side's attack, which stood as the defence."
-    );
+    expect(side(splitEntry, "republic")?.facts[2]).toBe(t("battleStory.facingEntry", { share: "6" }));
     expect(lines({ ...story, site: "standing" }, scenario).lead).toBe(
-      "Southern Insurgent Command and Republican Government fought on in La Rioja, where all of them stood."
+      t("battleStory.leadStanding", {
+        attackers: "Southern Insurgent Command and Republican Government",
+        place: "La Rioja"
+      })
     );
     const guest = lines(
       {
@@ -201,8 +216,8 @@ describe("the other endings and reasons", () => {
       },
       scenario
     );
-    expect(side(guest, "north")?.facts[0]).toBe("Stood as a guest with a defence of 6.");
-    expect(guest.rule.steps.at(-2)).toContain("Military Access lets a side's units");
+    expect(side(guest, "north")?.facts[0]).toBe(t("battleStory.defenceGuest", { defence: "6" }));
+    expect(guest.rule.steps.at(-2)).toContain(t("battleStory.ruleGuests"));
     expect(needsStoryCard({ ...story, sides: story.sides.filter((each) => each.factionId !== "south") })).toBe(false);
   });
 
@@ -236,24 +251,24 @@ describe("the crisis banner", () => {
     const [holder] = crisisNotices(scenario, south, open);
     expect(holder).toMatchObject({
       counterpart: "republic",
-      drawLabel: "Draw up Military Access for Republican Government",
-      openLabel: "Open La Rioja",
+      drawLabel: t("crisis.drawHolder"),
+      openLabel: t("crisis.openPlace"),
       place: rioja,
       status: "open",
       title: "Crisis in La Rioja",
       viewerHolds: true
     });
     expect(holder?.text).toBe(
-      "Republican Government stayed in La Rioja without your Military Access. Grant Republican Government Military Access, or move all your units out of La Rioja, before the end of Turn 2 · Early August 1936. Otherwise you will be at war with Republican Government."
+      t("crisis.holder", { other: "Republican Government", place: "La Rioja", when: "Turn 2 · Early August 1936" })
     );
     const [other] = crisisNotices(scenario, republic, open);
     expect(other).toMatchObject({
       counterpart: "south",
-      drawLabel: "Ask Southern Insurgent Command for Military Access",
+      drawLabel: t("crisis.drawOther"),
       viewerHolds: false
     });
     expect(other?.text).toBe(
-      "You stayed in La Rioja without Military Access from Southern Insurgent Command. Ask Southern Insurgent Command for Military Access, or move all your units out of La Rioja, before the end of Turn 2 · Early August 1936. Otherwise you will be at war with Southern Insurgent Command."
+      t("crisis.other", { holder: "Southern Insurgent Command", place: "La Rioja", when: "Turn 2 · Early August 1936" })
     );
   });
 
@@ -270,7 +285,7 @@ describe("the crisis banner", () => {
       ...board,
       diplomacy: {
         ...(board.diplomacy as DiplomacyState),
-        treaties: [access(south, republic, [rioja], board.turnNumber)]
+        treaties: [access(south, republic, board.turnNumber)]
       }
     };
     const byAccess = play(scenario, granted, [], loadedDice([]));

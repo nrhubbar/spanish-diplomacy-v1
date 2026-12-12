@@ -572,6 +572,38 @@
       "taggable": false,
       "tagging": []
     },
+    "AWS::Pipes::Pipe": {
+      "actions": [
+        "firehose:TagDeliveryStream",
+        "iam:CreateServiceLinkedRole",
+        "iam:PassRole",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:GenerateDataKey",
+        "logs:CreateLogDelivery",
+        "logs:DeleteLogDelivery",
+        "logs:DescribeLogGroups",
+        "logs:DescribeResourcePolicies",
+        "logs:GetLogDelivery",
+        "logs:ListLogDeliveries",
+        "logs:PutResourcePolicy",
+        "logs:UpdateLogDelivery",
+        "pipes:CreatePipe",
+        "pipes:DeletePipe",
+        "pipes:DescribePipe",
+        "pipes:TagResource",
+        "pipes:UntagResource",
+        "pipes:UpdatePipe",
+        "s3:GetBucketPolicy",
+        "s3:PutBucketPolicy"
+      ],
+      "taggable": true,
+      "tagging": [
+        "pipes:ListTagsForResource",
+        "pipes:TagResource",
+        "pipes:UntagResource"
+      ]
+    },
     "AWS::RUM::AppMonitor": {
       "actions": [
         "cognito-identity:DescribeIdentityPool",
@@ -788,6 +820,29 @@
       ],
       "taggable": false,
       "tagging": []
+    },
+    "AWS::StepFunctions::StateMachine": {
+      "actions": [
+        "iam:PassRole",
+        "kms:Decrypt",
+        "kms:DescribeKey",
+        "kms:GenerateDataKey",
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "states:CreateStateMachine",
+        "states:DeleteStateMachine",
+        "states:DescribeStateMachine",
+        "states:ListTagsForResource",
+        "states:TagResource",
+        "states:UntagResource",
+        "states:UpdateStateMachine"
+      ],
+      "taggable": true,
+      "tagging": [
+        "states:ListTagsForResource",
+        "states:TagResource",
+        "states:UntagResource"
+      ]
     }
   }
 }

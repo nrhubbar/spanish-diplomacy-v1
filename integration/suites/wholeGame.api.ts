@@ -30,7 +30,7 @@ describe("Spain 1936: two people and a computer seat", () => {
       { factionId: "republic", player: ana },
       { factionId: "north", player: bea }
     ];
-    const table = await startTable(ana, spain, [seats[1] as Seat], "republic");
+    const table = await startTable(ana, spain, [seats[1] as Seat], "republic", 0, "spain-whole");
     const everything: Played[] = [];
     // Spain's goals can end the game early (ten whole territories and Madrid): the dice decide, so a
     // victory before turn 4 is a whole game too, and the checks below cover the turns it lasted.
@@ -56,15 +56,18 @@ describe("Spain 1936: two people and a computer seat", () => {
         expect(next.planning).toBe(true);
       }
     }
-    for (const { factionId } of seats)
+    // What the dice give a seat to do is only known where the dice are pinned (a seeded local game).
+    if (target.capabilities.seeds) {
+      for (const { factionId } of seats)
+        expect(
+          everything.filter((seat) => seat.factionId === factionId && seat.moves > 0).length,
+          `${factionId} had a move on some turn`
+        ).toBeGreaterThan(0);
       expect(
-        everything.filter((seat) => seat.factionId === factionId && seat.moves > 0).length,
-        `${factionId} had a move on some turn`
-      ).toBeGreaterThan(0);
-    expect(
-      everything.some((seat) => seat.attacks > 0),
-      "some seat attacked a place it did not hold alone"
-    ).toBe(true);
+        everything.some((seat) => seat.attacks > 0),
+        "some seat attacked a place it did not hold alone"
+      ).toBe(true);
+    }
     const game = expectShape(await ana.getGame({ gameId: table.gameId }), gameReply).game;
     expect(game.status).toBe(ended ? "ENDED" : "PLAYING");
     if (!ended) expect(game.turnNumber).toBe(turnsToPlay);
@@ -101,19 +104,25 @@ describe("Europe 1805: three people", () => {
       { factionId: second, player: bea },
       { factionId: third, player: cy }
     ];
-    const table = await startTable(ana, europe, seats.slice(1), first);
+    const table = await startTable(ana, europe, seats.slice(1), first, 0, "europe-whole");
     let withMoves = 0;
-    for (let turn = 1; turn < turnsToPlay; turn += 1) {
-      const played = await playTurn(table, seats, turn);
+    let lastPlayed = 0;
+    let ended = false;
+    for (let turn = 1; turn < turnsToPlay && !ended; turn += 1) {
+      const played = await playTurn(table, seats, turn, { mayEnd: true });
       withMoves += played.filter((seat) => seat.moves > 0).length;
+      lastPlayed = turn;
       const view = await untilTurn(ana, table.gameId, turn + 1);
       expect(view.seats.filter((seat) => seat.holder === "PERSON")).toHaveLength(3);
+      ended = view.status === "ENDED";
       for (const seat of seats)
         expect((await turnOf(seat.player, table.gameId, seat.factionId, turn + 1)).report?.turnNumber).toBe(turn);
     }
-    expect(withMoves, "seats with a legal move on a turn").toBeGreaterThanOrEqual(turnsToPlay - 1);
-    expect(expectShape(await bea.getGame({ gameId: table.gameId }), gameReply).game.turnNumber).toBe(turnsToPlay);
+    // A victory ends a game early, whatever the dice; otherwise it is on turn 4. Turn 1 always has a move for someone.
+    expect(withMoves, "seats with a legal move on a turn").toBeGreaterThan(0);
+    const game = expectShape(await bea.getGame({ gameId: table.gameId }), gameReply).game;
+    expect(game.status === "ENDED" ? ended : game.turnNumber === turnsToPlay).toBe(true);
     const listed = expectShape(await cy.listTurns({ factionId: third, gameId: table.gameId }), turnsReply);
-    expect(listed.turns.map((turn) => turn.turnNumber)).toEqual([1, 2, 3]);
+    expect(listed.turns.map((turn) => turn.turnNumber)).toEqual(Array.from({ length: lastPlayed }, (_, i) => i + 1));
   });
 });

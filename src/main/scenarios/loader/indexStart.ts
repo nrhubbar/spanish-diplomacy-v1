@@ -1,4 +1,4 @@
-import type { DiplomacyStart, FactionId, ResourceId, StartClause, TerritoryId } from "../../engine/types";
+import type { DiplomacyStart, FactionId, ResourceId, StartClause } from "../../engine/types";
 import type { ScenarioDocument } from "../schema/scenarioSchema";
 
 type StartDocument = NonNullable<NonNullable<ScenarioDocument["diplomacy"]>["start"]>;
@@ -26,7 +26,6 @@ function startClause(clause: StartClauseDocument): StartClause {
     case "passage":
       return {
         from: side(clause.from),
-        territoryIds: clause.territoryIds.map((id) => id as TerritoryId),
         to: side(clause.to),
         type: "passage"
       };

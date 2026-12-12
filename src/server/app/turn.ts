@@ -1,18 +1,13 @@
 import type { GameId } from "../../main/game/types";
-import {
-  resolveIfReady,
-  resolveTurn,
-  sweepDeadlines,
-  type ResolveResult,
-  type SweepResult,
-  type TurnDeps
-} from "../turn";
+import type { GameStore, Job } from "../store/port";
+import { sweepDeadlines, type SweepResult } from "../turn";
+import type { Log } from "./ports";
 
 /**
  * The turn service's wake-up: woken by a clock (the sweep) and, optionally, by a call naming a
- * game: `{ gameId }`. Both may arrive together: it resolves the named game first if it is ready,
- * then sweeps. It reads the clock and the game again itself, so an early, late or repeated wake-up
- * is safe.
+ * game: `{ gameId }`. It resolves nothing itself: for every game whose deadline has passed (and the
+ * named game's current turn) it writes a resolve job, which the worker runs (`src/server/worker`).
+ * An early, late or repeated wake-up is safe: every job is idempotent.
  *
  * Why a sweep and not one schedule per deadline: ten games cost one cheap indexed read a
  * minute, nothing has to be created or deleted on every turn (so no
@@ -26,12 +21,20 @@ export interface TurnEvent {
 }
 
 export interface TurnSummary {
-  /** The games whose resolution threw, with the error's name. A summary with any is thrown (`SweepFailed`), never returned. */
+  /** The games whose job could not be written, with the error's name. A summary with any is thrown (`SweepFailed`), never returned. */
   readonly failed: SweepResult["failed"];
-  /** The named game's outcome, when the wake-up named one. */
-  readonly outcome?: string;
-  readonly resolved: number;
+  /** Resolve jobs written. */
+  readonly requested: number;
   readonly swept: number;
+}
+
+export interface SweepDeps {
+  readonly log: Log;
+  readonly now: () => number;
+  readonly stage: string;
+  /** Tells the platform a job's item was written. */
+  readonly started: (job: Job) => void;
+  readonly store: GameStore;
 }
 
 /** A sweep in which some game failed. It fails the call, so the platform retries it (Lambda: twice, then dead-letters it, and the errors alarm sees it). */
@@ -46,50 +49,37 @@ export class SweepFailed extends Error {
   }
 }
 
-export function createSweep(deps: TurnDeps, sweepLimit = 50): (event: TurnEvent) => Promise<TurnSummary> {
-  async function run(event: TurnEvent): Promise<TurnSummary> {
-    let outcome: string | undefined;
-    let resolved = 0;
-    if (typeof event.gameId === "string") {
-      const gameId = event.gameId as GameId;
-      // Direct call: whichever trigger is ready.
-      let result = await resolveTurn(deps, gameId, "all-sent");
-      if (result.outcome === "not-ready") result = await resolveTurn(deps, gameId, "deadline");
-      ({ outcome } = result);
-      resolved += result.resolved;
-    }
-    const swept = await sweepDeadlines(deps, sweepLimit);
-    resolved += swept.results.reduce((sum, result) => sum + result.resolved, 0);
-    const summary: TurnSummary = {
-      failed: swept.failed,
-      ...(outcome === undefined ? {} : { outcome }),
-      resolved,
-      swept: swept.results.length
-    };
-    if (summary.failed.length > 0) throw new SweepFailed(summary);
-    return summary;
+export function createSweep(deps: SweepDeps, sweepLimit = 50): (event: TurnEvent) => Promise<TurnSummary> {
+  /** The named game's current turn, if it is being played. */
+  async function named(gameId: GameId): Promise<Job | undefined> {
+    const stored = await deps.store.loadGame(gameId, { now: deps.now(), turns: "none" });
+    const record = stored?.record;
+    if (record?.status !== "planning" || record.phase !== undefined) return undefined;
+    const job: Job = { gameId, kind: "resolve", turnNumber: record.state.turnNumber };
+    if (!(await deps.store.requestJob(job, deps.now()))) return undefined;
+    deps.started(job);
+    return job;
   }
   return async (event) => {
-    try {
-      return await run(event);
-    } finally {
-      // Notifications started during this call get their one shared budget now (a Lambda is frozen once it returns).
-      await deps.settle?.();
-    }
-  };
-}
-
-/**
- * The turn service's `resolveIfReady`, for the game's actions. A StopSeat that is the last to end
- * resolves the turn inside the action, so the notifications that resolution started are awaited
- * (within their budget) before the action answers: a Lambda is frozen after it answers.
- */
-export function settledResolve(deps: TurnDeps): (gameId: GameId) => Promise<ResolveResult> {
-  return async (gameId) => {
-    try {
-      return await resolveIfReady(deps, gameId);
-    } finally {
-      await deps.settle?.();
-    }
+    const started = deps.now();
+    const direct = typeof event.gameId === "string" ? await named(event.gameId as GameId) : undefined;
+    const swept = await sweepDeadlines(deps, sweepLimit);
+    const summary: TurnSummary = {
+      failed: swept.failed,
+      requested: swept.requested.length + (direct === undefined ? 0 : 1),
+      swept: swept.requested.length + swept.failed.length
+    };
+    if (summary.requested > 0 || summary.failed.length > 0)
+      deps.log({
+        action: "Sweep",
+        durationMs: deps.now() - started,
+        failed: summary.failed.length,
+        outcome: summary.failed.length > 0 ? "failed" : "ok",
+        requested: summary.requested,
+        stage: deps.stage,
+        time: new Date(started).toISOString()
+      });
+    if (summary.failed.length > 0) throw new SweepFailed(summary);
+    return summary;
   };
 }

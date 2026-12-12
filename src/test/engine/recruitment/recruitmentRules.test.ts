@@ -22,6 +22,9 @@ import type {
 } from "../../../main/engine/types";
 import { faction, said, spainWithAir, territory, tiny, unit } from "../../support/support";
 import { pinned } from "../../support/pinned";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/refusals";
+import "../../../main/i18n/en/manifest";
 
 /** The recruitment module's rules and engine parts, branch by branch. */
 
@@ -46,7 +49,7 @@ function withoutCapital(target: Scenario, territoryId: TerritoryId): Scenario {
   return { ...target, index: { ...target.index, territories } };
 }
 
-describe("recruiting sites and types (R2, R3, D7)", () => {
+describe("recruiting sites and types", () => {
   const start = initialGameState(scenario);
 
   it("says when recruiting is not part of the scenario, or the site is not held", () => {
@@ -54,7 +57,7 @@ describe("recruiting sites and types (R2, R3, D7)", () => {
       said(tiny(), recruitSiteProblem(tiny(), initialGameState(tiny()), faction("red"), territory("westfold")))
     ).toMatch(/not part of this scenario/u);
     expect(said(scenario, recruitSiteProblem(scenario, start, north, murcia))).toBe(
-      "You must hold Murcia to recruit there."
+      t("refusals.recruitNotHeld", { territory: "Murcia" })
     );
     expect(holdsTerritory(scenario, start, republic, murcia)).toBe(true);
     // A territory whose capital another faction holds is not held for recruiting.
@@ -71,7 +74,7 @@ describe("recruiting sites and types (R2, R3, D7)", () => {
   it("locks a type that cannot be recruited, and names the territory when it has no capital", () => {
     expect(
       typeLock(scenario, start, republic, murcia, typeOf("general")).refusals.map((refusal) => said(scenario, refusal))
-    ).toEqual(["General cannot be recruited."]);
+    ).toEqual([t("refusals.cannotRecruit", { type: "General" })]);
     const capitalless = withoutCapital(scenario, murcia);
     expect(capitalOf(capitalless, murcia)).toBeUndefined();
     expect(holdsTerritory(capitalless, start, republic, murcia)).toBe(true);
@@ -80,7 +83,7 @@ describe("recruiting sites and types (R2, R3, D7)", () => {
       typeLock(capitalless, start, republic, murcia, typeOf("infantry-regiment")).refusals.map((refusal) =>
         said(capitalless, refusal)
       )
-    ).toEqual(["Needs Barracks in Murcia."]);
+    ).toEqual([t("manifest.refusal.locked", { conditions: "Barracks in Murcia" })]);
     expect(recruitSlots(capitalless, start, murcia)).toBe(3);
   });
 
@@ -117,7 +120,7 @@ describe("recruiting sites and types (R2, R3, D7)", () => {
   });
 });
 
-describe("recruited unit ids (R6)", () => {
+describe("recruited unit ids", () => {
   it("reads back only well-formed ids of known factions and recruitable types, and records raised units", () => {
     expect(raisedFromId(scenario, "r_republic" as UnitId)).toBeUndefined();
     expect(raisedFromId(scenario, "x_republic_militia-column_1" as UnitId)).toBeUndefined();
@@ -134,7 +137,7 @@ describe("recruited unit ids (R6)", () => {
   });
 });
 
-describe("who may replenish (R5, RR-12)", () => {
+describe("who may replenish", () => {
   const start = funded(initialGameState(scenario));
   const regiment = start.units[regimentId]!;
 
@@ -152,20 +155,18 @@ describe("who may replenish (R5, RR-12)", () => {
         tiny(),
         replenishProblem(tiny(), initialGameState(tiny()), Object.values(initialGameState(tiny()).units)[0]!)
       )
-    ).toBe("Replenishing is not part of this scenario.");
+    ).toBe(t("refusals.replenishingUnavailable"));
     const fighters = start.units[unit("rep-ni52-fighters")]!;
     expect(said(scenario, replenishProblem(scenario, start, { ...fighters, strength: 1 }))).toBe(
-      "Fighter squadron units cannot replenish."
+      t("refusals.cannotReplenish", { type: "Fighter squadron" })
     );
     expect(
       said(
         scenario,
         replenishProblem(scenario, start, { ...regiment, strength: 100, territoryId: territory("navarra") })
       )
-    ).toBe("Units replenish only in territory you hold.");
-    expect(said(scenario, replenishProblem(scenario, start, regiment))).toBe(
-      "This unit is at full strength and in good order."
-    );
+    ).toBe(t("refusals.replenishNotHeld"));
+    expect(said(scenario, replenishProblem(scenario, start, regiment))).toBe(t("refusals.fullStrength"));
     expect(
       said(scenario, replenishProblem(scenario, start, { ...regiment, morale: { demoralized: true, quietTurns: 0 } }))
     ).toMatch(/recovers its morale by resting/u);
@@ -199,7 +200,7 @@ describe("who may replenish (R5, RR-12)", () => {
   });
 });
 
-describe("the recruitment engine parts, on their own (RR4-RR8)", () => {
+describe("the recruitment engine parts, on their own", () => {
   const start = funded(initialGameState(scenario));
   const draftOf = (state: GameState, submissions: readonly PlayerSubmission[] = []) =>
     startDraft({
@@ -323,7 +324,7 @@ describe("the recruitment engine parts, on their own (RR4-RR8)", () => {
   });
 });
 
-describe("the computer player's prices (H5)", () => {
+describe("the computer player's prices", () => {
   const start = funded(initialGameState(scenario));
   const worn: GameState = {
     ...start,

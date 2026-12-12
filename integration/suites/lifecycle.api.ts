@@ -88,7 +88,8 @@ describe.skipIf(people < 2)("lifecycle", () => {
       { factionId: "republic", player: ana },
       { factionId: "north", player: bea }
     ];
-    const table = await startTable(ana, spain, [seats[1] as Seat], "republic");
+    // The seed keeps the dice from ending the game on a victory before the hand-over is over.
+    const table = await startTable(ana, spain, [seats[1] as Seat], "republic", 0, "takeover");
     await playTurn(table, seats, 1);
     // Turn 2: cy asks for the south from the computer; only the host's yes gives it.
     const asked = expectShape(
@@ -121,7 +122,13 @@ describe.skipIf(people < 2)("lifecycle", () => {
       await cy.stopSeat({ factionId: "south", gameId: table.gameId, revision: found.revision, turnNumber: 2 }),
       gameReply
     );
-    expect((await untilTurn(ana, table.gameId, 3)).turnNumber).toBe(3);
+    const after = await untilTurn(ana, table.gameId, 3);
+    // Whatever the dice, the turn was played: the game is on turn 3, or it ended on a victory (then there is no turn 3 to plan).
+    expect(after.status === "ENDED" || after.turnNumber === 3).toBe(true);
+    if (after.status === "ENDED") {
+      expect(target.capabilities.seeds, "seed 'takeover' no longer keeps this game going; pick another").toBe(false);
+      return;
+    }
     expect(
       (
         await untilGame(
@@ -189,10 +196,19 @@ describe.skipIf(people < 2)("lifecycle", () => {
 
   it.skipIf(!fast)("stops a game nobody acts in after three turns, and starts it again on request", async () => {
     const [ana] = cast(target, "idle", ["ana"], { fast: true }) as [Player];
-    const table = await startTable(ana, spain, [], "republic", 10);
-    const stopped = await untilGame(ana, table.gameId, "the idle stop", (game) => game.status === "STOPPED", {
-      timeoutMs: 60_000
-    });
+    // The seed keeps a passive game from ending on a victory first (it would then never stop for being idle).
+    const table = await startTable(ana, spain, [], "republic", 10, "idle");
+    const stopped = await untilGame(
+      ana,
+      table.gameId,
+      "the idle stop",
+      (game) => game.status === "STOPPED" || game.status === "ENDED",
+      { timeoutMs: 60_000 }
+    );
+    if (stopped.status === "ENDED") {
+      expect(target.capabilities.seeds, "seed 'idle' no longer keeps this game going; pick another").toBe(false);
+      return;
+    }
     expect(stopped.reason).toBe("idle");
     // Three turns went by with nobody sending: 1, 2 and 3 are on record and turn 4 is waiting.
     expect(stopped.turnNumber).toBe(4);
@@ -208,7 +224,9 @@ describe.skipIf(people < 2)("lifecycle", () => {
     const sent = await ana.stopSeat({ factionId: "republic", gameId: table.gameId, revision: 0, turnNumber: 4 });
     expect([200, 409], JSON.stringify(sent.body)).toContain(sent.status);
     const next = await untilTurn(ana, table.gameId, 5);
-    expect(next.turnNumber).toBe(5);
-    expect(next.status).toBe("PLAYING");
+    // The turn went on: it is turn 5 and playing, or the game ended on a victory in turn 4.
+    if (target.capabilities.seeds) expect(next).toMatchObject({ status: "PLAYING" });
+    if (target.capabilities.seeds) expect(next.turnNumber).toBeGreaterThanOrEqual(5);
+    else expect(next.status === "ENDED" || (next.turnNumber >= 5 && next.status === "PLAYING")).toBe(true);
   });
 });

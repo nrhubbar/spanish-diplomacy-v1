@@ -40,8 +40,11 @@ function memo<Answer>(state: GameState, key: string, work: () => Answer): Answer
   return book.get(key) as Answer;
 }
 
-const sideOf = (state: GameState, factionId: FactionId) =>
-  Object.values(state.units).filter((unit) => unit.factionId === factionId);
+/** The side's soldiers and aircraft: its ships are at sea, not in the fight a lesson is about. */
+const sideOf = (scenario: Scenario, state: GameState, factionId: FactionId) =>
+  Object.values(state.units).filter(
+    (unit) => unit.factionId === factionId && unitKind(scenario, state.raised, unit.id) !== "naval"
+  );
 
 /** The side will fight in a place its goal needs this turn: it stands in contested ground there, or the plan moves in. */
 export function fightsForGoal(context: Context, observation: Observation): boolean {
@@ -50,7 +53,8 @@ export function fightsForGoal(context: Context, observation: Observation): boole
     observation.plan.some((order) => order.kind === "move" && goal.territories.includes(order.to)) ||
     goal.territories.some(
       (place) =>
-        isContested(scenario, state, place) && sideOf(state, factionId).some((unit) => unit.territoryId === place)
+        isContested(scenario, state, place) &&
+        sideOf(scenario, state, factionId).some((unit) => unit.territoryId === place)
     )
   );
 }
@@ -61,7 +65,7 @@ export function airOffer(
 ): { readonly from: TerritoryId; readonly over: TerritoryId; readonly unitId: UnitId } | undefined {
   const { factionId, goal, scenario, state } = context;
   return memo(state, `air:${factionId}`, () => {
-    for (const unit of sideOf(state, factionId)) {
+    for (const unit of sideOf(scenario, state, factionId)) {
       if (unitKind(scenario, state.raised, unit.id) !== "air") continue;
       const flies = actionsFor(scenario, state, factionId, { kind: "unit", unitId: unit.id }, []).some(
         (offer) => isMissionAction(offer.kind) && offer.kind === "support" && offer.availability.ok
@@ -86,7 +90,7 @@ export function threat(context: Context): { readonly rival: FactionId; readonly 
   for (const pair of diplomacyOf(state).wars ?? []) {
     if (!pair.includes(factionId)) continue;
     const rival = pair[0] === factionId ? pair[1] : pair[0];
-    if (sideOf(state, rival).some((unit) => near.has(unit.territoryId))) return { rival, seat };
+    if (sideOf(scenario, state, rival).some((unit) => near.has(unit.territoryId))) return { rival, seat };
   }
   return undefined;
 }

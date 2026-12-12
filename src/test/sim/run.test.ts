@@ -50,7 +50,7 @@ describe("harness core on the tiny-front fixture", () => {
     if (line.end === "freeze") expect(line.turns).toBe(30);
   });
 
-  it("reads losses, control and S3 from the board, and fails loudly where it cannot match a unit or objective", () => {
+  it("reads losses, control and the hold score from the board, and fails loudly where it cannot match a unit or objective", () => {
     const scenario = loadScenario(sources, "tiny-front");
     const line = playGame({ scenario, turnLimit: 30, variant: baselineName }, 2);
     // Tiny-front's objectives start in enemy hands, so S3 is checked only once one is taken.
@@ -77,7 +77,7 @@ describe("harness core on the tiny-front fixture", () => {
     );
   });
 
-  it("judges S3 on units that hold ground, and still counts withdrawals (D24)", () => {
+  it("judges the hold score on units that hold ground, and still counts withdrawals", () => {
     // Aircraft never hold ground, nor do units that cannot fight, such as generals.
     const spain = loadScenario(sources, spainId);
     const start = initialGameState(spain);
@@ -156,8 +156,8 @@ describe("harness core on the tiny-front fixture", () => {
     expect(lines.map((line) => line.variant)).toEqual(cellsOf(plan).flatMap((cell) => [cell.id, cell.id, cell.id]));
     expect(summary.cells[1]?.variantDescription).toBe("No works");
     expect(summary.comparisons.map((comparison) => `${comparison.subject} vs ${comparison.against}`)).toEqual([
-      "no-works vs baseline",
-      "same vs baseline"
+      "no-works vs baseline", // wording-ok: author or tool message, fixture or id, not player wording
+      "same vs baseline" // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     expect(summary.comparisons[0]?.pairs).toBe(3);
     // An empty patch plays the baseline's games again, so every difference is 0.

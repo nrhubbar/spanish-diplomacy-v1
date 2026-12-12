@@ -378,7 +378,7 @@
         "batavian-republic"
       ],
       "cost": {
-        "funds": 10,
+        "funds": 9,
         "manpower": 6
       },
       "turns": 2,
@@ -399,7 +399,7 @@
           "sourceId": "enwiki-jean-baptiste-dumonceau"
         }
       ],
-      "note": "design note: A Dutch division served in Marmont's corps in 1805. Price 16 (suggested 16)."
+      "note": "design note: A Dutch division served in Marmont's corps in 1805. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "batavian-republic-army-reform",
@@ -445,7 +445,7 @@
         "batavian-republic"
       ],
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 2
       },
       "turns": 2,
@@ -461,7 +461,7 @@
           }
         }
       ],
-      "note": "design note: Dutch light cavalry were a small but good arm. Price 11 (suggested 11)."
+      "note": "design note: Dutch light cavalry were a small but good arm. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "batavian-republic-artillery-park",
@@ -473,7 +473,7 @@
         "batavian-republic"
       ],
       "cost": {
-        "funds": 14,
+        "funds": 13,
         "manpower": 1
       },
       "turns": 2,
@@ -498,7 +498,7 @@
           }
         }
       ],
-      "note": "design note: Amsterdam's foundry cast guns for the army. Price 15 (suggested 15)."
+      "note": "design note: Amsterdam's foundry cast guns for the army. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "batavian-republic-marine-battalions",
@@ -510,7 +510,7 @@
         "batavian-republic"
       ],
       "cost": {
-        "funds": 8,
+        "funds": 7,
         "manpower": 3
       },
       "turns": 2,
@@ -526,7 +526,7 @@
           }
         }
       ],
-      "note": "design note: Marines served with the fleet and the flotilla. Price 11 (suggested 11)."
+      "note": "design note: Marines served with the fleet and the flotilla. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "batavian-republic-open-sluices",
@@ -637,7 +637,7 @@
         "batavian-republic"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 2,
@@ -653,7 +653,7 @@
           }
         }
       ],
-      "note": "design note: Blockaded fleets left many crews idle; priced at the unit's own recruit price. Price 8 (suggested 8)."
+      "note": "design note: Blockaded fleets left many crews idle; one Fund under the unit's recruit price. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "batavian-republic-french-aid",
@@ -665,7 +665,7 @@
         "batavian-republic"
       ],
       "cost": {
-        "funds": 20,
+        "funds": 18,
         "manpower": 12
       },
       "turns": 2,
@@ -710,7 +710,7 @@
           "sourceId": "enwiki-batavian-republic"
         }
       ],
-      "note": "design note: France kept troops in the Republic; the aid roll reflects its changing priorities. Price 32 (suggested 32)."
+      "note": "design note: France kept troops in the Republic; the aid roll reflects its changing priorities. Lowered below the recruit price so it is a real saving, not a plain sale."
     }
   ],
   "plan": {

@@ -201,14 +201,15 @@ export function DetailPanel({ compact = false, context, node, onCompact }: Props
                 const label =
                   choice.pauses === undefined
                     ? t(action.resume ? "manifestScreen.resume" : "manifestScreen.start")
-                    : action.choices.length === 1
-                      ? t("manifestScreen.switch")
-                      : t("manifestScreen.switchWith", { item: choice.pauses });
+                    : t("manifestScreen.switch");
                 return (
                   <div className="manifest-action" key={at === 0 ? "primary" : choice.slot}>
                     <button
                       aria-describedby={choice.refusal === undefined ? undefined : `${id}-no-${String(choice.slot)}`}
                       aria-disabled={choice.refusal === undefined ? undefined : true}
+                      {...(choice.pauses === undefined || action.choices.length === 1
+                        ? {}
+                        : { "aria-label": t("manifestScreen.switchWith", { item: choice.pauses }) })}
                       className="main-button manifest-go"
                       data-primary
                       onClick={

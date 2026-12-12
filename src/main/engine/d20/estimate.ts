@@ -1,7 +1,7 @@
 import { unitKind } from "../units/lookup";
 import { type PlannedAir, plannedAir } from "../air/groundSupport";
 import type { BattleContext } from "../combat/odds";
-import { requireUnitState } from "../lookup";
+import { isSeaZone, requireUnitState } from "../lookup";
 import type { MoveRoute } from "../movement/routes";
 import type {
   BattleSide,
@@ -52,8 +52,12 @@ export function estimateBattle(
   support: readonly UnitId[] = [],
   plannedRoutes?: ReadonlyMap<UnitId, MoveRoute>
 ): BattleEstimate {
-  // Aircraft are not ground combatants.
-  const fights = (id: UnitId): boolean => unitKind(scenario, state.raised, id) !== "air";
+  // Aircraft are not ground combatants, and ships fight only at sea.
+  const atSea = isSeaZone(scenario, target);
+  const fights = (id: UnitId): boolean => {
+    const kind = unitKind(scenario, state.raised, id);
+    return kind !== "air" && (atSea || kind !== "naval");
+  };
   const attackers = unitIds.filter(fights).map((id) => requireUnitState(state, id));
   const present = Object.values(state.units).filter(
     (unit) => unit.territoryId === target && unit.factionId !== factionId && fights(unit.id)

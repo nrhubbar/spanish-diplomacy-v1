@@ -1,3 +1,4 @@
+import type { TurnOutcome } from "../engine/types";
 import type { OnlineGame } from "../game/client";
 import type { TurnSeen } from "../game/types";
 import { named, viewerOf, type Held } from "./core";
@@ -23,7 +24,8 @@ export async function pastTurns(transport: Transport, current: Held, game: Onlin
       ...(nextToken === undefined ? {} : { nextToken })
     });
     if (!got.ok) return current.history.slice(0, need);
-    for (const turn of got.value.turns) found.push({ outcomes: turn.outcomes ?? [], turnNumber: turn.turnNumber });
+    for (const turn of got.value.turns)
+      found.push({ outcomes: (turn.outcomes ?? []) as unknown as readonly TurnOutcome[], turnNumber: turn.turnNumber });
     nextToken = got.value.nextToken;
     if (nextToken === undefined) break;
   }

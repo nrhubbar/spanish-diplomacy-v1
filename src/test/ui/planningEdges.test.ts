@@ -16,6 +16,8 @@ import {
 import { type Draft, emptyDraft } from "../../main/state/session";
 import { faction, spain, spainId, territory, unit, testGame, told } from "../support/support";
 import { draftOf, type DraftShape, shapeOf, toDraft } from "../support/drafts";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/refusals";
 
 const republic = faction("republic");
 const type = (id: string): UnitTypeId => id as UnitTypeId;
@@ -37,7 +39,7 @@ const replenish = (unitId: string): ReplenishOrder => ({
   unitId: unit(unitId)
 });
 
-describe("the Recruit basket's edges (X4, R2)", () => {
+describe("the Recruit basket's edges", () => {
   const scenario = spain();
   const state = initialGameState(scenario);
 
@@ -65,7 +67,7 @@ describe("the Recruit basket's edges (X4, R2)", () => {
         scenario,
         setRecruitQuantity(noRecruiting, planning(state), catalunya, type("militia-column"), 1).draft.feedback
       )
-    ).toBe("Recruiting is not part of this scenario.");
+    ).toBe(t("refusals.recruitingUnavailable"));
   });
 
   it("costs recruits of unknown types and replenishments of missing units as nothing", () => {

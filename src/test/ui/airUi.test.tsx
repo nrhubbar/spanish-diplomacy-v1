@@ -10,6 +10,8 @@ import { DestinationPinLayer, placeOddsPlaques } from "../../main/map/Destinatio
 import { staticMapView } from "../../main/map/view";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
 import { faction, spain, spainWithAir, territory, unit } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/shell";
 
 afterEach(cleanup);
 
@@ -26,7 +28,7 @@ const raid: AirMissionOrder = {
   unitId: bomber
 };
 
-describe("the air layer (B1, M3)", () => {
+describe("the air layer", () => {
   it("counts aircraft apart from the armies on the markers", () => {
     const madrid = territoryMarkers(scenario, start).find((marker) => marker.territoryId === territory("madrid"));
     expect(madrid?.rows.find((row) => row.factionId === republic)?.aircraft).toBe(2);
@@ -77,13 +79,15 @@ describe("the air layer (B1, M3)", () => {
   });
 });
 
-describe("battle icons on the resolution map (B5, D8)", () => {
+describe("battle icons on the resolution map", () => {
   const marks = [{ at: { x: 10, y: 20 }, key: "a|b", territoryId: territory("andalucia"), title: "Defender routed" }];
   const toScreen = (point: { readonly x: number; readonly y: number }) => point;
 
-  it("names the result in a tooltip button that is part of its territory's hit area (U-10)", () => {
+  it("names the result in a tooltip button that is part of its territory's hit area", () => {
     render(<BattleIconLayer marks={marks} scenario={scenario} toScreen={toScreen} />);
-    const button = screen.getByRole("button", { name: "Battle for Andaluc\u00eda: Defender routed" });
+    const button = screen.getByRole("button", {
+      name: t("shell.map.battle", { place: "Andalucía", result: "Defender routed" })
+    });
     const icon = button.closest<HTMLElement>(".battle-icon");
     expect(icon).toHaveAttribute("data-territory-id", "andalucia");
     expect(icon).toHaveStyle({ left: "10px", top: "20px" });
@@ -96,7 +100,7 @@ describe("battle icons on the resolution map (B5, D8)", () => {
   });
 });
 
-describe("destination plaques on a phone (M8)", () => {
+describe("destination plaques on a phone", () => {
   it("keeps plaques inside the map, pulling one in from the edge", () => {
     const viewport = { height: 300, width: 200 };
     const spots = placeOddsPlaques(
@@ -156,16 +160,3 @@ function mapStub() {
   );
   return { cities, territories };
 }
-
-describe("the legend's Milestone 3 entries (m11, X8)", () => {
-  it("lists rail, aircraft and generals where the board has them, each with its symbol", async () => {
-    const { legendEntries, MapLegend } = await import("../../main/map/MapLegend");
-    expect(legendEntries(scenario, start, staticMapView)).toEqual(
-      expect.arrayContaining(["rail", "aircraft", "general"])
-    );
-    render(<MapLegend game={start} scenario={scenario} view={staticMapView} />);
-    expect(screen.getByText(/^Aircraft at their airfield/u)).toBeInTheDocument();
-    expect(screen.getByText(/^General with his units$/u)).toBeInTheDocument();
-    expect(screen.getByText(/^Units: attack-defence/u)).toBeInTheDocument();
-  });
-});

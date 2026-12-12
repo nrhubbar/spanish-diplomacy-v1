@@ -606,7 +606,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 1,
@@ -628,7 +628,7 @@
           "sourceId": "acton-bourbons-1956"
         }
       ],
-      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 8, chosen 8."
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 8, chosen 8. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "naples-customs-duties",

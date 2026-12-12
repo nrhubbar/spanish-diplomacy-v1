@@ -16,7 +16,6 @@ import { orders } from "../../main/i18n/en/orders";
 import { pwa } from "../../main/i18n/en/pwa";
 import { refusals } from "../../main/i18n/en/refusals";
 import { report } from "../../main/i18n/en/report";
-import { rules } from "../../main/i18n/en/rules";
 import { shell } from "../../main/i18n/en/shell";
 import { summary } from "../../main/i18n/en/summary";
 
@@ -36,7 +35,6 @@ const catalogs: readonly Readonly<Record<string, string>>[] = [
   pwa,
   refusals,
   report,
-  rules,
   shell,
   summary
 ];

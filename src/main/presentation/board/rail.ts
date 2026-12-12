@@ -97,7 +97,14 @@ export function routeStops(scenario: Scenario, route: MoveRoute): readonly Route
       if (leg.kind === "rail" && route.rail !== undefined) return route.rail.stations.map((id) => ({ stations: [id] }));
       if (leg.kind === "sea" && route.sea !== undefined) {
         const { departure, port } = route.sea;
-        return [{ stations: [departure] }, at(leg.to, port ?? departure), ...(port === undefined ? [at(leg.to)] : [])];
+        // A landing from a sea zone sails from no port: the zone is the stop before the shore.
+        const sailing = departure === undefined ? [] : [{ stations: [departure] }];
+        const ashore = port ?? departure;
+        return [
+          ...sailing,
+          ashore === undefined ? at(leg.to) : at(leg.to, ashore),
+          ...(port === undefined ? [at(leg.to)] : [])
+        ];
       }
       return [at(leg.to)];
     })

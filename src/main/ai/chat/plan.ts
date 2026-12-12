@@ -1,5 +1,5 @@
 import { actsFromOrders, groundFactions, wouldBreach } from "../../engine/diplomacy/breach";
-import { DEFAULT_PRICE_CONSTANTS, suggestedPrice } from "../../engine/economy/pricing";
+import { priceConstantsOf, suggestedPrice } from "../../engine/economy/pricing";
 import { bandOf } from "../../engine/chat/lines";
 import { neighborsOf } from "../../engine/lookup";
 import { diplomacyOf } from "../../engine/diplomacy/state";
@@ -264,7 +264,7 @@ function breakWorth(view: TreatyView, self: FactionId, place: TerritoryId): numb
     round(
       suggestedPrice(
         { incomeFundsPerTurn: groundIncome(view, place), type: "hand-over-ground" },
-        { constants: DEFAULT_PRICE_CONSTANTS }
+        { constants: priceConstantsOf(view.scenario) }
       ) + wantOf(view.scenario, motivesOf(view.scenario, self), self, place)
     )
   );

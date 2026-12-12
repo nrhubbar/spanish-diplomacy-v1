@@ -11,6 +11,8 @@ export const config = {
 } as const;
 
 export type StageName = "dev" | "prod";
+/** How much the server Lambdas log (their `LOG_LEVEL`): dev says more, prod keeps to the essentials. */
+export type LogLevel = "debug" | "info";
 export const stageNames: readonly StageName[] = ["dev", "prod"];
 
 export interface StageConfig {
@@ -46,6 +48,8 @@ export interface StageConfig {
    * execution policies). The deploy job compares their live default versions with the files first.
    */
   readonly managedPolicies: readonly ManagedPolicyFile[];
+  /** Every server Lambda's `LOG_LEVEL`. */
+  readonly logLevel: LogLevel;
 }
 
 export interface ManagedPolicyFile {
@@ -71,7 +75,8 @@ export const stages: Readonly<Record<StageName, StageConfig>> = {
     extraOrigins: [],
     extraCorsOrigins: [],
     // Prod uses the stock bootstrap: nothing hand-applied to compare.
-    managedPolicies: []
+    managedPolicies: [],
+    logLevel: "info"
   },
   dev: {
     name: "dev",
@@ -91,7 +96,8 @@ export const stages: Readonly<Record<StageName, StageConfig>> = {
       { name: "spanish-diplomacy-dev-boundary", file: "dev-boundary-policy.json" },
       { name: "spanish-diplomacy-dev-cfn-exec", file: "dev-cfn-exec-policy.json" },
       { name: "spanish-diplomacy-dev-cfn-exec-data", file: "dev-cfn-exec-data-policy.json" }
-    ]
+    ],
+    logLevel: "debug"
   }
 };
 

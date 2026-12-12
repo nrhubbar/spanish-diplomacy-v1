@@ -73,7 +73,6 @@ const clause = z.discriminatedUnion("type", [
   z.object({
     from: id,
     secret,
-    subTerritoryId: id.exactOptional(),
     territoryId: id,
     to: id,
     type: z.literal("hand-ground")
@@ -82,7 +81,6 @@ const clause = z.discriminatedUnion("type", [
   z.object({
     from: id,
     secret,
-    territoryIds: z.array(id).min(1).max(submissionLimits.territories),
     to: id,
     type: z.literal("passage")
   }),

@@ -20,7 +20,7 @@ import { pinned, popularResistance } from "../support/pinned";
 
 const kinds = (outcomes: readonly TurnOutcome[]) => outcomes.map((outcome) => outcome.kind);
 
-describe("order validation (M1, M2)", () => {
+describe("order validation", () => {
   it("accepts connected moves and explains every rejection", () => {
     const scenario = tiny();
     const state = initialGameState(scenario);
@@ -80,7 +80,7 @@ describe("order validation (M1, M2)", () => {
   });
 });
 
-describe("starting state (C4, C6, C7, C13)", () => {
+describe("starting state", () => {
   it("starts every army at its snapshot strength, in good morale, with no works dug", () => {
     const state = initialGameState(tiny());
     expect(state.units[unit("red-guard")]).toMatchObject({
@@ -94,7 +94,7 @@ describe("starting state (C4, C6, C7, C13)", () => {
     }
   });
 
-  it("carries men and morale with a moving army, and works stay with the territory (M22, M23, C13)", () => {
+  it("carries men and morale with a moving army, and works stay with the territory", () => {
     const scenario = tiny();
     const start = initialGameState(scenario);
     const state: GameState = {
@@ -162,7 +162,7 @@ describe("turn resolution (single-step movement)", () => {
     ]);
   });
 
-  it("lets a faction reinforce a shared territory despite stationary hostiles (M11, OD-7)", () => {
+  it("lets a faction reinforce a shared territory despite stationary hostiles", () => {
     const scenario = spainM2();
     const state = initialGameState(scenario);
     // Andalucia (battle 0), Asturias, Extremadura, the Balearics and Pais Vasco are shared, so each has a standing battle.
@@ -181,7 +181,7 @@ describe("turn resolution (single-step movement)", () => {
     expect(result.finalState.control[territory("andalucia")]?.kind).toBe("contested");
   });
 
-  it("makes an unopposed move into an empty contested territory controlled (M6)", () => {
+  it("makes an unopposed move into an empty contested territory controlled", () => {
     const scenario = spainM2();
     // Without the Palma and Mahon garrisons the Balearics are contested and empty.
     const start = initialGameState(scenario);
@@ -213,7 +213,7 @@ describe("turn resolution (single-step movement)", () => {
     });
   });
 
-  it("never changes control by holding where no territory is shared (OD-8)", () => {
+  it("never changes control by holding where no territory is shared", () => {
     const scenario = tiny();
     const result = resolveTurn(scenario, initialGameState(scenario), [], 1);
     expect(result.controlChanges).toEqual([]);
@@ -221,7 +221,7 @@ describe("turn resolution (single-step movement)", () => {
     expect(battlesOf(result)).toEqual([]);
   });
 
-  it("fights only the standing battles when every Spanish faction holds (OD-8 under M27)", () => {
+  it("fights only the standing battles when every Spanish faction holds", () => {
     // Shared territories now fight each turn, so holding is no longer
     // guaranteed to leave the historical start unchanged.
     const scenario = popularResistance(pinned(spainM2()));
@@ -258,7 +258,7 @@ describe("turn resolution (single-step movement)", () => {
     expect(result.finalState.control[territory("aragon")]?.kind).toBe("contested");
   });
 
-  it("resolves a contest when the other side leaves (B6) and occupies its cities (B5)", () => {
+  it("resolves a contest when the other side leaves and occupies its cities", () => {
     const scenario = spainM2();
     const state = initialGameState(scenario);
     const result = resolveTurn(
@@ -302,7 +302,7 @@ describe("turn resolution (single-step movement)", () => {
     expect(result.finalState.control[territory("asturias")]?.kind).toBe("contested");
   });
 
-  it("disbands units with impossible or duplicate orders (M9) and reports holds", () => {
+  it("disbands units with impossible or duplicate orders and reports holds", () => {
     const scenario = tiny();
     const state = withUnits(scenario, [
       ["r", "red", "westfold"],
@@ -329,7 +329,7 @@ describe("turn resolution (single-step movement)", () => {
   });
 });
 
-describe("victory (M10)", () => {
+describe("victory", () => {
   const entry = (id: string, territoriesControlled: number, citiesControlled: number): VictoryProgress => ({
     cityThreshold: 19,
     citiesControlled,

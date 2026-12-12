@@ -141,7 +141,7 @@ describe("answering an ultimatum", () => {
   it("is answered by marking: the computer target signs a credible demand and refuses a thin one, through the game's own commands", () => {
     const start = treasury(massed(massed(board(spain), north, "castilla-y-leon", 1), north, "madrid", 8), republic, 40);
     const draft: DraftBody = {
-      clauses: [{ from: republic, territoryIds: [territoryId("madrid")], to: north, type: "passage" }],
+      clauses: [{ from: republic, to: north, type: "passage" }],
       lifetime: 2,
       parties: [north, republic],
       ultimatum: { orders: [], threat: territoryId("madrid") }

@@ -53,8 +53,8 @@ export interface DevServerOptions {
    */
   readonly testSeams?: boolean;
   /**
-   * TEST ONLY, off by default (DEV_INLINE_RESOLVE=down): the resolution an End Turn starts inline cannot get
-   * its dice, as when the turn service is down; the sweep still resolves. The suite uses it to hold a turn
+   * TEST ONLY, off by default (DEV_INLINE_RESOLVE=down): the resolve job an End Turn asks for never runs, and
+   * its item goes, as when its run gave up doing nothing; the job the sweep asks for still runs. The suite uses it to hold a turn
    * that every seat has ended unresolved.
    */
   readonly inlineResolveDown?: boolean;
@@ -169,15 +169,15 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
     const seams = options.testSeams ?? env["DEV_TEST_SEAMS"] === "on";
     const inlineDown = options.inlineResolveDown ?? env["DEV_INLINE_RESOLVE"] === "down";
     const inStopSeat = new AsyncLocalStorage<true>();
+    // Down: the resolve job an End Turn asks for is never run (as if the table's stream were down); the sweep's own request still runs.
     const platformForApp = inlineDown
       ? {
           ...local,
-          entropy: {
-            ...local.entropy,
-            generate: (bytes: number) =>
-              inStopSeat.getStore() === true
-                ? Promise.reject(new Error("the turn service is down"))
-                : local.entropy.generate(bytes)
+          jobs: {
+            started: (...args: Parameters<typeof local.jobs.started>) => {
+              if (inStopSeat.getStore() !== true) local.jobs.started(...args);
+              else void local.store.deleteJob(args[0]);
+            }
           }
         }
       : local;
@@ -244,10 +244,25 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
         }
         if (seams) await order.waitFor(request.headers["x-dev-after"]);
         try {
-          await serve(request, response, headers, { app, maxBody: core.maxBodyBytes, tokens: local.tokens });
+          // Only CreateGame takes a seed; on any other action the header is ignored.
+          const creating = new URL(request.url ?? "/", "http://127.0.0.1").pathname === "/CreateGame";
+          const seed = creating ? request.headers["x-dev-seed"] : undefined;
+          // TEST ONLY: a seed makes the game this request creates roll repeatable dice (see platform/local/seed).
+          if (seed !== undefined && (typeof seed !== "string" || !platform.seedPattern.test(seed))) {
+            response.writeHead(400, { ...headers, "content-type": "application/json" });
+            response.end(JSON.stringify({ code: "malformed" }));
+            return;
+          }
+          const send = (): Promise<void> =>
+            serve(request, response, headers, { app, maxBody: core.maxBodyBytes, tokens: local.tokens });
+          await (seed === undefined ? send() : local.seeded(seed, send));
         } finally {
           // A request that fails is still answered: the one held behind it goes on now, not at the hold's limit.
-          if (seams) order.answered(request.headers["x-dev-tag"]);
+          // The jobs it asked for (a turn to resolve) finish first, as if the worker were quick: the order a test chose holds for them too.
+          if (seams) {
+            await local.idle();
+            order.answered(request.headers["x-dev-tag"]);
+          }
         }
       };
       answer().catch(() => {
@@ -320,6 +335,8 @@ export async function startDevServer(options: DevServerOptions = {}): Promise<De
     return {
       close: async () => {
         stopSweep?.();
+        // Jobs still running finish first: none is left touching a closed store.
+        await local.idle();
         for (const client of wss.clients) client.terminate();
         wss.close();
         listening.closeAllConnections();

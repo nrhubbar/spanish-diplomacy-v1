@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { InstallButton } from "../../main/pwa/InstallButton";
 import { currentInstallState, resetInstallStore, watchInstall } from "../../main/pwa/installStore";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/pwa";
 
 type Listener = (event: Event) => void;
 
@@ -93,10 +95,10 @@ describe("Install button", () => {
     render(<InstallButton variant="start" />);
     const button = screen.getByRole("button", { name: /^Install( the app)?$/ });
     await userEvent.click(button);
-    const dialog = screen.getByRole("dialog", { name: "Install on iPhone" });
+    const dialog = screen.getByRole("dialog", { name: t("pwa.ios.title.iphone") });
     expect(dialog).toHaveTextContent("Tap Share");
-    expect(dialog).toHaveTextContent("Choose Add to Home Screen.");
-    expect(screen.getByRole("heading", { name: "Install on iPhone" })).toHaveFocus();
+    expect(dialog).toHaveTextContent(t("pwa.ios.step2"));
+    expect(screen.getByRole("heading", { name: t("pwa.ios.title.iphone") })).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(button).toHaveFocus();
@@ -110,7 +112,7 @@ describe("Install button", () => {
     platform({ ios: true });
     render(<InstallButton variant="start" />);
     await userEvent.click(screen.getByRole("button", { name: /^Install( the app)?$/ }));
-    expect(screen.getByRole("dialog", { name: "Install on iPad" })).not.toHaveTextContent("Safari");
+    expect(screen.getByRole("dialog", { name: t("pwa.ios.title.ipad") })).not.toHaveTextContent("Safari");
     vi.restoreAllMocks();
   });
 

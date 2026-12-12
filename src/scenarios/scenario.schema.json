@@ -2267,6 +2267,67 @@
               },
               "description": "One entry per faction, keyed by faction id."
             },
+            "thresholds": {
+              "description": "Cut-offs the computer players' treaty choices turn on. Absent, or any number left out: the default.",
+              "type": "object",
+              "properties": {
+                "friendTrust": {
+                  "description": "Trust at or above which it counts another side a friend when drafting (default 55).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "coldTrust": {
+                  "description": "Trust below which it counts another side hostile (default 35).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "warmTrust": {
+                  "description": "Trust at or above which it counts another side warm toward it (default 65).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "fearLevel": {
+                  "description": "Fear of a side at or above which it seeks peace with it (default 0.3).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "hatedLevel": {
+                  "description": "Hostility toward a holder at or above which it asks for passage through that holder's ground (default 0.5).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "enemyLevel": {
+                  "description": "Hostility at or above which a side counts as an enemy for crises and pacts (default 0.7). Hostility is only ever 1 (at war or rival), 0.7, 0.3, -0.3 or -0.5, so a level above 0.7 means trust alone never makes an enemy.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "ultimatumOdds": {
+                  "description": "Chance each turn that a drafted ultimatum is sent along with its other proposals (default 0.35).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "tradeItemOdds": {
+                  "description": "Chance each turn that it weighs trading an item (default 0.25).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "transferCap": {
+                  "description": "The most of one resource a drafted treaty asks or offers, whatever the scenario's limit (default 30).",
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "additionalProperties": false
+            },
             "sources": {
               "default": [],
               "description": "Citations for the numbers.",
@@ -2577,7 +2638,8 @@
             "enum": [
               "ground",
               "air",
-              "general"
+              "general",
+              "naval"
             ]
           },
           "foot": {
@@ -2597,7 +2659,8 @@
               "transport",
               "air-defence",
               "fixed-wing",
-              "headquarters"
+              "headquarters",
+              "naval"
             ],
             "description": "NATO APP-6A function shown on the counter; the map package draws it."
           },
@@ -2985,6 +3048,18 @@
               "exclusiveMinimum": 0,
               "multipleOf": 0.001
             }
+          },
+          "seaMoves": {
+            "description": "Sea zones a ship of this type sails a turn. Required for naval types, absent otherwise.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "shoreSupport": {
+            "description": "Points of the amphibious penalty a ship of this type cancels for its side's landing from the zone it stands in. Naval types only; absent means 0.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
           },
           "air": {
             "description": "Range in territories and missions. The first mission listed is the type's default: its order rows and the cards list it first. Required for air types, absent otherwise (L17).",
@@ -3594,17 +3669,16 @@
               "objective": {
                 "type": "string",
                 "minLength": 1,
-                "description": "What the faction is fighting for and how it wins. Shown in the Briefing."
+                "description": "What the faction is fighting for and how it wins. Shown on the turn card."
               },
               "firstTurnHint": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Turn 1 intelligence report that ends in a choice, never a move to copy. Shown in the Briefing on turn 1."
+                "description": "Optional turn 1 intelligence report that ends in a choice. No screen shows it."
               }
             },
             "required": [
-              "objective",
-              "firstTurnHint"
+              "objective"
             ],
             "additionalProperties": false,
             "description": "Player-facing briefing text for this faction."
@@ -3830,7 +3904,7 @@
                     "minLength": 1
                   },
                   "entry": {
-                    "description": "P8: sub-territory entered on each side, in between order. Required with sub-territories (L19).",
+                    "description": "P8: sub-territory entered on each side, in between order. Required with sub-territories (L19), except on a connection to a sea zone.",
                     "type": "array",
                     "prefixItems": [
                       {
@@ -3847,6 +3921,11 @@
                     "items": false,
                     "minItems": 2,
                     "maxItems": 2
+                  },
+                  "coast": {
+                    "description": "On a sea connection between a sea zone and a coastal territory: the sub-territory of the territory the zone touches, normally its port. Absent: the side's best port there, else the first sub-territory.",
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
                   }
                 },
                 "required": [
@@ -3894,7 +3973,7 @@
                     "minLength": 1
                   },
                   "entry": {
-                    "description": "P8: sub-territory entered on each side, in between order. Required with sub-territories (L19).",
+                    "description": "P8: sub-territory entered on each side, in between order. Required with sub-territories (L19), except on a connection to a sea zone.",
                     "type": "array",
                     "prefixItems": [
                       {
@@ -3911,6 +3990,11 @@
                     "items": false,
                     "minItems": 2,
                     "maxItems": 2
+                  },
+                  "coast": {
+                    "description": "On a sea connection between a sea zone and a coastal territory: the sub-territory of the territory the zone touches, normally its port. Absent: the side's best port there, else the first sub-territory.",
+                    "type": "string",
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
                   }
                 },
                 "required": [
@@ -3968,6 +4052,64 @@
           "countsForVictory"
         ],
         "additionalProperties": false
+      }
+    },
+    "seaZones": {
+      "default": [],
+      "description": "Sea zones, joined by sea connections to each other and to coastal territories. Absent: none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "Shares the territories' ids: no territory may have the same id."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "weatherZone": {
+            "description": "The weather zone whose tables roll the zone's weather. Required when the scenario has weather.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "sources": {
+            "default": [],
+            "description": "Citations for the numbers.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sourceId": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "description": "Stable kebab-case identifier. Never shown to players."
+                },
+                "reference": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "sourceId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "note": {
+            "description": "Design note for numbers no source gives.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A sea zone: a place ships and armies at sea stand in. Nobody holds it; it pays nothing and has no sub-territories. Sea connections join it to other zones and to coastal territories."
       }
     },
     "subTerritories": {
@@ -4810,6 +4952,21 @@
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
             "description": "Stable kebab-case identifier. Never shown to players."
           },
+          "needsPort": {
+            "default": false,
+            "description": "Only a sub-territory with a port (level 1 or more) may build it (a Dockyard, a Commercial port).",
+            "type": "boolean"
+          },
+          "excludes": {
+            "default": [],
+            "description": "Buildings it cannot stand beside in one sub-territory, either way round: a Commercial port excludes the Dockyard.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "description": "Stable kebab-case identifier. Never shown to players."
+            }
+          },
           "effects": {
             "type": "array",
             "items": {
@@ -5271,6 +5428,12 @@
           "exclusiveMinimum": 0,
           "maximum": 9007199254740991
         },
+        "armyAtSea": {
+          "description": "Sea zones an army at sea moves a turn (ships use their type's seaMoves). Absent: 1.",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
         "modeNames": {
           "description": "The players' word for each move mode the scenario has (Spain: Motor; 1805: Ride). A mode left out keeps the game's own word.",
           "type": "object",
@@ -5515,6 +5678,12 @@
               "maximum": 0
             },
             "amphibious": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 0
+            },
+            "atSeaDefence": {
+              "description": "The roll change for an army at sea when a fleet of a faction at war with it attacks it there, from the army's view (negative). Absent: 0.",
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 0
@@ -6266,12 +6435,6 @@
               "maximum": 8,
               "description": "Parties to one draft."
             },
-            "maxPassageTerritories": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 6,
-              "description": "Territories one passage clause names."
-            },
             "maxTreatiesPerSide": {
               "type": "integer",
               "exclusiveMinimum": 0,
@@ -6295,7 +6458,6 @@
             "maxOpenDrafts",
             "maxPacts",
             "maxParties",
-            "maxPassageTerritories",
             "maxTreatiesPerSide",
             "maxTreatyBytes"
           ],
@@ -6492,7 +6654,29 @@
               "type": "integer",
               "exclusiveMinimum": 0,
               "maximum": 100,
-              "description": "Whole percent of the smaller partner's income each partner gains a turn."
+              "description": "Whole percent of the partner's income each side gains a turn: each side earns on the other's income, so the poorer side gains more."
+            },
+            "commercial": {
+              "description": "Sea trade through a commercial port. Absent: every trade pays percent.",
+              "type": "object",
+              "properties": {
+                "buildingId": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                  "description": "The building that makes a port a commercial port (in a sub-territory with a port)."
+                },
+                "percent": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 100,
+                  "description": "Whole percent of the partner's income a side earns instead of percent, when it holds a commercial port and the partner holds any port."
+                }
+              },
+              "required": [
+                "buildingId",
+                "percent"
+              ],
+              "additionalProperties": false
             },
             "resourceId": {
               "type": "string",
@@ -6709,22 +6893,12 @@
                                 "from": {
                                   "type": "string",
                                   "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-                                  "description": "The grantor, whose ground it is."
+                                  "description": "The grantor: Access covers every territory it holds."
                                 },
                                 "to": {
                                   "type": "string",
                                   "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
                                   "description": "The grantee."
-                                },
-                                "territoryIds": {
-                                  "minItems": 1,
-                                  "type": "array",
-                                  "items": {
-                                    "type": "string",
-                                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
-                                    "description": "Stable kebab-case identifier. Never shown to players."
-                                  },
-                                  "description": "Territories the grantor holds whole at the start."
                                 },
                                 "secret": {
                                   "description": "Refused by the loader: starting treaties are public, because the scenario file every player has holds them. Kept in the shape so the refusal can say why.",
@@ -6734,8 +6908,7 @@
                               },
                               "required": [
                                 "from",
-                                "to",
-                                "territoryIds"
+                                "to"
                               ],
                               "additionalProperties": false
                             }
@@ -10310,6 +10483,86 @@
                         "@data"
                       ],
                       "additionalProperties": false
+                    },
+                    {
+                      "description": "When the item lands, `factionId`'s trust in the item's faction moves by `amount`, through the same ledger and limits as every other change. The scenario's drift pulls it back over the turns that follow.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "trust-change"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "factionId": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                              "description": "The side whose trust in the item's faction moves."
+                            },
+                            "amount": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991,
+                              "description": "Points of trust (the ledger runs 0 to 100), positive or negative, applied once when the item lands. Needs a diplomacy block."
+                            }
+                          },
+                          "required": [
+                            "factionId",
+                            "amount"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "description": "A price that follows the item: `resources` leave the faction's stock at the start of each of the `turns` turns after it lands. What the stock cannot cover becomes a debt that the next income pays first.",
+                      "type": "object",
+                      "properties": {
+                        "@type": {
+                          "type": "string",
+                          "const": "later-cost"
+                        },
+                        "@data": {
+                          "type": "object",
+                          "properties": {
+                            "resources": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                                "description": "Stable kebab-case identifier. Never shown to players."
+                              },
+                              "additionalProperties": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "description": "Paid at the start of each of the next `turns` turns."
+                            },
+                            "turns": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "maximum": 20
+                            }
+                          },
+                          "required": [
+                            "resources",
+                            "turns"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "@type",
+                        "@data"
+                      ],
+                      "additionalProperties": false
                     }
                   ]
                 }
@@ -10500,6 +10753,18 @@
       "additionalProperties": false,
       "title": "Manifesting"
     },
+    "manifestRules": {
+      "type": "object",
+      "properties": {
+        "breakEvenCheck": {
+          "default": true,
+          "description": "true (default): an item that grants units must cost less than those units' recruit price, or carry a bonus effect besides the units, or a trade-off (trust-change below 0, later-cost, or excludedBy). The loader fails without it. Set false only while a scenario's cards are being reworked.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Which loader checks the scenario's manifest keeps."
+    },
     "theme": {
       "type": "object",
       "properties": {
@@ -10666,6 +10931,61 @@
       ],
       "additionalProperties": false,
       "description": "How the scenario looks. Absent means the game's own colours."
+    },
+    "pricing": {
+      "type": "object",
+      "properties": {
+        "paybackShare": {
+          "description": "Share of the game an item should pay for itself in (default 0.15).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "manpowerFunds": {
+          "description": "Funds-equivalent of one Manpower (default 1).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "rollPointValuePerTurn": {
+          "description": "Funds a turn that one roll point is worth to the side it helps (default 0.45).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "grantRatio": {
+          "description": "Share of its worth that a one-off grant is priced at (default 1).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "groundTurns": {
+          "description": "A hand-over of ground is priced at this many turns of the income it changes (default 5).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "jointAttackShare": {
+          "description": "Share of the named ground a promised joint attack is worth (default 0.5).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "openBooksValuePerTurn": {
+          "description": "Funds a turn that a standing view of a rival's books is worth (default 1).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "minimumPrice": {
+          "description": "The least price a positive value rounds to (default 1).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        }
+      },
+      "additionalProperties": false,
+      "description": "Price table constants for content authoring and the computer players. Absent, or any number left out: the default."
     }
   },
   "required": [

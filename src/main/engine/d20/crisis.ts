@@ -63,7 +63,7 @@ export function openCrises(draft: TurnDraft, crises: readonly Crisis[]): TurnDra
 /**
  * Each open crisis, before the standing battles: settled when the holder has granted the other
  * Military Access there (a treaty signed this turn counts), or when one side has no ground army
- * left there (it moved them all out, or lost them); ended when the two are already at war. At its
+ * left there (it moved them all out, or lost them; a crisis a hand-over began lasts while its holder holds the place whole, units or not); ended when the two are already at war. At its
  * deadline turn, unsettled, the two sides go to war by the same path as a declaration (their
  * treaties end, and the side that stayed without access leaves the pacts they share, a breach
  * charged at the income step), and they fight there in this turn's standing battle.
@@ -90,9 +90,13 @@ export function settleCrises(draft: TurnDraft): TurnDraft {
     const end = (how: CrisisEndedOutcome["how"]): void => {
       outcomes.push({ crisis, how, kind: "crisis-ended" });
     };
-    if (!there(crisis, crisis.holder) || !there(crisis, crisis.other)) end("withdrawn");
-    else if (hasMilitaryAccess(board, crisis.holder, crisis.other, crisis.territoryId))
-      end(secretAccess(board, crisis.holder, crisis.other, crisis.territoryId) ? "settled" : "access");
+    // A hand-over makes the receiver holder of ground it has not entered: it needs no units there. Any other crisis ends when the holder has none.
+    const holds =
+      there(crisis, crisis.holder) ||
+      (crisis.cause === "hand-over" && wholeHolder(scenario, board, crisis.territoryId, [crisis.holder]) !== undefined);
+    if (!holds || !there(crisis, crisis.other)) end("withdrawn");
+    else if (hasMilitaryAccess(board, crisis.holder, crisis.other))
+      end(secretAccess(board, crisis.holder, crisis.other) ? "settled" : "access");
     else if (atWar(diplomacyOf(board), crisis.holder, crisis.other)) end("war");
     else if (turn >= crisis.deadlineTurn) {
       const war = declareWar(board, crisis.other, crisis.holder, turn);
@@ -155,7 +159,7 @@ export function openUninvited(draft: TurnDraft): TurnDraft {
       if (
         other === holder ||
         hostile(scenario, board, other, holder) ||
-        hasMilitaryAccess(board, holder, other, territoryId) ||
+        hasMilitaryAccess(board, holder, other) ||
         inCrisis(board, territoryId, holder, other) !== undefined
       )
         continue;

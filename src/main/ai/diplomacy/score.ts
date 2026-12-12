@@ -18,7 +18,8 @@ import {
   type TreatyView
 } from "./facts";
 import type { Reason, Score, Verdict } from "../../engine/types";
-import { entriesFor, type Entry, type Terms } from "./value";
+import { entriesFor, hostility, type Entry, type Terms } from "./value";
+import { aiThresholdsOf } from "./thresholds";
 
 /**
  * The treaty scorer: what a whole draft is worth to one computer party, in Funds, from that
@@ -203,7 +204,7 @@ const mustHold = (view: TreatyView, faction: FactionId): ReadonlySet<TerritoryId
 };
 
 /**
- * Vetoes whatever it is paid: handing over its own objectives or its seat, a passage across them,
+ * Vetoes whatever it is paid: handing over its own objectives or its seat,
  * and handing a side the ground that would give it the victory. These are not weighed against a
  * threat or a price.
  */
@@ -218,9 +219,14 @@ function keepsWhatItMust(
   const { territories: threshold } = victoryThresholds(view.scenario);
   const progress = victoryProgress(view.scenario, view.state);
   draft.clauses.forEach((clause, index) => {
+    if (clause.type === "hand-ground" && clause.from === faction && held.has(clause.territoryId)) {
+      add({ amount: -veto, clause: index, code: "veto-keep", kind: clause.type });
+    }
+    // Access covers every territory it holds: never to a side it counts an enemy.
     if (
-      (clause.type === "hand-ground" && clause.from === faction && held.has(clause.territoryId)) ||
-      (clause.type === "passage" && clause.from === faction && clause.territoryIds.some((id) => held.has(id)))
+      clause.type === "passage" &&
+      clause.from === faction &&
+      hostility(view, faction, clause.to) >= aiThresholdsOf(view.scenario).enemyLevel
     ) {
       add({ amount: -veto, clause: index, code: "veto-keep", kind: clause.type });
     }

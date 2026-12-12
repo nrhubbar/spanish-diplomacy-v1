@@ -12,6 +12,7 @@
   }
 
   th[scope="row"],
+  th[scope="colgroup"],
   thead th:first-child {
     text-align: left;
   }
@@ -25,6 +26,17 @@
 
 .ledger-yield {
   color: var(--success);
+}
+
+// The name column takes what the two figures leave, so a territory's "1/2 held" note stays on its line.
+.ledger-yield,
+.ledger-value {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.ledger .ledger-yield {
+  white-space: normal;
 }
 
 .ledger {
@@ -42,8 +54,11 @@
 }
 
 .ledger-loss {
+  // Under the yield, so one contested row does not widen the figures' column for every row.
+  display: block;
+  max-width: 6ch;
+  margin-left: auto;
   color: var(--accent);
-  white-space: nowrap;
 }
 
 .ledger-fold {
@@ -54,6 +69,7 @@
   color: inherit;
   font: inherit;
   font-weight: 700;
+  text-align: left;
 
   &::before {
     content: "\25B8\00a0";
@@ -73,4 +89,36 @@
 .ledger tr[data-kind="expense"] .ledger-value,
 .ledger tr[data-kind="raid"] .ledger-value {
   color: var(--accent);
+}
+
+.ledger-title {
+  padding: 0.2rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.ledger .ledger-section th {
+  padding-top: 0.5rem;
+  font-weight: 700;
+}
+
+.ledger-fold-section,
+.ledger-partner {
+  display: inline-flex;
+  min-height: var(--tap, 56px);
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ledger-partner .flag {
+  flex: none;
+}
+
+.ledger-details {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  text-align: left;
+  overflow-wrap: anywhere;
 }

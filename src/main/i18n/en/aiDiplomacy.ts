@@ -13,7 +13,7 @@ export const aiDiplomacy = addMessages({
   "aiDiplomacy.wantGain": "They covet {place}.",
   "aiDiplomacy.wantGainAnywhere": "They want to be free to act against ground they covet.",
   "aiDiplomacy.wantCost": "They do not want to lose {place}.",
-  "aiDiplomacy.wantCostAnywhere": "They have designs on ground held by a side in this treaty.",
+  "aiDiplomacy.wantCostAnywhere": "They have designs on ground held by a faction in this treaty.",
   "aiDiplomacy.distrustYou": "They don't trust you yet.",
   "aiDiplomacy.distrustSide": "They don't trust {side} yet.",
   "aiDiplomacy.trustSide": "They trust {side}'s word.",

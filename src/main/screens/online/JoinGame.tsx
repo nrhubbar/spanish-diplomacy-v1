@@ -15,6 +15,7 @@ import { Progress, useHeadingFocus } from "./common";
 import { useRemoteAction } from "./remoteAction";
 import { cleanCode, looksLikeCode } from "./joinLink";
 import { turnTimeWords } from "../../presentation/screens/online/timeWords";
+import { LucideIcon } from "../../components/icons/lucide";
 
 /** Join with a code: type it (or arrive with it from a link), see the game, take a side or ask to take one over. */
 export function JoinGame({ remote }: { readonly remote: Remote }): JSX.Element {
@@ -202,7 +203,13 @@ export function JoinGame({ remote }: { readonly remote: Remote }): JSX.Element {
         )}
         <Progress busy={finding.busy} problem={finding.problem} />
         <div className="screen-actions">
-          <button aria-disabled={finding.busy !== undefined} disabled={finding.busy !== undefined} type="submit">
+          <button
+            aria-disabled={finding.busy !== undefined}
+            className="with-icon"
+            disabled={finding.busy !== undefined}
+            type="submit"
+          >
+            <LucideIcon name="search" />
             {t("online.join.find")}
           </button>
         </div>
@@ -293,11 +300,13 @@ export function JoinGame({ remote }: { readonly remote: Remote }): JSX.Element {
           <div className="screen-actions">
             {mine ? (
               <button
+                className="with-icon"
                 onClick={() => {
                   void navigate(onlinePaths.game(game.gameId), { replace: true });
                 }}
                 type="button"
               >
+                <LucideIcon name={started ? "play" : "log-in"} />
                 {started ? t("onlineMore.join.play") : t("online.join.open")}
               </button>
             ) : null}

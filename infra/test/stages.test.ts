@@ -218,7 +218,9 @@ test("every IAM role in the dev templates carries the permissions boundary; prod
       roles++;
     }
   }
-  assert.equal(roles, 2 + 6); // the deploy role and the gate function's role, then the game API's six: allow-list, game, purge, turn, and the socket's authorizer and handler
+  // The deploy role and the gate function's role, then the game API's nine: allow-list, game, purge, turn, the
+  // socket's authorizer and handler, and the job path's worker, pipe and state machine.
+  assert.equal(roles, 2 + 9);
   assert.equal(
     JSON.stringify(template(app, "SpanishDiplomacyGithubDeploy").toJSON()).includes("PermissionsBoundary"),
     false

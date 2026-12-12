@@ -28,7 +28,7 @@ const reopen = (h: Harness, person: "ana" | "bea", factionId: string, gameId: st
 const stopWithoutResolver = (h: Harness, person: "ana" | "bea", factionId: string, gameId: string) =>
   handle(
     "StopSeat",
-    { ...h.deps, resolve: () => Promise.reject(new Error("down")) },
+    { ...h.deps, startJob: () => Promise.reject(new Error("down")) },
     { playerId: people[person] },
     { factionId, gameId, revision: 0, turnNumber: 1 }
   );
@@ -105,7 +105,7 @@ describe("StartSeat with reopen", () => {
     expect(await h.store.getDeadline(gameId as GameId)).toEqual(own);
     // The sweep finds nothing due: the turn is not played over the reopened seat.
     const swept = await sweepDeadlines(turnDeps(h));
-    expect(swept.results).toEqual([]);
+    expect(swept.requested).toEqual([]);
     expect(
       (await h.store.loadGame(gameId as GameId, { now: h.clock.now, turns: "none" }))?.record.state.turnNumber
     ).toBe(1);
@@ -124,7 +124,7 @@ describe("StartSeat with reopen", () => {
     expect(await h.store.getDeadline(gameId as GameId)).toBeDefined();
     await reopen(h, "ana", republic, gameId);
     expect(await h.store.getDeadline(gameId as GameId)).toBeUndefined();
-    expect((await sweepDeadlines(turnDeps(h))).results).toEqual([]);
+    expect((await sweepDeadlines(turnDeps(h))).requested).toEqual([]);
     expect((await resolveTurn(turnDeps(h), gameId as GameId, "all-sent")).outcome).toBe("not-ready");
   });
 

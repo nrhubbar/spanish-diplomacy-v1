@@ -16,7 +16,7 @@ import type { DeadlineChange, GameMeta } from "../store/port";
  * field on the record stays private until it is named here. Nothing here reads or copies entropy.
  */
 
-export type ApiStatus = "ENDED" | "LOBBY" | "PLAYING" | "STOPPED";
+export type ApiStatus = "ENDED" | "LOBBY" | "PLAYING" | "SETTING_UP" | "STOPPED" | "STUCK";
 
 export interface SeatView {
   readonly factionId: string;
@@ -28,6 +28,8 @@ export interface SeatView {
   readonly ready?: true;
   /** Lobby: the person who holds the side is the host. */
   readonly host?: true;
+  /** A person holds it and has chosen a display name. */
+  readonly name?: string;
   /** Someone asked the host to take this computer seat (the host sees every request; others only their own). */
   readonly requested?: boolean;
   /** Mine: I have sent and may take my orders back (not past its limit, others still planning, the game has more than one person). */
@@ -150,6 +152,8 @@ export interface GameShape {
   readonly gameId: string;
   /** The caller is the host. */
   readonly host: boolean;
+  /** The host's display name, when they have chosen one. */
+  readonly hostName?: string;
   /** Shown to the host and to seat holders only. */
   readonly inviteCode?: string;
   /**
@@ -165,14 +169,13 @@ export interface GameShape {
   readonly version: number;
 }
 
-export const apiStatus = (record: GameRecord): ApiStatus =>
-  record.status === "ended"
-    ? "ENDED"
-    : record.phase === "lobby"
-      ? "LOBBY"
-      : record.status === "stopped"
-        ? "STOPPED"
-        : "PLAYING";
+export function apiStatus(record: GameRecord): ApiStatus {
+  if (record.status === "setting-up") return "SETTING_UP";
+  if (record.status === "stuck") return "STUCK";
+  if (record.status === "ended") return "ENDED";
+  if (record.phase === "lobby") return "LOBBY";
+  return record.status === "stopped" ? "STOPPED" : "PLAYING";
+}
 
 /**
  * The deadline to state when a turn opens (a game starts or resumes): the turn service's rule,
@@ -206,7 +209,8 @@ export function gameShape(
   record: GameRecord,
   meta: GameMeta,
   caller: PlayerId,
-  deadline?: number
+  deadline?: number,
+  names: Readonly<Record<string, string>> = {}
 ): GameShape {
   const host = meta.hostId === caller;
   const mine = seatsOf(scenario, record, caller);
@@ -233,6 +237,7 @@ export function gameShape(
           record.orders[faction.id]?.ended === false,
         ...(person && record.ready?.includes(faction.id) === true ? { ready: true as const } : {}),
         ...(person && seat.playerId === meta.hostId ? { host: true as const } : {}),
+        ...(person && names[seat.playerId] !== undefined ? { name: names[seat.playerId] } : {}),
         ...(asked ? { requested: true } : {}),
         ...(person && seat.playerId === caller && canReopen(record, faction.id) ? { reopenable: true } : {})
       };
@@ -241,6 +246,7 @@ export function gameShape(
     timerMinutes: record.timerMinutes,
     turnNumber: record.state.turnNumber,
     version: record.version,
+    ...(names[meta.hostId] === undefined ? {} : { hostName: names[meta.hostId] }),
     ...(deadline === undefined ? {} : { deadline }),
     ...(record.status === "stopped" && record.stopReason !== undefined ? { reason: record.stopReason } : {}),
     ...(host || mine.length > 0 ? { inviteCode: meta.inviteCode } : {})

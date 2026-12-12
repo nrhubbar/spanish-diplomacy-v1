@@ -5,6 +5,7 @@ import { turnLabel } from "../presentation/turn/calendar";
 import { beginPlanning } from "../state/gameActions";
 import "../i18n/en/app";
 import { useT } from "../i18n/useT";
+import { LucideIcon } from "../components/icons/lucide";
 
 /** Private handoff between people sharing the device. Shows no orders. */
 export function HandoffScreen(): JSX.Element {
@@ -27,12 +28,14 @@ export function HandoffScreen(): JSX.Element {
       </p>
       <div className="screen-actions">
         <button
+          className="with-icon"
           onClick={() => {
             dispatch(beginPlanning());
           }}
           type="button"
         >
-          {t("app.handoff.continue", { side: next.name })}
+          <LucideIcon name="play" />
+          {t("app.handoff.continue")}
         </button>
       </div>
     </main>

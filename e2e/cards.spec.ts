@@ -1,6 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForCameraStill } from "./mapCamera";
 import { cardHost, endTurn, openFold, selectTerritory, startGame } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/buy";
 
 // Aircraft on their side's marker, the Recruit fold-outs, and the battle report's ledger.
 
@@ -93,7 +95,7 @@ for (const { text, width } of [
     ).toEqual([]);
     await selectTerritory(page, "madrid");
     await openFold(page, "recruit");
-    const list = cardHost(page).getByRole("list", { exact: true, name: "Units to raise" });
+    const list = cardHost(page).getByRole("list", { exact: true, name: t("buy.typesLabel") });
     await expect(list.locator(".buy-detail").first()).toBeVisible();
     // Nothing in the card runs past its own box, nor any row past the list.
     const wide = await page.evaluate(() => {

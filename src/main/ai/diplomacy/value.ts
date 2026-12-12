@@ -1,7 +1,15 @@
 import { joinsAs } from "../sides";
-import { suggestedPrice, DEFAULT_PRICE_CONSTANTS, type PriceConstants } from "../../engine/economy/pricing";
+import {
+  suggestedPrice,
+  paybackTurns,
+  DEFAULT_PRICE_CONSTANTS,
+  priceConstantsOf,
+  type PriceConstants
+} from "../../engine/economy/pricing";
+import { aiThresholdsOf } from "./thresholds";
 import { stance } from "../../engine/diplomacy/trust";
 import { diplomacyOf } from "../../engine/diplomacy/state";
+import { tradePercent } from "../../engine/diplomacy/income";
 import { itemOf } from "../../engine/manifest/items";
 import type {
   AiDiplomacyRules,
@@ -17,6 +25,7 @@ import {
   exposure,
   fearOf,
   groundIncome,
+  heldWhole,
   holderOfTerritory,
   resourceIncome,
   strengthOf,
@@ -52,9 +61,9 @@ export interface Terms {
 export function constantsOf(view: TreatyView): PriceConstants {
   const rules = view.scenario.ai.diplomacy as AiDiplomacyRules;
   return {
-    ...DEFAULT_PRICE_CONSTANTS,
+    ...priceConstantsOf(view.scenario),
     promiseBaseWeight: rules.scorer.promiseWeight,
-    tradeRate: (view.scenario.diplomacy?.trade.percent ?? 15) / 100
+    tradeRate: (view.scenario.diplomacy?.trade.percent ?? DEFAULT_PRICE_CONSTANTS.tradeRate * 100) / 100
   };
 }
 
@@ -69,11 +78,12 @@ export function hostility(view: TreatyView, from: FactionId, toward: FactionId):
   if (standing === -1) return 1;
   if (standing === 1) return -0.5;
   const trust = trustIn(view, from, toward);
-  return trust < 35 ? 0.7 : trust >= 65 ? -0.3 : 0.3;
+  const { coldTrust, warmTrust } = aiThresholdsOf(view.scenario);
+  return trust < coldTrust ? 0.7 : trust >= warmTrust ? -0.3 : 0.3;
 }
 
 const rateOf = (view: TreatyView, resourceId: ResourceId): number =>
-  resourceId === view.scenario.diplomacy?.trade.resourceId ? 1 : DEFAULT_PRICE_CONSTANTS.manpowerFunds;
+  resourceId === view.scenario.diplomacy?.trade.resourceId ? 1 : priceConstantsOf(view.scenario).manpowerFunds;
 
 const money = (view: TreatyView, resourceId: ResourceId, amount: number, motives: AiMotives): number => {
   const rules = view.scenario.ai.diplomacy as AiDiplomacyRules;
@@ -109,10 +119,10 @@ function clauseEntries(
       return flow(clause, party, money(view, clause.resourceId, clause.amount, motives), turns);
     case "hand-ground": {
       const worth = price(view, {
-        incomeFundsPerTurn: groundIncome(view, clause.territoryId, clause.subTerritoryId),
+        incomeFundsPerTurn: groundIncome(view, clause.territoryId),
         type: "hand-over-ground"
       });
-      const want = clause.subTerritoryId === undefined ? wantOf(view.scenario, motives, party, clause.territoryId) : 0;
+      const want = wantOf(view.scenario, motives, party, clause.territoryId);
       if (clause.to === party)
         return [
           { amount: worth, code: "clause" },
@@ -144,22 +154,37 @@ function clauseEntries(
     }
     case "passage": {
       if (clause.from === party) {
-        const scale = Math.min(1, clause.territoryIds.length / 4);
+        const scale = Math.min(1, heldWhole(view, party).length / 4);
         const threat =
           fearOf(motives, clause.to) *
-          (exposure(view, clause.to, party, clause.territoryIds) +
-            scorer.unitThreat * strengthOf(view, clause.to) * scale);
-        return [{ amount: -price(view, { threatFundsPerTurn: threat, turns, type: "passage" }), code: "clause" }];
+          (exposure(view, clause.to, party) + scorer.unitThreat * strengthOf(view, clause.to) * scale);
+        // Access covers its whole country: a seat or objective inside it costs what the side wants it for, once, on top of the threat.
+        const entry = view.scenario.index.factions.get(party);
+        const vital = new Set([
+          ...(entry?.objectiveTerritoryIds ?? []),
+          ...(entry?.seatTerritoryId === undefined ? [] : [entry.seatTerritoryId])
+        ]);
+        const premium = heldWhole(view, party)
+          .filter((id) => vital.has(id))
+          .reduce((sum, id) => sum + wantOf(view.scenario, motives, party, id), 0);
+        return [
+          { amount: -price(view, { threatFundsPerTurn: threat, turns, type: "passage" }) - premium, code: "clause" }
+        ];
       }
       if (clause.to !== party) return [];
-      const wanted = clause.territoryIds.reduce((sum, id) => sum + wantOf(view.scenario, motives, party, id), 0);
+      const wanted = heldWhole(view, clause.from).reduce(
+        (sum, id) => sum + wantOf(view.scenario, motives, party, id),
+        0
+      );
       return [{ amount: scorer.passageUse * turns + wanted * 0.2, code: "clause" }];
     }
     case "trade-agreement": {
       if (clause.a !== party && clause.b !== party) return [];
+      // Each side earns its percent of the partner's income (`engine/diplomacy/income.ts`).
       const paid = view.scenario.diplomacy?.trade.resourceId as ResourceId;
-      const smaller = Math.min(resourceIncome(view, clause.a, paid), resourceIncome(view, clause.b, paid));
-      const gain = Math.floor(constantsOf(view).tradeRate * smaller + 1e-9);
+      const partner = clause.a === party ? clause.b : clause.a;
+      const rate = tradePercent(view.scenario, view.state, party, partner) / 100;
+      const gain = Math.floor(rate * resourceIncome(view, partner, paid) + 1e-9);
       return [{ amount: gain * turns, code: "clause" }];
     }
     case "non-aggression":
@@ -175,7 +200,7 @@ function clauseEntries(
       return clause.party === party ? [{ amount: -lost, code: "clause" }] : [];
     }
     case "open-books": {
-      const worth = (price(view, { type: "open-books" }) * turns) / 4.5;
+      const worth = (price(view, { type: "open-books" }) * turns) / paybackTurns(constantsOf(view));
       if (clause.viewer === party) return [{ amount: worth, code: "clause" }];
       return clause.shown === party ? [{ amount: -worth * (1 + fearOf(motives, clause.viewer)), code: "clause" }] : [];
     }
@@ -216,8 +241,8 @@ function nonAggression(
     const enemies = view.scenario.factions.filter(
       (faction) =>
         !clause.members.includes(faction.id) &&
-        hostility(view, party, faction.id) >= 0.7 &&
-        hostility(view, other, faction.id) >= 0.7
+        hostility(view, party, faction.id) >= aiThresholdsOf(view.scenario).enemyLevel &&
+        hostility(view, other, faction.id) >= aiThresholdsOf(view.scenario).enemyLevel
     );
     const together =
       scorer.pactValue * turns * (0.3 + enemies.reduce((sum, faction) => sum + fearOf(motives, faction.id), 0));

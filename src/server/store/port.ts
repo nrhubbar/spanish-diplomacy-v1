@@ -80,12 +80,37 @@ export interface NewStoredGame {
   readonly deadline?: DeadlineChange;
   readonly hostId: PlayerId;
   readonly inviteCode: string;
+  /** Work to ask for in the same step (a new game's setup). */
+  readonly job?: Job;
   readonly record: GameRecord;
 }
+
+/**
+ * Work the data store asks for. The APIs never run it: they write its JOB item (`GAME#<id>` /
+ * `JOB#setup` or `JOB#resolve#<turn>`), the table's stream sees the item arrive, and a worker runs it
+ * (`src/server/worker/`), then deletes the item. Only these fields are kept: never entropy, seats or orders.
+ */
+export type Job =
+  | { readonly gameId: GameId; readonly kind: "setup" }
+  | { readonly gameId: GameId; readonly kind: "resolve"; readonly turnNumber: number };
+
+/** A JOB item as stored: the job and when it was asked for. */
+/**
+ * How old a job's item must be before asking again replaces it: longer than the job state
+ * machine's worst run (its tries and waits, then its fail step), so a job still at work is never
+ * started twice by the sweep.
+ */
+export const jobStaleMs = 15 * 60_000;
+
+export type StoredJob = Job & { readonly createdAt: number };
 
 /** `contention`: other transactions kept touching the game; the store retried and gave up. Try the whole request again; it is not a lost update. */
 export type CreateResult =
   { readonly ok: true } | { readonly ok: false; readonly reason: "contention" | "game-exists" | "invite-code-taken" };
+
+/** `name-taken`: another player holds the name, ignoring case. `contention`: other writes kept touching it; try again. */
+export type SetNameResult =
+  { readonly ok: true } | { readonly ok: false; readonly reason: "contention" | "name-taken" };
 
 export type SaveResult =
   | { readonly ok: true }
@@ -98,6 +123,8 @@ export type SaveResult =
 export interface SaveChange {
   /** Set the game's deadline (replacing any), or `"clear"` it. Absent leaves it alone. */
   readonly deadline?: DeadlineChange;
+  /** Work to ask for in the same step: its JOB item is written with the save. */
+  readonly job?: Job;
   /** Turns that resolved with this save, in order: their numbers must follow `turnCount` by one. */
   readonly newTurns?: readonly TurnRecord[];
 }
@@ -185,6 +212,8 @@ export interface GameStore {
   createGame(game: NewStoredGame, now: number): Promise<CreateResult>;
   /** `purgeGame` for a game the caller knows. */
   deleteGame(gameId: GameId): Promise<void>;
+  /** Forgets a job's item (its work is done). Finding none is fine. */
+  deleteJob(job: Job): Promise<void>;
   /** The deadlines that have passed by `now`, earliest first. */
   dueDeadlines(now: number, limit: number): Promise<readonly Deadline[]>;
   /** When the store will drop the game, in seconds since the epoch; `undefined` for no such game. */
@@ -192,8 +221,12 @@ export interface GameStore {
   getDeadline(gameId: GameId): Promise<Deadline | undefined>;
   /** The games a player holds a seat in, newest first, skipping expired ones. Lists may lag a write by a moment on DynamoDB. */
   listGames(playerId: PlayerId, now: number, page?: PageRequest): Promise<Page<GameSummary>>;
+  /** The display names of these players, for those who have set one (others are absent). */
+  getNames(playerIds: readonly PlayerId[]): Promise<Readonly<Record<string, string>>>;
   /** A game's connections, in no order. */
   listConnections(gameId: GameId): Promise<readonly Connection[]>;
+  /** A game's JOB items (work asked for and not yet done), in key order. */
+  listJobs(gameId: GameId): Promise<readonly StoredJob[]>;
   loadByInviteCode(inviteCode: string, options: LoadOptions): Promise<StoredGame | undefined>;
   loadGame(gameId: GameId, options: LoadOptions): Promise<StoredGame | undefined>;
   /** One resolved turn, with its entropy, for replay. */
@@ -215,6 +248,22 @@ export interface GameStore {
   purgeGame(gameId: GameId, known?: { readonly inviteCode?: string }): Promise<void>;
   /** A game's entries in one channel, in sequence order. */
   readItems(gameId: GameId, channel: string, request?: ReadItems): Promise<readonly StoredLogItem[]>;
+  /**
+   * Asks for a job on its own (the sweep, for a turn whose deadline has passed; a repeated End
+   * Turn). An item older than `jobStaleMs` (left behind: no run lasts that long) is removed first;
+   * then the item is written only if there is none, so the stream sees an INSERT exactly when a new
+   * run is wanted, and a job still running or retrying is not started a second time. Answers
+   * whether it wrote the item (`false`: one is there, its run under way). Running a job twice is
+   * safe all the same: every job is idempotent.
+   */
+  requestJob(job: Job, now: number): Promise<boolean>;
+  /**
+   * Gives a player a display name, unique ignoring case (`name` is already checked against the rules).
+   * One step: the name's own item is written only where no other player holds it, and the old
+   * name's item is removed, so a name is never held twice and a freed name is free at once.
+   * The same name again, or a change of case only, succeeds.
+   */
+  setName(playerId: PlayerId, name: string, now: number): Promise<SetNameResult>;
   /** Forgets a connection by its id alone, which is all a socket's disconnect knows. */
   removeConnection(connectionId: string): Promise<void>;
   /**

@@ -30,6 +30,7 @@ import { flavorKey } from "../presentation/battle/text";
 import "../i18n/en/shell";
 import "../i18n/en/summary";
 import { useT } from "../i18n/useT";
+import { LucideIcon } from "../components/icons/lucide";
 
 type ResultSession = Extract<Session, { readonly phase: "resolution" | "game-over" }>;
 
@@ -126,7 +127,7 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
     plannedOrders: [],
     selectedUnitIds: new Set()
   };
-  const more = useMore({ game: game.state, scenario, view });
+  const more = useMore({ scenario });
   const top = { scenario, state: result.finalState, viewer };
   const cards: Readonly<Record<Exclude<Card, "none">, () => CardContent>> = {
     orders: () => ({
@@ -172,11 +173,13 @@ function Results({ session }: { readonly session: ResultSession }): JSX.Element 
     }
   ];
   const main = over ? (
-    <button className="main-button" onClick={() => dispatch(openSetup())} type="button">
+    <button className="main-button with-icon" onClick={() => dispatch(openSetup())} type="button">
+      <LucideIcon name="plus" />
       {t("shell.bar.newCampaign")}
     </button>
   ) : (
-    <button className="main-button" onClick={() => dispatch(startNextTurn())} type="button">
+    <button className="main-button with-icon" onClick={() => dispatch(startNextTurn())} type="button">
+      <LucideIcon name="play" />
       {t("shell.bar.planTurn")}
     </button>
   );

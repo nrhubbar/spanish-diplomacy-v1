@@ -404,27 +404,27 @@ describe("the voices block is checked as the scenario loads", () => {
       problemsOf((document) => {
         delete document.voices.understand.keywords["join"];
       })
-    ).toContain('missing the intent "join"');
+    ).toContain('missing the intent "join"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.understand.keywords["gossip"] = { strong: ["x"], weak: ["y"] };
       })
-    ).toContain("not an intent of the chat engine");
+    ).toContain("not an intent of the chat engine"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         delete document.voices.assign["north"];
       })
-    ).toContain('missing a voice for "north"');
+    ).toContain('missing a voice for "north"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.assign["north"] = "ghost";
       })
-    ).toContain('unknown voice "ghost"');
+    ).toContain('unknown voice "ghost"'); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.assign["nobody"] = "republican";
       })
-    ).toContain('unknown faction "nobody"');
+    ).toContain('unknown faction "nobody"'); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("refuses bands out of order, tone that could sway more than 2, and limits the scenario cannot hold", () => {
@@ -432,24 +432,24 @@ describe("the voices block is checked as the scenario loads", () => {
       problemsOf((document) => {
         document.voices.bands = { hostile: 50, neutral: 70, wary: 40 };
       })
-    ).toContain("must rise in that order");
+    ).toContain("must rise in that order"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.tone.perTurn = 1.5;
       })
-    ).toContain("more than the 2 the treaty score allows");
+    ).toContain("more than the 2 the treaty score allows"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.tone.step = 1.2;
         document.voices.tone.perTurn = 0.5;
         document.voices.tone.fade = [1];
       })
-    ).toContain("larger than the points one turn may hold");
+    ).toContain("larger than the points one turn may hold"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.limits["groupMax"] = 5;
       })
-    ).toContain("more than the scenario has factions");
+    ).toContain("more than the scenario has factions"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.limits["groupMin"] = 3;
@@ -464,31 +464,31 @@ describe("the voices block is checked as the scenario loads", () => {
       problemsOf((document) => {
         document.voices.lines["attack"]!["maybe"] = ["Maybe."];
       })
-    ).toContain("not a claim of that intent");
+    ).toContain("not a claim of that intent"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.lines["gossip"] = { yes: ["Yes."] };
       })
-    ).toContain("not an intent of the chat engine");
+    ).toContain("not an intent of the chat engine"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.lines["attack"]!["yes"] = ["One.", "Two."];
       })
-    ).toContain("needs at least three variants");
+    ).toContain("needs at least three variants"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         delete document.voices.lines["talk"];
       })
-    ).toContain("voices.lines.talk.friendly: needs a line");
+    ).toContain("voices.lines.talk.friendly: needs a line"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.lines["attack"]!["yes"] = ["Yes, {faction}.", "Two.", "Three."];
       })
-    ).toContain("A line may hold only the slots");
+    ).toContain("A line may hold only the slots"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       problemsOf((document) => {
         document.voices.voices["republican"]!.lines = { attack: { maybe: ["x"] } };
       })
-    ).toContain("not a claim of that intent");
+    ).toContain("not a claim of that intent"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 });

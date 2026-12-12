@@ -22,6 +22,8 @@ import { createScenarioRegistry } from "../../main/scenarios/registry";
 import { builtInSources } from "../../main/scenarios/builtInSources";
 import { load } from "../manifest/fixture";
 import { body, rules, signed, treasuryOf, turn } from "./fixture";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/diplomacy";
 
 const red = "red" as FactionId;
 const blue = "blue" as FactionId;
@@ -169,6 +171,18 @@ describe("give-item at reveal", () => {
     expect(standing(scene, result.finalState, blue, "roll-modifier")).toHaveLength(1);
   });
 
+  it("keeps what the receiver still owes for its own finished items", () => {
+    const state = board();
+    const manifest = state.manifest as NonNullable<GameState["manifest"]>;
+    const owing = [{ itemId: id("drill"), resources: { funds: 1 } as never, turnsLeft: 2 }];
+    const owed = {
+      ...state,
+      manifest: { ...manifest, factions: { ...manifest.factions, [blue]: { ...entryOf(state, blue), owing } } }
+    };
+    // One payment falls due in the same turn, so one is left.
+    expect(entryOf(given(owed).finalState, blue).owing).toEqual([{ ...owing[0], turnsLeft: 1 }]);
+  });
+
   it("gives unit unlocks, and satisfies item-done conditions of other items", () => {
     const result = turn(scene, signed(scene, board(), red, body([red, blue], [give(red, blue, "tank-doctrine")])));
     expect(unlockedTypes(scene, result.finalState, blue).has("tank" as never)).toBe(true);
@@ -313,13 +327,13 @@ describe("what seats see", () => {
       );
 
   it("writes one line for the receiver and one for the giver", () => {
-    expect(line(blue)).toEqual(["Red League gave you radios."]);
-    expect(line(red)).toEqual(["You gave Blue Union radios."]);
+    expect(line(blue)).toEqual([t("diplomacy.itemGot", { from: "Red League", item: "radios" })]);
+    expect(line(red)).toEqual([t("diplomacy.itemGave", { item: "radios", to: "Blue Union" })]);
     expect(
       diplomacyLines["treaty-item"](result.outcomes.find((outcome) => outcome.kind === "treaty-item") as never, {
         scenario: scene
       })
-    ).toBe("Blue Union received radios from Red League.");
+    ).toBe(t("diplomacy.item", { from: "Red League", item: "radios", to: "Blue Union" }));
   });
 
   it("shows how an item came to its owner only, and finished items to everyone", () => {

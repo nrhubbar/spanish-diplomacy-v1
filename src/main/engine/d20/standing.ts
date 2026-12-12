@@ -147,7 +147,7 @@ function standingSite(
   const attacking = new Set([role.attacker, ...(role.extraAttackers ?? [])]);
   const beside = (unit: UnitState): boolean =>
     unit.factionId === defender ||
-    (!attacking.has(unit.factionId) && hasMilitaryAccess(board, defender, unit.factionId, territoryId));
+    (!attacking.has(unit.factionId) && hasMilitaryAccess(board, defender, unit.factionId));
   const defenders = present.filter(beside);
   if (!defenders.some((unit) => unit.factionId === defender)) return undefined;
   // A crisis pair is not at war until its deadline: the other side does not attack before then.
@@ -353,7 +353,7 @@ function standingStory(
     defenders: factionsIn(defenders).map((factionId) => ({
       factionId,
       // A guest under secret access is told as a defender: others do not learn of the access.
-      guest: factionId !== defender && !secretAccess(board, defender, factionId, territoryId),
+      guest: factionId !== defender && !secretAccess(board, defender, factionId),
       value: fightingSide(
         scenario,
         start,

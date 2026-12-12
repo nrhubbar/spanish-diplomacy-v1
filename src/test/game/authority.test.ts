@@ -8,6 +8,7 @@ import { createLocalHost, runHostClock } from "../../main/game/localHost";
 import { playerView } from "../../main/game/projection";
 import { applyCommand, createGame, drawEntropy, expire, expireTurn, recordProblem } from "../../main/game/service";
 import {
+  recordSchemaVersion,
   rulesVersion,
   type GameCommand,
   type GameId,
@@ -79,7 +80,7 @@ function play(record: GameRecord, playerId: PlayerId, command: GameCommand, now 
   return result.record;
 }
 
-describe("B1, S1, S2: every submission is checked against its sender", () => {
+describe("every submission is checked against its sender", () => {
   it("refuses a forged faction, another side's unit and a copied order, and changes nothing", () => {
     const record = twoHumans();
     const before = JSON.stringify(record);
@@ -123,7 +124,7 @@ describe("B1, S1, S2: every submission is checked against its sender", () => {
   });
 });
 
-describe("B2, S3: hostile and over-limit payloads are refused as data", () => {
+describe("hostile and over-limit payloads are refused as data", () => {
   const base = { factionId: republic, kind: "save-orders", orders: [], revision: 1, turnNumber: 1 };
   const move = { factionId: republic, from: "a", kind: "move", to: "b", unitId: "u" };
   const throwing = { ...base };
@@ -208,7 +209,7 @@ describe("B2, S3: hostile and over-limit payloads are refused as data", () => {
   });
 });
 
-describe("B3: game, turn and revision", () => {
+describe("game, turn and revision", () => {
   it("refuses a turn that is late or early, and a game the host does not hold, with nothing changed", () => {
     const record = twoHumans();
     for (const turnNumber of [0, 2, 99]) {
@@ -327,7 +328,7 @@ describe("bounded submissions", () => {
   });
 });
 
-describe("B4: views are built by allow-list", () => {
+describe("views are built by allow-list", () => {
   const marker = (name: string) => `MARK-${name}`;
   function marked(record: GameRecord): GameRecord {
     const withMark = <T extends object>(value: T, name: string): T => ({ ...value, [marker(name)]: marker(name) });
@@ -425,7 +426,7 @@ describe("B4: views are built by allow-list", () => {
   });
 });
 
-describe("B7: humans plan at the same time", () => {
+describe("humans plan at the same time", () => {
   it("lets two players save and end in any order, with the same turn as the result", () => {
     const run = (first: "ana" | "ben") => {
       let record = twoHumans();
@@ -460,7 +461,7 @@ describe("B7: humans plan at the same time", () => {
   });
 });
 
-describe("B8: the server owns the clock", () => {
+describe("the server owns the clock", () => {
   it("stores the deadline in the record and, at it, resolves on the last saved orders of a seat that never ended", () => {
     let record = twoHumans(1, 1000);
     expect(record.clocks[republic]).toEqual({ budgetMs: 120_000, runningSince: 1000, spentMs: 0 });
@@ -568,10 +569,10 @@ describe("B8: the server owns the clock", () => {
   });
 });
 
-describe("B9, B10: versions are recorded and a mismatch is refused cleanly", () => {
+describe("versions are recorded and a mismatch is refused cleanly", () => {
   it("records schema, rules and scenario versions in plain JSON", () => {
     const record = twoHumans();
-    expect(record).toMatchObject({ rulesVersion, scenarioVersion: "v", schemaVersion: 2 });
+    expect(record).toMatchObject({ rulesVersion, scenarioVersion: "v", schemaVersion: recordSchemaVersion });
     expect(JSON.parse(JSON.stringify(record))).toEqual(record);
   });
 

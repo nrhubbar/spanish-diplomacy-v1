@@ -5,7 +5,7 @@ import { addMessages } from "../index";
  * line may be used when): a staff officer's note, restrained and factual, past tense.
  *
  * Era-neutral, so Spain 1936 and Europe 1805 both read right: no aircraft, lorries, rail, wire or
- * radio. Sides are "the attackers" and "the defenders", never named: scenario side names do not
+ * radio. Factions are "the attackers" and "the defenders", never named: scenario faction names do not
  * all take "the". `{unit}` is a unit's name, `{losses}` a number of men.
  */
 export const dispatch = addMessages({
@@ -44,14 +44,14 @@ export const dispatch = addMessages({
   "dispatch.attackerDemoralized.cityOrigin":
     "The attack came apart short of {city}. Its columns are regrouping at {origin}.",
 
-  "dispatch.bothDemoralized.title": "Both sides demoralized",
+  "dispatch.bothDemoralized.title": "Both factions demoralized",
   "dispatch.bothDemoralized.1":
-    "Neither side could hold the field at {territory}. Both withdrew, shaken and short of ammunition.",
+    "Neither faction could hold the field at {territory}. Both withdrew, shaken and short of ammunition.",
   "dispatch.bothDemoralized.2":
-    "A day of confused fighting around {territory} settled nothing. Both sides are badly shaken.",
-  "dispatch.bothDemoralized.3": "Both sides fought themselves to a standstill at {territory}.",
-  "dispatch.bothDemoralized.4": "The fighting at {territory} ended with neither side willing to go on.",
-  "dispatch.bothDemoralized.city": "Fighting before {city} ended in exhaustion on both sides.",
+    "A day of confused fighting around {territory} settled nothing. Both factions are badly shaken.",
+  "dispatch.bothDemoralized.3": "Both factions fought themselves to a standstill at {territory}.",
+  "dispatch.bothDemoralized.4": "The fighting at {territory} ended with neither faction willing to go on.",
+  "dispatch.bothDemoralized.city": "Fighting before {city} ended in exhaustion on both factions.",
 
   "dispatch.defenderDemoralized.title": "Defender demoralized",
   "dispatch.defenderDemoralized.1":
@@ -64,7 +64,7 @@ export const dispatch = addMessages({
 
   "dispatch.defenderExchange.title": "Exchange",
   "dispatch.defenderExchange.1":
-    "Both sides paid heavily at {territory}. The attackers lost {losses, plural, one {# man} other {# men}}.",
+    "Both factions paid heavily at {territory}. The attackers lost {losses, plural, one {# man} other {# men}}.",
   "dispatch.defenderExchange.2":
     "The fighting for {territory} was close and costly. The attackers lost {losses, plural, one {# man} other {# men}}.",
   "dispatch.defenderExchange.3":
@@ -74,7 +74,7 @@ export const dispatch = addMessages({
   "dispatch.defenderExchange.taken":
     "The attackers took {territory}, but the defenders contested every yard. The cost was {losses, plural, one {# man} other {# men}}.",
   "dispatch.defenderExchange.taken2":
-    "{territory} has changed hands at heavy cost to both sides. The attackers lost {losses, plural, one {# man} other {# men}}.",
+    "{territory} has changed hands at heavy cost to both factions. The attackers lost {losses, plural, one {# man} other {# men}}.",
   "dispatch.defenderExchange.takenCity":
     "{city} was taken after a hard fight. No defending unit remains in {territory}.",
 

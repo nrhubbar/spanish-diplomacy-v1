@@ -7,6 +7,7 @@ import { useSession } from "../hooks";
 import { routeForSession } from "../state/routing";
 import "../i18n/en/home";
 import { useT } from "../i18n/useT";
+import { CreditCard } from "./shell/CreditCard";
 import { SoftwareCredits } from "./shell/SoftwareCredits";
 
 // The map sources come with the game; where it cannot load the section is whole without them, and the next visit tries again.
@@ -45,32 +46,43 @@ export function CreditsScreen(): JSX.Element {
         <LucideIcon name="scroll-text" />
         {t("home.credits")}
       </h1>
-      {credits.map(({ key, lines }) => (
+      {credits.map(({ cards, key }) => (
         <Section key={key} summary={t(`home.credits.${key}Summary`)} title={t(`home.credits.${key}`)}>
-          {lines.map((line) => (
-            <p key={line.map(({ text }) => text).join("")}>
-              {line.map(({ text, url }, at) =>
-                url === undefined ? (
-                  text
-                ) : (
-                  <a href={url} key={at} rel="noreferrer" target="_blank">
-                    {text}
-                  </a>
-                )
-              )}
-            </p>
+          {cards.map(({ id, licence, url }) => (
+            <CreditCard
+              author={t(`home.credits.work.${id}By`)}
+              key={id}
+              licence={licence}
+              name={t(`home.credits.work.${id}`)}
+              source={url}
+            />
           ))}
+          <p className="credit-note">{t(`home.credits.${key}Note`)}</p>
         </Section>
       ))}
+      <Section summary={t("home.credits.fontsSummary")} title={t("home.credits.fonts")}>
+        <CreditCard author={t("home.credits.fontsNotBundled")} name={t("home.credits.fontsName")} />
+      </Section>
+      <Section summary={t("home.credits.iconsSummary")} title={t("home.credits.icons")}>
+        <CreditCard
+          author={t("home.credits.lucideBy")}
+          licence={{ text: "ISC" }}
+          licenceText={t("home.credits.iconsBody")}
+          name={t("home.credits.lucideName")}
+          source="https://lucide.dev"
+        />
+        <CreditCard
+          author={t("home.credits.featherBy")}
+          licence={{ text: "MIT" }}
+          licenceText={t("home.credits.iconsFeather")}
+          name={t("home.credits.featherName")}
+          source="https://feathericons.com"
+        />
+      </Section>
       <Section summary={t("home.credits.mapsSummary")} title={t("home.credits.maps")}>
         <Suspense fallback={null}>
           <MapCredits />
         </Suspense>
-      </Section>
-      <Section summary={t("home.credits.iconsSummary")} title={t("home.credits.icons")}>
-        <p>{t("home.credits.iconsBody")}</p>
-        <p>{t("home.credits.iconsFeather")}</p>
-        <p>{t("home.credits.fonts")}</p>
       </Section>
       <SoftwareCredits />
     </main>

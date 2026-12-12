@@ -40,6 +40,10 @@ import { type Draft, emptyDraft } from "../../main/state/session";
 import { withoutFundsUpkeep } from "../support/pinned";
 import { endedWith, faction, recordOf, spainWithAir, testGame, timedOutWith, told } from "../support/support";
 import { draftOf, shapeOf } from "../support/drafts";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/app";
+import "../../main/i18n/en/feedback";
+import "../../main/i18n/en/refusals";
 
 /** Disband, the upkeep refusals and the Upkeep row on the planning screen. */
 
@@ -77,7 +81,7 @@ const leaving = (points: number): GameState => {
   return { ...stock(80, whole), carry: { [republic]: { [manpower]: whole * 1000 + base - points * 1000 } } };
 };
 
-describe("planning a Disband (D1)", () => {
+describe("planning a Disband", () => {
   const general = Object.values(initial.units).find(
     (unit) => unit.factionId === republic && kindOf(unit) === "general"
   )!;
@@ -97,10 +101,10 @@ describe("planning a Disband (D1)", () => {
       Object.values(initial.units).find((unit) => unit.factionId !== republic)!.id
     ]);
     expect(shapeOf(refused).disbands).toEqual([]);
-    expect(told(scenario, refused.draft.feedback)).toBe("Selected unit belongs to another side.");
+    expect(told(scenario, refused.draft.feedback)).toBe(t("refusals.unitOfAnotherFaction"));
   });
 
-  it("is one order for the units chosen, leaving out their general (N1)", () => {
+  it("is one order for the units chosen, leaving out their general", () => {
     expect(disbandOffer(select(general))?.availability.ok).not.toBe(true);
     // A place's general is among its units: he stays, and only he.
     expect(disbandOffer(select(first, general))?.unitIds).toEqual([first.id]);
@@ -111,12 +115,12 @@ describe("planning a Disband (D1)", () => {
     expect(disbanding(ordered)).toEqual([first.id, second.id]);
     expect(shapeOf(ordered).selectedUnitIds).not.toContain(first.id);
     expect(shapeOf(ordered).selectedUnitIds).not.toContain(second.id);
-    expect(told(scenario, ordered.draft.feedback)).toBe("2 units disband at the end of the turn.");
+    expect(told(scenario, ordered.draft.feedback)).toBe(t("feedback.disbandPlanned", { count: 2 }));
     // Taken back one by one, and refused as a whole when one of them can't.
     expect(disbanding(removeEntries(scenario, ordered, [unitKey(first.id)]))).toEqual([second.id]);
     const refused = planDisband(scenario, select(first, general), [first.id, general.id]);
     expect(shapeOf(refused).disbands).toEqual([]);
-    expect(told(scenario, refused.draft.feedback)).toBe("General units cannot disband.");
+    expect(told(scenario, refused.draft.feedback)).toBe(t("refusals.cannotDisband", { type: "General" }));
   });
 
   it("replaces the unit's other order, leaves the units chosen and closes a target list", () => {
@@ -137,7 +141,7 @@ describe("planning a Disband (D1)", () => {
     expect(shapeOf(disbanded).selectedUnitIds).toEqual([second.id]);
     expect(shapeOf(disbanded).stage).toBeUndefined();
     expect(shapeOf(disbanded).disbands).toEqual([{ factionId: republic, kind: "disband", unitId: first.id }]);
-    expect(told(scenario, draft.feedback)).toBe("1 unit disbands at the end of the turn.");
+    expect(told(scenario, draft.feedback)).toBe(t("feedback.disbandPlanned", { count: 1 }));
     expect(unitOrderOf(draft.plan, first.id)?.kind).toBe("disband");
     expect(unitOrderOf(emptyDraft.plan, first.id)).toBeUndefined();
   });
@@ -234,7 +238,7 @@ describe("planning a Disband (D1)", () => {
   });
 });
 
-describe("upkeep refusals while planning (D1)", () => {
+describe("upkeep refusals while planning", () => {
   const reason = "Next turn's upkeep would leave you short of Manpower.";
 
   it("refuses a recruit that next turn's stock cannot cover, unless a planned Disband makes room", () => {
@@ -286,7 +290,7 @@ describe("upkeep refusals while planning (D1)", () => {
   });
 });
 
-describe("the Upkeep row (D1)", () => {
+describe("the Upkeep row", () => {
   it("lists each type, and now plus next turn is the projection to the thousandth", () => {
     const worn: GameState = {
       ...stock(80, 80),
@@ -316,8 +320,8 @@ describe("the Upkeep row (D1)", () => {
       [...upkeep.lines!.map((line) => line.value)].sort((a, b) => a - b)
     );
     expect(upkeep.lines!.find((line) => line.key === militiaType)?.label).toMatch(/^Militia column, \d+ at 1\.5k$/u);
-    expect(ledger.rows.find((row) => row.key === "carried")?.note).toBe("fractions of a point");
-    expect(ledger.rows.find((row) => row.key === "replenish")?.note).toBe("1 unit, planned this turn");
+    expect(ledger.rows.find((row) => row.key === "carried")?.note).toBe(t("app.ledger.carriedNote"));
+    expect(ledger.rows.find((row) => row.key === "replenish")?.note).toBe(t("app.ledger.replenishNote", { count: 1 }));
   });
 
   it('reads "none" for a resource no upkeep takes, "1 unit" for one, and says so without upkeep', () => {
@@ -327,7 +331,7 @@ describe("the Upkeep row (D1)", () => {
     expect(men!.rows.find((row) => row.key === "upkeep")?.note).toBe("1 unit");
     expect(men!.rows.some((row) => row.key === "carried")).toBe(false);
     expect(ledgersFor(noUpkeep, initial, republic, [])[1]!.rows.find((row) => row.key === "upkeep")?.note).toBe(
-      "none in this scenario"
+      t("app.ledger.upkeepNone")
     );
   });
 });

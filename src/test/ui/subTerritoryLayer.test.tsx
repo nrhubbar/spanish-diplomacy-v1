@@ -42,7 +42,7 @@ function renderLayer(Component: Layer, props: Partial<MapLayerProps> = {}) {
   return container;
 }
 
-describe("the sub-territory wash (X2)", () => {
+describe("the sub-territory wash", () => {
   it("washes the provinces of contested territories in their holders' colours, under the camera's transform", async () => {
     const container = renderLayer(SubTerritoryWash);
     await waitFor(() => {
@@ -61,7 +61,7 @@ describe("the sub-territory wash (X2)", () => {
     expect(layer?.querySelector("[data-sub-territory-id='madrid']")).toBeNull();
   });
 
-  it("draws no district for tapping when zoomed in (U-10): only the contested ones are washed", async () => {
+  it("draws no district for tapping when zoomed in: only the contested ones are washed", async () => {
     const container = renderLayer(SubTerritoryWash, { level: "operational" });
     await waitFor(() => {
       expect(container.querySelector("g[data-sub-territory-id='sevilla']")).not.toBeNull();
@@ -116,7 +116,7 @@ describe("the sub-territory wash (X2)", () => {
   });
 });
 
-describe("sub-territory names, stars and the focus outline (X2, X3)", () => {
+describe("sub-territory names, stars and the focus outline", () => {
   it("shows nothing at the overview without a focused province", () => {
     expect(renderLayer(SubTerritoryLayer).querySelector(".sub-territory-labels")).toBeNull();
   });
@@ -190,7 +190,7 @@ describe("sub-territory names, stars and the focus outline (X2, X3)", () => {
   });
 });
 
-describe("sub-territory borders past 250% (note 4)", () => {
+describe("sub-territory borders past 250%", () => {
   function renderWithBorders(Component: Layer, borders: boolean) {
     const scenarioPackage = spainPackage();
     const { container } = render(

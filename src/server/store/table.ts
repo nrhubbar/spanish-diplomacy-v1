@@ -1,5 +1,6 @@
 import type { GameId } from "../../main/game/types";
 import { pad } from "./codec";
+import type { Job, StoredJob } from "./port";
 
 /**
  * The table, as data. The `api` card's CDK stack builds the table from `gameTable`, and the
@@ -15,6 +16,7 @@ import { pad } from "./codec";
  * | `CONN#<connection>`   | a WebSocket connection (index GSI1 finds it by id alone)                 | under 1 KB |
  * | `DEADLINE`            | when the scheduler wakes the turn service (index GSI2)                   | under 1 KB |
  * | `ITEM#<channel>#<seq>`| append-only chat lines, treaty drafts and marks                          | up to 350 KB, usually under 2 KB |
+ * | `JOB#setup`, `JOB#resolve#<turn>` | work asked for: `kind`, `gameId`, `turnNumber`, `createdAt` (`jobStream`) | under 1 KB |
  *
  * Beside the games, one more partition (the `notify` card, `src/server/notify/store.ts`): a
  * player's push subscriptions, `PK = PUSH#<player>`, `SK = SUB#<sha-256 of the endpoint>`, each
@@ -65,7 +67,8 @@ export const gameExpiry = {
     eventName: ["REMOVE"],
     userIdentity: { principalId: ["dynamodb.amazonaws.com"], type: ["Service"] }
   },
-  streamViewType: "OLD_IMAGE"
+  // The table's one stream carries both images: this reads the old one, the job pipe the new one.
+  streamViewType: "NEW_AND_OLD_IMAGES"
 } as const;
 
 /** The minimal shape of a DynamoDB stream record that `purgedGameOf` reads. */
@@ -95,6 +98,48 @@ export function purgedGameOf(
   return { gameId: partition.slice("GAME#".length) as GameId, ...(inviteCode === undefined ? {} : { inviteCode }) };
 }
 
+/**
+ * What the CDK stack wires to run the work the APIs ask for (`async-infra`): the table's stream
+ * (new images) into an EventBridge Pipe that keeps only a JOB item's arrival, then a Step Functions
+ * state machine that hands `{ kind, gameId, turnNumber? }` to the worker Lambda
+ * (`src/server/lambda/worker.ts`). A job item is only ever put new (`requestJob` deletes first), so
+ * INSERT is the one event that means "run this"; the worker's own delete is a REMOVE and runs nothing.
+ */
+export const jobStream = {
+  eventFilter: {
+    dynamodb: { NewImage: { SK: { S: [{ prefix: "JOB#" }] } } },
+    eventName: ["INSERT"]
+  },
+  /** The attributes a JOB item holds, as the state machine reads them from the new image. */
+  fields: { createdAt: "N", gameId: "S", kind: "S", turnNumber: "N" },
+  streamViewType: "NEW_AND_OLD_IMAGES"
+} as const;
+
+/** A job item's sort key: `JOB#setup` or `JOB#resolve#<turn>`. */
+export const jobSortKey = (job: Job): string =>
+  job.kind === "setup" ? "JOB#setup" : `JOB#resolve#${String(job.turnNumber)}`;
+
+/** The item a job is kept as: its key and its four fields, nothing else. */
+export function jobItem(job: Job, now: number): Readonly<Record<string, string | number>> {
+  return {
+    ...keys.job(job),
+    createdAt: now,
+    gameId: job.gameId,
+    kind: job.kind,
+    ...(job.kind === "resolve" ? { turnNumber: job.turnNumber } : {})
+  };
+}
+
+/** A job item read back, or `undefined` for a row that is not one. */
+export function jobOf(row: Readonly<Record<string, unknown>>): StoredJob | undefined {
+  const { createdAt, gameId, kind, turnNumber } = row;
+  if (typeof gameId !== "string" || typeof createdAt !== "number") return undefined;
+  if (kind === "setup") return { createdAt, gameId: gameId as GameId, kind };
+  if (kind === "resolve" && typeof turnNumber === "number")
+    return { createdAt, gameId: gameId as GameId, kind, turnNumber };
+  return undefined;
+}
+
 export const gameIndex = "GSI1";
 export const deadlineIndex = "GSI2";
 
@@ -109,12 +154,17 @@ export const keys = {
   deadlineSort: (at: number, gameId: GameId) => `${pad(at, 15)}#${gameId}`,
   game: (gameId: GameId) => ({ PK: `GAME#${gameId}`, SK: "GAME" }),
   invite: (code: string) => ({ PK: `INVITE#${code}`, SK: "INVITE" }),
+  job: (job: Job) => ({ PK: `GAME#${job.gameId}`, SK: jobSortKey(job) }),
   item: (gameId: GameId, channel: string, sequence: number) => ({
     PK: `GAME#${gameId}`,
     SK: `ITEM#${channel}#${pad(sequence, 12)}`
   }),
   member: (gameId: GameId, playerId: string) => ({ PK: `GAME#${gameId}`, SK: `MEMBER#${playerId}` }),
+  /** A display name's claim, by the lowercased name: written only where unclaimed, so two players never hold one. */
+  name: (key: string) => ({ PK: `NAME#${key}`, SK: "NAME" }),
   playerIndex: (playerId: string) => `PLAYER#${playerId}`,
+  /** A player's profile: their display name. Kept with no expiry. */
+  profile: (playerId: string) => ({ PK: `PROFILE#${playerId}`, SK: "PROFILE" }),
   report: (gameId: GameId) => ({ PK: `GAME#${gameId}`, SK: "REPORT" }),
   turn: (gameId: GameId, turnNumber: number) => ({ PK: `GAME#${gameId}`, SK: `TURN#${pad(turnNumber, 5)}` })
 } as const;

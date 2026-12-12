@@ -155,7 +155,7 @@ describe("the report", () => {
     expect(cell?.outcomes.turns).toMatchObject({ max: 2, median: 1.5, min: 1 });
     expect(cell?.milliseconds.perGame).toMatchObject({ max: 300, median: 200 });
     expect(cell?.milliseconds.perTurn).toMatchObject({ max: 150, min: 100 });
-    expect(report.run?.note).toContain("share the machine");
+    expect(report.run?.note).toContain("share the machine"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("writes each table as CSV, blank where a table has no such column", () => {
@@ -229,7 +229,7 @@ describe("the report", () => {
     expect(quiet.run).toBeNull();
     expect(quiet.cells[0]?.milliseconds).toEqual({ perGame: null, perTurn: null });
     expect(reportTables(only, quiet)["games.csv"]).toContain("baseline,1,freeze,2,,,0,0,0,4");
-    expect(formatReport(quiet, "dir")).toBe("tables: report.json and *.csv in dir\n");
+    expect(formatReport(quiet, "dir")).toBe("tables: report.json and *.csv in dir\n"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("refuses games that have no inventory", () => {
@@ -312,8 +312,8 @@ describe("--record inventory on the command line", () => {
       totalMilliseconds: 1000,
       workers: 4
     });
-    expect(one.text).toContain("time: 1.0 s in all");
-    expect(one.text).toContain("tables: report.json and *.csv in");
+    expect(one.text).toContain("time: 1.0 s in all"); // wording-ok: author or tool message, fixture or id, not player wording
+    expect(one.text).toContain("tables: report.json and *.csv in"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(/^[\x20-\x7e\n]*$/.test(one.text)).toBe(true);
     expect((JSON.parse(read("one", "report.json")) as Report).cells[0]?.id).toBe("baseline");
   });
@@ -344,6 +344,6 @@ describe("--record inventory on the command line", () => {
   it("refuses to record anything else", async () => {
     const world = cliIo();
     expect(await runCli(["--record", "everything"], world.io)).toBe(2);
-    expect(world.err.join("")).toBe('--record: "everything" is not something to record; use inventory.\n');
+    expect(world.err.join("")).toBe('--record: "everything" is not something to record; use inventory.\n'); // wording-ok: author or tool message, fixture or id, not player wording
   });
 });

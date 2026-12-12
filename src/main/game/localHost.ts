@@ -48,7 +48,15 @@ export function createLocalHost({
   random = globalThis.crypto,
   scenario
 }: LocalHostOptions): LocalHost {
-  const port: EntropyPort = entropy ?? (() => secureEntropy(random));
+  // The browser tests' seeded dice are keyed by the turn a command is for and the draw's place in it, not by how many
+  // commands came before (saves, opens and the clock's looks each draw too): the same turn rolls the same dice.
+  let turnKey = "create";
+  let drawn = 0;
+  const port: EntropyPort = entropy ?? (() => e2eEntropy(`${turnKey}|${String(drawn++)}`) ?? secureEntropy(random));
+  const aim = (key: string): void => {
+    turnKey = key;
+    drawn = 0;
+  };
   const listeners = new Set<(event: GameEvent) => void>();
   let record: GameRecord | undefined;
   let opened: FactionId | undefined;
@@ -72,6 +80,7 @@ export function createLocalHost({
       ])
     );
     made += 1;
+    aim(`create${String(made)}`);
     opened = undefined;
     record = createGame(
       rules,
@@ -95,6 +104,7 @@ export function createLocalHost({
       if (!quiet) emit({ kind: "refused", refusal: problem, turnNumber: command.turnNumber });
       return;
     }
+    aim(`${current.gameId}|${String(current.state.turnNumber)}`);
     const entropy = drawEntropy(port);
     // Time is up by this host's clock alone; the screen only asks it to look.
     const result =
@@ -219,6 +229,30 @@ export function createLocalHost({
       };
     }
   };
+}
+
+/**
+ * The browser tests' dice (never in a real build: `MODE` is a compile-time constant). A test that sets
+ * `window.__e2eSeed` to a short word before the page starts gets the same bytes for the same key (a turn and the draw's place in it), so its game plays out the same way every run. Without a seed, the real source is used.
+ */
+export function e2eEntropy(key: string, given?: unknown): Uint8Array | undefined {
+  // The check comes first, so a production build drops everything below, the name `__e2eSeed` too.
+  if (import.meta.env.MODE !== "e2e") return undefined;
+  const seed = given ?? (globalThis as { __e2eSeed?: unknown }).__e2eSeed;
+  if (typeof seed !== "string") return undefined;
+  // xmur3 hashes the seed and the key, then mulberry32 spreads it over the bytes.
+  let h = 1779033703 ^ seed.length;
+  for (const char of `${seed}|${key}`) {
+    h = Math.imul(h ^ char.charCodeAt(0), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  let state = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
+  return Uint8Array.from({ length: entropyBytes }, () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let z = Math.imul(state ^ (state >>> 15), state | 1);
+    z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
+    return ((z ^ (z >>> 14)) >>> 0) & 255;
+  });
 }
 
 /** One turn's entropy: 32 fresh bytes from the platform's secure source. */

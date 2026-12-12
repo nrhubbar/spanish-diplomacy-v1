@@ -383,7 +383,7 @@
   }
 }
 
-// Map: routes that ended in a battle, and the legend's medallions and counter sample.
+// Map: routes that ended in a battle.
 
 .map-route-battle {
   --route-color: var(--accent);
@@ -392,40 +392,6 @@
 .map-outcome-battle svg {
   overflow: visible;
   filter: drop-shadow(0 0 1.5px palette(paper, 0.95));
-}
-
-.legend-icon {
-  display: inline-flex;
-  flex: none;
-  justify-content: center;
-  width: 1.4rem;
-}
-
-.legend-icon .unit-counter-works {
-  position: static;
-  filter: none;
-}
-
-.legend-medallion svg {
-  width: 1.15rem;
-  height: 1.15rem;
-}
-
-.legend-counter {
-  display: inline-grid;
-  flex: none;
-  width: 2rem;
-  height: 1.15rem;
-  place-items: center;
-  border: 1.5px solid var(--ink);
-  border-radius: 2px;
-  background:
-    linear-gradient(var(--ink), var(--ink)) 3px calc(100% - 2px) / 60% 2px no-repeat,
-    hsla(38, 53%, 90%, 1);
-  font-size: 0.7rem;
-  font-weight: 800;
-  line-height: 1;
-  padding-bottom: 3px;
 }
 
 // m18: the sub-territory changes, closed under the territory changes.

@@ -126,9 +126,23 @@ export function projectedHoldings(
   const bill = upkeepBill(upkeepLines(scenario, state, factionId, planned));
   const over = (amounts: Resources): Resources =>
     Object.fromEntries(Object.entries(amounts).map(([id, value]) => [id, value * turns]));
+  // What finished items still make the faction pay: each owed payment falls due at the start of the turn, for as many of the projected turns as it has left.
+  const owed = (state.manifest?.factions[factionId]?.owing ?? []).reduce<Resources>(
+    (sum, entry) =>
+      addResources(
+        sum,
+        Object.fromEntries(
+          Object.entries(inThousandths(entry.resources)).map(([id, value]) => [
+            id,
+            value * Math.min(turns, entry.turnsLeft)
+          ])
+        )
+      ),
+    {}
+  );
   return subtractResources(
-    subtractResources(addResources(holdings(state, factionId), over(income)), spent),
-    over(bill)
+    subtractResources(subtractResources(addResources(holdings(state, factionId), over(income)), spent), over(bill)),
+    owed
   );
 }
 

@@ -1,4 +1,5 @@
 import { onGroundBoard } from "../units/lookup";
+import { isShip } from "../movement/voyage";
 import type { PendingBattle } from "../d20/battle";
 import { type Armies, armiesIn, placeAt, removeArmies, replaceArmies, requireArmy, unitOrder } from "../board";
 import { groundSides, loneSide } from "../control";
@@ -185,7 +186,8 @@ export function flipWhole(
   start: GameState,
   armies: Armies,
   holdings: Holdings,
-  board: SidesBoard = start
+  board: SidesBoard = start,
+  handed: readonly { readonly from: FactionId; readonly territoryId: TerritoryId }[] = []
 ): WholeFlip {
   let current = holdings;
   const changes: SubTerritoryChange[] = [];
@@ -194,6 +196,9 @@ export function flipWhole(
   for (const territory of scenario.territories) {
     const only = loneSide(sides, territory.id);
     if (only === undefined || !fightsThere(scenario, start, armies, territory.id, only)) continue;
+    // Ground a treaty handed over this turn is not won back by its giver's units left in it: that is a crisis.
+    // (Between sides at war `keepHandedGround` opens no crisis: the giver's units there simply fight the receiver's.)
+    if (handed.some((hand) => hand.territoryId === territory.id && hand.from === only)) continue;
     const taken = subTerritoriesOf(scenario, territory.id).flatMap((sub) => {
       const holder = holderOf(scenario, current, sub.id);
       return holder !== undefined && holder !== only ? [sub.id] : [];
@@ -432,6 +437,8 @@ export function strandedDefenders(
       if (loser === result.gainer) continue;
       for (const unit of armiesIn(armies, result.territoryId)) {
         if (unit.factionId !== loser || listed.has(unit.id) || !cutOff(unit, result.territoryId)) continue;
+        // A ship never retreats ashore: it is lost with its port (`sea/ports.ts`).
+        if (isShip(scenario, start.raised, unit.id)) continue;
         listed.add(unit.id);
         out.push({
           from: result.territoryId,
@@ -513,7 +520,14 @@ export const provincesStanding: Phase = (draft) => {
  */
 export const provincesControl: Phase = (draft) => {
   const { scenario, start } = draft.input;
-  const flipped = flipWhole(scenario, start, draft.armies, draft.areaState.subTerritories, draftBoard(draft));
+  const flipped = flipWhole(
+    scenario,
+    start,
+    draft.armies,
+    draft.areaState.subTerritories,
+    draftBoard(draft),
+    draft.scratch.diplomacy?.handed
+  );
   const pockets = settlePockets(scenario, start, draft.armies, flipped.holdings, draft.orders.origins);
   const next = withHoldings(draft, flipped.holdings, flipped.changes);
   return {

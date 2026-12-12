@@ -1,5 +1,6 @@
 import type { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
-import type { Clock, GameStore, Log, Platform, SocketPoster, TokenVerifier } from "../../app/ports";
+import type { Clock, GameStore, Log, LogLevel, Platform, SocketPoster, TokenVerifier } from "../../app/ports";
+import { logRank } from "../../app/ports";
 import { cognitoVerifier } from "./cognito";
 import { lazyPort } from "./lazy";
 
@@ -32,15 +33,28 @@ export function optional(env: CloudEnv, name: string): string | undefined {
   return value === undefined || value === "" ? undefined : value;
 }
 
-/** What every Lambda has: the stage (`STAGE`, "dev" or "prod", logged on every line), the clock and the log. */
+const levels: readonly string[] = ["debug", "info", "warn", "error"] satisfies LogLevel[];
+
+/** `LOG_LEVEL`: `debug`, `info`, `warn` or `error`; absent is `info`. Anything else is `info` too, and says so once (`basics`). */
+export function logLevel(env: CloudEnv): { readonly level: LogLevel; readonly unknown?: string } {
+  const value = optional(env, "LOG_LEVEL") ?? "info";
+  return levels.includes(value) ? { level: value as LogLevel } : { level: "info", unknown: value };
+}
+
+/**
+ * What every Lambda has: the stage (`STAGE`, "dev" or "prod", logged on every line), the clock and
+ * the log, which writes the lines at `LOG_LEVEL` and above (errors to the error stream).
+ */
 export function basics(env: CloudEnv): { readonly clock: Clock; readonly log: Log; readonly stage: string } {
-  return {
-    clock: Date.now,
-    log: (line, level) => {
-      (level === "error" ? console.error : console.log)(JSON.stringify(line));
-    },
-    stage: required(env, "STAGE")
+  const { level: least, unknown } = logLevel(env);
+  const stage = required(env, "STAGE");
+  const log: Log = (line, level = "info") => {
+    if (logRank[level] < logRank[least]) return;
+    (level === "error" ? console.error : console.log)(JSON.stringify(line));
   };
+  if (unknown !== undefined)
+    log({ action: "Settings", outcome: "bad-log-level", stage, value: unknown.slice(0, 20) }, "warn");
+  return { clock: Date.now, log, stage };
 }
 
 export interface TableParts {

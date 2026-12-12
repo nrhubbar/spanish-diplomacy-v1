@@ -51,7 +51,11 @@ export const d20Schema = z
       belowOneToOnePenalty: wholeSchema,
       barricades: wholeSchema,
       fatigued: signedRoll.nonpositive(),
-      amphibious: signedRoll.nonpositive()
+      amphibious: signedRoll.nonpositive(),
+      atSeaDefence: signedRoll.nonpositive().optional().meta({
+        description:
+          "The roll change for an army at sea when a fleet of a faction at war with it attacks it there, from the army's view (negative). Absent: 0."
+      })
     }),
     fatigue: z.strictObject({ fatiguedLevel: positiveWholeSchema, demoralizedLevel: positiveWholeSchema }),
     breakUpShare: shareSchema.meta({ description: "D6: a unit below this share of its full strength is destroyed." }),
@@ -374,6 +378,39 @@ const aiMotivesSchema = z.strictObject({
   })
 });
 
+/** Diplomacy: the cut-offs the computer players' treaty choices turn on; each has a default. */
+const aiThresholdsSchema = z.strictObject({
+  friendTrust: z.number().min(0).max(100).optional().meta({
+    description: "Trust at or above which it counts another side a friend when drafting (default 55)."
+  }),
+  coldTrust: z.number().min(0).max(100).optional().meta({
+    description: "Trust below which it counts another side hostile (default 35)."
+  }),
+  warmTrust: z.number().min(0).max(100).optional().meta({
+    description: "Trust at or above which it counts another side warm toward it (default 65)."
+  }),
+  fearLevel: unit.optional().meta({
+    description: "Fear of a side at or above which it seeks peace with it (default 0.3)."
+  }),
+  hatedLevel: unit.optional().meta({
+    description:
+      "Hostility toward a holder at or above which it asks for passage through that holder's ground (default 0.5)."
+  }),
+  enemyLevel: unit.optional().meta({
+    description:
+      "Hostility at or above which a side counts as an enemy for crises and pacts (default 0.7). Hostility is only ever 1 (at war or rival), 0.7, 0.3, -0.3 or -0.5, so a level above 0.7 means trust alone never makes an enemy."
+  }),
+  ultimatumOdds: unit.optional().meta({
+    description: "Chance each turn that a drafted ultimatum is sent along with its other proposals (default 0.35)."
+  }),
+  tradeItemOdds: unit.optional().meta({
+    description: "Chance each turn that it weighs trading an item (default 0.25)."
+  }),
+  transferCap: positiveWholeSchema.optional().meta({
+    description: "The most of one resource a drafted treaty asks or offers, whatever the scenario's limit (default 30)."
+  })
+});
+
 /** Diplomacy: the computer players' treaty data. */
 export const aiDiplomacySchema = z
   .strictObject({
@@ -486,6 +523,9 @@ export const aiDiplomacySchema = z
     factions: z
       .record(slugSchema, aiMotivesSchema)
       .meta({ description: "One entry per faction, keyed by faction id." }),
+    thresholds: aiThresholdsSchema.optional().meta({
+      description: "Cut-offs the computer players' treaty choices turn on. Absent, or any number left out: the default."
+    }),
     ...basisShape
   })
   .meta({ description: "M5 Diplomacy: how the computer players weigh, draft, keep and break treaties." });

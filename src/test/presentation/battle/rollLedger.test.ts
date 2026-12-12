@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { effectName, withPlannedAir } from "../../../main/presentation/battle/rollLedger";
 import { spainWithAir, faction, unit } from "../../support/support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/air";
 
 const scenario = spainWithAir();
 const republic = faction("republic");
@@ -16,14 +18,14 @@ describe("the roll ledger's Air Support words", () => {
       roll: 3,
       unitIds: [unit("rep-ni52-fighters")]
     };
-    expect(effectName(one, scenario)).toBe("Air Support, 1 aircraft");
+    expect(effectName(one, scenario)).toBe(t("air.ledgerSupportCount", { count: 1 }));
     expect(effectName({ ...one, unitIds: [] }, scenario)).toBe("Air Support");
     expect(
       effectName(
         { ...one, role: "defence" as never, unitIds: [one.unitIds[0]!, unit("rep-breguet-bombers")] },
         scenario
       )
-    ).toBe("Defenders' Air Support, 2 aircraft");
+    ).toBe("Defenders' Air Support, 2 aircraft"); // wording-ok: air result names come from the scenario data
     expect(withPlannedAir(scenario, { rows: [], total: 0 }, undefined)).toEqual({ rows: [], total: 0 });
   });
 });

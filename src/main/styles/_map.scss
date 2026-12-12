@@ -148,6 +148,32 @@
   fill-opacity: 0.52;
 }
 
+// A sea zone: light water with a dashed edge, drawn under the land. It takes no faction wash.
+.map-region.map-sea-zone {
+  fill: hsla(198, 62%, 90%, 1);
+  fill-opacity: 0.14;
+}
+
+.map-sea-zone-borders {
+  fill: none;
+  pointer-events: none;
+  stroke: hsla(196, 60%, 96%, 0.85);
+  stroke-dasharray: 7px 6px;
+  stroke-linecap: round;
+  stroke-width: 1.2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-region.map-sea-zone:hover {
+  fill-opacity: 0.3;
+}
+
+.map-region.map-sea-zone:focus-visible {
+  stroke: var(--focus);
+  stroke-dasharray: none;
+  stroke-width: 3px;
+}
+
 .map-region:focus {
   outline: none;
 }
@@ -268,6 +294,14 @@
   paint-order: stroke;
   stroke: palette(paper, 0.88);
   stroke-linejoin: round;
+}
+
+// A sea zone's name reads as water, not land: italic serif in sea blue on a pale halo.
+.map-territory-labels .map-zone-name {
+  fill: hsla(202, 52%, 25%, 1);
+  font-style: italic;
+  font-variant: normal;
+  stroke: hsla(187, 24%, 93%, 0.72);
 }
 
 .map-cities text {

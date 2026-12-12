@@ -53,7 +53,6 @@ export const rules: DiplomacyRules = {
     maxLifetime: 5,
     maxOpenDrafts: 2,
     maxParties: 3,
-    maxPassageTerritories: 2,
     maxTreatiesPerSide: 2,
     maxTreatyBytes: 6000
   },
@@ -101,7 +100,7 @@ export function airWorld(): Scenario {
 export function tinyWorld(): Scenario {
   return withoutAiDiplomacy({
     ...tiny(),
-    diplomacy: { ...rules, clauses: ["hand-ground", "non-aggression"], trade: { ...rules.trade } }
+    diplomacy: { ...rules, clauses: ["hand-ground", "non-aggression", "passage"], trade: { ...rules.trade } }
   });
 }
 

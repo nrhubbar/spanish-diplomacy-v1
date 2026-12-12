@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { actionsIn } from "../../src/server/http/types";
 import { hear, observe } from "./recorder";
+import { createdReply } from "./schemas";
 import type { Target } from "./target";
 
 /**
@@ -74,6 +75,9 @@ export interface RawRequest {
   readonly path: string;
 }
 
+/** How many times CreateGame's wait looks at a game being set up (80 ms apart, about a minute in all). */
+const setupLooks = 750;
+
 export class Player {
   readonly label: string;
   private readonly target: Target;
@@ -141,12 +145,50 @@ export class Player {
   }
 
   // The 16 actions, in the order of the contract.
-  createGame = (body: { factionId?: string; scenarioId: string; timerMinutes: number }): Promise<Reply> =>
-    this.call("CreateGame", body);
+  /**
+   * CreateGame, then (when it answers) GetGame until the server has set the game up: the reply is
+   * the made game as `{ game }`, as GetGame gives it, so a test starts from a lobby. A refusal is
+   * returned as it came. `createGameNow` is the bare call.
+   */
+  createGame = async (
+    body: { factionId?: string; scenarioId: string; timerMinutes: number },
+    seed?: string
+  ): Promise<Reply> => {
+    const made = await this.createGameNow(body, seed);
+    if (made.status !== 200) return made;
+    const { gameId } = expectShape(made, createdReply);
+    return this.untilSetUp(gameId, made);
+  };
+
+  /** GetGame until the server has set the game up (or started it): that answer, as `made`'s action. */
+  private async untilSetUp(gameId: string, made: Reply): Promise<Reply> {
+    for (let look = 0; look < setupLooks; look += 1) {
+      const seen = await this.getGame({ gameId });
+      const game = (seen.body as { game?: { status?: string } }).game;
+      if (seen.status !== 200 || game?.status !== "SETTING_UP") return { ...seen, action: made.action, ms: made.ms };
+      await new Promise((done) => setTimeout(done, 80));
+    }
+    throw new Error(`Game ${gameId} was still being set up after ${String(setupLooks)} looks.`);
+  }
+  /**
+   * `seed` (local server only, `x-dev-seed`): every die of this game, from setup on, is repeatable from it.
+   * A deployed stage refuses the header, so the driver leaves it off there (`capabilities.seeds`) and the test must hold for any dice.
+   */
+  createGameNow = (
+    body: { factionId?: string; scenarioId: string; timerMinutes: number },
+    seed?: string
+  ): Promise<Reply> =>
+    this.call("CreateGame", body, seed === undefined || !this.target.capabilities.seeds ? {} : { "x-dev-seed": seed });
   getGame = (body: { gameId?: string; inviteCode?: string; knownVersion?: number }): Promise<Reply> =>
     this.call("GetGame", body);
   listGames = (body: { nextToken?: string } = {}): Promise<Reply> => this.call("ListGames", body);
-  startGame = (body: Ref): Promise<Reply> => this.call("StartGame", body);
+  /** StartGame, then (when it answers that the server is starting the game) GetGame until it has: `startGameNow` is the bare call. */
+  startGame = async (body: Ref): Promise<Reply> => {
+    const made = await this.startGameNow(body);
+    const game = (made.body as { game?: { status?: string } }).game;
+    return made.status === 200 && game?.status === "SETTING_UP" ? this.untilSetUp(body.gameId, made) : made;
+  };
+  startGameNow = (body: Ref): Promise<Reply> => this.call("StartGame", body);
   stopGame = (body: Ref): Promise<Reply> => this.call("StopGame", body);
   deleteGame = (body: Ref): Promise<Reply> => this.call("DeleteGame", body);
   associateSeat = (body: SeatRef & { inviteCode?: string; move?: true }): Promise<Reply> =>

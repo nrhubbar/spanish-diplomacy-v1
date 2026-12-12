@@ -30,7 +30,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 8,
+        "funds": 7,
         "manpower": 3
       },
       "turns": 2,
@@ -54,7 +54,7 @@
           "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
         }
       ],
-      "note": "design note: the king's household troops at Cagliari. Price: suggested 11, chosen 11."
+      "note": "design note: the king's household troops at Cagliari. Price: suggested 11, chosen 11. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sardinia-piedmont-hopes",
@@ -359,7 +359,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 2
       },
       "turns": 2,
@@ -380,7 +380,7 @@
           "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
         }
       ],
-      "note": "design note: the island kept a light cavalry corps. Price: suggested 11, chosen 11."
+      "note": "design note: the island kept a light cavalry corps. Price: suggested 11, chosen 11. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sardinia-sassari-recruits",
@@ -476,7 +476,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 10,
+        "funds": 9,
         "manpower": 6
       },
       "turns": 1,
@@ -497,7 +497,7 @@
           "sourceId": "enwiki-victor-emmanuel-i"
         }
       ],
-      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Piedmontese came to the king's side. Price: suggested 16, chosen 16."
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Piedmontese came to the king's side. Price: suggested 16, chosen 16. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sardinia-savoy-grenadiers",
@@ -580,7 +580,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 14,
+        "funds": 13,
         "manpower": 1
       },
       "turns": 2,
@@ -601,7 +601,7 @@
           "sourceId": "enwiki-kingdom-of-sardinia-1720-1861"
         }
       ],
-      "note": "design note: the guns of the island's forts. Price: suggested 15, chosen 15."
+      "note": "design note: the guns of the island's forts. Price: suggested 15, chosen 15. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sardinia-cagliari-foundry",

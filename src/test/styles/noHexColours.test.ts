@@ -74,14 +74,16 @@ describe("colours are hsla()", () => {
   });
 
   it("would catch one", () => {
-    expect("a { color: #fff; } b { fill: #12345678 }".match(hex)).toEqual(["#fff", "#12345678"]);
+    expect("a { color: #fff; } b { fill: #12345678 }".match(hex)).toEqual(["#fff", "#12345678"]); // wording-ok: author or tool message, fixture or id, not player wording
     expect("&#160; #map-id url(#a)".match(hex)).toBeNull();
     expect(colorSchema.safeParse("#b1493f").success).toBe(false);
+    // wording-ok: CSS fixture, not player wording
     expect("a { color: rgb(1 2 3); b: rgba(0, 0, 0, 0.5); c: hsl(4deg 5% 6%) }".match(otherNotation)).toEqual([
+      // wording-ok: author or tool message, fixture or id, not player wording
       "rgb(",
       "rgba(",
       "hsl("
     ]);
-    expect("hsla(4, 5%, 6%, 1) color-mix(in srgb, var(--ink) 20%, white)".match(otherNotation)).toBeNull();
+    expect("hsla(4, 5%, 6%, 1) color-mix(in srgb, var(--ink) 20%, white)".match(otherNotation)).toBeNull(); // wording-ok: author or tool message, fixture or id, not player wording
   });
 });

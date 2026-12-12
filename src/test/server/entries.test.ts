@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp } from "../../server/app";
+import { createApp, type WorkerEvent } from "../../server/app";
+import type { Job } from "../../server/store/port";
 import type { LocalPlatform } from "../../server/platform/local";
 import { local } from "../../server/platform/local";
 import { fakeBrowser } from "./notify/support";
@@ -24,8 +25,10 @@ vi.mock("../../server/platform/cloud/socket", async (importOriginal) => ({
 const noon = 1_800_000_000_000;
 
 /** A fresh local platform: a still clock, entropy that is the same on every run, and every log line kept. */
-function world(): { readonly logs: unknown[]; readonly platform: LocalPlatform } {
+function world(): { readonly held: Job[]; readonly logs: unknown[]; readonly platform: LocalPlatform } {
   const logs: unknown[] = [];
+  // Jobs are held, and the test runs each through the worker (its Lambda entry, or the app), as the state machine would.
+  const held: Job[] = [];
   let state = 0x2545f491;
   const next = (): number => {
     state ^= state << 13;
@@ -39,11 +42,16 @@ function world(): { readonly logs: unknown[]; readonly platform: LocalPlatform }
     clock: () => noon,
     entropy: { generate: (bytes) => Promise.resolve(Uint8Array.from({ length: bytes }, () => next() & 255)) },
     env: {},
+    jobs: {
+      started: (job) => {
+        held.push(job);
+      }
+    },
     log: (line) => {
       logs.push(line);
     }
   });
-  return { logs, platform };
+  return { held, logs, platform };
 }
 
 interface Reply {
@@ -58,30 +66,41 @@ interface Driver {
   readonly message: (connectionId: string, sub: string, data: string) => Promise<unknown>;
   readonly purge: () => Promise<number>;
   readonly sweep: () => Promise<unknown>;
+  readonly work: (event: WorkerEvent) => Promise<unknown>;
 }
 
-const direct = (app: ReturnType<typeof createApp>): Driver => ({
-  authorize: (token) => app.socket.authorize(token),
-  connect: () => {
-    app.socket.connect();
-    return Promise.resolve();
-  },
-  http: (sub, action, body) => app.http({ action, body: JSON.stringify(body), method: "POST", sub }),
-  message: async (connectionId, sub, data) =>
-    (await app.socket.message({ connectionId, data, sub })) === "ok" ? 200 : 403,
-  purge: async () => (await app.purge([])).failed.length,
-  sweep: () => app.sweep({ source: "aws.events" })
-});
+const direct = (app: ReturnType<typeof createApp>): Driver => {
+  // As a Lambda's first request says it is a cold start.
+  let served = false;
+  return {
+    authorize: (token) => app.socket.authorize(token),
+    connect: () => {
+      app.socket.connect();
+      return Promise.resolve();
+    },
+    http: (sub, action, body) => {
+      const cold = !served;
+      served = true;
+      return app.http({ action, body: JSON.stringify(body), cold, method: "POST", sub });
+    },
+    message: async (connectionId, sub, data) =>
+      (await app.socket.message({ connectionId, data, sub })) === "ok" ? 200 : 403,
+    purge: async () => (await app.purge([])).failed.length,
+    sweep: () => app.sweep({ source: "aws.events" }),
+    work: (event) => app.work(event)
+  };
+};
 
 /** The entry modules, as Lambda would load them, fed the events API Gateway and EventBridge send. */
 async function viaEntries(): Promise<Driver> {
   vi.resetModules();
-  const [http, socket, authorizer, turn, purge] = await Promise.all([
+  const [http, socket, authorizer, turn, purge, worker] = await Promise.all([
     import("../../server/lambda/http"),
     import("../../server/lambda/socket"),
     import("../../server/lambda/authorizer"),
     import("../../server/lambda/turn"),
-    import("../../server/lambda/purge")
+    import("../../server/lambda/purge"),
+    import("../../server/lambda/worker")
   ]);
   const arn = "arn:aws:execute-api:eu-west-1:1:api/stage/$connect";
   return {
@@ -117,16 +136,21 @@ async function viaEntries(): Promise<Driver> {
         })
       ).statusCode,
     purge: async () => (await purge.handler({ Records: [] })).batchItemFailures.length,
-    sweep: () => turn.handler({ source: "aws.events" })
+    sweep: () => turn.handler({ source: "aws.events" }),
+    work: (event) => worker.handler(event)
   };
 }
 
 /** Create, join, start, both end the turn, the turn resolves, a watcher is told, the players' phones are notified. */
 async function play(
   driver: Driver,
-  platform: LocalPlatform
+  { held, platform }: ReturnType<typeof world>
 ): Promise<{ readonly frames: string[]; readonly pushes: string[]; readonly replies: unknown[] }> {
   const replies: unknown[] = [];
+  /** Every job asked for so far, through the worker, in order. */
+  const work = async (): Promise<void> => {
+    for (let job = held.shift(); job !== undefined; job = held.shift()) replies.push(await driver.work(job));
+  };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const call = async (who: string, action: string, body: unknown): Promise<Record<string, any>> => {
     const reply = await driver.http(`dev-${who}`, action, body);
@@ -141,9 +165,12 @@ async function play(
     await call(who, "CreatePushSubscription", { endpoint: phone.endpoint, keys: phone.keys });
   const made = await call("ana", "CreateGame", { scenarioId: "spanish-civil-war-1936", timerMinutes: 0 });
   const { gameId, inviteCode } = made["game"] as { gameId: string; inviteCode: string };
+  expect(made["status"]).toBe("SETTING_UP");
+  await work();
   await call("bea", "AssociateSeat", { factionId: "north", gameId, inviteCode });
   await call("bea", "ReadySeat", { gameId, ready: true });
   await call("ana", "StartGame", { gameId });
+  await work();
 
   // A watcher: the socket's own sign-in (the token is what the browser puts in the query string), then `watch`.
   const frames: string[] = [];
@@ -179,6 +206,7 @@ async function play(
     turnNumber: 1
   });
   await call("bea", "StopSeat", { factionId: "north", gameId, revision: beaOrders["orders"].revision, turnNumber: 1 });
+  await work();
   const shown = await call("ana", "GetGame", { gameId });
   expect(shown["game"]).toMatchObject({ turnNumber: 2 });
   // The clock's wake-up and the expiry stream have nothing to do, and say so the same way.
@@ -194,11 +222,11 @@ afterEach(() => {
 describe("the Lambda entries add nothing to the application", () => {
   it("play the same game, with the same replies, frames, pushes and log lines", async () => {
     const a = world();
-    const direct_ = await play(direct(createApp(a.platform)), a.platform);
+    const direct_ = await play(direct(createApp(a.platform)), a);
 
     const b = world();
     current = b.platform;
-    const entries = await play(await viaEntries(), b.platform);
+    const entries = await play(await viaEntries(), b);
 
     // The game itself moved, the watcher was told, and both phones were notified.
     expect(direct_.frames.map((frame) => JSON.parse(frame) as unknown)).toContainEqual(

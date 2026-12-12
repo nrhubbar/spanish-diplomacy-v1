@@ -9,10 +9,10 @@ One word for each thing, in every catalog. Taken from the text audit (`project/m
 | district | sub-territory, province, site | The parts of a territory. |
 | territory | region, area | The places on the map. "Place" in running text is fine. |
 | unit, units | army, armies, formation, counter, stack | A named unit keeps its own name ("Durruti Column"). |
-| side | faction, player, power | In player text. The side's own name comes from the scenario, with no article. |
+| faction | side, player, power | In player text. The faction's own name comes from the scenario, with no article. |
 | general | commander, leader | |
 | aircraft | plane, squadron (unless in a unit's name) | Only in an era that has them. |
-| treasury | balances, stock | What a side holds. Resource names (Funds, Manpower) come from the scenario. |
+| treasury | balances, stock | What a faction holds. Resource names (Funds, Manpower) come from the scenario. |
 | build, builds | queue, project, slot | "It starts after 2 other builds." |
 | recruit, training | queue, slot | |
 | dig in, dug in | entrench, works, fortify | "Dug in 2 (+4)" on a chip. "Trenches" only where the era has them. |
@@ -21,14 +21,17 @@ One word for each thing, in every catalog. Taken from the text audit (`project/m
 | the die, the roll | d20, dice table | |
 | fatigue, fatigued | tiredness, exhaustion (as a state) | A number: "fatigue 2". |
 | demoralized | broken, routed, shaken (as a state) | "Shaken" is fine in a dispatch. |
-| contested | disputed, shared | Ground more than one side holds part of, or where units of sides that are not each other's guests stand. |
-| Military Access | passage, safe passage, right of way | The treaty clause. The side granted it may march through the giver's ground and stay there as a guest. |
-| guest | visitor, ally inside | Units standing in another side's ground under its Military Access: no battle, no contest. |
-| crisis | standoff, dispute | Two sides in one place without Military Access between them, after a combined attack. Settled by Military Access or by one side leaving; otherwise war. |
+| contested | disputed, shared | Ground more than one faction holds part of, or where units of factions that are not each other's guests stand. |
+| Military Access | passage, safe passage, right of way | The treaty clause. The faction granted it may march through the giver's ground and stay there as a guest. |
+| guest | visitor, ally inside | Units standing in another faction's ground under its Military Access: no battle, no contest. |
+| crisis | standoff, dispute | Two factions in one place without Military Access between them, after a combined attack. Settled by Military Access or by one faction leaving; otherwise war. |
 | Air Support, Patrol | support mission, CAP | Mission names, capitalised. |
 | recon | reconnaissance, scouting | |
 | turn | round, phase | |
-| Give the order, Send orders, End turn | Submit, Confirm, OK | The main buttons. |
+| Order, Send, End | Submit, Confirm, OK | The main buttons: give the order, send the orders, end the turn. |
+| Plan, Dig, Sack, Move, Support | | The one-word order buttons; the card's heading carries the longer name (Dig in, Sack general, Move or attack, Air Support). |
+| Login, Logout | Sign in, Sign out | The button words for signing in and out; headings and sentences may say sign in. |
+| Code, Grant, Notify, Silence, Understood | | One-word buttons: join with a code, grant Military Access, turn notifications on or off, acknowledge a notice. |
 
 ## Spelling and form
 
@@ -47,4 +50,4 @@ A staff officer's note: say what is so, once, in short sentences.
 - A row never repeats its heading.
 - Give the reason that applies, not the rule ("No trucks.", not the whole rule for Motor).
 - Budgets: a hint is 8 words or fewer, a refusal 6, a report line 12.
-- Dispatches are restrained: no gore, no triumph, no exclamation marks, no side named in the line itself.
+- Dispatches are restrained: no gore, no triumph, no exclamation marks, no faction named in the line itself.

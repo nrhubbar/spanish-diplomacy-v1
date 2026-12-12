@@ -181,4 +181,41 @@ describe("small guarantees", () => {
     out.mockRestore();
     err.mockRestore();
   });
+
+  it("writes the lines at LOG_LEVEL and above (info by default, and for a level it does not know)", () => {
+    const out = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const client = { send: () => Promise.resolve({}) } as never;
+    cloud({ STAGE: "dev", TABLE_NAME: "t" }, { client }).log({ hidden: 1 }, "debug");
+    cloud({ LOG_LEVEL: "debug", STAGE: "dev", TABLE_NAME: "t" }, { client }).log({ shown: 2 }, "debug");
+    cloud({ LOG_LEVEL: "error", STAGE: "dev", TABLE_NAME: "t" }, { client }).log({ hidden: 3 });
+    local({ env: { LOG_LEVEL: "debug" } }).log({ shown: 4 }, "debug");
+    local({ env: { LOG_LEVEL: "loud" } }).log({ hidden: 5 }, "debug");
+    cloud({ LOG_LEVEL: "warn", STAGE: "dev", TABLE_NAME: "t" }, { client }).log({ hidden: 6 });
+    local({ env: { LOG_LEVEL: "warn" } }).log({ hidden: 7 });
+    expect(out.mock.calls).toEqual([['{"shown":2}'], ['{"shown":4}']]);
+    // A level it does not know is info, and it says so.
+    out.mockClear();
+    const loud = cloud({ LOG_LEVEL: "loud", STAGE: "dev", TABLE_NAME: "t" }, { client });
+    loud.log({ hidden: 8 }, "debug");
+    loud.log({ shown: 9 });
+    expect(out.mock.calls.map(([line]) => JSON.parse(line as string) as unknown)).toEqual([
+      expect.objectContaining({ outcome: "bad-log-level", value: "loud" }),
+      { shown: 9 }
+    ]);
+    out.mockRestore();
+  });
+
+  it("the cloud platform leaves jobs to the table's stream; the local one runs them, and idles", async () => {
+    const client = { send: () => Promise.resolve({}) } as never;
+    const run = vi.fn(() => Promise.resolve());
+    const work = { fail: vi.fn(() => Promise.resolve()), run };
+    const job = { gameId: "g-1" as GameId, kind: "setup" as const };
+    cloud({ STAGE: "dev", TABLE_NAME: "t" }, { client }).jobs.started(job, work);
+    const platform = local({ env: {}, log: () => undefined });
+    platform.jobs.started(job, work);
+    await platform.idle();
+    expect(run).toHaveBeenCalledTimes(1);
+    const given = local({ env: {}, jobs: { started: () => undefined } });
+    await given.idle();
+  });
 });

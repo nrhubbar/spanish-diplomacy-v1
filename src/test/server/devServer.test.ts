@@ -19,8 +19,13 @@ interface Reply {
 }
 
 /** POST /<action> as a browser would, with `Authorization: Dev <name>` unless no name is given. */
-async function call(name: string | undefined, action: string, body: unknown = {}): Promise<Reply> {
-  const headers: Record<string, string> = { "content-type": "application/json" };
+async function call(
+  name: string | undefined,
+  action: string,
+  body: unknown = {},
+  extra: Record<string, string> = {}
+): Promise<Reply> {
+  const headers: Record<string, string> = { "content-type": "application/json", ...extra };
   if (name !== undefined) headers["authorization"] = `Dev ${name}`;
   const response = await fetch(`${dev?.url ?? ""}/${action}`, { body: JSON.stringify(body), headers, method: "POST" });
   return {
@@ -81,6 +86,67 @@ describe("npm run dev:server", () => {
 
     const shown = await call("ana", "GetGame", { gameId });
     expect(shown.body["game"]).toMatchObject({ turnNumber: 2 });
+  });
+
+  /** One solo game on turn 1 with empty orders, ended; the report of what the dice and the computer seats did. */
+  async function playedOnce(seed: string | undefined): Promise<string> {
+    const extra = seed === undefined ? {} : { "x-dev-seed": seed };
+    const made = await call(
+      "seed",
+      "CreateGame",
+      { factionId: "republic", scenarioId: "spanish-civil-war-1936", timerMinutes: 0 },
+      extra
+    );
+    const { gameId } = made.body["game"];
+    const until = async (done: (game: { status: string; turnNumber: number }) => boolean): Promise<void> => {
+      for (let look = 0; look < 750; look += 1) {
+        const game = (await call("seed", "GetGame", { gameId })).body["game"];
+        if (done(game)) return;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error("The game never got there.");
+    };
+    await until((game) => game.status !== "SETTING_UP");
+    await call("seed", "StartGame", { gameId });
+    await until((game) => game.status === "PLAYING" && game.turnNumber === 1);
+    await call("seed", "StartSeat", { factionId: "republic", gameId, turnNumber: 1 });
+    const saved = await call("seed", "CreateOrders", {
+      factionId: "republic",
+      gameId,
+      orders: [],
+      revision: 1,
+      turnNumber: 1
+    });
+    await call("seed", "StopSeat", {
+      factionId: "republic",
+      gameId,
+      revision: saved.body["orders"].revision,
+      turnNumber: 1
+    });
+    await until((game) => game.turnNumber === 2 || game.status === "ENDED");
+    const turn = await call("seed", "GetTurn", { factionId: "republic", gameId, turnNumber: 2 });
+    return JSON.stringify(turn.body["turn"]["report"]).replaceAll(gameId, "game");
+  }
+
+  it("gives a game with a seed the same dice every time, and different ones for another seed", async () => {
+    const first = await playedOnce("one");
+    expect(await playedOnce("one")).toBe(first);
+    expect(await playedOnce("two")).not.toBe(first);
+  }, 60_000);
+
+  it("ignores a seed sent with any other action", async () => {
+    const reply = await call("seed", "ListGames", {}, { "x-dev-seed": "no spaces allowed" });
+    expect(reply.status).toBe(200);
+  });
+
+  it("refuses a seed that is not a short plain word", async () => {
+    const reply = await call(
+      "seed",
+      "CreateGame",
+      { scenarioId: "spanish-civil-war-1936", timerMinutes: 0 },
+      { "x-dev-seed": "no spaces allowed" }
+    );
+    expect(reply).toMatchObject({ body: { code: "malformed" }, status: 400 });
   });
 
   it("refuses a request with no Authorization header", async () => {

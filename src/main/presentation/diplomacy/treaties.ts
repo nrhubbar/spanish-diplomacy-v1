@@ -1,4 +1,4 @@
-import { requireFaction, requireSubTerritory, requireTerritory } from "../../engine/lookup";
+import { requireFaction, requireTerritory } from "../../engine/lookup";
 import type { Clause, DiplomacyRefusal, FactionId, Mark, Scenario, TreatyFailure } from "../../engine/types";
 import { formatList, t } from "../../i18n";
 import "../../i18n/en/diplomacy";
@@ -45,10 +45,7 @@ function plainClauseText(scenario: Scenario, clause: Clause): string {
     case "hand-ground":
       return t("diplomacy.clauseHandGround", {
         from: side(scenario, clause.from),
-        place:
-          clause.subTerritoryId === undefined
-            ? place(scenario, clause.territoryId)
-            : requireSubTerritory(scenario, clause.subTerritoryId).name,
+        place: place(scenario, clause.territoryId),
         to: side(scenario, clause.to)
       });
     case "give-item":
@@ -60,7 +57,6 @@ function plainClauseText(scenario: Scenario, clause: Clause): string {
     case "passage":
       return t("diplomacy.clausePassage", {
         from: side(scenario, clause.from),
-        places: formatList(clause.territoryIds.map((id) => place(scenario, id))),
         to: side(scenario, clause.to)
       });
     case "trade-agreement":
@@ -101,6 +97,94 @@ function plainClauseText(scenario: Scenario, clause: Clause): string {
         shown: side(scenario, clause.shown),
         viewer: side(scenario, clause.viewer)
       });
+  }
+}
+
+/** One term of a treaty for the terms table: who gives, what, and to whom. */
+export interface TermRow {
+  readonly from: string;
+  readonly gives: string;
+  readonly to: string;
+}
+
+/** A clause as a table row (From, Gives, To); a pact's or a joint act's sides stand From, and "Each other" To. */
+export function termRow(scenario: Scenario, clause: Clause): TermRow {
+  const row = plainTerm(scenario, clause);
+  return clause.secret === true ? { ...row, gives: t("diplomacy.termSecret", { gives: row.gives }) } : row;
+}
+
+function plainTerm(scenario: Scenario, clause: Clause): TermRow {
+  const each = t("diplomacy.termEach");
+  switch (clause.type) {
+    case "transfer":
+      return {
+        from: side(scenario, clause.from),
+        gives: amountText(scenario, { [clause.resourceId]: clause.amount }),
+        to: side(scenario, clause.to)
+      };
+    case "subsidy":
+      return {
+        from: side(scenario, clause.from),
+        gives: t("diplomacy.termSubsidy", { amount: amountText(scenario, { [clause.resourceId]: clause.amount }) }),
+        to: side(scenario, clause.to)
+      };
+    case "hand-ground":
+      return {
+        from: side(scenario, clause.from),
+        gives: place(scenario, clause.territoryId),
+        to: side(scenario, clause.to)
+      };
+    case "give-item":
+      return {
+        from: side(scenario, clause.from),
+        gives: itemName(scenario, clause.itemId),
+        to: side(scenario, clause.to)
+      };
+    case "passage":
+      return { from: side(scenario, clause.from), gives: t("diplomacy.termAccess"), to: side(scenario, clause.to) };
+    case "trade-agreement":
+      return { from: side(scenario, clause.a), gives: t("diplomacy.termTrade"), to: side(scenario, clause.b) };
+    case "non-aggression":
+      return {
+        from: sides(scenario, clause.members),
+        gives: t(
+          clause.pactId !== undefined
+            ? "diplomacy.termJoin"
+            : clause.pact === "coalition"
+              ? "diplomacy.termCoalition"
+              : clause.pact === "defensive"
+                ? "diplomacy.termDefence"
+                : "diplomacy.termPeace"
+        ),
+        to: each
+      };
+    case "joint-attack":
+      return {
+        from: sides(scenario, clause.attackers),
+        gives: t("diplomacy.termAttack", { territory: place(scenario, clause.territoryId), turn: clause.turn }),
+        to: each
+      };
+    case "act-for-me":
+      return {
+        from: side(scenario, clause.payer),
+        gives: t(
+          clause.action.kind === "attack"
+            ? "diplomacy.termServiceAttack"
+            : clause.action.kind === "raid"
+              ? "diplomacy.termServiceRaid"
+              : "diplomacy.termServiceStayOut",
+          {
+            amount: amountText(scenario, { [clause.resourceId]: clause.amount }),
+            territory: place(scenario, clause.action.territoryId),
+            turn: clause.turn
+          }
+        ),
+        to: side(scenario, clause.actor)
+      };
+    case "leave-pact":
+      return { from: side(scenario, clause.party), gives: t("diplomacy.termLeave"), to: t("diplomacy.termPact") };
+    case "open-books":
+      return { from: side(scenario, clause.shown), gives: t("diplomacy.termBooks"), to: side(scenario, clause.viewer) };
   }
 }
 
@@ -167,8 +251,6 @@ export function diplomacyRefusalText(scenario: Scenario, refusal: DiplomacyRefus
       return t("diplomacy.refuseNoClauses");
     case "duplicate-party":
       return t("diplomacy.refuseDuplicateParty");
-    case "ground-garrisoned":
-      return t("diplomacy.refuseGarrisoned");
     case "ground-not-held":
       return t("diplomacy.refuseGroundNotHeld");
     case "gift-cap":
@@ -197,8 +279,6 @@ export function diplomacyRefusalText(scenario: Scenario, refusal: DiplomacyRefus
       return t("diplomacy.refuseNotParty");
     case "pact-unknown":
       return t("diplomacy.refusePactUnknown");
-    case "passage-not-held":
-      return t("diplomacy.refusePassageNotHeld");
     case "payment-not-affordable":
       return t("diplomacy.refusePayment");
     case "too-many-clauses":
@@ -207,8 +287,6 @@ export function diplomacyRefusalText(scenario: Scenario, refusal: DiplomacyRefus
       return t("diplomacy.refuseTooManyDrafts", { max: refusal.max });
     case "too-many-parties":
       return t("diplomacy.refuseTooManyParties", { max: refusal.max });
-    case "too-many-territories":
-      return t("diplomacy.refuseTooManyPlaces", { max: refusal.max });
     case "too-many-trade-agreements":
       return t("diplomacy.refuseTooManyTrade", { max: refusal.max });
     case "too-few-parties":

@@ -6,7 +6,7 @@ import { casualtiesView, menInFull } from "../../presentation/battle/casualties"
 import { turnLabel } from "../../presentation/turn/calendar";
 import { endRuleText, playsForShare } from "../../presentation/turn/goals";
 import { selectVictoryStanding } from "../../state/selectors";
-import { GoalList, StandingMeter } from "../BriefingView";
+import { GoalList, StandingMeter } from "../GoalList";
 import type { CardContent } from "./CardHost";
 import "../../i18n/en/app";
 import "../../i18n/en/shell";

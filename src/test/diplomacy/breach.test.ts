@@ -182,7 +182,7 @@ describe("joint attack: an aggression pact", () => {
 });
 
 describe("Military Access: the grantee standing in the ground", () => {
-  const passage: Clause = { from: north, territoryIds: [territory("castilla-y-leon")], to: republic, type: "passage" };
+  const passage: Clause = { from: north, to: republic, type: "passage" };
   const state = inForce(scenario, { treaties: [treatyOf("t1", [north, republic], [passage])] });
   const into = movesInto(scenario, state, republic, territory("castilla-y-leon"));
 
@@ -412,9 +412,7 @@ describe("wouldBreach: the warning before the order, and the report after it agr
     [
       "a passage treaty",
       inForce(scenario, {
-        treaties: [
-          treatyOf("t1", [north, republic], [{ from: north, territoryIds: [goal], to: republic, type: "passage" }])
-        ]
+        treaties: [treatyOf("t1", [north, republic], [{ from: north, to: republic, type: "passage" }])]
       })
     ],
     [

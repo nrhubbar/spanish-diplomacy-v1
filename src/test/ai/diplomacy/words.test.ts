@@ -18,6 +18,8 @@ import {
 } from "../../../main/presentation/diplomacy/aiReasonWords";
 import { outlookText, reasonText } from "../../../main/presentation/diplomacy/aiReasons";
 import { board, body, europeScenario, f, funds, spainScenario, territoryId, transfer, viewOf } from "./support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/aiDiplomacy";
 
 const spain = spainScenario();
 const europe = europeScenario();
@@ -61,31 +63,29 @@ describe("the reasons in words", () => {
 
     it("says the examples a person would read", () => {
       expect(reasonLine(context, { amount: -4, code: "promise-trust", side: republic })).toBe(
-        "They don't trust you yet."
+        t("aiDiplomacy.distrustYou")
       );
       expect(reasonLine(context, { amount: -4, code: "promise-trust", side: north })).toBe(
-        "They don't trust Northern Insurgent Command yet."
+        t("aiDiplomacy.distrustSide", { side: "Northern Insurgent Command" })
       );
       const ahead = { amount: -8, code: "leader-cold" as const, side: f("france") };
-      expect(reasonLine({ scenario: europe }, ahead)).toBe("French Empire is too far ahead for them to deal with.");
-      expect(reasonLine({ ...context }, { amount: -2, code: "war", side: republic })).toBe("They are at war with you.");
+      expect(reasonLine({ scenario: europe }, ahead)).toBe(t("aiDiplomacy.leaderCold", { side: "French Empire" }));
+      expect(reasonLine({ ...context }, { amount: -2, code: "war", side: republic })).toBe(t("aiDiplomacy.atWarYou"));
       expect(reasonLine({ ...context }, { amount: -100, code: "veto-wary", side: republic })).toBe(
-        "They will not make promises with you while trust is this low."
+        t("aiDiplomacy.waryYou")
       );
-      expect(reasonLine({ ...context }, { amount: 3, code: "want" })).toBe(
-        "They want to be free to act against ground they covet."
-      );
-      expect(reasonLine({ ...context }, { amount: -3, code: "want" })).toBe(
-        "They have designs on ground held by a side in this treaty."
-      );
+      expect(reasonLine({ ...context }, { amount: 3, code: "want" })).toBe(t("aiDiplomacy.wantGainAnywhere"));
+      expect(reasonLine({ ...context }, { amount: -3, code: "want" })).toBe(t("aiDiplomacy.wantCostAnywhere"));
       expect(reasonLine({ ...context }, { amount: -3, code: "want", place: territoryId("madrid") })).toBe(
-        "They do not want to lose Madrid."
+        t("aiDiplomacy.wantCost", { place: "Madrid" })
       );
-      expect(reasonLine({ ...context }, { amount: 3, code: "clause" })).toBe("The terms help them.");
-      expect(reasonLine({ ...context }, { amount: -3, code: "clause" })).toBe("The terms cost them.");
+      expect(reasonLine({ ...context }, { amount: 3, code: "clause" })).toBe(t("aiDiplomacy.termsGain"));
+      expect(reasonLine({ ...context }, { amount: -3, code: "clause" })).toBe(t("aiDiplomacy.termsCost"));
       expect(
         reasonLine({ ...context, clauses: [transfer(north, south, 2)] }, { amount: -3, clause: 0, code: "clause" })
-      ).toBe("It costs them: Northern Insurgent Command gives Southern Insurgent Command 2 Funds.");
+      ).toBe(
+        t("aiDiplomacy.clauseCost", { clause: "Northern Insurgent Command gives Southern Insurgent Command 2 Funds." })
+      );
     });
 
     it("heads a refusal with its worst reason, or says you ask for more than you offer", () => {
@@ -94,7 +94,7 @@ describe("the reasons in words", () => {
           { amount: -5, code: "clause" },
           { amount: -1, code: "margin" }
         ])
-      ).toBe("You ask for more than you offer.");
+      ).toBe(t("aiDiplomacy.askMore"));
       const ask = scoreTreaty(
         viewOf(spain, board(spain), north),
         north,
@@ -107,10 +107,10 @@ describe("the reasons in words", () => {
           { amount: -4, code: "promise-trust", side: republic },
           { amount: -2, code: "clause" }
         ])
-      ).toBe("They don't trust you yet.");
-      expect(headlineLine(context, [{ amount: 4, code: "clause" }])).toBe("They would sign this.");
-      expect(headlineLine(context, [])).toBe("They would sign this.");
-      expect(reasonText(context, { amount: 1, code: "talk" })).toBe("Your tone has warmed them.");
+      ).toBe(t("aiDiplomacy.distrustYou"));
+      expect(headlineLine(context, [{ amount: 4, code: "clause" }])).toBe(t("aiDiplomacy.signs"));
+      expect(headlineLine(context, [])).toBe(t("aiDiplomacy.signs"));
+      expect(reasonText(context, { amount: 1, code: "talk" })).toBe(t("aiDiplomacy.talkWarm"));
     });
 
     it("words every suggestion, and what a computer did with an agreement", () => {
@@ -143,9 +143,9 @@ describe("the reasons in words", () => {
         expect(text).not.toMatch(/[a-z]+-[a-z]+-/u);
       }
       expect(new Set(suggestions.map((suggestion) => suggestion.code)).size).toBeGreaterThan(0);
-      expect(suggestionLine({ scenario: europe }, lifetimes[2]!)).toBe("The terms cost them.");
-      expect(suggestionLine({ scenario: europe }, lifetimes[0]!)).toBe("Make it last 8 turns.");
-      expect(suggestionLine({ scenario: europe }, lifetimes[1]!)).toBe("Make it last only 1 turn.");
+      expect(suggestionLine({ scenario: europe }, lifetimes[2]!)).toBe(t("aiDiplomacy.termsCost"));
+      expect(suggestionLine({ scenario: europe }, lifetimes[0]!)).toBe(t("aiDiplomacy.longer", { turns: 8 }));
+      expect(suggestionLine({ scenario: europe }, lifetimes[1]!)).toBe(t("aiDiplomacy.shorter", { turns: 1 }));
       expect(suggestionCodes.every((code) => typeof code === "string")).toBe(true);
     });
 
@@ -161,23 +161,31 @@ describe("the reasons in words", () => {
         turn: 8
       };
       expect(recordLine(spain, republic, { ...base, kind: "broke" })).toBe(
-        "Republican Government broke its word to Northern Insurgent Command: Madrid was worth more to it than their trust."
+        t("aiDiplomacy.brokeWord", {
+          others: "Northern Insurgent Command",
+          place: "Madrid",
+          side: "Republican Government"
+        })
       );
       expect(recordLine(spain, republic, { ...base, kind: "kept" })).toBe(
-        "Republican Government kept its word to Northern Insurgent Command, though Madrid tempted it."
+        t("aiDiplomacy.keptWord", {
+          others: "Northern Insurgent Command",
+          place: "Madrid",
+          side: "Republican Government"
+        })
       );
       const bare = { ...base, place: undefined } as unknown as Omit<ReasonRecord, "kind">;
       expect(recordLine(spain, republic, { ...bare, kind: "kept" })).toBe(
-        "Republican Government kept its word to Northern Insurgent Command."
+        t("aiDiplomacy.keptWordAnywhere", { others: "Northern Insurgent Command", side: "Republican Government" })
       );
       expect(recordLine(spain, republic, { ...base, gain: 0, kind: "broke" })).toBe(
-        "Republican Government broke its word to Northern Insurgent Command: it could not keep its promise."
+        t("aiDiplomacy.brokeWordAnywhere", { others: "Northern Insurgent Command", side: "Republican Government" })
       );
       expect(recordLine(spain, republic, { ...bare, kind: "broke" })).toBe(
-        "Republican Government broke its word to Northern Insurgent Command: it could not keep its promise."
+        t("aiDiplomacy.brokeWordAnywhere", { others: "Northern Insurgent Command", side: "Republican Government" })
       );
       expect(recordLine(spain, republic, { ...base, kind: "noticed" })).toBe(
-        "Republican Government gave notice to end an agreement it no longer valued."
+        t("aiDiplomacy.gaveNotice", { side: "Republican Government" })
       );
       for (const kind of ["kept", "broke", "noticed"] as const)
         expect(recordLine(spain, republic, { ...base, kind })).not.toMatch(ids);

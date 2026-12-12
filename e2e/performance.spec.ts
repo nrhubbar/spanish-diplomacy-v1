@@ -39,9 +39,9 @@ test("P5: repeated games leave no canvases or WebGL contexts behind", async ({ p
     // Every fifth game draws its relief first; the others may be left before WebGL starts.
     if (cycle % 5 === 0) await expect(page.locator(".terrain-layer")).toHaveAttribute("data-renderer", "webgl");
     const menu = await openMenu(page);
-    await menu.getByRole("button", { exact: true, name: "Exit game" }).click();
+    await menu.getByRole("button", { exact: true, name: "Exit" }).click();
     await menu.getByRole("button", { exact: true, name: "Leave" }).click();
-    await expect(page.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: author or tool message, fixture or id, not player wording
   }
   await expect(page.locator("canvas")).toHaveCount(0);
   await expect.poll(async () => (await contexts()).live).toBe(0);

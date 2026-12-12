@@ -1,4 +1,4 @@
-import type { ParsedRequest } from "../../main/game/api";
+import type { ParsedRequest } from "../http/request";
 import { ok, refuse } from "../http/reply";
 import type { Caller, Deps, Reply } from "../http/types";
 import { allowedEndpoint } from "./endpoint";

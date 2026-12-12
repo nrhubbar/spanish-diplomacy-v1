@@ -10,6 +10,7 @@ import { sentCount, useTimeLeft } from "./GameChip";
 import { timeLeftText } from "../../presentation/screens/online/time";
 import { useCanChangeOrders, useOnline } from "./OnlineContext";
 import { StoppedCover } from "./StoppedCover";
+import { LucideIcon } from "../../components/icons/lucide";
 
 /** The quiet line while orders wait to be sent again: the network was down when they were changed. */
 function UnsavedNote(): JSX.Element | null {
@@ -108,11 +109,13 @@ function SentNote(): JSX.Element | null {
       </p>
       {canChange ? (
         <button
+          className="with-icon"
           onClick={() => {
             dispatch(reopenOrders());
           }}
           type="button"
         >
+          <LucideIcon name="pencil" />
           {t("onlineMore.game.changeOrders")}
         </button>
       ) : null}

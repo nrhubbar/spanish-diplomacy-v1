@@ -1,22 +1,14 @@
+import { refusalStatuses } from "../../api/operations";
 import type { Reply } from "./types";
 
-/** HTTP statuses for the codes that are not a plain conflict (409). */
-const statuses: Readonly<Record<string, number>> = {
-  busy: 503,
-  "chat-limit": 429,
-  "draft-limit": 429,
-  internal: 500,
-  malformed: 400,
-  "not-host": 403,
-  "not-your-seat": 403,
-  "unknown-action": 404,
-  "unknown-game": 404
-};
+/** A refusal code the model names: each error's `code` enum in model/errors.smithy. */
+export type RefusalCode = keyof typeof refusalStatuses;
 
-export const statusOfCode = (code: string): number => statuses[code] ?? 409;
+/** A code's HTTP status, from the model (the `@httpError` of the error that holds it). */
+export const statusOfCode = (code: RefusalCode): number => refusalStatuses[code];
 
 /** A refusal: its code, and for some codes the engine's reason (`refusal`). `busy` says it may be tried again. */
-export function refuse(code: string, detail?: unknown): Reply {
+export function refuse(code: RefusalCode, detail?: unknown): Reply {
   return {
     body: {
       code,

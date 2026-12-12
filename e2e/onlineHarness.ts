@@ -12,6 +12,11 @@ export interface OnlineHarness {
   readonly apiUrl: string;
   /** The app's address (it is served under /assets/). */
   readonly appUrl: string;
+  /**
+   * Gives the dev sign-in `user` a display name, as the app would ask for it the first time, so the
+   * flow under test goes straight to the games list. Call it before that user signs in.
+   */
+  readonly nameUser: (user: string) => Promise<void>;
   readonly stop: () => Promise<void>;
 }
 
@@ -117,6 +122,14 @@ export async function startOnline(): Promise<OnlineHarness> {
   return {
     apiUrl,
     appUrl,
+    nameUser: async (user) => {
+      const reply = await fetch(`${apiUrl}/SetName`, {
+        body: JSON.stringify({ name: user }),
+        headers: { authorization: `Dev ${user}`, "content-type": "application/json" },
+        method: "POST"
+      });
+      if (!reply.ok) throw new Error(`The name ${user} was not set: HTTP ${String(reply.status)}`);
+    },
     stop: async () => {
       app.kill();
       api.child.kill();

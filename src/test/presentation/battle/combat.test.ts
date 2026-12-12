@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { initialGameState } from "../../../main/engine/resolution";
 import { type BattleOutcome, battleResults, type GameState, type GradeId } from "../../../main/engine/types";
-import { legendEntries } from "../../../main/map/MapLegend";
 import { placeOddsPlaques } from "../../../main/map/DestinationPinLayer";
 import { battleRoutes, groupRoutes } from "../../../main/map/routes";
-import { staticMapView } from "../../../main/map/view";
 import { armyFigures } from "../../../main/presentation/card/army";
 import {
   affectedFaction,
@@ -47,6 +45,10 @@ import {
   threeSidedAssault
 } from "../../support/battleFixtures";
 import { armyIn, faction, move, spain, territory, tiny, unit } from "../../support/support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/dispatch";
+import "../../../main/i18n/en/battle";
+import "../../../main/i18n/en/common";
 
 function shaken(
   state: GameState,
@@ -66,7 +68,7 @@ function group(outcomes: readonly BattleOutcome[]) {
   return first;
 }
 
-describe("army figures (C4, C5, C6)", () => {
+describe("army figures", () => {
   it("prints the values that fight, the full values when they differ, and the men", () => {
     const scenario = spain();
     const state = initialGameState(scenario);
@@ -115,7 +117,7 @@ describe("army figures (C4, C5, C6)", () => {
   });
 });
 
-describe("destination odds (C15)", () => {
+describe("destination odds", () => {
   it("words every kind of estimate and modifier", () => {
     expect([chanceTone(5 / 6), chanceTone(0.5), chanceTone(1 / 6)]).toEqual(["good", "even", "poor"]);
     expect([percent(0.5), percent(1 / 6), signed(2), signed(-1), signed(0)]).toEqual([
@@ -136,7 +138,7 @@ describe("destination odds (C15)", () => {
         roll: -1
       })
     ).toBe("Popular resistance +1");
-    expect(modifierName({ halvings: 2, kind: "odds-halving", roll: -2 })).toBe("Odds below 1:1 (2 halvings)");
+    expect(modifierName({ halvings: 2, kind: "odds-halving", roll: -2 })).toBe(t("common.mod.below", { count: 2 }));
   });
 
   it("places plaques clear of counters and of each other", () => {
@@ -155,7 +157,7 @@ describe("destination odds (C15)", () => {
   });
 });
 
-describe("battle reports (C14)", () => {
+describe("battle reports", () => {
   it("names the rule each battle was fought under", () => {
     expect(
       [threeSidedAssault[0], roadMeeting, standingBattle, contestedEntry].map((entry) =>
@@ -184,9 +186,9 @@ describe("battle reports (C14)", () => {
       "asturias"
     ]);
     expect(battleSummary(groups)).toBe(
-      "6 battles \u00b7 3 territories changed hands \u00b7 2,835 men lost \u00b7 4 units destroyed \u00b7 5 units demoralized"
+      "6 battles \u00b7 3 territories changed hands \u00b7 2,835 men lost \u00b7 4 units destroyed \u00b7 5 units demoralized" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
-    expect(battleSummary(groupBattles([roadMeeting]))).toBe("1 battle \u00b7 1 unit demoralized");
+    expect(battleSummary(groupBattles([roadMeeting]))).toBe("1 battle \u00b7 1 unit demoralized"); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
   });
 
   it("leads a card with the battle that decided the place", () => {
@@ -213,21 +215,25 @@ describe("battle reports (C14)", () => {
 
   it("says who holds the place", () => {
     const scenario = spain();
-    expect(occupationLine(scenario, madridRepulsed)).toBe("Madrid held by Republican Government.");
-    expect(occupationLine(scenario, contestedEntry)).toBe("Southern Insurgent Command took Extremadura.");
+    expect(occupationLine(scenario, madridRepulsed)).toBe(
+      t("battle.held", { place: "Madrid", sides: "Republican Government" })
+    );
+    expect(occupationLine(scenario, contestedEntry)).toBe(
+      t("battle.taken", { place: "Extremadura", side: "Southern Insurgent Command" })
+    );
     expect(
       occupationLine(scenario, {
         ...madridRepulsed,
         site: { kind: "assault", occupation: { kind: "left-empty" }, territoryId: territory("madrid") }
       })
-    ).toBe("Madrid was left empty.");
-    expect(occupationLine(scenario, roadMeeting)).toBe("Northern Insurgent Command won the road and moved on.");
+    ).toBe(t("battle.leftEmpty", { place: "Madrid" }));
+    expect(occupationLine(scenario, roadMeeting)).toBe(t("battle.roadWon", { side: "Northern Insurgent Command" }));
     expect(
       occupationLine(scenario, {
         ...roadMeeting,
         site: { between: [territory("navarra"), territory("pais-vasco")], kind: "meeting" }
       })
-    ).toBe("Neither side won the road. Both turned back.");
+    ).toBe(t("battle.roadNone"));
   });
 
   it("fills a flavor line for every result, on a territory and on the road", () => {
@@ -263,7 +269,7 @@ describe("battle reports (C14)", () => {
   });
 });
 
-describe("rule notes (section 1.6, C9, M27)", () => {
+describe("rule notes", () => {
   const scenario = spain();
   const state = initialGameState(scenario);
 
@@ -273,11 +279,16 @@ describe("rule notes (section 1.6, C9, M27)", () => {
 
   it("explains several attackers with the real numbers", () => {
     const note = ruleNote(scenario, state, group(threeSidedAssault));
-    expect(note?.title).toBe("How a battle with several attackers is decided");
+    expect(note?.title).toBe(t("battle.assaultTitle"));
     expect(note?.steps[0]).toBe(
-      "Northern Insurgent Command and Southern Insurgent Command attacked Castilla-La Mancha at once. Sides not at war with each other attacked as one, adding their attack. Sides at war split the defence in proportion to their attack, and each fought its share. Each result hit only the share of the defence it fought."
+      t("battle.assaultSides", {
+        attackers: "Northern Insurgent Command and Southern Insurgent Command",
+        place: "Castilla-La Mancha"
+      })
     );
-    expect(note?.steps[2]).toBe("Only Southern Insurgent Command succeeded, so it claimed Castilla-La Mancha alone.");
+    expect(note?.steps[2]).toBe(
+      t("battle.claimOne", { place: "Castilla-La Mancha", side: "Southern Insurgent Command" })
+    );
 
     const failed = threeSidedAssault.map((entry) => ({
       ...entry,
@@ -285,9 +296,7 @@ describe("rule notes (section 1.6, C9, M27)", () => {
       ground: 0 as const,
       site: madridRepulsed.site
     }));
-    expect(ruleNote(scenario, state, group(failed))?.steps[2]).toBe(
-      "No attack succeeded, so the defenders held Madrid."
-    );
+    expect(ruleNote(scenario, state, group(failed))?.steps[2]).toBe(t("battle.claimNone", { place: "Madrid" }));
   });
 
   it("names the claimants' remaining attack and the winner, or the tie", () => {
@@ -302,7 +311,7 @@ describe("rule notes (section 1.6, C9, M27)", () => {
     };
     expect(attackLeft(scenario, gone, south)).toBe(4);
     expect(ruleNote(scenario, state, group(both))?.steps[2]).toBe(
-      "Several attackers succeeded. The one with the most attack left after its own losses holds the place. Attack left: Northern Insurgent Command 4 and Southern Insurgent Command 8. Southern Insurgent Command holds it. The other winners stay, and the place is contested."
+      "Several attackers succeeded. The one with the most attack left after its own losses holds the place. Attack left: Northern Insurgent Command 4 and Southern Insurgent Command 8. Southern Insurgent Command holds it. The other winners stay, and the place is contested." // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
     const tied = both.map((entry) => ({
       ...entry,
@@ -313,30 +322,26 @@ describe("rule notes (section 1.6, C9, M27)", () => {
       }
     }));
     expect(ruleNote(scenario, state, group(tied))?.steps[2]).toContain(
-      "No winner was left to hold Castilla-La Mancha, so it was left empty."
+      t("battle.claimTie", { place: "Castilla-La Mancha" })
     );
   });
 
   it("explains entries, meetings, and standing battles", () => {
     expect(ruleNote(scenario, state, group([contestedEntry]))?.steps[1]).toBe(
-      "Southern Insurgent Command had the greatest attack, so it stood as defender, with its attack of 4 as its defence and no dug-in bonus. The other sides fought it, splitting that defence in proportion to their attack."
+      t("battle.entryDefender", { defence: "4", defender: "Southern Insurgent Command" })
     );
     const meeting = ruleNote(scenario, state, group([roadMeeting]));
     expect(meeting?.steps[1]).toBe(
-      "Northern Insurgent Command had the greater attack and attacked with 4 against a defence of 4. On the road neither side gets a dug-in or side bonus."
+      t("battle.meetingFight", { attack: "4", attacker: "Northern Insurgent Command", defence: "4" })
     );
-    expect(meeting?.steps[2]).toBe(
-      "Northern Insurgent Command won and carried on as if the road were clear. The other side returned to where it started."
-    );
+    expect(meeting?.steps[2]).toBe(t("battle.meetingWon", { side: "Northern Insurgent Command" }));
     const drawn = {
       ...roadMeeting,
       site: { between: [territory("navarra"), territory("pais-vasco")] as const, kind: "meeting" as const }
     };
-    expect(ruleNote(scenario, state, group([drawn]))?.steps[2]).toBe(
-      "Neither side won, so both returned to where they started."
-    );
+    expect(ruleNote(scenario, state, group([drawn]))?.steps[2]).toBe(t("battle.meetingNone"));
     expect(ruleNote(scenario, state, group([standingBattle]))?.steps[0]).toBe(
-      "Units of Northern Insurgent Command and Republican Government were all still in Asturias after the other battles."
+      t("battle.standingSides", { place: "Asturias", sides: "Northern Insurgent Command and Republican Government" })
     );
   });
 });
@@ -376,25 +381,6 @@ describe("battle routes and legend", () => {
     ]);
     expect(routes[1]?.battle?.affectedFactionId).toBe("north");
   });
-
-  it("lists battle results, statuses, and destinations when the map shows them", () => {
-    const scenario = spain();
-    const state = shaken(
-      {
-        ...initialGameState(scenario),
-        fortification: { [territory("madrid")]: { factionId: faction("republic"), level: 1 } }
-      },
-      "rep-otumba-9"
-    );
-    const entries = legendEntries(scenario, state, { ...staticMapView, outcomes: spainShowcaseOutcomes() });
-    expect(entries).toEqual(
-      expect.arrayContaining(["moved", "bounced", "attacker-eliminated", "defender-exchange", "demoralized", "dug-in"])
-    );
-    expect(legendEntries(scenario, state, { ...staticMapView, destinationIds: [territory("madrid")] })).toContain(
-      "destination"
-    );
-    expect(legendEntries(scenario, state, staticMapView)).not.toContain("destination");
-  });
 });
 
 describe("outcome art levels", () => {
@@ -419,7 +405,7 @@ describe("dispatch lines that agree with the headline", () => {
       }
     }
     expect(cardFlavor(scenario, { ...leftEmpty, grade: "costly-victory" as GradeId }, 4)).toBe(
-      "Madrid was left empty. The defenders were driven out, but no attacker had a unit left to hold it."
+      t("dispatch.leftEmpty.1", { territory: "Madrid" })
     );
   });
 

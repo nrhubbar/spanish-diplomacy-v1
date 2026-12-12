@@ -1,4 +1,10 @@
-import { requireFaction, requireSubTerritory, requireTerritory, requireUnitType } from "../../../engine/lookup";
+import {
+  placeName,
+  requireFaction,
+  requireSubTerritory,
+  requireTerritory,
+  requireUnitType
+} from "../../../engine/lookup";
 import type {
   FactionId,
   GameState,
@@ -38,7 +44,7 @@ export function factionLabel(scenario: Scenario, id: FactionId): string {
 }
 
 export function territoryLabel(scenario: Scenario, id: TerritoryId): string {
-  return requireTerritory(scenario, id).name;
+  return placeName(scenario, id);
 }
 
 export function subTerritoryLabel(scenario: Scenario, id: SubTerritoryId): string {

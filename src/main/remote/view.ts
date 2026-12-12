@@ -1,11 +1,10 @@
-import type { z } from "zod";
 import type { ActorKind, FactionId } from "../engine/types";
-import type { OnlineGame } from "../game/client";
+import type { OnlineGame, OnlineStatus } from "../game/client";
 import type { PlayerView } from "../game/types";
 import { quiet, named, viewerOf, type Core, type Held } from "./core";
 import { pastTurns } from "./history";
 import type { Outcome } from "./transport";
-import { toOnlineGame, type turnSchema } from "./wire";
+import { toOnlineGame, turnOf, type EngineTurn } from "./wire";
 
 /**
  * Taking in the game as the server holds it: the lobby is told of every change, and a game under
@@ -29,7 +28,14 @@ export interface ViewerParts {
   readonly resend: (current: Held) => void;
 }
 
-const statuses = { ENDED: "ended", LOBBY: "planning", PLAYING: "planning", STOPPED: "stopped" } as const;
+const statuses = {
+  ENDED: "ended",
+  LOBBY: "planning",
+  PLAYING: "planning",
+  SETTING_UP: "setting-up",
+  STOPPED: "stopped",
+  STUCK: "stuck"
+} as const satisfies Record<OnlineStatus, PlayerView["status"]>;
 
 const assignmentsOf = (game: OnlineGame): Record<FactionId, ActorKind> =>
   Object.fromEntries(
@@ -54,7 +60,7 @@ function echoOfOwnSave(current: Held, next: PlayerView): boolean {
   return plain(before) === plain(next);
 }
 
-type Turn = z.infer<typeof turnSchema>;
+type Turn = EngineTurn;
 
 /** The player's view of a game under way, from its turn and the turns before. */
 function viewOf(
@@ -109,7 +115,8 @@ export function createViewer(core: Core, parts: ViewerParts): Viewer {
     current.game = game;
     dropOldDrafts(current, game);
     parts.notify(game);
-    if (game.status === "LOBBY") {
+    // A lobby has no board to show, nor a game the server is still starting.
+    if (game.status === "LOBBY" || game.status === "SETTING_UP") {
       delete current.view;
       return true;
     }
@@ -123,7 +130,7 @@ export function createViewer(core: Core, parts: ViewerParts): Viewer {
       if (!quiet.has(got.refusal.code)) refuse(got.refusal);
       return false;
     }
-    const { turn } = got.value;
+    const turn = turnOf(got.value.turn);
     const { board } = turn;
     if (board === undefined) {
       refuse({ code: "bad-response" });
@@ -150,7 +157,7 @@ export function createViewer(core: Core, parts: ViewerParts): Viewer {
       if (!quiet.has(got.refusal.code)) refuse(got.refusal);
       return;
     }
-    if (!("unchanged" in got.value)) await adopt(current, toOnlineGame(got.value.game), force);
+    if (got.value.game !== undefined) await adopt(current, toOnlineGame(got.value.game), force);
     // The line works: whatever could not be sent before goes now.
     if (held() === current) parts.resend(current);
   }

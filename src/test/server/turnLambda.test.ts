@@ -8,7 +8,9 @@ import { createMemoryStore } from "../../server/store/memory";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { scenarioFiles } from "../../server/turn/scenarioFiles";
 import { shippedScenarios } from "../../server/turn/scenarios";
-import type { TurnDeps } from "../../server/turn";
+import type { SweepDeps } from "../../server/app/turn";
+import type { GameStore, Job } from "../../server/store/port";
+import { ana, newGame, nextCode } from "./fixtures";
 import { shippedRegistry } from "../support/support";
 
 describe("bundled scenarios", () => {
@@ -59,49 +61,67 @@ describe("KMS entropy", () => {
 });
 
 describe("the Lambda handler", () => {
-  const deps = (over: Partial<TurnDeps> = {}): { deps: TurnDeps; sweeps: number } => {
+  const deps = (over: Partial<SweepDeps> = {}): { deps: SweepDeps; jobs: Job[]; store: GameStore } => {
     const store = createMemoryStore();
+    const jobs: Job[] = [];
     return {
       deps: {
-        entropy: () => Promise.reject(new Error("no")),
         log: () => undefined,
         now: () => 1,
-        scenarios: shippedScenarios(),
         stage: "t",
+        started: (job) => {
+          jobs.push(job);
+        },
         store,
         ...over
       },
-      sweeps: 0
+      jobs,
+      store
     };
   };
 
   it("sweeps on a schedule and answers with counts only", async () => {
     const out = await createSweep(deps().deps)({ source: "aws.events" });
-    expect(out).toEqual({ failed: [], resolved: 0, swept: 0 });
+    expect(out).toEqual({ failed: [], requested: 0, swept: 0 });
   });
 
-  it("resolves a named game on a direct invoke, and says when it is unknown", async () => {
-    const out = await createSweep(deps().deps)({ gameId: "nope" });
-    expect(out).toEqual({ failed: [], outcome: "unknown-game", resolved: 0, swept: 0 });
+  it("asks for a resolve job for every due game, and for a named game being played", async () => {
+    const d = deps();
+    const due = newGame().record;
+    await d.store.createGame(
+      { deadline: { at: 0, turnNumber: 1 }, hostId: ana, inviteCode: nextCode(), record: due },
+      0
+    );
+    const named = newGame().record;
+    await d.store.createGame({ hostId: ana, inviteCode: nextCode(), record: named }, 0);
+    const out = await createSweep(d.deps)({ gameId: named.gameId });
+    expect(out).toEqual({ failed: [], requested: 2, swept: 1 });
+    expect(d.jobs).toEqual([
+      { gameId: named.gameId, kind: "resolve", turnNumber: 1 },
+      { gameId: due.gameId, kind: "resolve", turnNumber: 1 }
+    ]);
+    expect((await d.store.listJobs(due.gameId)).map((job) => job.kind)).toEqual(["resolve"]);
+    // Unknown, or not being played: nothing to ask for.
+    expect(await createSweep(deps().deps)({ gameId: "nope" })).toEqual({ failed: [], requested: 0, swept: 0 });
   });
 
-  it("fails the invocation, so it is retried and dead-lettered, when a game failed", async () => {
+  it("fails the invocation, so it is retried and dead-lettered, when a job could not be written", async () => {
     const d = deps();
     const store = {
-      ...d.deps.store,
+      ...d.store,
       dueDeadlines: () => Promise.resolve([{ at: 0, gameId: "g" as GameId, turnNumber: 1 }]),
-      loadGame: () => Promise.reject(new Error("boom"))
+      requestJob: () => Promise.reject(new Error("boom"))
     };
     const failed = await createSweep({ ...d.deps, store })({}).catch((error: unknown) => error);
     expect(failed).toBeInstanceOf(SweepFailed);
-    expect((failed as SweepFailed).message).toBe("1 game(s) failed: g:Error");
+    expect((failed as SweepFailed).message).toBe("1 game(s) failed: g:Error"); // wording-ok: author or tool message, fixture or id, not player wording
     expect((failed as SweepFailed).summary).toEqual({
       failed: [{ error: "Error", gameId: "g" }],
-      resolved: 0,
-      swept: 0
+      requested: 0,
+      swept: 1
     });
     // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
-    const thrown = { ...d.deps, store: { ...store, loadGame: () => Promise.reject("plain") } };
+    const thrown = { ...d.deps, store: { ...store, requestJob: () => Promise.reject("plain") } };
     await expect(createSweep(thrown)({})).rejects.toThrow("g:Error");
   });
 

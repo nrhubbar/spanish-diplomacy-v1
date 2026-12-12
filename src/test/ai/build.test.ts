@@ -50,7 +50,7 @@ function contextFor(
   };
 }
 
-describe("computer Build orders (H5)", () => {
+describe("computer Build orders", () => {
   it("builds within its budget, each order valid on its own, without drawing random numbers", () => {
     const state = {
       ...initialGameState(scenario),
@@ -152,7 +152,7 @@ describe("computer Build orders (H5)", () => {
     expect(planBuilds(contextFor(oneOrder, queued, "north"))[0]?.project).toEqual(next?.project);
   });
 
-  it("reads its budget from the faction's AI profile (EB-15)", () => {
+  it("reads its budget from the faction's AI profile", () => {
     expect(budget(spain(), "south")).toEqual({
       developmentProjects: 1,
       developmentShare: 0.5,
@@ -288,7 +288,7 @@ describe("computer Build orders (H5)", () => {
   });
 });
 
-describe("computer development and support builds (M5, m4, m5)", () => {
+describe("computer development and support builds", () => {
   const target = spain();
   const republic = faction("republic");
 
@@ -324,7 +324,7 @@ describe("computer development and support builds (M5, m4, m5)", () => {
     expect([...developed].sort()).toEqual(target.factions.map((entry) => entry.id).sort());
   });
 
-  it("the Recruit planner saves the development item's price when it can spare it, and holds back Manpower only for the factory (R9)", () => {
+  it("the Recruit planner saves the development item's price when it can spare it, and holds back Manpower only for the factory", () => {
     const start = initialGameState(target);
     const view = viewFor(target, start, republic);
     const context = { factionId: republic, scenario: target, state: view };

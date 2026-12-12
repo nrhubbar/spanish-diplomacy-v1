@@ -23,6 +23,8 @@ import {
   withOrders,
   withTrust
 } from "./support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/chat";
 
 const spain = spainScenario();
 /** The fixture world of the lie machinery: the same scenario with `choice.lies` on (it is on in the shipped data too). */
@@ -57,7 +59,7 @@ describe("a question to a computer player", () => {
     expect(body).toMatchObject({ intent: "fear", to: "1" });
     expect(["named", "none", "hedge", "refuse"]).toContain(body.claim);
     expect(messageText(spain, answer as never, republic)).toMatch(/\S/u);
-    expect(messageText(spain, question as never, republic)).toBe("Who do you fear?");
+    expect(messageText(spain, question as never, republic)).toBe(t("chat.ask.fear"));
   });
 
   it("gives the same answer to the same question and entropy, and another entropy may word it differently", () => {

@@ -67,7 +67,8 @@ export function forceBlocks(
       if (
         unit.factionId !== factionId ||
         unit.territoryId === target ||
-        unitKind(scenario, state.raised, unit.id) === "air" ||
+        // Aircraft and ships are not held back from an invasion: they join a force that can reach, or they do not.
+        ["air", "naval"].includes(unitKind(scenario, state.raised, unit.id)) ||
         group.includes(unit.id)
       )
         continue;

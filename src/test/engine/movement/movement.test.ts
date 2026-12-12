@@ -145,7 +145,7 @@ const kinds = (result: TurnResolutionResult): readonly string[] => result.outcom
 const at = (result: TurnResolutionResult, id: string): TerritoryId | undefined =>
   result.finalState.units[unit(id)]?.territoryId;
 
-describe("movement: ground and rail (M2, M3)", () => {
+describe("movement: ground and rail", () => {
   it("holds a territory whole only when every sub-territory is the faction's", () => {
     const scenario = load();
     const state = initialGameState(scenario);
@@ -160,7 +160,7 @@ describe("movement: ground and rail (M2, M3)", () => {
     ).toBe(false);
   });
 
-  it("rides from the capital through held rail sub-territories, with range twice the lowest level (D7)", () => {
+  it("rides from the capital through held rail sub-territories, with range twice the lowest level", () => {
     const scenario = load();
     const state = initialGameState(scenario);
     const rides = railReach(scenario, state, faction("red"), territory("westfold"));
@@ -199,7 +199,7 @@ describe("movement: ground and rail (M2, M3)", () => {
     expect([...reach.keys()]).toEqual(["highlands", "harbor"]);
   });
 
-  it("boards the scenario's units per station level, plus its buildings' rail capacity (D5)", () => {
+  it("boards the scenario's units per station level, plus its buildings' rail capacity", () => {
     const scenario = load((data) => {
       (data["buildings"] as Json[]).push({
         id: "yard",
@@ -229,7 +229,7 @@ describe("movement: ground and rail (M2, M3)", () => {
   });
 });
 
-describe("movement: allowance (M1)", () => {
+describe("movement: allowance", () => {
   it("gives +1 with a truck for every two other units, none needed for cavalry", () => {
     const scenario = load();
     const state = initialGameState(scenario);
@@ -275,7 +275,7 @@ describe("movement: allowance (M1)", () => {
   });
 });
 
-describe("movement: routes and their checks (M2, M4, M5)", () => {
+describe("movement: routes and their checks", () => {
   it("offers the step, rail and rail-then-step shapes", () => {
     const scenario = load();
     const state = initialGameState(scenario);
@@ -347,7 +347,7 @@ describe("movement: resolution (step 1 armies, step 3 transit)", () => {
     expect(battle?.kind === "battle" ? battle.attacker.armies.map((army) => army.from) : []).toEqual(["highlands"]);
   });
 
-  it("stops an army passing through a territory an enemy enters, to defend it (Q-UX-I3)", () => {
+  it("stops an army passing through a territory an enemy enters, to defend it", () => {
     const scenario = load();
     const state = initialGameState(scenario);
     const result = play(scenario, state, [
@@ -376,7 +376,7 @@ describe("movement: resolution (step 1 armies, step 3 transit)", () => {
     expect(kinds(trucked)).not.toContain("move-held-back");
   });
 
-  it("boards armies while their units fit the trains, and holds back whole the one that does not (D5)", () => {
+  it("boards armies while their units fit the trains, and holds back whole the one that does not", () => {
     const scenario = load();
     const state = withSubs(initialGameState(scenario), { "west-town-quarter": { rail: 1 } });
     const result = play(scenario, state, [
@@ -392,7 +392,7 @@ describe("movement: resolution (step 1 armies, step 3 transit)", () => {
     expect(at(result, "red-guard")).toBe("highlands");
   });
 
-  it("refuses an army its trains can't take whole, and lets a later one that fits board (D5)", () => {
+  it("refuses an army its trains can't take whole, and lets a later one that fits board", () => {
     const scenario = load();
     const state = withSubs(initialGameState(scenario), { "west-town-quarter": { rail: 1 } });
     const result = play(scenario, state, [
@@ -414,7 +414,7 @@ describe("movement: resolution (step 1 armies, step 3 transit)", () => {
     expect(at(result, "red-third")).not.toBe("westfold");
   });
 
-  it("lands units sailing one lane together as one amphibious army (W4)", () => {
+  it("lands units sailing one lane together as one amphibious army", () => {
     const scenario = load();
     const state = withSubs(initialGameState(scenario), { isle: { holder: faction("red") } });
     const two: MoveOrder[] = [
@@ -427,7 +427,7 @@ describe("movement: resolution (step 1 armies, step 3 transit)", () => {
   });
 });
 
-describe("movement: the computer player (H5)", () => {
+describe("movement: the computer player", () => {
   it("offers routed moves, rail and rail-then-step included, and never plans a truck alone", () => {
     const scenario = load();
     const state = initialGameState(scenario);
@@ -468,7 +468,7 @@ describe("movement: the computer player (H5)", () => {
   });
 });
 
-describe("movement: an amphibious assault in play (M5, D7)", () => {
+describe("movement: an amphibious assault in play", () => {
   it("takes the amphibious modifier in the d20 battle for a coast with no friendly port", () => {
     const scenario = load();
     const state = placed(withSubs(initialGameState(scenario), { isle: { holder: faction("red") } }), {
@@ -487,7 +487,7 @@ describe("movement: an amphibious assault in play (M5, D7)", () => {
   });
 });
 
-describe("movement: the rideable network (X6)", () => {
+describe("movement: the rideable network", () => {
   it("lights every station the units can reach within range, not only the shortest routes", () => {
     const scenario = load();
     const state = initialGameState(scenario);

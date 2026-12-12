@@ -23,6 +23,10 @@ import { buildDistricts, projectIcon, recruitView } from "../../main/presentatio
 import { placeQueue, sideQueues } from "../../main/presentation/economy/queues";
 import { buildingIconSchema } from "../../main/scenarios/schema/modularSchema";
 import { faction, shippedRegistry, spainWithAir, territory, tiny, unit } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/buy";
+import "../../main/i18n/en/refusals";
+import "../../main/i18n/en/manifest";
 
 const scenario = spainWithAir();
 const start = initialGameState(scenario);
@@ -77,7 +81,7 @@ function withTypes(base: Scenario, types: Scenario["unitTypes"]): Scenario {
   };
 }
 
-describe("a build queue's finish turns ($5)", () => {
+describe("a build queue's finish turns", () => {
   it("counts each project behind those ahead of it, the head's progress taken off, as finishTurn does", () => {
     const queue = [queued(farms, 1), queued(depot)];
     const turns = queueFinishTurns<{
@@ -202,13 +206,15 @@ describe("the Recruit section's view", () => {
     const greyed = rows.map((row) => row.reason !== undefined);
     expect(greyed).toEqual([...greyed].sort());
     expect(rows.at(-1)?.reason).toMatch(/^Needs .+\.$/u);
-    expect(rows.find((row) => row.unitTypeId === tanks.id)?.reason).toBe("Needs Depot in Cantabria.");
+    expect(rows.find((row) => row.unitTypeId === tanks.id)?.reason).toBe(
+      t("manifest.refusal.locked", { conditions: "Depot in Cantabria" })
+    );
     expect(rows.find((row) => row.unitTypeId === infantry)?.reason).toBeUndefined();
   });
 
   it("says once why a place can raise nothing, while its queue still lists what is coming", () => {
     const view = recruitView(scenario, start, republic, asturias, keyed([recruit(asturias)]));
-    expect(view.blocked).toBe("Asturias is contested. No new units can be recruited there.");
+    expect(view.blocked).toBe(t("refusals.recruitContested", { territory: "Asturias" }));
     expect(view.rows).toEqual([]);
     expect(
       placeQueue(scenario, start, republic, asturias, keyed([recruit(asturias)])).recruits.map((row) => row.name)
@@ -465,7 +471,7 @@ describe("the Build section's view", () => {
     const [district] = buildDistricts(scenario, withQueue(start, site, [queued(depot, 1)]), republic, asturias, []);
     const builds = placeQueue(scenario, withQueue(start, site, [queued(depot, 1)]), republic, asturias).builds;
     expect(builds.map((line) => [line.stage, line.status, line.readyTurn, line.done, line.turnsLeft])).toEqual([
-      ["paused", "Paused while the place is contested", undefined, 1, 1]
+      ["paused", t("buy.buildPaused"), undefined, 1, 1]
     ]);
     expect(district?.capital).toBe(false);
   });
@@ -480,7 +486,7 @@ describe("the Build section's view", () => {
   });
 });
 
-describe("the side's queues (Revision 3, item 12)", () => {
+describe("the side's queues", () => {
   it("lists every place with something training or being built, in the scenario's order, this turn's orders among them", () => {
     const item = {
       factionId: republic,
@@ -511,7 +517,7 @@ describe("the side's queues (Revision 3, item 12)", () => {
     expect(capitalPlace.recruits.map((row) => row.name)).toEqual(["Infantry regiment × 1"]);
     expect(capitalPlace.builds.map((row) => [row.district, row.name, row.stage, row.keys])).toEqual([
       ["Madrid", "Farms 1 → 2", "building", []],
-      ["Sierra de Guadarrama", "Depot", "ordered", ["k1"]]
+      ["Sierra de Guadarrama", "Depot", "ordered", ["k1"]] // wording-ok: name from the scenario or the app, not catalog wording
     ]);
     expect(
       places.find((place) => place.territoryId === castilla)?.recruits.map((row) => [row.stage, row.done, row.total])

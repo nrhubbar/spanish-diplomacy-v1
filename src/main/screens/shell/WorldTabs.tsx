@@ -6,6 +6,7 @@ import { useT } from "../../i18n/useT";
 import { Scores } from "../report/useReportCard";
 import { useAppDispatch, useAppSelector } from "../../hooks";
 import { WORLD_TABS, type WorldTab, worldTabChosen } from "../../state/uiSlice";
+import { LoadingText } from "../../components/LoadingText";
 
 /** What World is given: the game, as its Standing tab reads it. A slot that needs it takes these props (pass them where the slot is drawn below). */
 export interface WorldSlotProps {
@@ -96,7 +97,7 @@ export function WorldTabs(props: WorldSlotProps): JSX.Element {
           <Suspense
             fallback={
               <p className="pane-hint world-slot-note" role="status">
-                {t("shell.world.loading")}
+                <LoadingText text={t("shell.world.loading")} />
               </p>
             }
           >

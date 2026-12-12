@@ -8,7 +8,7 @@ import { RoleBadge } from "../../main/components/RoleBadge";
 
 afterEach(cleanup);
 
-describe("Revision 2 shared pieces", () => {
+describe("shared pieces", () => {
   it("a fold is closed unless asked open, and shows its count only when given", () => {
     const { container } = render(
       <>
@@ -56,7 +56,7 @@ describe("Revision 2 shared pieces", () => {
     expect(blank?.querySelector(".nato-sign")).toBeNull();
   });
 
-  it("a role badge says Attacker or Defender beside the attack or defence icon (Revision 4, item 7)", () => {
+  it("a role badge says Attacker or Defender beside the attack or defence icon", () => {
     const { container } = render(
       <>
         <RoleBadge role="attacker" />

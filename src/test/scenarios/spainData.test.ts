@@ -78,7 +78,7 @@ describe("the Spanish Civil War package (spec v2, rule modules)", () => {
     });
   });
 
-  it("has exactly the agreed sub-territories, with the agreed capitals (D8, W3)", () => {
+  it("has exactly the agreed sub-territories, with the agreed capitals", () => {
     expect(scenario.subTerritories.map((sub) => sub.id).sort()).toEqual([...agreedIds].sort());
     const capital = (id: string) => scenario.index.territories.get(id as TerritoryId)?.capitalSubTerritoryId;
     expect([capital("asturias"), capital("madrid"), capital("islas-baleares")]).toEqual([
@@ -93,7 +93,7 @@ describe("the Spanish Civil War package (spec v2, rule modules)", () => {
     ]);
   });
 
-  it("starts each sub-territory with its 31 July 1936 holder (P1)", () => {
+  it("starts each sub-territory with its 31 July 1936 holder", () => {
     const state = initialGameState(scenario);
     const holder = (id: string) => state.subTerritories[id as SubTerritoryId]?.holder;
     expect([
@@ -116,7 +116,7 @@ describe("the Spanish Civil War package (spec v2, rule modules)", () => {
     }
   });
 
-  it("carries the full d20 catalogue and table, weather, calendar and air data (D1, D2, T1, T2, U3)", () => {
+  it("carries the full d20 catalogue and table, weather, calendar and air data", () => {
     expect(scenario.d20.grades).toHaveLength(13);
     expect(scenario.d20.table.map((column) => column.length)).toEqual([21, 21, 21, 21, 21, 21, 21]);
     expect(scenario.d20.table[4]?.[0]).not.toBe("attacker-destroyed");

@@ -39,7 +39,7 @@ function withRaised(state: GameState, id: string, factionId: string, type: strin
   };
 }
 
-describe("air orders in the plan (U2, U5)", () => {
+describe("air orders in the plan", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
   const raidBurgos: AirMission = { kind: "raid", subTerritoryId: sub("burgos") };
@@ -73,7 +73,7 @@ describe("air orders in the plan (U2, U5)", () => {
   });
 });
 
-describe("the raid preview (U3)", () => {
+describe("the raid preview", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
 

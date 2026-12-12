@@ -34,7 +34,7 @@ describe("what would it take?", () => {
         bavaria,
         body(
           [bavaria, austria],
-          [transfer(bavaria, austria, 2), { a: bavaria, b: austria, type: "trade-agreement" }],
+          [transfer(bavaria, austria, 9), { a: bavaria, b: austria, type: "trade-agreement" }],
           6
         )
       ],

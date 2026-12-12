@@ -36,6 +36,8 @@ import { validateMoveOrder } from "../../../main/engine/validation";
 import { modifierName } from "../../../main/presentation/battle/odds";
 import { faction, play, said, spainM2, spainWithAir, territory, unit, withUnits } from "../../support/support";
 import { pinned } from "../../support/pinned";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/refusals";
 
 const scenario = pinned(spainWithAir());
 const start = initialGameState(scenario);
@@ -180,12 +182,12 @@ describe("links as they stand (network/links.ts)", () => {
       undefined
     ]);
     // Where every road takes trucks, a better one gives nothing, so only a link with no road takes the work.
-    expect(said(scenario, workMisfit(single, "road-upgrade", tracksServe))).toBe("Trucks can use this road already.");
+    expect(said(scenario, workMisfit(single, "road-upgrade", tracksServe))).toBe(t("refusals.linkRoadServes"));
     expect(workMisfit(single, "road-upgrade", mainOnly)).toBeUndefined();
   });
 });
 
-describe("March and Motor along the links (R5)", () => {
+describe("March and Motor along the links", () => {
   // The Republic holds Castilla y León whole and empty, so Motor may pass through it.
   const castile = holding(
     withUnits(scenario, [["rep-wad-ras-1", "republic", "madrid"]]),
@@ -365,8 +367,8 @@ describe("routes without links or road rules", () => {
   });
 });
 
-describe("route capacity (M3, M5)", () => {
-  it("skips a ride once the capital's train places are taken by other planned moves (D5)", () => {
+describe("route capacity", () => {
+  it("skips a ride once the capital's train places are taken by other planned moves", () => {
     // Madrid's station is level 2 and has a rail yard.
     expect(railCapacity(scenario, start, sub("madrid"))).toBe(6);
     // Six units of one army, all bound for Valencia, take six places.
@@ -557,7 +559,7 @@ describe("reach (network/reach.ts)", () => {
   });
 });
 
-describe("rail on the links (R5)", () => {
+describe("rail on the links", () => {
   it("sets the range by the weakest link on the route, and closes wrecked stations", () => {
     const madrid = railReach(scenario, start, faction("republic"), territory("madrid"));
     expect(madrid.get(territory("catalunya"))).toMatchObject({ level: 2, range: 4 });
@@ -588,7 +590,7 @@ describe("rail on the links (R5)", () => {
   });
 });
 
-describe("passes in battle (R6)", () => {
+describe("passes in battle", () => {
   // The Republic holds Asturias whole; the North defends Castilla y León, reached from Asturias only over Pajares.
   const asturias = holding(
     withUnits(scenario, [
@@ -651,7 +653,7 @@ describe("passes in battle (R6)", () => {
   });
 });
 
-describe("link works (R7)", () => {
+describe("link works", () => {
   const republic = faction("republic");
   const work = (kind: "new-rail" | "rail-upgrade" | "road-upgrade", a: string, b: string): BuildProject => ({
     a: sub(a),
@@ -667,16 +669,16 @@ describe("link works (R7)", () => {
     ).toBeUndefined();
     expect(
       said(scenario, siteRefusal(scenario, start, republic, sub("madrid"), work("new-rail", "cuenca", "valencia")))
-    ).toBe("Order link works from one end of the link.");
+    ).toBe(t("refusals.linkNotAtEnd"));
     expect(
       said(scenario, siteRefusal(scenario, start, republic, sub("madrid"), work("new-rail", "madrid", "barcelona")))
-    ).toBe("Those districts don't border each other.");
+    ).toBe(t("refusals.linkNotBordering"));
     expect(
       said(
         scenario,
         siteRefusal(scenario, start, republic, sub("guadarrama"), work("road-upgrade", "guadarrama", "segovia"))
       )
-    ).toBe("Segovia is not yours.");
+    ).toBe(t("refusals.notYours", { place: "Segovia" }));
     expect(
       said(
         scenario,
@@ -685,14 +687,14 @@ describe("link works (R7)", () => {
     ).toMatch(/is not yours/u);
     expect(
       said(scenario, siteRefusal(scenario, start, republic, sub("madrid"), work("new-rail", "madrid", "cuenca")))
-    ).toBe("There is a railway here already.");
+    ).toBe(t("refusals.linkRailwayAlready"));
     expect(
       siteRefusal(scenario, start, republic, sub("madrid"), work("rail-upgrade", "madrid", "cuenca"))
     ).toBeUndefined();
     const free: Scenario = { ...scenario, linkProjects: undefined as never };
     expect(
       said(free, siteRefusal(free, start, republic, sub("madrid"), work("rail-upgrade", "madrid", "cuenca")))
-    ).toBe("Not available in this scenario.");
+    ).toBe(t("refusals.projectUnavailable"));
   });
 
   it("refuses the other end's contested territory and a work the queue already covers", () => {
@@ -720,11 +722,11 @@ describe("link works (R7)", () => {
         scenario,
         siteRefusal(scenario, queued, republic, sub("valencia"), work("road-upgrade", "cuenca", "valencia"))
       )
-    ).toBe("Trucks can use this road already.");
+    ).toBe(t("refusals.linkRoadServes"));
     // One work at a time on a link, at either end.
     expect(
       said(scenario, siteRefusal(scenario, queued, republic, sub("valencia"), work("new-rail", "cuenca", "valencia")))
-    ).toBe("Another work on this link is being built.");
+    ).toBe(t("refusals.linkBusy"));
   });
 
   it("changes the link when done, and raises the stations at its ends", () => {
@@ -797,7 +799,7 @@ describe("link works (R7)", () => {
   });
 });
 
-describe("Málaga's sea lane to Murcia (R3)", () => {
+describe("Málaga's sea lane to Murcia", () => {
   const malaga = holding(withUnits(scenario, [["rep-vitoria-8", "republic", "andalucia"]]), "republic", "andalucia");
   const lane = order("republic", "rep-vitoria-8", "andalucia", [sea("murcia")]);
 
@@ -832,7 +834,7 @@ describe("Málaga's sea lane to Murcia (R3)", () => {
   });
 });
 
-describe("order lines (U8)", () => {
+describe("order lines", () => {
   it("lists the sub-territories a planned move passes", () => {
     expect(
       pathPoints([

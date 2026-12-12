@@ -238,7 +238,20 @@ export function siteRefusal(
     if (site.queue.some((item) => sameProject(item.project, project))) return { code: "already-queued" };
     if (building.capitalOnly && !isCapital(scenario, sub)) return { code: "needs-capital" };
     if (building.cityOnly && sub.cityIds.length === 0) return { code: "needs-city" };
+    if (building.needsPort === true && queuedLevel(site, { improvement: "port", kind: "improvement" }) === 0)
+      return { code: "needs-port" };
     if (unlisted !== undefined) return unlisted;
+    // Some buildings cannot stand together (a Commercial port and a Dockyard), built or queued, either way round.
+    const beside = [
+      ...site.buildings,
+      ...site.queue.flatMap((item) => (item.project.kind === "building" ? [item.project.buildingId] : []))
+    ];
+    const clash = beside.find(
+      (other) =>
+        (building.excludes?.includes(other) ?? false) ||
+        (scenario.index.buildings.get(other)?.excludes?.includes(building.id) ?? false)
+    );
+    if (clash !== undefined) return { buildingId: clash, code: "excluded-by" };
     if (building.upgradeOf !== undefined) {
       const base: BuildProject = { buildingId: building.upgradeOf, kind: "building" };
       if (queuedLevel(site, base) === 0) return { buildingId: building.upgradeOf, code: "needs-building" };

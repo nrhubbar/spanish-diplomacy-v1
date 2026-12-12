@@ -95,7 +95,7 @@
         "sweden"
       ],
       "cost": {
-        "funds": 10,
+        "funds": 9,
         "manpower": 6
       },
       "turns": 2,
@@ -125,7 +125,7 @@
           "sourceId": "enwiki-swedish-army"
         }
       ],
-      "note": "design note: Sweden kept a corps in Pomerania in 1805 for the planned Hanover landing. Price 16 (suggested 16)."
+      "note": "design note: Sweden kept a corps in Pomerania in 1805 for the planned Hanover landing. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sweden-armfelt-staff",
@@ -481,7 +481,7 @@
         "sweden"
       ],
       "cost": {
-        "funds": 8,
+        "funds": 7,
         "manpower": 3
       },
       "turns": 2,
@@ -505,7 +505,7 @@
           }
         }
       ],
-      "note": "design note: Finnish light troops were good at skirmishing. Price 11 (suggested 11)."
+      "note": "design note: Finnish light troops were good at skirmishing. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sweden-ironworks-guns",
@@ -517,7 +517,7 @@
         "sweden"
       ],
       "cost": {
-        "funds": 14,
+        "funds": 13,
         "manpower": 1
       },
       "turns": 2,
@@ -542,7 +542,7 @@
           }
         }
       ],
-      "note": "design note: Sweden's iron and cannon-casting were famous. Price 15 (suggested 15)."
+      "note": "design note: Sweden's iron and cannon-casting were famous. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sweden-call-the-militia",
@@ -554,7 +554,7 @@
         "sweden"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 2,
@@ -573,7 +573,7 @@
           }
         }
       ],
-      "note": "design note: Home militias were raised in emergencies; priced at the unit's own recruit price. Price 8 (suggested 8)."
+      "note": "design note: Home militias were raised in emergencies; one Fund under the unit's recruit price. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sweden-stand-at-stockholm",
@@ -622,7 +622,7 @@
         "sweden"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 14,
         "manpower": 5
       },
       "turns": 2,
@@ -647,7 +647,7 @@
           }
         }
       ],
-      "note": "design note: Guards regiments formed the king's household troops. Price 21 (suggested 21)."
+      "note": "design note: Guards regiments formed the king's household troops. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "sweden-riksbank-notes",

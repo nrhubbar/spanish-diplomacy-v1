@@ -1,6 +1,12 @@
 import { mkdirSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { cardHost, chooseMove, endTurn, giveOrderTo, selectTerritory, startGame, topBar } from "./turn";
+import { t } from "../src/main/i18n";
+import { startsWith } from "./words";
+import "../src/main/i18n/en/diplomacyScreen";
+import "../src/main/i18n/en/aiDiplomacy";
+import "../src/main/i18n/en/card";
+import "../src/main/i18n/en/orders";
 
 // The Diplomacy screen (diplomacy-ui) on shipped Spain 1936, which has a diplomacy block: build a
 // treaty, send it, a computer signs and it stands; a refused one with "What would they say?" and a
@@ -34,14 +40,14 @@ async function openDiplomacy(page: Page): Promise<Locator> {
   await topBar(page).getByRole("button", { name: /World/ }).click();
   const host = cardHost(page);
   await host.getByRole("tab", { exact: true, name: "Diplomacy" }).click();
-  await expect(host.getByRole("heading", { exact: true, name: "Other sides" })).toBeVisible();
+  await expect(host.getByRole("heading", { exact: true, name: t("diplomacyScreen.sidesHeading") })).toBeVisible();
   return host;
 }
 
 async function openNorth(page: Page): Promise<Locator> {
   const host = await openDiplomacy(page);
   await host.getByRole("button", { name: /^Northern Insurgent Command\./ }).click();
-  await expect(host.getByRole("heading", { name: "Northern Insurgent Command" })).toBeVisible();
+  await expect(host.getByRole("heading", { name: "Northern Insurgent Command" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
   return host;
 }
 
@@ -70,21 +76,21 @@ test.describe("Diplomacy on a phone", () => {
   test("builds a treaty, sends it, signs it, and the report names it and opens the side", async ({ page }) => {
     const host = await openNorth(page);
     await shot(page, "side-card");
-    await host.getByRole("button", { name: "Propose a treaty" }).tap();
-    await expect(host.getByRole("heading", { name: "Propose a treaty" })).toBeFocused();
+    await host.getByRole("button", { name: t("diplomacyScreen.propose") }).tap();
+    await expect(host.getByRole("heading", { name: t("diplomacyScreen.propose") })).toBeFocused();
     await shot(page, "builder-empty");
-    await add(host, "offer", "Trade");
-    await expect(host.getByRole("heading", { name: "In plain words" }).locator("..")).toContainText(
-      "trade with each other"
+    await add(host, "offer", t("diplomacyScreen.choice.tradeAgreement"));
+    await expect(host.getByRole("heading", { name: t("diplomacyScreen.summaryHeading") }).locator("..")).toContainText(
+      "trade with each other" // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     );
     // What the computer would say is the host's to tell; a change it suggests is taken when it would refuse.
-    await host.getByRole("button", { name: "What would they say?" }).tap();
+    await host.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") }).tap();
     await expect(host.locator(".dip-opinion")).toBeVisible();
     const fix = host.getByRole("button", { name: /^Add this: / }).first();
     if ((await fix.count()) > 0) await fix.tap();
     await shot(page, "builder-filled");
-    await host.getByRole("button", { name: "Send the treaty" }).tap();
-    await expect(host.getByRole("status")).toContainText("Sent. It is under Waiting.");
+    await host.getByRole("button", { name: t("diplomacyScreen.send") }).tap();
+    await expect(host.getByRole("status")).toContainText(t("diplomacyScreen.sent"));
     await expect(host.getByRole("button", { name: /^A treaty with Northern Insurgent Command/ })).toContainText(
       "Not marked"
     );
@@ -108,19 +114,21 @@ test.describe("Diplomacy on a phone", () => {
 
   test("a refused treaty: asks why, takes the fix, and it passes", async ({ page }) => {
     const host = await openNorth(page);
-    await host.getByRole("button", { name: "Propose a treaty" }).tap();
-    await add(host, "ask", "A payment");
-    const fold = host.getByRole("button", { name: "What would they say?" });
+    await host.getByRole("button", { name: t("diplomacyScreen.propose") }).tap();
+    await add(host, "ask", t("diplomacyScreen.choice.transfer"));
+    const fold = host.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") });
     await expect(fold).toHaveAttribute("aria-expanded", "false");
     await fold.tap();
-    await expect(host.getByText("Northern Insurgent Command would refuse.")).toBeVisible();
+    await expect(
+      host.getByText(t("diplomacyScreen.wouldRefuse", { name: "Northern Insurgent Command" }))
+    ).toBeVisible();
     await expect(host.locator(".dip-opinion .dip-list li").first()).toBeVisible();
     await shotAnswer(page, "advice-refuse");
     await host
       .getByRole("button", { name: /^Add this: / })
       .first()
       .tap();
-    await expect(host.getByText("Northern Insurgent Command will sign.")).toBeVisible();
+    await expect(host.getByText(t("diplomacyScreen.willSign", { name: "Northern Insurgent Command" }))).toBeVisible();
     await shotAnswer(page, "advice-fixed");
     // Nothing a score would show.
     expect(await host.locator(".dip-opinions").innerText()).not.toMatch(/\bscore\b|\bpoints?\b/i);
@@ -135,9 +143,11 @@ test.describe("Diplomacy on a phone", () => {
       .getByRole("button", { name: /^Castilla y León\b/ })
       .first()
       .click();
-    const warning = page.getByRole("alertdialog", { name: "Break your promise?" });
+    const warning = page.getByRole("alertdialog", { name: t("diplomacyScreen.breachTitle") });
     await expect(warning).toBeVisible();
-    await expect(warning).toContainText("This would break your promise to Northern Insurgent Command");
+    await expect(warning).toContainText(
+      "This would break your promise to Northern Insurgent Command" // wording-ok: fixture line or fragment of a sentence assembled from catalog lines
+    );
     await shot(page, "breach-move");
     await warning.getByRole("button", { name: "Cancel" }).tap();
     await expect(warning).toHaveCount(0);
@@ -160,11 +170,11 @@ test.describe("A demand with a threat on a phone", () => {
     await chooseMove(page);
     await giveOrderTo(page, "Castilla-La Mancha");
     const host = await openNorth(page);
-    await host.getByRole("button", { name: "Make a demand with a threat" }).tap();
-    await add(host, "ask", "A payment");
+    await host.getByRole("button", { name: t("diplomacyScreen.demand") }).tap();
+    await add(host, "ask", t("diplomacyScreen.choice.transfer"));
     await host.getByRole("checkbox").first().check();
     await shot(page, "demand");
-    await host.getByRole("button", { name: "Send the demand" }).tap();
+    await host.getByRole("button", { name: t("diplomacyScreen.demandSend") }).tap();
     await expect(host.getByRole("status")).toContainText("Sent.");
     await shot(page, "demand-waiting");
     await endTurn(page);
@@ -198,10 +208,10 @@ for (const setting of settings) {
       await shot(page, `${setting.label}-list`);
       await host.getByRole("button", { name: /^Northern Insurgent Command\./ }).click();
       await shot(page, `${setting.label}-side`);
-      await host.getByRole("button", { name: "Propose a treaty" }).click();
-      await add(host, "ask", "A payment");
-      await add(host, "offer", "Trade");
-      await host.getByRole("button", { name: "What would they say?" }).click();
+      await host.getByRole("button", { name: t("diplomacyScreen.propose") }).click();
+      await add(host, "ask", t("diplomacyScreen.choice.transfer"));
+      await add(host, "offer", t("diplomacyScreen.choice.tradeAgreement"));
+      await host.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") }).click();
       await shot(page, `${setting.label}-builder-open`);
       // Nothing is cut off, and every control is a tap size.
       const small = await page.evaluate(
@@ -320,10 +330,10 @@ for (const setting of settings) {
       const host = await openDiplomacy(page);
       await shot(page, name("list-pact"));
       await host.getByRole("button", { name: /^Northern Insurgent Command\./ }).click();
-      await host.getByRole("button", { name: /^Give notice/ }).scrollIntoViewIfNeeded();
+      await host.getByRole("button", { name: t("diplomacyScreen.noticeButton") }).scrollIntoViewIfNeeded();
       await shot(page, name("notice"));
-      await host.getByRole("button", { name: /^Leave now/ }).click();
-      await expect(host.getByRole("alertdialog", { name: "Break your promise?" })).toBeVisible();
+      await host.getByRole("button", { name: t("diplomacyScreen.leaveNow") }).click();
+      await expect(host.getByRole("alertdialog", { name: t("diplomacyScreen.breachTitle") })).toBeVisible();
       await host.getByRole("alertdialog").scrollIntoViewIfNeeded();
       await shot(page, name("breach-leave"));
       await host.getByRole("button", { name: "Cancel" }).click();
@@ -336,7 +346,7 @@ for (const setting of settings) {
         .getByRole("button", { name: /^Castilla y León\b/ })
         .first()
         .click();
-      const warning = page.getByRole("alertdialog", { name: "Break your promise?" });
+      const warning = page.getByRole("alertdialog", { name: t("diplomacyScreen.breachTitle") });
       await expect(warning).toBeVisible();
       await expect(warning).toContainText("peace: attacking");
       await shot(page, name("breach-attack"));
@@ -361,15 +371,15 @@ for (const setting of settings) {
       await expect(warning).toBeVisible();
       await expect(warning).toContainText("peace: raiding");
       await shot(page, name("breach-raid"));
-      await warning.getByRole("button", { name: "Give it anyway" }).click();
+      await warning.getByRole("button", { name: t("diplomacyScreen.breachGive") }).click();
       await expect(warning).toHaveCount(0);
       // The demand with a threat, with the raid left as the order to attach.
       await topBar(page).getByRole("button", { name: /World/ }).click();
       const world = cardHost(page);
       await world.getByRole("tab", { exact: true, name: "Diplomacy" }).click();
-      await world.getByRole("button", { name: "Make a demand with a threat" }).click();
-      await world.getByRole("button", { name: "Add to what you ask" }).click();
-      await world.getByRole("button", { name: "A payment" }).click();
+      await world.getByRole("button", { name: t("diplomacyScreen.demand") }).click();
+      await world.getByRole("button", { name: t("diplomacyScreen.addToAsk") }).click();
+      await world.getByRole("button", { name: t("diplomacyScreen.choice.transfer") }).click();
       await shot(page, name("demand"));
     });
   });
@@ -396,7 +406,12 @@ test.describe("Europe 1805, twenty-one other sides", () => {
         await startGame(page, "Europe, September 1805");
         const host = await openDiplomacy(page);
         await shot(page, `europe-${setting.label}-list`);
-        const fold = host.getByRole("button", { name: /^Neutral sides \(\d+\)$/ });
+        const fold = host.getByRole("button", {
+          name: new RegExp(
+            `^${t("diplomacyScreen.otherSides", { count: "\\d+" })}$`.replace("(", "\\(").replace(")", "\\)"),
+            "u"
+          )
+        });
         if ((await fold.count()) > 0) {
           await fold.click();
           await shot(page, `europe-${setting.label}-list-open`);
@@ -405,10 +420,12 @@ test.describe("Europe 1805, twenty-one other sides", () => {
           .getByRole("button", { name: /Trusts you/ })
           .first()
           .click();
-        await host.getByRole("button", { name: "Propose a treaty" }).click();
-        const picker = host.getByLabel(/^Up to 8 sides/);
+        await host.getByRole("button", { name: t("diplomacyScreen.propose") }).click();
+        const picker = host.getByLabel(startsWith(t("diplomacyScreen.whoLimit", { max: 8 }).replace(/,.*$/u, "")));
         for (let count = 0; count < 6; count += 1) {
-          const many = host.getByRole("button", { name: /^\d+ sides/ });
+          const many = host.getByRole("button", {
+            name: new RegExp(`^\\d+ ${t("diplomacyScreen.withCount", { count: 0 }).replace(/^0 /u, "")}`, "u")
+          });
           if (count >= 2) {
             await expect(many).toBeVisible();
             if ((await many.getAttribute("aria-expanded")) === "false") await many.click();
@@ -419,7 +436,7 @@ test.describe("Europe 1805, twenty-one other sides", () => {
         }
         await shot(page, `europe-${setting.label}-builder-open`);
         await expect(host.locator(".dip-chips").first().getByRole("button")).toHaveCount(7);
-        await host.getByRole("button", { name: /^7 sides/ }).click();
+        await host.getByRole("button", { name: startsWith(t("diplomacyScreen.withCount", { count: 7 })) }).click();
         await shot(page, `europe-${setting.label}-builder`);
         const overflow = await page.evaluate(() => {
           const body = document.querySelector(".card-body");
@@ -457,10 +474,12 @@ for (const setting of settings) {
       );
       await startGame(page);
       const host = await openNorth(page);
-      await host.getByRole("button", { name: "Propose a treaty" }).click();
-      await add(host, "ask", "A payment");
-      await host.getByRole("button", { name: "What would they say?" }).click();
-      await expect(host.getByText("Northern Insurgent Command would refuse.")).toBeVisible();
+      await host.getByRole("button", { name: t("diplomacyScreen.propose") }).click();
+      await add(host, "ask", t("diplomacyScreen.choice.transfer"));
+      await host.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") }).click();
+      await expect(
+        host.getByText(t("diplomacyScreen.wouldRefuse", { name: "Northern Insurgent Command" }))
+      ).toBeVisible();
       await shotAnswer(page, `${setting.label}-advice-refuse`);
       const say = async (verdict: string, reasons: readonly unknown[]): Promise<void> => {
         await answerAs(page, { advice: [{ faction: "north", reasons, suggestions: [], verdict }], ok: true });
@@ -468,17 +487,21 @@ for (const setting of settings) {
         await host.getByRole("button", { name: "More" }).click();
       };
       await say("close", [{ amount: -1, code: "margin" }]);
-      await expect(host.getByText("Northern Insurgent Command might sign.")).toBeVisible();
+      await expect(
+        host.getByText(t("diplomacyScreen.mightSign", { name: "Northern Insurgent Command" }))
+      ).toBeVisible();
       await shotAnswer(page, `${setting.label}-advice-close`);
       await say("refuse", [{ amount: -1, code: "private" }]);
-      await expect(host.getByText("They have their own reasons.")).toBeVisible();
+      await expect(host.getByText(t("aiDiplomacy.private"))).toBeVisible();
       await shotAnswer(page, `${setting.label}-advice-private`);
       await say("sign", []);
-      await expect(host.getByText("Northern Insurgent Command will sign.")).toBeVisible();
+      await expect(host.getByText(t("diplomacyScreen.willSign", { name: "Northern Insurgent Command" }))).toBeVisible();
       await shotAnswer(page, `${setting.label}-advice-sign`);
       await answerAs(page, { ok: false, refusal: { code: "turn-ended" } });
       await host.getByRole("button", { name: "More" }).click();
-      await expect(host.getByRole("alert")).toContainText("Your turn is over.");
+      await expect(host.getByRole("alert")).toContainText(
+        t("card.roll.trait", { general: "Your turn", trait: "over." })
+      );
       await shotAnswer(page, `${setting.label}-advice-refused`);
     });
   });

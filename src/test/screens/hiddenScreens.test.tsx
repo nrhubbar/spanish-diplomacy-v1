@@ -67,7 +67,7 @@ const region = (id: string): Element => {
 function mount(registry: ScenarioRegistry, session: InGameSession, path: string, record: Partial<GameRecord> = {}) {
   const game = projected(registry.require(session.game.scenarioId).scenario, session, record);
   const store = createAppStore({
-    preloadedState: { briefing: { autoOpenedFor: [republic, north, south] }, game },
+    preloadedState: { game },
     registry
   });
   render(
@@ -135,7 +135,7 @@ function busy(scenario: Scenario, extra: Partial<GameState> = {}): GameState {
   };
 }
 
-describe("the turn report keeps other factions' secrets (CT-45, CT-46)", () => {
+describe("the turn report keeps other factions' secrets", () => {
   const registry = shippedRegistry();
   const scenario = registry.require(spainId).scenario;
   const recon = (factionId: FactionId, unitId: string): AirMissionOrder => ({
@@ -215,14 +215,14 @@ describe("the turn report keeps other factions' secrets (CT-45, CT-46)", () => {
     expect(page).not.toContain(line(outcomes[1]));
     const chip = screen.getByRole("button", { name: /^Funds(?! a turn)/u });
     await userEvent.click(chip);
-    expect(within(screen.getByRole("list", { name: "Other sides" })).getAllByText(t("app.chip.hidden"))).toHaveLength(
-      2
-    );
+    expect(
+      within(screen.getByRole("list", { name: t("app.chip.others") })).getAllByText(t("app.chip.hidden"))
+    ).toHaveLength(2);
     for (const secret of ["888", "999"]) expect(document.body.textContent).not.toContain(secret);
   });
 });
 
-describe("hot-seat planning after another player locked orders (CT-52)", () => {
+describe("hot-seat planning after another player locked orders", () => {
   it("shows nothing of the earlier player's: no orders, queue, training or balance", async () => {
     const scenario = spain();
     const state = busy(scenario);
@@ -273,15 +273,15 @@ describe("hot-seat planning after another player locked orders (CT-52)", () => {
     await userEvent.click(region("catalunya"));
     expect(screen.getByRole("complementary", { name: "Catalu\u00f1a" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /^Funds(?! a turn)/u }));
-    expect(within(screen.getByRole("list", { name: "Other sides" })).getAllByText(t("app.chip.hidden"))).toHaveLength(
-      2
-    );
+    expect(
+      within(screen.getByRole("list", { name: t("app.chip.others") })).getAllByText(t("app.chip.hidden"))
+    ).toHaveLength(2);
     for (const secret of ["777", "999", "Militia column (new)"])
       expect(document.body.textContent).not.toContain(secret);
   });
 });
 
-describe("only the host holds the whole game (m3)", () => {
+describe("only the host holds the whole game", () => {
   const sources = () => {
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((name) => {
@@ -314,7 +314,7 @@ describe("only the host holds the whole game (m3)", () => {
   });
 });
 
-describe("viewFor without an economy (CT-37)", () => {
+describe("viewFor without an economy", () => {
   it("returns an equal state after turns of play, for every viewer", () => {
     const scenario = tiny();
     let state = initialGameState(scenario);

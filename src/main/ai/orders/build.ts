@@ -358,7 +358,7 @@ function unlockScore(
     )
       continue;
     const missing = recruit.requires.filter(
-      (requirement) => !meetsRequirement(scenario, state, factionId, territoryId, requirement)
+      (requirement) => !meetsRequirement(scenario, state, factionId, territoryId, requirement, type.kind === "naval")
     );
     if (!missing.some((requirement) => sameProject(requirement, project))) continue;
     score += missing.length === 1 ? 4 : 1;

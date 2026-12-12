@@ -8,7 +8,8 @@ import {
   QueryCommand,
   TransactWriteCommand
 } from "@aws-sdk/lib-dynamodb";
-import type { GameId } from "../../../main/game/types";
+import { nameKey } from "../../store/names";
+import type { GameId, PlayerId } from "../../../main/game/types";
 import type { Log } from "../../app/ports";
 import {
   checkItem,
@@ -35,11 +36,12 @@ import type {
   PageRequest,
   ReadItems,
   SaveResult,
+  SetNameResult,
   StoredGame,
   StoredLogItem
 } from "../../store/port";
-import { StoreError } from "../../store/port";
-import { connectionTtlSeconds, deadlineIndex, gameIndex, keys } from "../../store/table";
+import { jobStaleMs, StoreError } from "../../store/port";
+import { connectionTtlSeconds, deadlineIndex, gameIndex, jobItem, jobOf, keys } from "../../store/table";
 import {
   readConnection,
   readDeadline,
@@ -228,11 +230,12 @@ export function createDynamoStore({
       await deleteBatch(ordered.slice(start, start + batchSize));
   }
 
-  /** Deletes up to 25 rows, sending again what DynamoDB left unprocessed, a few times. */
+  /** Deletes up to 25 rows, sending again what DynamoDB left unprocessed, a few times, with growing jittered waits between. */
   async function deleteBatch(rows: readonly { readonly PK: string; readonly SK: string }[]): Promise<void> {
     let requests: unknown[] = rows.map((key) => ({ DeleteRequest: { Key: key } }));
     for (let tries = 0; requests.length > 0; tries += 1) {
       if (tries === 5) throw new Error("DynamoDB would not take the deletes.");
+      if (tries > 0) await sleep(backoffMs * 2 ** tries * (0.5 + random()));
       const done = await send(new BatchWriteCommand({ RequestItems: { [tableName]: requests as never } }));
       requests = done.UnprocessedItems?.[tableName] ?? [];
     }
@@ -294,7 +297,11 @@ export function createDynamoStore({
   async function createGame(game: NewStoredGame, now: number): Promise<CreateResult> {
     const { record } = game;
     const meta: GameMeta = { createdAt: now, hostId: game.hostId, inviteCode: game.inviteCode, lastTurnAt: now };
-    const change = { newTurns: record.turns, ...(game.deadline === undefined ? {} : { deadline: game.deadline }) };
+    const change = {
+      newTurns: record.turns,
+      ...(game.deadline === undefined ? {} : { deadline: game.deadline }),
+      ...(game.job === undefined ? {} : { job: game.job })
+    };
     const invite: Write = {
       Put: {
         ConditionExpression: "attribute_not_exists(PK)",
@@ -303,7 +310,7 @@ export function createDynamoStore({
       }
     };
     const writes = [
-      ...gameWrites({ change, meta, previous: undefined, record, tableName, ttl: expiryFor(now) }),
+      ...gameWrites({ change, meta, now, previous: undefined, record, tableName, ttl: expiryFor(now) }),
       invite
     ];
     const result = await commit(writes);
@@ -311,6 +318,79 @@ export function createDynamoStore({
     if (result.ok) return result;
     // The game row is written first: its condition failing means the id was taken; else the invite code was.
     return { ok: false, reason: result.conditions[0] === true ? "game-exists" : "invite-code-taken" };
+  }
+
+  /** The name a player holds now, as their profile row says. */
+  async function nameOf(playerId: PlayerId): Promise<string | undefined> {
+    const row = await getRow(keys.profile(playerId), ["name"]);
+    return typeof row?.["name"] === "string" ? row["name"] : undefined;
+  }
+
+  async function setName(playerId: PlayerId, name: string, now: number): Promise<SetNameResult> {
+    const key = nameKey(name);
+    const profile = (condition: Partial<Write["Put"]> = {}): Write => ({
+      Put: {
+        Item: { ...keys.profile(playerId), name, nameKey: key, updatedAt: now },
+        TableName: tableName,
+        ...condition
+      }
+    });
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const old = await nameOf(playerId);
+      if (old === name) return { ok: true };
+      // Only the case changes: the claim stays, and a Put and a Delete of one item cannot share a transaction.
+      if (old !== undefined && nameKey(old) === key) {
+        const same = await commit([
+          profile({
+            ConditionExpression: "#name = :old",
+            ExpressionAttributeNames: { "#name": "name" },
+            ExpressionAttributeValues: { ":old": old }
+          })
+        ]);
+        if ("contention" in same) return { ok: false, reason: "contention" };
+        if (same.ok) return { ok: true };
+        continue;
+      }
+      const writes: Write[] = [
+        {
+          Put: {
+            ConditionExpression: "attribute_not_exists(PK)",
+            Item: { ...keys.name(key), playerId },
+            TableName: tableName
+          }
+        },
+        old === undefined
+          ? profile({ ConditionExpression: "attribute_not_exists(PK)" })
+          : profile({
+              ConditionExpression: "#name = :old",
+              ExpressionAttributeNames: { "#name": "name" },
+              ExpressionAttributeValues: { ":old": old }
+            }),
+        ...(old === undefined
+          ? []
+          : [
+              {
+                Delete: {
+                  ConditionExpression: "playerId = :me",
+                  ExpressionAttributeValues: { ":me": playerId },
+                  Key: keys.name(nameKey(old)),
+                  TableName: tableName
+                }
+              }
+            ])
+      ];
+      const result = await commit(writes);
+      if ("contention" in result) return { ok: false, reason: "contention" };
+      if (result.ok) return { ok: true };
+      // The claim is written first: its condition failing means someone else holds the name; else the profile moved under us, so read again.
+      if (result.conditions[0] === true) {
+        // The same player sending the same name twice: the claim is theirs, and the next read finds it done.
+        const claim = await getRow(keys.name(key), ["playerId"]);
+        if (claim?.["playerId"] === playerId) continue;
+        return { ok: false, reason: "name-taken" };
+      }
+    }
+    return { ok: false, reason: "contention" };
   }
 
   async function saveGame(
@@ -335,7 +415,7 @@ export function createDynamoStore({
       lastTurnAt: gained ? now : previous.lastTurnAt
     };
     const ttl = gained ? expiryFor(now) : previous.ttl;
-    const result = await commit(gameWrites({ change, meta, previous, record, tableName, ttl }));
+    const result = await commit(gameWrites({ change, meta, now, previous, record, tableName, ttl }));
     if ("contention" in result) return { ok: false, reason: "contention" };
     if (result.ok) return result;
     const latest = await getRow(keys.game(record.gameId), ["version"]);
@@ -405,6 +485,9 @@ export function createDynamoStore({
     },
     createGame,
     deleteGame: (gameId) => purge(gameId),
+    async deleteJob(job) {
+      await send(new DeleteCommand({ Key: keys.job(job), TableName: tableName }));
+    },
     async dueDeadlines(now, limit) {
       const page = await send(
         new QueryCommand({
@@ -425,6 +508,10 @@ export function createDynamoStore({
       const row = await getRow(keys.deadline(gameId));
       return row === undefined ? undefined : readDeadline(row);
     },
+    async getNames(playerIds) {
+      const found = await Promise.all([...new Set(playerIds)].map(async (id) => [id, await nameOf(id)] as const));
+      return Object.fromEntries(found.flatMap(([id, name]) => (name === undefined ? [] : [[id, name]])));
+    },
     async listConnections(gameId) {
       const rows = await queryAll({
         ConsistentRead: true,
@@ -432,6 +519,14 @@ export function createDynamoStore({
         KeyConditionExpression: "PK = :pk AND begins_with(SK, :sk)"
       });
       return rows.map(readConnection);
+    },
+    async listJobs(gameId) {
+      const rows = await queryAll({
+        ConsistentRead: true,
+        ExpressionAttributeValues: { ":pk": `GAME#${gameId}`, ":sk": "JOB#" },
+        KeyConditionExpression: "PK = :pk AND begins_with(SK, :sk)"
+      });
+      return rows.flatMap((row) => jobOf(row) ?? []);
     },
     listGames,
     async loadByInviteCode(inviteCode, options) {
@@ -449,6 +544,30 @@ export function createDynamoStore({
     },
     purgeGame: purge,
     readItems,
+    async requestJob(job, now) {
+      // An item left behind (older than any run) goes; one whose run is under way stays.
+      await deleteIf({
+        ConditionExpression: "createdAt < :stale",
+        ExpressionAttributeValues: { ":stale": now - jobStaleMs },
+        Key: keys.job(job),
+        TableName: tableName
+      });
+      // Written only where there is none, so the stream's INSERT is a new run, and only then.
+      try {
+        await send(
+          new PutCommand({
+            ConditionExpression: "attribute_not_exists(SK)",
+            Item: jobItem(job, now),
+            TableName: tableName
+          })
+        );
+        return true;
+      } catch (error) {
+        if (!(error instanceof ConditionalCheckFailedException)) throw error;
+        return false;
+      }
+    },
+    setName,
     async removeConnection(connectionId) {
       const rows = await queryAll({
         ExpressionAttributeValues: { ":pk": keys.connectionIndex(connectionId) },

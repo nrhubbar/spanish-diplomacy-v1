@@ -77,7 +77,7 @@ function renderChips(
   return { container, user };
 }
 
-describe("the resource chips (X1, EB-12)", () => {
+describe("the resource chips", () => {
   const scenario = spain();
   const start = initialGameState(scenario);
 
@@ -101,17 +101,17 @@ describe("the resource chips (X1, EB-12)", () => {
     const rows = within(table).getAllByRole("row");
     expect(rows.at(-1)?.textContent).toBe(`Next turn${String(next)}`);
     expect(within(table).getByRole("rowheader", { name: /^Builds under way/u }).textContent).toBe(
-      "Builds under way none"
+      `${t("app.ledger.builds")} none`
     );
-    expect(within(table).getByRole("rowheader", { name: /^Replenish/u }).textContent).toBe("Replenish none planned");
+    expect(within(table).getByRole("rowheader", { name: /^Replenish/u }).textContent).toBe("Replenish none planned"); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(within(table).getByRole("rowheader", { name: /^Upkeep/u }).textContent).toBe("Upkeep 17 units");
     // A contested territory's loss is on its own row, which pays nothing.
     const contested = rows.find((row) => row.getAttribute("data-contested") === "true");
     expect(contested?.querySelector(".ledger-loss")?.textContent).toMatch(/^ \u2212[\d.]+ contested$/u);
     expect(contested?.querySelector(".ledger-value")?.textContent).toBe("+0");
     expect(detail.textContent).toContain("You hold 40.");
-    expect(detail.textContent).not.toContain("This turn's Build and Recruit orders spend");
-    const others = within(detail).getByRole("list", { name: "Other sides" });
+    expect(detail.textContent).not.toContain("This turn's Build and Recruit orders spend"); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
+    const others = within(detail).getByRole("list", { name: t("app.chip.others") });
     expect(within(others).getAllByText(t("app.chip.hidden"))).toHaveLength(2);
     await user.click(screen.getByRole("button", { name: /^Funds /u }));
     expect(screen.queryByRole("region")).toBeNull();
@@ -149,7 +149,7 @@ describe("the resource chips (X1, EB-12)", () => {
     expect(screen.getByRole("button", { name: /^Manpower 7k /u })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /^Manpower /u }));
     const detail = screen.getByRole("region", { name: "Manpower detail" });
-    expect(detail.textContent).toContain("This turn's Build and Recruit orders spend 3k of the 10k (10,000) you hold.");
+    expect(detail.textContent).toContain(t("app.chip.spend", { held: "10k", inFull: " (10,000)", spent: "3k" }));
     expect(within(detail).getAllByText(/^\d+k \(recon\)$/u)).toHaveLength(2);
   });
 
@@ -171,7 +171,7 @@ describe("the resource chips (X1, EB-12)", () => {
     await user.click(chip);
     const table = within(screen.getByRole("region", { name: "Funds detail" })).getByRole("table");
     expect(within(table).getByRole("rowheader", { name: /^Replenish/u }).textContent).toBe(
-      "Replenish 1 unit, planned this turn"
+      "Replenish 1 unit, planned this turn" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
     expect(within(table).getAllByRole("row").at(-1)?.textContent).toBe(`Next turn${after}`);
   });
@@ -197,12 +197,12 @@ describe("the resource chips (X1, EB-12)", () => {
       .getAllByRole("rowheader")
       .map((head) => head.textContent);
     expect(heads[0]).toBe("Madrid");
-    expect(heads).toContain("Raids cut for a turn");
+    expect(heads).toContain("Raids cut for a turn"); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(heads.some((head) => /^Andaluc\u00eda \d+\/\d+ held$/u.test(head))).toBe(true);
     const values = within(table)
       .getAllByRole("row")
       .slice(0, -1)
-      .filter((row) => row.getAttribute("data-kind") !== "line")
+      .filter((row) => ["expense", "raid", "territory", "trade"].includes(row.getAttribute("data-kind") ?? ""))
       .map((row) => Number(row.querySelector(".ledger-value")?.textContent.replace("\u2212", "-")));
     const sum = values.reduce((total, value) => total + value, 0);
     expect(sum < 0 ? `\u2212${String(Math.abs(sum))}` : `+${String(sum)}`).toBe(next);
@@ -221,7 +221,7 @@ describe("the resource chips (X1, EB-12)", () => {
   });
 });
 
-describe("the Upkeep row (D1)", () => {
+describe("the Upkeep row", () => {
   it("folds its lines away and back", async () => {
     const scenario = spainWithAir();
     const ledger = ledgersFor(scenario, initialGameState(scenario), republic, []).find(

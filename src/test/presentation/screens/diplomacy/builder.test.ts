@@ -30,7 +30,7 @@ describe("the builder's model", () => {
     const model = builderModel(input());
     expect(model.sendable).toBe(false);
     expect(model.refusal).toBeUndefined();
-    expect(model.names).toEqual(["Northern Insurgent Command"]);
+    expect(model.names).toEqual(["Northern Insurgent Command"]); // wording-ok: name from the scenario or the app, not catalog wording
     expect(model.candidates.flatMap((group) => group.sides.map((side) => side.id))).toEqual([south]);
     expect(model.canAddSide).toBe(true);
     expect(model.sections).toEqual(["ask", "offer"]);

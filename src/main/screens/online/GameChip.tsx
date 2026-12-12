@@ -9,6 +9,7 @@ import { Progress } from "./common";
 import { useRemoteAction } from "./remoteAction";
 import { useOnline } from "./OnlineContext";
 import { timeLeftText } from "../../presentation/screens/online/time";
+import { ShellIcon } from "../../components/header/ShellIcon";
 
 /** The time to a deadline, kept up to date each second while the game is on screen. */
 export function useTimeLeft(deadline: number | undefined): number | undefined {
@@ -100,7 +101,7 @@ interface SheetProps {
 
 /**
  * Who is still planning: each side's flag with a tick (orders sent) or an hourglass (still
- * planning), and the deadline. Of a person only that is known, never a name. The host sees a
+ * planning), and the deadline. Of a person, that and the name they chose. The host sees a
  * request to take over a computer's side here, with Allow and Decline. A native modal dialog,
  * like Menu's: the title takes the focus, Escape and Close hand it back to the chip.
  */
@@ -157,9 +158,14 @@ export function OnlineSheet({ game, left, onClose, open }: SheetProps): JSX.Elem
     >
       {open ? (
         <>
-          <h2 id={titleId} ref={titleRef} tabIndex={-1}>
-            {t("online.game.sheetTitle")}
-          </h2>
+          <div className="sheet-head">
+            <h2 id={titleId} ref={titleRef} tabIndex={-1}>
+              {t("online.game.sheetTitle")}
+            </h2>
+            <button aria-label={t("online.game.close")} className="card-close" onClick={onClose} type="button">
+              <ShellIcon name="close" />
+            </button>
+          </div>
           <p className="online-deadline" role="timer">
             {left === undefined ? t("online.game.noDeadline") : t("online.game.deadline", { time: timeLeftText(left) })}
           </p>
@@ -169,12 +175,13 @@ export function OnlineSheet({ game, left, onClose, open }: SheetProps): JSX.Elem
               if (seat === undefined) return null;
               const person = seat.holder === "PERSON";
               const waiting = person && seat.planning;
-              // The server holds no names: people are "You" and "Player N", N counting the people in the order of the sides.
+              // A person with a name is shown by it; one without is "Player N", N counting the people in the order of the sides.
               const who = seat.mine
                 ? t("online.game.you")
-                : t("online.game.player", {
+                : (seat.name ??
+                  t("online.game.player", {
                     n: people.findIndex((candidate) => candidate.factionId === seat.factionId) + 1
-                  });
+                  }));
               return (
                 <li
                   className="seat-row"
@@ -225,9 +232,6 @@ export function OnlineSheet({ game, left, onClose, open }: SheetProps): JSX.Elem
           </ul>
           <Progress busy={doing.busy} problem={doing.problem} />
           <p className="pane-hint">{t("online.game.resolves")}</p>
-          <button className="secondary-button" onClick={onClose} type="button">
-            {t("online.game.close")}
-          </button>
         </>
       ) : null}
     </dialog>

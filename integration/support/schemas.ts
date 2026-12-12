@@ -101,14 +101,21 @@ export const gameSchema = z.strictObject({
   reason: z.enum(["host", "idle", "needs-version", "too-large"]).optional(),
   scenarioId: z.string().min(1),
   seats: z.array(seatSchema).min(2),
-  status: z.enum(["ENDED", "LOBBY", "PLAYING", "STOPPED"]),
+  status: z.enum(["ENDED", "LOBBY", "PLAYING", "SETTING_UP", "STOPPED", "STUCK"]),
   timerMinutes: z.number().int().min(0),
   turnNumber: z.number().int().min(1),
-  version: z.number().int().min(1)
+  // 0 while the server sets the game up; its first save as a lobby is version 1.
+  version: z.number().int().min(0)
 });
 export type Game = z.infer<typeof gameSchema>;
 
 export const gameReply = z.strictObject({ game: gameSchema });
+/** CreateGame answers at once, before the game is set up: its id and status, and the game as it stands. */
+export const createdReply = z.strictObject({
+  game: gameSchema,
+  gameId: z.string().min(1),
+  status: z.enum(["LOBBY", "SETTING_UP"])
+});
 export const unchangedReply = z.strictObject({ unchanged: z.literal(true), version: z.number().int() });
 export const gamesReply = z.strictObject({ games: z.array(gameSchema), nextToken: z.string().optional() });
 export const deletedReply = z.strictObject({ gameId: z.string() });

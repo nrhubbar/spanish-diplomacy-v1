@@ -8,7 +8,7 @@ import { faction, spainWithAir, territory, tiny, unit } from "../../support/supp
 
 const t = territory;
 
-describe("the routes offered for a selection (X5, M1)", () => {
+describe("the routes offered for a selection", () => {
   const scenario = spainWithAir();
 
   it("offers no routes without a selection, and none under single steps", () => {

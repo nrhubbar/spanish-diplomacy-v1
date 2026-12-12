@@ -6,15 +6,12 @@ import { camel } from "../../presentation/screens/diplomacy/camel";
 import {
   tradeableItems,
   actionKinds,
-  type Ground,
-  groundKey,
   groundOf,
   joinable,
   type Kit,
   myPacts,
   nextTurn,
   placesOf,
-  wholeGroundOf,
   counterpart,
   hasCounterpart,
   withCounterpart
@@ -22,6 +19,7 @@ import {
 import { clauseName, pactTypeWord, sentence, sideName } from "../../presentation/screens/diplomacy/words";
 import { amountText } from "../../presentation/economy/amounts";
 import { itemName } from "../../presentation/diplomacy/treaties";
+import { IconWord } from "./parts";
 
 /** One clause of the treaty: its name, what it says in words, the few controls that change it, and Remove. */
 interface Props {
@@ -45,7 +43,7 @@ export function ClauseRow({ clause, kit, onChange, onRemove }: Props): JSX.Eleme
           onClick={onRemove}
           type="button"
         >
-          {t("diplomacyScreen.remove")}
+          <IconWord icon="trash-2" word={t("diplomacyScreen.remove")} />
         </button>
       </div>
       <p className="dip-clause-words">{words}</p>
@@ -88,26 +86,16 @@ function Fields({ clause, kit, onChange }: Pick<Props, "clause" | "kit" | "onCha
       );
     case "hand-ground": {
       const options = groundOf(scenario, state, clause.from);
-      const key = groundKey(clause);
       return (
         <>
           {withControl}
           <Select
-            label={t("diplomacyScreen.ground")}
+            label={t("diplomacyScreen.territories")}
             onChange={(value) => {
-              const picked = options.find((ground) => groundKey(ground) === value);
-              if (picked !== undefined)
-                onChange({
-                  from: clause.from,
-                  ...(picked.subTerritoryId === undefined ? {} : { subTerritoryId: picked.subTerritoryId }),
-                  ...(clause.secret === undefined ? {} : { secret: clause.secret }),
-                  territoryId: picked.territoryId,
-                  to: clause.to,
-                  type: "hand-ground"
-                });
+              onChange({ ...clause, territoryId: value as TerritoryId });
             }}
-            options={options.map((ground) => ({ label: ground.name, value: groundKey(ground) }))}
-            value={key}
+            options={options.map((ground) => ({ label: ground.name, value: ground.territoryId }))}
+            value={clause.territoryId}
           />
         </>
       );
@@ -129,19 +117,7 @@ function Fields({ clause, kit, onChange }: Pick<Props, "clause" | "kit" | "onCha
       );
     }
     case "passage":
-      return (
-        <>
-          {withControl}
-          <Places
-            kit={kit}
-            onChange={(territoryIds) => {
-              onChange({ ...clause, territoryIds });
-            }}
-            options={wholeGroundOf(scenario, state, clause.from)}
-            value={clause.territoryIds}
-          />
-        </>
-      );
+      return withControl;
     case "joint-attack":
       return (
         <>
@@ -320,63 +296,6 @@ function Stepper({
       >
         +
       </button>
-    </div>
-  );
-}
-
-/** The places a passage names: each can be taken out, and one more added from the giver's whole ground. */
-function Places({
-  kit,
-  onChange,
-  options,
-  value
-}: {
-  readonly kit: Kit;
-  readonly onChange: (ids: readonly TerritoryId[]) => void;
-  readonly options: readonly Ground[];
-  readonly value: readonly TerritoryId[];
-}): JSX.Element {
-  const t = useT();
-  const room = value.length < kit.rules.limits.maxPassageTerritories;
-  const free = options.filter((ground) => !value.includes(ground.territoryId));
-  return (
-    <div className="dip-places">
-      <ul aria-label={t("diplomacyScreen.places")} className="dip-chips">
-        {value.map((territoryId) => {
-          const name =
-            options.find((ground) => ground.territoryId === territoryId)?.name ??
-            kit.scenario.index.territories.get(territoryId)?.name ??
-            "";
-          return (
-            <li key={territoryId}>
-              <button
-                aria-label={t("diplomacyScreen.removePlace", { place: name })}
-                className="dip-chip"
-                disabled={value.length <= 1}
-                onClick={() => {
-                  onChange(value.filter((id) => id !== territoryId));
-                }}
-                type="button"
-              >
-                {name}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {room && free.length > 0 ? (
-        <Select
-          label={t("diplomacyScreen.addPlace")}
-          onChange={(picked) => {
-            if (picked !== "") onChange([...value, picked as TerritoryId]);
-          }}
-          options={[
-            { label: "", value: "" },
-            ...free.map((ground) => ({ label: ground.name, value: ground.territoryId }))
-          ]}
-          value=""
-        />
-      ) : null}
     </div>
   );
 }

@@ -17,7 +17,7 @@ async function end(h: Harness, gameId: string): Promise<void> {
 }
 
 describe("every action", () => {
-  it.each(actionNames.filter((name) => name !== "ListGames" && name !== "CreateGame"))(
+  it.each(actionNames.filter((name) => name !== "ListGames" && name !== "CreateGame" && name !== "GetProfile"))(
     "refuses a body that is not what it takes: %s",
     async (name) => {
       const h = harness();
@@ -329,7 +329,7 @@ describe("taking over a seat and the deadline", () => {
     const again = harness();
     const game = await started(again, 0);
     await again.call("cara", "RequestSeat", { factionId: south, gameId: game.gameId, inviteCode: game.inviteCode });
-    const idle = { ...again.deps, resolve: () => Promise.resolve({ outcome: "not-ready" }) };
+    const idle = { ...again.deps, startJob: () => Promise.resolve() };
     await handle(
       "StopSeat",
       idle,

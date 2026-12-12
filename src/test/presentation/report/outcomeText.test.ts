@@ -12,6 +12,8 @@ import {
   type OutcomePlaceholder,
   type OutcomeValues
 } from "../../../main/presentation/report/outcomeText";
+import "../../../main/i18n/en/dispatch";
+import "../../../main/i18n/en/card";
 
 const battle: OutcomeValues = { territory: "Aragón" };
 
@@ -89,12 +91,14 @@ describe("dispatch lines", () => {
 
 describe("outcomeLine", () => {
   it("fills placeholders, keeping accented names as given and counting men", () => {
-    expect(outcomeLine("defender-eliminated", battle, 0)).toBe("None of the defenders of Aragón got away.");
+    expect(outcomeLine("defender-eliminated", battle, 0)).toBe(
+      t("dispatch.defenderEliminated.1", { territory: "Aragón" })
+    );
     expect(outcomeLine("attacker-attrition", { ...battle, losses: 1480 }, 1)).toBe(
-      "Repeated assaults on Aragón broke against prepared positions, at a cost of 1,480 men."
+      "Repeated assaults on Aragón broke against prepared positions, at a cost of 1,480 men." // wording-ok: fragment or sentence assembled from catalog lines and scenario names
     );
     expect(outcomeLine("attacker-attrition", { ...battle, losses: 1 }, 0)).toBe(
-      "The attack on Aragón gained no ground and cost 1 man."
+      t("dispatch.attackerAttrition.1", { losses: 1, territory: "Aragón" })
     );
   });
 
@@ -129,7 +133,7 @@ describe("outcomeLine", () => {
     const without = [0, 1, 2, 3, 4, 5].map((seed) => outcomeLine("dug-in", battle, seed));
     expect(without.every((line) => !line.includes("Cádiz"))).toBe(true);
     const withCity = [0, 1, 2, 3, 4].map((seed) => outcomeLine("dug-in", { ...battle, city: "Cádiz" }, seed));
-    expect(withCity).toContain("Barricades and earthworks now cover the approaches to Cádiz.");
+    expect(withCity).toContain(t("dispatch.dugIn.city", { city: "Cádiz" }));
   });
 
   it("chooses the lines that say the place was taken only when it was", () => {
@@ -138,15 +142,13 @@ describe("outcomeLine", () => {
       seeds.map((seed) => outcomeLine("defender-eliminated", battle, seed)).some((line) => claims.test(line))
     ).toBe(false);
     const taken = seeds.map((seed) => outcomeLine("defender-eliminated", { ...battle, city: "Zaragoza" }, seed, true));
-    expect(taken).toContain("Aragón has fallen. None of its defenders got away.");
-    expect(taken).toContain("By nightfall the attackers held every road into Zaragoza.");
+    expect(taken).toContain(t("dispatch.defenderEliminated.taken", { territory: "Aragón" }));
+    expect(taken).toContain(t("dispatch.defenderEliminated.takenCity", { city: "Zaragoza" }));
   });
 
   it("has lines of its own for a place left empty", () => {
     expect(new Set([0, 1, 2, 3].map((seed) => leftEmptyLine(battle, seed))).size).toBe(4);
-    expect(leftEmptyLine(battle, 0)).toBe(
-      "Aragón was left empty. The defenders were driven out, but no attacker had a unit left to hold it."
-    );
+    expect(leftEmptyLine(battle, 0)).toBe(t("dispatch.leftEmpty.1", { territory: "Aragón" }));
     expect(() => leftEmptyLine({}, 0)).toThrow('Outcome "left-empty" has no line for the values given.');
   });
 

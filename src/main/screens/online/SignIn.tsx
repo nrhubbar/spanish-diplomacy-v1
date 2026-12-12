@@ -6,6 +6,7 @@ import "../../i18n/en/online";
 import { useT } from "../../i18n/useT";
 import { useHeadingFocus } from "./common";
 import { keepGameId, keepJoinCode } from "./joinLink";
+import { LucideIcon } from "../../components/icons/lucide";
 
 interface SignInProps {
   readonly auth: AuthPort;
@@ -70,14 +71,22 @@ export function SignIn({ auth, dev, gameId, joinCode, search = window.location.s
             />
             <span className="pane-hint">{t("online.signIn.nameHint")}</span>
           </label>
-          <button disabled={name.trim() === ""} type="submit">
+          <button className="with-icon" disabled={name.trim() === ""} type="submit">
+            <LucideIcon name="log-in" />
             {t("online.signIn.dev")}
           </button>
           <BackButton to={paths.home} />
         </form>
       ) : (
         <div className="screen-actions">
-          <button disabled={working} onClick={google} type="button">
+          <button
+            {...(working ? {} : { "aria-label": t("online.signIn.googleLabel") })}
+            className="with-icon"
+            disabled={working}
+            onClick={google}
+            type="button"
+          >
+            <LucideIcon name="log-in" />
             {working ? t("online.signIn.working") : t("online.signIn.google")}
           </button>
           <BackButton to={paths.home} />

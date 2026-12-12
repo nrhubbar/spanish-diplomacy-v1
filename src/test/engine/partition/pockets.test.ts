@@ -60,7 +60,7 @@ const withdrawal = (to: string, id = "rep-vitoria-8"): WithdrawOrder => ({
   unitId: unit(id)
 });
 
-describe("pockets (R1)", () => {
+describe("pockets", () => {
   const scenario = spainWithAir();
   const start = initialGameState(scenario);
 
@@ -185,7 +185,7 @@ describe("pockets (R1)", () => {
   });
 });
 
-describe("note 1: the Málaga regiment is cut off by land (R1, R3)", () => {
+describe("the Málaga regiment is cut off by land", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
 
@@ -226,7 +226,7 @@ describe("note 1: the Málaga regiment is cut off by land (R1, R3)", () => {
   });
 });
 
-describe("note 14: one side alone in a territory holds it uncontested (R2)", () => {
+describe("one side alone in a territory holds it uncontested", () => {
   const scenario = spainWithAir();
   const state = withUnits(scenario, [
     ["south-granada-6", "south", "andalucia"],
@@ -292,7 +292,7 @@ describe("note 14: one side alone in a territory holds it uncontested (R2)", () 
     expect(flipWhole(scenario, start, {}, start.subTerritories).holdings).toBe(start.subTerritories);
   });
 
-  it("flips a lone side's territory whole without sub-territories too, aircraft aside (M6)", () => {
+  it("flips a lone side's territory whole without sub-territories too, aircraft aside", () => {
     const start = initialGameState(scenario);
     const bomber = start.units[unit("south-ju52-bombers")];
     const regiment = start.units[unit("rep-vitoria-8")];
@@ -313,7 +313,7 @@ describe("note 14: one side alone in a territory holds it uncontested (R2)", () 
   });
 });
 
-describe("armies in their pockets through the turn (R1)", () => {
+describe("armies in their pockets through the turn", () => {
   const scenario = spainWithAir();
   const start = initialGameState(scenario);
   const regiment = start.units[unit("rep-vitoria-8")] as UnitState;

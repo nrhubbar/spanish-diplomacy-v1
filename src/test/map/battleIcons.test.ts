@@ -22,11 +22,12 @@ import {
 } from "../../main/map/markers";
 import { prepareGeometry } from "../../main/map/markup";
 import { intersects } from "../../main/map/placement";
-import { battleMarkPoints, spreadBattleMarks } from "../../main/map/RouteLayer";
+import { battleMarkPoints, spreadBattleMarks, standingBattles } from "../../main/map/RouteLayer";
 import { staticMapView } from "../../main/map/view";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
 import { seededEntropy } from "../../sim/entropy";
 import { createGame } from "../../main/game/service";
+import { standingBattle } from "../support/battleFixtures";
 import { endedWith, shippedRegistry } from "../support/support";
 
 const metrics = markerMetrics(14);
@@ -137,7 +138,7 @@ function layoutAt(map: typeof maps.spain, viewport: (typeof viewports)[number], 
   return { drawn, labels, layout, marks, names, obstacles, scale };
 }
 
-describe("battle icons keep their spot (O1.2)", () => {
+describe("battle icons keep their spot", () => {
   it("the first turn of each scenario has battles to draw", () => {
     expect(marksAt(maps.spain, 1).length).toBeGreaterThan(0);
     expect(marksAt(maps.europe, 1).length).toBeGreaterThan(0);
@@ -191,6 +192,12 @@ describe("battle icons keep their spot (O1.2)", () => {
       }
     }
     expect(beside).toBeGreaterThan(0);
+  });
+
+  it("keys two standing battles of one side in one place apart", () => {
+    const keys = standingBattles([standingBattle, standingBattle]).map((entry) => entry.key);
+    expect(keys).toHaveLength(2);
+    expect(new Set(keys).size).toBe(2);
   });
 
   it("spreads icons of one place apart, in order, the same way every time", () => {

@@ -84,15 +84,15 @@ export function RouteLayer({
               unit={unit}
             />
           ))}
-        {standingBattles(view.outcomes).map(({ battle, territoryId }) => (
+        {standingBattles(view.outcomes).map(({ battle, key, territoryId }) => (
           <BattleMark
             at={
-              spots.get(`standing-${territoryId}-${battle.attackerFactionId}`) ?? {
+              spots.get(key) ?? {
                 x: anchor(territoryId).x,
                 y: anchor(territoryId).y - 14 * unit
               }
             }
-            key={`standing-${territoryId}-${battle.attackerFactionId}`}
+            key={key}
             mark={routeBattle(battle, scenario)}
             ring={factionColor(routeBattle(battle, scenario).affectedFactionId)}
             unit={unit}
@@ -151,11 +151,11 @@ export function battleMarkPoints(
       { at: routeShape(route, points, unit).middle, key: route.key, territoryId: route.to, title: route.battle.title }
     ];
   });
-  const standing = standingBattles(view.outcomes).map(({ battle, territoryId }) => {
+  const standing = standingBattles(view.outcomes).map(({ battle, key, territoryId }) => {
     const at = anchor(territoryId);
     return {
       at: { x: at.x, y: at.y - 14 * unit },
-      key: `standing-${territoryId}-${battle.attackerFactionId}`,
+      key,
       territoryId,
       title: routeBattle(battle, scenario).title
     };
@@ -211,15 +211,23 @@ export function spreadBattleMarks(
   });
 }
 
-/** Standing battles, fought where the armies stood; they have no route, so they are marked in place. */
-function standingBattles(
+/**
+ * Standing battles, fought where the armies stood; they have no route, so they are marked in place.
+ * The key is unique even when one side fights twice in a place, so it follows the outcome order.
+ */
+export function standingBattles(
   outcomes: readonly TurnOutcome[]
-): readonly { readonly battle: BattleOutcome; readonly territoryId: TerritoryId }[] {
-  return outcomes.flatMap((outcome) =>
-    isBattle(outcome) && outcome.site.kind !== "meeting" && battleKind(outcome) === "standing"
-      ? [{ battle: outcome, territoryId: outcome.site.territoryId }]
-      : []
-  );
+): readonly { readonly battle: BattleOutcome; readonly key: string; readonly territoryId: TerritoryId }[] {
+  return outcomes
+    .flatMap((outcome) =>
+      isBattle(outcome) && outcome.site.kind !== "meeting" && battleKind(outcome) === "standing"
+        ? [{ battle: outcome, territoryId: outcome.site.territoryId }]
+        : []
+    )
+    .map((entry, index) => ({
+      ...entry,
+      key: `standing-${entry.territoryId}-${entry.battle.attackerFactionId}-${String(index)}`
+    }));
 }
 
 /** A battle medallion, by default just above a territory's counters. */

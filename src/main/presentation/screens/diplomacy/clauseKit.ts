@@ -1,6 +1,6 @@
 import { diplomacyOf } from "../../../engine/diplomacy/state";
 import { appliesTo, entryOf, itemsOf } from "../../../engine/manifest/items";
-import { holdsWhole, holderOf, isPartitioned } from "../../../engine/partition/holders";
+import { holdsWhole } from "../../../engine/partition/holders";
 import { requestedActions } from "../../../engine/types/diplomacy";
 import type {
   Clause,
@@ -11,7 +11,6 @@ import type {
   PactRecord,
   ResourceId,
   Scenario,
-  SubTerritoryId,
   TerritoryId
 } from "../../../engine/types";
 
@@ -39,15 +38,11 @@ export interface Kit {
   readonly state: GameState;
 }
 
-/** A piece of ground a side may hand over: a whole territory, or one part of a territory made of parts. */
+/** A territory a side may hand over or name: its id and its name. */
 export interface Ground {
-  readonly subTerritoryId?: SubTerritoryId;
   readonly territoryId: TerritoryId;
   readonly name: string;
 }
-
-export const groundKey = (ground: Pick<Ground, "subTerritoryId" | "territoryId">): string =>
-  ground.subTerritoryId ?? ground.territoryId;
 
 /** The common items that can change hands: for what you offer, those you have finished yourself; for what you ask, those you do not have yet. */
 export function tradeableItems(
@@ -67,24 +62,8 @@ export function tradeableItems(
   );
 }
 
-/** The ground a side holds that it may hand over. */
+/** The territories a side holds whole: only these may be handed over. */
 export function groundOf(scenario: Scenario, state: GameState, factionId: FactionId): readonly Ground[] {
-  if (isPartitioned(scenario)) {
-    return scenario.subTerritories
-      .filter((sub) => holderOf(scenario, state.subTerritories, sub.id) === factionId)
-      .map((sub) => ({ name: sub.name, subTerritoryId: sub.id, territoryId: sub.territoryId }));
-  }
-  return scenario.territories
-    .filter(
-      (territory) =>
-        state.control[territory.id]?.kind === "controlled" &&
-        (state.control[territory.id] as { readonly factionId: FactionId }).factionId === factionId
-    )
-    .map((territory) => ({ name: territory.name, territoryId: territory.id }));
-}
-
-/** The territories a side holds whole, which it may open to others' marches. */
-export function wholeGroundOf(scenario: Scenario, state: GameState, factionId: FactionId): readonly Ground[] {
   return scenario.territories
     .filter((territory) => holdsWhole(scenario, state, territory.id, factionId))
     .map((territory) => ({ name: territory.name, territoryId: territory.id }));
@@ -177,24 +156,14 @@ export function startClause(kit: Kit, section: Section, choice: Choice): Clause 
       const ground = groundOf(kit.scenario, kit.state, giver)[0];
       return ground === undefined
         ? undefined
-        : {
-            from: giver,
-            ...(ground.subTerritoryId === undefined ? {} : { subTerritoryId: ground.subTerritoryId }),
-            territoryId: ground.territoryId,
-            to: taker,
-            type: "hand-ground"
-          };
+        : { from: giver, territoryId: ground.territoryId, to: taker, type: "hand-ground" };
     }
     case "give-item": {
       const itemId = tradeableItems(kit.scenario, kit.state, kit.me, section)[0]?.id;
       return itemId === undefined ? undefined : { from: giver, itemId, to: taker, type: "give-item" };
     }
-    case "passage": {
-      const ground = wholeGroundOf(kit.scenario, kit.state, giver)[0];
-      return ground === undefined
-        ? undefined
-        : { from: giver, territoryIds: [ground.territoryId], to: taker, type: "passage" };
-    }
+    case "passage":
+      return { from: giver, to: taker, type: "passage" };
     case "trade-agreement":
       return { a: kit.me, b: other, type: "trade-agreement" };
     case "non-aggression":

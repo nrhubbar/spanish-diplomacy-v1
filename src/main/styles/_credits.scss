@@ -33,6 +33,33 @@
   }
 }
 
+.credit-card {
+  margin-top: $space-6;
+  padding: $space-5 $space-6;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+
+  h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.05rem;
+  }
+
+  p {
+    margin: $space-2 0 0;
+  }
+
+  .credit-by {
+    color: var(--ink-soft);
+  }
+}
+
+.credit-note {
+  margin-top: $space-6;
+  color: var(--ink-soft);
+}
+
 .licence {
   margin-top: $space-4;
 

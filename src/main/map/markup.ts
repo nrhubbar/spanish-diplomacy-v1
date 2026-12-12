@@ -11,6 +11,8 @@ export interface PreparedGeometry {
   readonly markup: string;
   /** Unstyled copies of each territory's region elements, used for highlight outlines. */
   readonly outlines: ReadonlyMap<TerritoryId, string>;
+  /** The sea zones among `outlines` and `shapes`: drawn light and dashed, never with a land border. */
+  readonly seaZones: ReadonlySet<TerritoryId>;
   /** Each territory's regions as polygons in map units, for fitting markers. */
   readonly shapes: ReadonlyMap<TerritoryId, Shape>;
 }
@@ -18,26 +20,32 @@ export interface PreparedGeometry {
 export function prepareGeometry(
   svgSource: string,
   map: MapPackage,
-  territoryName: (id: TerritoryId) => string
+  territoryName: (id: TerritoryId) => string,
+  seaZonesSvg?: string
 ): PreparedGeometry {
-  const document = new DOMParser().parseFromString(svgSource, "image/svg+xml");
-  for (const selector of [...map.stripSelectors, "script", "foreignObject", "style"]) {
-    document.querySelectorAll(selector).forEach((element) => {
-      element.remove();
-    });
-  }
-  for (const element of document.querySelectorAll("*")) {
-    for (const attribute of [...element.attributes]) {
-      if (attribute.name.toLowerCase().startsWith("on")) element.removeAttribute(attribute.name);
+  const sanitized = (source: string): Document => {
+    const parsed = new DOMParser().parseFromString(source, "image/svg+xml");
+    for (const selector of [...map.stripSelectors, "script", "foreignObject", "style"]) {
+      parsed.querySelectorAll(selector).forEach((element) => {
+        element.remove();
+      });
     }
-  }
+    for (const element of parsed.querySelectorAll("*")) {
+      for (const attribute of [...element.attributes]) {
+        if (attribute.name.toLowerCase().startsWith("on")) element.removeAttribute(attribute.name);
+      }
+    }
+    return parsed;
+  };
+  const document = sanitized(svgSource);
   const serializer = new XMLSerializer();
   const outlines = new Map<TerritoryId, string>();
   const rings = new Map<TerritoryId, Ring[]>();
-  for (const [regionId, territoryId] of map.regions) {
-    const element = document.getElementById(regionId);
-    if (element === null) continue;
-    const outline = document.importNode(element, true);
+  const zoneMarkup: string[] = [];
+  const bind = (source: Document, regionId: string, territoryId: TerritoryId, sea: boolean): boolean => {
+    const element = source.getElementById(regionId);
+    if (element === null) return false;
+    const outline = source.importNode(element, true);
     outline.removeAttribute("id");
     outline.removeAttribute("class");
     outline.removeAttribute("style");
@@ -51,16 +59,38 @@ export function prepareGeometry(
       ...paths.flatMap((path) => pathRings(path.getAttribute("d") ?? ""))
     ]);
     const name = territoryName(territoryId);
-    element.setAttribute("class", "map-region");
+    element.setAttribute("class", sea ? "map-region map-sea-zone" : "map-region");
     element.setAttribute("data-territory-id", territoryId);
     element.setAttribute("role", "button");
     element.setAttribute("tabindex", "0");
     // The name is spoken from the label; no hover title (a hover-only fact, and one element each).
     element.setAttribute("aria-label", name);
+    if (sea) zoneMarkup.push(serializer.serializeToString(element));
+    return true;
+  };
+  for (const [regionId, territoryId] of map.regions) bind(document, regionId, territoryId, false);
+  const seaZones = new Set<TerritoryId>();
+  if (seaZonesSvg !== undefined && map.seaZones !== undefined) {
+    const zones = sanitized(seaZonesSvg);
+    for (const [regionId, territoryId] of map.seaZones.regions) {
+      if (bind(zones, regionId, territoryId, true)) seaZones.add(territoryId);
+    }
+    // The dashed line is drawn once along each border between zones, never along the coast.
+    const borders = zones.getElementById("sea-zone-borders");
+    if (borders !== null) {
+      borders.setAttribute("class", "map-sea-zone-borders");
+      borders.setAttribute("aria-hidden", "true");
+      borders.removeAttribute("id");
+      zoneMarkup.push(serializer.serializeToString(borders));
+    }
   }
   return {
-    markup: [...document.documentElement.childNodes].map((node) => serializer.serializeToString(node)).join(""),
+    // The zones come after the land, so Tab reaches the land first; they never overlap it, so a tap is the same.
+    markup:
+      [...document.documentElement.childNodes].map((node) => serializer.serializeToString(node)).join("") +
+      (zoneMarkup.length === 0 ? "" : `<g class="map-sea-zones">${zoneMarkup.join("")}</g>`),
     outlines,
+    seaZones,
     shapes: new Map([...rings].filter(([, list]) => list.length > 0).map(([id, list]) => [id, shapeOf(list)]))
   };
 }

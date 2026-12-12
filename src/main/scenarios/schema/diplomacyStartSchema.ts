@@ -34,12 +34,8 @@ export const startClauseSchema = z
       secret
     }),
     typedEntry("passage", {
-      from: side.meta({ description: "The grantor, whose ground it is." }),
+      from: side.meta({ description: "The grantor: Access covers every territory it holds." }),
       to: side.meta({ description: "The grantee." }),
-      territoryIds: z
-        .array(slugSchema)
-        .min(1)
-        .meta({ description: "Territories the grantor holds whole at the start." }),
       secret
     }),
     typedEntry("trade-agreement", { a: side, b: side, secret }),

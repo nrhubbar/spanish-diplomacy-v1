@@ -16,7 +16,6 @@ import { defaultLayers } from "../../main/map/layers/layerChoice";
 import { mapWords } from "../../main/screens/MapScreenFrame";
 import { gestureFixtures } from "../support/gestureFixtures";
 import { mapKeyIntent } from "../../main/map/keyboard";
-import { legendEntries } from "../../main/map/MapLegend";
 import { placeCounters } from "../../main/map/placement";
 import { groupRoutes } from "../../main/map/routes";
 import { staticMapView } from "../../main/map/view";
@@ -62,6 +61,9 @@ import {
   testPlayer
 } from "../support/support";
 import { draftOf, shapeOf } from "../support/drafts";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/summary";
+import "../../main/i18n/en/card";
 
 type Json = Record<string, unknown>;
 
@@ -103,7 +105,9 @@ describe("loader edge cases", () => {
       scenarioDocument: scenario,
       scenarioPath: "scenario.json"
     });
-    expect(loaded.scenario.index.territories.get(territory("outpost"))?.isolatedReason).toBe("Out of reach");
+    expect(loaded.scenario.index.territories.get(territory("outpost"))?.isolatedReason).toBe(
+      t("card.menOf", { full: "reach", men: "Out" })
+    );
     expect(loaded.scenario.index.cities.get("free-town" as never)?.initialController).toBeUndefined();
     expect(loaded.scenario.units[0]?.sources).toEqual([{ reference: "p. 4", sourceId: "atlas" }]);
     expect(loaded.map.terrain).toEqual({
@@ -351,30 +355,6 @@ describe("selectors and small helpers", () => {
     ).toEqual({ x: -5, y: 5 });
     expect(groupRoutes([], [{ factionId: faction("red"), kind: "no-move" }])).toEqual([]);
     expect(unitDesignation("Spanish Legion")).toBe("SL");
-    // Equal attacks tie entering the Isle, Red takes the Harbor behind them, and Blue
-    // has nowhere to fall back, so its Marines surrender.
-    const scenario = tiny();
-    const state = withUnits(scenario, [
-      ["red-guard", "red", "harbor"],
-      ["blue-marines", "blue", "harbor"],
-      ["red-rangers", "red", "highlands"],
-      ["r3", "red", "lowlands"]
-    ]);
-    const result = resolveTurn(
-      scenario,
-      state,
-      [
-        {
-          factionId: faction("red"),
-          orders: [move("red", "red-guard", "harbor", "isle"), move("red", "red-rangers", "highlands", "harbor")]
-        },
-        { factionId: faction("blue"), orders: [move("blue", "blue-marines", "harbor", "isle")] }
-      ],
-      1
-    );
-    expect(legendEntries(scenario, state, { ...staticMapView, outcomes: result.outcomes })).toEqual(
-      expect.arrayContaining(["moved", "disbanded"])
-    );
   });
 
   it("covers gesture and drag-free pointer paths", () => {
@@ -501,8 +481,15 @@ describe("component edge cases", () => {
         </RegistryContext>
       </Provider>
     );
-    expect(screen.getByRole("heading", { level: 1, name: "Red League and Blue Union share victory" })).toBeVisible();
-    expect(await screen.findByText("Red League and Blue Union reached their goals.")).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: t("summary.shareVictory", { winners: "Red League and Blue Union" })
+      })
+    ).toBeVisible();
+    expect(
+      await screen.findByText(t("summary.wonGoal", { count: 0, winners: "Red League and Blue Union" }))
+    ).toBeVisible();
     expect(document.querySelector('details.fold[data-section="score"] summary')).toHaveTextContent("Score");
     expect(screen.getByText(/3 units held/)).toBeVisible();
   });

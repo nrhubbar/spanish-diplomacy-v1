@@ -20,6 +20,7 @@ import { canFight } from "../../engine/units/fighting";
 import { legalMoves } from "../orders/move";
 import type { TreatyView } from "./facts";
 import { estimateTreaty, scoreTreaty, verdictOf } from "./score";
+import { aiThresholdsOf } from "./thresholds";
 import { hostility } from "./value";
 
 /**
@@ -40,7 +41,7 @@ export function openCrisesFor(state: GameState, faction: FactionId): readonly Cr
     (crisis) =>
       (crisis.holder === faction || crisis.other === faction) &&
       !atWar(diplomacyOf(state), crisis.holder, crisis.other) &&
-      !hasMilitaryAccess(state, crisis.holder, crisis.other, crisis.territoryId)
+      !hasMilitaryAccess(state, crisis.holder, crisis.other)
   );
 }
 
@@ -52,7 +53,7 @@ export function accessBodies(
   crisis: Crisis,
   lifetime: number
 ): readonly DraftBody[] {
-  const access: Clause = { from: crisis.holder, territoryIds: [crisis.territoryId], to: crisis.other, type: "passage" };
+  const access: Clause = { from: crisis.holder, to: crisis.other, type: "passage" };
   const parties = [faction, faction === crisis.holder ? crisis.other : crisis.holder];
   const plain: DraftBody = { clauses: [access], lifetime, parties };
   if (faction === crisis.holder) return [plain];
@@ -62,7 +63,7 @@ export function accessBodies(
     lifetime,
     parties
   });
-  const most = Math.min(view.scenario.diplomacy?.limits.maxAmount ?? 1, 30);
+  const most = Math.min(view.scenario.diplomacy?.limits.maxAmount ?? 1, aiThresholdsOf(view.scenario).transferCap);
   const least = Array.from({ length: most }, (_, i) => i + 1).find(
     (amount) => estimateTreaty(view, crisis.holder, priced(amount)).score >= rules.drafting.minScore
   );
@@ -92,11 +93,7 @@ const settles =
   (crisis: Crisis) =>
   (draft: TreatyDraft): boolean =>
     draft.clauses.some(
-      (clause) =>
-        clause.type === "passage" &&
-        clause.from === crisis.holder &&
-        clause.to === crisis.other &&
-        clause.territoryIds.includes(crisis.territoryId)
+      (clause) => clause.type === "passage" && clause.from === crisis.holder && clause.to === crisis.other
     );
 
 /** Whether access is drafted between the pair for the place (signed or still open). */
@@ -136,7 +133,7 @@ export function choosesWar(view: TreatyView, crisis: Crisis): boolean {
       )
       .reduce((sum, unit) => sum + fightingValue(scenario, state.raised, unit, role), 0);
   return (
-    hostility(view, crisis.other, crisis.holder) >= 0.7 &&
+    hostility(view, crisis.other, crisis.holder) >= aiThresholdsOf(view.scenario).enemyLevel &&
     value(crisis.other, "attack") >= value(crisis.holder, "defence")
   );
 }

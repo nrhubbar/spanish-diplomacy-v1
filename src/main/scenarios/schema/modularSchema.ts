@@ -34,7 +34,7 @@ export const rulesSchema = z
   });
 
 export const unitOrderKindSchema = z.enum(["move", "withdraw", "replenish", "disband", "air-mission", "sack"]);
-export const unitKindSchema = z.enum(["ground", "air", "general"]);
+export const unitKindSchema = z.enum(["ground", "air", "general", "naval"]);
 export const unitSymbolSchema = z.enum([
   "infantry",
   "militia",
@@ -45,7 +45,8 @@ export const unitSymbolSchema = z.enum([
   "transport",
   "air-defence",
   "fixed-wing",
-  "headquarters"
+  "headquarters",
+  "naval"
 ]);
 export const buildingIconSchema = z.enum([
   "airfield",
@@ -171,6 +172,13 @@ export const modularUnitTypeSchema = z.strictObject({
     description:
       "Points of each resource a unit of this type costs every turn, to thousandths, at any strength. Absent means none."
   }),
+  seaMoves: positiveWholeSchema.optional().meta({
+    description: "Sea zones a ship of this type sails a turn. Required for naval types, absent otherwise."
+  }),
+  shoreSupport: positiveWholeSchema.optional().meta({
+    description:
+      "Points of the amphibious penalty a ship of this type cancels for its side's landing from the zone it stands in. Naval types only; absent means 0."
+  }),
   air: z
     .strictObject({ range: positiveWholeSchema, missions: z.array(airMissionSchema).min(1) })
     .optional()
@@ -201,6 +209,20 @@ export const subTerritorySchema = z
     ...basisShape
   })
   .meta({ description: "A sub-territory needs sources or a note (L18). Its rail level is read from its links (D3)." });
+
+export const seaZoneSchema = z
+  .strictObject({
+    id: slugSchema.meta({ description: "Shares the territories' ids: no territory may have the same id." }),
+    name: textSchema,
+    weatherZone: slugSchema.optional().meta({
+      description: "The weather zone whose tables roll the zone's weather. Required when the scenario has weather."
+    }),
+    ...basisShape
+  })
+  .meta({
+    description:
+      "A sea zone: a place ships and armies at sea stand in. Nobody holds it; it pays nothing and has no sub-territories. Sea connections join it to other zones and to coastal territories."
+  });
 
 export const subTerritoryBordersSchema = z.array(z.tuple([slugSchema, slugSchema])).meta({
   description: "Undirected sub-territory adjacency, inside and across territories. Generated from the map geometry."
@@ -292,6 +314,13 @@ export const buildingSchema = z.strictObject({
   capitalOnly: z.boolean().default(false),
   cityOnly: z.boolean().default(false),
   upgradeOf: slugSchema.optional(),
+  needsPort: z.boolean().default(false).meta({
+    description: "Only a sub-territory with a port (level 1 or more) may build it (a Dockyard, a Commercial port)."
+  }),
+  excludes: z.array(slugSchema).default([]).meta({
+    description:
+      "Buildings it cannot stand beside in one sub-territory, either way round: a Commercial port excludes the Dockyard."
+  }),
   effects: z.array(buildingEffectSchema).default([]),
   ...basisShape
 });
@@ -333,6 +362,9 @@ export const moveModeSchema = z.enum(["march", "motor", "rail", "sea"]);
 
 export const movementSchema = z.strictObject({
   landingsPerPortLevel: positiveWholeSchema,
+  armyAtSea: positiveWholeSchema.optional().meta({
+    description: "Sea zones an army at sea moves a turn (ships use their type's seaMoves). Absent: 1."
+  }),
   modeNames: z
     .strictObject(
       Object.fromEntries(moveModeSchema.options.map((mode) => [mode, textSchema.optional()])) as Record<

@@ -9,6 +9,9 @@ import { manifestPlanRefusal } from "../../../main/state/planning/manifestRefusa
 import { queueManifestOrder, removeFromPlan } from "../../../main/state/gameActions";
 import type { GameState, ManifestOrder, Order } from "../../../main/engine/types";
 import { blue, front, item, planOf, planningStore, red, started, withEntry, withFunds } from "./harness";
+import { requireFaction } from "../../../main/engine/lookup";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/manifestScreen";
 
 const order = (id: string, slot = 0): ManifestOrder => ({ factionId: red, itemId: item(id), kind: "manifest", slot });
 
@@ -67,9 +70,11 @@ describe("an item's details", () => {
   });
 
   it("say the small print: a setback, a contested item and a repeatable one", () => {
-    expect(detail("home-defence").notes).toEqual(["Only while an enemy stands next to your seat."]);
-    expect(detail("condor").notes).toEqual(["Contested: the first side to finish it holds it."]);
-    expect(detail("loan").notes).toEqual(["Can be done again."]);
+    expect(detail("home-defence").notes).toEqual([
+      t("manifestScreen.setback", { faction: requireFaction(front, red).name })
+    ]);
+    expect(detail("condor").notes).toEqual([t("manifestScreen.contested")]);
+    expect(detail("loan").notes).toEqual([t("manifestScreen.repeatable")]);
   });
 
   it("offer Start in the free slot", () => {
@@ -189,12 +194,12 @@ describe("starting an item", () => {
     });
     const busy = withEntry(state, { progress: { loan: 0 }, slots: [item("loan"), null] });
     expect(orderGroups(front, busy, red, [{ key: "manifest:0", order: order("volunteers") }])[0]!.rows[0]!.detail).toBe(
-      "4 Funds · pauses War loan · ready on turn 2"
+      "4 Funds · pauses War loan · ready on turn 2" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     );
     const paused = withEntry(state, { progress: { volunteers: 1 }, slots: [null, null] });
     expect(
       orderGroups(front, paused, red, [{ key: "manifest:0", order: order("volunteers") }])[0]!.rows[0]!.detail
-    ).toBe("Resumes, paid already · ready on turn 1");
+    ).toBe("Resumes, paid already · ready on turn 1"); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     // An order for an item the scenario lacks is a broken package, not a title to guess.
     expect(() =>
       orderGroups(front, state, red, [{ key: "manifest:0", order: { ...order("nothing"), itemId: item("nothing") } }])

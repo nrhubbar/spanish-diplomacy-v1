@@ -14,7 +14,7 @@ const cases: readonly (readonly [Feedback, string])[] = [
   [{ code: "refused", refusals: [{ code: "unknown-unit" }] }, "Unknown unit."],
   [
     { code: "refused", refusals: [{ code: "unknown-unit" }, { code: "order-of-another-faction" }] },
-    "Unknown unit. An order belongs to another side."
+    "Unknown unit. An order belongs to another faction."
   ],
   [
     { cause: { reason: "cannot-fight" }, code: "held-back", from: madrid, to: galicia },

@@ -260,7 +260,7 @@
         "papal-states"
       ],
       "cost": {
-        "funds": 6,
+        "funds": 5,
         "manpower": 10
       },
       "turns": 2,
@@ -281,7 +281,7 @@
           "sourceId": "enwiki-papal-states"
         }
       ],
-      "note": "Design note: The Swiss Guard has served the popes since 1506. Priced 16 by the table."
+      "note": "Design note: The Swiss Guard has served the popes since 1506. Priced 16 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "papal-states-dragoons",
@@ -293,7 +293,7 @@
         "papal-states"
       ],
       "cost": {
-        "funds": 11
+        "funds": 9
       },
       "turns": 2,
       "requires": [
@@ -317,7 +317,7 @@
           }
         }
       ],
-      "note": "Design note: The papal dragoons were the Pope's only cavalry. Priced 11 by the table."
+      "note": "Design note: The papal dragoons were the Pope's only cavalry. Priced 11 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "papal-states-papal-levy",
@@ -329,7 +329,7 @@
         "papal-states"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 1,
@@ -345,7 +345,7 @@
           }
         }
       ],
-      "note": "Design note: The provinces owed men to the papal militia. Priced 8 by the table."
+      "note": "Design note: The provinces owed men to the papal militia. Priced 8 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "papal-states-old-muskets",

@@ -276,19 +276,3 @@ export function describeAttackLine(scenario: Scenario, forecast: LineForecast): 
     ? t("shell.map.attackLinePlain", { ...words, chance })
     : t("shell.map.attackLine", { ...words, band: t(bandNames[forecast.band]), chance });
 }
-
-/** The legend's words for a band, with the scenario's thresholds. */
-export function bandLegend(band: ForecastBand, bands: Pick<ForecastBands, "evenFrom" | "likelyFrom">): string {
-  const even = formatNumber(bands.evenFrom, { style: "percent" });
-  const likely = formatNumber(bands.likelyFrom, { style: "percent" });
-  switch (band) {
-    case "impossible":
-      return t("shell.legend.forecastImpossible");
-    case "unlikely":
-      return t("shell.legend.forecastUnlikely", { even });
-    case "even":
-      return t("shell.legend.forecastEven", { even, likely });
-    case "likely":
-      return t("shell.legend.forecastLikely", { likely });
-  }
-}

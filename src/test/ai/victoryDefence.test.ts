@@ -32,7 +32,7 @@ const stillHeld = (
   return staying + moves.filter((order) => order.to === territoryId).length;
 };
 
-describe("victory defence (D23)", () => {
+describe("victory defence", () => {
   // The Republic needs one more territory. The Asturian miners stand next to Galicia, the
   // Santander column next to Castilla y Leon and La Rioja, and La Rioja stands empty. The old
   // planner emptied Galicia, Castilla y Leon and Navarra to mass on Asturias, and left La Rioja
@@ -81,7 +81,7 @@ describe("victory defence (D23)", () => {
     }
   });
 
-  it("keeps the last army on an objective even when another is planned to arrive (S3, seed 57)", () => {
+  it("keeps the last army on an objective even when another is planned to arrive (seed 57)", () => {
     // A planned arrival can fail (a full railhead, a bounce), so it never frees the last army
     // standing on an objective to leave it.
     const scenario = pinned(spainWithAir());
@@ -128,7 +128,7 @@ describe("victory defence (D23)", () => {
   });
 });
 
-describe("withdrawals from the seat and the last objective (D24)", () => {
+describe("withdrawals from the seat and the last objective", () => {
   const context = (scenario: Scenario, state: GameState, factionId: string) => ({
     factionId: faction(factionId),
     memory: {},
@@ -188,7 +188,7 @@ describe("withdrawals from the seat and the last objective (D24)", () => {
     ).toEqual([]);
   });
 
-  it("on a hopeless seat, withdraws all but a rearguard, and a lone defender stays (R2, S3)", () => {
+  it("on a hopeless seat, withdraws all but a rearguard, and a lone defender stays", () => {
     const scenario = lightBarricades(pinned(spain()));
     const republicans: Placement = [
       ["rep-vitoria-8", "republic", "andalucia"],

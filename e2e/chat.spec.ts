@@ -1,6 +1,13 @@
 import { mkdirSync } from "node:fs";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { cardHost, sendOrders, startButton, startGame, topBar } from "./turn";
+import { t } from "../src/main/i18n";
+import { startsWith } from "./words";
+import "../src/main/i18n/en/chatScreen";
+import "../src/main/i18n/en/app";
+import "../src/main/i18n/en/chat";
+import "../src/main/i18n/en/orders";
+import "../src/main/i18n/en/card";
 
 // Talk (chat-ui) on shipped Spain 1936, which has a voices block: open a pair with a computer, ask,
 // read the answer, ask again (the same answer), the table, a group, and, through the hotseat path,
@@ -33,8 +40,8 @@ async function openTalk(page: Page): Promise<Locator> {
 async function openSouth(page: Page): Promise<Locator> {
   const host = await openTalk(page);
   await host.getByRole("button", { name: /^Southern Insurgent Command\./ }).click();
-  await host.getByRole("button", { name: "Talk with Southern Insurgent Command" }).click();
-  await expect(host.getByRole("heading", { name: "Southern Insurgent Command" })).toBeVisible();
+  await host.getByRole("button", { name: t("chatScreen.talkLabel", { name: "Southern Insurgent Command" }) }).click();
+  await expect(host.getByRole("heading", { name: "Southern Insurgent Command" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
   return host;
 }
 
@@ -58,7 +65,7 @@ async function startHotseat(page: Page): Promise<void> {
   await page.getByRole("button", { exact: true, name: "Local" }).click();
   await page.locator("#actor-north").selectOption("local-human");
   await startButton(page).click();
-  await page.getByRole("button", { name: "Continue to Republican Government" }).click();
+  await page.getByRole("button", { name: t("app.handoff.continue", { side: "Republican Government" }) }).click();
   await expect(page.locator(".map-vector")).toBeVisible();
 }
 
@@ -153,9 +160,7 @@ test.describe("Talk on a phone", () => {
     const host = await openSouth(page);
     await expect(host.getByText(/^Cut off in the south/)).toBeVisible();
     await expect(host.getByText(/^They (do not )?trust you/)).toBeVisible();
-    await expect(host.getByRole("note")).toHaveText(
-      "Talk does not change the game. Only orders and signed treaties do."
-    );
+    await expect(host.getByRole("note")).toHaveText(t("chatScreen.firstNote"));
     await ask(host, "Ask Southern Insurgent Command: Will you sign a pact with me?");
     await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(1);
     await expect(host.getByRole("note")).toHaveCount(0);
@@ -164,29 +169,35 @@ test.describe("Talk on a phone", () => {
     await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(2);
     expect(await replies(host)).toEqual([first, first]);
     // Free text is written in the box and shows once the host has taken it.
-    await host.getByLabel("Write a message").fill("A good day to you");
+    await host.getByLabel(t("chatScreen.composerLabel")).fill("A good day to you");
     await host.getByRole("button", { exact: true, name: "Send" }).click();
-    await expect(host.getByRole("log").getByText("A good day to you")).toBeVisible();
+    await expect(host.getByRole("log").getByText("A good day to you")).toBeVisible(); // wording-ok: fixture line or fragment of a sentence assembled from catalog lines
     // The table: ask a named computer.
     await host.getByRole("button", { name: "Back", exact: true }).click();
-    await host.getByRole("button", { name: "All sides" }).click();
+    await host.getByRole("button", { name: t("chatScreen.back") }).click();
     await expect(host.getByRole("region", { name: "Talk" })).toBeVisible();
     await host.getByRole("button", { name: /^Table/ }).click();
     await expect(host.getByRole("heading", { name: "The table" })).toBeVisible();
     await host.getByRole("button", { exact: true, name: "Ask" }).click();
     await host.getByRole("button", { name: /^Northern Insurgent Command/ }).click();
-    await host.getByRole("button", { name: "Ask Northern Insurgent Command: Will you attack me?" }).click();
+    await host
+      .getByRole("button", {
+        name: `${t("chatScreen.askTitle", { name: "Northern Insurgent Command" })}: ${t("chat.ask.attack")}`
+      })
+      .click();
     await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(1);
     // A group of the three sides.
-    await host.getByRole("button", { name: "All sides" }).click();
+    await host.getByRole("button", { name: t("chatScreen.back") }).click();
     await host.getByRole("button", { name: /^Groups/ }).click();
     await host.getByRole("button", { exact: true, name: "New group" }).click();
-    await expect(host.getByRole("button", { name: "Start the group" })).toBeDisabled();
+    await expect(host.getByRole("button", { name: t("chatScreen.startGroup") })).toBeDisabled();
     await host.getByRole("button", { name: /^Northern Insurgent Command/ }).click();
     await host.getByRole("button", { name: /^Southern Insurgent Command/ }).click();
-    await host.getByRole("button", { name: "Start the group" }).click();
+    await host.getByRole("button", { name: t("chatScreen.startGroup") }).click();
     await expect(
-      host.getByRole("heading", { name: "Group with Northern Insurgent Command, Southern Insurgent Command" })
+      host.getByRole("heading", {
+        name: t("chatScreen.groupTitle", { members: "Northern Insurgent Command, Southern Insurgent Command" })
+      })
     ).toBeVisible();
   });
 
@@ -194,33 +205,33 @@ test.describe("Talk on a phone", () => {
     await startHotseat(page);
     let host = await openTalk(page);
     await host.getByRole("button", { name: /^Table/ }).click();
-    await host.getByLabel("Write a message").fill("Greetings from the Republic");
+    await host.getByLabel(t("chatScreen.composerLabel")).fill("Greetings from the Republic");
     await host.getByRole("button", { exact: true, name: "Send" }).click();
-    await expect(host.getByRole("log").getByText("Greetings from the Republic")).toBeVisible();
+    await expect(host.getByRole("log").getByText("Greetings from the Republic")).toBeVisible(); // wording-ok: text written in the test, not catalog wording
     await sendOrders(page);
-    await page.getByRole("button", { name: "Continue to Northern Insurgent Command" }).click();
+    await page.getByRole("button", { name: t("app.handoff.continue", { side: "Northern Insurgent Command" }) }).click();
     await expect(page.locator(".map-vector")).toBeVisible();
     host = await openTalk(page);
     await expect(host.getByRole("button", { name: /^Table/ })).toContainText("New");
     await host.getByRole("button", { name: /^Table/ }).click();
-    await expect(host.getByText("Greetings from the Republic")).toBeVisible();
+    await expect(host.getByText("Greetings from the Republic")).toBeVisible(); // wording-ok: text written in the test, not catalog wording
     await host
       .locator("li.chat-msg", { hasText: "Greetings from the Republic" })
-      .getByRole("button", { name: "Options for the message from Republican Government" })
+      .getByRole("button", { name: t("chatScreen.moreLabel", { name: "Republican Government" }) })
       .click();
     await shot(page, "hotseat-menu");
-    await host.getByRole("button", { name: "Report this message" }).click();
+    await host.getByRole("button", { name: t("chatScreen.report") }).click();
     await host.getByRole("button", { name: "Spam" }).click();
-    await expect(host.getByText("Reported. The host can see it.")).toBeVisible();
+    await expect(host.getByText(t("chatScreen.reported"))).toBeVisible();
     await host
       .locator("li.chat-msg", { hasText: "Greetings from the Republic" })
-      .getByRole("button", { name: "Options for the message from Republican Government" })
+      .getByRole("button", { name: t("chatScreen.moreLabel", { name: "Republican Government" }) })
       .click();
-    await host.getByRole("button", { name: "Mute Republican Government" }).click();
-    await expect(host.getByText("Greetings from the Republic")).toHaveCount(0);
-    await expect(host.getByText("Republican Government is muted. Their messages are hidden.")).toBeVisible();
-    await host.getByRole("button", { name: "Show the messages from Republican Government" }).click();
-    await expect(host.getByText("Greetings from the Republic")).toBeVisible();
+    await host.getByRole("button", { name: t("chatScreen.mute", { name: "Republican Government" }) }).click();
+    await expect(host.getByText("Greetings from the Republic")).toHaveCount(0); // wording-ok: text written in the test, not catalog wording
+    await expect(host.getByText(t("chatScreen.muted", { name: "Republican Government" }))).toBeVisible();
+    await host.getByRole("button", { name: t("chatScreen.showMutedLabel", { name: "Republican Government" }) }).click();
+    await expect(host.getByText("Greetings from the Republic")).toBeVisible(); // wording-ok: text written in the test, not catalog wording
   });
 });
 
@@ -247,13 +258,15 @@ for (const setting of settings) {
       await shot(page, name("entries"));
       await host.getByRole("button", { name: /^Southern Insurgent Command\./ }).click();
       await shot(page, name("side-card"));
-      await host.getByRole("button", { name: "Talk with Southern Insurgent Command" }).click();
+      await host
+        .getByRole("button", { name: t("chatScreen.talkLabel", { name: "Southern Insurgent Command" }) })
+        .click();
       await expect(host.getByRole("note")).toBeVisible();
       await shot(page, name("pair-first"));
       await host.getByRole("button", { exact: true, name: "Ask" }).click();
       await shot(page, name("question-list"));
-      await host.getByRole("button", { name: "About another side" }).click();
-      await host.getByRole("button", { name: /Would you join us against another side/ }).click();
+      await host.getByRole("button", { name: t("chatScreen.aboutOther") }).click();
+      await host.getByRole("button", { name: t("chatScreen.questionJoinOther") }).click();
       await shot(page, name("question-picker"));
       await host.getByRole("button", { name: /^Northern Insurgent Command/ }).click();
       await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(1);
@@ -262,7 +275,7 @@ for (const setting of settings) {
       await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(2);
       await shot(page, name("pair-asked"));
       // Messages from the player fill the conversation to its limit: the box closes and says why.
-      const box = host.getByLabel("Write a message");
+      const box = host.getByLabel(t("chatScreen.composerLabel"));
       for (let n = 1; n <= 2; n += 1) {
         await box.fill(`Hello ${String(n)}`);
         await box.press("Enter");
@@ -271,7 +284,7 @@ for (const setting of settings) {
       await shot(page, name("pair-written"));
       await box.fill("Hello 3");
       await box.press("Enter");
-      await expect(host.getByRole("status")).toContainText("This conversation is full for this turn.");
+      await expect(host.getByRole("status")).toContainText(t("chat.refusal.channelBusy"));
       await shot(page, name("pair-closed"));
       // A hedge, a refusal and a statement that did not hold, handed to the board (it cannot be played into being).
       await seedHedgeAndBroken(page);
@@ -282,17 +295,21 @@ for (const setting of settings) {
       await shot(page, name("pair-hedge-broken"));
       // The table, with a question to a named computer.
       await host.getByRole("button", { name: "Back", exact: true }).click();
-      await host.getByRole("button", { name: "All sides" }).click();
+      await host.getByRole("button", { name: t("chatScreen.back") }).click();
       await host.getByRole("button", { name: /^Table/ }).click();
-      await host.getByLabel("Write a message").fill("Good day to every side.");
-      await host.getByLabel("Write a message").press("Enter");
+      await host.getByLabel(t("chatScreen.composerLabel")).fill("Good day to every side.");
+      await host.getByLabel(t("chatScreen.composerLabel")).press("Enter");
       await host.getByRole("button", { exact: true, name: "Ask" }).click();
       await shot(page, name("table-question-list"));
-      await host.getByRole("button", { name: "Ask Southern Insurgent Command: Will you attack me?" }).click();
+      await host
+        .getByRole("button", {
+          name: `${t("chatScreen.askTitle", { name: "Southern Insurgent Command" })}: ${t("chat.ask.attack")}`
+        })
+        .click();
       await expect(host.locator(`li.chat-msg[data-kind="reply"]`)).toHaveCount(1);
       await shot(page, name("table"));
       // Groups: the list, the picker, a group of three.
-      await host.getByRole("button", { name: "All sides" }).click();
+      await host.getByRole("button", { name: t("chatScreen.back") }).click();
       await host.getByRole("button", { name: /^Groups/ }).click();
       await shot(page, name("groups-empty"));
       await host.getByRole("button", { exact: true, name: "New group" }).click();
@@ -300,36 +317,38 @@ for (const setting of settings) {
       await shot(page, name("new-group-one"));
       await host.getByRole("button", { name: /^Southern Insurgent Command/ }).click();
       await shot(page, name("new-group"));
-      await host.getByRole("button", { name: "Start the group" }).click();
+      await host.getByRole("button", { name: t("chatScreen.startGroup") }).click();
       await expect(host.getByRole("heading", { name: /^Group with/ })).toBeVisible();
-      await host.getByLabel("Write a message").fill("Three of us.");
-      await host.getByLabel("Write a message").press("Enter");
-      await expect(host.getByRole("log").getByText("Three of us.")).toBeVisible();
+      await host.getByLabel(t("chatScreen.composerLabel")).fill("Three of us.");
+      await host.getByLabel(t("chatScreen.composerLabel")).press("Enter");
+      await expect(host.getByRole("log").getByText("Three of us.")).toBeVisible(); // wording-ok: text written in the test, not catalog wording
       await shot(page, name("group"));
       // The other person's turn: unread marks, then mute and report menus.
       await sendOrders(page);
-      await page.getByRole("button", { name: "Continue to Northern Insurgent Command" }).click();
+      await page
+        .getByRole("button", { name: t("app.handoff.continue", { side: "Northern Insurgent Command" }) })
+        .click();
       await expect(page.locator(".map-vector")).toBeVisible();
       host = await openTalk(page);
       await shot(page, name("entries-unread"));
       await host.getByRole("button", { name: /^Table/ }).click();
-      await expect(host.getByText("Good day to every side.")).toBeVisible();
+      await expect(host.getByText("Good day to every side.")).toBeVisible(); // wording-ok: fixture line or fragment of a sentence assembled from catalog lines
       await host
         .locator("li.chat-msg", { hasText: "Good day to every side." })
-        .getByRole("button", { name: "Options for the message from Republican Government" })
+        .getByRole("button", { name: t("chatScreen.moreLabel", { name: "Republican Government" }) })
         .click();
       await shot(page, name("menu"));
-      await host.getByRole("button", { name: "Report this message" }).click();
+      await host.getByRole("button", { name: t("chatScreen.report") }).click();
       await shot(page, name("report-reasons"));
       await host.getByRole("button", { name: "Spam" }).click();
-      await expect(host.getByText("Reported. The host can see it.")).toBeVisible();
+      await expect(host.getByText(t("chatScreen.reported"))).toBeVisible();
       await shot(page, name("reported"));
       await host
         .locator("li.chat-msg", { hasText: "Good day to every side." })
-        .getByRole("button", { name: "Options for the message from Republican Government" })
+        .getByRole("button", { name: t("chatScreen.moreLabel", { name: "Republican Government" }) })
         .click();
-      await host.getByRole("button", { name: "Mute Republican Government" }).click();
-      await expect(host.getByText("Republican Government is muted. Their messages are hidden.")).toBeVisible();
+      await host.getByRole("button", { name: t("chatScreen.mute", { name: "Republican Government" }) }).click();
+      await expect(host.getByText(t("chatScreen.muted", { name: "Republican Government" }))).toBeVisible();
       await shot(page, name("muted"));
       // Every control is a tap size and nothing runs past the edge.
       const small = await page.evaluate(
@@ -364,11 +383,13 @@ for (const setting of settings) {
       await host.getByRole("button", { exact: true, name: "New group" }).click();
       await expect(host.getByRole("heading", { name: "New group" })).toBeVisible();
       await shot(page, `${setting.label}-europe-new-group`);
-      await host.getByRole("button", { name: /^Neutral sides/ }).click();
+      await host
+        .getByRole("button", { name: startsWith(t("chatScreen.neutralFold", { count: 0 }).replace(/0\)$/u, "")) })
+        .click();
       await host.locator(".chat-pick-row").nth(2).click();
       await host.locator(".chat-pick-row").nth(3).click();
       await shot(page, `${setting.label}-europe-new-group-open`);
-      await host.getByRole("button", { name: "Start the group" }).click();
+      await host.getByRole("button", { name: t("chatScreen.startGroup") }).click();
       await expect(host.getByRole("heading", { name: /^Group with/ })).toBeVisible();
     });
   });

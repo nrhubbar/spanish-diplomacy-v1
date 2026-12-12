@@ -1,29 +1,38 @@
+import type { ApiInput } from "../../../api/call";
 import type { PushSender } from "../../pwa/push";
 import type { Remote } from "../../remote";
 import { forgetLastGame } from "./joinLink";
 
 /**
- * The two push calls, from the build's own address and the player's token with a plain `fetch`: the
- * remote client has no method for CreatePushSubscription and DeletePushSubscription. They could
- * move into it later. Both reject on anything but a 200, as `PushSender` asks.
+ * The two push calls, from the build's own address and the player's token, written and read by the
+ * API's generated client (loaded on first use): the remote client has no method for
+ * CreatePushSubscription and DeletePushSubscription. Both reject on anything but a success, as `PushSender` asks.
  */
 export function pushSender(
   remote: Pick<Remote, "auth" | "config">,
   send: typeof fetch = (input, init) => fetch(input, init)
 ): PushSender {
   const root = remote.config.apiUrl.replace(/\/+$/u, "");
-  const call = async (action: string, body: object): Promise<void> => {
+  const call = async <Action extends "CreatePushSubscription" | "DeletePushSubscription">(
+    action: Action,
+    body: ApiInput<Action>
+  ): Promise<void> => {
     const header = await remote.auth.header();
     if (header === undefined) throw new Error("signed out");
-    const reply = await send(`${root}/${action}`, {
-      body: JSON.stringify(body),
-      headers: { authorization: header, "content-type": "application/json" },
-      method: "POST"
+    const { callApi } = await import("../../../api/call");
+    const answer = await callApi(action, body, async (path, text) => {
+      const reply = await send(`${root}${path}`, {
+        body: text,
+        headers: { authorization: header, "content-type": "application/json" },
+        method: "POST"
+      });
+      return { status: reply.status, text: await reply.text().catch(() => "") };
     });
-    if (reply.status !== 200) throw new Error(`push call refused (${String(reply.status)})`);
+    if (answer.kind !== "ok") throw new Error(`push call refused (${String(answer.status)})`);
   };
   return {
-    create: (subscription) => call("CreatePushSubscription", subscription),
+    create: (subscription) =>
+      call("CreatePushSubscription", { endpoint: subscription.endpoint, keys: { ...subscription.keys } }),
     remove: (endpoint) => call("DeletePushSubscription", { endpoint })
   };
 }

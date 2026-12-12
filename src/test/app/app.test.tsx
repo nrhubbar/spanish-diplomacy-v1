@@ -9,6 +9,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { preloadLazyScreens } from "../support/lazyScreens";
 import { noticeText } from "../../main/notifications/notices";
 import { t } from "../../main/i18n";
+import "../../main/i18n/en/feedback";
 import "../../main/i18n/en/home";
 import { App } from "../../main/app";
 import { ErrorBoundary } from "../../main/components/ErrorBoundary";
@@ -16,6 +17,10 @@ import { RegistryContext } from "../../main/hooks";
 import { endTurn, openSetup, startGame } from "../../main/state/gameActions";
 import { addInfoNotification } from "../../main/state/notificationSlice";
 import { seedNextGame, testRegistry, testStore } from "../support/support";
+import "../../main/i18n/en/app";
+import "../../main/i18n/en/summary";
+import "../../main/i18n/en/card";
+import "../../main/i18n/en/orders";
 
 // The app's lazy screens, loaded before any test looks for one.
 beforeAll(preloadLazyScreens);
@@ -63,13 +68,13 @@ const thePane = (): HTMLElement => {
 
 /** End turn opens the Orders card, whose Send orders ends the turn. */
 async function endTheTurn(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "End turn" }));
-  await user.click(within(thePane()).getByRole("button", { name: "Send orders" }));
+  await user.click(await screen.findByRole("button", { name: "End" }));
+  await user.click(within(thePane()).getByRole("button", { name: "Send" }));
 }
 
 async function startDefaultGame(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "Local" }));
-  await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
+  await user.click(screen.getByRole("button", { name: /^Start/u }));
   await screen.findByRole("application", { name: /map/ });
 }
 
@@ -78,26 +83,28 @@ describe("application flow", () => {
 
   it("plays a full turn: open a place, move, end the turn, and continue", async () => {
     const { user } = renderApp();
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
     await user.click(screen.getByRole("button", { name: "Local" }));
-    expect(screen.getByRole("heading", { name: "Choose the players" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: t("app.setup.title") })).toBeVisible();
     expect(screen.queryByRole("option", { name: /Online Player/ })).toBeNull();
     expect(screen.queryByText(/online/iu)).toBeNull();
-    await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
+    await user.click(screen.getByRole("button", { name: /^Start/u }));
     await screen.findByRole("application", { name: /map/ });
-    expect(screen.getByRole("heading", { level: 1, name: "Republican Government orders" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: t("orders.screenLabel", { side: "Republican Government" }) })
+    ).toBeInTheDocument();
     expect(screen.getByRole("banner", { name: /^Republican Government, Turn 1 . Late July 1936$/ })).toBeVisible();
 
     await user.click(region("madrid"));
     const pane = screen.getByRole("complementary", { name: "Madrid" });
     // One Units section, open with nothing ticked; Tick all, then Move or attack under the units.
     await user.click(within(pane).getByRole("button", { name: /^Tick all \d+$/u }));
-    await user.click(within(pane).getByRole("button", { name: "Move or attack" }));
-    expect(within(pane).getByRole("list", { name: "Move from Madrid" })).toBeVisible();
+    await user.click(within(pane).getByRole("button", { name: t("card.rowMove") }));
+    expect(within(pane).getByRole("list", { name: t("card.targetsMove", { place: "Madrid" }) })).toBeVisible();
     expect(document.querySelectorAll(".pin-layer .target-pin").length).toBeGreaterThan(0);
     // A tap off the targets changes nothing; a tap on one opens its forecast.
     await user.click(region("galicia"));
-    expect(within(pane).getByRole("list", { name: "Move from Madrid" })).toBeVisible();
+    expect(within(pane).getByRole("list", { name: t("card.targetsMove", { place: "Madrid" }) })).toBeVisible();
     // A tap on a target gives the order at once.
     await user.click(region("castilla-la-mancha"));
     // The Orders button counts the orders given.
@@ -110,7 +117,7 @@ describe("application flow", () => {
     expect(within(report).getByRole("heading", { name: "What happened" })).toBeVisible();
     expect(report.querySelector('details.fold[data-section="score"] summary')).toHaveTextContent("Score");
     expect(report.querySelectorAll(".score-list meter").length).toBeGreaterThan(0);
-    await user.click(screen.getByRole("button", { name: "Start planning" }));
+    await user.click(screen.getByRole("button", { name: "Plan" }));
     await screen.findByRole("application", { name: /map/ });
     expect(screen.getByRole("banner", { name: /Turn 2 . Early August 1936/ })).toBeVisible();
   });
@@ -119,23 +126,34 @@ describe("application flow", () => {
     const { user } = renderApp();
     await user.click(screen.getByRole("button", { name: "Local" }));
     await user.selectOptions(screen.getByLabelText("Player", { selector: "#actor-north" }), "local-human");
-    await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
-    expect(screen.getByRole("heading", { name: "Pass to Republican Government" })).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Continue to Republican Government" }));
+    await user.click(screen.getByRole("button", { name: /^Start/u }));
+    expect(
+      screen.getByRole("heading", { name: t("app.handoff.title", { side: "Republican Government" }) })
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: t("app.handoff.continue", { side: "Republican Government" }) })
+    );
     await endTheTurn(user);
-    expect(screen.getByRole("heading", { name: "Pass to Northern Insurgent Command" })).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: t("app.handoff.title", { side: "Northern Insurgent Command" }) })
+    ).toBeVisible();
     expect(screen.getByText(/Republican Government has submitted its orders/)).toBeVisible();
     expect(screen.queryByText(/Madrid/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Continue to Northern Insurgent Command" }));
+    await user.click(
+      screen.getByRole("button", { name: t("app.handoff.continue", { side: "Northern Insurgent Command" }) })
+    );
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Northern Insurgent Command orders" })
+      await screen.findByRole("heading", {
+        level: 1,
+        name: t("orders.screenLabel", { side: "Northern Insurgent Command" })
+      })
     ).toBeInTheDocument();
     await endTheTurn(user);
     // Awaited by design, as in the first test: the session guard redirects with <Navigate> (an
     // effect, so one render is empty) and the results screen is lazy, so it may suspend once.
     expect(await screen.findByRole("heading", { level: 1, name: "Turn resolution" })).toBeInTheDocument();
     expect(await screen.findByRole("complementary", { name: "Turn report" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Start planning" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Plan" })).toBeVisible();
   });
 
   it("plays an all-computer game straight to the turn report", async () => {
@@ -144,13 +162,13 @@ describe("application flow", () => {
     await user.selectOptions(screen.getByLabelText("Player", { selector: "#actor-republic" }), "computer");
     // A fixed game seed (the setup draws it from Math.random), so the game cannot end on turn 2.
     const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
-    await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
+    await user.click(screen.getByRole("button", { name: /^Start/u }));
     random.mockRestore();
     expect(await screen.findByRole("heading", { level: 1, name: "Turn resolution" })).toBeVisible();
     // The header renders at once; the pane with the report waits for the map assets, which each
     // new store loads asynchronously. Wait for the report, not just the heading.
     await screen.findByRole("complementary", { name: "Turn report" });
-    await user.click(screen.getByRole("button", { name: "Start planning" }));
+    await user.click(screen.getByRole("button", { name: "Plan" }));
     expect(await screen.findByRole("banner", { name: /^Turn 2/ })).toBeVisible();
     expect(screen.getByRole("heading", { level: 1, name: "Turn resolution" })).toBeInTheDocument();
     expect(await screen.findByRole("complementary", { name: "Turn report" })).toBeVisible();
@@ -162,45 +180,47 @@ describe("application flow", () => {
     await user.selectOptions(screen.getByLabelText("Scenario"), "tiny-front");
     // A second local player who holds keeps the outcome independent of computer play and dice.
     await user.selectOptions(screen.getByLabelText("Player", { selector: "#actor-blue" }), "local-human");
-    await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
-    await user.click(screen.getByRole("button", { name: "Continue to Red League" }));
+    await user.click(screen.getByRole("button", { name: /^Start/u }));
+    await user.click(screen.getByRole("button", { name: t("app.handoff.continue", { side: "Red League" }) }));
     await screen.findByRole("application", { name: /map/ });
     await user.click(region("westfold"));
     await user.click(screen.getByRole("button", { name: /^Tick all \d+$/u }));
-    await user.click(screen.getByRole("button", { name: "Move or attack" }));
+    await user.click(screen.getByRole("button", { name: t("card.rowMove") }));
     await user.click(region("lowlands"));
     await endTheTurn(user);
-    await user.click(await screen.findByRole("button", { name: "Continue to Blue Union" }));
+    await user.click(await screen.findByRole("button", { name: t("app.handoff.continue", { side: "Blue Union" }) }));
     await endTheTurn(user);
-    expect(await screen.findByRole("heading", { level: 1, name: "Red League wins" })).toBeVisible();
-    expect(screen.getByText("Red League reached its goal.")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Start planning" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "New campaign" }));
+    expect(
+      await screen.findByRole("heading", { level: 1, name: t("summary.wins", { winners: "Red League" }) })
+    ).toBeVisible();
+    expect(screen.getByText(t("summary.wonGoal", { count: 1, winners: "Red League" }))).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Plan" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "New" }));
     // The route follows the session a moment later; wait for it rather than racing it.
-    expect(await screen.findByRole("heading", { name: "Choose the players" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: t("app.setup.title") })).toBeVisible();
   });
 
   it("guards routes, opens settings, and returns", async () => {
     const { user } = renderApp("/orders");
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
     await user.click(screen.getByRole("button", { name: "Settings" }));
     expect(screen.getByRole("heading", { name: "Settings" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Credits" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
     await user.click(screen.getByRole("button", { name: "Credits" }));
     await user.click(await screen.findByRole("heading", { name: t("home.credits.maps") }));
     expect(await screen.findByText(/geoBoundaries/)).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
     cleanup();
     renderApp("/no-such-page");
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
   });
 
   it("redirects the retired reveal path to wherever the session belongs", async () => {
     renderApp("/reveal");
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
     cleanup();
 
     const store = testStore();
@@ -225,11 +245,11 @@ describe("application flow", () => {
     expect(unload.defaultPrevented).toBe(true);
     // Exit game lives under Menu (top right), beside Settings.
     await user.click(screen.getByRole("button", { name: "Menu" }));
-    await user.click(screen.getByRole("button", { name: "Exit game" }));
+    await user.click(screen.getByRole("button", { name: "Exit" }));
     await user.click(screen.getByRole("button", { name: "Stay" }));
-    await user.click(screen.getByRole("button", { name: "Exit game" }));
+    await user.click(screen.getByRole("button", { name: "Exit" }));
     await user.click(screen.getByRole("button", { name: "Leave" }));
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
   });
 
   it("shows setup feedback and goes back home", async () => {
@@ -238,13 +258,15 @@ describe("application flow", () => {
     act(() => {
       store.dispatch({ payload: { factionId: "north", kind: "online-human" }, type: "game/setActorKind" });
     });
-    await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Online play is coming later");
+    await user.click(screen.getByRole("button", { name: /^Start/u }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      t("feedback.playerNeeded", { side: "Northern Insurgent Command" })
+    );
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
   });
 
-  it("keeps Back and Start in a bar that never scrolls away, naming the side the player takes (Revision 4, items 2, 3)", async () => {
+  it("keeps Back and Start in a bar that never scrolls away, naming the side the player takes", async () => {
     const sheet = document.createElement("style");
     sheet.textContent = compile("src/main/style.scss").css;
     document.head.append(sheet);
@@ -253,7 +275,7 @@ describe("application flow", () => {
     // The screens' buttons take the column's width, not their words'.
     expect(getComputedStyle(create.parentElement!).alignItems).toBe("stretch");
     await user.click(create);
-    const start = screen.getByRole("button", { name: "Start as Republican Government" });
+    const start = screen.getByRole("button", { name: t("app.setup.startAs", { side: "Republican Government" }) });
     const bar = start.closest("footer")!;
     expect(bar).toHaveClass("setup-bar");
     expect(within(bar).getByRole("button", { name: "Back" })).toBeVisible();
@@ -263,7 +285,7 @@ describe("application flow", () => {
     act(() => {
       store.dispatch({ payload: { factionId: "north", kind: "local-human" }, type: "game/setActorKind" });
     });
-    expect(within(bar).getByRole("button", { name: "Start the campaign" })).toBeVisible();
+    expect(within(bar).getByRole("button", { name: t("app.setup.start") })).toBeVisible();
     sheet.remove();
   });
 
@@ -281,7 +303,7 @@ describe("application flow", () => {
 describe("campaign map interaction", () => {
   afterEach(cleanup);
 
-  it("zooms and pans with keys and the wheel, with no zoom buttons (U-13)", async () => {
+  it("zooms and pans with keys and the wheel, with no zoom buttons", async () => {
     const { user } = renderApp();
     await startDefaultGame(user);
     const map = screen.getByRole("application", { name: /map/ });
@@ -309,7 +331,7 @@ describe("campaign map interaction", () => {
     expect(map.getAttribute("data-zoom")).toBe(deepest);
   });
 
-  it("selects territories with Enter or a click on their marker (B3, U-10)", async () => {
+  it("selects territories with Enter or a click on their marker", async () => {
     const { user } = renderApp();
     await startDefaultGame(user);
     fireEvent.keyDown(region("valencia"), { key: "Enter" });
@@ -319,7 +341,7 @@ describe("campaign map interaction", () => {
     expect(document.querySelector('.map-marker[data-territory-id="madrid"]')).toHaveAttribute("data-selected", "true");
   });
 
-  it("drags without selecting, and the card host stays empty until a tap (U-7)", async () => {
+  it("drags without selecting, and the card host stays empty until a tap", async () => {
     const { user } = renderApp();
     await startDefaultGame(user);
     expect(screen.queryByRole("complementary")).toBeNull();
@@ -362,7 +384,7 @@ describe("error boundary", () => {
     expect(onError).toHaveBeenCalledOnce();
     expect(quiet).toHaveBeenCalledWith(expect.objectContaining({ message: "boom" }), expect.anything());
     broken = false;
-    await userEvent.setup().click(screen.getByRole("button", { name: "Return home" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Home" }));
     expect(onReset).toHaveBeenCalled();
     expect(screen.getByText("Recovered")).toBeVisible();
     quiet.mockRestore();

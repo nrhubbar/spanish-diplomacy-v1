@@ -119,14 +119,14 @@
       "id": "uk-craig-corps",
       "branch": "united-kingdom-fleet",
       "name": "Craig's Corps",
-      "description": "General Craig's force is made up with 1 Line infantry division at Malta.",
+      "description": "General Craig's force adds 1 Line infantry division at Malta, with +1 defence at Malta and Gibraltar.",
       "kind": "unique",
       "factions": [
         "united-kingdom"
       ],
       "cost": {
-        "funds": 10,
-        "manpower": 6
+        "funds": 12,
+        "manpower": 5
       },
       "turns": 2,
       "requires": [
@@ -147,6 +147,16 @@
               "malta"
             ]
           }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "malta",
+              "gibraltar"
+            ]
+          }
         }
       ],
       "sources": [
@@ -154,7 +164,7 @@
           "sourceId": "enwiki-james-henry-craig"
         }
       ],
-      "note": "design note: Craig sailed from Malta for Naples with the British troops in the autumn of 1805. Price 16 (suggested 16)."
+      "note": "design note: Craig sailed from Malta for Naples with the British troops in the autumn of 1805. Price 17 (suggested 17)."
     },
     {
       "id": "uk-shorncliffe-training",
@@ -190,13 +200,13 @@
       "id": "uk-ninety-fifth-rifles",
       "branch": "united-kingdom-light",
       "name": "95th Rifles",
-      "description": "The Rifle Corps adds 1 Light infantry brigade in southern England.",
+      "description": "The Rifle Corps adds 1 Light infantry brigade in southern England; Light infantry costs 1 less Manpower.",
       "kind": "unique",
       "factions": [
         "united-kingdom"
       ],
       "cost": {
-        "funds": 8,
+        "funds": 10,
         "manpower": 3
       },
       "turns": 2,
@@ -218,6 +228,15 @@
               "southern-england"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-infantry",
+            "resource": "manpower",
+            "amount": 1
+          }
         }
       ],
       "sources": [
@@ -225,19 +244,19 @@
           "sourceId": "glover-britain-at-bay-1973"
         }
       ],
-      "note": "design note: The Experimental Corps of Riflemen was formed in 1800 and numbered the 95th Foot in 1803. Price 11 (suggested 11)."
+      "note": "design note: The Experimental Corps of Riflemen was formed in 1800 and numbered the 95th Foot in 1803. Price 13 (suggested 13)."
     },
     {
       "id": "uk-german-legion",
       "branch": "united-kingdom-light",
       "name": "King's German Legion",
-      "description": "Hanoverian exiles in British pay: 1 Light infantry and 1 Light cavalry brigade in southern England.",
+      "description": "Hanoverian exiles in British pay: 1 Light infantry and 1 Light cavalry; Light cavalry costs 2 less Funds.",
       "kind": "unique",
       "factions": [
         "united-kingdom"
       ],
       "cost": {
-        "funds": 17,
+        "funds": 22,
         "manpower": 5
       },
       "turns": 2,
@@ -261,9 +280,18 @@
               "southern-england"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-cavalry",
+            "resource": "funds",
+            "amount": 2
+          }
         }
       ],
-      "note": "design note: The King's German Legion was formed in 1803 from soldiers of the dissolved Hanoverian army. Price 22 (suggested 22)."
+      "note": "design note: The King's German Legion was formed in 1803 from soldiers of the dissolved Hanoverian army. Price 27 (suggested 27)."
     },
     {
       "id": "uk-shrapnel-shell",
@@ -310,6 +338,12 @@
           "@type": "turn-at-least",
           "@data": {
             "turn": 8
+          }
+        },
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-horse-artillery-troops"
           }
         }
       ],
@@ -385,13 +419,13 @@
       "id": "uk-income-tax",
       "branch": "united-kingdom-treasury",
       "name": "Income Tax",
-      "description": "Pitt's tax on incomes brings in 10 Funds now.",
+      "description": "Pitt's income tax: 14 Funds now and Line infantry costs 1 less Funds, but 1 Fund less a turn for 4 turns.",
       "kind": "unique",
       "factions": [
         "united-kingdom"
       ],
       "cost": {
-        "funds": 10
+        "funds": 12
       },
       "turns": 1,
       "effects": [
@@ -399,12 +433,30 @@
           "@type": "grant-stock",
           "@data": {
             "amount": {
-              "funds": 10
+              "funds": 14
             }
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 1
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 4
           }
         }
       ],
-      "note": "design note: Pitt introduced income tax in 1799; Addington's act of 1803 renewed it. The quick, small half of a choice. Price 10 (suggested 10).",
+      "note": "design note: Pitt introduced income tax in 1799; Addington's act of 1803 renewed it. The quick, small half of a choice. Price 12 (suggested 12).",
       "excludedBy": [
         "uk-consols-loans"
       ]
@@ -440,13 +492,13 @@
       "id": "uk-volunteer-force",
       "branch": "united-kingdom-home",
       "name": "Volunteer Force",
-      "description": "Hundreds of thousands of volunteers drill at home: 2 Militia and landwehr units in southern England.",
+      "description": "Hundreds of thousands of volunteers drill at home: 2 Militia in southern England.",
       "kind": "unique",
       "factions": [
         "united-kingdom"
       ],
       "cost": {
-        "funds": 6,
+        "funds": 5,
         "manpower": 10
       },
       "turns": 2,
@@ -467,7 +519,7 @@
           "sourceId": "glover-britain-at-bay-1973"
         }
       ],
-      "note": "design note: More than 300,000 men were enrolled in the Volunteers of 1803 and 1804 against the French invasion. Price 16 (suggested 16).",
+      "note": "design note: More than 300,000 men were enrolled in the Volunteers of 1803 and 1804 against the French invasion. Price 15 (suggested 16), one Fund under the units' price.",
       "excludedBy": [
         "uk-recruiting-bounty"
       ]
@@ -511,7 +563,7 @@
         "united-kingdom"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 1,
@@ -529,7 +581,7 @@
           }
         }
       ],
-      "note": "design note: Recruiting parties toured the country year after year. Price 8 (suggested 8)."
+      "note": "design note: Recruiting parties toured the country year after year. Price 7 (suggested 8), one Fund under the unit's price."
     },
     {
       "id": "uk-martello-towers",
@@ -573,27 +625,631 @@
         }
       ],
       "note": "design note: A chain of Martello towers was planned from 1804 to cover the south coast. Price 17 (suggested 17)."
+    },
+    {
+      "id": "uk-transport-board",
+      "branch": "united-kingdom-fleet",
+      "name": "Transport Board",
+      "description": "Hired shipping: 1 more Recruit order a turn in southern England, at 1 Fund a turn for 4 turns.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 1
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-landing-force"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "glover-britain-at-bay-1973"
+        }
+      ],
+      "note": "design note: The Transport Board hired merchant ships for every expedition, and the hire was a heavy charge on the Treasury. Price 1 (suggested 1)."
+    },
+    {
+      "id": "uk-expeditionary-army",
+      "branch": "united-kingdom-fleet",
+      "name": "Expeditionary Army",
+      "description": "Two Line infantry divisions ready for the Continent, with stores at 2 Manpower a turn for 2 turns.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 19,
+        "manpower": 9
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-transport-board"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 2,
+            "at": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 2
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-british-army-during-the-french-revolutionary-and-napoleonic-wars"
+        }
+      ],
+      "note": "design note: Britain held part of its army ready to sail for the Continent as the allies asked for help. Price 28 (suggested 28)."
+    },
+    {
+      "id": "uk-cathcart-expedition",
+      "branch": "united-kingdom-fleet",
+      "name": "Cathcart's Expedition",
+      "description": "Cathcart's force lands at Cuxhaven: 1 Line infantry at London; Sweden trusts you more, Prussia less.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 12,
+        "manpower": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-expeditionary-army"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "sweden",
+            "amount": 8
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "prussia",
+            "amount": -6
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-william-cathcart-1st-earl-cathcart"
+        }
+      ],
+      "note": "design note: Lord Cathcart led the British force sent to north Germany in the winter of 1805, and Prussia disliked the landing. Price 17 (suggested 17)."
+    },
+    {
+      "id": "uk-moore-light-brigade",
+      "branch": "united-kingdom-light",
+      "name": "Moore's Light Brigade",
+      "description": "Moore's drill gives 2 more Light infantry brigades in southern England, at 2 Manpower a turn for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 11,
+        "manpower": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-ninety-fifth-rifles"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 2,
+            "at": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 2
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-john-moore-british-army-officer"
+        }
+      ],
+      "note": "design note: Sir John Moore trained the light brigade at Shorncliffe in 1803-05 from regiments drawn from the line. Price 16 (suggested 16)."
+    },
+    {
+      "id": "uk-regimental-schools",
+      "branch": "united-kingdom-light",
+      "name": "Regimental Schools",
+      "description": "Officers are taught the light drill: a defender pushed back loses 10% of its men, not 20%.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-moore-light-brigade"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-pushed-back",
+            "lossPercent": 10
+          }
+        }
+      ],
+      "note": "design note: Moore's pupils carried his drill and discipline into the regiments. Price 10 (suggested 10)."
+    },
+    {
+      "id": "uk-combined-light-brigade",
+      "branch": "united-kingdom-light",
+      "name": "Combined Light Brigade",
+      "description": "Light foot and horse train together: 1 Light infantry and 1 Light cavalry, and +1 defence at home.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 18,
+        "manpower": 5
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-regimental-schools"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 1,
+            "at": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "southern-england",
+              "northern-england"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Light infantry and light dragoons drilled side by side at Shorncliffe. Price 23 (suggested 23)."
+    },
+    {
+      "id": "uk-carron-ironworks",
+      "branch": "united-kingdom-ordnance",
+      "name": "Carron Ironworks",
+      "description": "Carron's foundry casts naval and field guns: a Gun foundry in Scotland.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 16
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-ordnance-board"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "arsenal",
+            "at": [
+              "scotland"
+            ],
+            "each": false
+          }
+        }
+      ],
+      "note": "design note: The Carron works in Scotland cast guns for the army and navy. Price 16 (suggested 16)."
+    },
+    {
+      "id": "uk-horse-artillery-troops",
+      "branch": "united-kingdom-ordnance",
+      "name": "Royal Horse Artillery",
+      "description": "Troops of horse artillery: 1 Horse artillery at London, and Horse artillery costs 2 less Funds.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 21,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-carron-ironworks"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "horse-artillery",
+            "count": 1,
+            "at": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "horse-artillery",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-british-army-during-the-french-revolutionary-and-napoleonic-wars"
+        }
+      ],
+      "note": "design note: The Royal Horse Artillery was formed in 1793 and served with the cavalry. Price 22 (suggested 22)."
+    },
+    {
+      "id": "uk-rocket-battery",
+      "branch": "united-kingdom-ordnance",
+      "name": "Congreve's Rocket Boats",
+      "description": "Congreve's rockets fired from boats: 1 Foot artillery at London, and +1 defence on the south coast.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 15,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-rocket-trials"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "southern-england"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Congreve's rockets were tried from boats against Boulogne in 1806, after trials in 1805. Price 16 (suggested 16)."
+    },
+    {
+      "id": "uk-inshore-squadrons",
+      "branch": "united-kingdom-fleet",
+      "name": "Inshore Squadrons",
+      "description": "Frigates and gun-brigs watch the narrow seas: +1 defence in southern England and Ireland.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-mediterranean-squadron"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "southern-england",
+              "ireland"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "glover-britain-at-bay-1973"
+        }
+      ],
+      "note": "design note: Inshore squadrons of frigates and gun-brigs watched the invasion ports. Price 1 (suggested 1)."
+    },
+    {
+      "id": "uk-ports-blockade",
+      "branch": "united-kingdom-fleet",
+      "name": "Blockade of the Ports",
+      "description": "The fleet seals enemy ports and stops neutral ships: +2 defence at home; Denmark-Norway trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-inshore-squadrons"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "ireland",
+              "northern-england",
+              "southern-england"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "denmark-norway",
+            "amount": -4
+          }
+        }
+      ],
+      "note": "design note: The blockade of French and Dutch ports meant stopping and searching neutral ships, which Danish and Baltic traders resented. Price 1 (suggested 1)."
+    },
+    {
+      "id": "uk-prize-courts",
+      "branch": "united-kingdom-fleet",
+      "name": "Prize Courts",
+      "description": "Prize money from captured merchantmen brings 14 Funds now; Prussia trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 11
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-ports-blockade"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 14
+            }
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "prussia",
+            "amount": -6
+          }
+        }
+      ],
+      "note": "design note: Admiralty courts condemned captured ships and cargoes, including neutral ones, and shared the proceeds. Price 11 (suggested 11)."
+    },
+    {
+      "id": "uk-convoy-system",
+      "branch": "united-kingdom-fleet",
+      "name": "Convoy System",
+      "description": "Escorted convoys keep trade flowing: +1 defence at Gibraltar and Malta, at 1 Fund a turn for 2 turns.",
+      "kind": "unique",
+      "factions": [
+        "united-kingdom"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "uk-prize-courts"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "gibraltar",
+              "malta"
+            ]
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.1
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "note": "design note: Convoys under naval escort carried Britain's trade, and the escorts took ships from other duties. Price 2 (suggested 2)."
     }
   ],
   "plan": {
     "id": "united-kingdom-naval-supremacy",
     "items": [
       "uk-channel-fleet",
+      "uk-mediterranean-squadron",
       "uk-landing-force",
+      "uk-transport-board",
       "uk-shorncliffe-training",
       "uk-ninety-fifth-rifles",
       "uk-craig-corps",
       "uk-german-legion",
       "uk-income-tax",
+      "uk-ordnance-board",
+      "uk-carron-ironworks",
       "uk-shrapnel-shell",
       "uk-volunteer-force",
-      "uk-ordnance-board",
+      "uk-inshore-squadrons",
+      "uk-moore-light-brigade",
+      "uk-expeditionary-army",
+      "uk-ports-blockade",
       "uk-birmingham-gunmakers",
-      "uk-mediterranean-squadron",
       "common-semaphore-telegraph",
       "common-vaccination",
       "common-skirmisher-training",
-      "uk-recruiting-drive"
+      "uk-recruiting-drive",
+      "uk-regimental-schools",
+      "uk-horse-artillery-troops"
     ]
   }
 }

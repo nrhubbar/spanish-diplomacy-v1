@@ -19,7 +19,7 @@ afterEach(cleanup);
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 const name = (id: string, x: number, y: number, width = 40) => ({ id: sub(id), point: { x, y }, width });
 
-describe("Revision 2: how far in a district name clears the others", () => {
+describe("how far in a district name clears the others", () => {
   it("measures a name by its letters, a territory's in wider small capitals", () => {
     expect(nameWidth("Henares", 10)).toBeCloseTo(38.5);
     expect(nameWidth("Madrid", 10, "territory")).toBeCloseTo(37.2);
@@ -58,7 +58,7 @@ describe("Revision 2: how far in a district name clears the others", () => {
   });
 });
 
-describe("Revision 2: the measured names per map", () => {
+describe("the measured names per map", () => {
   const spainPackage = (): ScenarioPackage => testRegistry().require(spainId);
 
   it("measures a set of names once, and again for another text size", () => {
@@ -130,7 +130,7 @@ function namedDistricts({ map, scenario }: ScenarioPackage): readonly string[] {
     .map((each) => each.name);
 }
 
-describe("Revision 2: district names on the map", () => {
+describe("district names on the map", () => {
   it("hides crowded names zoomed out and shows them zoomed in", () => {
     const pkg = testRegistry().require(spainId);
     const far = namesShown(pkg, 0.05, 1000);

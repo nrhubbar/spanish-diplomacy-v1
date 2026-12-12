@@ -12,7 +12,7 @@ export { cloudAuthorizer, cloudSocket } from "./socket";
  * deadlines, push subscriptions), KMS GenerateRandom, Secrets Manager (the web push key), the API
  * Gateway Management API (socket posts) and `fetch` (push services). Settings, read here at cold start:
  *
- * - `STAGE`, `TABLE_NAME`: required.
+ * - `STAGE`, `TABLE_NAME`: required. `LOG_LEVEL`: `debug`, `info` (the default) or `error`.
  * - `SOCKET_ENDPOINT`: the socket stage to post to; absent, no socket push.
  * - `VAPID_SECRET_ID` with `VAPID_SUBJECT`: the web push key's secret and sender address; absent, no web push.
  *
@@ -26,6 +26,7 @@ export function cloud(env: CloudEnv = process.env, given: Given = {}): Platform 
   return {
     clock,
     entropy: given.entropy ?? lazyPort(async () => (await import("./kms")).kmsRandom()),
+    jobs: streamJobs,
     log,
     push: lazyPort(async () =>
       (await import("./dynamoPushStore")).createDynamoPushStore({ client: await table(), tableName })
@@ -39,6 +40,9 @@ export function cloud(env: CloudEnv = process.env, given: Given = {}): Platform 
     tokens: given.tokens ?? noTokens
   };
 }
+
+/** Jobs on AWS: their items are the request; the table's stream, a pipe and a state machine run the worker Lambda. Nothing to do here. */
+export const streamJobs: Platform["jobs"] = { started: () => undefined };
 
 /** Web push needs the key's secret and the sender's address together. */
 function webPushOf(env: CloudEnv): Settings["webPush"] {

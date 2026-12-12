@@ -40,6 +40,7 @@ export interface DieEffect {
 const kinds: Readonly<Record<CombatModifier["kind"], readonly [DieKind, MessageKey]>> = {
   "air-support": ["air", "card.note.air"],
   amphibious: ["amphibious", "card.note.amphibious"],
+  "at-sea": ["amphibious", "card.note.atSea"],
   barricades: ["barricades", "card.note.barricades"],
   building: ["fort", "card.note.fort"],
   "dug-in": ["works", "card.note.works"],

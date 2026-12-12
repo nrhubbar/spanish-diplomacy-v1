@@ -20,7 +20,7 @@ function session(draft: DraftShape = {}): PlanningSession {
   };
 }
 
-describe("the planning map's view (O1, C1, U2, X3)", () => {
+describe("the planning map's view", () => {
   it("shows a bare board before anything is open", () => {
     const view = planningMapView(scenario, session());
     expect(view.destinationIds).toEqual([]);

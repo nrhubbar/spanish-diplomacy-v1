@@ -75,7 +75,7 @@ const withUnit = (state: GameState, unitId: UnitId, change: Partial<GameState["u
   units: { ...state.units, [unitId]: { ...state.units[unitId]!, ...change } }
 });
 
-describe("the place card's facts (U-5, U-16, Revision 2)", () => {
+describe("the place card's facts", () => {
   const cell = (facts: ReturnType<typeof factGrid>, kind: string) => facts.filter((fact) => fact.kind === kind);
 
   it("says who holds a place, then the facts grid: the forces, the income and the place's die modifiers", () => {
@@ -239,7 +239,7 @@ describe("the place card's facts (U-5, U-16, Revision 2)", () => {
     ).toBe(false);
   });
 
-  it("gives each side's forces, the viewer's first (U-25)", () => {
+  it("gives each side's forces, the viewer's first", () => {
     const lines = forceLines(scenario, start, republic, madrid);
     expect(lines[0]).toMatchObject({ own: true, text: "5 units · attack 12 · defence 23" });
     expect(forceLines(scenario, start, republic, asturias).map((line) => line.own)).toEqual([true, false]);
@@ -309,8 +309,8 @@ describe("the place card's facts (U-5, U-16, Revision 2)", () => {
     expect(unitEffects(scenario, start, wadRas)).toEqual([expect.stringMatching(/^Upkeep .+ a turn\.$/u)]);
     expect(unitEffects(scenario, start, fighters)).toEqual([
       t("card.effectAir", { missions: `${t("card.missionSupport")} and ${t("card.missionPatrol")}`, range: 3 }),
-      "+3 for its side on Air Support when its side holds the air.",
-      "+2 in the air battle over a fight.",
+      t("card.effectSupport", { roll: "+3" }),
+      t("card.effectAirBattle", { roll: "+2" }),
       expect.stringMatching(/^Upkeep /u)
     ]);
     expect(unitEffects(scenario, start, miaja)).toEqual(generalEffect(scenario, start, miaja));
@@ -342,7 +342,7 @@ describe("the place card's facts (U-5, U-16, Revision 2)", () => {
     expect(unitEffects(free, start, wadRas)).toEqual([t("card.effectNone")]);
   });
 
-  it("says what units left alone will do: dig in, rest, or keep attacking (U-16)", () => {
+  it("says what units left alone will do: dig in, rest, or keep attacking", () => {
     const idle = Object.values(start.units).filter(
       (each) => each.territoryId === madrid && each.factionId === republic
     );
@@ -365,7 +365,7 @@ describe("the place card's facts (U-5, U-16, Revision 2)", () => {
     ];
     const rows = orderRows(scenario, offers, ["sack"]);
     expect(rows.map((row) => [row.kind, row.label, row.main])).toEqual([
-      ["move", t("card.actionMove"), true],
+      ["move", t("card.rowMove"), true],
       ["patrol", t("card.missionPatrol"), false],
       ["replenish", t("card.actionReplenish"), false],
       ["disband", t("card.actionDisband"), false]
@@ -425,7 +425,7 @@ describe("the place card's facts (U-5, U-16, Revision 2)", () => {
   });
 });
 
-describe("the target list and the forecast (U-15, U-19, U-21)", () => {
+describe("the target list and the forecast", () => {
   it("writes the odds as now, unopposed in a word, and a reinforcement as none", () => {
     expect(oddsOf(undefined)).toBeUndefined();
     expect(oddsOf({ kind: "reinforcement" })).toBeUndefined();
@@ -476,7 +476,7 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
     expect(routeHow(scenario, undefined)).toBeUndefined();
   });
 
-  it("words a withdrawal and a mission target, and a raid by territory, then district (U-14)", () => {
+  it("words a withdrawal and a mission target, and a raid by territory, then district", () => {
     const withdraw = targetRows(
       scenario,
       start,
@@ -527,7 +527,7 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
       expect.objectContaining({ number: 1, reason: t("refusals.groundedByWeather") })
     ]);
     expect(raidTerritoryRows(scenario, start, republic, [])).toEqual([]);
-    expect(districtName(scenario, "burgos" as SubTerritoryId)).toBe("Burgos, Castilla y León");
+    expect(districtName(scenario, "burgos" as SubTerritoryId)).toBe("Burgos, Castilla y León"); // wording-ok: name from the scenario or the app, not catalog wording
     expect(districtName(scenario, "madrid" as SubTerritoryId)).toBe("Madrid");
     expect(districtName(scenario, "nowhere" as SubTerritoryId)).toBe("nowhere");
     const districts = targetRows(
@@ -538,7 +538,7 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
       raids.filter((offer) => offer.target.kind === "district" && offer.target.subTerritoryId === "burgos"),
       []
     );
-    expect(districts[0]?.name).toBe("Burgos, Castilla y León");
+    expect(districts[0]?.name).toBe("Burgos, Castilla y León"); // wording-ok: name from the scenario or the app, not catalog wording
   });
 
   it("titles the forecast, counts every unit sent there and says which were already ordered", () => {
@@ -547,7 +547,11 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
     const attack = moveForecast(scenario, start, republic, "move", castilla, already, sending);
     expect(attack.title).toBe(t("card.titleAttack", { place: "Castilla y León" }));
     expect(attack.odds?.text).toMatch(/^≈/u);
-    expect(attack.lines).toEqual(["1 unit from Madrid", "1 already ordered from Cantabria", t("card.attackTires")]);
+    expect(attack.lines).toEqual([
+      t("card.counted", { count: 1, place: "Madrid" }),
+      t("card.countedAlready", { count: "1", place: "Cantabria" }),
+      t("card.attackTires")
+    ]);
     const invade = moveForecast(scenario, start, republic, "invade", castilla, [], sending);
     expect(invade.title).toBe(t("card.titleInvade", { place: "Castilla y León" }));
     const home = moveForecast(
@@ -590,14 +594,14 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
       ],
       sending
     );
-    expect(support.lines).toContain("1 aircraft on Air Support");
+    expect(support.lines).toContain(t("air.onSupport", { unit: "1 aircraft" }));
     const rail = targetsFor(scenario, start, republic, { from: madrid, kind: "move", unitIds: [wadRas] }, [])
       .flatMap((offer) => offer.routes)
       .find((choice) => choice.modeId === "rail")!;
     expect(
       moveForecast(scenario, start, republic, "move", rail.route.to, [], [move(wadRas, madrid, rail.route.to)], rail)
         .lines[0]
-    ).toBe("1 unit from Madrid, by rail");
+    ).toBe(t("card.countedBy", { count: 1, how: "by rail", place: "Madrid" }));
   });
 
   it("says what is left behind: a place with no garrison, and trenches lost", () => {
@@ -739,7 +743,7 @@ describe("the target list and the forecast (U-15, U-19, U-21)", () => {
   });
 });
 
-describe("the Recruit section's words (U-5)", () => {
+describe("the Recruit section's words", () => {
   it("writes men as the header does", () => {
     expect([menText(700), menText(1000), menText(2500)]).toEqual(["700", "1k", "2.5k"]);
   });
@@ -752,7 +756,7 @@ describe("the Recruit section's words (U-5)", () => {
   });
 });
 
-describe("the Orders list (pattern 3, U-17, U-18)", () => {
+describe("the Orders list", () => {
   const keyed = (orders: readonly Order[]) => orders.map((order, index) => ({ key: `k${String(index)}`, order }));
 
   it("groups the orders into rows by kind, a group move as one row, each with every key Remove takes", () => {
@@ -792,7 +796,7 @@ describe("the Orders list (pattern 3, U-17, U-18)", () => {
     ]);
     expect(moves?.rows[0]?.detail).toMatch(/^2 units/u);
     expect(moves?.rows[0]?.odds?.text).toMatch(/^≈/u);
-    expect(withdrawals?.rows[0]?.detail).toBe("1 unit falls back");
+    expect(withdrawals?.rows[0]?.detail).toBe(t("orders.fallingBack", { count: 1 }));
     expect(air?.rows.map((row) => row.detail)).toEqual([
       t("card.titleFly", { mission: t("card.missionRaid"), place: "Burgos, Castilla y León" }),
       t("card.titleFly", { mission: t("card.missionPatrol"), place: "Madrid" }),
@@ -863,7 +867,7 @@ describe("the Orders list (pattern 3, U-17, U-18)", () => {
     expect(rows.every((row) => row.id !== "money")).toBe(true);
   });
 
-  it("says what everyone else will do, one line for each standing order (U-16)", () => {
+  it("says what everyone else will do, one line for each standing order", () => {
     const lines = everyoneElse(scenario, start, republic, []);
     expect(lines[0]).toMatch(/^\d+ units dig in: Cantabria, Madrid/u);
     expect(lines.some((line) => /^\d+ units? keeps? attacking: Asturias/u.test(line))).toBe(true);
@@ -873,8 +877,8 @@ describe("the Orders list (pattern 3, U-17, U-18)", () => {
       { morale: { ...start.units[unit("rep-asturian-militia")]!.morale, demoralized: true } }
     );
     const tired = everyoneElse(scenario, low, republic, []);
-    expect(tired).toContain("1 unit rests: Madrid");
-    expect(tired).toContain("1 unit holds: Asturias");
+    expect(tired).toContain(t("orders.othersRest", { count: 1, places: "Madrid" }));
+    expect(tired).toContain(t("orders.othersHold", { count: 1, places: "Asturias" }));
     expect(
       everyoneElse(
         scenario,
@@ -888,7 +892,7 @@ describe("the Orders list (pattern 3, U-17, U-18)", () => {
   });
 });
 
-describe("era words in the order cards (U-35)", () => {
+describe("era words in the order cards", () => {
   it("names a ride by the scenario's word, and asks for mounted units where there are no trucks", () => {
     expect(refusalText(scenario, { code: "motor-needs-trucks" })).toBe(
       t("refusals.motorNeedsTrucks", { mode: "Motor" })
@@ -911,7 +915,7 @@ describe("era words in the order cards (U-35)", () => {
   });
 });
 
-describe("a general's dice and the units in training (N10, X7)", () => {
+describe("a general's dice and the units in training", () => {
   it("says what a general does to the battle roll, with his trait, and nothing for another unit", () => {
     const lines = generalEffect(scenario, start, miaja);
     expect(lines?.some((line) => /battle roll of the units he leads/u.test(line))).toBe(true);

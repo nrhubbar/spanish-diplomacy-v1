@@ -1,4 +1,7 @@
 import { pick, dieFaces } from "../dice";
+import { deposit, holdings, inPoints, inThousandths } from "../carry";
+import { diplomacyOf, withDiplomacy } from "../diplomacy/state";
+import { Ledger } from "../diplomacy/trust";
 import { demoralizedThisTurn } from "../d20/morale";
 import { adjustTreasury, subtractResources } from "../resources";
 import { draftState, type Phase, type TurnDraft } from "../phases/draft";
@@ -7,9 +10,11 @@ import type {
   FactionId,
   FactionManifest,
   ItemId,
+  LaterCost,
   ManifestItem,
   ManifestState,
   ManifestTurnOutcome,
+  ResourceId,
   Resources,
   Scenario,
   SubTerritoryId,
@@ -18,6 +23,7 @@ import type {
   UnitState
 } from "../types";
 import { sumResources } from "../economy/resources";
+import { omit } from "../objects";
 import { conditionMet } from "./conditions";
 import { buildingTargets, itemRallies, placeNeedIds, standing, unitPlace } from "./effects";
 import { appliesTo, entryOf, itemOf, itemsOf } from "./items";
@@ -27,7 +33,8 @@ import { isWorkedOn, manifestRefusal, priceToStart } from "./status";
 /**
  * The Manifest parts of the turn:
  * - Reveal: each valid Manifest order is paid and puts its item in its slot, pausing what the slot
- *   worked on. Orders pay in submission order against the running treasury.
+ *   worked on. Orders pay in submission order against the running treasury. Then each finished
+ *   item's `later-cost` is paid (after the orders, so an order is judged on the stock its player saw).
  * - Morale: an item that rallies recovers the faction's armies that began the turn demoralized.
  * - Training: slots the faction lost close; each active item gains a turn; finished items are
  *   settled (contested items go to the first, a tie to a seeded roll), apply their effects and
@@ -43,8 +50,10 @@ const withEntry = (manifest: ManifestState, factionId: FactionId, entry: Faction
 const without = <V>(record: Readonly<Record<string, V>>, key: string): Record<string, V> =>
   Object.fromEntries(Object.entries(record).filter(([id]) => id !== key));
 
-/** Step 1: pays for and starts the turn's Manifest orders. */
-export const manifestReveal: Phase = (draft) => {
+/** Step 1: pays for and starts the turn's Manifest orders, then collects the `later-cost` payments that fall due. */
+export const manifestReveal: Phase = (draft) => payLaterCosts(startOrders(draft));
+
+const startOrders: Phase = (draft) => {
   const { scenario, start, submissions } = draft.input;
   const first = draft.areaState.manifest;
   if (first === undefined) return draft;
@@ -84,6 +93,56 @@ export const manifestReveal: Phase = (draft) => {
   return events.length === 0
     ? draft
     : { ...draft, events: [...draft.events, ...events], areaState: { ...draft.areaState, manifest, treasuries } };
+};
+
+/**
+ * One payment of every `later-cost` a faction still owes, in the order the items landed (the
+ * first falls due the turn after its item lands, `turns` times in all). The stock never goes
+ * below zero: what it cannot cover is carried as a debt that the next income pays first, as a
+ * Replenish debt is. The debt leaves the stock too low for upkeep, as a Replenish debt does, so when upkeep then falls short men can leave.
+ */
+const payLaterCosts: Phase = (draft) => {
+  const { scenario } = draft.input;
+  let manifest = draft.areaState.manifest;
+  if (manifest === undefined) return draft;
+  let areaState = draft.areaState;
+  const events: ManifestTurnOutcome[] = [];
+  for (const faction of scenario.factions) {
+    const owing = entryOf({ manifest }, faction.id).owing;
+    if (owing === undefined) continue;
+    const left: LaterCost[] = [];
+    for (const owed of owing) {
+      const bill = inThousandths(owed.resources);
+      const held = holdings(areaState, faction.id);
+      const short = Object.fromEntries(
+        Object.entries(bill)
+          .map(([id, amount]): [string, number] => [
+            id,
+            amount - Math.min(amount, Math.max(0, held[id as ResourceId] ?? 0))
+          ])
+          .filter(([, amount]) => amount > 0)
+      );
+      areaState = { ...areaState, ...deposit(areaState, faction.id, subtractResources({}, bill)) };
+      const turnsLeft = owed.turnsLeft - 1;
+      if (turnsLeft > 0) left.push({ ...owed, turnsLeft });
+      events.push({
+        factionId: faction.id,
+        itemId: owed.itemId,
+        kind: "manifest-owed",
+        paid: owed.resources,
+        short: inPoints(short),
+        turnsLeft
+      });
+    }
+    const entry = entryOf({ manifest }, faction.id);
+    manifest = withEntry(manifest, faction.id, {
+      ...omit(entry, "owing"),
+      ...(left.length === 0 ? {} : { owing: left })
+    });
+  }
+  return events.length === 0
+    ? draft
+    : { ...draft, events: [...draft.events, ...events], areaState: { ...areaState, manifest } };
 };
 
 /** Step 9: an item that rallies recovers the armies that began the turn demoralized and were not demoralized again by it. */
@@ -209,9 +268,13 @@ export const manifestTraining: Phase = (draft) => {
     // Two items that rule each other out cannot both land: the first in scenario order does, the other is closed below.
     if (item.excludedBy.some((excluder) => entry.done[excluder] !== undefined)) continue;
     const count = (entry.done[item.id]?.count ?? 0) + 1;
+    const costs = item.effects.flatMap((effect): LaterCost[] =>
+      effect.kind === "later-cost" ? [{ itemId: item.id, resources: effect.resources, turnsLeft: effect.turns }] : []
+    );
     manifest = withEntry(manifest, factionId, {
       ...release(entry, item.id),
-      done: { ...entry.done, [item.id]: { count, turn: draft.input.start.turnNumber } }
+      done: { ...entry.done, [item.id]: { count, turn: draft.input.start.turnNumber } },
+      ...(costs.length === 0 ? {} : { owing: [...(entry.owing ?? []), ...costs] })
     });
     events.push({ factionId, itemId: item.id, kind: "manifest-completed" });
     state = give(applyManifest(state, manifest, treasuries), factionId, item, indexOfItem(scenario, item.id), events);
@@ -321,6 +384,8 @@ function give(
   const buildings: { buildingId: string; subTerritoryId: SubTerritoryId }[] = [];
   let territoryId;
   let change = 0;
+  const trust = scenario.diplomacy?.trust;
+  const ledger = trust === undefined ? undefined : new Ledger(trust, diplomacyOf(draft.areaState).trust);
   if (item.aid !== undefined) {
     const die = pick(
       draft.input.streams(
@@ -362,6 +427,27 @@ function give(
         };
         unitIds.push(id);
       }
+    } else if (effect.kind === "trust-change" && ledger !== undefined && effect.factionId !== factionId) {
+      // The named side's trust in the faction (ledger `side>faction`), through the ledger's own limits (0 to 100).
+      const before = ledger.get(effect.factionId, factionId);
+      ledger.add(effect.factionId, factionId, effect.amount);
+      const moved = ledger.get(effect.factionId, factionId) - before;
+      // The ledger is public: a named line says that a step moved it, and not which card.
+      if (moved !== 0)
+        ledger.note({
+          change: moved,
+          from: factionId,
+          kind: "manifest",
+          to: effect.factionId,
+          turn: draft.input.start.turnNumber
+        });
+      events.push({
+        change: ledger.get(effect.factionId, factionId) - before,
+        factionId,
+        itemId: item.id,
+        kind: "manifest-trust",
+        toward: effect.factionId
+      });
     } else if (effect.kind === "grant-building") {
       for (const id of buildingTargets(scenario, view, factionId, effect).sites) {
         const site = sites[id];
@@ -382,5 +468,17 @@ function give(
       unitIds
     });
   }
-  return { ...draft, armies, areaState: { ...draft.areaState, raised, subTerritories: sites, treasuries } };
+  const areaState = { ...draft.areaState, raised, subTerritories: sites, treasuries };
+  if (ledger === undefined || !item.effects.some((effect) => effect.kind === "trust-change"))
+    return { ...draft, armies, areaState };
+  const saved = ledger.close();
+  const diplomacy = diplomacyOf(areaState);
+  return {
+    ...draft,
+    armies,
+    areaState: withDiplomacy(areaState, {
+      ...omit(diplomacy, "trust"),
+      ...(saved === undefined ? {} : { trust: saved })
+    })
+  };
 }

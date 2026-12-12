@@ -21,6 +21,9 @@ import type {
 } from "../../../main/engine/types";
 import { faction, said, spainWithAir, territory, verdictText } from "../../support/support";
 import { pinned } from "../../support/pinned";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/manifest";
+import "../../../main/i18n/en/refusals";
 
 /** The build catalogue's limits on the Spanish board. */
 
@@ -41,12 +44,12 @@ function rich(): GameState {
   return { ...base, treasuries: { ...base.treasuries, [republic]: { funds: 99, manpower: 99 } as Resources } };
 }
 
-describe("where a building may go (D28.4, L18)", () => {
+describe("where a building may go", () => {
   const state = rich();
 
   it("Barracks only in a capital sub-territory, the only place it unlocks anything", () => {
     expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), building("barracks")))).toBe(
-      "Capital district only."
+      t("refusals.needsCapital")
     );
     // Alicante is not a capital, but has a city, so a Factory may be built there.
     expect(siteRefusal(scenario, state, republic, sub("alicante"), develop("factory"))).toBeUndefined();
@@ -64,17 +67,17 @@ describe("where a building may go (D28.4, L18)", () => {
 
   it("a Factory needs a city, an upgrade needs its base, and other buildings go anywhere held", () => {
     expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), develop("factory")))).toBe(
-      "Needs a city."
+      t("refusals.needsCity")
     );
     expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), building("paved-airfield")))).toBe(
-      "Needs Airfield first."
+      t("refusals.needsBuilding", { building: "Airfield" })
     );
     expect(siteRefusal(scenario, state, republic, sub("girona"), building("hospital"))).toBeUndefined();
     expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), develop("factory")))).toBe(
-      "Needs a city."
+      t("refusals.needsCity")
     );
     expect(said(scenario, siteRefusal(scenario, state, republic, sub("girona"), building("no-such-thing")))).toBe(
-      "Not available in this scenario."
+      t("refusals.projectUnavailable")
     );
     expect(said(scenario, siteRefusal(scenario, state, republic, sub("nowhere"), building("hospital")))).toBe(
       "Unknown district."
@@ -94,20 +97,20 @@ describe("where a building may go (D28.4, L18)", () => {
         scenario,
         siteRefusal(scenario, state, republic, sub("barcelona"), { improvement: "rail", kind: "improvement" })
       )
-    ).toBe("Max level is 2.");
+    ).toBe(t("refusals.maxLevel", { level: "2" }));
     // Madrid lists no port.
     expect(
       said(
         scenario,
         siteRefusal(scenario, state, republic, sub("madrid"), { improvement: "port", kind: "improvement" })
       )
-    ).toBe("Can't be built in Madrid.");
+    ).toBe(t("refusals.notHere", { district: "Madrid" }));
     expect(siteRefusal(scenario, state, republic, sub("barcelona"), develop("factory"))).toBeUndefined();
     expect(maxLevel(scenario, develop("factory"))).toBe(3);
   });
 });
 
-describe("queuing and pricing builds ($5)", () => {
+describe("queuing and pricing builds", () => {
   it("refuses an order it cannot pay and skips it in the planned state", () => {
     const base = initialGameState(scenario);
     const poor: GameState = { ...base, treasuries: { ...base.treasuries, [republic]: { funds: 1 } as Resources } };
@@ -116,7 +119,9 @@ describe("queuing and pricing builds ($5)", () => {
       ok: false,
       refusal: { code: "resources-short", short: [{ amount: 5, resourceId: "funds" }] }
     });
-    expect(verdictText(scenario, failed.ok ? { ok: true } : failed)).toBe("Needs 5 more Funds.");
+    expect(verdictText(scenario, failed.ok ? { ok: true } : failed)).toBe(
+      t("refusals.needsMore", { amounts: t("refusals.moreOf", { amount: 5, resource: "Funds" }) })
+    );
     expect(withBuildOrders(scenario, poor, [order("girona", building("hospital"))])).toBe(poor);
     const queued = applyBuildOrder(scenario, rich(), order("girona", building("hospital")));
     expect(queued.ok && queued.state.subTerritories[sub("girona")]?.queue).toHaveLength(1);
@@ -144,7 +149,7 @@ describe("queuing and pricing builds ($5)", () => {
   });
 });
 
-describe("the Factory's Manpower (D3)", () => {
+describe("the Factory's Manpower", () => {
   const cantabria = (): BuildOrder => order("cantabria", develop("factory"));
   const short = (manpower: number): GameState => {
     const base = initialGameState(scenario);

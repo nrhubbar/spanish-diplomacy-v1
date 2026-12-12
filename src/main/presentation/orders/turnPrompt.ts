@@ -1,3 +1,4 @@
+import { placeIds } from "../../engine/lookup";
 import { findTypeOfUnit } from "../../engine/units/lookup";
 import { targetsFor } from "../../engine/actions";
 import type { FactionId, GameState, Order, Scenario, TerritoryId, UnitId, UnitState } from "../../engine/types";
@@ -122,7 +123,7 @@ export function turnPrompt(
       territoryId
     };
   });
-  const order = scenario.territories.map(({ id }) => id);
+  const order = placeIds(scenario);
   const [best] = [...candidates].sort(
     (a, b) =>
       Number(b.reach > 0) - Number(a.reach > 0) ||

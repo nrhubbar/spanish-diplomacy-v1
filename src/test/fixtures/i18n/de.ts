@@ -5,7 +5,7 @@ const de: Translation = {
   // Drops the city, so a choice made from this language's placeholders would pick it where English would not.
   "dispatch.dugIn.city": "Barrikaden sperren die Zugänge.",
   "report.held": "{unit} hielt.",
-  "rules.title": "Regeln"
+  "shell.more.title": "Menü"
 };
 
 export default de;

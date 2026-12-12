@@ -70,7 +70,7 @@ test("throttling is set for about 20 players, and the stage deploys on its own",
 test("the treaty, talk and advice routes are throttled on their own, below the stage's budget, and no other route is", () => {
   // The rule picks these today; a change to the rule or to the server's list shows up here.
   assert.deepEqual(
-    [...talkActions],
+    [...talkActions].sort(),
     [
       "CreateDraft",
       "AmendDraft",
@@ -84,7 +84,7 @@ test("the treaty, talk and advice routes are throttled on their own, below the s
       "ChatReport",
       "ChatClearReport",
       "AdviseTreaty"
-    ]
+    ].sort()
   );
   assert.equal(isTalkAction("CreateOrders"), false);
   assert.deepEqual(talkThrottle, { burstLimit: 10, rateLimit: 5 });
@@ -141,7 +141,9 @@ test("the table is the store's own table: keys, indexes, expiry, stream, on dema
   );
   for (const index of table.GlobalSecondaryIndexes as Props[]) assert.equal(index["Projection"].ProjectionType, "ALL");
   assert.deepEqual(table.TimeToLiveSpecification, { AttributeName: gameTable.ttlAttribute, Enabled: true });
-  assert.deepEqual(table.StreamSpecification, { StreamViewType: gameExpiry.streamViewType });
+  // One stream, two readers: the purge needs the old image (gameExpiry), the job pipe the new one.
+  assert.deepEqual(table.StreamSpecification, { StreamViewType: "NEW_AND_OLD_IMAGES" });
+  assert.ok(["OLD_IMAGE", "NEW_AND_OLD_IMAGES"].includes(gameExpiry.streamViewType));
   assert.equal(JSON.stringify(t.toJSON()).includes("ProvisionedThroughput"), false);
 });
 
@@ -230,7 +232,7 @@ test("the game Lambda has the table, its indexes and random bytes, nothing broad
 test("every Lambda runs Node 22 on ARM and keeps its logs for 30 days", () => {
   const t = stack("prod");
   const functions = resources(t, "AWS::Lambda::Function");
-  assert.equal(functions.length, 6, "allow-list, game, purge, socket authorizer and handler, turn");
+  assert.equal(functions.length, 7, "allow-list, game, purge, socket authorizer and handler, turn, worker");
   for (const fn of functions) {
     assert.equal(fn["Properties"].Runtime, "nodejs22.x");
     assert.deepEqual(fn["Properties"].Architectures, ["arm64"]);
@@ -391,13 +393,13 @@ test("production's table is recoverable and protected; dev's is disposable", () 
   assert.equal(dev.DeletionProtectionEnabled, undefined);
 });
 
-test("push: both the game Lambda (StopSeat can resolve a turn) and the turn Lambda name the key secret and may read exactly that one", () => {
+test("push: the game, turn and worker Lambdas name the key secret and may read exactly that one", () => {
   for (const stage of ["dev", "prod"] as const) {
     const t = stack(stage);
     const functions = resources(t, "AWS::Lambda::Function").filter(
       (f) => f["Properties"].Environment?.Variables?.VAPID_SECRET_ID !== undefined
     );
-    assert.equal(functions.length, 2, "the game Lambda and the turn Lambda");
+    assert.equal(functions.length, 3, "the game, turn and worker Lambdas");
     for (const fn of functions) {
       assert.equal(
         fn["Properties"].Environment.Variables.VAPID_SECRET_ID,
@@ -408,7 +410,7 @@ test("push: both the game Lambda (StopSeat can resolve a turn) and the turn Lamb
     const reads = resources(t, "AWS::IAM::Policy")
       .flatMap((p) => p["Properties"].PolicyDocument.Statement as { Action: string | string[]; Resource: unknown }[])
       .filter((s) => [s.Action].flat().includes("secretsmanager:GetSecretValue"));
-    assert.equal(reads.length, 2);
+    assert.equal(reads.length, 3);
     for (const read of reads)
       assert.match(
         JSON.stringify(read.Resource),

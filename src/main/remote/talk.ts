@@ -1,11 +1,11 @@
 import type { DraftBody, FactionId } from "../engine/types";
-import type { Advice } from "../game/advice";
+import type { Advice, AskerAdvice } from "../game/advice";
 import type { ChatCommand, GameTalk, HostAnswer, HostReport, OnlineRefusal } from "../game/client";
 import type { PlayerCommand } from "../game/types";
 import { named, quiet, type Core, type Held } from "./core";
 import type { Outcome } from "./transport";
 import type { Viewer } from "./view";
-import type { ChatSeen } from "./wire";
+import { chatOf, chatOrNothing, reportsOf, type ChatSeen } from "./wire";
 
 /**
  * Talk, treaties and advice in the open game. Each is safe to send again (the transport sends
@@ -161,7 +161,7 @@ export function createTalk(core: Core, viewer: () => Viewer): Talk {
     if (!outcome.ok) return talkRefusal(outcome);
     await viewer().look(true);
     const { channel, chat: seen } = outcome.value;
-    return { ok: true, value: { chat: seen, ...(channel === undefined ? {} : { channel }) } };
+    return { ok: true, value: { chat: chatOf(seen), ...(channel === undefined ? {} : { channel }) } };
   }
 
   async function talkFrom(current: Held, command: ChatCommand): Promise<void> {
@@ -183,17 +183,17 @@ export function createTalk(core: Core, viewer: () => Viewer): Talk {
     const seat = factionId === undefined ? named(current.game, current.opened) : { factionId };
     const outcome = await transport.call("GetGame", { gameId: current.game.gameId, ...seat });
     if (!outcome.ok) return { ok: false, refusal: outcome.refusal };
-    if ("unchanged" in outcome.value) return { ok: false, refusal: { code: "bad-response" } };
     const { game } = outcome.value;
-    const chat = game.chat ?? { channels: [], mutes: [], reports: [] };
-    return { ok: true, value: { chat, reports: game.chatReports ?? [] } };
+    if (game === undefined) return { ok: false, refusal: { code: "bad-response" } };
+    const chat = chatOrNothing(game.chat) ?? { channels: [], mutes: [], reports: [] };
+    return { ok: true, value: { chat, reports: reportsOf(game.chatReports ?? []) } };
   }
 
   async function clearReport(current: Held, handle: string): Promise<HostAnswer<readonly HostReport[]>> {
     const outcome = await transport.call("ChatClearReport", { gameId: current.game.gameId, handle });
     if (!outcome.ok) return talkRefusal(outcome);
     await viewer().look(true);
-    return { ok: true, value: outcome.value.reports };
+    return { ok: true, value: reportsOf(outcome.value.reports) };
   }
 
   const chat: RemoteTalk = {
@@ -210,7 +210,12 @@ export function createTalk(core: Core, viewer: () => Viewer): Talk {
     const answer = await forOpenGame(async (current): Promise<HostAnswer<Advice>> => {
       const { gameId, turnNumber } = current.game;
       const outcome = await transport.call("AdviseTreaty", { body, factionId: asker, gameId, turnNumber });
-      return { ok: true, value: outcome.ok ? { advice: outcome.value.advice, ok: true } : adviceRefusal(outcome) };
+      return {
+        ok: true,
+        value: outcome.ok
+          ? { advice: outcome.value.advice as unknown as readonly AskerAdvice[], ok: true }
+          : adviceRefusal(outcome)
+      };
     });
     return answer.ok ? answer.value : { ok: false, refusal: { code: "unavailable" } };
   }

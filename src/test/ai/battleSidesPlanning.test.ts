@@ -204,9 +204,7 @@ describe("guests in the computer's reading of the board", () => {
   it("moves into ground whose holder grants access as a reinforcement, not an attack", () => {
     const { scenario, state } = rioja3(1, 0, {
       diplomacy: diplomacy({
-        treaties: [
-          treaty("a1", [{ from: north, territoryIds: [rioja], to: republic, type: "passage" }], [north, republic])
-        ]
+        treaties: [treaty("a1", [{ from: north, to: republic, type: "passage" }], [north, republic])]
       })
     });
     expect(estimateAttack(scenario, state, republic, [unit("r1")], rioja).kind).toBe("reinforcement");
@@ -221,9 +219,7 @@ describe("guests in the computer's reading of the board", () => {
       {
         state: {
           diplomacy: diplomacy({
-            treaties: [
-              treaty("a1", [{ from: north, territoryIds: [rioja], to: republic, type: "passage" }], [north, republic])
-            ]
+            treaties: [treaty("a1", [{ from: north, to: republic, type: "passage" }], [north, republic])]
           })
         }
       }
@@ -269,7 +265,7 @@ describe("a computer in a crisis", () => {
     const grant = accessBodies(treatyViewFor(scenario, state, south), rules, south, crisis, 2);
     expect(grant).toEqual([
       {
-        clauses: [{ from: south, territoryIds: [rioja], to: republic, type: "passage" }],
+        clauses: [{ from: south, to: republic, type: "passage" }],
         lifetime: 2,
         parties: [south, republic]
       }
@@ -292,13 +288,7 @@ describe("a computer in a crisis", () => {
       state
     });
     const accessDrafts = diplomacyOf(drafted.state).drafts.filter((draft) =>
-      draft.clauses.some(
-        (clause) =>
-          clause.type === "passage" &&
-          clause.from === south &&
-          clause.to === republic &&
-          clause.territoryIds.includes(rioja)
-      )
+      draft.clauses.some((clause) => clause.type === "passage" && clause.from === south && clause.to === republic)
     );
     // One computer may judge the access worth sending; never both.
     expect(accessDrafts.length).toBeLessThanOrEqual(1);
@@ -379,7 +369,7 @@ describe("a computer in a crisis", () => {
     // The holder offered access itself: it stays, to be its guest.
     const signed: DiplomacyState["drafts"][number] = {
       author: south,
-      clauses: [{ from: south, territoryIds: [rioja], to: republic, type: "passage" }],
+      clauses: [{ from: south, to: republic, type: "passage" }],
       id: "south-1",
       lifetime: 2,
       marks: { [south]: "signed" },
@@ -455,7 +445,6 @@ describe("a computer in a crisis with a friendly side", () => {
     Math.min(rules.drafting.lifetime, scenario.diplomacy?.limits.maxLifetime ?? rules.drafting.lifetime);
   const passageOf = (crisis: Crisis): Clause => ({
     from: crisis.holder,
-    territoryIds: [crisis.territoryId],
     to: crisis.other,
     type: "passage"
   });

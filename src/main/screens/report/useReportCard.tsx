@@ -22,6 +22,7 @@ import { battlesWorstFirst, menLostIn, reportHeadline, sideScores } from "../../
 import { OutcomeSummary, type ReportSource } from "../ResultPanels";
 import type { CardContent } from "../shell/CardHost";
 import { BattleCard, StoryCard } from "./BattleCard";
+import { PlayedBy } from "./PlayedBy";
 import { factionReportTitle } from "../../presentation/screens/report/factions";
 import { battleKeysAt, eventsBySideAt, storyKeysAt } from "../../presentation/screens/report/focus";
 import { crisesAt, storiesWithoutBattle, storyOfGroup } from "../../presentation/screens/report/stories";
@@ -158,6 +159,7 @@ function ReportBody({ battles, onToggle, open, options, storyOnly }: ReportBodyP
       {viewer === undefined ? null : (
         <Headline controlChanges={controlChanges} outcomes={result.outcomes} scenario={scenario} viewer={viewer} />
       )}
+      <PlayedBy scenario={scenario} />
       {focusedTerritoryId === undefined || focusedKeys.length > 0 ? null : (
         <PlaceNote result={result} scenario={scenario} territoryId={focusedTerritoryId} viewer={viewer} />
       )}

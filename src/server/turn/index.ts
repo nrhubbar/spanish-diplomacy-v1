@@ -10,14 +10,18 @@ export {
   type ResolveOutcome,
   type ResolveReason,
   type ResolveResult,
+  plannedCounts,
   resolveTurn,
   type TurnDeps
 } from "./resolve";
 export { sweepDeadlines, type SweepResult } from "./sweep";
 
 /**
- * THE SEAM FOR THE `api` CARD. After the handler for StopSeat (End Turn) has saved a seat's turn as
- * ended, it calls, inline and after its own save has succeeded:
+ * THE TURN SERVICE'S CONTRACT. No request resolves a turn: the StopSeat that leaves every seat
+ * ended saves a `JOB#resolve#<n>` item with its save, and the sweep writes one for a turn past its
+ * deadline. The worker (`worker/resolveTurn.ts`, run by the job state machine on AWS and by the local
+ * platform's job runner here) then calls `resolveTurn(deps, gameId, reason, { turnNumber })`, which
+ * wraps the same steps as:
  *
  *     const result = await resolveIfReady(deps, gameId);
  *
@@ -28,8 +32,8 @@ export { sweepDeadlines, type SweepResult } from "./sweep";
  *   "not-ready". The caller never needs a lock and never decides who wins.
  * - NEVER STALL: the save that leaves every seat ended must also write the sweep's row:
  *   `saveGame(record, version, now, { deadline: deadlineWhenSent(record, now) })` (it returns
- *   `undefined` while someone is still planning: then pass nothing). If the inline call below then
- *   never runs or throws, the next sweep (one minute) finds the row and resolves. The turn service
+ *   `undefined` while someone is still planning: then pass nothing). If the job then never runs or
+ *   throws, the next sweep (one minute) finds the row and asks for the job again. The turn service
  *   writes the same row itself for games of computers, on every save.
  * - A stopped game (status "stopped": idle, or "needs-version") does not resolve and has its row
  *   cleared. `resumeGame(record, now)` in the game service restarts it (idle count back to zero);

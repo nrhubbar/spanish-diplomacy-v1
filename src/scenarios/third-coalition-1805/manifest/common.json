@@ -253,6 +253,703 @@
         }
       ],
       "note": "design note: Every army was raising and training light companies and rifle units in 1805 (Austrian Jager, British Rifles, French voltigeurs, Russian Jagers). Price 5 (suggested 5)."
+    },
+    {
+      "id": "common-staff-college",
+      "branch": "common",
+      "name": "Staff College",
+      "description": "Officers are schooled for staff duty: a defender driven out loses 15% of its men, not 20%.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "tradeable": true,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-semaphore-telegraph"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-driven-out",
+            "lossPercent": 15
+          }
+        }
+      ],
+      "note": "design note: Staff colleges opened in Britain (1799-1802), Austria and Prussia, and officers trained there kept their armies together in retreat. Price 5 (suggested 5)."
+    },
+    {
+      "id": "common-map-bureau",
+      "branch": "common",
+      "name": "Map Bureau",
+      "description": "Surveyed maps of the frontier: a bloody stalemate costs you 15% of your men, not 20%.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "tradeable": true,
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-staff-college"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "bloody-stalemate",
+            "lossPercent": 15
+          }
+        }
+      ],
+      "note": "design note: Every great power kept engineers surveying its frontier, and the French and Austrian map offices were the best of them. Price 5 (suggested 5)."
+    },
+    {
+      "id": "common-general-staff",
+      "branch": "common",
+      "name": "General Staff",
+      "description": "A standing staff plans each march: a pushed-back defender loses 15%, not 20%, at 1 Fund a turn for 2 turns.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-map-bureau"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-pushed-back",
+            "lossPercent": 15
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "note": "design note: A permanent body of staff officers, as Berthier led in France and the Quartermaster-General's staff did in Austria, cost real pay. Price 3 (suggested 3)."
+    },
+    {
+      "id": "common-staff-corps",
+      "branch": "common",
+      "name": "Army Staff Corps",
+      "description": "Staff officers keep order in the field: units recover their morale, and a defender giving ground loses 5%.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-general-staff"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-gives-ground",
+            "lossPercent": 5
+          }
+        },
+        {
+          "@type": "rally"
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "note": "design note: Messengers, guides and quartermasters kept a beaten army marching, at a price in pay and horses. Price 7 (suggested 7)."
+    },
+    {
+      "id": "common-light-companies",
+      "branch": "common",
+      "name": "Light Companies",
+      "description": "Every battalion trains its skirmishers: a stalemate costs you 5% of your men, not 10%.",
+      "kind": "common",
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-skirmisher-training"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "stalemate",
+            "lossPercent": 5
+          }
+        }
+      ],
+      "note": "design note: Each line battalion carried a light company, and by 1805 all the armies drilled them to screen the line. Price 5 (suggested 5)."
+    },
+    {
+      "id": "common-marksmen-corps",
+      "branch": "common",
+      "name": "Marksmen's Corps",
+      "description": "Picked shots hold the line: a repulsed attack costs 15% of your men, not 20%. Closes Massed Columns.",
+      "kind": "common",
+      "cost": {
+        "funds": 5
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-light-companies"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attacker-repulsed",
+            "lossPercent": 15
+          }
+        }
+      ],
+      "note": "design note: Rifles and picked skirmishers (the British Rifles, the Austrian Jäger) fought as marksmen, the opposite choice to the massed column. Price 5 (suggested 5).",
+      "excludedBy": [
+        "common-massed-columns"
+      ]
+    },
+    {
+      "id": "common-massed-columns",
+      "branch": "common",
+      "name": "Massed Columns",
+      "description": "Deep columns need many cheap men: Line infantry costs 1 less Funds. Closes Marksmen's Corps.",
+      "kind": "common",
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-light-companies"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 1
+          }
+        }
+      ],
+      "note": "design note: The French way of attack in dense columns behind a skirmish screen, copied in part by the other armies. Price 2 (suggested 2).",
+      "excludedBy": [
+        "common-marksmen-corps"
+      ]
+    },
+    {
+      "id": "common-light-drill",
+      "branch": "common",
+      "name": "Light Drill",
+      "description": "Light troops drill together: Light infantry costs 1 less Manpower, and beaten units recover their morale.",
+      "kind": "common",
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-marksmen-corps"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-infantry",
+            "resource": "manpower",
+            "amount": 1
+          }
+        },
+        {
+          "@type": "rally"
+        }
+      ],
+      "note": "design note: Sir John Moore's light drill at Shorncliffe and the French light brigades set the pattern of training light troops as a body. Price 7 (suggested 7)."
+    },
+    {
+      "id": "common-military-hospitals",
+      "branch": "common",
+      "name": "Military Hospitals",
+      "description": "Hospitals take the sick off the march: replacing losses costs 10% less Funds.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-vaccination"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.1
+          }
+        }
+      ],
+      "note": "design note: Military hospitals multiplied during the wars, but chiefly in the large armies with standing medical services. Price 3 (suggested 3)."
+    },
+    {
+      "id": "common-regimental-surgeons",
+      "branch": "common",
+      "name": "Regimental Surgeons",
+      "description": "A surgeon with every regiment: replacing losses costs 10% less Manpower.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-military-hospitals"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "manpower",
+            "share": 0.1
+          }
+        }
+      ],
+      "note": "design note: Regimental surgeons such as Larrey's French ambulance corps kept more men in the ranks. Price 3 (suggested 3)."
+    },
+    {
+      "id": "common-convalescent-depots",
+      "branch": "common",
+      "name": "Convalescent Depots",
+      "description": "Recovering men return to the colours: losses cost 10% less Manpower, at 1 Fund a turn for 2 turns.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "united-kingdom",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia"
+      ],
+      "cost": {
+        "funds": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-regimental-surgeons"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "manpower",
+            "share": 0.1
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "note": "design note: Depots held men until they were fit, which returned veterans to the regiments at the price of keeping them. Price 1 (suggested 1)."
+    },
+    {
+      "id": "common-reserve-registers",
+      "branch": "common",
+      "name": "Reserve Registers",
+      "description": "Parish lists name the next class: Militia costs 1 less Manpower.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia",
+        "barbary-regencies",
+        "morocco",
+        "serbia"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-conscription-rolls"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "manpower",
+            "amount": 1
+          }
+        }
+      ],
+      "note": "design note: States with conscription lists kept registers of the men next due, so reserves could be raised from the parish rolls. Price 2 (suggested 2)."
+    },
+    {
+      "id": "common-training-cadres",
+      "branch": "common",
+      "name": "Training Cadres",
+      "description": "Veteran cadres school each class: Line infantry costs 2 less Funds, at 1 Manpower a turn for 2 turns.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia",
+        "barbary-regencies",
+        "morocco",
+        "serbia"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-reserve-registers"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "funds",
+            "amount": 2
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 1
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "note": "design note: Depot battalions with veteran cadres turned recruits into soldiers faster, drawing men from the field regiments. Price 3 (suggested 3)."
+    },
+    {
+      "id": "common-universal-service",
+      "branch": "common",
+      "name": "General Conscription Law",
+      "description": "Every district gives its quota: Line infantry costs 2 less Manpower, at 1 Fund a turn for 2 turns.",
+      "kind": "common",
+      "factions": [
+        "france",
+        "prussia",
+        "russia",
+        "austria",
+        "ottoman-empire",
+        "spain",
+        "portugal",
+        "batavian-republic",
+        "denmark-norway",
+        "sweden",
+        "bavaria",
+        "swabian-electorates",
+        "hesse",
+        "saxony",
+        "switzerland",
+        "papal-states",
+        "naples",
+        "sardinia",
+        "barbary-regencies",
+        "morocco",
+        "serbia"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "common-training-cadres"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "manpower",
+            "amount": 2
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 1
+            },
+            "turns": 2
+          }
+        }
+      ],
+      "note": "design note: The French law of 1798 made service general, and the heaviest burden fell on the villages, who paid in money and labour as well as men. Price 3 (suggested 3)."
     }
   ],
   "slots": {

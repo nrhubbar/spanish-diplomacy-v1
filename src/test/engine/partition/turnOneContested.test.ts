@@ -7,7 +7,7 @@ import { holdersIn } from "../../../main/engine/partition/holders";
 import { initialGameState } from "../../../main/engine/resolution";
 import { shippedRegistry, spainId } from "../../support/support";
 
-describe("turn-1 contested territories (R2)", () => {
+describe("turn-1 contested territories", () => {
   const scenario = shippedRegistry().require(spainId).scenario;
   const state = initialGameState(scenario);
   /** Each contested territory: the sides holding ground there, and the sides with ground armies there (aircraft and generals never count). */

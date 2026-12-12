@@ -56,7 +56,7 @@ function battle(overrides: Partial<BattleOutcome> = {}): BattleOutcome {
   };
 }
 
-describe("the battle ledger (D7)", () => {
+describe("the battle ledger", () => {
   it("names each effect as the owner drew it", () => {
     const cases: readonly (readonly [CombatModifier, string])[] = [
       [{ kind: "dug-in", level: 2, roll: -4 }, "Dug in, level 2"],
@@ -166,7 +166,7 @@ describe("the battle ledger (D7)", () => {
   });
 });
 
-describe("who fought (D7)", () => {
+describe("who fought", () => {
   const state = initialGameState(scenario);
 
   it("records the men and morale that make each unit's value", () => {
@@ -246,7 +246,7 @@ describe("who fought (D7)", () => {
         scenario={scenario}
       />
     );
-    expect(screen.getByText("demoralized (counts half)")).toHaveProperty("tagName", "STRONG");
+    expect(screen.getByText("demoralized (counts half)")).toHaveProperty("tagName", "STRONG"); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(screen.getByText("400 of 550 men,")).toHaveClass("who-fought-detail");
   });
 });

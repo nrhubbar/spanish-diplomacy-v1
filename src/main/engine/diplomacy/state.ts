@@ -79,3 +79,7 @@ export function publicSides(clauses: readonly Clause[], parties: readonly Factio
  */
 export const opaque = (salt: string | undefined, id: string): string =>
   `r${sha256(`${salt ?? ""}|${id}`).slice(0, 12)}`;
+
+/** Turns of a treaty still to run, counting this one. */
+export const turnsLeft = (treaty: Pick<Treaty, "endTurn">, state: Pick<GameState, "turnNumber">): number =>
+  Math.max(0, treaty.endTurn - state.turnNumber + 1);

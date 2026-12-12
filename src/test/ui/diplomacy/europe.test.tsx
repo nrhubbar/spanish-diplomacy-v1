@@ -36,7 +36,7 @@ describe("Europe 1805", () => {
     inStore(store, <LiveEurope />);
     const rows = screen.getAllByRole("button", { name: /Trusts you/u });
     expect(rows.length).toBeLessThan(21);
-    const fold = screen.getByRole("button", { name: /^Neutral sides \(\d+\)$/u });
+    const fold = screen.getByRole("button", { name: /^Neutral factions \(\d+\)$/u });
     expect(fold).toHaveAttribute("aria-expanded", "false");
     const before = rows.length;
     await userEvent.setup().click(fold);
@@ -50,17 +50,17 @@ describe("Europe 1805", () => {
     act(() => {
       toScreen(openSide(id("united-kingdom")));
     });
-    await user.click(screen.getByRole("button", { name: "Propose a treaty" }));
-    const picker = screen.getByRole("combobox", { name: /Up to 8 sides/u });
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
+    const picker = screen.getByRole("combobox", { name: /Up to 8 factions/u });
     expect(within(picker).getAllByRole("group").length).toBeGreaterThanOrEqual(2);
     const add = async (): Promise<void> => {
-      const select = screen.getByRole("combobox", { name: /Up to 8 sides/u });
+      const select = screen.getByRole("combobox", { name: /Up to 8 factions/u });
       await user.selectOptions(select, within(select).getAllByRole("option").at(-1) as HTMLOptionElement);
     };
     await add();
     await add();
     // From three sides on, who is in it folds to one line, which opens to take another.
-    const fold = screen.getByRole("button", { name: "3 sides" });
+    const fold = screen.getByRole("button", { name: t("diplomacyScreen.withCount", { count: 3 }) });
     expect(fold).toHaveAttribute("aria-expanded", "false");
     await user.click(fold);
     await add();
@@ -101,7 +101,7 @@ describe("an online game", () => {
         <Live />
       </OnlineContext>
     );
-    expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: t("diplomacyScreen.sidesHeading") })).toBeInTheDocument();
   });
 
   it("takes an online host's refusal of a treaty command quietly, whatever the screen shows", () => {
@@ -120,7 +120,7 @@ describe("the party chip when there is only one other side", () => {
     act(() => {
       toScreen(openSide(id("north")));
     });
-    await userEvent.setup().click(screen.getByRole("button", { name: "Propose a treaty" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
     const chip = screen.getByRole("button", { name: /Northern Insurgent Command, chosen/iu });
     expect(chip).not.toBeDisabled();
     expect(chip).toHaveAttribute("aria-disabled", "true");

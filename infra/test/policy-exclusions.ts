@@ -74,6 +74,11 @@ export const exclusions: readonly Exclusion[] = [
     why: "retention only: no key, data protection, index, resource policy, delivery or deletion protection"
   },
   {
+    type: "AWS::Pipes::Pipe",
+    actions: ["logs:*", "firehose:*", "kms:*", "iam:CreateServiceLinkedRole"],
+    why: "no log destination and an AWS-owned key: the job pipe's log delivery, key and role calls never run"
+  },
+  {
     type: "AWS::RUM::AppMonitor",
     actions: ["logs:*", "dynamodb:*"],
     why: "CloudWatch Logs copies off (its metric and resource-policy reads run on every create, so those are allowed)"
@@ -83,5 +88,6 @@ export const exclusions: readonly Exclusion[] = [
     actions: ["route53:ListHostedZones"],
     why: "the zone id is given; deployed without it"
   },
-  { type: "AWS::S3::Bucket", actions: ["s3tables:*"], why: "S3 Tables only" }
+  { type: "AWS::S3::Bucket", actions: ["s3tables:*"], why: "S3 Tables only" },
+  { type: "AWS::StepFunctions::StateMachine", actions: ["kms:*"], why: "an AWS-owned key for the job state machine" }
 ];

@@ -24,6 +24,7 @@ import { Treasury } from "../../main/screens/report/Treasury";
 import { faction, spainWithAir, territory, tiny, unit } from "../support/support";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/summary";
+import "../../main/i18n/en/report";
 
 afterEach(cleanup);
 
@@ -135,7 +136,7 @@ const income: SystemOutcome = {
 };
 const rail: SystemOutcome = { after: 1, before: 2, kind: "rail-damaged", subTerritoryId: sub("girona") };
 
-describe("the turn report's groups (D25, M10)", () => {
+describe("the turn report's groups", () => {
   it("shows every outcome kind in exactly one group or in a section of its own", () => {
     const grouped = outcomeGroups.flatMap((group) => group.kinds);
     for (const kind of [...milestoneTwoKinds, ...systemOutcomeKinds]) {
@@ -159,7 +160,7 @@ describe("the turn report's groups (D25, M10)", () => {
     ]);
     expect(summaries).toEqual([
       ["Cut off (1)", true],
-      ["Stopped on the way (1)", true],
+      ["Stopped on the way (1)", true], // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
       ["Long moves (1)", false],
       ["Fatigue (1)", false],
       ["Recruitment (1)", false],
@@ -185,7 +186,7 @@ describe("the turn report's groups (D25, M10)", () => {
     const lines = within(screen.getByText("Building (2)").closest("details")!)
       .getAllByRole("listitem")
       .map((item) => item.textContent);
-    expect(lines[0]).toBe("Hospital built at Girona.");
+    expect(lines[0]).toBe(t("report.built", { district: "Girona", project: "Hospital" }));
     expect(lines[1]).toMatch(/^Paid 10 Funds for Hospital/u);
   });
 
@@ -209,18 +210,23 @@ describe("the turn report's groups (D25, M10)", () => {
       .getAllByRole("listitem")
       .map((item) => item.textContent);
     expect(lines).toEqual([
-      "Hospital built at Girona.",
-      "3 builds progressed: Hospital at Girona, 1 of 4 turns done; Hospital at Lleida, 2 of 4 turns done; Hospital at Tarragona, 3 of 4 turns done."
+      t("report.built", { district: "Girona", project: "Hospital" }),
+      t("report.buildProgressed", {
+        district: "Girona",
+        done: "1",
+        project: "3 builds progressed: Hospital",
+        turns: "4 turns done; Hospital at Lleida, 2 of 4 turns done; Hospital at Tarragona, 3 of 4"
+      })
     ]);
   });
 });
 
-describe("the Treasury (D25)", () => {
+describe("the Treasury", () => {
   it("gives the viewer's income and what this turn's orders spent", () => {
     render(<Treasury result={result([income, queued, started])} scenario={scenario} viewer={republic} />);
     const section = screen.getByRole("region", { name: t("summary.treasury") });
     expect(section).toHaveTextContent(/Income from territories held whole: \+14 Funds/u);
-    expect(section).toHaveTextContent("Spent this turn: 12 Funds and 3k Manpower.");
+    expect(section).toHaveTextContent(t("summary.spent", { amount: "12 Funds and 3k Manpower" }));
   });
 
   it("is private and quiet: nothing without a viewer, for another faction's outcomes, or without an economy", () => {
@@ -258,7 +264,7 @@ describe("the Treasury (D25)", () => {
   });
 });
 
-describe("focus notes for Milestone 3 outcomes (D25, F1)", () => {
+describe("focus notes for Milestone 3 outcomes", () => {
   it("maps each kind to the territories it happened in", () => {
     expect(systemOutcomePlaces(scenario, state, transit)).toEqual(["madrid", "valencia"]);
     expect(systemOutcomePlaces(scenario, state, intercepted)).toEqual(["madrid", "andalucia", "castilla-la-mancha"]);

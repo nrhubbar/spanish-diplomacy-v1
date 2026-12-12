@@ -111,14 +111,20 @@ export interface TurnReport extends TurnResolutionResult {
   readonly turnNumber: number;
 }
 
-/** 2: no game-long seed; each turn keeps the entropy it drew (`TurnRecord.entropy`, `planningEntropy`). */
-export const recordSchemaVersion = 2;
+/**
+ * 2: no game-long seed; each turn keeps the entropy it drew (`TurnRecord.entropy`, `planningEntropy`).
+ * 3: a hand-over clause names a whole territory (`territoryId` only) and Military Access names no places.
+ * 4: a faction's manifest may carry `owing` (a finished item's `later-cost` payments still to make).
+ * A record of an older schema is refused (`version-mismatch`), as the host does for every other version.
+ */
+export const recordSchemaVersion = 4;
 
 /**
  * The version of the turn rules as code (the engine's resolution). Raise it whenever a change
  * would make a saved game play differently; a record made under another one is refused, not run.
+ * 3: each trade partner earns a share of the other's income (O1), and the sea rules.
  */
-export const rulesVersion = 1;
+export const rulesVersion = 3;
 
 export type StopReason = "host" | "idle" | "needs-version" | "too-large";
 
@@ -149,8 +155,12 @@ export interface GameRecord {
   readonly ready?: readonly FactionId[];
   /** The board being planned on, or the final board. */
   readonly state: GameState;
-  /** "stopped": nobody is waited on and nothing resolves until the host resumes it (`resumeGame`); see `stopReason`. */
-  readonly status: "ended" | "planning" | "stopped";
+  /**
+   * "stopped": nobody is waited on and nothing resolves until the host resumes it (`resumeGame`); see `stopReason`.
+   * Online only: "setting-up" while the server's worker makes a new game's first turn (nothing may be done to it
+   * yet), and "stuck" when the worker could not set the game up or play its turn after every retry (it goes no further).
+   */
+  readonly status: "ended" | "planning" | "setting-up" | "stopped" | "stuck";
   /** Why a game stopped itself, for the client to word: "host" (StopGame), "idle" (no human acted for three turns) "needs-version" (this server lacks the rules or scenario data it was made with) or "too-large" (the next turn would not fit the store, so the game is stopped for good). */
   readonly stopReason?: StopReason;
   /** Turns in a row in which no human seat saved orders or ended its turn. Kept by the turn service; absent is zero. */
@@ -161,6 +171,12 @@ export interface GameRecord {
   readonly chatActs?: ChatCommandActs;
   /** Online only: a secret made with the first report, to key the opaque handles the host is given for reports in channels it is not in. Never in a view. */
   readonly chatKey?: string;
+  /**
+   * Online only: how many runs of one job (`job`: its item's sort key, `JOB#setup` or
+   * `JOB#resolve#<n>`) the server gave up on for a failure that may pass. At three the game is
+   * stuck. Another job's count is as good as none. Never in a view.
+   */
+  readonly jobFailures?: { readonly count: number; readonly job: string };
   /** Minutes to plan a turn; 0 is no timer. */
   readonly timerMinutes: number;
   readonly turns: readonly TurnRecord[];

@@ -14,7 +14,7 @@ import { board, demoralize, into, ordersOf, type Placement } from "../support/ai
 import { armyIn, faction, loadedDice, spainM2, territory, tiny, unit, withUnits } from "../support/support";
 import { pinned } from "../support/pinned";
 
-describe("computer player: orders (C18)", () => {
+describe("computer player: orders", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -60,7 +60,7 @@ describe("computer player: orders (C18)", () => {
     expect(deriveSeed(1, 2)).not.toBe(deriveSeed(1, 3));
   });
 
-  it("keeps the last defender on a threatened objective (A1)", () => {
+  it("keeps the last defender on a threatened objective", () => {
     const scenario = pinned(spainM2());
     const state = withUnits(scenario, [
       ["rep-wad-ras-1", "republic", "madrid"],
@@ -69,7 +69,7 @@ describe("computer player: orders (C18)", () => {
     expect(ordersOf(scenario, state, "republic")).toEqual([]);
   });
 
-  it("does not shuttle armies between objectives it already holds (A1)", () => {
+  it("does not shuttle armies between objectives it already holds", () => {
     const scenario = pinned(spainM2());
     // The original start, before Alava and Caceres made Pais Vasco and Extremadura contested.
     const start = initialGameState(scenario);
@@ -88,7 +88,7 @@ describe("computer player: orders (C18)", () => {
     expect(shuttles).toEqual([]);
   });
 
-  it("takes an empty territory, and avoids repeating a move that bounced last turn (A2)", () => {
+  it("takes an empty territory, and avoids repeating a move that bounced last turn", () => {
     // Every territory is needed to win, so no territory is critical, and Blue's alarm is
     // off, so the board tests the repeat rule alone. The Red Guard stays home in Westfold, so the marines can
     // leave the harbor.
@@ -122,7 +122,7 @@ describe("computer player: orders (C18)", () => {
     expect(remembered.orders.filter(isMoveOrder).map((order) => order.to)).not.toContain(fresh[0]?.to);
   });
 
-  it("also remembers an attack that failed last turn, now a battle rather than a bounce (A2, M17)", () => {
+  it("also remembers an attack that failed last turn, now a battle rather than a bounce", () => {
     const scenario = tiny();
     // The Isle is Blue's, so the only attack open to the marines is the weakened Rangers.
     const base = withUnits(scenario, [
@@ -151,7 +151,7 @@ describe("computer player: orders (C18)", () => {
   });
 });
 
-describe("computer player: attacks (C18)", () => {
+describe("computer player: attacks", () => {
   it("attacks where the odds are good, not where the defence is strong", () => {
     const scenario = pinned(spainM2());
     // From Andalucia, Ceuta holds one militia column and Melilla two regiments.
@@ -235,7 +235,7 @@ describe("computer player: attacks (C18)", () => {
   });
 });
 
-describe("computer player: defence and morale (C18, M23)", () => {
+describe("computer player: defence and morale", () => {
   it("reinforces a threatened territory it controls, and only when it is threatened", () => {
     const scenario = pinned(spainM2());
     const placement: Placement = [

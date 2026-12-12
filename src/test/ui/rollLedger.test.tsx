@@ -34,22 +34,22 @@ describe("the roll ledger", () => {
     expect(() =>
       named({ generalId: general!.id, kind: "trait", role: "attack", roll: 1, traitId: "x" as never })
     ).toThrow();
-    expect(named({ kind: "dug-in", level: 2, roll: -4 })).toBe("Dug in, level 2");
+    expect(named({ kind: "dug-in", level: 2, roll: -4 })).toBe(t("card.dieWorks", { level: "2" }));
     expect(
       named({ factionId: north, kind: "faction", modifierId: "m", name: "Local support", role: "defence", roll: -1 })
     ).toBe("Local support");
     expect(
       named({ kind: "unit-bonus", points: 3, role: "attack", roll: 1, unitTypeId: "artillery-group" as never })
-    ).toBe("Artillery group · attackers");
+    ).toBe(t("card.roll.forAttackers", { name: "Artillery group" }));
     expect(
       named({ kind: "unit-bonus", points: 3, role: "defence", roll: -1, unitTypeId: "artillery-group" as never })
-    ).toBe("Artillery group · defenders");
-    expect(named({ kind: "pass", name: "Pajares", roll: -2 })).toBe("Pajares pass, crossed by every unit");
+    ).toBe(t("card.roll.forDefenders", { name: "Artillery group" }));
+    expect(named({ kind: "pass", name: "Pajares", roll: -2 })).toBe(t("card.roll.pass", { name: "Pajares pass" }));
     expect(
       named({ factionId: north, kind: "air-support", role: "attack", roll: 6, unitIds: [unit("a"), unit("b")] })
-    ).toBe("Air Support, 2 aircraft");
+    ).toBe(t("air.ledgerSupportCount", { count: 2 }));
     expect(named({ factionId: north, kind: "air-support", role: "defence", roll: -3, unitIds: [] })).toBe(
-      "Defenders' Air Support"
+      "Defenders' Air Support" // wording-ok: air result names come from the scenario data
     );
     expect(named({ kind: "barricades", roll: -1 })).toBe(t("common.mod.barricades"));
   });
@@ -119,7 +119,7 @@ describe("the roll ledger", () => {
     render(<RollLedger {...shown} />);
     expect(screen.getByText(`(${t("air.ledgerAverage")})`)).toBeVisible();
     expect(screen.getByText(t("air.ledgerResults")).closest("details")).toHaveTextContent(
-      "Defender commands the air, 15%: the defenders' Air Support"
+      "Defender commands the air, 15%: the defenders' Air Support" // wording-ok: air result names come from the scenario data
     );
   });
 

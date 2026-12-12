@@ -47,7 +47,8 @@ export const unitOrderKinds = ["move", "withdraw", "replenish", "disband", "air-
 export type UnitOrderKind = (typeof unitOrderKinds)[number];
 
 /** What kind of piece a unit type is. */
-export const unitKinds = ["ground", "air", "general"] as const;
+/** What kind of piece a unit type is. A naval unit (a ship) sails the sea zones and fights only at sea. */
+export const unitKinds = ["ground", "air", "general", "naval"] as const;
 export type UnitKind = (typeof unitKinds)[number];
 
 /** A unit type's symbol, named by its NATO APP-6A function. The map package draws it. */
@@ -61,7 +62,8 @@ export const unitSymbols = [
   "transport",
   "air-defence",
   "fixed-wing",
-  "headquarters"
+  "headquarters",
+  "naval"
 ] as const;
 export type UnitSymbol = (typeof unitSymbols)[number];
 

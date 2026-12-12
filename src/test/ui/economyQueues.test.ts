@@ -39,7 +39,7 @@ const recruit = (where: string, type: string): RecruitOrder => ({
   unitTypeId: typeId(type)
 });
 
-describe("the balance view's rows (U11)", () => {
+describe("the balance view's rows", () => {
   it("lists each territory with its yield, a contested loss on its row, then the expenses, and totals to next turn", () => {
     const [funds, manpower] = ledgersFor(scenario, start, republic, [
       build("madrid", building("fortifications")),
@@ -73,7 +73,7 @@ describe("the balance view's rows (U11)", () => {
   });
 });
 
-describe("why a unit takes no Replenish (U12)", () => {
+describe("why a unit takes no Replenish", () => {
   const base = start;
   const wadRas = armyIn(base, "rep-wad-ras-1");
   const worn: GameState = {

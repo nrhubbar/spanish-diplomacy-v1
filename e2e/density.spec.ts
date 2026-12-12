@@ -1,6 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { cardHost, openUnits, selectTerritory, startGame, unitsSection } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/card";
 
 // The phone-space check (tag @density, not part of `npm run test:e2e`; run `npm run e2e:density`).
 // The owner's rule: the place card on a phone shows about 4.5 rows, about 3.75 at Large text, so
@@ -110,11 +112,24 @@ for (const setting of settings) {
     test(`@density an enemy place's Invade card at ${setting.label}`, async ({ page }) => {
       await startGame(page);
       await selectTerritory(page, "castilla-y-leon");
-      await expect(cardHost(page).getByRole("heading", { name: "Invade Castilla y León" })).toBeVisible();
+      await expect(
+        cardHost(page).getByRole("heading", { name: t("card.titleInvade", { place: "Castilla y León" }) })
+      ).toBeVisible();
       const figures = await measure(page);
       mkdirSync(out, { recursive: true });
       await page.screenshot({ path: `${out}/${setting.label}-invade.png` });
       writeFileSync(`${out}/${setting.label}-invade.json`, JSON.stringify(figures, null, 2));
+      expect(figures.clipped, "text cut off in the card").toEqual([]);
+    });
+
+    test(`@density a sea zone's card at ${setting.label}`, async ({ page }) => {
+      await startGame(page, "Europe, September 1805");
+      await selectTerritory(page, "sea-gibraltar", { units: false });
+      await expect(cardHost(page).locator(".card-header h2")).toHaveText("Strait of Gibraltar"); // wording-ok: zone name from the scenario
+      const figures = await measure(page);
+      mkdirSync(out, { recursive: true });
+      await page.screenshot({ path: `${out}/${setting.label}-sea.png` });
+      writeFileSync(`${out}/${setting.label}-sea.json`, JSON.stringify(figures, null, 2));
       expect(figures.clipped, "text cut off in the card").toEqual([]);
     });
   });

@@ -47,13 +47,13 @@ describe("harness smoke run on the Spain scenario", () => {
     expect(runInProcess(sources, short)).toEqual(first);
   });
 
-  it("never abandons every objective without losing a unit or being driven out (S3)", () => {
+  it("never abandons every objective without losing a unit or being driven out", () => {
     // S3 must have been tested at all: factions held objectives on some turns.
     expect(cell?.metrics.sanity.objectiveChecks).toBeGreaterThan(0);
     expect(cell?.metrics.sanity.abandonments).toBe(0);
   });
 
-  it("wins at most 5 percent of games before turn 4 (S1)", () => {
+  it("wins at most 5 percent of games before turn 4", () => {
     expect(earlyWinTurn).toBe(4);
     expect((cell?.metrics.sanity.earlyWins ?? 1) / 10).toBeLessThanOrEqual(0.05);
   });

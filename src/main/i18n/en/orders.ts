@@ -1,16 +1,16 @@
 import { addMessages } from "../index";
 
-/** The Orders list, its Still to do, Everyone else, and Send orders. */
+/** The Orders list, its Still to do, Everyone else, and Send. */
 export const orders = addMessages({
   "orders.title": "Orders",
   "orders.screenLabel": "{side} orders",
   "orders.stillToDo": "Still to do",
   "orders.everyoneElse": "Everyone else",
   "orders.none": "No orders yet. Tap a place.",
-  "orders.sendOrders": "Send orders",
-  "orders.sentTitle": "Orders sent",
-  "orders.change": "Change orders",
-  "orders.sentPlace": "Orders sent. Change orders to give new orders.",
+  "orders.sendOrders": "Send",
+  "orders.sentTitle": "Sent",
+  "orders.change": "Change",
+  "orders.sentPlace": "Orders sent. Change them to give new orders.",
 
   "orders.groupMoves": "Moves",
   "orders.groupWithdrawals": "Falling back",

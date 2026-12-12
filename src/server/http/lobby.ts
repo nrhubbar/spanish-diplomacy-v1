@@ -1,6 +1,7 @@
 import * as online from "../../main/game/online";
 import type { GameId, GameRecord, PlayerId } from "../../main/game/types";
-import type { ParsedRequest } from "../../main/game/api";
+import type { Job } from "../store/port";
+import type { ParsedRequest } from "./request";
 import { describeError } from "./error";
 import { inviteCodeFrom } from "./invite";
 import { dueOf, findGame, gameReply, mutate, planningBytes, type Decision, type Found } from "./load";
@@ -28,8 +29,17 @@ export function decided(
 
 const attempts = 3;
 
+/**
+ * Makes a game and answers at once: the record is stored as "setting-up" (the starting board, no
+ * turn opened) with its `JOB#setup` item in the same step, and the worker opens the first turn
+ * (`worker/setupGame`), then pushes `game-ready`. The reply is `{ game, gameId, status }` with
+ * status SETTING_UP; the client waits for the push, or polls GetGame. Only the scenario's rules are
+ * read here (cached after the first call): no computer plans in the request.
+ */
 export async function createGame(deps: Deps, caller: Caller, body: ParsedRequest<"CreateGame">): Promise<Reply> {
+  const loading = deps.now();
   const rules = deps.scenarios(body.scenarioId);
+  const scenarioMs = deps.now() - loading;
   if (rules === undefined) return refuse("malformed");
   for (let tries = 0; tries < attempts; tries += 1) {
     const bytes = await deps.entropy();
@@ -41,25 +51,58 @@ export async function createGame(deps: Deps, caller: Caller, body: ParsedRequest
       scenarioVersion: rules.version,
       timerMinutes: body.timerMinutes
     };
-    const record = online.openLobby(rules.scenario, lobby, deps.now(), bytes.slice(0, 32));
+    const record = online.pendingLobby(rules.scenario, lobby);
     if (record === undefined) return refuse("malformed");
     const inviteCode = inviteCodeFrom(await deps.entropy());
-    const made = await deps.store.createGame({ hostId: caller.playerId, inviteCode, record }, deps.now());
+    const job = { gameId: record.gameId, kind: "setup" } as const;
+    const storing = deps.now();
+    const made = await deps.store.createGame({ hostId: caller.playerId, inviteCode, job, record }, deps.now());
     if (made.ok) {
+      const steps = { scenario: scenarioMs, store: deps.now() - storing };
+      const error = await jobError(deps, job);
       const meta = { createdAt: deps.now(), hostId: caller.playerId, inviteCode, lastTurnAt: deps.now() };
-      return ok({ game: gameShape(rules.scenario, record, meta, caller.playerId) });
+      const game = gameShape(rules.scenario, record, meta, caller.playerId);
+      return {
+        ...ok({ game, gameId: record.gameId, status: game.status }),
+        detail: { retries: tries, steps },
+        ...(error === undefined ? {} : { error })
+      };
     }
   }
   return refuse("busy");
 }
 
-/** A lobby becomes a game (open seats are computers, the first turn opens on fresh entropy); a paused game resumes. */
-export function startGame(deps: Deps, caller: Caller, body: ParsedRequest<"StartGame">): Promise<Reply> {
-  return mutate(
+/** Tells the platform a job's item is stored. A failure is the log line's, never the player's: the item stands. */
+export async function jobError(deps: Deps, job: Job): Promise<string | undefined> {
+  try {
+    await deps.startJob?.(job);
+    return undefined;
+  } catch (error) {
+    return `job not started: ${describeError(error)}`;
+  }
+}
+
+/**
+ * A lobby becomes a game (open seats are computers, the first turn opens on fresh entropy); a
+ * paused game resumes. Starting a lobby plans every computer seat, so the request only saves it as
+ * "setting-up" with a `JOB#setup` item and answers at once; the worker starts it
+ * (`worker/setupGame`) and pushes `game-ready`, as for a new game.
+ */
+export async function startGame(deps: Deps, caller: Caller, body: ParsedRequest<"StartGame">): Promise<Reply> {
+  const reply = await mutate(
     deps,
     caller,
     body,
     async (found) => {
+      if (found.record.phase === "lobby") {
+        const job = { gameId: found.record.gameId, kind: "setup" } as const;
+        const answer = async (saved: GameRecord): Promise<Reply> => {
+          const error = await jobError(deps, job);
+          const reply = await gameReply(deps, found)(saved);
+          return error === undefined ? reply : { ...reply, error };
+        };
+        return decided(found, online.pendingStart(found.record, found.actor), answer, { change: { job } });
+      }
       const start = { now: deps.now(), planning: await planningBytes(deps), scenarioVersion: found.version };
       const result = online.startGame(found.scenario, found.record, found.actor, start);
       const change = result.ok ? { deadline: deadlineChange(result.record, start.now) } : {};
@@ -67,6 +110,11 @@ export function startGame(deps: Deps, caller: Caller, body: ParsedRequest<"Start
     },
     "status"
   );
+  if ((reply.body as { code?: string }).code !== "setting-up") return reply;
+  // A second Start (a retry) while the first is still being started is a repeat: the game as it stands.
+  const found = await findGame(deps, caller, body, "show");
+  if (isReply(found)) return found;
+  return found.actor.host && found.record.phase === undefined ? gameReply(deps, found)(found.record) : reply;
 }
 
 /** Pause: only while one person holds every human seat, so nobody else loses time. */
@@ -87,7 +135,8 @@ export async function deleteGame(deps: Deps, caller: Caller, body: ParsedRequest
   const found = await findGame(deps, caller, body, "show");
   if (isReply(found)) return found;
   if (!found.actor.host) return refuse("not-host");
-  if (found.record.phase !== "lobby") return refuse("not-lobby");
+  // A game the server gave up on may go too: nobody can play it.
+  if (found.record.phase !== "lobby" && found.record.status !== "stuck") return refuse("not-lobby");
   await deps.store.deleteGame(found.record.gameId);
   return ok({ gameId: found.record.gameId });
 }

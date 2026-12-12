@@ -1,4 +1,12 @@
-import type { ClientCommand, GameClient, GameEvent, OnlineApi, OnlineGame, OnlineRefusal } from "../game/client";
+import type {
+  ClientCommand,
+  GameClient,
+  GameEvent,
+  OnlineApi,
+  OnlineGame,
+  OnlineRefusal,
+  OnlineResult
+} from "../game/client";
 import type { GameId, PlayerCommand } from "../game/types";
 import type { AuthPort } from "./auth";
 import "./words";
@@ -7,6 +15,7 @@ import { createDrafts } from "./drafts";
 import { startLive } from "./live";
 import { createLobby, gameOf } from "./lobby";
 import { browserPage, type Page } from "./page";
+import { untilReady } from "./ready";
 import type { SocketFactory } from "./socket";
 import { createTalk, type RemoteTalk } from "./talk";
 import { createTransport, type TransportOptions } from "./transport";
@@ -123,10 +132,33 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
     resend: drafts.resend
   });
   const talk = createTalk(core, () => viewer);
+  /** The waits for games being set up: closing the open game, or opening another, stops them. */
+  const waits = new Set<() => void>();
+  /** Waits for a game the server is still setting up: its socket push, or GetGame now and then. */
+  const ready = (gameId: GameId): Promise<OnlineResult<OnlineGame>> => {
+    const wait = untilReady(core, gameId, {
+      live: (id, check) =>
+        startLive({
+          auth,
+          check,
+          gameId: id,
+          // Nothing is held yet: the socket's first word about the game is worth a look.
+          held: () => -1,
+          makeSocket,
+          ...given({ pollMs, random: options.random }),
+          socketUrl,
+          timers,
+          visible
+        })
+    });
+    waits.add(wait.stop);
+    return wait.done.finally(() => waits.delete(wait.stop));
+  };
 
   /** Drops the open game: sends what is waiting first, and leaves nothing running. */
   function stopWatching(): void {
     generation += 1;
+    for (const stop of [...waits]) stop();
     const current = held;
     if (current === undefined) return;
     drafts.flushAll(current, false);
@@ -289,8 +321,15 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
     const mine = generation;
     const outcome = await transport.call("GetGame", { gameId });
     if (!outcome.ok) return { ok: false as const, refusal: outcome.refusal };
-    if ("unchanged" in outcome.value) return { ok: false as const, refusal: { code: "bad-response" as const } };
-    const game = toOnlineGame(outcome.value.game);
+    if (outcome.value.game === undefined) return { ok: false as const, refusal: { code: "bad-response" as const } };
+    let game = toOnlineGame(outcome.value.game);
+    if (game.status === "STUCK") return { ok: false as const, refusal: { code: "game-stuck" as const } };
+    // Still being set up (opened from the list a moment after it was made): wait until it is ready.
+    if (game.status === "SETTING_UP") {
+      const waited = await ready(gameId);
+      if (!waited.ok) return waited;
+      game = waited.value;
+    }
     // Another open (or a close) came in while this was asked: this answer is not used, and nothing is left running for it.
     if (mine !== generation) return { ok: true as const, value: game };
     const current = watch(game);
@@ -304,7 +343,7 @@ export function createRemoteClient(options: RemoteClientOptions): RemoteClient {
     chat: talk.chat,
     dispose: stopWatching,
     online: {
-      ...createLobby(core, () => viewer, stopWatching),
+      ...createLobby(core, () => viewer, stopWatching, ready),
       close: stopWatching,
       hasUnsaved: () => unsaved,
       open,

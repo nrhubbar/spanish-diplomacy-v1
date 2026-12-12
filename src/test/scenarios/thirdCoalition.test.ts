@@ -4,8 +4,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mapDocument, scenarioPackage, terrain, topologyDocument } from "../../../scripts/map/europe-1805";
 import { legalMoves } from "../../main/ai/computerPlayer";
+import { isSeaZone } from "../../main/engine/lookup";
 import { initialGameState } from "../../main/engine/resolution";
-import type { FactionId, Scenario, ScenarioId, UnitId } from "../../main/engine/types";
+import { voyages } from "../../main/engine/movement/voyage";
+import type { FactionId, Scenario, ScenarioId, TerritoryId, UnitId } from "../../main/engine/types";
 import { citationProblems } from "../../main/scenarios/authoring";
 import { scenarioSchema } from "../../main/scenarios/schema/scenarioSchema";
 import { playComputerGame } from "../../sim/engine";
@@ -34,8 +36,15 @@ describe("Europe 1805 package", () => {
     const topology = read(topologyDocument) as Topology;
     const document = scenarioSchema.parse(read(`${scenarioPackage}scenario.json`));
     expect(document.subTerritoryBorders).toEqual(topology.subTerritoryBorders);
-    expect(document.connections.map(({ between, entry, kind }) => ({ between, entry, kind }))).toEqual(
-      topology.connections.map(({ between, entry, kind }) => ({ between, entry, kind }))
+    // The sea is zones now (`sea.test.ts`); the generated sea crossings are not the scenario's.
+    expect(
+      document.connections
+        .filter(({ kind }) => kind === "land")
+        .map(({ between, entry, kind }) => ({ between, entry, kind }))
+    ).toEqual(
+      topology.connections
+        .filter(({ kind }) => kind === "land")
+        .map(({ between, entry, kind }) => ({ between, entry, kind }))
     );
     expect(Object.fromEntries(document.cities.map((city) => [city.id, city.subTerritoryId]))).toEqual(topology.cities);
   });
@@ -61,9 +70,12 @@ describe("Europe 1805 package", () => {
     const game = initialGameState(scenario());
     const destinations = (unit: string): string[] =>
       legalMoves(scenario(), game, game.units[unit as UnitId]!).map((order) => order.to);
-    expect(destinations("fra-lannes-infantry-division")).toEqual(
-      expect.arrayContaining(["belgium", "southern-england"])
-    );
+    expect(destinations("fra-lannes-infantry-division")).toEqual(expect.arrayContaining(["belgium"]));
+    // The Channel is a sea zone now: an army puts to sea there, one zone a turn.
+    expect(voyages(scenario(), "picardy" as TerritoryId, 1, false).flat()).toContainEqual({
+      kind: "sea",
+      to: "sea-dover-strait"
+    });
     expect(destinations("fra-d-hautpoul-s-cuirassiers")).toEqual(expect.arrayContaining(["swabia"]));
     expect(destinations("fra-lannes-infantry-division")).not.toContain("swabia");
   });
@@ -87,7 +99,8 @@ describe("Europe 1805 package", () => {
     playComputerGame(scenario(), 1805, 1, ({ before, result }) => {
       for (const outcome of result.outcomes) kinds.add(outcome.kind);
       for (const unit of Object.values(result.finalState.units)) {
-        if (!home.includes(unit.factionId)) continue;
+        // Ships go to sea; it is the armies that stay at home.
+        if (!home.includes(unit.factionId) || isSeaZone(scenario(), unit.territoryId)) continue;
         const start = before.control[unit.territoryId];
         expect(start?.kind === "controlled" && start.factionId, `${unit.id} in ${unit.territoryId}`).toBe(
           unit.factionId
@@ -107,7 +120,7 @@ describe("Europe 1805 package", () => {
       ])
     );
     expect([...kinds]).not.toContain("rejected-order");
-    expect([...kinds]).not.toContain("move-held-back");
+    // A fleet sailing into a zone it cannot see may be held back by one it meets: that is the sea, not a bad order.
     expect([...kinds]).not.toContain("manifest-refused");
   });
 });

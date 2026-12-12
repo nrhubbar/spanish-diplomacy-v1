@@ -1,22 +1,12 @@
 import { Ledger } from "../../main/engine/diplomacy/trust";
-import type {
-  Clause,
-  DiplomacyRules,
-  DiplomacyState,
-  FactionId,
-  TerritoryId,
-  Treaty,
-  TreatyDraft
-} from "../../main/engine/types";
+import type { Clause, DiplomacyRules, DiplomacyState, FactionId, Treaty, TreatyDraft } from "../../main/engine/types";
 
 /** The worst case of what diplomacy saves with a game, built to every limit the block sets. */
 export function worstDiplomacy(rules: DiplomacyRules, sides: readonly FactionId[]): DiplomacyState {
   const { limits } = rules;
-  const territory = (n: number): TerritoryId => `a-territory-with-a-long-name-${String(n)}` as TerritoryId;
-  const clauseAt = (n: number, from: FactionId, to: FactionId): Clause => ({
+  const clauseAt = (from: FactionId, to: FactionId): Clause => ({
     from,
     to,
-    territoryIds: Array.from({ length: limits.maxPassageTerritories }, (_, k) => territory(n + k)),
     type: "passage"
   });
   const filled = (parties: readonly FactionId[], cap: number): Clause[] => {
@@ -24,11 +14,11 @@ export function worstDiplomacy(rules: DiplomacyRules, sides: readonly FactionId[
     while (
       clauses.length < limits.maxClauses &&
       JSON.stringify({
-        clauses: [...clauses, clauseAt(clauses.length, parties[0] as FactionId, parties[1] as FactionId)],
+        clauses: [...clauses, clauseAt(parties[0] as FactionId, parties[1] as FactionId)],
         parties
       }).length <= cap
     )
-      clauses.push(clauseAt(clauses.length, parties[0] as FactionId, parties[1] as FactionId));
+      clauses.push(clauseAt(parties[0] as FactionId, parties[1] as FactionId));
     return clauses;
   };
   const treaties: Treaty[] = [];

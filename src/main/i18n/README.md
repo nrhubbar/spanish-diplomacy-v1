@@ -31,7 +31,7 @@ addMessages(catalog)       // how an area catalog joins the table (en/<area>.ts 
 - Plurals: `{count, plural, =0 {No units} one {# unit} other {# units}}`. `#` is the formatted count. Every plural needs `other` (tested). Branches may hold placeholders and whole clauses.
 - A value left out stays in the text as `{name}`, so a mistake shows instead of crashing a screen.
 - One key per sentence, or per line. Don't build sentences from fragments: a translator must see the whole thing. Joining whole sentences with a space, and names with `formatList`, is fine.
-- Side names take no article: scenario names vary ("the French Empire", but "Denmark and Norway"). A report row sits under its side's heading, so it names no side unless the side is the news.
+- Faction names take no article: scenario names vary ("the French Empire", but "Denmark and Norway"). A report row sits under its faction's heading, so it names no faction unless the faction is the news.
 - Words: `glossary.md`. Voice: `project/milestones/milestone-4-ideation/research/02-text-audit.md`, section 6.
 
 ## Other languages
@@ -47,7 +47,7 @@ addMessages(catalog)       // how an area catalog joins the table (en/<area>.ts 
 ## Conventions learnt in the sweep
 
 - An amount of nothing is `nothingText()` (`presentation/economy/amounts.ts`); compare against it, never against the English word.
-- A table of words built at module load holds keys (`labels` in `map/MapLegend.tsx`, `toneLabels` in `notifications/NotificationShelf.tsx`) or getters (`layerLabels`, `raidResultNames`, report group headings in `screens/report/groups.ts`).
+- A table of words built at module load holds keys (`toneLabels` in `notifications/NotificationShelf.tsx`) or getters (`layerLabels`, `raidResultNames`, report group headings in `screens/report/groups.ts`).
 - A class component cannot use hooks: it calls `t` when it renders (`components/ErrorBoundary.tsx`).
-- Areas: `app` (screens around a game, header chips), `common` (shared words loaded at start: modifiers, works, effects), `refusals` (keyed by refusal code), `shell`, `card`, `orders`, `feedback`, `summary`, `report`, `battle`, `air`, `dispatch`, `rules`.
+- Areas: `app` (screens around a game, header chips), `common` (shared words loaded at start: modifiers, works, effects), `refusals` (keyed by refusal code), `shell`, `card`, `orders`, `feedback`, `summary`, `report`, `battle`, `air`, `dispatch`.
 - Initial chunk: 147.82 kB after phase 1, 136.06 on `m4r1` after the redesign, 139.04 after the sweep.

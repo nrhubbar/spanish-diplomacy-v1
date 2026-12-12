@@ -32,6 +32,7 @@ import {
   type TreatyView
 } from "./facts";
 import { estimateTreaty, scoreTreaty, verdictOf } from "./score";
+import { aiThresholdsOf } from "./thresholds";
 import { hostility } from "./value";
 import { neighborsOf } from "../../engine/lookup";
 import { closedBy } from "../../engine/manifest/conditions";
@@ -182,7 +183,7 @@ function itemTrades(
     lifetime,
     parties
   });
-  const most = Math.min(view.scenario.diplomacy?.limits.maxAmount ?? 1, 30);
+  const most = Math.min(view.scenario.diplomacy?.limits.maxAmount ?? 1, aiThresholdsOf(view.scenario).transferCap);
   const asked = Array.from({ length: most }, (_, i) => most - i).find(
     (amount) => estimateTreaty(view, other, priced(amount)).score >= rules.drafting.minScore
   );
@@ -217,6 +218,7 @@ export function proposals(
   const found: DraftBody[] = [];
   const parties = [faction, other];
   const motives = motivesOf(view.scenario, faction);
+  const limits = aiThresholdsOf(view.scenario);
   const draft = (clauses: readonly Clause[], parts: readonly FactionId[] = parties): DraftBody => ({
     clauses,
     lifetime,
@@ -225,8 +227,8 @@ export function proposals(
   // Trade.
   found.push(draft([{ a: faction, b: other, type: "trade-agreement" }]));
   // Peace with a neighbour it fears, or a defensive pact with a friend against a shared enemy.
-  const feared = fearOf(motives, other) >= 0.3 || exposure(view, other, faction) > 0;
-  const friend = trustIn(view, faction, other) >= 55;
+  const feared = fearOf(motives, other) >= limits.fearLevel || exposure(view, other, faction) > 0;
+  const friend = trustIn(view, faction, other) >= limits.friendTrust;
   if (feared || friend) found.push(draft([{ members: parties, type: "non-aggression" }]));
   if (friend && bordering(view, faction, other))
     found.push(draft([{ members: parties, pact: "defensive", type: "non-aggression" }]));
@@ -257,24 +259,24 @@ export function proposals(
   // Passage toward ground it covets that a rival holds, through this side's ground beside it, paid for.
   for (const want of motives.wants) {
     const holder = holderOfTerritory(view, want.territory);
-    if (holder === undefined || holder === faction || holder === other || hostility(view, faction, holder) < 0.5)
+    if (
+      holder === undefined ||
+      holder === faction ||
+      holder === other ||
+      hostility(view, faction, holder) < limits.hatedLevel
+    )
       continue;
     const through = neighborsOf(view.scenario, want.territory)
       .map((neighbor) => neighbor.territoryId)
       .filter((id) => holderOfTerritory(view, id) === other);
     if (through.length === 0) continue;
-    const passage: Clause = {
-      from: other,
-      territoryIds: through.slice(0, view.scenario.diplomacy?.limits.maxPassageTerritories ?? 1),
-      to: faction,
-      type: "passage"
-    };
+    const passage: Clause = { from: other, to: faction, type: "passage" };
     const resourceId = view.scenario.diplomacy?.trade.resourceId as ResourceId;
     // The least payment the other side's own scoring would take, found by looking: its price is the first amount it would sign.
     const priced = (amount: number): DraftBody =>
       draft([passage, { amount, from: faction, resourceId, to: other, type: "transfer" }]);
     const least = Array.from(
-      { length: Math.min(view.scenario.diplomacy?.limits.maxAmount ?? 1, 30) },
+      { length: Math.min(view.scenario.diplomacy?.limits.maxAmount ?? 1, aiThresholdsOf(view.scenario).transferCap) },
       (_, i) => i + 1
     ).find((amount) => estimateTreaty(view, other, priced(amount)).score >= rules.drafting.minScore);
     if (least !== undefined) found.push(priced(least));
@@ -474,9 +476,9 @@ function proposeFor(
     asked.add(partner);
   }
   const sent = ultimatumProposal(view, board, rules, faction, planned, history, ordered);
-  if (sent !== undefined && random() < 0.35) chosen.push(sent);
+  if (sent !== undefined && random() < aiThresholdsOf(view.scenario).ultimatumOdds) chosen.push(sent);
   // Trading an item is rare: one turn in four it weighs one.
-  const tradeItems = random() < 0.25;
+  const tradeItems = random() < aiThresholdsOf(view.scenario).tradeItemOdds;
   for (const other of partners(view, faction).slice(0, drafting.partners)) {
     if (chosen.length >= room) break;
     if (asked.has(other)) continue;
@@ -564,7 +566,7 @@ function ultimatumProposal(
       continue;
     const orders = attached.slice(0, diplomacy.limits.maxAttachedOrders);
     // What it asks: passage through the neighbouring ground it holds, else a payment within the neighbour's gift cap.
-    const asks: Clause[] = [{ from: holder, territoryIds: [target], to: faction, type: "passage" }];
+    const asks: Clause[] = [{ from: holder, to: faction, type: "passage" }];
     const resourceId = diplomacy.trade.resourceId;
     for (const amount of [2, 4, 6, 10]) asks.push({ amount, from: holder, resourceId, to: faction, type: "transfer" });
     for (const ask of asks) {

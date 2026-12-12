@@ -68,9 +68,9 @@ export function settleHoldingGroup(
   const crises: Crisis[] = [];
   for (const member of members) {
     if (member === holder) continue;
-    if (hasMilitaryAccess(board, holder, member, territoryId)) {
+    if (hasMilitaryAccess(board, holder, member)) {
       // Under secret access the guest is told as having stayed with the place held, not as a guest: others do not learn of the access.
-      endings.set(member, secretAccess(board, holder, member, territoryId) ? "held" : "guest");
+      endings.set(member, secretAccess(board, holder, member) ? "held" : "guest");
     } else {
       endings.set(member, "contested");
       crises.push({

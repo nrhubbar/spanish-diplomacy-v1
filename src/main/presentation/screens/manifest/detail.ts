@@ -86,7 +86,7 @@ function actionOf({ act, factionId, judge, model, node, scenario, state }: Detai
     };
   if (node.status.state !== "open" && node.status.state !== "paused" && node.mark !== "paused") {
     const refusal = manifestRefusal(scenario, state, orderFor(factionId, node, 0));
-    return { kind: "blocked", reason: refusal === undefined ? "" : manifestRefusalText(scenario, refusal) };
+    return { kind: "blocked", reason: refusal === undefined ? "" : manifestRefusalText(scenario, refusal, factionId) };
   }
   if (!act) return { kind: "none", note: t("manifestScreen.readOnly") };
   const free = model.slots.filter((slot) => slot.itemId === undefined);
@@ -95,7 +95,7 @@ function actionOf({ act, factionId, judge, model, node, scenario, state }: Detai
     const refusal = judge(orderFor(factionId, node, slot.slot));
     return {
       ...(slot.itemId === undefined ? {} : { pauses: itemName(scenario, slot.itemId) }),
-      ...(refusal === undefined ? {} : { refusal: refusalWords(scenario, refusal) }),
+      ...(refusal === undefined ? {} : { refusal: refusalWords(scenario, refusal, factionId) }),
       slot: slot.slot
     };
   });
@@ -110,7 +110,7 @@ export function detailOf(input: DetailInput): Detail {
   const price: Resources = priceNow(state, factionId, node);
   const paid = node.status.state === "paused" || node.mark === "paused";
   const notes = [
-    ...(item.setback ? [t("manifestScreen.setback")] : []),
+    ...(item.setback ? [t("manifestScreen.setback", { faction: requireFaction(scenario, factionId).name })] : []),
     ...(item.kind === "contested" ? [t("manifestScreen.contested")] : []),
     ...(item.kind === "repeatable" ? [t("manifestScreen.repeatable")] : [])
   ];
@@ -122,7 +122,7 @@ export function detailOf(input: DetailInput): Detail {
     name: item.name,
     needs: missing.map((condition) => ({
       met: conditionMet(scenario, state, factionId, condition),
-      text: conditionText(scenario, condition)
+      text: conditionText(scenario, condition, factionId)
     })),
     notes,
     opens: node.opens.map((id) => itemName(scenario, id)),

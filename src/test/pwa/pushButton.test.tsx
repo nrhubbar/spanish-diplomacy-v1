@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -11,14 +11,19 @@ import { preloadLazyScreens } from "../support/lazyScreens";
 import { App } from "../../main/app";
 import { RegistryContext } from "../../main/hooks";
 import { PushButton } from "../../main/pwa/PushButton";
+import * as push from "../../main/pwa/push";
 import type { PushHost, PushSender } from "../../main/pwa/push";
 import { testRegistry, testStore } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/pwa";
+import "../../main/i18n/en/onlineMore";
 
 // The app's lazy screens, loaded before any test looks for one.
 beforeAll(preloadLazyScreens);
 
 const KEY = "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4";
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -64,21 +69,21 @@ describe("the notifications button", () => {
     const { fake, request } = host();
     const s = sender();
     render(<PushButton host={fake} publicKey={KEY} sender={s} />);
-    const button = await screen.findByRole("button", { name: "Turn notifications on" });
+    const button = await screen.findByRole("button", { name: t("pwa.push.enableLong") });
     expect(request).not.toHaveBeenCalled();
     await userEvent.setup().click(button);
     expect(request).toHaveBeenCalledTimes(1);
     expect(s.create).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole("button", { name: "Turn notifications off" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: t("pwa.push.disableLong") })).toBeVisible();
   });
 
   it("turns them off again", async () => {
     const { fake } = host({ permission: "granted", subscribed: true });
     const s = sender();
     render(<PushButton host={fake} publicKey={KEY} sender={s} variant="start" />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Turn notifications off" }));
+    await userEvent.setup().click(await screen.findByRole("button", { name: t("pwa.push.disableLong") }));
     expect(s.remove).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole("button", { name: "Turn notifications on" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: t("pwa.push.enableLong") })).toBeVisible();
   });
 
   it("tells iPhone players to install first, and blocked players where to change it, with no button", async () => {
@@ -91,10 +96,15 @@ describe("the notifications button", () => {
   });
 
   it("shows nothing where push cannot work", async () => {
+    const probe = vi.spyOn(push, "pushState");
     const { container } = render(
       <PushButton host={{ ios: false, pushManager: false, standalone: false }} publicKey={KEY} sender={sender()} />
     );
-    await new Promise((done) => setTimeout(done, 20));
+    // Wait for the probe's own answer, then for the screen to take it in.
+    await waitFor(() => expect(probe).toHaveBeenCalled());
+    await act(async () => {
+      await probe.mock.results[0]?.value;
+    });
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -107,7 +117,7 @@ describe("the notifications button", () => {
         sender={sender()}
       />
     );
-    expect(await screen.findByText("Notifications aren't available in this browser.")).toBeVisible();
+    expect(await screen.findByText(t("onlineMore.push.unavailable"))).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
@@ -117,13 +127,13 @@ describe("the notifications button", () => {
     vi.mocked(s.create).mockRejectedValueOnce(new Error("409"));
     render(<PushButton host={fake} publicKey={KEY} sender={s} />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Turn notifications on" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("could not be turned on");
+    await user.click(await screen.findByRole("button", { name: t("pwa.push.enableLong") }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("pwa.push.failed"));
     cleanup();
     const no = host();
     no.request.mockResolvedValueOnce("denied" as never);
     render(<PushButton host={no.fake} publicKey={KEY} sender={sender()} />);
-    await user.click(await screen.findByRole("button", { name: "Turn notifications on" }));
+    await user.click(await screen.findByRole("button", { name: t("pwa.push.enableLong") }));
     expect(await screen.findByText(/Notifications are blocked/u)).toBeVisible();
   });
 
@@ -132,9 +142,9 @@ describe("the notifications button", () => {
     const s = sender();
     vi.mocked(s.remove).mockRejectedValueOnce(new Error("503"));
     render(<PushButton host={fake} publicKey={KEY} sender={s} />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Turn notifications off" }));
+    await userEvent.setup().click(await screen.findByRole("button", { name: t("pwa.push.disableLong") }));
     expect(await screen.findByRole("alert")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Turn notifications off" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: t("pwa.push.disableLong") })).toBeEnabled();
   });
 });
 
@@ -171,7 +181,7 @@ describe("no prompt before an online game", () => {
     );
     render(page);
     await user.click(screen.getByRole("button", { name: "Local" }));
-    await user.click(screen.getByRole("button", { name: /^Start (as |the campaign)/u }));
+    await user.click(screen.getByRole("button", { name: /^Start/u }));
     await screen.findByRole("application", { name: /map/ });
     await waitFor(() => {
       expect(request).not.toHaveBeenCalled();

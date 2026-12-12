@@ -30,6 +30,7 @@ import {
 import { t } from "../../../main/i18n";
 import "../../../main/i18n/en/diplomacyScreen";
 import "../../../main/i18n/en/aiDiplomacy";
+import "../../../main/i18n/en/card";
 
 afterEach(() => {
   cleanup();
@@ -87,7 +88,9 @@ describe("the verdict bands", () => {
   it("says will sign, with no reasons", async () => {
     const { user } = shown(ok(band("sign")));
     await open(user);
-    expect(await screen.findByText("Northern Insurgent Command will sign.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(t("diplomacyScreen.willSign", { name: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
     expect(screen.queryByRole("list")).toBeNull();
   });
 
@@ -101,7 +104,9 @@ describe("the verdict bands", () => {
       )
     );
     await open(user);
-    expect(await screen.findByText("Northern Insurgent Command might sign.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(t("diplomacyScreen.mightSign", { name: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
     expect(await screen.findByText(t("aiDiplomacy.margin"))).toBeInTheDocument();
     expect(screen.queryByText(/patron|friend/iu)).toBeNull();
   });
@@ -124,7 +129,9 @@ describe("the verdict bands", () => {
       )
     );
     await open(user);
-    expect(await screen.findByText("Northern Insurgent Command would refuse.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(t("diplomacyScreen.wouldRefuse", { name: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
     expect(await screen.findByText(t("aiDiplomacy.poor"))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Add this: / })).toBeInTheDocument();
   });
@@ -154,7 +161,7 @@ describe("the verdict bands", () => {
 
 describe("what the host will not answer, said in place", () => {
   it.each([
-    [{ code: "not-your-seat" } as const, "Only the side whose turn is open can ask."],
+    [{ code: "not-your-seat" } as const, "Only the faction whose turn is open can ask."],
     [{ code: "turn-ended" } as const, "Your turn is over."],
     [{ code: "lifetime-out-of-range", max: 10 } as const, "A treaty lasts between 1 and 10 turns."]
   ])("%j", async (refusal, words) => {
@@ -236,7 +243,7 @@ describe("through the real host", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    await user.click(screen.getByRole("button", { name: "Propose a treaty" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToAsk") }));
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.transfer") }));
     await open(user);
@@ -245,13 +252,17 @@ describe("through the real host", () => {
 
   it("refuses a one-sided ask, gives public reasons, and a fix that makes it pass", async () => {
     const user = await ask();
-    expect(await screen.findByText("Northern Insurgent Command would refuse.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(t("diplomacyScreen.wouldRefuse", { name: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
     const opinions = document.querySelector(".dip-opinions") as HTMLElement;
     expect(opinions.textContent).not.toMatch(/\bscore\b|\bpoints?\b/iu);
     await user.click(await within(opinions).findByRole("button", { name: /^Add this: / }));
-    expect(await screen.findByText("Northern Insurgent Command will sign.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(t("diplomacyScreen.willSign", { name: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: t("diplomacyScreen.summaryHeading") }).parentElement).toHaveTextContent(
-      "You offer: Republican Government gives Northern Insurgent Command"
+      t("diplomacyScreen.summaryOffer", { clauses: "Republican Government gives Northern Insurgent Command" })
     );
   });
 
@@ -306,7 +317,9 @@ describe("an online game", () => {
       </DiplomacyProvider>
     );
     await userEvent.click(screen.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") }));
-    expect(await screen.findByText("Northern Insurgent Command will sign.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(t("diplomacyScreen.willSign", { name: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
     expect(advise).toHaveBeenCalledWith(republic, body);
   });
 
@@ -334,9 +347,11 @@ describe("an online game", () => {
     );
     const view = inStore(store, tree(3));
     await userEvent.click(screen.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") }));
-    expect(await screen.findByText("Northern Insurgent Command will sign.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(t("diplomacyScreen.willSign", { name: "Northern Insurgent Command" }))
+    ).toBeInTheDocument();
     view.rerender(withStore(store, tree(4)));
-    expect(await screen.findByRole("alert")).toHaveTextContent("That answer is not available right now.");
-    expect(screen.queryByText("Northern Insurgent Command will sign.")).toBeNull();
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("diplomacyScreen.adviceUnavailable"));
+    expect(screen.queryByText(t("diplomacyScreen.willSign", { name: "Northern Insurgent Command" }))).toBeNull();
   });
 });

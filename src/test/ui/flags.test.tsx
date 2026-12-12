@@ -11,7 +11,7 @@ afterEach(cleanup);
 
 const napoleonId = "third-coalition-1805" as ScenarioId;
 
-describe("flag data (item 4)", () => {
+describe("flag data", () => {
   it("accepts hsla and hex colours and reads typed layers", () => {
     const parsed = flagSchema.parse({
       ratio: [2, 1],
@@ -59,7 +59,7 @@ describe("flag data (item 4)", () => {
   });
 });
 
-describe("Flag (item 4)", () => {
+describe("Flag", () => {
   const side = (flag?: FactionDefinition["flag"]) => ({
     color: "hsla(4, 45%, 47%, 1)",
     id: "north" as FactionId,

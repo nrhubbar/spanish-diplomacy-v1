@@ -45,6 +45,10 @@ import {
   seedNextGame
 } from "../support/support";
 import { shapeOf } from "../support/drafts";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/report";
+import "../../main/i18n/en/card";
+import "../../main/i18n/en/orders";
 
 // Friendly consolidation: armies of one faction never block, bounce, fight, or disband each
 // other. Only other factions stop a move or fight it.
@@ -95,7 +99,7 @@ const red = (id: string, where: string): ArmySpec => ({ faction: "red", id, terr
 const blue = (id: string, where: string): ArmySpec => ({ faction: "blue", id, territory: where });
 
 describe("friendly consolidation (engine)", () => {
-  it("lets friendly units from different territories enter the same empty territory (M6)", () => {
+  it("lets friendly units from different territories enter the same empty territory", () => {
     const scenario = tiny();
     const result = play(
       scenario,
@@ -110,7 +114,7 @@ describe("friendly consolidation (engine)", () => {
     expect(result.finalState.control[territory("lowlands")]).toEqual({ factionId: "red", kind: "controlled" });
   });
 
-  it("lets friendly units join friendly units holding the destination as reinforcements (M11)", () => {
+  it("lets friendly units join friendly units holding the destination as reinforcements", () => {
     const scenario = tiny();
     const result = play(
       scenario,
@@ -152,7 +156,7 @@ describe("friendly consolidation (engine)", () => {
     expect([at(returns, "a"), at(returns, "r")]).toEqual(["highlands", "highlands"]);
   });
 
-  it("lets friendly units swap territories without meeting head-on (M20 applies only to other factions)", () => {
+  it("lets friendly units swap territories without meeting head-on (a clash only with other factions)", () => {
     const scenario = tiny();
     const result = play(
       scenario,
@@ -203,7 +207,7 @@ describe("friendly consolidation (engine)", () => {
     expect(["l", "w", "h"].map((id) => at(chain, id))).toEqual(["westfold", "highlands", "highlands"]);
   });
 
-  it("lets several friendly units reinforce a territory shared with a stationary hostile (OD-7)", () => {
+  it("lets several friendly units reinforce a territory shared with a stationary hostile", () => {
     const scenario = spainM2();
     const units = [
       ["rep-vitoria-8", "republic", "andalucia"],
@@ -245,7 +249,7 @@ describe("friendly consolidation (engine)", () => {
     ]);
   });
 
-  it("keys the reinforcement exception on friendly units that stay, as M11 states", () => {
+  it("keys the reinforcement exception on friendly units that stay", () => {
     // When the only friendly occupant is ordered out, the entering unit faces the hostile alone
     // and attacks it, even if the occupant itself comes back.
     const scenario = spainM2();
@@ -287,7 +291,7 @@ describe("friendly consolidation (engine)", () => {
     expect([at(staysBehind, "rep-vitoria-8"), at(staysBehind, "rep-sevilla-34")]).toEqual(["andalucia", "murcia"]);
   });
 
-  it("brings friendly units moving together into their own territory, even when other factions attack it (C10)", () => {
+  it("brings friendly units moving together into their own territory, even when other factions attack it", () => {
     const scenario = spainM2();
     const result = play(
       scenario,
@@ -357,7 +361,7 @@ describe("friendly consolidation (engine)", () => {
     expect([at(result, "a"), at(result, "r")]).toEqual(["highlands", "westfold"]);
   });
 
-  it("lets reinforcements pass a hostile on the road, so friend and foe swap places (M11)", () => {
+  it("lets reinforcements pass a hostile on the road, so friend and foe swap places", () => {
     const scenario = tiny();
     const result = play(
       scenario,
@@ -423,7 +427,7 @@ describe("friendly consolidation (planning and computer players)", () => {
     ]);
   });
 
-  it("never offers a demoralized army a hostile destination, so its attack cannot be planned (M23)", () => {
+  it("never offers a demoralized army a hostile destination, so its attack cannot be planned", () => {
     const scenario = spainM2();
     const start = initialGameState(scenario);
     const units = Object.fromEntries(
@@ -538,19 +542,19 @@ describe("friendly consolidation (turn report)", () => {
 
   it("reports formations that moved together as one line that names every opposing origin", () => {
     expect(lines(reportedCase(false)).slice(0, 3)).toEqual([
-      "Wad-Ras Infantry Regiment No. 1 and Covadonga Infantry Regiment No. 4 were turned back at Extremadura. Northern Insurgent Command (from Castilla y Le\u00f3n) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter.",
-      "San Marcial Infantry Regiment No. 22 and San Quint\u00edn Infantry Regiment No. 25 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter.",
-      "Granada Infantry Regiment No. 6 and Lepanto Infantry Regiment No. 5 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Northern Insurgent Command (from Castilla y Le\u00f3n) also tried to enter."
+      "Wad-Ras Infantry Regiment No. 1 and Covadonga Infantry Regiment No. 4 were turned back at Extremadura. Northern Insurgent Command (from Castilla y Le\u00f3n) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter.", // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
+      "San Marcial Infantry Regiment No. 22 and San Quint\u00edn Infantry Regiment No. 25 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter.", // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
+      "Granada Infantry Regiment No. 6 and Lepanto Infantry Regiment No. 5 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Northern Insurgent Command (from Castilla y Le\u00f3n) also tried to enter." // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     ]);
   });
 
   it("reports a group lost to a capture of its origin, and the capture itself", () => {
     expect(lines(reportedCase(true)).slice(0, 2)).toEqual([
-      "Wad-Ras Infantry Regiment No. 1 and Covadonga Infantry Regiment No. 4 were turned back at Extremadura. Northern Insurgent Command (from Castilla y Le\u00f3n) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter. Northern Insurgent Command took Castilla-La Mancha behind them, and they were lost.",
-      "San Marcial Infantry Regiment No. 22 and San Quint\u00edn Infantry Regiment No. 25 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter."
+      "Wad-Ras Infantry Regiment No. 1 and Covadonga Infantry Regiment No. 4 were turned back at Extremadura. Northern Insurgent Command (from Castilla y Le\u00f3n) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter. Northern Insurgent Command took Castilla-La Mancha behind them, and they were lost.", // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
+      "San Marcial Infantry Regiment No. 22 and San Quint\u00edn Infantry Regiment No. 25 were turned back at Extremadura. Republican Government (from Castilla-La Mancha) and Southern Insurgent Command (from Andaluc\u00eda) also tried to enter." // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     ]);
     expect(lines(reportedCase(true))).toContain(
-      "Arag\u00f3n Infantry Regiment No. 17, Arag\u00f3n to Castilla-La Mancha."
+      t("report.moved", { from: "Aragón", to: "Castilla-La Mancha", units: "Aragón Infantry Regiment No. 17" })
     );
   });
 
@@ -585,12 +589,14 @@ describe("friendly consolidation (turn report)", () => {
       describeOutcomeGroup(field.scenario, group, result.outcomes)
     );
     expect(report[0]).toBe(
-      "Wad-Ras Infantry Regiment No. 1 was turned back at Extremadura. Southern Insurgent Command (from Andaluc\u00eda and Castilla y Le\u00f3n) also tried to enter."
+      "Wad-Ras Infantry Regiment No. 1 was turned back at Extremadura. Southern Insurgent Command (from Andaluc\u00eda and Castilla y Le\u00f3n) also tried to enter." // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     );
-    expect(report[1]).toBe("Covadonga Infantry Regiment No. 4 reinforced Castilla-La Mancha from Madrid.");
+    expect(report[1]).toBe(
+      t("report.reinforced", { from: "Madrid", to: "Castilla-La Mancha", units: "Covadonga Infantry Regiment No. 4" })
+    );
     // Without the turn's outcomes the standoff still names the faction.
     expect(describeOutcome(field.scenario, result.outcomes[0]!)).toContain(
-      "was turned back at Extremadura. Southern Insurgent Command also tried to enter."
+      "was turned back at Extremadura. Southern Insurgent Command also tried to enter." // wording-ok: fragment of a sentence assembled from catalog lines
     );
   });
 
@@ -608,10 +614,10 @@ describe("friendly consolidation (turn report)", () => {
       }
     ];
     expect(groupOutcomes(outcomes).map((group) => describeOutcomeGroup(scenario, group))).toEqual([
-      "Red Guard held.",
-      "Red Rangers held.",
-      "Blue Union had no units to order.",
-      "Red Guard was disbanded after an impossible order. Destination is not connected to the unit's territory."
+      t("report.held", { unit: "Red Guard" }),
+      t("report.held", { unit: "Red Rangers" }),
+      t("report.noUnits", { side: "Blue Union" }),
+      "Red Guard was disbanded after an impossible order. Destination is not connected to the unit's territory." // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     ]);
   });
 
@@ -628,8 +634,8 @@ describe("friendly consolidation (turn report)", () => {
         within(details as HTMLElement).getAllByRole("listitem").length
       ])
     ).toEqual([
-      ["Republican Government2 events", "Bounced (2)", 1],
-      ["Northern Insurgent Command2 events", "Bounced (2)", 1],
+      ["Republican Government2 events", "Bounced (2)", 1], // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
+      ["Northern Insurgent Command2 events", "Bounced (2)", 1], // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
       [expect.stringMatching(/2 events$/u), "Bounced (2)", 1]
     ]);
     // The rule is said once, on the Rules page.

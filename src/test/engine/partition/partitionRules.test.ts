@@ -43,7 +43,7 @@ function partialBattle(
   throw new Error(`no partial-ground battle in ${territoryId}`);
 }
 
-describe("a partial grade that takes the defender's last ground (B1, P5, Q-PART-6)", () => {
+describe("a partial grade that takes the defender's last ground", () => {
   it("makes the defender retreat from a standing battle (step 7)", () => {
     const scenario = spainWithAir();
     const opening = initialGameState(scenario);
@@ -88,7 +88,7 @@ describe("a partial grade that takes the defender's last ground (B1, P5, Q-PART-
   });
 });
 
-describe("only units that can fight take ground (B2, D27.1)", () => {
+describe("only units that can fight take ground", () => {
   it("holds back a lone general advancing into enemy ground, and does not let him take it", () => {
     const scenario = spainWithAir();
     const base = withUnits(scenario, [
@@ -175,7 +175,7 @@ function holders(state: GameState, changes: Readonly<Record<string, string>>): G
   return { ...state, subTerritories };
 }
 
-describe("Withdraw and retreats across the sea (B3, T4, M5, P6)", () => {
+describe("Withdraw and retreats across the sea", () => {
   const scenario = spainWithAir();
   const withdrawal = (from: string, to: string): WithdrawOrder => ({
     factionId: faction("republic"),
@@ -240,7 +240,7 @@ describe("Withdraw and retreats across the sea (B3, T4, M5, P6)", () => {
     ).toBeUndefined();
   });
 
-  it("needs the lane's port: Menorca alone has no way off the islands (Q-CITY-7)", () => {
+  it("needs the lane's port: Menorca alone has no way off the islands", () => {
     const menorca = withUnits(scenario, [["rep-castilla-3", "republic", "islas-baleares"]]);
     expect(menorca.subTerritories[sub("mallorca")]?.holder).toBe("south");
     expect(withdrawRoutes(scenario, menorca, faction("republic"), territory("islas-baleares"))).toEqual([]);
@@ -259,7 +259,7 @@ describe("Withdraw and retreats across the sea (B3, T4, M5, P6)", () => {
   });
 });
 
-describe("Withdraw refusals (M-7, C1, P6)", () => {
+describe("Withdraw refusals", () => {
   const scenario = spainWithAir();
   const start = initialGameState(scenario);
   const order = (factionId: string, unitId: string, from: string, to: string): WithdrawOrder => ({
@@ -349,7 +349,7 @@ describe("partition helpers at their edges", () => {
   const scenario = spainWithAir();
   const start = initialGameState(scenario);
 
-  it("does not let a lone general occupy, called directly (D27.1)", async () => {
+  it("does not let a lone general occupy, called directly", async () => {
     const { flipWhole, occupy } = await import("../../../main/engine/partition/steps");
     const general = start.units[unit("north-general-mola")];
     if (general === undefined) throw new Error("mola");
@@ -380,7 +380,7 @@ describe("partition helpers at their edges", () => {
   });
 });
 
-describe("an enemy general alone in contested ground (B2, D27.1, M27)", () => {
+describe("an enemy general alone in contested ground", () => {
   it("does not stop the ground changing: the standing battle fights him", () => {
     const scenario = spainWithAir();
     const placed = withUnits(scenario, [

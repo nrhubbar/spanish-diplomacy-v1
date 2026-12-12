@@ -48,7 +48,8 @@ export default defineConfig({
     },
     outDir: "build/dist",
     emptyOutDir: true,
-    sourcemap: true
+    // Maps are built but not referenced from the JS; the site upload skips them and CI keeps them as an artifact.
+    sourcemap: "hidden"
   },
   server: {
     open: false

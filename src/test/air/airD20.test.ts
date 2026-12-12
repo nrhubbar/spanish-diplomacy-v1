@@ -113,7 +113,7 @@ describe("air and generals on the d20", () => {
   });
 });
 
-describe("a replacement general in the d20 battles (D7)", () => {
+describe("a replacement general in the d20 battles", () => {
   it("fights, retreats and is ordered like any unit, without a scenario definition", () => {
     const scenario = spainWithAir();
     const opening = initialGameState(scenario);

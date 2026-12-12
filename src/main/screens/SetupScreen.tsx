@@ -10,6 +10,7 @@ import { chooseScenario, returnHome, setActorKind, startGame } from "../state/ga
 import "../i18n/en/app";
 import "../i18n/en/home";
 import { useT } from "../i18n/useT";
+import { LucideIcon } from "../components/icons/lucide";
 
 /** The setup screen's labels. */
 const actorOptions: readonly { readonly disabled?: boolean; readonly label: string; readonly value: ActorKind }[] = [
@@ -28,7 +29,7 @@ export function SetupScreen(): JSX.Element {
   // The side the one player at this device plays; with several (or none), the campaign.
   const humans = scenario.factions.filter((faction) => session.assignments[faction.id] === "local-human");
   const [only] = humans;
-  const startLabel =
+  const startName =
     humans.length === 1 && only !== undefined ? t("app.setup.startAs", { side: only.name }) : t("app.setup.start");
 
   return (
@@ -97,13 +98,16 @@ export function SetupScreen(): JSX.Element {
             {t("home.back")}
           </button>
           <button
+            aria-label={startName}
+            className="with-icon"
             onClick={() => {
               click();
               dispatch(startGame());
             }}
             type="button"
           >
-            {startLabel}
+            <LucideIcon name="play" />
+            {t("app.setup.start")}
           </button>
         </div>
       </footer>

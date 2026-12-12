@@ -11,6 +11,9 @@ import { mapWords } from "../../main/screens/MapScreenFrame";
 import { turnCard } from "../../main/screens/shell/TopCards";
 import { turnChipLabel } from "../../main/presentation/screens/shell/turnChip";
 import { faction, spain, territory, tiny, unit } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/calendar";
+import "../../main/i18n/en/shell";
 
 afterEach(cleanup);
 
@@ -20,7 +23,7 @@ const unitsIn = (game: GameState, place: string): readonly UnitId[] =>
     .filter((each) => each.territoryId === territory(place))
     .map((each) => each.id);
 
-describe("Revision 2: the stacks the map opens", () => {
+describe("the stacks the map opens", () => {
   const scenario = spain();
   const game = initialGameState(scenario);
 
@@ -133,7 +136,7 @@ describe("Revision 2: the stacks the map opens", () => {
         stacks={[madrid!]}
       />
     );
-    expect(screen.getAllByRole("img", { name: "Short 3-4 4-6, Long Name" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("img", { name: "Short 3-4 4-6, Long Name" }).length).toBeGreaterThan(0); // wording-ok: text written in the test, not catalog wording
     expect(
       cardWords({
         color: "hsla(0, 0%, 0%, 1)",
@@ -169,12 +172,12 @@ describe("Revision 2: the stacks the map opens", () => {
     );
     expect(container).toBeEmptyDOMElement();
     const words = mapWords(scenario);
-    expect(words.stack(territory("madrid"))).toBe("Units in Madrid");
+    expect(words.stack(territory("madrid"))).toBe(t("shell.map.stack", { place: "Madrid" }));
     expect(words.unit(unit("rep-madrid-security"))).toBe(scenario.index.units.get(unit("rep-madrid-security"))?.name);
   });
 });
 
-describe("Revision 2: the turn chip's words", () => {
+describe("the turn chip's words", () => {
   it("reads the turn and its date, or the snapshot on turn 1 without a calendar", () => {
     expect(turnChipLabel(spain(), 1)).toBe("1 · Late July 1936");
     expect(turnChipLabel(spain(), 2)).toBe("2 · Early August 1936");
@@ -184,11 +187,13 @@ describe("Revision 2: the turn chip's words", () => {
   });
 });
 
-describe("Revision 2: the turn chip's card on a shared report", () => {
+describe("the turn chip's card on a shared report", () => {
   it("shows the casualties and no goal when no side is at the screen", () => {
     const scenario = spain();
     const card = turnCard({ scenario, state: initialGameState(scenario), viewer: undefined });
-    expect(card.title).toBe("Turn 1 \u00b7 Late July 1936");
+    expect(card.title).toBe(
+      `${t("calendar.turn", { turn: 1 })} · ${t("calendar.late", { month: t("calendar.month.7"), year: "1936" })}`
+    );
     const { container } = render(<>{card.body}</>);
     expect(container.querySelector(".turn-casualties")).not.toBeNull();
     expect(container.querySelector(".turn-goal")).toBeNull();

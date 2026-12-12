@@ -15,6 +15,10 @@ import { PackageValidationError } from "../../main/scenarios/loader";
 import { items, load, withManifest } from "./fixture";
 import { blue, item, red, scenario } from "./helpers";
 import type { Json } from "../support/modularFixture";
+import { formatEither, formatList, t } from "../../main/i18n";
+import "../../main/i18n/en/manifest";
+import "../../main/i18n/en/common";
+import "../../main/i18n/en/orders";
 
 const cond = (c: object): ManifestCondition => c as ManifestCondition;
 const eff = (e: object): ManifestEffect => e as ManifestEffect;
@@ -23,33 +27,33 @@ describe("Manifesting in plain words", () => {
   it("names every condition kind", () => {
     const said = (c: object): string => conditionText(scenario, cond(c));
     expect(said({ kind: "item-done", itemId: "drill" })).toBe("drill");
-    expect(said({ kind: "item-excluded", itemId: "drill" })).toBe("drill closed to you");
+    expect(said({ kind: "item-excluded", itemId: "drill" })).toBe(t("manifest.need.itemClosed", { item: "drill" }));
     expect(said({ kind: "unlocked", unitTypeId: "tank" })).toBe("Tank unlocked");
     expect(said({ kind: "holds-territory", territoryId: "westfold" })).toMatch(/^you hold /u);
     expect(said({ kind: "holds-city", cityId: "west-town" })).toMatch(/^you hold /u);
-    expect(said({ kind: "holds-airfield" })).toBe("you hold an airfield");
+    expect(said({ kind: "holds-airfield" })).toBe(t("manifest.need.holdsAirfield"));
     expect(said({ kind: "holds-airfield", territoryId: "westfold" })).toMatch(/airfield in /u);
     expect(said({ kind: "has-building", buildingId: "barracks" })).toBe("Barracks");
     expect(said({ kind: "has-building", buildingId: "barracks", territoryId: "westfold" })).toMatch(/^Barracks in /u);
-    expect(said({ kind: "turn-at-least", turn: 4 })).toBe("turn 4 or later");
-    expect(said({ kind: "turn-at-most", turn: 4 })).toBe("turn 4 or earlier");
-    expect(said({ kind: "enemy-next-to-seat" })).toBe("an enemy next to your seat");
+    expect(said({ kind: "turn-at-least", turn: 4 })).toBe(t("manifest.need.turnAtLeast", { turn: "4" }));
+    expect(said({ kind: "turn-at-most", turn: 4 })).toBe(t("manifest.need.turnAtMost", { turn: "4" }));
+    expect(said({ kind: "enemy-next-to-seat" })).toBe(t("manifest.need.enemyNextYou"));
     expect(said({ kind: "any-of", of: [{ kind: "turn-at-least", turn: 2 }, { kind: "enemy-next-to-seat" }] })).toBe(
-      "turn 2 or later or an enemy next to your seat"
+      formatEither([t("manifest.need.turnAtLeast", { turn: 2 }), t("manifest.need.enemyNextYou")])
     );
     expect(
       conditionsText(scenario, [cond({ kind: "turn-at-least", turn: 2 }), cond({ kind: "enemy-next-to-seat" })])
-    ).toBe("turn 2 or later and an enemy next to your seat");
+    ).toBe(formatList([t("manifest.need.turnAtLeast", { turn: 2 }), t("manifest.need.enemyNextYou")]));
   });
 
   it("words every effect kind, with no id on screen", () => {
     const all = itemsOf(scenario).flatMap((entry) => effectsText(scenario, entry.effects));
     expect(all.length).toBeGreaterThan(15);
     expect(effectText(scenario, eff({ kind: "roll-modifier", role: "attack", roll: 2 }))).toBe(
-      "+2 on the die when you attack"
+      t("manifest.gives.rollAttack", { roll: "+2" })
     );
     expect(effectText(scenario, eff({ kind: "recruit-slots", extra: 1, territoryIds: [] }))).toBe(
-      "+1 Recruit order a turn"
+      t("common.effect.yields", { amount: "+1", resource: "Recruit order" })
     );
     expect(
       effectText(
@@ -59,7 +63,7 @@ describe("Manifesting in plain words", () => {
     ).toMatch(/Barracks costs 25% less Funds/u);
     expect(
       effectText(scenario, eff({ kind: "cost-modifier", target: "unit", id: "foot", resource: "funds", amount: 1 }))
-    ).toBe("Foot costs 1 Funds less");
+    ).toBe(t("manifest.gives.costDown", { amount: "1 Funds", target: "Foot" }));
     expect(
       effectText(
         scenario,
@@ -196,7 +200,7 @@ describe("computer player plans in the data", () => {
       plan((entry) => {
         entry["items"] = ["ghost"];
       })
-    ).toContain('unknown item "ghost"');
+    ).toContain('unknown item "ghost"'); // wording-ok: author-facing validation message, not player wording
     expect(
       plan((entry) => {
         entry["items"] = ["depot-stock"];
@@ -206,7 +210,7 @@ describe("computer player plans in the data", () => {
       plan((entry) => {
         entry["factionId"] = "green";
       })
-    ).toContain('unknown faction "green"');
+    ).toContain('unknown faction "green"'); // wording-ok: author-facing validation message, not player wording
     expect(
       plan((entry) => {
         entry["items"] = ["drill", "drill"];
@@ -223,7 +227,7 @@ describe("computer player plans in the data", () => {
         ];
       })
     );
-    expect(grant).toContain("cannot be granted");
+    expect(grant).toContain("cannot be granted"); // wording-ok: author-facing validation message, not player wording
     const bypass = issuesOf(
       withManifest((block) => {
         (items(block).find((entry) => entry["id"] === "condor") as Json)["bypass"] = [
@@ -231,7 +235,7 @@ describe("computer player plans in the data", () => {
         ];
       })
     );
-    expect(bypass).toContain("contested item cannot be bypassed");
+    expect(bypass).toContain("contested item cannot be bypassed"); // wording-ok: author-facing validation message, not player wording
   });
 });
 
@@ -247,7 +251,7 @@ describe("citations on manifest items", () => {
       delete items(block)[0]!["note"];
     });
     expect(citationProblems(scenarioSchema.parse(spoiled))).toEqual([
-      'manifest.items: "drill" needs sources or a note (M2)'
+      'manifest.items: "drill" needs sources or a note (M2)' // wording-ok: author-facing validation message, not player wording
     ]);
     expect(citationProblems(scenarioSchema.parse(authored))).toEqual([]);
     const shipped = load(bare);

@@ -224,12 +224,13 @@ export const factionShape = {
   briefing: z
     .strictObject({
       objective: textSchema.meta({
-        description: "What the faction is fighting for and how it wins. Shown in the Briefing."
+        description: "What the faction is fighting for and how it wins. Shown on the turn card."
       }),
-      firstTurnHint: textSchema.meta({
-        description:
-          "Turn 1 intelligence report that ends in a choice, never a move to copy. Shown in the Briefing on turn 1."
-      })
+      firstTurnHint: textSchema
+        .meta({
+          description: "Optional turn 1 intelligence report that ends in a choice. No screen shows it."
+        })
+        .optional()
     })
     .meta({ description: "Player-facing briefing text for this faction." })
 };

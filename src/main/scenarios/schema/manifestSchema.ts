@@ -31,7 +31,9 @@ export const manifestEffectNames = [
   "grant-building",
   "unlocks-recruit",
   "cost-modifier",
-  "battle-grade-modifier"
+  "battle-grade-modifier",
+  "trust-change",
+  "later-cost"
 ] as const;
 
 const signedRoll = z
@@ -189,8 +191,39 @@ export const manifestEffectSchema = z.discriminatedUnion("@type", [
       .enum(["none", "half", "all"])
       .optional()
       .meta({ description: "Whether its units are demoralized in that result instead." })
+  }),
+  typedEntry("trust-change", {
+    factionId: slugSchema.meta({ description: "The side whose trust in the item's faction moves." }),
+    amount: z
+      .number()
+      .int()
+      .refine((value) => value !== 0, "A trust change of 0 does nothing.")
+      .meta({
+        description:
+          "Points of trust (the ledger runs 0 to 100), positive or negative, applied once when the item lands. Needs a diplomacy block."
+      })
+  }).meta({
+    description:
+      "When the item lands, `factionId`'s trust in the item's faction moves by `amount`, through the same ledger and limits as every other change. The scenario's drift pulls it back over the turns that follow."
+  }),
+  typedEntry("later-cost", {
+    resources: resourcesSchema.meta({ description: "Paid at the start of each of the next `turns` turns." }),
+    turns: positiveWholeSchema.max(20)
+  }).meta({
+    description:
+      "A price that follows the item: `resources` leave the faction's stock at the start of each of the `turns` turns after it lands. What the stock cannot cover becomes a debt that the next income pays first."
   })
 ]);
+
+/** Which loader checks a scenario's manifest keeps. Lives at the scenario's top level, outside the generated manifest block. */
+export const manifestRulesSchema = z
+  .strictObject({
+    breakEvenCheck: z.boolean().default(true).meta({
+      description:
+        "true (default): an item that grants units must cost less than those units' recruit price, or carry a bonus effect besides the units, or a trade-off (trust-change below 0, later-cost, or excludedBy). The loader fails without it. Set false only while a scenario's cards are being reworked."
+    })
+  })
+  .meta({ description: "Which loader checks the scenario's manifest keeps." });
 
 const aidSchema = z
   .strictObject({
@@ -294,5 +327,5 @@ export const manifestSchema = z
   .meta({
     title: "Manifesting",
     description:
-      "Branches and items of the Manifest tree. Requirement chains are at most 3 items deep, every item is reachable, and there are no cycles (loader checks)."
+      "Branches and items of the Manifest tree. Requirement chains are at most 5 items deep, every item is reachable, and there are no cycles (loader checks)."
   });

@@ -69,6 +69,7 @@ export function checkManifest(document: Document, issues: Issues): void {
   checkSeats(document, items, issues);
   checkWindows(items, issues);
   checkUnlocksAndBuildings(document, items, issues);
+  if (document.manifestRules?.breakEvenCheck !== false) checkBreakEven(document, items, issues);
   checkPlans(manifest.plans, byId, issues);
 }
 
@@ -105,9 +106,11 @@ function checkItem(document: Document, item: Item, path: string, issues: Issues,
   // A treaty hands over the knowledge only: stock, units and buildings are given where they are earned, so a tradeable item has none.
   if (
     item.tradeable &&
-    item.effects.some((effect) => ["grant-stock", "grant-units", "grant-building"].includes(effect.kind))
+    item.effects.some((effect) =>
+      ["grant-stock", "grant-units", "grant-building", "trust-change", "later-cost"].includes(effect.kind)
+    )
   )
-    issues.add(`${path}: a tradeable item cannot grant stock, units or buildings (M3)`);
+    issues.add(`${path}: a tradeable item cannot grant stock, units or buildings, change trust or cost later (M3)`);
   if (item.setback && item.turns !== 1) issues.add(`${path}: setback item "${item.id}" takes 1 turn (M4)`);
   if (item.kind === "contested" && item.bypass.length > 0)
     issues.add(`${path}: a contested item cannot be bypassed (M3)`);
@@ -279,6 +282,17 @@ function checkEffect(document: Document, item: Item, effect: Effect, path: strin
         issues.add(`${path}: give a cost-modifier either an amount or a share (M7)`);
       break;
     }
+    case "trust-change": {
+      issues.ref(path, String(effect["factionId"]), known.factions, "faction");
+      // Without a diplomacy block there is no ledger, so the effect does nothing (a scenario may drop its diplomacy).
+      if (item.factions?.includes(String(effect["factionId"])) === true)
+        issues.add(`${path}: "${item.id}" changes a faction's trust in itself (M16)`);
+      break;
+    }
+    case "later-cost":
+      for (const resourceId of Object.keys(effect["resources"] as object))
+        issues.ref(path, resourceId, known.resources, "resource");
+      break;
     case "battle-grade-modifier":
       issues.ref(path, String(effect["gradeId"]), known.grades, "grade");
       if (effect["lossPercent"] === undefined && effect["demoralized"] === undefined)
@@ -451,6 +465,60 @@ function checkUnlocksAndBuildings(document: Document, items: readonly Item[], is
           `manifest.items: "${item.id}" needs "${String(leaf["buildingId"])}", which nobody can hold or build (M13)`
         );
     }
+  }
+}
+
+/**
+ * An item that grants units must not simply sell them at the recruit price. It passes with any one of:
+ * - its price: no resource costs more than the units' recruit price, and at least one costs less
+ *   (checked for each resource; a unit type with no recruit price has nothing to compare with, so the item is left alone);
+ * - a bonus: an effect besides grant-units (a discount, stock, a building, ...), or a trust gain (needs a diplomacy block);
+ * - a trade-off: a later-cost, an `excludedBy` (it shuts another card), or trust lost (needs a diplomacy block, and the
+ *   named side is not a declared rival of the item's owner, for whom it costs nothing).
+ */
+function checkBreakEven(document: Document, items: readonly Item[], issues: Issues): void {
+  const rivals = document.diplomacy?.trust.rivals ?? [];
+  const rivalOf = (a: string, b: string): boolean =>
+    rivals.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  for (const item of items) {
+    const grants = item.effects.flatMap((effect) => (effect.kind === "grant-units" ? [effect] : []));
+    if (grants.length === 0) continue;
+    const price: Record<string, number> = {};
+    let known = true;
+    for (const grant of grants) {
+      const cost = document.unitTypes.find((candidate) => candidate.id === grant.unitTypeId)?.recruit?.cost;
+      if (cost === undefined) known = false;
+      else for (const [id, amount] of Object.entries(cost)) price[id] = (price[id] ?? 0) + grant.count * amount;
+    }
+    if (!known) continue;
+    const owners = (item.factions ?? document.factions.map((faction) => faction.id)) as readonly string[];
+    const cheaper =
+      Object.entries(item.cost).every(([id, amount]) => amount <= (price[id] ?? 0)) &&
+      Object.entries(price).some(([id, amount]) => (item.cost[id] ?? 0) < amount);
+    const hasDiplomacy = document.diplomacy !== undefined;
+    const bonus = item.effects.some(
+      (effect) =>
+        (effect.kind !== "grant-units" && effect.kind !== "trust-change" && effect.kind !== "later-cost") ||
+        (effect.kind === "trust-change" && effect.amount > 0 && hasDiplomacy)
+    );
+    const tradeOff =
+      item.excludedBy.length > 0 ||
+      item.effects.some(
+        (effect) =>
+          effect.kind === "later-cost" ||
+          (effect.kind === "trust-change" &&
+            effect.amount < 0 &&
+            hasDiplomacy &&
+            !owners.some((owner) => rivalOf(owner, effect.factionId)))
+      );
+    if (!cheaper && !bonus && !tradeOff)
+      issues.add(
+        `manifest.items: "${item.id}" grants units for what they cost to recruit (${Object.entries(price)
+          .map(([id, amount]) => `${String(amount)} ${id}`)
+          .join(
+            ", "
+          )}); make one resource cheaper and none dearer, add a bonus effect (a discount, stock, a building, trust gained) or a trade-off (trust lost with a side that is not a rival, a later cost, or excluding another item) (M15)`
+      );
   }
 }
 

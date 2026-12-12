@@ -126,6 +126,20 @@ button {
     transform 120ms ease;
 }
 
+// A button with an icon before its one word.
+button.with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+
+  > .line-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
 // The plain button hover has the specificity of a bare `button`, so any component class that
 // sets its own background (tabs, chips, steppers, counters) keeps it. Hover is only for a pointer
 // that hovers: a tap leaves touch screens "hovering".
@@ -239,4 +253,63 @@ select {
   border-radius: 4px;
   background: hsla(39, 79%, 92%, 1);
   font-size: 0.9rem;
+}
+
+// A loading sentence's dots: `.`, `..`, `...` over a 1.2 s cycle; they keep their room so the line never shifts.
+.loading-dots > span {
+  animation-duration: 1.2s;
+  animation-iteration-count: infinite;
+  animation-timing-function: step-end;
+
+  &:nth-child(1) {
+    animation-name: loading-dot-first;
+  }
+
+  &:nth-child(2) {
+    animation-name: loading-dot-second;
+  }
+
+  &:nth-child(3) {
+    animation-name: loading-dot-third;
+  }
+}
+
+.loading-still {
+  display: none;
+}
+
+@keyframes loading-dot-first {
+  0% {
+    visibility: visible;
+  }
+}
+
+@keyframes loading-dot-second {
+  0% {
+    visibility: hidden;
+  }
+
+  33% {
+    visibility: visible;
+  }
+}
+
+@keyframes loading-dot-third {
+  0% {
+    visibility: hidden;
+  }
+
+  66% {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots {
+    display: none;
+  }
+
+  .loading-still {
+    display: inline;
+  }
 }

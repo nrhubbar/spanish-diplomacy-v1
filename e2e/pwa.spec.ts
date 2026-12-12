@@ -3,6 +3,9 @@ import { existsSync } from "node:fs";
 import { createServer } from "node:net";
 import { expect, test as base } from "@playwright/test";
 import { startButton } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/app";
+import "../src/main/i18n/en/home";
 
 // The installable app (card pwa). The service worker is registered in a production
 // build only, so this spec serves `build/dist` with `vite preview` and skips when there is no
@@ -81,7 +84,7 @@ test("the manifest is linked and valid", async ({ page, request, site }) => {
   const manifest = (await (await request.get(site + "manifest.webmanifest")).json()) as Record<string, unknown> & {
     icons: { purpose: string; sizes: string; src: string }[];
   };
-  expect(manifest["name"]).toBe("Spirit of Hegemony");
+  expect(manifest["name"]).toBe("Spirit of Hegemony"); // wording-ok: author or tool message, fixture or id, not player wording
   expect(manifest["short_name"]).toBe("Hegemony");
   expect(manifest["display"]).toBe("standalone");
   expect(manifest.icons.map((icon) => `${icon.purpose} ${icon.sizes}`)).toEqual([
@@ -130,7 +133,7 @@ test("the service worker registers and a local game starts offline", async ({ co
   await context.setOffline(true);
   await page.reload();
   await page.getByRole("button", { name: "Local" }).click();
-  await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("app.setup.title") })).toBeVisible();
   await startButton(page).click();
   await expect(page.locator(".map-vector")).toBeVisible();
 });
@@ -147,13 +150,13 @@ test("a game that cannot be fetched says so calmly, with Try again, and Reload o
   await page.getByRole("button", { name: "Local" }).click();
   const note = page.getByRole("status").filter({ hasText: "could not be loaded" });
   await expect(note).toBeVisible();
-  await expect(page.getByRole("heading", { name: "This screen could not be shown" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: t("home.error.title") })).toHaveCount(0);
+  await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
   // Back online. The browser may keep a failed module fetch for the life of the page, so Reload is the way out.
   await context.unroute(/\/assets\/install-[^/]+\.js$/u);
   await page.getByRole("button", { name: "Reload" }).click();
   await page.getByRole("button", { name: "Local" }).click();
-  await expect(page.getByRole("heading", { name: "Choose the players" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("app.setup.title") })).toBeVisible();
   await context.close();
 });

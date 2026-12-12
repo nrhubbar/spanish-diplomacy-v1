@@ -12,10 +12,8 @@ import { RegistryContext } from "../../main/hooks";
 import { CampaignMap } from "../../main/map/CampaignMap";
 import type { LayerId } from "../../main/map/layers/layerChoice";
 import {
-  activePreset,
   autoLayers,
   defaultLayers,
-  presetLayers,
   roadStyle,
   shownLayers,
   showsSubTerritoryBorders,
@@ -23,10 +21,10 @@ import {
 } from "../../main/map/layers/layerChoice";
 import { RoadLayer } from "../../main/map/layers/RoadLayer";
 import { passTitle, roadKinds, roadSegments } from "../../main/map/layers/roads";
-import { legendEntries, MapLegend } from "../../main/map/MapLegend";
 import { type MapView, staticMapView } from "../../main/map/view";
 import { mapWords } from "../../main/screens/MapScreenFrame";
 import type { ScenarioPackage } from "../../main/scenarios/loader";
+import { startGame } from "../../main/state/gameActions";
 import { mapLayersChosen } from "../../main/state/mapLayersSlice";
 import { paths } from "../../main/state/routing";
 import { emptyDraft } from "../../main/state/session";
@@ -43,6 +41,7 @@ import {
 } from "../support/support";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/shell";
+import "../../main/i18n/en/card";
 
 // The app's lazy screens, loaded before any test looks for one.
 beforeAll(preloadLazyScreens);
@@ -52,6 +51,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const logistics: readonly LayerId[] = ["units", "sub-territories", "rail", "roads"];
+const economy: readonly LayerId[] = ["units", "sub-territories"];
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 const spainPackage = (): ScenarioPackage => testRegistry().require(spainId);
 const units = (...ids: string[]): ReadonlySet<UnitId> => new Set(ids.map(unit));
@@ -63,7 +64,7 @@ function withoutSubTerritories(map: ScenarioPackage["map"]): ScenarioPackage["ma
   return bare;
 }
 
-describe("the map's hit areas (U-10)", () => {
+describe("the map's hit areas", () => {
   async function renderSpain(view: MapView, layers: readonly LayerId[] = defaultLayers) {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1280);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(704);
@@ -127,7 +128,7 @@ describe("the map's hit areas (U-10)", () => {
     expect(document.querySelector(".map-surface")).toHaveAttribute("data-max-zoom");
   });
 
-  it("names the deepest zoom it allows, and goes no deeper (U-12)", async () => {
+  it("names the deepest zoom it allows, and goes no deeper", async () => {
     await renderSpain(staticMapView);
     const surface = document.querySelector<HTMLElement>(".map-surface")!;
     const limit = Number(surface.dataset["maxZoom"]);
@@ -136,7 +137,7 @@ describe("the map's hit areas (U-10)", () => {
     expect(Number(surface.dataset["zoom"])).toBeCloseTo(limit, 1);
   });
 
-  it("prints place names at the small text size, so they grow under Large (U-3, U-4)", async () => {
+  it("prints place names at the small text size, so they grow under Large", async () => {
     const ratio = (): number => {
       const label = document.querySelector(".map-territory-labels text")!;
       return Number(label.getAttribute("font-size")) / Number(label.getAttribute("stroke-width"));
@@ -180,7 +181,7 @@ describe("the map's hit areas (U-10)", () => {
       levels_.filter((level) => level === "3" || level === "4").length;
     expect(small(out)).toBeGreaterThan(out.length / 2);
     for (const marker of document.querySelectorAll<HTMLElement>(".map-marker"))
-      expect(marker).toHaveAccessibleName(/units?, attack \d+, defence \d+|aircraft/u);
+      expect(marker).toHaveAccessibleName(/(units?|ships?), attack \d+, defence \d+|aircraft/u);
     expect(document.querySelector(".marker-fold")).toBeNull();
     for (let press = 0; press < 10; press += 1) fireEvent.keyDown(map, { key: "+" });
     expect(small(levels())).toBeLessThan(small(out));
@@ -205,10 +206,11 @@ describe("the map's hit areas (U-10)", () => {
     expect(document.querySelectorAll(".map-cities circle").length).toBeGreaterThanOrEqual(marks);
   });
 
-  it("mounts only the layers that are on (U-36)", async () => {
+  it("mounts only the layers that are on", async () => {
     const view = { ...staticMapView, outcomes: [standingBattle] };
-    await renderSpain(view, presetLayers("logistics"));
+    await renderSpain(view, logistics);
     expect(document.querySelector(".road-layer")).not.toBeNull();
+    expect(document.querySelector(".map-marker")).not.toBeNull();
     expect(document.querySelector(".battle-icon-layer")).toBeNull();
     expect(document.querySelector(".map-routes, .map-route-line")).toBeNull();
     cleanup();
@@ -218,25 +220,27 @@ describe("the map's hit areas (U-10)", () => {
     expect(document.querySelector(".rail-layer")).toBeNull();
     expect(document.querySelector(".sub-territory-labels")).toBeNull();
     expect(document.querySelector(".battle-icon-layer")).not.toBeNull();
+    // With Units off no unit marker is drawn; the battle marks follow Battles alone.
+    expect(document.querySelector(".map-marker")).toBeNull();
+    // And no marker takes room from a name: with Units off, at least as many names show.
+    const namesOff = document.querySelectorAll(".map-territory-labels text").length;
+    cleanup();
+    vi.restoreAllMocks();
+    await renderSpain(view, ["units", "battles"]);
+    expect(document.querySelectorAll(".map-territory-labels text").length).toBeLessThanOrEqual(namesOff);
   });
 });
 
-describe("layer presets and switches (U13)", () => {
-  it("opens on the Orders preset, the map as it was: rail, order lines and battles, no roads", () => {
-    expect(defaultLayers).toEqual(["sub-territories", "rail", "order-lines", "battles"]);
-    expect(activePreset(defaultLayers)).toBe("orders");
-    expect(activePreset(presetLayers("logistics"))).toBe("logistics");
-    expect(presetLayers("logistics")).toEqual(expect.arrayContaining(["rail", "roads"]));
-    expect(presetLayers("logistics")).not.toContain("order-lines");
-    expect(activePreset(presetLayers("economy"))).toBe("economy");
+describe("layer switches", () => {
+  it("opens with units, districts, rail, orders and battles on, and no roads", () => {
+    expect(defaultLayers).toEqual(["units", "sub-territories", "rail", "order-lines", "battles"]);
   });
 
-  it("matches a preset only exactly, and toggles a layer keeping the menu's order", () => {
-    expect(activePreset(["rail"])).toBeUndefined();
-    expect(activePreset([...defaultLayers, "roads"])).toBeUndefined();
+  it("toggles a layer keeping Settings' order", () => {
     const withRoads = toggleLayer(defaultLayers, "roads");
-    expect(withRoads).toEqual(["sub-territories", "rail", "roads", "order-lines", "battles"]);
+    expect(withRoads).toEqual(["units", "sub-territories", "rail", "roads", "order-lines", "battles"]);
     expect(toggleLayer(withRoads, "roads")).toEqual(defaultLayers);
+    expect(toggleLayer(defaultLayers, "units")).not.toContain("units");
   });
 
   it("switches layers on by itself while an order is given, keeping the player's choice", () => {
@@ -251,10 +255,9 @@ describe("layer presets and switches (U13)", () => {
     expect(autoLayers({ ...idle, selectedAircraftId: unit("plane") })).toEqual(["order-lines"]);
     // Destinations without a selection (a report's highlights) switch nothing on.
     expect(autoLayers({ ...idle, destinationIds: [territory("madrid")] })).toEqual([]);
-    const economy = presetLayers("economy");
     expect(
       shownLayers(economy, { ...idle, destinationIds: [territory("madrid")], selectedUnitIds: units("a") })
-    ).toEqual(["sub-territories", "rail", "roads", "order-lines"]);
+    ).toEqual(["units", "sub-territories", "rail", "roads", "order-lines"]);
     expect(shownLayers(economy, idle)).toEqual(economy);
   });
 
@@ -275,7 +278,7 @@ describe("layer presets and switches (U13)", () => {
   });
 });
 
-describe("roads and passes from the links (U8)", () => {
+describe("roads and passes from the links", () => {
   it("joins the towns of linked sub-territories, naming passes", () => {
     const { map, scenario } = spainPackage();
     const segments = roadSegments(scenario, map);
@@ -283,7 +286,7 @@ describe("roads and passes from the links (U8)", () => {
     expect(segments.some((segment) => segment.level === "main")).toBe(true);
     expect(segments.some((segment) => segment.level === "track")).toBe(true);
     const passes = segments.flatMap((segment) => (segment.pass === undefined ? [] : [segment.pass]));
-    expect(passes).toContain("Somosierra, mountain pass");
+    expect(passes).toContain(t("card.factPass", { name: "Somosierra, mountain" }));
     expect(roadKinds(scenario)).toEqual({ main: true, pass: true, track: true });
   });
 
@@ -319,8 +322,8 @@ describe("roads and passes from the links (U8)", () => {
     expect(lines.length).toBeGreaterThan(50);
     expect(container.querySelector(".road-line[data-level='track']")).toHaveAttribute("stroke-dasharray", "3 3");
     expect(container.querySelector(".road-line[data-level='main']")).not.toHaveAttribute("stroke-dasharray");
-    const pass = screen.getByRole("img", { name: "Somosierra, mountain pass" });
-    expect(pass.querySelector("title")).toHaveTextContent("Somosierra, mountain pass");
+    const pass = screen.getByRole("img", { name: t("card.factPass", { name: "Somosierra, mountain" }) });
+    expect(pass.querySelector("title")).toHaveTextContent(t("card.factPass", { name: "Somosierra, mountain" }));
     await userEvent.click(pass);
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -352,36 +355,11 @@ describe("roads and passes from the links (U8)", () => {
   });
 });
 
-describe("the legend follows the layers (U13)", () => {
-  it("names roads and passes only with Roads on, and drops rail, order lines and battles when off", () => {
-    const { scenario } = spainPackage();
-    const state = initialGameState(scenario);
-    const order = {
-      factionId: faction("republic"),
-      from: territory("madrid"),
-      kind: "move" as const,
-      to: territory("castilla-la-mancha"),
-      unitId: unit("x")
-    };
-    const view = { ...staticMapView, plannedOrders: [order] };
-    const orders = legendEntries(scenario, state, view);
-    expect(orders).toEqual(expect.arrayContaining(["planned", "rail"]));
-    expect(orders).not.toContain("main-road");
-    const logistics = legendEntries(scenario, state, view, presetLayers("logistics"));
-    expect(logistics).toEqual(expect.arrayContaining(["rail", "main-road", "track", "pass"]));
-    expect(logistics).not.toContain("planned");
-    render(<MapLegend game={state} layers={presetLayers("logistics")} scenario={scenario} view={view} />);
-    expect(screen.getByText(t("shell.legend.mainRoad"))).toBeInTheDocument();
-    expect(screen.getByText(t("shell.legend.pass")).querySelector(".legend-pass")).not.toBeNull();
-  });
-});
-
-describe("the map layers (U13)", () => {
+describe("the map layers", () => {
   it("keeps the player's choice in the store, so it survives the map remounting", async () => {
     const registry = shippedRegistry();
     const { scenario } = registry.require(spainId);
     const store = testStore({
-      briefing: { autoOpenedFor: scenario.factions.map((entry) => entry.id) },
       game: {
         session: {
           draft: emptyDraft,
@@ -412,8 +390,19 @@ describe("the map layers (U13)", () => {
     expect(screen.queryByText("Layers")).toBeNull();
     expect(document.querySelector(".road-layer")).toBeNull();
     act(() => {
-      store.dispatch(mapLayersChosen(presetLayers("logistics")));
+      store.dispatch(mapLayersChosen(logistics));
     });
     expect(document.querySelector(".road-layer")).not.toBeNull();
+  });
+});
+
+describe("the layers choice and a new game", () => {
+  it("switches Units back on when a game starts, whatever was chosen", () => {
+    const store = testStore();
+    store.dispatch(mapLayersChosen(["battles"]));
+    store.dispatch(startGame());
+    expect(store.getState().mapLayers.chosen).toEqual(["units", "battles"]);
+    store.dispatch(startGame());
+    expect(store.getState().mapLayers.chosen).toEqual(["units", "battles"]);
   });
 });

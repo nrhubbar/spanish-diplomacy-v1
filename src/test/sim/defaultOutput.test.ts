@@ -23,6 +23,6 @@ describe("a run without --record", () => {
     expect(readFileSync(join(dir, "games.jsonl"), "utf8")).toBe(golden("games.jsonl"));
     expect(readFileSync(join(dir, "summary.json"), "utf8")).toBe(golden("summary.json"));
     expect(run.out.join("").replace(dir, "OUT")).toBe(golden("stdout.txt"));
-    expect(run.err.join("")).toBe("sim: 2 games on 2 worker threads\nsim: 1/2\nsim: 2/2\n");
+    expect(run.err.join("")).toBe("sim: 2 games on 2 worker threads\nsim: 1/2\nsim: 2/2\n"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 });

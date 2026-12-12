@@ -228,7 +228,7 @@
         "bavaria"
       ],
       "cost": {
-        "funds": 10,
+        "funds": 9,
         "manpower": 6
       },
       "turns": 3,
@@ -253,7 +253,7 @@
           }
         }
       ],
-      "note": "Design note: A full division was within the electorate's means only with French help. Priced 16 by the table."
+      "note": "Design note: A full division was within the electorate's means only with French help. Priced 16 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "bavaria-chevaulegers",
@@ -265,7 +265,7 @@
         "bavaria"
       ],
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 2
       },
       "turns": 2,
@@ -291,7 +291,7 @@
           }
         }
       ],
-      "note": "Design note: The chevaulegers were Bavaria's best arm; this is the price of a new brigade. Priced 11 by the table."
+      "note": "Design note: The chevaulegers were Bavaria's best arm; this is the price of a new brigade. Priced 11 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "bavaria-ingolstadt-works",

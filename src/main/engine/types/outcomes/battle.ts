@@ -64,6 +64,8 @@ export type CombatModifier =
   | { readonly kind: "weather"; readonly roll: number; readonly weatherId: WeatherId }
   /** An amphibious assault. */
   | { readonly kind: "amphibious"; readonly roll: number }
+  /** An army at sea attacked by a fleet: the attacker's roll gains the army's at-sea penalty. */
+  | { readonly kind: "at-sea"; readonly roll: number }
   /** Every attacking ground unit crossed a mountain pass, named `name`, into the territory. */
   | { readonly kind: "pass"; readonly name: string; readonly roll: number }
   /** Aircraft on Air Support for the side that won the air (or flew unopposed). */
@@ -284,6 +286,8 @@ export interface ArmyStory {
  * out), the two sides are at war in that turn's resolution and fight there. Public.
  */
 export interface Crisis {
+  /** Set when a treaty handing the place over began it: the holder may not have entered the place yet. */
+  readonly cause?: "hand-over";
   /** The last turn to settle it: unsettled when that turn resolves, the two are at war and fight there. */
   readonly deadlineTurn: number;
   /** The side holding the place: it may grant the other Military Access. */

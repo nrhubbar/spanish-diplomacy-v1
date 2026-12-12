@@ -97,7 +97,7 @@ function withSite(state: GameState, id: string, changes: Partial<SubTerritorySta
   return { ...state, subTerritories: { ...state.subTerritories, [id]: { ...site, ...changes } } };
 }
 
-describe("territory battles with three factions (M19, C3)", () => {
+describe("territory battles with three factions", () => {
   it("makes the capital holder the standing entrant of an empty territory, whatever its attack", () => {
     // Extremadura: Badajoz, its capital, is the Republic's; Caceres the North's.
     const { scenario: board, state } = southern([
@@ -130,7 +130,7 @@ describe("territory battles with three factions (M19, C3)", () => {
     ]);
   });
 
-  it("does not let a capital holder stand with only a general entering (D27.1)", () => {
+  it("does not let a capital holder stand with only a general entering", () => {
     // Under `allowance` such an army is held back at step 1; `single-step` lets it reach the front.
     const singleStep = builtInModuleRegistry.require("movement", "single-step");
     const plain: Scenario = {
@@ -234,8 +234,8 @@ describe("territory battles with three factions (M19, C3)", () => {
   });
 });
 
-describe("standing battles (M27, C2, C3)", () => {
-  it("without stored roles, has the capital holder defend against each other side, strongest first (item 23, note 7)", () => {
+describe("standing battles", () => {
+  it("without stored roles, has the capital holder defend against each other side, strongest first", () => {
     const { scenario: board, state: withRoles } = field([
       { faction: "republic", id: "r1", territory: "andalucia", type: "infantry-regiment" },
       { faction: "republic", id: "r2", territory: "andalucia", type: "infantry-regiment" },
@@ -262,7 +262,7 @@ describe("standing battles (M27, C2, C3)", () => {
     ]);
   });
 
-  it("lets the stored attacker attack, with no tie-break, when the attacks are equal (item 23)", () => {
+  it("lets the stored attacker attack, with no tie-break, when the attacks are equal", () => {
     const { scenario: board, state } = field([
       { faction: "republic", id: "r1", territory: "andalucia", type: "infantry-regiment" },
       { faction: "south", id: "s1", territory: "andalucia", type: "infantry-regiment" }
@@ -294,7 +294,7 @@ describe("standing battles (M27, C2, C3)", () => {
   });
 });
 
-describe("fatigue and rest without a partition module (D20-8)", () => {
+describe("fatigue and rest without a partition module", () => {
   it("reads contested ground from shared armies: no quiet turn there, a quiet one elsewhere", () => {
     const none = builtInModuleRegistry.require("partition", "none");
     const plain: Scenario = {
@@ -321,7 +321,7 @@ describe("fatigue and rest without a partition module (D20-8)", () => {
   });
 });
 
-describe("air missions (U2, U3)", () => {
+describe("air missions", () => {
   const raid = (subTerritoryId: string) =>
     mission("republic", "rep-breguet-bombers", { kind: "raid", subTerritoryId: subTerritoryId as SubTerritoryId });
   const buildingHitSeed = (() => {
@@ -391,7 +391,7 @@ describe("air missions (U2, U3)", () => {
   });
 });
 
-describe("replacement generals (D7, D27.7)", () => {
+describe("replacement generals", () => {
   const pending = (state: GameState, factionId: string, generalId: string): GameState => ({
     ...state,
     generals: {
@@ -442,7 +442,7 @@ describe("replacement generals (D7, D27.7)", () => {
   });
 });
 
-describe("air mission and sack validation (U2, U5)", () => {
+describe("air mission and sack validation", () => {
   const raid = (unitId: string, subTerritoryId: string) =>
     mission("republic", unitId, { kind: "raid", subTerritoryId: subTerritoryId as SubTerritoryId });
 

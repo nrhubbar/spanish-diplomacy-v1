@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 // A class component cannot use hooks: it reads the words when it renders.
 import { t } from "../i18n";
 import "../i18n/en/home";
+import { LucideIcon } from "./icons/lucide";
 
 interface ErrorBoundaryProps {
   readonly children: ReactNode;
@@ -36,12 +37,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <h1 id="error-title">{t("home.error.title")}</h1>
         <p className="screen-copy">{t("home.error.copy")}</p>
         <button
+          className="with-icon"
           onClick={() => {
             this.setState({ failed: false });
             this.props.onReset();
           }}
           type="button"
         >
+          <LucideIcon name="house" />
           {t("home.error.home")}
         </button>
       </main>

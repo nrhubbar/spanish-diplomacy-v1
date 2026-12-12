@@ -1,53 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
-import type { PlanningContext } from "../../main/ai/orders/planner";
+import { describe, expect, it } from "vitest";
+import { generateComputerSubmission } from "../../main/ai/computerPlayer";
+import { seededRandom } from "../../main/engine/random";
+import { viewFor } from "../../main/engine/visibility";
 import { initialGameState } from "../../main/engine/resolution";
-import type {
-  FactionId,
-  GameState,
-  SubTerritoryId,
-  TurnOutcome,
-  TurnResolutionResult,
-  UnitId,
-  UnitTypeId
-} from "../../main/engine/types";
+import type { FactionId, GameState, SubTerritoryId, TurnOutcome, UnitId, UnitTypeId } from "../../main/engine/types";
 import { playerView } from "../../main/game/projection";
-import { createGame, outcomesSeen, turnRecord } from "../../main/game/service";
+import { computerMemory, createGame, outcomesSeen, turnRecord } from "../../main/game/service";
 import type { GameRecord, Seat } from "../../main/game/types";
-import {
-  commanded,
-  endedWith,
-  faction,
-  spainWithAir,
-  territory,
-  testEntropy,
-  testGame,
-  testPlayer
-} from "../support/support";
+import { endedWith, faction, spainWithAir, territory, testEntropy, testGame, testPlayer } from "../support/support";
 import { seededEntropy } from "../../sim/entropy";
-
-// A spy on the last planner: it receives the computer player's whole planning context.
-const contexts: PlanningContext[] = [];
-vi.mock("../../main/ai/orders/sack", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../main/ai/orders/sack")>();
-  return {
-    ...actual,
-    planSackings: (context: PlanningContext) => {
-      contexts.push(context);
-      return actual.planSackings(context);
-    }
-  };
-});
-
-// A turn that ends on a board the test made, so the next one is planned on it.
-const staged = vi.hoisted((): { result?: unknown } => ({}));
-vi.mock("../../main/engine/resolution", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../main/engine/resolution")>();
-  return {
-    ...actual,
-    resolveTurn: (...args: Parameters<typeof actual.resolveTurn>) =>
-      (staged.result as TurnResolutionResult | undefined) ?? actual.resolveTurn(...args)
-  };
-});
 
 const scenario = spainWithAir();
 const republic = faction("republic");
@@ -138,29 +99,15 @@ function game(seatOf: (factionId: FactionId) => Seat): GameRecord {
 const turnTwo = () =>
   turnRecord(scenario, { ...initialGameState(scenario), turnNumber: 2 }, privateOutcomes(), testEntropy);
 
-describe("a computer player's memory (CT-37, CT-38, M1)", () => {
+describe("a computer player's memory", () => {
   it("plans on its own treasury, queues and training, and remembers only what it saw on each turn", () => {
     const start = game(() => computer);
-    const before: GameRecord = { ...start, state: { ...start.state, turnNumber: 5 }, turns: [turnTwo()] };
-    // Turn 5 ends on the busy board, under the Republic's reveal, with private outcomes of its own.
-    staged.result = {
-      cityChanges: [],
-      controlChanges: [],
-      finalState: { ...busyState(), turnNumber: 5 },
-      outcomes: privateOutcomes(),
-      progress: [],
-      subTerritoryChanges: [],
-      submittedOrders: []
-    } satisfies TurnResolutionResult;
-    contexts.length = 0;
-    try {
-      commanded(scenario, before, { kind: "advance", turnNumber: 5 });
-    } finally {
-      delete staged.result;
-    }
-    expect(contexts.map((context) => context.factionId)).toEqual(scenario.factions.map((entry) => entry.id));
-    for (const context of contexts) {
-      const { factionId, memory, state } = context;
+    // Turn 5 ended on the busy board, under the Republic's reveal, with private outcomes of its own.
+    const fifth = turnRecord(scenario, { ...busyState(), turnNumber: 5 }, privateOutcomes(), testEntropy);
+    const record: GameRecord = { ...start, state: busyState(), turns: [turnTwo(), fifth] };
+    for (const { id: factionId } of scenario.factions) {
+      const { history, previousOutcomes } = computerMemory(record, factionId);
+      const state = viewFor(scenario, record.state, factionId);
       expect(state.turnNumber).toBe(6);
       const revealedHolders = factionId === republic ? [north] : [];
       expect(Object.keys(state.treasuries).sort(), factionId).toEqual([factionId, ...revealedHolders].sort());
@@ -173,14 +120,14 @@ describe("a computer player's memory (CT-37, CT-38, M1)", () => {
           .every((item) => item.factionId === factionId || (factionId === republic && item.factionId === north))
       ).toBe(true);
       expect(state.reveals.every((reveal) => reveal.viewerFactionId === factionId)).toBe(true);
-      expect(memory.history).toHaveLength(2);
-      const [second, fifth] = memory.history ?? [];
+      expect(history).toHaveLength(2);
+      const [second, last] = history ?? [];
       // Turn 2 is remembered as it was seen then: the Republic's reveal now opens none of it.
       expect(second?.map(ownerOf), factionId).toEqual([factionId, factionId, factionId]);
       // Turn 5 ended under the reveal, so the Republic also saw the others' training in Aragon and its holder's income, never their recon.
-      expect(fifth?.filter((outcome) => ownerOf(outcome) === factionId)).toHaveLength(3);
+      expect(last?.filter((outcome) => ownerOf(outcome) === factionId)).toHaveLength(3);
       expect(
-        fifth?.filter((outcome) => ownerOf(outcome) !== factionId).map((outcome) => [ownerOf(outcome), outcome.kind]),
+        last?.filter((outcome) => ownerOf(outcome) !== factionId).map((outcome) => [ownerOf(outcome), outcome.kind]),
         factionId
       ).toEqual(
         factionId === republic
@@ -191,8 +138,16 @@ describe("a computer player's memory (CT-37, CT-38, M1)", () => {
             ]
           : []
       );
-      expect(memory.previousOutcomes).toEqual(memory.history?.at(-1));
+      expect(previousOutcomes).toEqual(last);
     }
+  });
+
+  it("plans only on what its faction can see: the whole board and the faction's own view give the same orders", () => {
+    const state = busyState();
+    for (const { id: factionId } of scenario.factions)
+      expect(generateComputerSubmission(scenario, state, factionId, seededRandom(3))).toEqual(
+        generateComputerSubmission(scenario, viewFor(scenario, state, factionId), factionId, seededRandom(3))
+      );
   });
 
   it("gives a planning player's view the same history, holding no other viewer's view", () => {
@@ -227,7 +182,7 @@ describe("a computer player's memory (CT-37, CT-38, M1)", () => {
   });
 });
 
-describe("history written as turns resolve (M1, D7)", () => {
+describe("history written as turns resolve", () => {
   it("opens a recon's reveal for its own turn only", () => {
     // Every seat is held by hand, so nothing but the recon is ordered and no fighter meets it.
     const recon = {

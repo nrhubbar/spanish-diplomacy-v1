@@ -203,7 +203,7 @@ describe("map geometry", () => {
   });
 
   it("writes compact relative path data for the rounded outline", () => {
-    expect(pathData([square(0, 0, 1.25), [{ x: 0, y: 0 }]], 1)).toBe("M0 0l1.3 0 0 1.3-1.3 0z");
+    expect(pathData([square(0, 0, 1.25), [{ x: 0, y: 0 }]], 1)).toBe("M0 0l1.3 0 0 1.3-1.3 0z"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       pathData(
         [
@@ -215,7 +215,7 @@ describe("map geometry", () => {
         ],
         1
       )
-    ).toBe("M0 2l10 0 90-5z");
+    ).toBe("M0 2l10 0 90-5z"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(
       pathData(
         [
@@ -227,7 +227,7 @@ describe("map geometry", () => {
         ],
         0
       )
-    ).toBe("M10 20l20 0 0 20z");
+    ).toBe("M10 20l20 0 0 20z"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 });
 

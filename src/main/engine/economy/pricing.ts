@@ -4,9 +4,9 @@
  *
  * A first price is what the item's effect is worth per turn, times the payback turns, rounded to whole
  * Funds-equivalent. Every number lives in `PriceConstants`, passed in as data; `DEFAULT_PRICE_CONSTANTS`
- * mirrors the spec. Effect and clause type names are the proposal's (Manifesting and Diplomacy);
- * they must be aligned with `manifest-engine`'s and `treaty-engine`'s types when those cards merge.
+ * mirrors the spec, and a scenario's optional `pricing` block overrides it through `priceConstantsOf`.
  */
+import type { Scenario } from "../types";
 
 /** The constants the table is built from. Numbers marked PROPOSED in the spec are here so scenario data can override them. */
 export interface PriceConstants {
@@ -48,6 +48,15 @@ export const DEFAULT_PRICE_CONSTANTS: PriceConstants = Object.freeze({
   minimumPrice: 1
 });
 
+/** The scenario's price constants: the defaults, the game length from `victory.endTurn`, then its `pricing` block. */
+export function priceConstantsOf(scenario: Scenario): PriceConstants {
+  return {
+    ...DEFAULT_PRICE_CONSTANTS,
+    gameTurns: scenario.victory.endTurn ?? DEFAULT_PRICE_CONSTANTS.gameTurns,
+    ...scenario.pricing
+  };
+}
+
 export interface PriceContext {
   readonly constants: PriceConstants;
 }
@@ -84,7 +93,7 @@ export type PricedClause =
   | { readonly type: "hand-over-ground"; readonly incomeFundsPerTurn: number }
   | { readonly type: "give-manifest-item"; readonly itemPrice: number; readonly onPlan: boolean }
   | { readonly type: "passage"; readonly threatFundsPerTurn: number; readonly turns: number }
-  | { readonly type: "trade-agreement"; readonly smallerPartnerIncomeFunds: number }
+  | { readonly type: "trade-agreement"; readonly partnerIncomeFunds: number }
   | { readonly type: "subsidy"; readonly fundsPerTurn: number }
   | {
       readonly type: "non-aggression";
@@ -255,9 +264,7 @@ export function suggestedPrice(item: PricedItem, context: PriceContext): number 
       );
     case "trade-agreement": {
       // The gain is rounded down before it is paid out over the payback turns.
-      const gain = Math.floor(
-        c.tradeRate * nonNegative("smallerPartnerIncomeFunds", item.smallerPartnerIncomeFunds) + FLOAT_EPSILON
-      );
+      const gain = Math.floor(c.tradeRate * nonNegative("partnerIncomeFunds", item.partnerIncomeFunds) + FLOAT_EPSILON);
       return flow(gain);
     }
     case "subsidy":

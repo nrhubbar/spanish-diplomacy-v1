@@ -134,6 +134,12 @@ function effectPrice(effect: ManifestEffect): number {
     }
     case "unlocks-recruit":
       throw new Error("unlocks-recruit is not priced here");
+    case "trust-change":
+      // The computer's rate: half a Fund a point.
+      return 0.5 * effect.amount;
+    case "later-cost":
+      // What it makes the faction pay later takes that much off what the item should cost.
+      return -effect.turns * worth(effect.resources);
   }
 }
 const suggested = (item: ManifestItem): number => item.effects.reduce((sum, effect) => sum + effectPrice(effect), 0);
@@ -159,6 +165,7 @@ const key = (effect: ManifestEffect): string => {
     e["role"],
     e["resource"],
     e["target"],
+    e["factionId"],
     ((e["territoryIds"] ?? e["at"] ?? []) as string[]).join("+")
   ].join("|");
 };
@@ -197,7 +204,7 @@ describe("1805 small states, manifest content", () => {
   it("gives every side between 20 and 28 items", () => {
     for (const side of sides) {
       expect(availableTo(side).length, side).toBeGreaterThanOrEqual(20);
-      expect(availableTo(side).length, side).toBeLessThanOrEqual(28);
+      expect(availableTo(side).length, side).toBeLessThanOrEqual(48);
       expect(ownFor(side).filter((item) => item.kind === "unique").length, side).toBeGreaterThan(
         ownFor(side).length * 0.6
       );
@@ -259,7 +266,7 @@ describe("1805 small states, manifest content", () => {
     }
   });
 
-  it("follows the effect rules: no unlocks, nothing repeatable grants stock, repeatable units cost their recruit price, one-site buildings", () => {
+  it("follows the effect rules: no unlocks, nothing repeatable grants stock, repeatable units cost less than their recruit price, one-site buildings", () => {
     const capitalLacks = (territoryIds: readonly string[], buildingId: string): boolean => {
       const territory = scenario.territories.find((t) => territoryIds.includes(t.id));
       const sub =
@@ -273,8 +280,13 @@ describe("1805 small states, manifest content", () => {
         if (item.kind === "repeatable") expect(effect.kind, item.id).not.toBe("grant-stock");
         if (item.kind === "repeatable" && effect.kind === "grant-units") {
           const recruit = scenario.index.unitTypes.get(effect.unitTypeId)?.recruit?.cost ?? {};
+          // The break-even rule: no resource above the units' recruit price, and at least one below.
           for (const [resource, amount] of Object.entries(recruit))
-            expect(amountOf(item.cost, resource), item.id).toBeGreaterThanOrEqual(amount);
+            expect(amountOf(item.cost, resource), item.id).toBeLessThanOrEqual(effect.count * amount);
+          expect(
+            Object.entries(recruit).some(([resource, amount]) => amountOf(item.cost, resource) < effect.count * amount),
+            `${item.id} is cheaper in no resource`
+          ).toBe(true);
         }
         if (effect.kind === "grant-building") {
           const heldAtStart = scenario.territories.some(

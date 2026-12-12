@@ -6,6 +6,7 @@ import { initialGameState } from "../../../main/engine/resolution";
 import type { BuildingId, DevelopmentId, SiteProject, UnitTypeId } from "../../../main/engine/types";
 import { projectStats, projectTitle, unitTypeStats } from "../../../main/presentation/economy/typeInfo";
 import { faction, spainWithAir } from "../../support/support";
+import "../../../main/i18n/en/common";
 
 /** The rows of the info pane of a unit type and of a building, read from the scenario. */
 
@@ -90,9 +91,11 @@ describe("the info pane of a building", () => {
   it("gives every effect kind its row with its numbers", () => {
     expect(valueOf(rows(building("depot")), t("info.buildReplenish"))).toMatch(/costs 25% less/u);
     expect(valueOf(rows(building("hospital")), t("info.buildReplenish"))).toMatch(/25% more/u);
-    expect(valueOf(rows(building("rail-yard")), t("info.buildRailPlaces"))).toBe("+2 units a turn by rail");
+    expect(valueOf(rows(building("rail-yard")), t("info.buildRailPlaces"))).toBe(
+      t("common.effect.railUnits", { count: 2 })
+    );
     expect(valueOf(rows(building("airfield")), t("info.buildAirfield"))).toBe("bases aircraft");
-    expect(valueOf(rows(building("paved-airfield")), t("info.buildWeather"))).toBe("flies in Mud and Snow");
+    expect(valueOf(rows(building("paved-airfield")), t("info.buildWeather"))).toBe(t("common.effect.allWeather"));
     expect(valueOf(rows(building("fortifications")), t("info.buildDefence"))).toBe("+2 defence");
     expect(valueOf(rows(building("foreign-office")), t("info.buildManifest"))).toBe("+1 Manifest slot");
   });
@@ -115,7 +118,9 @@ describe("the info pane of a building", () => {
     expect(valueOf(farms, t("info.buildLevels"))).toMatch(/levels?$/u);
     expect(valueOf(farms, t("info.unitCost"))).toMatch(/\d/u);
     const factory = rows({ developmentId: "factory" as DevelopmentId, kind: "development" });
-    expect(valueOf(factory, t("info.buildRecruitOrders"))).toBe("+1 Recruit order a turn");
+    expect(valueOf(factory, t("info.buildRecruitOrders"))).toBe(
+      t("common.effect.yields", { amount: "+1", resource: "Recruit order" })
+    );
     expect(valueOf(factory, t("info.buildWhere"))).toBe(t("info.buildWhereCity"));
   });
 
@@ -135,6 +140,6 @@ describe("the info pane of a building", () => {
     } as unknown as typeof scenario;
     const none = projectStats(bare, state, republic, { improvement: "rail", kind: "improvement" });
     expect(none.map((row) => row.label)).toEqual([t("info.buildRailPlaces")]);
-    expect(none[0]?.value).toBe("+0 units a turn by rail");
+    expect(none[0]?.value).toBe(t("common.effect.railUnits", { count: 0 }));
   });
 });

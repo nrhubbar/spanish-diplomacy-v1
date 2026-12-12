@@ -20,6 +20,9 @@ import { airBands, airBattleFor, airBattleView } from "../../main/presentation/b
 import { unitName } from "../../main/presentation/words/names";
 import { BattleAir } from "../../main/screens/report/BattleAir";
 import { faction, move, spainWithAir, territory, unit } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/air";
+import "../../main/i18n/en/battleStory";
 
 /** The air battle on the battle card. */
 
@@ -75,7 +78,7 @@ describe("the air battle in words (presentation/battle/air)", () => {
     expect(view.ledger.rows.map((row) => row.value)).toEqual([1, 2, -2, -3]);
     expect(view.ledger.rows[0]?.label).toMatch(/ on Air Support · attackers$/u);
     expect(view.ledger.rows[2]?.label).toMatch(/ on Patrol · defenders$/u);
-    expect(view.ledger.rows[3]?.label).toBe("Anti-air in Castilla y León · defenders");
+    expect(view.ledger.rows[3]?.label).toBe(t("air.antiAir", { territory: "Castilla y León · defenders" }));
     expect(view.bands.map(({ hit, range }) => [range, hit])).toEqual([
       ["0–3", false],
       ["4–8", false],
@@ -84,16 +87,16 @@ describe("the air battle in words (presentation/battle/air)", () => {
       ["18–20", false]
     ]);
     expect(view.bands.map(({ effect, name }) => `${name}: ${effect}`)).toEqual([
-      "Defender commands the air: Defenders get Air Support. Attackers lose one aircraft.",
-      "Defender holds the edge: Defenders get Air Support. Attackers are driven off.",
-      "Contested sky: No Air Support. Every aircraft returns home.",
-      "Attacker holds the edge: Attackers get Air Support. Defenders are driven off.",
-      "Attacker commands the air: Attackers get Air Support. Defenders lose one aircraft."
+      "Defender commands the air: Defenders get Air Support. Attackers lose one aircraft.", // wording-ok: air result names come from the scenario data
+      "Defender holds the edge: Defenders get Air Support. Attackers are driven off.", // wording-ok: air result names come from the scenario data
+      "Contested sky: No Air Support. Every aircraft returns home.", // wording-ok: air result names come from the scenario data
+      "Attacker holds the edge: Attackers get Air Support. Defenders are driven off.", // wording-ok: air result names come from the scenario data
+      "Attacker commands the air: Attackers get Air Support. Defenders lose one aircraft." // wording-ok: air result names come from the scenario data
     ]);
     expect(view.results).toEqual([
-      "Republican Government's aircraft returned home.",
-      "Republican Government gave no Air Support.",
-      "Northern Insurgent Command's aircraft returned home."
+      t("air.home", { side: "Republican Government" }),
+      t("air.noSupportGiven", { side: "Republican Government" }),
+      t("air.home", { side: "Northern Insurgent Command" })
     ]);
   });
 
@@ -111,8 +114,16 @@ describe("the air battle in words (presentation/battle/air)", () => {
       { aircraftLost: { attacker: 0, defender: 0 }, name: "b", support: "attacker", upTo: 20 }
     ] as const;
     expect(airBands(rows, 0).map(({ effect, hit, range }) => [range, hit, effect])).toEqual([
-      ["0", true, "No Air Support. Attackers lose 2 aircraft. Defenders lose one aircraft."],
-      ["1–20", false, "Attackers get Air Support. Defenders are driven off."]
+      [
+        "0",
+        true,
+        [
+          t("air.bandNoSupport"),
+          t("air.bandAttackersLose", { count: 2 }),
+          t("air.bandDefendersLose", { count: 1 })
+        ].join(" ")
+      ],
+      ["1–20", false, [t("air.bandAttackersSupport"), t("air.bandDefendersDriven")].join(" ")]
     ]);
     const airless = { ...scenario };
     delete airless.air;
@@ -129,29 +140,26 @@ describe("the air battle in words (presentation/battle/air)", () => {
     expect(results(19, [bombers, fighters], [], 3)).toEqual([wins]);
     expect(results(13, [bombers, fighters], [plane("north-leon-recon", "patrol", 2, 0, north)], 0)).toEqual([
       wins,
-      "Northern Insurgent Command's aircraft were driven off."
+      t("air.driven", { side: "Northern Insurgent Command" })
     ]);
     // The attacker commands the air: the defender loses its weakest in the air, and the rest are driven off.
     const [recon, junkers] = ["north-leon-recon", "south-ju52-bombers"].map((id) => unitName(scenario, unit(id)));
     expect(results(20, [bombers, fighters], defending, 0)).toEqual([
       wins,
       `Northern Insurgent Command lost ${String(junkers)}, shot down.`,
-      "Northern Insurgent Command's other aircraft were driven off.",
-      "Northern Insurgent Command gave no Air Support."
+      t("air.drivenOther", { side: "Northern Insurgent Command" }),
+      t("air.noSupportGiven", { side: "Northern Insurgent Command" })
     ]);
     expect(results(20, [bombers, fighters], [defending[0]!], 0)).toEqual([
       wins,
       `Northern Insurgent Command lost ${String(recon)}, shot down.`
     ]);
     const lost = `Republican Government lost ${unitName(scenario, bombers.unitId)}, shot down.`;
-    expect(results(3, [bombers], [], 3)).toEqual([
-      lost,
-      "Northern Insurgent Command won the air but had no Air Support to give."
-    ]);
+    expect(results(3, [bombers], [], 3)).toEqual([lost, t("air.wonNoSupport", { side: "Northern Insurgent Command" })]);
     expect(results(5, [bombers], defending, 0)).toEqual([
-      "Republican Government's aircraft were driven off.",
-      "Republican Government gave no Air Support.",
-      "Northern Insurgent Command got Air Support, +7 from 2 aircraft on the defence roll."
+      t("air.driven", { side: "Republican Government" }),
+      t("air.noSupportGiven", { side: "Republican Government" }),
+      t("air.supportDefence", { sides: "Northern Insurgent Command", sum: "+7 from 2 aircraft" })
     ]);
     // A side can be two factions: each is named by its own aircraft.
     const allied = [
@@ -159,18 +167,21 @@ describe("the air battle in words (presentation/battle/air)", () => {
       plane("south-ju52-bombers", "support", 1, 4, faction("south"))
     ];
     expect(results(5, [bombers], allied, 0)[2]).toBe(
-      "Northern Insurgent Command and Southern Insurgent Command got Air Support, +7 from 2 aircraft on the defence roll."
+      t("air.supportDefence", {
+        sides: "Northern Insurgent Command and Southern Insurgent Command",
+        sum: "+7 from 2 aircraft"
+      })
     );
     expect(results(13, [bombers, fighters], allied, 0).slice(1)).toEqual([
-      "Northern Insurgent Command's aircraft were driven off.",
-      "Northern Insurgent Command gave no Air Support.",
-      "Southern Insurgent Command's aircraft were driven off.",
-      "Southern Insurgent Command gave no Air Support."
+      t("air.driven", { side: "Northern Insurgent Command" }),
+      t("air.noSupportGiven", { side: "Northern Insurgent Command" }),
+      t("air.driven", { side: "Southern Insurgent Command" }),
+      t("air.noSupportGiven", { side: "Southern Insurgent Command" })
     ]);
     const patrol = plane("rep-ni52-fighters", "patrol", 2, 0);
     expect(results(15, [patrol], [plane("north-leon-recon", "patrol", 2, 0, north)], 0)).toEqual([
-      "Republican Government won the air but had no Air Support to give.",
-      "Northern Insurgent Command's aircraft were driven off."
+      t("air.wonNoSupport", { side: "Republican Government" }),
+      t("air.driven", { side: "Northern Insurgent Command" })
     ]);
     // An aircraft that adds nothing to its side's roll has no line.
     expect(airBattleView(scenario, outcome(12, [{ ...bombers, airRoll: 0 }], [], 3)).ledger.rows).toHaveLength(1);
@@ -201,13 +212,13 @@ describe("the air battle in words (presentation/battle/air)", () => {
     expect(section.querySelectorAll("[aria-current]")).toHaveLength(1);
     expect(section.querySelector("[aria-current]")).toHaveTextContent("Contested sky");
     expect(section.querySelector(".battle-outcome")).toHaveTextContent("Outcome: 12");
-    expect(within(section).getByText("Republican Government's aircraft returned home.")).toBeVisible();
+    expect(within(section).getByText(t("air.home", { side: "Republican Government" }))).toBeVisible();
     rerender(<BattleAir air={outcome(1, [bombers], [], 3)} scenario={scenario} />);
     expect(screen.getByText("(−1, counted as 0)")).toBeVisible();
   });
 });
 
-describe("the battle card in a turn (U10, R11)", () => {
+describe("the battle card in a turn", () => {
   const aaId = raisedUnitId(north, "anti-air-battery" as UnitTypeId, 1);
   const raised: RaisedUnitDefinition = {
     factionId: north,

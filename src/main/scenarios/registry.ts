@@ -23,6 +23,8 @@ export interface TerrainLayerAsset {
 
 export interface MapAssets {
   readonly geometrySvg: string;
+  /** The sea zones' SVG, when the map draws zones the scenario lists. */
+  readonly seaZonesSvg?: string;
   readonly terrain?: { readonly layers: readonly TerrainLayerAsset[] };
   readonly unitSymbols: ReadonlyMap<UnitTypeId, string>;
 }
@@ -153,6 +155,14 @@ export function createScenarioRegistry(...sourceSets: readonly PackageSources[])
         const geometrySvg = await loadRaw(map.geometryPath);
         const geometryIssues = checkGeometry(map, geometrySvg);
         if (geometryIssues.length > 0) throw new PackageValidationError(map.geometryPath, geometryIssues);
+        const seaZonesSvg = map.seaZones === undefined ? undefined : await loadRaw(map.seaZones.svgPath);
+        if (map.seaZones !== undefined && seaZonesSvg !== undefined) {
+          const zoneIssues = checkGeometry(
+            { ...map, geometryPath: map.seaZones.svgPath, regions: map.seaZones.regions },
+            seaZonesSvg
+          );
+          if (zoneIssues.length > 0) throw new PackageValidationError(map.seaZones.svgPath, zoneIssues);
+        }
         const symbols = await Promise.all(
           [...map.unitSymbolPaths].map(async ([typeId, path]) => [typeId, await loadRaw(path)] as const)
         );
@@ -169,6 +179,7 @@ export function createScenarioRegistry(...sourceSets: readonly PackageSources[])
               };
         const assets: MapAssets = {
           geometrySvg,
+          ...(seaZonesSvg === undefined ? {} : { seaZonesSvg }),
           unitSymbols: new Map(symbols),
           ...(terrain === undefined ? {} : { terrain })
         };

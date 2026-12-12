@@ -5,6 +5,8 @@ import type { CalendarRules, Scenario, ScenarioId } from "../../../main/engine/t
 import { calendarLabel } from "../../../main/presentation/turn/calendar";
 import { turnLabel } from "../../../main/presentation/turn/calendar";
 import { shippedRegistry, spain, tiny } from "../../support/support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/calendar";
 
 const europe = (): Scenario => shippedRegistry().require("third-coalition-1805" as ScenarioId).scenario;
 
@@ -17,7 +19,9 @@ describe("the calendar label", () => {
     expect(calendarLabel(spain(), 1)).toBe("Late July 1936");
     expect(calendarLabel(spain(), 2)).toBe("Early August 1936");
     expect(calendarLabel(spain(), 12)).toBe("Early January 1937");
-    expect(turnLabel(spain(), 1)).toBe("Turn 1 · Late July 1936");
+    expect(turnLabel(spain(), 1)).toBe(
+      `${t("calendar.turn", { turn: 1 })} · ${t("calendar.late", { month: t("calendar.month.7"), year: "1936" })}`
+    );
   });
 
   it("names month turns by the month and year", () => {

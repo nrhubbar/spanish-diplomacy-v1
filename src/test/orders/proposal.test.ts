@@ -87,7 +87,7 @@ const at = (session: PlanningSession, territoryId: TerritoryId): PlanningSession
 const kinds = (session: PlanningSession): readonly string[] =>
   planOrders(session.draft.plan).map((order) => order.kind);
 
-describe("opening a card (U-10)", () => {
+describe("opening a card", () => {
   it("opens a place, or an aircraft of the player's own, and closes on nothing; nothing planned changes", () => {
     const moved = planning(start, [
       { factionId: republic, from: madrid, kind: "move", to: castilla, unitId: madridGround[0]! }
@@ -112,7 +112,7 @@ describe("opening a card (U-10)", () => {
     expect(placeOf(openSubject(open, undefined))).toBeUndefined();
   });
 
-  it("ticks nothing on opening, every ground unit with Tick all, none with it off, or those chosen (U-20, Revision 3)", () => {
+  it("ticks nothing on opening, every ground unit with Tick all, none with it off, or those chosen", () => {
     expect(placeUnitIds(openSubject(planning(), { kind: "place", territoryId: madrid }))).toEqual([]);
     const open = at(planning(), madrid);
     expect(placeUnitIds(open)).toEqual(madridGround);
@@ -188,8 +188,8 @@ describe("opening a card (U-10)", () => {
   });
 });
 
-describe("Move or attack (pattern 2, U-15)", () => {
-  it("starts a proposal, lists its targets, and gives the order on a tap on one (Revision 3)", () => {
+describe("Move or attack", () => {
+  it("starts a proposal, lists its targets, and gives the order on a tap on one", () => {
     const moving = propose(scenario, at(planning(), madrid), "move");
     expect(moving.draft.cursor.proposal).toEqual({
       action: "move",
@@ -261,7 +261,7 @@ describe("Move or attack (pattern 2, U-15)", () => {
     expect(backOut(planning())).toEqual(planning());
   });
 
-  it("changes route only where there is a real choice (U-21), and gives the order along it", () => {
+  it("changes route only where there is a real choice, and gives the order along it", () => {
     const state = spainMidGame();
     const north = faction("north");
     const cavalry = unit("r_north_cavalry-regiment_1");
@@ -295,7 +295,7 @@ describe("Move or attack (pattern 2, U-15)", () => {
   });
 });
 
-describe("Withdraw (C1)", () => {
+describe("Withdraw", () => {
   it("falls back from contested ground to a place held whole", () => {
     const withdrawing = propose(scenario, at(planning(), asturias), "withdraw");
     const [first] = proposalTargets(scenario, withdrawing).filter((offer) => offer.availability.ok);
@@ -315,7 +315,7 @@ describe("Withdraw (C1)", () => {
   });
 });
 
-describe("Invade and Reinforce (U-5, U6)", () => {
+describe("Invade and Reinforce", () => {
   it("adds and removes forces, by row or by a tap on where they stand, and sends them all", () => {
     const invading = propose(scenario, at(planning(), castilla), "invade");
     expect(invading.draft.cursor.proposal).toEqual({
@@ -355,7 +355,7 @@ describe("Invade and Reinforce (U-5, U6)", () => {
     expect(giveOrder(scenario, invading)).toBe(invading);
   });
 
-  it("starts an invasion in an enemy place's card with the first unit ticked, and ends it with the last one off (Revision 2)", () => {
+  it("starts an invasion in an enemy place's card with the first unit ticked, and ends it with the last one off", () => {
     const enemy = openSubject(planning(), { kind: "place", territoryId: castilla });
     const santander = unit("rep-santander-column");
     const started = toggleUnit(scenario, enemy, santander);
@@ -413,8 +413,8 @@ describe("Invade and Reinforce (U-5, U6)", () => {
   });
 });
 
-describe("one-tap orders and loss orders (U-15)", () => {
-  it("digs in at once, clearing the units' orders and recording none (U-16)", () => {
+describe("one-tap orders and loss orders", () => {
+  it("digs in at once, clearing the units' orders and recording none", () => {
     const ordered = at(
       planning(start, [{ factionId: republic, from: madrid, kind: "move", to: castilla, unitId: madridGround[0]! }]),
       madrid
@@ -470,7 +470,7 @@ describe("one-tap orders and loss orders (U-15)", () => {
   });
 });
 
-describe("missions (U2-U4)", () => {
+describe("missions", () => {
   it("goes straight from a mission to its targets, then gives the order", () => {
     const patrol = propose(scenario, openSubject(planning(), { kind: "unit", unitId: fighters }), "patrol");
     expect(patrol.draft.cursor.proposal).toMatchObject({ action: "patrol", unitIds: [fighters] });
@@ -488,7 +488,7 @@ describe("missions (U2-U4)", () => {
     expect(propose(scenario, fighterCard, "raid")).toBe(fighterCard);
   });
 
-  it("commits a mission or a rebase on a map tap, as Move does (Revision 4, item 1)", () => {
+  it("commits a mission or a rebase on a map tap, as Move does", () => {
     const flights = [
       [fighters, "patrol"],
       [bombers, "support"],
@@ -509,7 +509,7 @@ describe("missions (U2-U4)", () => {
     }
   });
 
-  it("asks a raid for its district when its territory has more than one (U-14)", () => {
+  it("asks a raid for its district when its territory has more than one", () => {
     const raiding = propose(scenario, openSubject(planning(), { kind: "unit", unitId: bombers }), "raid");
     const byTerritory = tapTerritory(scenario, raiding, castilla);
     expect(byTerritory.draft.cursor.proposal?.target).toEqual({ kind: "territory", territoryId: castilla });
@@ -554,7 +554,7 @@ describe("missions (U2-U4)", () => {
   });
 });
 
-describe("several aircraft on one mission (Revision 3, item 27)", () => {
+describe("several aircraft on one mission", () => {
   const both = withCursor(planning(), {
     chosenUnitIds: [fighters, bombers],
     subject: { kind: "place", territoryId: madrid }
@@ -596,7 +596,7 @@ describe("several aircraft on one mission (Revision 3, item 27)", () => {
   });
 });
 
-describe("Undo of an order given on a tap (Revision 3, item 13)", () => {
+describe("Undo of an order given on a tap", () => {
   it("puts back exactly what the units had before, and only while the plan still holds what it gave", () => {
     const dug = { factionId: republic, kind: "replenish", unitId: madridGround[0]! } as const;
     const opened = at(planning(start, [dug]), madrid);
@@ -619,7 +619,7 @@ describe("Undo of an order given on a tap (Revision 3, item 13)", () => {
   });
 });
 
-describe("Tick all (Revision 3, item 11)", () => {
+describe("Tick all", () => {
   it("ticks the units on the ground, and keeps aircraft ticked by hand either way", () => {
     const flying = toggleUnit(scenario, openSubject(planning(), { kind: "place", territoryId: madrid }), fighters);
     const all = placeUnitIds(chooseAllUnits(scenario, flying, true));

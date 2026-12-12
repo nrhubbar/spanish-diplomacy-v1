@@ -7,6 +7,7 @@ import {
   requireUnitType
 } from "../../engine/lookup";
 import type {
+  FactionId,
   CityId,
   ClauseType,
   ItemId,
@@ -76,7 +77,7 @@ export function placesText(scenario: Scenario, ids: readonly TerritoryId[]): str
 }
 
 /** One leaf condition as what the player must have: "Barracks", "you hold Madrid", "turn 4 or later". */
-function leafText(scenario: Scenario, leaf: ManifestLeaf): string {
+function leafText(scenario: Scenario, leaf: ManifestLeaf, factionId?: FactionId): string {
   switch (leaf.kind) {
     case "item-done":
       return t("manifest.need.itemDone", { item: itemName(scenario, leaf.itemId) });
@@ -104,7 +105,9 @@ function leafText(scenario: Scenario, leaf: ManifestLeaf): string {
     case "turn-at-most":
       return t("manifest.need.turnAtMost", { turn: leaf.turn });
     case "enemy-next-to-seat":
-      return t("manifest.need.enemyNext");
+      return factionId === undefined
+        ? t("manifest.need.enemyNextYou")
+        : t("manifest.need.enemyNext", { faction: requireFaction(scenario, factionId).name });
     case "holds-count":
       if (leaf.of === undefined) return t("manifest.need.holdsCount", { count: leaf.count });
       return leaf.count >= leaf.of.length
@@ -133,15 +136,21 @@ function leafText(scenario: Scenario, leaf: ManifestLeaf): string {
 }
 
 /** One condition: a leaf, or "A or B" for an any-of. */
-export function conditionText(scenario: Scenario, condition: ManifestCondition): string {
+export function conditionText(scenario: Scenario, condition: ManifestCondition, factionId?: FactionId): string {
   return condition.kind === "any-of"
-    ? t("manifest.need.anyOf", { options: formatEither(condition.of.map((leaf) => leafText(scenario, leaf))) })
-    : leafText(scenario, condition);
+    ? t("manifest.need.anyOf", {
+        options: formatEither(condition.of.map((leaf) => leafText(scenario, leaf, factionId)))
+      })
+    : leafText(scenario, condition, factionId);
 }
 
 /** Several conditions as one list: "Barracks, and you hold Madrid". */
-export function conditionsText(scenario: Scenario, conditions: readonly ManifestCondition[]): string {
-  return listNames(conditions.map((condition) => conditionText(scenario, condition)));
+export function conditionsText(
+  scenario: Scenario,
+  conditions: readonly ManifestCondition[],
+  factionId?: FactionId
+): string {
+  return listNames(conditions.map((condition) => conditionText(scenario, condition, factionId)));
 }
 
 /** A place's name: a territory, or the district or city an item names exactly. */
@@ -231,6 +240,16 @@ export function effectText(scenario: Scenario, effect: ManifestEffect): string {
             : "manifest.gives.moraleAll";
       return t("manifest.gives.gradeMorale", { grade, morale: t(morale), side });
     }
+    case "trust-change":
+      return t(effect.amount > 0 ? "manifest.gives.trustUp" : "manifest.gives.trustDown", {
+        points: Math.abs(effect.amount),
+        side: requireFaction(scenario, effect.factionId).name
+      });
+    case "later-cost":
+      return t("manifest.gives.laterCost", {
+        amount: amountText(scenario, effect.resources, " and "),
+        turns: effect.turns
+      });
   }
 }
 
@@ -240,7 +259,7 @@ export function effectsText(scenario: Scenario, effects: readonly ManifestEffect
 }
 
 /** Why a Manifest order is refused, as a sentence. */
-export function manifestRefusalText(scenario: Scenario, refusal: ManifestRefusal): string {
+export function manifestRefusalText(scenario: Scenario, refusal: ManifestRefusal, factionId?: FactionId): string {
   switch (refusal.code) {
     case "manifest-unavailable":
       return t("manifest.refusal.unavailable");
@@ -267,7 +286,7 @@ export function manifestRefusalText(scenario: Scenario, refusal: ManifestRefusal
     case "manifest-taken":
       return t("manifest.refusal.taken", { side: requireFaction(scenario, refusal.by).name });
     case "manifest-locked":
-      return t("manifest.refusal.locked", { conditions: conditionsText(scenario, refusal.unmet) });
+      return t("manifest.refusal.locked", { conditions: conditionsText(scenario, refusal.unmet, factionId) });
     case "manifest-short":
       return t("manifest.refusal.short", {
         resources: listNames(refusal.short.map((entry) => requireResource(scenario, entry.resourceId).name))

@@ -247,7 +247,7 @@ describe("sound controls", () => {
     expect(screen.getByRole("button", { name: "Unmute effects" })).toHaveTextContent("Unmute");
     expect(effects).toHaveAttribute("aria-valuetext", "35%, muted");
     expect(screen.getByRole("button", { name: "Mute master" })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Reset sound" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect(effects).toHaveValue("80");
   });
 
@@ -269,10 +269,10 @@ describe("sound controls", () => {
     at("/");
     await userEvent.click(screen.getByRole("button", { name: "Credits" }));
     await userEvent.click(await screen.findByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Spirit of Hegemony" })).toBeVisible(); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
-  it("is in Settings and not in More, which leads there (N9)", () => {
+  it("is in Settings and not in More, which leads there", () => {
     render(
       <Provider store={testStore()}>
         <MemoryRouter>

@@ -18,6 +18,7 @@ export const onlinePaths = {
   games: paths.online,
   join: (code?: string): string =>
     code === undefined ? `${paths.online}/join` : `${paths.online}/join/${encodeURIComponent(code)}`,
+  name: `${paths.online}/name`,
   new: `${paths.online}/new`
 } as const;
 

@@ -2,6 +2,8 @@
  * Every non-ASCII glyph the UI renders, written as escapes so source stays ASCII.
  */
 export const glyphs = {
+  /** A ship, as text rather than an emoji. */
+  anchor: "\u2693\ufe0e",
   approx: "\u2248",
   arrow: "\u2192",
   arrowDown: "\u2193",

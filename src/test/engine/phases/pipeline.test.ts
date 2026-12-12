@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { battleStreamTag, rollStream, rollStreamTags, seededRollStreams } from "../../../main/engine/dice";
 import { builtInModuleRegistry, createModuleRegistry, type RuleModule, turnSteps } from "../../../main/engine/modules";
-import { weatherStep } from "../../../main/engine/phases/00-weather";
-import { airStep } from "../../../main/engine/phases/02-air";
-import { trainingStep } from "../../../main/engine/phases/10-training";
-import { incomeStep } from "../../../main/engine/phases/11-income";
-import { type Phase, startDraft } from "../../../main/engine/phases/draft";
+import type { Phase } from "../../../main/engine/phases/draft";
 import { deriveSeed, seededRandom } from "../../../main/engine/random";
 import { initialGameState, resolveTurn } from "../../../main/engine/resolution";
 import { builtInModules, ruleAreas, type SystemOutcome } from "../../../main/engine/types";
@@ -47,7 +43,7 @@ function modularWith(air: string, plugins: readonly { readonly modules: readonly
   }).scenario;
 }
 
-describe("the turn pipeline (section 2)", () => {
+describe("the turn pipeline", () => {
   it("runs every step in order, each selected module's part after the engine's own", () => {
     const log: string[] = [];
     const scenario = modularWith("test-air", [{ modules: [recordingModule(log)] }]);
@@ -56,27 +52,14 @@ describe("the turn pipeline (section 2)", () => {
     expect(result.outcomes.at(-1)).toMatchObject({ heldUnitCount: 12, kind: "time-ran-out" });
   });
 
-  it("keeps the Milestone 3 steps as pass-throughs until their slices land", () => {
+  it("ends the game with no winner when the scenario's last turn comes and nobody's goal holds", () => {
     const scenario = tiny();
-    const draft = startDraft({
-      dice: () => seededRandom(1),
-      scenario,
-      start: initialGameState(scenario),
-      streams: seededRollStreams(1, 1),
-      submissions: []
-    });
-    for (const phase of [weatherStep, airStep, trainingStep, incomeStep]) expect(phase(draft)).toBe(draft);
-    const presets = new Set(
-      ruleAreas.flatMap((area) => Object.values(builtInModuleRegistry.require(area, builtInModules[area][0]).steps))
-    );
-    // Landed slices are no longer skeletons: movement (`allowance`), partition `provinces`, air and generals.
-    const skeletons = ruleAreas
-      .filter((area) => area !== "air" && area !== "movement" && area !== "generals")
-      .flatMap((area) => Object.values(builtInModuleRegistry.require(area, builtInModules[area][1]).steps))
-      .filter((part) => !presets.has(part))
-      .filter((part) => !Object.values(builtInModuleRegistry.require("partition", "provinces").steps).includes(part));
-    expect(skeletons.length).toBeGreaterThan(2);
-    for (const part of skeletons) expect(part(draft)).toBe(draft);
+    const lastTurn = { ...scenario, victory: { ...scenario.victory, endTurn: 1 } };
+    const start = initialGameState(lastTurn);
+    const early = resolveTurn(scenario, start, [], 1);
+    expect(early.victory?.ended).not.toBe("end-turn");
+    const result = resolveTurn(lastTurn, start, [], 1);
+    expect(result.victory).toMatchObject({ ended: "end-turn" });
   });
 
   it("plays a modular package exactly like its preset while the new modules are skeletons", () => {
@@ -92,13 +75,13 @@ describe("the turn pipeline (section 2)", () => {
   });
 });
 
-describe("the module registry and plugins (E2, E3, E5)", () => {
+describe("the module registry and plugins", () => {
   it("knows the engine's own modules, the presets first", () => {
     for (const area of ruleAreas) expect([...builtInModuleRegistry.known(area)]).toEqual([...builtInModules[area]]);
     expect(() => builtInModuleRegistry.require("air", "zeppelins")).toThrow("unknown air module");
   });
 
-  it("accepts a plugin's module by name, and rejects the name without the plugin (L14)", () => {
+  it("accepts a plugin's module by name, and rejects the name without the plugin", () => {
     expect(modularWith("test-air", [{ modules: [recordingModule([])] }]).modules.map((module) => module.id)).toContain(
       "test-air"
     );
@@ -116,7 +99,7 @@ describe("the module registry and plugins (E2, E3, E5)", () => {
       urlAssets: {}
     });
     expect(registry.problems.map((problem) => problem.message).join("")).toContain(
-      'plugin: The air module "missions" is registered twice.'
+      'plugin: The air module "missions" is registered twice.' // wording-ok: author or tool message, fixture or id, not player wording
     );
   });
 });

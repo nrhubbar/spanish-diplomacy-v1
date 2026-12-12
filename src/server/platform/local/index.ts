@@ -1,12 +1,26 @@
 import { generateKeyPairSync, randomBytes } from "node:crypto";
-import type { Clock, Entropy, GameStore, Log, Platform, PushSender, PushStore, Secrets } from "../../app/ports";
+import type {
+  Clock,
+  Entropy,
+  GameStore,
+  Jobs,
+  Log,
+  LogLevel,
+  Platform,
+  PushSender,
+  PushStore,
+  Secrets
+} from "../../app/ports";
+import { logRank } from "../../app/ports";
 import { shippedScenarios } from "../../turn/scenarios";
 import { createMemoryPushStore } from "../../notify/store";
 import { createMemoryStore } from "../../store/memory";
 import { createSocketHub, type SocketHub } from "./hub";
+import { localJobs, type LocalJobs } from "./jobs";
+import { seededEntropy, seedPattern } from "./seed";
 import { devTokens } from "./tokens";
 
-export { createSocketHub, devTokens, type SocketHub };
+export { createSocketHub, devTokens, localJobs, seedPattern, type LocalJobs, type SocketHub };
 
 /** A push the server would have sent: where, and with what headers and (encrypted) body. */
 export interface RecordedPush {
@@ -21,7 +35,12 @@ export interface LocalOptions {
   /** Reads `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`, if set. Default `process.env`. */
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly entropy?: Entropy;
-  /** One line per call. Default: JSON on the console. */
+  /**
+   * Runs the jobs the APIs ask for. Default: the worker in this process, after the request
+   * (`localJobs`); a test may pass its own, to run them at once or hold them.
+   */
+  readonly jobs?: Jobs;
+  /** One line per call. Default: JSON on the console, at `LOG_LEVEL` (default `info`) and above. */
   readonly log?: Log;
   /** Push subscriptions. Default in memory. */
   readonly push?: PushStore;
@@ -36,6 +55,10 @@ export interface LocalOptions {
 export interface LocalPlatform extends Platform {
   /** The in-process socket: the local server registers each WebSocket here. */
   readonly hub: SocketHub;
+  /** Resolves once the default job runner has nothing running (at once with a runner passed in). */
+  readonly idle: () => Promise<void>;
+  /** TEST ONLY: runs `work` so that the game it creates gets dice repeatable from `seed` (`platform/local/seed`). */
+  readonly seeded: <T>(seed: string, work: () => T) => T;
   /** Every push the default sender was asked to make, in order. */
   readonly sent: readonly RecordedPush[];
 }
@@ -60,6 +83,11 @@ function vapidSecret(env: Readonly<Record<string, string | undefined>>): Secrets
   };
 }
 
+/** A `LOG_LEVEL` setting: `debug`, `info`, `warn` or `error`; anything else is `info`. */
+export function levelOf(value: string | undefined): LogLevel {
+  return value === "debug" || value === "warn" || value === "error" ? value : "info";
+}
+
 /**
  * The platform on this machine: games and push subscriptions in memory, Node's random bytes, a
  * generated web push key, an in-process socket, a push sender that records, and the `Dev <name>`
@@ -69,15 +97,22 @@ export function local(options: LocalOptions = {}): LocalPlatform {
   const env = options.env ?? process.env;
   const sent: RecordedPush[] = [];
   const hub = createSocketHub();
+  const least = levelOf(env["LOG_LEVEL"]);
+  const log: Log =
+    options.log ??
+    ((line, level = "info") => {
+      if (logRank[level] < logRank[least]) return;
+      (level === "error" ? console.error : console.log)(JSON.stringify(line));
+    });
+  const entropy = seededEntropy(options.entropy ?? randomEntropy);
+  const runner: LocalJobs | undefined = options.jobs === undefined ? localJobs(log) : undefined;
   return {
     clock: options.clock ?? Date.now,
-    entropy: options.entropy ?? randomEntropy,
+    entropy,
     hub,
-    log:
-      options.log ??
-      ((line, level) => {
-        (level === "error" ? console.error : console.log)(JSON.stringify(line));
-      }),
+    idle: () => runner?.idle() ?? Promise.resolve(),
+    jobs: options.jobs ?? (runner as LocalJobs),
+    log,
     push: options.push ?? createMemoryPushStore(),
     pushSender:
       options.pushSender ??
@@ -87,6 +122,7 @@ export function local(options: LocalOptions = {}): LocalPlatform {
       }),
     scenarios: shippedScenarios(),
     secrets: options.secrets ?? vapidSecret(env),
+    seeded: entropy.run,
     sent,
     settings: {
       socketPush: true,

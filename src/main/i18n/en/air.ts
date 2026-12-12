@@ -66,7 +66,7 @@ export const air = addMessages({
 
   "air.recon": "Recon over {territory}. Its treasury, builds and recruits are visible until turn {turn}.",
   "air.intercepted":
-    "{lost, plural, =0 {Fighters intercepted enemy aircraft over {territory}.} other {Fighters shot down # enemy aircraft over {territory}.}}",
+    "{lost, plural, =0 {Fighters of {faction} intercepted aircraft over {territory}.} other {Fighters of {faction} shot down # aircraft over {territory}.}}",
   "air.supportNoBattle": "{unit} flew Air Support over {territory}. No battle was fought there.",
   "air.supportUncounted": "{unit} flew Air Support at {territory}. It did not count.",
   "air.supportGiven": "{unit} gave Air Support in the battle for {territory}.",

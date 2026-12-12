@@ -1,7 +1,7 @@
 import { addMessages } from "../index";
 
 /**
- * The Report card: the headline for the player, every side's score, and the battles
+ * The Report card: the headline for the player, every faction's score, and the battles
  * worst first. The lines of what happened are in `report`, the battle cards in `battle`.
  */
 export const summary = addMessages({
@@ -15,7 +15,7 @@ export const summary = addMessages({
   "summary.wonGoal": "{winners} reached {count, plural, one {its goal} other {their goals}}.",
   "summary.lastTurnWon":
     "The game reached its last turn. {winners} held {count, plural, one {its goal} other {their goals}}.",
-  "summary.lastTurnDraw": "The game reached its last turn and no side held its goal, so nobody won.",
+  "summary.lastTurnDraw": "The game reached its last turn and no faction held its goal, so nobody won.",
   "summary.otherEvents": "Other events",
   "summary.events": "{count, plural, one {# event} other {# events}}",
   "summary.firstTurn": "This is the first turn: there is no report yet.",

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { AskerAdvice } from "../game/advice";
+import type { ApiOutput } from "../../api/call";
 import type {
   ChatChannel,
   ChatMute,
@@ -10,32 +10,20 @@ import type {
   ScenarioId,
   TurnOutcome
 } from "../engine/types";
-import type { ApiAction } from "../game/api";
 import { onlineRefusalCodes, type HostReport, type OnlineGame } from "../game/client";
-import type { FactionOrders, GameId, TurnReport } from "../game/types";
+import type { FactionOrders, GameId, SeatClock, TurnReport } from "../game/types";
 
 /**
- * What the API sends back, parsed at the boundary. The envelope is checked field by field; the
- * board, orders and report are the engine's own shapes, taken as objects here: the server built
- * them from the same types, and the engine judges their sense. A reply that does not fit is
- * `bad-response`, never half used.
+ * What the API sends back is read by the generated client (`src/api/call.ts`, the model in
+ * `model/`): a reply that does not fit is `bad-response`, never half used. The board, orders and
+ * report are the engine's own shapes (documents in the model), taken as they come: the server built
+ * them from the same types, and the engine judges their sense. Here: the model's game as the app's.
  */
 
-const object = <Shape>() => z.custom<Shape>((value) => typeof value === "object" && value !== null);
-const whole = z.number().int().min(0);
-const text = z.string().min(1).max(200);
-
-const seat = z.object({
-  factionId: text,
-  // A value this client does not know reads as the safest one, so a newer server never makes a reply unreadable.
-  holder: z.enum(["COMPUTER", "OPEN", "PERSON"]).catch("COMPUTER"),
-  host: z.literal(true).exactOptional(),
-  mine: z.boolean(),
-  planning: z.boolean(),
-  ready: z.literal(true).exactOptional(),
-  reopenable: z.boolean().exactOptional(),
-  requested: z.boolean().exactOptional()
-});
+/** The model's game, as the API sends it. */
+export type WireGame = ApiOutput<"GetGame">["game"] & object;
+/** The model's turn, as the API sends it. */
+export type WireTurn = ApiOutput<"GetTurn">["turn"];
 
 /** One seat's own talk, as `GetGame` and the talk actions send it. */
 export interface ChatSeen {
@@ -44,118 +32,82 @@ export interface ChatSeen {
   readonly reports: readonly ChatReport[];
 }
 
-export const gameSchema = z.object({
-  chat: object<ChatSeen>().exactOptional(),
-  chatReports: z.array(object<HostReport>()).exactOptional(),
-  deadline: z.number().exactOptional(),
-  gameId: text,
-  host: z.boolean(),
-  inviteCode: z.string().exactOptional(),
-  reason: z.enum(["host", "idle", "needs-version", "too-large"]).optional().catch(undefined),
-  scenarioId: text,
-  seats: z.array(seat),
-  status: z.enum(["ENDED", "LOBBY", "PLAYING", "STOPPED"]).catch("STOPPED"),
-  timerMinutes: whole,
-  turnNumber: whole,
-  version: whole
-});
+const holders: ReadonlySet<string> = new Set(["COMPUTER", "OPEN", "PERSON"]);
+const statuses: ReadonlySet<string> = new Set(["ENDED", "LOBBY", "PLAYING", "SETTING_UP", "STOPPED", "STUCK"]);
+const reasons: ReadonlySet<string> = new Set(["host", "idle", "needs-version", "too-large"]);
 
-/** The API's game, as the app's `OnlineGame` (ids are branded here, once). */
-export function toOnlineGame(game: z.infer<typeof gameSchema>): OnlineGame {
-  // The talk is read through `chat.read`, not kept on the lobby's game.
-  const { deadline, inviteCode, reason, ...kept } = game;
-  const rest: Partial<typeof kept> = { ...kept };
-  delete rest.chat;
-  delete rest.chatReports;
+/** The API's game, as the app's `OnlineGame` (ids are branded here, once). A value this client does not know reads as the safest one, so a newer server never makes a reply unreadable. */
+export function toOnlineGame(game: WireGame): OnlineGame {
+  const { deadline, hostName, inviteCode, reason } = game;
   return {
-    ...(rest as Omit<typeof kept, "chat" | "chatReports">),
     gameId: game.gameId as GameId,
+    host: game.host,
     scenarioId: game.scenarioId as ScenarioId,
-    seats: game.seats.map(({ host, ready, reopenable, requested, ...seen }) => ({
-      ...seen,
+    seats: game.seats.map(({ factionId, holder, host, mine, name, planning, ready, reopenable, requested }) => ({
+      factionId: factionId as FactionId,
+      holder: holders.has(holder) ? holder : "COMPUTER",
       host: host === true,
+      mine,
+      planning,
       ready: ready === true,
-      factionId: seen.factionId as FactionId,
+      ...(name === undefined ? {} : { name }),
       ...(reopenable === undefined ? {} : { reopenable }),
       ...(requested === undefined ? {} : { requested })
     })),
+    status: statuses.has(game.status) ? game.status : "STOPPED",
+    timerMinutes: game.timerMinutes,
+    turnNumber: game.turnNumber,
+    version: game.version,
     ...(deadline === undefined ? {} : { deadline }),
+    ...(hostName === undefined ? {} : { hostName }),
     ...(inviteCode === undefined ? {} : { inviteCode }),
-    ...(reason === undefined ? {} : { reason })
+    ...(reason !== undefined && reasons.has(reason) ? { reason: reason as NonNullable<OnlineGame["reason"]> } : {})
   };
 }
 
-const clock = z.object({ budgetMs: z.number(), runningSince: z.number().exactOptional(), spentMs: z.number() });
+/** A seat's talk as the API sends it: the engine's own shapes, as documents. */
+export type WireChat = NonNullable<WireGame["chat"]>;
+export const chatOf = (chat: WireChat): ChatSeen => chat as unknown as ChatSeen;
+export const chatOrNothing = (chat: WireChat | undefined): ChatSeen | undefined =>
+  chat === undefined ? undefined : chatOf(chat);
 
-export const turnSchema = z.object({
-  board: object<GameState>().exactOptional(),
-  clock: clock.exactOptional(),
-  orders: z.object({ orders: z.array(object<Order>()), revision: whole }).exactOptional(),
-  outcomes: z.array(object<TurnOutcome>()).exactOptional(),
-  planning: z.boolean().exactOptional(),
-  ready: z.array(text).exactOptional(),
-  report: object<TurnReport>().exactOptional(),
-  turnNumber: whole
-});
+/** The host's reports as the API sends them (a reason this client does not know is shown as sent). */
+export const reportsOf = (reports: NonNullable<WireGame["chatReports"]>): readonly HostReport[] =>
+  reports as unknown as readonly HostReport[];
 
-const savedOrders = z.object({ ended: z.boolean(), orders: z.array(object<Order>()), revision: whole });
-export const savedSchema = savedOrders;
+/** A turn with the engine's shapes named: the board, the seat's orders, what happened and the report. */
+export interface EngineTurn {
+  readonly board?: GameState;
+  readonly clock?: SeatClock;
+  readonly orders?: { readonly orders: readonly Order[]; readonly revision: number };
+  readonly outcomes?: readonly TurnOutcome[];
+  readonly planning?: boolean;
+  readonly ready?: readonly string[];
+  readonly report?: TurnReport;
+  readonly turnNumber: number;
+}
+export const turnOf = (turn: WireTurn): EngineTurn => turn as unknown as EngineTurn;
+
+/** A seat's saved orders, as the server holds them. */
 export type WireSaved = FactionOrders;
 
-/** What a treaty action answers: the caller's own view of its diplomacy (not used: the view is fetched again), the draft it made or named, and the game's version. */
-const treatyReply = z.object({ diplomacy: z.unknown().exactOptional(), draftId: text.exactOptional(), version: whole });
+/** The orders a `stale-revision` refusal carries, when it carries them whole. */
+export const isSaved = (value: unknown): value is WireSaved =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as { ended?: unknown }).ended === "boolean" &&
+  Array.isArray((value as { orders?: unknown }).orders) &&
+  Number.isSafeInteger((value as { revision?: unknown }).revision);
 
-/** What a talk action answers: the seat\'s own talk as it now reads, the group an opening made or named, and the game's version. */
-const chatReply = z.object({ channel: text.exactOptional(), chat: object<ChatSeen>(), version: whole });
-const adviceReply = z.object({ advice: z.array(object<AskerAdvice>()), version: whole });
-
-/** Per action, what a good reply holds. */
-export const replies = {
-  AbandonDraft: treatyReply,
-  AdviseTreaty: adviceReply,
-  AmendDraft: treatyReply,
-  ApproveSeat: z.object({ game: gameSchema }),
-  AssociateSeat: z.object({ game: gameSchema }),
-  ChatAsk: chatReply,
-  ChatClearReport: z.object({ reports: z.array(object<HostReport>()), version: whole }),
-  ChatMute: chatReply,
-  ChatOpenGroup: chatReply,
-  ChatReport: chatReply,
-  ChatSay: chatReply,
-  CreateDraft: treatyReply,
-  CreateGame: z.object({ game: gameSchema }),
-  CreateOrders: z.object({ orders: savedOrders }),
-  DeleteGame: z.object({ gameId: text }),
-  DisassociateSeat: z.object({ game: gameSchema }),
-  EndAgreement: treatyReply,
-  GetGame: z.union([z.object({ unchanged: z.literal(true), version: whole }), z.object({ game: gameSchema })]),
-  GetTurn: z.object({ turn: turnSchema }),
-  ListGames: z.object({ games: z.array(z.unknown()), nextToken: z.string().exactOptional() }),
-  ListTurns: z.object({ nextToken: z.string().exactOptional(), turns: z.array(turnSchema) }),
-  MarkDraft: treatyReply,
-  ReadySeat: z.object({ game: gameSchema }),
-  RequestSeat: z.object({ game: gameSchema }),
-  StartGame: z.object({ game: gameSchema }),
-  StartSeat: z.object({ game: gameSchema }),
-  StopGame: z.object({ game: gameSchema }),
-  StopSeat: z.object({ game: gameSchema })
-} as const satisfies Partial<Record<ApiAction, z.ZodType>>;
-/** The actions this client calls: every one but the push subscriptions, which the browser's push code sends. */
-export type Action = keyof typeof replies;
 export type { HostReport };
-
-/** A refusal body: a code, and for some, more. */
-export const refusalSchema = z.object({
-  code: z.string(),
-  refusal: z.unknown().exactOptional(),
-  retryable: z.boolean().exactOptional(),
-  saved: savedOrders.exactOptional()
-});
 
 const known: ReadonlySet<string> = new Set(onlineRefusalCodes);
 /** A code this client has words for; anything else is the server's `internal`. */
 export const knownCode = (code: string): (typeof onlineRefusalCodes)[number] =>
   known.has(code) ? (code as (typeof onlineRefusalCodes)[number]) : "internal";
+
+const whole = z.number().int().min(0);
+const text = z.string().min(1).max(200);
 
 /**
  * What the socket sends: `watching` (the answer to `watch`, with the game's version), `game-changed`

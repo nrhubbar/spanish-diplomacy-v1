@@ -23,6 +23,7 @@ import { voicesOf } from "../../presentation/screens/diplomacy/chat";
 import { lobbyRows, newestId, startState, unreadCount } from "../../presentation/screens/lobby";
 import { LobbyChat, useLobbyChat } from "./LobbyChat";
 import { turnTimeWords } from "../../presentation/screens/online/timeWords";
+import { LoadingText } from "../../components/LoadingText";
 
 type Told = "code" | "link" | undefined;
 type Tab = "chat" | "sides";
@@ -146,7 +147,7 @@ export function Lobby({ remote }: { readonly remote: Remote }): JSX.Element {
   };
 
   const lobby = game?.status === "LOBBY";
-  const names = new Map((scenario?.factions ?? []).map((faction) => [faction.id, faction.name] as const));
+  const factions = new Map((scenario?.factions ?? []).map((faction) => [faction.id, faction] as const));
   const rows =
     game === undefined || scenario === undefined
       ? []
@@ -177,8 +178,7 @@ export function Lobby({ remote }: { readonly remote: Remote }): JSX.Element {
       ) : null}
       {game === undefined || scenario === undefined ? null : !lobby ? (
         <p className="screen-copy" role="status">
-          {t("online.lobby.loading")}
-          {"…"}
+          <LoadingText text={t("online.lobby.loading")} />
         </p>
       ) : (
         <>
@@ -215,7 +215,7 @@ export function Lobby({ remote }: { readonly remote: Remote }): JSX.Element {
                     }}
                     type="button"
                   >
-                    <LucideIcon name="share-2" />
+                    <LucideIcon name="link" />
                     {t("online.lobby.copyLink")}
                   </button>
                 )}
@@ -260,7 +260,7 @@ export function Lobby({ remote }: { readonly remote: Remote }): JSX.Element {
                 game={game}
                 limit={voicesOf(scenario).limits.textMax}
                 messages={messages}
-                names={names}
+                factions={factions}
                 onTalk={setMessages}
                 remote={remote}
                 side={mySide}
@@ -280,7 +280,8 @@ export function Lobby({ remote }: { readonly remote: Remote }): JSX.Element {
                           {row?.who === "you"
                             ? t("online.lobby.you")
                             : row?.who === "player"
-                              ? t("online.lobby.player")
+                              ? (game.seats.find((seat) => seat.factionId === faction.id)?.name ??
+                                t("online.lobby.player"))
                               : t("online.lobby.open")}
                           {row === undefined || row.status === "open" ? null : (
                             <span className="seat-chip" data-status={row.status}>
@@ -329,29 +330,38 @@ export function Lobby({ remote }: { readonly remote: Remote }): JSX.Element {
                     <div aria-label={t("online.lobby.deleteConfirm")} className="more-confirm" role="group">
                       <p>{t("online.lobby.deleteConfirm")}</p>
                       <div className="screen-actions">
-                        <button data-tone="danger" disabled={acting.busy !== undefined} onClick={remove} type="button">
+                        <button
+                          className="with-icon"
+                          data-tone="danger"
+                          disabled={acting.busy !== undefined}
+                          onClick={remove}
+                          type="button"
+                        >
+                          <LucideIcon name="trash-2" />
                           {t("online.lobby.cancel")}
                         </button>
                         <button
                           autoFocus
-                          className="secondary-button"
+                          className="secondary-button with-icon"
                           onClick={() => {
                             setConfirming(false);
                           }}
                           type="button"
                         >
+                          <LucideIcon name="undo-2" />
                           {t("online.lobby.keep")}
                         </button>
                       </div>
                     </div>
                   ) : (
                     <button
-                      className="text-button online-delete"
+                      className="text-button online-delete with-icon"
                       onClick={() => {
                         setConfirming(true);
                       }}
                       type="button"
                     >
+                      <LucideIcon name="trash-2" />
                       {t("online.lobby.cancel")}
                     </button>
                   )
@@ -375,9 +385,11 @@ export function Lobby({ remote }: { readonly remote: Remote }): JSX.Element {
               <button
                 aria-disabled={acting.busy !== undefined || !waiting.enabled}
                 disabled={acting.busy !== undefined || !waiting.enabled}
+                className="with-icon"
                 onClick={start}
                 type="button"
               >
+                <LucideIcon name="play" />
                 {t("online.lobby.start")}
               </button>
             </div>
@@ -388,13 +400,14 @@ export function Lobby({ remote }: { readonly remote: Remote }): JSX.Element {
             <div className="screen-actions">
               <button
                 aria-pressed={me.ready}
+                className="with-icon"
                 disabled={acting.busy !== undefined}
                 onClick={() => {
                   toggleReady(!me.ready);
                 }}
                 type="button"
               >
-                {me.ready ? <LucideIcon name="check" /> : null}
+                <LucideIcon name="check" />
                 {t("online.lobby.ready")}
               </button>
             </div>

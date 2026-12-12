@@ -1,6 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { cardHost, startGame, topBar } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/diplomacyScreen";
 
 // World's tabs (world-tabs): opened from the top bar, switched by tap and by keyboard, shot at
 // four sizes into build/shots/world-tabs/ (not committed).
@@ -70,7 +72,9 @@ for (const setting of settings) {
         await page.screenshot({ path: `${out}/${setting.label}-manifest.png` });
       }
       await tab("Diplomacy").click();
-      await expect(cardHost(page).getByRole("heading", { exact: true, name: "Other sides" })).toBeVisible();
+      await expect(
+        cardHost(page).getByRole("heading", { exact: true, name: t("diplomacyScreen.sidesHeading") })
+      ).toBeVisible();
       await page.screenshot({ path: `${out}/${setting.label}-diplomacy.png` });
       // Keyboard: arrows select and move focus; Home and End jump.
       await tab("Diplomacy").focus();

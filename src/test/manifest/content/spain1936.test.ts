@@ -96,6 +96,8 @@ function effectPrice(effect: ManifestEffect): number {
         checkedShare: 0.2
       });
     }
+    case "trust-change":
+      return 0;
     default:
       throw new Error(`${effect.kind} has no price`);
   }
@@ -173,16 +175,19 @@ describe("the Spain 1936 manifest block", () => {
     }
   });
 
-  it("charges a repeatable unit grant at least the unit's Recruit price, and grants no cash", () => {
+  it("never charges a repeatable unit grant more than the unit's Recruit price on a resource, nor all of it, and grants no cash", () => {
     for (const item of items.filter((entry) => entry.kind === "repeatable")) {
+      let below = false;
       for (const effect of item.effects) {
         if (effect.kind !== "grant-units") continue;
         const recruit = scenario.index.unitTypes.get(effect.unitTypeId)?.recruit?.cost ?? {};
-        expect(amount(item.cost, "funds"), item.id).toBeGreaterThanOrEqual(amount(recruit, "funds") * effect.count);
-        expect(amount(item.cost, "manpower"), item.id).toBeGreaterThanOrEqual(
-          amount(recruit, "manpower") * effect.count
-        );
+        for (const resource of ["funds", "manpower"]) {
+          const price = amount(recruit, resource) * effect.count;
+          expect(amount(item.cost, resource), item.id).toBeLessThanOrEqual(price);
+          below ||= amount(item.cost, resource) < price;
+        }
       }
+      expect(below, item.id).toBe(true);
     }
   });
 

@@ -27,6 +27,11 @@ function checkWeather(document: ScenarioDocument, issues: Issues): void {
       issues.ref(`territories[${index}].weatherZone`, territory.weatherZone, zones, "weather zone");
     else if (weather !== undefined) issues.add(`territories[${index}]: "${territory.id}" needs a weatherZone (L20)`);
   });
+  document.seaZones.forEach((zone, index) => {
+    if (zone.weatherZone !== undefined)
+      issues.ref(`seaZones[${index}].weatherZone`, zone.weatherZone, zones, "weather zone");
+    else if (weather !== undefined) issues.add(`seaZones[${index}]: "${zone.id}" needs a weatherZone (L20)`);
+  });
   if (weather === undefined) return;
   issues.unique("weather.outcomes", weather.outcomes);
   issues.unique("weather.seasons", weather.seasons);
@@ -136,6 +141,13 @@ function checkDiplomacy(document: ScenarioDocument, issues: Issues): void {
   const { diplomacy } = document;
   if (diplomacy === undefined) return;
   issues.ref("diplomacy.trade.resourceId", diplomacy.trade.resourceId, idSet(document.resources), "resource");
+  if (diplomacy.trade.commercial !== undefined)
+    issues.ref(
+      "diplomacy.trade.commercial.buildingId",
+      diplomacy.trade.commercial.buildingId,
+      idSet(document.buildings),
+      "building"
+    );
   if (new Set(diplomacy.clauses).size !== diplomacy.clauses.length)
     issues.add("diplomacy.clauses: a clause type is listed twice");
   const factionIds = idSet(document.factions);

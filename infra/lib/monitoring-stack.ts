@@ -28,7 +28,8 @@ export const turnFields = { action: "action", durationMs: "durationMs", outcome:
 export const stuckOutcomes = [
   "contention",
   "after-commit-failed",
-  "too-large"
+  "too-large",
+  "stuck"
 ] as const satisfies readonly LogLine["outcome"][];
 /** The code the game Lambda logs when an action threw (`refuse("internal")`). */
 export const internalOutcome = "internal";
@@ -89,6 +90,8 @@ export class MonitoringStack extends Stack {
     const httpStage = api.apiStage;
     const gameLogs = game.logGroup;
     const turnLogs = turn.logGroup;
+    const { deadLetters: jobDeadLetters, stateMachine: jobs, worker } = api.jobs;
+    const workerLogs = worker.logGroup;
 
     // Log-derived metrics: a handful per stage (each is a custom metric), none per action.
     const namespace = `${prefix}/Game`;
@@ -119,6 +122,10 @@ export class MonitoringStack extends Stack {
       `$.${turnFields.durationMs}`
     );
     const stuck = filter("StuckFilter", turnLogs, stuckTurnPattern, "StuckTurns");
+    // Turns now resolve in the job worker too: its lines feed the same metrics.
+    filter("WorkerResolvedFilter", workerLogs, turnResolvedPattern, "TurnsResolved");
+    filter("WorkerResolveMsFilter", workerLogs, turnResolvedPattern, "TurnResolveMs", `$.${turnFields.durationMs}`);
+    filter("WorkerStuckFilter", workerLogs, stuckTurnPattern, "StuckTurns");
 
     const alarm = (
       alarmId: string,
@@ -194,6 +201,27 @@ export class MonitoringStack extends Stack {
         // Missing data here is the failure itself: no invocations means no data points.
         treatMissingData: cloudwatch.TreatMissingData.BREACHING
       }
+    );
+
+    // Jobs: an execution that failed after its retries (the game is marked stuck), and stream records the pipe could not deliver.
+    const jobsMetric = (metric: cloudwatch.Metric): cloudwatch.Metric =>
+      metric.with({ period: five, statistic: "Sum" });
+    // Every way an execution ends badly: failed (the Catch's end, or a job naming no game), timed out, aborted.
+    const jobsFailed = new cloudwatch.MathExpression({
+      expression: "failed + timedOut + aborted",
+      label: "Jobs failed, timed out or aborted",
+      period: five,
+      usingMetrics: {
+        aborted: jobsMetric(jobs.metricAborted()),
+        failed: jobsMetric(jobs.metricFailed()),
+        timedOut: jobsMetric(jobs.metricTimedOut())
+      }
+    });
+    alarm("JobsFailed", "A background job failed (failed, timed out or aborted): its game may be stuck", jobsFailed);
+    alarm(
+      "JobDeadLetters",
+      "Messages are in the job pipe's dead-letter queue: a job item never started its execution",
+      sum(jobDeadLetters.metricApproximateNumberOfMessagesVisible())
     );
 
     // DynamoDB: throttle events are table-wide metrics; system errors come per operation (at most 10 metrics in an alarm).
@@ -299,7 +327,11 @@ export class MonitoringStack extends Stack {
           ])
         ],
         [
-          graph("Lambda duration (ms)", [game.metricDuration({ period: five }), turn.metricDuration({ period: five })]),
+          graph("Lambda duration (ms)", [
+            game.metricDuration({ period: five }),
+            turn.metricDuration({ period: five }),
+            worker.metricDuration({ period: five })
+          ]),
           graph("Lambda errors and throttles", [
             sum(game.metricErrors()),
             sum(turn.metricErrors()),
@@ -307,7 +339,8 @@ export class MonitoringStack extends Stack {
           ]),
           graph("Dead letters", [
             sum(api.turn.deadLetters.metricApproximateNumberOfMessagesVisible()),
-            sum(purgeFailures.metricApproximateNumberOfMessagesVisible())
+            sum(purgeFailures.metricApproximateNumberOfMessagesVisible()),
+            sum(jobDeadLetters.metricApproximateNumberOfMessagesVisible())
           ])
         ],
         [
@@ -317,6 +350,14 @@ export class MonitoringStack extends Stack {
           ]),
           graph("DynamoDB throttles and errors", [tableThrottles, tableSystemErrors]),
           graph("Sweep invocations", [sum(turn.metricInvocations())])
+        ],
+        [
+          graph("Jobs started and failed", [jobsMetric(jobs.metricStarted())], [jobsFailed]),
+          graph("Job duration (ms)", [
+            jobs.metricTime({ period: five, statistic: "Average" }),
+            jobs.metricTime({ period: five, statistic: "Maximum" })
+          ]),
+          graph("Worker errors", [sum(worker.metricErrors())])
         ],
         [
           graph("RUM sessions and page views", [rumMetric("SessionCount"), rumMetric("PageViewCount")]),

@@ -39,7 +39,7 @@ export const landItems: Phase = (draft) => {
       ...entry.done,
       [itemId]: { count: 1, from, traded: true as const, turn: draft.input.start.turnNumber }
     };
-    manifest = { ...manifest, factions: { ...manifest.factions, [to]: { done, progress, slots } } };
+    manifest = { ...manifest, factions: { ...manifest.factions, [to]: { ...entry, done, progress, slots } } };
   }
   return { ...draft, areaState: { ...draft.areaState, manifest, treasuries } };
 };

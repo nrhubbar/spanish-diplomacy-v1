@@ -20,7 +20,7 @@ const context = (state: GameState, factionId: FactionId, planned: readonly Order
   state
 });
 
-describe("the computer player's Recruit orders (H5)", () => {
+describe("the computer player's Recruit orders", () => {
   const start = initialGameState(scenario);
 
   it("recruits valid units it can pay for, keeping a reserve, without drawing from the tie-break source", () => {
@@ -45,7 +45,7 @@ describe("the computer player's Recruit orders (H5)", () => {
   });
 });
 
-describe("the computer player's Replenish orders (H5)", () => {
+describe("the computer player's Replenish orders", () => {
   const start = initialGameState(scenario);
   const republic = faction("republic");
   const worn = Object.values(start.units).find(

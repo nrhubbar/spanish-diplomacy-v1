@@ -29,7 +29,7 @@ const rectOf = (element: HTMLElement, centred: boolean) => {
   };
 };
 
-describe("the results map's battle icons (O1.2)", () => {
+describe("the results map's battle icons", () => {
   it("draws each icon clear of every unit box and of the other icons, and a tap still opens its battle", async () => {
     const registry = shippedRegistry();
     const pkg = registry.require(spainId);

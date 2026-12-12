@@ -29,10 +29,10 @@ export const chat = addMessages({
 
   "chat.refusal.alreadyReported": "You have already reported that message.",
   "chat.refusal.badChannel": "That conversation does not exist.",
-  "chat.refusal.badGroup": "A group needs you and at least two other sides, and no more than the limit.",
+  "chat.refusal.badGroup": "A group needs you and at least two other factions, and no more than the limit.",
   "chat.refusal.chatUnavailable": "This game has no chat.",
   "chat.refusal.emptyText": "Write something first.",
-  "chat.refusal.groupExists": "There is already a group with exactly those sides.",
+  "chat.refusal.groupExists": "There is already a group with exactly those factions.",
   "chat.refusal.messageUnknown": "That message is not there to report.",
   "chat.refusal.notAMember": "You are not in that conversation.",
   "chat.refusal.notAPerson": "Only another person can be muted.",
@@ -44,5 +44,5 @@ export const chat = addMessages({
   "chat.refusal.tooManyMutes": "You have muted as many people as you may.",
   "chat.refusal.tooManyReports": "No more reports can be sent now.",
   "chat.refusal.channelBusy": "This conversation is full for this turn.",
-  "chat.refusal.unknownSide": "One of those sides is not in this game."
+  "chat.refusal.unknownSide": "One of those factions is not in this game."
 });

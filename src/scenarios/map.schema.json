@@ -342,6 +342,80 @@
       ],
       "additionalProperties": false
     },
+    "seaZones": {
+      "description": "Optional sea zones: the places ships sail. Drawn light and dashed over the sea, and selectable like a territory. Zones the scenario does not list are ignored.",
+      "type": "object",
+      "properties": {
+        "svg": {
+          "type": "string",
+          "pattern": "^[\\w./-]+\\.(svg|png|jpg|webp)$",
+          "description": "SVG with one path per sea zone, its element id `zone-` followed by the zone id, read even-odd. Zones are clipped to the water: none covers land."
+        },
+        "entries": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "unitAnchor": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false,
+                "description": "Where ships and armies at sea stand, inside the zone."
+              },
+              "label": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "tier": {
+                    "type": "string",
+                    "enum": [
+                      "overview",
+                      "detail"
+                    ]
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "tier"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "unitAnchor",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "svg",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
     "cities": {
       "type": "object",
       "propertyNames": {

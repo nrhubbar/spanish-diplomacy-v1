@@ -38,6 +38,7 @@ function publish(): string[] {
 test("publishing keeps hashed assets immutable and the service worker and manifest no-cache", () => {
   const calls = publish();
   const immutableSync = calls.find((c) => c.includes("immutable") && c.includes("--exclude *.html"))!;
+  assert.ok(immutableSync.includes("--exclude *.map"), "source maps are not uploaded");
   assert.ok(immutableSync.includes("--exclude sw.js") && immutableSync.includes("--exclude manifest.webmanifest"));
   const sw = calls.find((c) => c.startsWith("s3 cp") && c.includes("/sw.js"))!;
   assert.match(sw, /--cache-control no-cache --content-type application\/javascript/);

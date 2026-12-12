@@ -11,6 +11,7 @@ import { ManifestList } from "./ManifestList";
 import { manifestModel } from "../../presentation/screens/manifest/model";
 import { type ManifestViewMode, manifestItemSelected, manifestViewChosen } from "../../state/uiSlice";
 import { SlotChips } from "./SlotChips";
+import { LoadingText } from "../../components/LoadingText";
 
 // The drawing library is a chunk of its own, fetched only when the tree is first shown.
 const ManifestTree = lazy(() => import("./ManifestTree"));
@@ -121,7 +122,7 @@ export default function ManifestScreen({ scenario, state, viewer }: WorldSlotPro
           <Suspense
             fallback={
               <p className="pane-hint world-slot-note" role="status">
-                {t("manifestScreen.loading")}
+                <LoadingText text={t("manifestScreen.loading")} />
               </p>
             }
           >

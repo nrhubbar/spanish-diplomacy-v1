@@ -22,6 +22,8 @@ import {
 } from "./harness";
 import { t } from "../../../main/i18n";
 import "../../../main/i18n/en/diplomacyScreen";
+import "../../../main/i18n/en/card";
+import "../../../main/i18n/en/diplomacy";
 
 afterEach(() => {
   cleanup();
@@ -48,7 +50,11 @@ describe("what the host refused, in place", () => {
       toScreen(openSide(north));
     });
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: /^Give notice|Propose a treaty/u }));
+    await user.click(
+      screen.getByRole("button", {
+        name: new RegExp(`^(${t("diplomacyScreen.noticeButton")}|${t("diplomacyScreen.propose")})`, "u")
+      })
+    );
     return { store, user };
   };
 
@@ -59,18 +65,20 @@ describe("what the host refused, in place", () => {
       store.dispatch(sendTreatyCommand({ draftId: "gone", kind: "abandon-treaty" }));
       store.dispatch(commandRefused({ refusal: { code: "bad-treaty", refusal: { code: "draft-changed" } } as never }));
     });
-    expect(await screen.findByRole("alert")).toHaveTextContent("The treaty was changed after you read it.");
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("diplomacy.refuseChanged"));
     act(() => {
       store.dispatch(commandRefused({ refusal: { code: "turn-ended" } }));
     });
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Your turn is over.");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        t("card.roll.trait", { general: "Your turn", trait: "over." })
+      );
     });
     act(() => {
       store.dispatch(commandRefused({ refusal: { code: "unknown-action", online: true } }));
     });
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("The host would not take it.");
+      expect(screen.getByRole("alert")).toHaveTextContent(t("diplomacyScreen.otherRefusal"));
     });
   });
 });
@@ -118,7 +126,7 @@ describe("a notice already given, and a demand seen from its target", () => {
       toScreen(openDraft(made.draftId));
     });
     expect(screen.getByRole("heading", { name: /A demand with a threat from/u })).toBeInTheDocument();
-    expect(screen.getByText("It threatens Madrid.")).toBeInTheDocument();
+    expect(screen.getByText(t("diplomacyScreen.threatens", { place: "Madrid" }))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("diplomacyScreen.sign") })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: t("diplomacyScreen.changeTerms") })).toBeNull();
   });

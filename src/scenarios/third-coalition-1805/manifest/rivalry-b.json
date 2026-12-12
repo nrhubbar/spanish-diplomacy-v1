@@ -40,14 +40,14 @@
       "id": "rivalry-french-grenadiers",
       "branch": "rivalry",
       "name": "French Grenadiers",
-      "description": "A Grenadier division, trained by the French, joins you. Only one side can take it.",
+      "description": "A French-trained Grenadier division joins you, and Grenadiers cost 3 less Funds. Only one side can take it.",
       "kind": "contested",
       "factions": [
         "batavian-republic",
         "spain"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 23,
         "manpower": 5
       },
       "turns": 2,
@@ -62,6 +62,15 @@
               "castile"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "grenadiers",
+            "resource": "funds",
+            "amount": 3
+          }
         }
       ],
       "sources": [
@@ -69,7 +78,7 @@
           "sourceId": "enwiki-batavian-republic"
         }
       ],
-      "note": "design note: Both satellites paid France and competed for its attention; the first to please it gets French-trained guard troops. Price 21 (suggested 21)."
+      "note": "design note: Both satellites paid France and competed for its attention; the first to please it gets French-trained guard troops. Price 28 (suggested 28)."
     },
     {
       "id": "rivalry-command-of-sound",

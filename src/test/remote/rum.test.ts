@@ -190,7 +190,7 @@ describe("scrubbing", () => {
     expect(scrubUrl("wss://api.example.com/socket?token=eyJhbGciOi.payload.sig")).toBe("wss://api.example.com/socket");
     expect(scrubUrl("https://x.example/a#access_token=secret")).toBe("https://x.example/a");
     expect(scrubUrl("/assets/?token=abc")).toBe("/assets/");
-    expect(scrubUrl("not a url ?code=1")).toBe("not a url ");
+    expect(scrubUrl("not a url ?code=1")).toBe("not a url "); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("removes emails, tokens, ids and query strings from error messages", () => {
@@ -217,8 +217,8 @@ describe("scrubbing", () => {
     const [first, second, third] = calls.error as { message: string; name: string; stack?: string }[];
     expect(first).toMatchObject({ message: "bad reply for [email] at https://a.example/p", name: "TypeError" });
     expect(first?.stack).toBeUndefined();
-    expect(second?.message).toBe("plain string for [email]");
-    expect(third?.message).toBe("an unknown error");
+    expect(second?.message).toBe("plain string for [email]"); // wording-ok: author or tool message, fixture or id, not player wording
+    expect(third?.message).toBe("an unknown error"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(JSON.stringify(calls.error)).not.toMatch(/example\.com\/p\?|me@/u);
   });
 });
@@ -255,9 +255,9 @@ describe("the library", () => {
     rejection.reason = "denied for you@example.com";
     window.dispatchEvent(rejection);
     expect((calls.error as { message: string }[]).map((e) => e.message)).toEqual([
-      "failed for [email]",
-      "script error [removed] at https://x.example/a",
-      "denied for [email]"
+      "failed for [email]", // wording-ok: author or tool message, fixture or id, not player wording
+      "script error [removed] at https://x.example/a", // wording-ok: author or tool message, fixture or id, not player wording
+      "denied for [email]" // wording-ok: author or tool message, fixture or id, not player wording
     ]);
     stopRum();
     window.dispatchEvent(new ErrorEvent("error", { message: "after stop" }));

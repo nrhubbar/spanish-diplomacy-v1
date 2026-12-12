@@ -1,6 +1,6 @@
 import { onGroundBoard } from "../units/lookup";
 import { hookedOrderVerdict } from "../hooks";
-import { isNeighbor, neighborsOf, requireSubTerritory, subTerritoriesOf } from "../lookup";
+import { isNeighbor, isSeaZone, neighborsOf, requireSubTerritory, subTerritoriesOf } from "../lookup";
 import { hasLinks } from "../network/links";
 import { allFoot, marchCrossing, motorPath, startSubTerritories } from "../network/paths";
 import type { LinkStep, MoveMode, UnreachableCode } from "../network/reach";
@@ -19,6 +19,7 @@ import type {
 } from "../types";
 import { hasFighter } from "../units/fighting";
 import { armyAllowance, fitsAllowance, transportOf } from "./allowance";
+import { anyShip, seaAllowance, voyageRoute, voyages } from "./voyage";
 import {
   connectionBetween,
   connectionKey,
@@ -52,15 +53,18 @@ import {
  * - `rail-step`: a ride, then one step that may attack.
  * - `sea`: one sea leg from the lane's port at the origin end, which the faction holds, landing
  *   in the lane's port at the other end when the faction holds it, else assaulting it (
- *   Each sea connection's `entry` pair names its ports).
+ *   Each sea connection's `entry` pair names its ports). An army at sea lands this way from the
+ *   sea zone it stands in, with no port to sail from.
+ * - `voyage`: sea legs through sea zones (`movement/voyage.ts`): out of a port the faction holds
+ *   into a zone, from zone to zone, and for ships into a port of their own side or an ally's.
  */
-export const routeShapes = ["step", "sea", "rail", "march", "step-rail", "rail-step"] as const;
+export const routeShapes = ["step", "sea", "voyage", "rail", "march", "step-rail", "rail-step"] as const;
 export type RouteShape = (typeof routeShapes)[number];
 
 /** How a sea leg lands. */
 export interface SeaLanding {
-  /** The friendly port the army sails from. */
-  readonly departure: SubTerritoryId;
+  /** The friendly port the army sails from; absent when it lands from a sea zone. */
+  readonly departure?: SubTerritoryId;
   readonly kind: "port" | "amphibious";
   /** The landing port and its level, for a port landing. */
   readonly level?: number;
@@ -116,6 +120,7 @@ export function modeOf(shape: RouteShape): MoveMode {
     case "march":
       return "motor";
     case "sea":
+    case "voyage":
       return "sea";
     case "rail":
     case "step-rail":
@@ -148,10 +153,15 @@ export function armyKey(scenario: Scenario, order: Pick<MoveOrder, "factionId" |
     .join(">")}`;
 }
 
-function shapeOf(legs: readonly MoveLeg[]): RouteShape | undefined {
+function shapeOf(scenario: Scenario, legs: readonly MoveLeg[]): RouteShape | undefined {
   const kinds = legs.map((leg) => leg.kind).join(",");
   if (kinds === "land") return "step";
-  if (kinds === "sea") return "sea";
+  if (legs.length > 0 && legs.every((leg) => leg.kind === "sea")) {
+    const zones = legs.filter((leg) => isSeaZone(scenario, leg.to)).length;
+    // A landing from the zone the army stands in is a sea leg; anything else through a zone is a voyage.
+    if (zones === 0 && legs.length === 1) return "sea";
+    return zones === 0 ? undefined : "voyage";
+  }
   if (kinds === "rail") return "rail";
   if (kinds === "land,rail") return "step-rail";
   if (kinds === "rail,land") return "rail-step";
@@ -229,9 +239,14 @@ export function describeRoute(
   legs: readonly MoveLeg[],
   options: RouteOptions = {}
 ): RouteCheck {
-  const shape = shapeOf(legs);
+  const shape = shapeOf(scenario, legs);
   const last = legs[legs.length - 1];
   if (shape === undefined || last === undefined) return refuse("not-connected", { code: "route-shape" });
+  // Ships keep to the sea: they only sail voyages, and a ship's one leg from a zone puts into a port.
+  const ships = anyShip(scenario, state, options.unitIds);
+  if (shape === "voyage" || (ships && shape === "sea" && isSeaZone(scenario, from)))
+    return voyageRoute(scenario, state, factionId, from, legs, options.unitIds);
+  if (ships) return refuse("not-connected", { code: "ships-keep-to-the-sea" });
   const linked = hasLinks(scenario);
   const start = linked ? startSubTerritories(scenario, state, factionId, from, options.unitIds) : [];
   const roads = scenario.linkModifiers.road;
@@ -295,7 +310,7 @@ function walkLeg(context: RouteContext, walk: RouteWalk, leg: MoveLeg, final: bo
   if (refusedLeg !== undefined) return refusedLeg;
   if (!final) {
     if (!isFriendlyGround(scenario, state, factionId, leg.to))
-      return refused("enemy-ground", { code: "enemy-ground-on-the-way" });
+      return refused("enemy-ground", { code: "enemy-ground-on-the-way", factionId });
     walk.transit.push(leg.to);
   }
   walk.visited.add(leg.to);
@@ -368,24 +383,23 @@ function seaLeg(context: RouteContext, walk: RouteWalk, leg: MoveLeg): Refused |
   const { at } = walk;
   if (connectionBetween(scenario, at, leg.to, "sea") === undefined)
     return refused("not-connected", { code: "no-sea-lane" });
-  const departure = departurePort(scenario, state, factionId, at, leg.to);
-  if (departure === undefined) return refused("no-port", { code: "lane-port-not-held" });
+  // An army at sea lands from its zone, with no port to sail from.
+  const fromZone = isSeaZone(scenario, at);
+  const departure = fromZone ? undefined : departurePort(scenario, state, factionId, at, leg.to);
+  if (!fromZone && departure === undefined) return refused("no-port", { code: "lane-port-not-held" });
   if (seaClosed(scenario, state, at, leg.to)) return refused("sea-closed", { code: "sea-closed" });
   const landing = landingAt(scenario, state, factionId, at, leg.to);
+  const sailsFrom = departure === undefined ? {} : { departure: departure.subTerritoryId };
   let ashore: SubTerritoryId | undefined;
   if (landing.kind === "port") {
-    walk.sea = {
-      departure: departure.subTerritoryId,
-      kind: "port",
-      level: landing.level,
-      port: landing.subTerritoryId
-    };
+    walk.sea = { ...sailsFrom, kind: "port", level: landing.level, port: landing.subTerritoryId };
     ashore = landing.subTerritoryId;
   } else {
-    walk.sea = { departure: departure.subTerritoryId, kind: "amphibious" };
+    walk.sea = { ...sailsFrom, kind: "amphibious" };
     ashore = seaEndPort(scenario, at, leg.to, leg.to) ?? subTerritoriesOf(scenario, leg.to)[0]?.id;
   }
-  if (ashore !== undefined) walk.path.push({ from: departure.subTerritoryId, mode: "sea", to: ashore });
+  if (ashore !== undefined && departure !== undefined)
+    walk.path.push({ from: departure.subTerritoryId, mode: "sea", to: ashore });
   walk.cost += 1;
   walk.steps += 1;
   return undefined;
@@ -684,12 +698,14 @@ function exploreRoutes(
   // A demoralized unit cannot attack, so it may not enter where another faction stands.
   const demoralized = unitIds.some((unitId) => state.units[unitId]?.morale.demoralized === true);
   // Units that cannot fight only reinforce their own side, as step 1 holds them back otherwise.
-  const fighterless = unitIds.length > 0 && !hasFighter(scenario, state.raised, unitIds);
+  // Ships never take ground: their moves are all reinforcements (`classifyMoves`).
+  const fighterless =
+    unitIds.length > 0 && !hasFighter(scenario, state.raised, unitIds) && !anyShip(scenario, state, unitIds);
   const tried = (to: TerritoryId, legs: readonly MoveLeg[]): boolean => {
     const routes = found.get(to);
     if (routes === undefined) return false;
     if (options.everyMode !== true) return true;
-    const shape = shapeOf(legs);
+    const shape = shapeOf(scenario, legs);
     return shape === undefined || routes.some((route) => route.mode === modeOf(shape));
   };
   const offer = (legs: readonly MoveLeg[]): void => {
@@ -711,7 +727,7 @@ function exploreRoutes(
       rides,
       unitIds
     });
-    if (!check.ok || !fitsAllowance(check.route.cost, check.route.steps, movement.allowance)) return;
+    if (!check.ok || !routeFits(scenario, state, check.route, movement.allowance, unitIds)) return;
     const party: RouteParty = { army: armyKey(scenario, { factionId, from, legs, to }), places, route: check.route };
     if (hasRoom(scenario, state, party, usage)) {
       const routes = found.get(to);
@@ -725,6 +741,8 @@ function exploreRoutes(
   };
 
   for (const neighbor of neighborsOf(scenario, from)) offer([{ kind: neighbor.kind, to: neighbor.territoryId }]);
+  for (const legs of voyages(scenario, from, seaAllowance(scenario, state, unitIds), anyShip(scenario, state, unitIds)))
+    offer(legs);
   for (const end of rides(from).keys()) offer([{ kind: "rail", to: end }]);
   if (movement.allowance >= 2)
     for (const legs of marches(scenario, state, factionId, from, movement.allowance)) offer(legs);
@@ -746,6 +764,22 @@ function exploreRoutes(
   return { full: new Map([...full].filter(([to]) => !found.has(to))), routes: found };
 }
 
+/**
+ * Whether a route fits the army: a voyage within its sea allowance (`seaAllowance`), any other
+ * route within its land allowance (`fitsAllowance`).
+ */
+export function routeFits(
+  scenario: Scenario,
+  state: GameState,
+  route: MoveRoute,
+  allowance: number,
+  unitIds: readonly UnitId[]
+): boolean {
+  return route.shape === "voyage"
+    ? route.steps <= seaAllowance(scenario, state, unitIds)
+    : fitsAllowance(route.cost, route.steps, allowance);
+}
+
 /** A move into ground the faction controls, or where its units that are not moving stand, is a reinforcement. */
 function reinforces(
   scenario: Scenario,
@@ -754,6 +788,7 @@ function reinforces(
   to: TerritoryId,
   moving: ReadonlySet<UnitId>
 ): boolean {
+  if (isSeaZone(scenario, to)) return true;
   const control = state.control[to];
   return (
     (control?.kind === "controlled" && control.factionId === factionId) ||

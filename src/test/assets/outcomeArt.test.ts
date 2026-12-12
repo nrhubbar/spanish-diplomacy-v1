@@ -51,7 +51,7 @@ describe("sanitizeSvg", () => {
         '<g class="keep" style="fill:red" onclick="x()"><path d="M0 0 H 1" fill="url(#paint)" stroke="javascript:x" stroke-width="2"/></g>' +
         "</svg>"
     );
-    expect(shape(root)).toBe("svg(viewBox,xmlns) g(class) path(d,stroke-width)");
+    expect(shape(root)).toBe("svg(viewBox,xmlns) g(class) path(d,stroke-width)"); // wording-ok: author or tool message, fixture or id, not player wording
   });
 
   it("rejects sources that are not well-formed SVG", () => {

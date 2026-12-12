@@ -12,7 +12,6 @@ import {
   attackBoxSize,
   attackBoxSpots,
   bandDashes,
-  bandLegend,
   describeAttackLine,
   forecastBand,
   forecastBands,
@@ -27,7 +26,6 @@ import {
 import { CampaignMap } from "../../main/map/CampaignMap";
 import { defaultLayers } from "../../main/map/layers/layerChoice";
 import { markerMetrics } from "../../main/map/markers";
-import { legendEntries, MapLegend } from "../../main/map/MapLegend";
 import { RouteLayer } from "../../main/map/RouteLayer";
 import { groupRoutes, pointAlong, type RouteGroup, routeShape } from "../../main/map/routes";
 import { type MapView, staticMapView } from "../../main/map/view";
@@ -35,7 +33,7 @@ import { groupFigures } from "../../main/presentation/card/army";
 import { moveForecast } from "../../main/presentation/orders/forecast";
 import { mapWords } from "../../main/screens/MapScreenFrame";
 import { forecastBandsSchema, themeSchema } from "../../main/scenarios/schema/coreSchema";
-import { faction, move, shippedRegistry, spainId, spainWithAir, territory, tiny, unit } from "../support/support";
+import { faction, move, shippedRegistry, spainId, spainWithAir, territory, unit } from "../support/support";
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/shell";
 
@@ -194,12 +192,6 @@ describe("the whole invasion's chance", () => {
     expect(describeAttackLine(scenario, line!)).toBe(
       `1 unit joining the fight for Aragón, attack ${String(line?.attack)}`
     );
-    // No band to explain: the legend leaves the bands out.
-    expect(
-      legendEntries(scenario, start, { ...staticMapView, plannedOrders: [join] }).filter((entry) =>
-        entry.startsWith("forecast-")
-      )
-    ).toEqual([]);
   });
 
   it("is worked out once per board and plan", () => {
@@ -369,14 +361,14 @@ describe("where and when the boxes show", () => {
 
   it("names the line", () => {
     expect(describeAttackLine(scenario, forecast())).toBe(
-      "2 units attacking Castilla y León, attack 42. Unlikely: 25% chance to take it"
+      t("shell.map.attackLine", { attack: "42", band: "Unlikely", chance: "25%", place: "Castilla y León", units: 2 })
     );
     expect(describeAttackLine(scenario, forecast({ band: "impossible", chance: 0, count: 1 }))).toBe(
-      "1 unit attacking Castilla y León, attack 42. No chance: 0% chance to take it"
+      t("shell.map.attackLine", { attack: "42", band: "No chance", chance: "0%", place: "Castilla y León", units: 1 })
     );
     const plain: LineForecast = { attack: 42, chance: 0.25, count: 2, factionId: republic, to: castile };
     expect(describeAttackLine(scenario, plain)).toBe(
-      "2 units attacking Castilla y León, attack 42. 25% chance to take it"
+      t("shell.map.attackLinePlain", { attack: "42", chance: "25%", place: "Castilla y León", units: 2 })
     );
   });
 });
@@ -504,54 +496,6 @@ describe("attack lines", () => {
     expect(screen.getAllByRole("img", { name: /attacking Castilla y León, attack \d+\. \d+% chance/u })).toHaveLength(
       2
     );
-  });
-});
-
-describe("the legend", () => {
-  const attacking: MapView = { ...staticMapView, plannedAirMissions: [support], plannedOrders: moves };
-
-  it("lists the four bands, by name, while an attack is planned", () => {
-    expect(legendEntries(scenario, start, attacking)).toEqual(
-      expect.arrayContaining(["forecast-impossible", "forecast-unlikely", "forecast-even", "forecast-likely"])
-    );
-    render(<MapLegend game={start} inCard scenario={scenario} view={attacking} />);
-    const texts = within(screen.getByRole("list"))
-      .getAllByRole("listitem")
-      .map((entry) => entry.textContent);
-    expect(texts).toEqual(
-      expect.arrayContaining([
-        "Attack with no chance to take the place (0%)",
-        "Attack unlikely to take the place (below 30%)",
-        "Attack with an even chance to take the place (30% to 70%)",
-        "Attack likely to take the place (70% or more)"
-      ])
-    );
-    const swatch = document.querySelector('.legend-band[data-forecast-band="likely"] line');
-    expect(swatch).toHaveAttribute("stroke", bands().colours.likely);
-    expect(swatch).toHaveAttribute("stroke-dasharray", bandDashes.likely.join(" "));
-    expect(document.querySelector('.legend-band[data-forecast-band="impossible"] line')).toHaveAttribute(
-      "stroke-linecap",
-      "round"
-    );
-  });
-
-  it("leaves them out with no attack planned, with the order lines off, or without bands", () => {
-    const entries = (view: MapView, layers = defaultLayers, board = scenario) =>
-      legendEntries(board, initialGameState(board), view, layers).filter((entry) => entry.startsWith("forecast-"));
-    expect(entries({ ...staticMapView, plannedOrders: [ownPlace] })).toEqual([]);
-    expect(entries(attacking, ["battles"])).toEqual([]);
-    const board = tiny();
-    expect(board.theme).toBeUndefined();
-    expect(entries(attacking, defaultLayers, board)).toEqual([]);
-  });
-
-  it("words each band with the scenario's thresholds", () => {
-    expect(forecastBands.map((band) => bandLegend(band, { evenFrom: 0.25, likelyFrom: 0.8 }))).toEqual([
-      "Attack with no chance to take the place (0%)",
-      "Attack unlikely to take the place (below 25%)",
-      "Attack with an even chance to take the place (25% to 80%)",
-      "Attack likely to take the place (80% or more)"
-    ]);
   });
 });
 

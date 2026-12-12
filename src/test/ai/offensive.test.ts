@@ -19,7 +19,7 @@ const valencia: Placement = [
   ["rep-otumba-9", "republic", "valencia"]
 ];
 
-describe("computer player: offensives (C18)", () => {
+describe("computer player: offensives", () => {
   it("chooses an offensive target it can reach through friendly ground", () => {
     const scenario = spainM2();
     const state = board(scenario, "south", ["valencia"], [...valencia, ["south-legion", "south", "murcia"]]);
@@ -147,7 +147,7 @@ describe("computer player: relief and victory alarm", () => {
     expect(into(ordersOf(scenario, relieved, "south"), "murcia")).toEqual([]);
   });
 
-  it("raises the stakes only of its own territory whose loss would hand a rival victory (D23)", () => {
+  it("raises the stakes only of its own territory whose loss would hand a rival victory", () => {
     const scenario = tiny();
     // Red holds two of the three territories it needs. With no Red army able to reach Blue's
     // ground, nothing Blue holds is critical, and its stakes stay plain.

@@ -54,10 +54,10 @@ export const outcomeGroups: readonly OutcomeGroupSpec[] = (
       labelKey: outcomeText.surrendered.titleKey,
       open: true
     },
-    // Units cut off in contested ground with no path out through their own sub-territories.
+    // Units cut off in contested ground with no path out through their own sub-territories, and ships lost with their port.
     {
       icon: { medallion: "surrendered" },
-      kinds: ["path-surrender", "pocket-cut"],
+      kinds: ["path-surrender", "pocket-cut", "ships-lost"],
       labelKey: "summary.group.cutOff",
       open: true
     },
@@ -68,7 +68,7 @@ export const outcomeGroups: readonly OutcomeGroupSpec[] = (
     // Moves that stopped short: intercepted on the way, or held back by allowance or capacity.
     {
       icon: { tone: "bounced" },
-      kinds: ["move-intercepted", "move-held-back"],
+      kinds: ["move-intercepted", "move-held-back", "ships-put-to-sea"],
       labelKey: "summary.group.stopped",
       open: true
     },
@@ -147,6 +147,8 @@ export const outcomeGroups: readonly OutcomeGroupSpec[] = (
         "manifest-waiting",
         "manifest-slot-lost",
         "manifest-granted",
+        "manifest-trust",
+        "manifest-owed",
         "manifest-aid",
         "manifest-rallied",
         "manifest-started",

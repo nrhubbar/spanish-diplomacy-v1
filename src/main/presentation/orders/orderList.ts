@@ -6,7 +6,7 @@ import { itemName } from "../manifest/items";
 import { balanceAfter } from "../../engine/actions/plan";
 import { flightProblem } from "../../engine/air/validation";
 import { upkeepShortfall } from "../../engine/economy/upkeep";
-import { requireUnitType } from "../../engine/lookup";
+import { placeIds, requireUnitType } from "../../engine/lookup";
 import { validateRoute } from "../../engine/movement/routes";
 import { recruitSiteProblem, recruitSlots } from "../../engine/recruitment/sites";
 import { canAfford } from "../../engine/resources";
@@ -282,8 +282,8 @@ export function idleUnits(
   planned: readonly Order[]
 ): readonly UnitState[] {
   const ordered = orderedUnits(planned);
-  const place = (unit: UnitState): number =>
-    scenario.territories.findIndex((territory) => territory.id === unit.territoryId);
+  const places = placeIds(scenario);
+  const place = (unit: UnitState): number => places.indexOf(unit.territoryId);
   return Object.values(view.units)
     .filter(
       (unit) =>

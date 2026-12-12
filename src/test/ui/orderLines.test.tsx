@@ -45,7 +45,7 @@ function railOrder(): MoveOrder {
   };
 }
 
-describe("U8: order lines follow the links they use", () => {
+describe("order lines follow the links they use", () => {
   it("gives a March line its one link and a Rail line every link it rides", () => {
     const [march] = groupRoutes(
       [move("republic", "rep-wad-ras-1", "madrid", "castilla-la-mancha")],
@@ -152,7 +152,7 @@ describe("U8: order lines follow the links they use", () => {
   });
 });
 
-describe("U8: polyline geometry", () => {
+describe("polyline geometry", () => {
   const bend = [
     { x: 0, y: 0 },
     { x: 100, y: 0 },
@@ -247,7 +247,7 @@ describe("U8: polyline geometry", () => {
   it("heads the last link and writes straight segments only", () => {
     expect(polylineHead(bend, 5).split(" ")).toHaveLength(3);
     expect(polylineHead([], 5).split(" ")[0]).toBe("0,0");
-    expect(polylinePath(bend)).toBe("M 0 0 L 100 0 L 100 100");
+    expect(polylinePath(bend)).toBe("M 0 0 L 100 0 L 100 100"); // wording-ok: author or tool message, fixture or id, not player wording
     const shape = routeShape(
       { from: madrid, lane: 0, line: [], to: territory("catalunya") },
       { anchor: () => ({ x: 0, y: 0 }) },
@@ -257,7 +257,7 @@ describe("U8: polyline geometry", () => {
   });
 });
 
-describe("U8: the route layer", () => {
+describe("the route layer", () => {
   it("draws a planned ride along its links, and puts a battle's mark on its line", () => {
     const view = { ...staticMapView, plannedOrders: [railOrder()] };
     render(

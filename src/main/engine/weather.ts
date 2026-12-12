@@ -1,4 +1,4 @@
-import { requireTerritory } from "./lookup";
+import { isSeaZone, weatherZoneOf } from "./lookup";
 import { monthOfTurn } from "./calendar";
 import { dieFaces, pick } from "./dice";
 import { type Rolls, rollSource } from "./rolls";
@@ -76,9 +76,9 @@ export function beforePlanning(scenario: Scenario, state: GameState, rolls: Roll
   return { ...state, weather };
 }
 
-/** A territory's climate zone, when the scenario has weather. */
+/** A territory's or sea zone's climate zone, when the scenario has weather. */
 export function zoneOf(scenario: Scenario, territoryId: TerritoryId): WeatherZone | undefined {
-  const zoneId = requireTerritory(scenario, territoryId).weatherZoneId;
+  const zoneId = weatherZoneOf(scenario, territoryId);
   return zoneId === undefined ? undefined : weatherRules(scenario)?.zones.find((zone) => zone.id === zoneId);
 }
 
@@ -140,17 +140,32 @@ export function forecast(scenario: Scenario, zoneId: WeatherZoneId, turnNumber: 
     .sort((a, b) => b.chance - a.chance);
 }
 
+/** Whether the sea zone's own weather closes it in this turn's month (a sea zone, not a coast). */
+function seaZoneClosed(scenario: Scenario, state: GameState, zoneId: TerritoryId): boolean {
+  if (scenario.calendar === undefined) return false;
+  const month = monthOfTurn(scenario.calendar, state.turnNumber);
+  return weatherEffectsIn(scenario, state, zoneId, "closes-sea").some((effect) => effect.months.includes(month));
+}
+
 /**
  * A sea connection is closed this turn when a coastal zone at either end has an
  * outcome that closes the sea in the turn's month (Spain: Rain in December to February).
+ * A connection to a sea zone is closed by the zone's own weather instead, and only for
+ * sailing into the zone (`into`): ships already in a closed zone stay, and may leave.
  * Read by the movement area when it validates sea moves.
  */
 export function isSeaConnectionClosed(
   scenario: Scenario,
   state: GameState,
-  connection: Pick<ConnectionDefinition, "between" | "kind">
+  connection: Pick<ConnectionDefinition, "between" | "kind">,
+  into?: TerritoryId
 ): boolean {
   if (connection.kind !== "sea" || scenario.calendar === undefined) return false;
+  const zones = connection.between.filter((id) => isSeaZone(scenario, id));
+  if (zones.length > 0) {
+    const entered = into === undefined ? zones : zones.filter((id) => id === into);
+    return entered.some((id) => seaZoneClosed(scenario, state, id));
+  }
   const month = monthOfTurn(scenario.calendar, state.turnNumber);
   return connection.between.some(
     (territoryId) =>
@@ -166,6 +181,6 @@ export function isSeaRouteClosed(scenario: Scenario, state: GameState, from: Ter
       connection.kind === "sea" &&
       connection.between.includes(from) &&
       connection.between.includes(to) &&
-      isSeaConnectionClosed(scenario, state, connection)
+      isSeaConnectionClosed(scenario, state, connection, to)
   );
 }

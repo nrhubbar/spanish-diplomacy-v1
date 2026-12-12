@@ -386,7 +386,7 @@ function context(state: GameState, planned: readonly Order[] = [], world: Scenar
   return { factionId: republic, memory: {}, planned, random: seededRandom(1), scenario: world, state };
 }
 
-describe("the computer player's aircraft (H5, Revision 2)", () => {
+describe("the computer player's aircraft", () => {
   it("flies only missions the aircraft's actions offer", () => {
     const submission = generateComputerSubmission(scenario, start, republic, seededRandom(3));
     const flights = submission.orders.flatMap((order) => (order.kind === "air-mission" ? [order] : []));

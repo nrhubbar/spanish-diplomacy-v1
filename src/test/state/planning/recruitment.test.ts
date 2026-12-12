@@ -30,6 +30,8 @@ import { emptyDraft } from "../../../main/state/session";
 import { faction, move, spain, spainId, territory, testGame, told } from "../../support/support";
 import { pinned } from "../../support/pinned";
 import { shapeOf } from "../../support/drafts";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/report";
 
 const scenario = pinned(spain());
 const republic = faction("republic");
@@ -45,8 +47,8 @@ function planning(state: GameState = initialGameState(scenario)): PlanningSessio
   };
 }
 
-describe("the Recruit basket (X4)", () => {
-  it("sets quantities within the D7 limit and totals the cost", () => {
+describe("the Recruit basket", () => {
+  it("sets quantities within the limit and totals the cost", () => {
     let session = setRecruitQuantity(scenario, planning(), catalunya, type("infantry-regiment"), 2);
     expect(recruitQuantity(session.draft.plan, catalunya, type("infantry-regiment"))).toBe(2);
     session = setRecruitQuantity(scenario, session, catalunya, type("militia-column"), 3);
@@ -101,7 +103,7 @@ describe("the Recruit basket (X4)", () => {
   });
 });
 
-describe("the Replenish order (X7, R5)", () => {
+describe("the Replenish order", () => {
   const base = initialGameState(scenario);
   const unitHere = Object.values(base.units).find(
     (entry) => entry.factionId === republic && entry.territoryId === "catalunya"
@@ -145,7 +147,7 @@ describe("the Replenish order (X7, R5)", () => {
     expect(unitOrderOf(moved.draft.plan, unitHere.id)?.kind).toBe("move");
   });
 
-  it("is refused when the rest of the draft leaves too little to pay for it (m11)", () => {
+  it("is refused when the rest of the draft leaves too little to pay for it", () => {
     const poor: GameState = {
       ...worn,
       treasuries: { ...worn.treasuries, [republic]: { funds: 0, manpower: 0 } as Resources }
@@ -162,7 +164,7 @@ describe("the Replenish order (X7, R5)", () => {
 
 describe("wording", () => {
   it("labels resources and training time", () => {
-    expect(resourcesLabel(scenario, { funds: 6, manpower: 1 } as Resources)).toBe("6 Funds and 1k Manpower");
+    expect(resourcesLabel(scenario, { funds: 6, manpower: 1 } as Resources)).toBe("6 Funds and 1k Manpower"); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(resourcesLabel(scenario, {})).toBe("nothing");
     expect(turnsLabel(1)).toBe("1 turn");
     expect(turnsLabel(3)).toBe("3 turns");
@@ -190,7 +192,7 @@ describe("wording", () => {
     const lines = result.outcomes
       .filter((outcome) => outcome.kind.startsWith("training"))
       .map((outcome) => describeOutcome(scenario, outcome));
-    expect(lines).toContain("Militia column No. 1 finished training at Barcelona. It can move next turn.");
+    expect(lines).toContain(t("report.trainingDone", { place: "Barcelona", unit: "Militia column No. 1" }));
     expect(
       lines.some((line) =>
         line.startsWith(

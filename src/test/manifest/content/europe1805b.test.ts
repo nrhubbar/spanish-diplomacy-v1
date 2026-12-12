@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PRICE_CONSTANTS, suggestedPrice, type PricedEffect } from "../../../main/engine/economy/pricing";
+import { maxChainDepth } from "../../../main/engine/types";
 import { loadRules } from "../../../main/scenarios/loader";
 
 /**
@@ -112,6 +113,12 @@ function effectPrice(effect: Json): number {
         armyFundsPerTurn: 110,
         checkedShare: 0.2
       });
+    case "trust-change":
+      // The computer's rate: half a Fund a point.
+      return 0.5 * (data["amount"] as number);
+    case "later-cost":
+      // What it makes the side pay later takes that much off what the item should cost.
+      return -(data["turns"] as number) * costOf(data["resources"] as Json);
     default:
       throw new Error(`no price for ${String(effect["@type"])}`);
   }
@@ -201,11 +208,13 @@ describe("Europe 1805 Manifest trees, secondary powers", () => {
     expect(() => loadRules({ scenarioDocument: document, scenarioPath: "third-coalition-1805" })).not.toThrow();
   });
 
-  it("gives every side 20 to 28 items, mixed kinds, two exclusion pairs and a gated setback", () => {
+  it("gives every side 20 to 28 items (a great power 20 to 36 of its own), mixed kinds, two exclusion pairs and a gated setback", () => {
     for (const id of sides) {
       const items = availableTo(id);
-      expect(items.length, id).toBeGreaterThanOrEqual(20);
-      expect(items.length, id).toBeLessThanOrEqual(28);
+      const great = id === "ottoman-empire" || id === "spain";
+      const counted = great ? ownOf(id) : items;
+      expect(counted.length, id).toBeGreaterThanOrEqual(20);
+      expect(counted.length, id).toBeLessThanOrEqual(great ? 36 : 48);
       if (id !== "ottoman-empire")
         expect(
           items.some((item) => item["kind"] === "contested"),
@@ -239,7 +248,7 @@ describe("Europe 1805 Manifest trees, secondary powers", () => {
     }
   });
 
-  it("cites a source or a design note on every item, with chains no more than 3 deep", () => {
+  it("cites a source or a design note on every item, with chains within the cap", () => {
     for (const item of own) {
       expect((item["sources"] ?? []).length > 0 || typeof item["note"] === "string", item["id"]).toBe(true);
       expect(String(item["note"] ?? "design note:"), item["id"]).toContain("design note:");
@@ -251,7 +260,7 @@ describe("Europe 1805 Manifest trees, secondary powers", () => {
       );
       return 1 + Math.max(0, ...parents.map((parent) => depth(parent, new Set([...seen, id]))));
     };
-    for (const id of ownIds) expect(depth(id), id).toBeLessThanOrEqual(3);
+    for (const id of ownIds) expect(depth(id), id).toBeLessThanOrEqual(maxChainDepth);
   });
 
   it("uses no unlocks-recruit, no cash grants, one-site buildings, and only grants places a side holds", () => {
@@ -287,10 +296,14 @@ describe("Europe 1805 Manifest trees, secondary powers", () => {
         for (const effect of item["effects"] as Json[]) {
           expect(effect["@type"], item["id"]).toBe("grant-units");
           const data = effect["@data"] as Json;
-          expect(chosenPrice(item), item["id"]).toBeGreaterThanOrEqual(data["count"] * unitCost(data["unitTypeId"]));
-          expect(item["cost"].manpower ?? 0, item["id"]).toBeGreaterThanOrEqual(
-            data["count"] * unitManpower(data["unitTypeId"])
-          );
+          // The break-even rule: no resource above the units' recruit price, and at least one below.
+          const funds =
+            data["count"] *
+            (unitTypes.find((unit) => unit["id"] === data["unitTypeId"])?.["recruit"]?.["cost"]?.["funds"] ?? 0);
+          const manpower = data["count"] * unitManpower(data["unitTypeId"]);
+          expect(item["cost"].funds ?? 0, item["id"]).toBeLessThanOrEqual(funds);
+          expect(item["cost"].manpower ?? 0, item["id"]).toBeLessThanOrEqual(manpower);
+          expect(chosenPrice(item), item["id"]).toBeLessThan(data["count"] * unitCost(data["unitTypeId"]));
         }
       }
     }

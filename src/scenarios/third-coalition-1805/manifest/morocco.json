@@ -428,7 +428,7 @@
       ],
       "setback": false,
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 2
       },
       "turns": 1,
@@ -449,7 +449,7 @@
           "sourceId": "enwiki-sultanate-of-morocco"
         }
       ],
-      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 11, chosen 11."
+      "note": "design note: repeatable; it costs the unit's own recruit price, in Funds and Manpower. Price: suggested 11, chosen 11. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "morocco-pact-with-chiefs",

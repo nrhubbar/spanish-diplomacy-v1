@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { bar, cardHost, endTurn, openFold, selectTerritory, startGame, topBar } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/buy";
 
 // The Recruit list: adding or taking back a unit moves nothing else in it.
 
@@ -7,7 +9,7 @@ import { bar, cardHost, endTurn, openFold, selectTerritory, startGame, topBar } 
 async function openRecruit(page: Page, territoryId: string): Promise<void> {
   await selectTerritory(page, territoryId);
   await openFold(page, "recruit");
-  await expect(cardHost(page).getByRole("list", { exact: true, name: "Units to raise" })).toBeVisible();
+  await expect(cardHost(page).getByRole("list", { exact: true, name: t("buy.typesLabel") })).toBeVisible();
 }
 
 /**
@@ -146,7 +148,7 @@ for (const { height, name, width } of [
           .getByText(/ began training at /)
           .first()
       ).toBeAttached();
-      await page.getByRole("button", { exact: true, name: "Start planning" }).click();
+      await page.getByRole("button", { exact: true, name: "Plan" }).click();
       await openRecruit(page, "catalunya");
       await fillAndEmpty(page);
     });
@@ -167,14 +169,20 @@ test("the first order moves nothing with the card at its top, and the top bar's 
         ? 0
         : recruit.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
   });
-  await expect(cardHost(page).getByRole("button", { exact: true, name: "One more Infantry regiment" })).toBeInViewport({
+  await expect(
+    cardHost(page).getByRole("button", { exact: true, name: t("buy.moreOf", { name: "Infantry regiment" }) })
+  ).toBeInViewport({
     ratio: 1
   });
   const before = await boxes(page);
   const funds = topBar(page).getByRole("button", { name: /^Funds/ });
   const was = await funds.innerText();
-  await cardHost(page).getByRole("button", { exact: true, name: "One more Infantry regiment" }).click();
-  await expect(cardHost(page).getByRole("button", { exact: true, name: "One fewer Infantry regiment" })).toBeEnabled();
+  await cardHost(page)
+    .getByRole("button", { exact: true, name: t("buy.moreOf", { name: "Infantry regiment" }) })
+    .click();
+  await expect(
+    cardHost(page).getByRole("button", { exact: true, name: t("buy.fewerOf", { name: "Infantry regiment" }) })
+  ).toBeEnabled();
   // The order joins the queue above the list; the card scrolls by as much,
   // so nothing in the list moves on the screen.
   expectHeld(await boxes(page), before);
@@ -189,8 +197,8 @@ test("the Orders list takes back its own recruit, and the keyboard keeps its pla
   await startGame(page);
   await openRecruit(page, "catalunya");
   const card = cardHost(page);
-  await card.getByRole("button", { exact: true, name: "One more Militia column" }).click();
-  const more = card.getByRole("button", { exact: true, name: "One more Infantry regiment" });
+  await card.getByRole("button", { exact: true, name: t("buy.moreOf", { name: "Militia column" }) }).click();
+  const more = card.getByRole("button", { exact: true, name: t("buy.moreOf", { name: "Infantry regiment" }) });
   await more.focus();
   for (let pressed = 0; pressed < 8 && (await more.getAttribute("aria-disabled")) !== "true"; pressed += 1)
     await page.keyboard.press("Enter");
@@ -229,7 +237,7 @@ for (const { height, text, width } of [
         const top = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height / 2, 12));
         return top !== null && (top === on || on.contains(top)) ? "" : on.outerHTML.slice(0, 80);
       });
-    const list = cardHost(page).getByRole("list", { exact: true, name: "Units to raise" });
+    const list = cardHost(page).getByRole("list", { exact: true, name: t("buy.typesLabel") });
     await list.getByRole("button").first().focus();
     let seen = 0;
     for (

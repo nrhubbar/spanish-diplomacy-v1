@@ -1,0 +1,28 @@
+{
+  "version": "1.0",
+  "sources": ["model"],
+  "outputDirectory": "build/smithy",
+  "maven": {
+    "dependencies": [
+      "software.amazon.smithy:smithy-aws-traits:1.75.1",
+      "software.amazon.smithy:smithy-validation-model:1.75.1",
+      "software.amazon.smithy.typescript:smithy-aws-typescript-codegen:0.56.0"
+    ]
+  },
+  "plugins": {
+    "typescript-client-codegen": {
+      "package": "@spanish-diplomacy/api-client",
+      "packageVersion": "1.0.0",
+      "requiredMemberMode": "strict",
+      "createDefaultReadme": false
+    },
+    "typescript-server-codegen": {
+      "package": "@spanish-diplomacy/api-server",
+      "packageVersion": "1.0.0",
+      "requiredMemberMode": "strict",
+      "generateServerSchemas": true,
+      "disableDefaultValidation": false,
+      "createDefaultReadme": false
+    }
+  }
+}

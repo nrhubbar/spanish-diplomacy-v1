@@ -36,6 +36,8 @@ import { isPublicOrder, ordersFor, outcomesFor } from "../../../main/engine/visi
 import { describeSystemOutcome } from "../../../main/presentation/report/system/describe";
 import { faction, said, spainWithAir, verdictText } from "../../support/support";
 import { pinned, withoutFundsUpkeep } from "../../support/pinned";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/refusals";
 
 /** Upkeep, shortage and Disband. */
 
@@ -201,7 +203,7 @@ describe("refusals at reveal", () => {
     expect(ofKind(submit(state, once).outcomes, "training-started")).toHaveLength(1);
     const { outcomes } = submit(drafted(rich), once);
     expect(said(scenario, ofKind(outcomes, "training-refunded")[0]?.refusal)).toBe(
-      "Next turn's upkeep would leave you short of Manpower."
+      t("refusals.upkeepShort", { resources: "Manpower" })
     );
     expect(ofKind(outcomes, "training-started")).toEqual([]);
     expect(said(scenario, upkeepProblem(scenario, broke(), republic, []))).toContain("Manpower");
@@ -251,7 +253,7 @@ describe("a shortage", () => {
     expect(outcomesFor(scenario, state, [event], republic)).toEqual([event]);
     const text = (entry: typeof event): string => describeSystemOutcome(entry, { scenario, state, viewer: republic });
     expect(text(event)).toMatch(/went unpaid\. \d{1,3}(,\d{3})* men left their units\.$/u);
-    expect(text({ ...event, left: [] })).toContain("No more men could leave.");
+    expect(text({ ...event, left: [] })).toContain(t("report.menLeft", { men: 0 }));
     expect(text({ ...event, short: {} })).toMatch(/^Upkeep cost .+\.$/u);
     expect(text({ ...event, short: {} })).not.toContain("unpaid");
   });
@@ -303,7 +305,7 @@ describe("Disband", () => {
     expect(turnCasualties(scenario, initial, [event!]).size).toBe(0);
     expect(outcomesFor(scenario, result.finalState, [event!], north)).toEqual([event]);
     expect(describeSystemOutcome(event!, { scenario, state: result.finalState, viewer: north })).toContain(
-      "was disbanded in"
+      "was disbanded in" // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     );
     expect(holdings(result.finalState, republic)[manpower]).toBe(
       projectedHoldings(scenario, withStock(40), republic, [disband(unit!)])[manpower]
@@ -336,8 +338,8 @@ describe("Disband", () => {
     )!;
     expect(check(disband(unit!))).toBeUndefined();
     expect(check(disband(aircraft))).toBeUndefined();
-    expect(check(disband(general))).toBe("General units cannot disband.");
-    expect(check({ ...disband(unit!), factionId: north })).toBe("Selected unit belongs to another side.");
+    expect(check(disband(general))).toBe(t("refusals.cannotDisband", { type: "General" }));
+    expect(check({ ...disband(unit!), factionId: north })).toBe(t("refusals.unitOfAnotherFaction"));
     expect(check({ factionId: republic, kind: "disband", unitId: "nobody" as never })).toBe("Unknown unit.");
     expect(
       validateOrder({ ...scenario, rules: { ...scenario.rules, recruitment: "none" } }, initial, disband(unit!)).ok

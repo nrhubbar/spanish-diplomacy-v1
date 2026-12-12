@@ -6,6 +6,7 @@ import type { Phase, TurnDraft } from "../phases/draft";
 import { adjustTreasury } from "../resources";
 import type {
   Clause,
+  Crisis,
   DiplomacyRefusal,
   DiplomacyRules,
   DiplomacyTurnOutcome,
@@ -21,6 +22,8 @@ import type {
   TreatyDraft,
   TreatyFailure
 } from "../types";
+import { draftBoard, openCrises } from "../d20/crisis";
+import { hasMilitaryAccess, hostile } from "../d20/sides";
 import { boardOf, withBoard } from "./board";
 import { checkClause, checkGiftCap, netGiven } from "./clauses";
 import { formPacts } from "./pacts";
@@ -129,7 +132,7 @@ interface Carried {
   readonly given: readonly GivenItem[];
   readonly board: GameState;
   readonly changes: readonly SubTerritoryChange[];
-  readonly handed: readonly { readonly territoryId: TerritoryId; readonly to: FactionId }[];
+  readonly handed: readonly { readonly territoryId: TerritoryId; readonly from: FactionId; readonly to: FactionId }[];
   readonly outcomes: readonly DiplomacyTurnOutcome[];
 }
 
@@ -137,7 +140,7 @@ interface Carried {
 function carryOut(scenario: Scenario, start: GameState, treaty: Treaty): Carried {
   let board = start;
   const changes: SubTerritoryChange[] = [];
-  const handed: { territoryId: TerritoryId; to: FactionId }[] = [];
+  const handed: { territoryId: TerritoryId; from: FactionId; to: FactionId }[] = [];
   const outcomes: DiplomacyTurnOutcome[] = [];
   const given: GivenItem[] = [];
   for (const clause of treaty.clauses) {
@@ -183,14 +186,20 @@ function carryOut(scenario: Scenario, start: GameState, treaty: Treaty): Carried
           cityControl,
           control: { ...board.control, [clause.territoryId]: { factionId: clause.to, kind: "controlled" } }
         };
-        handed.push({ territoryId: clause.territoryId, to: clause.to });
-      } else if (clause.subTerritoryId !== undefined) {
-        const flipped = flip(board.subTerritories, [clause.subTerritoryId], clause.to, "treaty");
+        handed.push({ territoryId: clause.territoryId, from: clause.from, to: clause.to });
+      } else {
+        const flipped = flip(
+          board.subTerritories,
+          parts.map((part) => part.id),
+          clause.to,
+          "treaty"
+        );
         board = {
           ...board,
           ...controlFromHolders(scenario, flipped.holdings, board),
           subTerritories: flipped.holdings
         };
+        handed.push({ territoryId: clause.territoryId, from: clause.from, to: clause.to });
         // A secret hand-over names its cause only to the sides that can read the clause.
         changes.push(
           ...(clause.secret === true
@@ -251,7 +260,7 @@ export const revealTreaties: Phase = (draft: TurnDraft) => {
   const given = new Map<FactionId, Map<ResourceId, number>>();
   const outcomes: DiplomacyTurnOutcome[] = [];
   const changes: SubTerritoryChange[] = [];
-  const handed: { territoryId: TerritoryId; to: FactionId }[] = [];
+  const handed: { territoryId: TerritoryId; from: FactionId; to: FactionId }[] = [];
   const items: GivenItem[] = [];
   for (const entry of drafts) {
     const problem = failure(scenario, rules, board, entry, given, items);
@@ -327,25 +336,57 @@ function heldOf(clauses: readonly Clause[]): { readonly held?: readonly number[]
   return held.length === 0 ? {} : { held };
 }
 
-/** The control step keeps ground handed over by treaty where no army stands to take it from the new holder. */
+/**
+ * The control step keeps ground handed over by treaty where no army of a third side stands to take
+ * it from the new holder. The giver's own units left inside are no reason to give it back: they
+ * start a crisis instead (the receiver is the holder, the giver the other side), settled by Military
+ * Access from the receiver or by moving them out. Handing a place to a side the giver is at war with
+ * opens no crisis: they simply fight there.
+ */
 export const keepHandedGround: Phase = (draft) => {
   const handed = draft.scratch.diplomacy?.handed ?? [];
   if (handed.length === 0) return draft;
   const { scenario } = draft.input;
   const control = { ...draft.control.control };
   const cityControl = { ...draft.control.cityControl };
-  for (const { territoryId, to } of handed) {
+  const crises: Crisis[] = [];
+  const rules = scenario.diplomacy;
+  const board = draftBoard(draft);
+  for (const { from, territoryId, to } of handed) {
+    const standing = (factionId: FactionId): boolean =>
+      Object.values(draft.armies).some(
+        (unit) =>
+          unit.territoryId === territoryId &&
+          unit.factionId === factionId &&
+          onGroundBoard(scenario, draft.input.start.raised, unit.id)
+      );
     const others = Object.values(draft.armies).some(
       (unit) =>
         unit.territoryId === territoryId &&
         unit.factionId !== to &&
+        unit.factionId !== from &&
         onGroundBoard(scenario, draft.input.start.raised, unit.id)
     );
+    // A third side's army standing there is for the battles and the occupation to settle: this step neither fixes the control nor opens a crisis.
     if (others) continue;
     control[territoryId] = { factionId: to, kind: "controlled" };
     for (const city of citiesIn(scenario, territoryId)) cityControl[city.id] = to;
+    if (
+      rules !== undefined &&
+      standing(from) &&
+      !hostile(scenario, board, from, to) &&
+      !hasMilitaryAccess(board, to, from)
+    )
+      crises.push({
+        cause: "hand-over",
+        deadlineTurn: board.turnNumber + rules.crisisTurns,
+        holder: to,
+        other: from,
+        territoryId,
+        turn: board.turnNumber
+      });
   }
-  return { ...draft, control: { cityControl, control } };
+  return openCrises({ ...draft, control: { cityControl, control } }, crises);
 };
 
 /** The board with the game's diplomacy salt, drawn from the turn's diplomacy stream the first time a treaty is signed. */

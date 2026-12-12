@@ -10,6 +10,7 @@ import { Provider } from "react-redux";
 import { spain, spainWithoutManifest } from "../support/support";
 import { front, planningStore, red, started } from "./manifest/harness";
 import { t } from "../../main/i18n";
+import "../../main/i18n/en/diplomacyScreen";
 import "../../main/i18n/en/shell";
 import "../../main/i18n/en/manifestScreen";
 
@@ -135,7 +136,7 @@ describe("World's tabs", () => {
     expect(screen.getByRole("status")).toHaveTextContent(t("shell.world.loading"));
     expect(await screen.findByRole("group", { name: t("manifestScreen.listLabel") })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: t("shell.world.diplomacy") }));
-    expect(await screen.findByRole("heading", { name: "Other sides" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: t("diplomacyScreen.sidesHeading") })).toBeInTheDocument();
   });
 
   it("can be opened on a given tab from other code, open or not", async () => {

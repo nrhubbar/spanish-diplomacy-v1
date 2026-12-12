@@ -6,6 +6,9 @@ import { blockKindOf, blockKinds, blockText, blockView } from "../../../main/pre
 import { forceBlocks, type PlanningSession, unitBlockReason } from "../../../main/state/planning";
 import { faction, spainWithAir, territory, testGame, unit } from "../../support/support";
 import { draftOf } from "../../support/drafts";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/refusals";
+import "../../../main/i18n/en/unitBlock";
 
 /** Why a unit can't join the move being planned. */
 
@@ -77,9 +80,11 @@ describe("why a unit can't join the move being planned", () => {
 
   it("says a partly filled train in its own words", () => {
     const refusal: Refusal = { boarding: station(madrid), code: "rail-full", left: 1, places: 2 };
-    expect(blockText(scenario, refusal)).toBe("Madrid has room on its trains for only 1 more place");
-    expect(blockText(scenario, { ...refusal, left: 3 })).toBe("Madrid has room on its trains for only 3 more places");
-    expect(blockText(scenario, { code: "out-of-reach" })).toBe("Out of reach this turn.");
+    expect(blockText(scenario, refusal)).toBe(t("unitBlock.railShort", { left: 1, territory: "Madrid" }));
+    expect(blockText(scenario, { ...refusal, left: 3 })).toBe(
+      t("unitBlock.railShort", { left: 3, territory: "Madrid" })
+    );
+    expect(blockText(scenario, { code: "out-of-reach" })).toBe(t("refusals.outOfReach"));
   });
 
   it("gives every refusal of a move an icon, and the rest the plain one", () => {

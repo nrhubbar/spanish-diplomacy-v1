@@ -106,7 +106,7 @@
         "portugal"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 14,
         "manpower": 6
       },
       "turns": 2,
@@ -128,7 +128,7 @@
           "sourceId": "enwiki-portuguese-army"
         }
       ],
-      "note": "design note: The Legion of Light Troops (1801) was a Portuguese attempt to modernise the army. Price 22 (suggested 22)."
+      "note": "design note: The Legion of Light Troops (1801) was a Portuguese attempt to modernise the army. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "portugal-alorna-reforms",
@@ -367,7 +367,7 @@
         "portugal"
       ],
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 2
       },
       "turns": 2,
@@ -391,7 +391,7 @@
           }
         }
       ],
-      "note": "design note: Portuguese cavalry was small but raised from the Alentejo. Price 11 (suggested 11)."
+      "note": "design note: Portuguese cavalry was small but raised from the Alentejo. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "portugal-ports-closed",
@@ -460,7 +460,7 @@
         "portugal"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 2,
@@ -482,7 +482,7 @@
           "sourceId": "enwiki-portuguese-army"
         }
       ],
-      "note": "design note: The Ordenancas were called out in emergencies; priced at the unit's own recruit price. Price 8 (suggested 8)."
+      "note": "design note: The Ordenancas were called out in emergencies; one Fund under the unit's recruit price. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "portugal-appeal-to-britain",
@@ -495,7 +495,7 @@
       ],
       "setback": true,
       "cost": {
-        "funds": 10,
+        "funds": 9,
         "manpower": 6
       },
       "turns": 1,
@@ -522,7 +522,7 @@
           }
         }
       ],
-      "note": "design note: Under the old alliance a British force could be asked for when Lisbon was in danger; open from turn 4. Price 16 (suggested 16)."
+      "note": "design note: Under the old alliance a British force could be asked for when Lisbon was in danger; open from turn 4. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "portugal-marine-brigade",
@@ -534,7 +534,7 @@
         "portugal"
       ],
       "cost": {
-        "funds": 8,
+        "funds": 7,
         "manpower": 3
       },
       "turns": 2,
@@ -559,7 +559,7 @@
           }
         }
       ],
-      "note": "design note: Portugal's marine brigade, formed in 1797, served beside the Royal Navy. Price 11 (suggested 11)."
+      "note": "design note: Portugal's marine brigade, formed in 1797, served beside the Royal Navy. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "portugal-treasury-bills",

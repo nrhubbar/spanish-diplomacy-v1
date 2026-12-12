@@ -9,6 +9,9 @@ import { viewFor } from "../../main/engine/visibility";
 import { effectText } from "../../main/presentation/manifest/items";
 import { shippedRegistry, spain } from "../support/support";
 import { blue, put, red, scenario, start, submissions } from "./helpers";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/manifest";
+import "../../main/i18n/en/card";
 
 const near = { kind: "enemy-next-to-seat" } as const;
 const sides = (scene: Scenario, state: GameState): readonly FactionId[] =>
@@ -151,15 +154,17 @@ describe("a granted building is one building", () => {
   });
 
   it("is worded as one building, one of several places, or each part", () => {
-    expect(effectText(scenario, effect())).toBe("Barracks at Westfold");
+    expect(effectText(scenario, effect())).toBe(t("card.pieceAt", { place: "Westfold", type: "Barracks" }));
     expect(effectText(scenario, effect({ at: ["westfold", "highlands"] }))).toBe(
-      "Barracks at the first of Westfold and Highlands you hold"
+      t("manifest.gives.buildingFirst", { building: "Barracks", places: "Westfold and Highlands" })
     );
-    expect(effectText(scenario, effect({ each: true }))).toBe("Barracks in each part of Westfold that lacks it");
+    expect(effectText(scenario, effect({ each: true }))).toBe(
+      t("manifest.gives.buildingEach", { building: "Barracks", places: "Westfold" })
+    );
   });
 
   it("the rally is worded as morale, not Manpower", () => {
-    expect(effectText(scenario, { kind: "rally" })).toBe("beaten units recover their morale");
+    expect(effectText(scenario, { kind: "rally" })).toBe(t("manifest.gives.rally"));
   });
 });
 
@@ -227,7 +232,7 @@ describe("holding a territory that starts contested, and naming a district or a 
     expect(buildingTargets(scenario, start(), red, grant(["west-town"]))).toEqual({ ready: true, sites: [] });
     expect(buildingTargets(scenario, start(), blue, grant(["lowlands"]))).toEqual({ ready: true, sites: ["lowlands"] });
     expect(effectText(scenario, grant(["isle-cove", "port-town"]) as ManifestEffect)).toBe(
-      "Barracks at the first of isle-cove and Port Town you hold"
+      t("manifest.gives.buildingFirst", { building: "Barracks", places: "isle-cove and Port Town" })
     );
   });
 });

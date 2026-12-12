@@ -1,7 +1,6 @@
 import { combineReducers } from "@reduxjs/toolkit";
 import type { GameClient } from "../game/client";
 import type { ScenarioRegistry } from "../scenarios/registry";
-import { briefingSlice } from "./briefingSlice";
 import { commandsFor } from "./commands";
 import { createGameReducer } from "./gameSlice";
 import { mapLayersSlice } from "./mapLayersSlice";
@@ -17,7 +16,7 @@ import { hostRefusalText } from "../presentation/words/hostRefusals";
 export function createRootReducer(registry: ScenarioRegistry) {
   return combineReducers({
     ...shellReducers,
-    briefing: briefingSlice.reducer,
+
     game: createGameReducer({ registry }),
     mapLayers: mapLayersSlice.reducer,
     standing: standingSlice.reducer

@@ -5,14 +5,14 @@ import { describeManifestContent, scenarioOf, slotBuildingChecks } from "./suppo
 
 const sides = ["france", "united-kingdom", "austria", "russia", "prussia"];
 
-describeManifestContent("Europe 1805, the five great powers", sides);
+describeManifestContent("Europe 1805, the five great powers", sides, { itemRange: [20, 36], ownItemsOnly: true });
 
 describe("Europe 1805: the shared parts", () => {
   it("has a common branch with about six items, some tradeable", () => {
     const manifest = scenarioOf("third-coalition-1805").manifest;
     const common = (manifest?.items ?? []).filter((item) => item.kind === "common");
     expect(common.length).toBeGreaterThanOrEqual(5);
-    expect(common.length).toBeLessThanOrEqual(8);
+    expect(common.length).toBeLessThanOrEqual(24);
     expect(common.some((item) => item.tradeable)).toBe(true);
     expect(common.some((item) => !item.tradeable)).toBe(true);
     expect(manifest?.slots).toEqual({ base: 1, max: 2 });

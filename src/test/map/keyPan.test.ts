@@ -33,7 +33,7 @@ function run(
 
 const cruisePerFrame = (panMotion.cruiseSpeed * 16) / 1000;
 
-describe("smooth keyboard panning (K1)", () => {
+describe("smooth keyboard panning", () => {
   it("eases in over about 120 ms, then pans at a constant screen speed", () => {
     expect(easedDistance(0, panMotion.easeMs)).toBeCloseTo((panMotion.cruiseSpeed * panMotion.easeMs) / 2000);
     expect(easedDistance(500, 1000)).toBeCloseTo(panMotion.cruiseSpeed / 2);

@@ -18,6 +18,9 @@ import { faction, shippedRegistry, spainId, testGame, testStore, territory, unit
 import { t } from "../../main/i18n";
 import "../../main/i18n/en/buy";
 import "../../main/i18n/en/common";
+import "../../main/i18n/en/card";
+import "../../main/i18n/en/refusals";
+import "../../main/i18n/en/manifest";
 
 afterEach(cleanup);
 
@@ -75,40 +78,43 @@ describe("the Recruit section", () => {
     expect(rows[0]).toHaveTextContent("Infantry regiment · 4-6");
     expect(rows[0]?.querySelector(".buy-reason")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByText(t("buy.comingNone"))).toBeVisible();
-    const fewer = screen.getByRole("button", { name: "One fewer Infantry regiment" });
+    const fewer = screen.getByRole("button", { name: t("buy.fewerOf", { name: "Infantry regiment" }) });
     expect(fewer).toHaveAttribute("aria-disabled", "true");
     await user.click(fewer);
     expect(planned()).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "One more Infantry regiment" }));
-    await user.click(screen.getByRole("button", { name: "One more Infantry regiment" }));
+    await user.click(screen.getByRole("button", { name: t("buy.moreOf", { name: "Infantry regiment" }) }));
+    await user.click(screen.getByRole("button", { name: t("buy.moreOf", { name: "Infantry regiment" }) }));
     expect(planned().map((order) => order.kind)).toEqual(["recruit", "recruit"]);
     expect(screen.getByRole("status", { name: "2 ordered" })).toBeVisible();
     // The same rows, in the same order: only the list under them grew.
     expect(within(screen.getByRole("list", { name: t("buy.typesLabel") })).getAllByRole("listitem")).toEqual(rows);
     const coming = screen.getByRole("list", { name: t("buy.trainingTitle") });
     expect(coming).toHaveTextContent("Infantry regiment × 2");
-    expect(coming).toHaveTextContent("Ordered this turn, ready on turn 2");
+    expect(coming).toHaveTextContent(t("buy.orderedReady", { turn: "2" }));
     expect(coming).toHaveTextContent("2 turns left");
-    expect(within(coming).getByRole("progressbar", { name: "Progress of Infantry regiment × 2" })).toHaveAttribute(
-      "aria-valuetext",
-      "0 of 2 turns done"
-    );
+    expect(
+      within(coming).getByRole("progressbar", { name: t("buy.progressOf", { name: "Infantry regiment × 2" }) })
+    ).toHaveAttribute("aria-valuetext", "0 of 2 turns done");
     // The queue leads the section; the types follow.
     expect(coming.compareDocumentPosition(types) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "One fewer Infantry regiment" }));
+    await user.click(screen.getByRole("button", { name: t("buy.fewerOf", { name: "Infantry regiment" }) }));
     expect(screen.getByRole("status", { name: "1 ordered" })).toBeVisible();
-    await user.click(within(coming).getByRole("button", { name: "Remove Infantry regiment × 1" }));
+    await user.click(
+      within(coming).getByRole("button", { name: t("buy.removeNamed", { name: "Infantry regiment × 1" }) })
+    );
     expect(planned()).toEqual([]);
     expect(screen.getByText(t("buy.comingNone"))).toBeVisible();
   });
 
   it("greys a type the place lacks a building for, saying what it needs, and keeps its + from ordering", async () => {
     const { planned, user } = renderSection(false, territory("cantabria"));
-    const more = screen.getByRole("button", { name: "One more Tank company" });
+    const more = screen.getByRole("button", { name: t("buy.moreOf", { name: "Tank company" }) });
     expect(more).toHaveAttribute("aria-disabled", "true");
     const row = more.closest("li")!;
     expect(row).toHaveAttribute("data-greyed", "true");
-    expect(row.querySelector(".buy-reason")).toHaveTextContent("Needs Depot in Cantabria.");
+    expect(row.querySelector(".buy-reason")).toHaveTextContent(
+      t("manifest.refusal.locked", { conditions: "Depot in Cantabria" })
+    );
     expect(row.querySelector(".buy-reason")).not.toHaveAttribute("aria-hidden");
     await user.click(more);
     expect(planned()).toEqual([]);
@@ -126,7 +132,7 @@ describe("the Recruit section", () => {
     };
     renderSection(false, territory("madrid"), { state: { ...start, training: [item] } });
     const coming = screen.getByRole("list", { name: t("buy.trainingTitle") });
-    expect(coming).toHaveTextContent("In training, ready on turn 1");
+    expect(coming).toHaveTextContent(t("buy.trainingReady", { turn: "1" }));
     expect(coming).toHaveTextContent("1 turn left");
     expect(within(coming).getByRole("progressbar")).toHaveAttribute("aria-valuetext", "1 of 2 turns done");
     expect(within(coming).queryByRole("button")).toBeNull();
@@ -134,7 +140,7 @@ describe("the Recruit section", () => {
 
   it("says once why a place can raise nothing, or that the side raises nothing", () => {
     renderSection(false, territory("asturias"));
-    expect(screen.getByText("Asturias is contested. No new units can be recruited there.")).toBeVisible();
+    expect(screen.getByText(t("refusals.recruitContested", { territory: "Asturias" }))).toBeVisible();
     expect(screen.queryByRole("list", { name: t("buy.typesLabel") })).toBeNull();
     cleanup();
     const unraised = {
@@ -158,7 +164,7 @@ describe("the Recruit section", () => {
         unitTypes: types
       }
     });
-    const row = screen.getByRole("button", { name: "One more Infantry regiment" }).closest("li")!;
+    const row = screen.getByRole("button", { name: t("buy.moreOf", { name: "Infantry regiment" }) }).closest("li")!;
     expect(row.querySelector(".nato-marker")).not.toHaveAttribute("data-symbol");
   });
 
@@ -174,12 +180,15 @@ describe("the Build section", () => {
     const folds = Array.from(container.querySelectorAll<HTMLDetailsElement>(".buy-districts > details.fold"));
     expect(folds.map((fold) => fold.querySelector(".fold-title")?.textContent)).toEqual([
       "Madrid",
-      "Sierra de Guadarrama",
+      "Sierra de Guadarrama", // wording-ok: name from the scenario or the app, not catalog wording
       "Henares"
     ]);
     expect(folds.map((fold) => fold.open)).toEqual([false, false, false]);
     expect(folds[0]?.querySelector(".fold-count")).toBeNull();
-    const projects = within(folds[0]!).getByRole("list", { name: "Projects in Madrid", hidden: true });
+    const projects = within(folds[0]!).getByRole("list", {
+      name: t("buy.projectsLabel", { district: "Madrid" }),
+      hidden: true
+    });
     expect(within(projects).getByRole("img", { name: t("common.mod.fortifications"), hidden: true })).toHaveAttribute(
       "data-icon",
       "fortifications"
@@ -213,7 +222,7 @@ describe("the Build section", () => {
     expect(planned()).toHaveLength(1);
     expect(capital.querySelector(".fold-count")).toHaveTextContent("1 build");
     const builds = screen.getByRole("list", { name: t("buy.buildsTitle") });
-    expect(builds).toHaveTextContent("Ordered this turn, ready on turn 2");
+    expect(builds).toHaveTextContent(t("buy.orderedReady", { turn: "2" }));
     expect(builds).toHaveTextContent("2 turns left");
     expect(within(builds).getByRole("img", { name: t("common.mod.fortifications") })).toBeInTheDocument();
     await user.click(within(builds).getByRole("button", { name: "Remove Fortifications" }));
@@ -230,11 +239,10 @@ describe("the Build section", () => {
     });
     const builds = screen.getByRole("list", { name: t("buy.buildsTitle") });
     expect(builds).toHaveTextContent("Hospital");
-    expect(builds).toHaveTextContent("Under way, ready on turn 2");
-    expect(within(builds).getByRole("progressbar", { name: "Progress of Hospital" })).toHaveAttribute(
-      "aria-valuetext",
-      "0 of 2 turns done"
-    );
+    expect(builds).toHaveTextContent(t("buy.buildingReady", { turn: "2" }));
+    expect(
+      within(builds).getByRole("progressbar", { name: t("buy.progressOf", { name: "Hospital" }) })
+    ).toHaveAttribute("aria-valuetext", "0 of 2 turns done");
     expect(within(builds).queryByRole("button")).toBeNull();
     expect(container.querySelector("details.fold .fold-count")).toHaveTextContent("1 build");
   });
@@ -256,7 +264,7 @@ describe("the Build section", () => {
   it("shows a place of one district without a fold", () => {
     const { container } = renderSection(true, territory("cantabria"));
     expect(container.querySelector("details")).toBeNull();
-    expect(screen.getByRole("list", { name: "Projects in Cantabria" })).toBeVisible();
+    expect(screen.getByRole("list", { name: t("buy.projectsLabel", { district: "Cantabria" }) })).toBeVisible();
   });
 
   it("says when there is nothing to build, in the place or in a district", () => {
@@ -284,7 +292,7 @@ describe("the Build section", () => {
       }
     });
     expect(screen.getByText(t("buy.nothingToBuild"))).toBeVisible();
-    expect(screen.queryByRole("list", { name: "Projects in Cantabria" })).toBeNull();
+    expect(screen.queryByRole("list", { name: t("buy.projectsLabel", { district: "Cantabria" }) })).toBeNull();
   });
 
   it("shows nothing without a place", () => {
@@ -298,12 +306,12 @@ describe("the info pane of a unit type and of a building (Milestone 5)", () => {
     const { user } = renderSection(false, territory("madrid"));
     const list = screen.getByRole("list", { name: t("buy.typesLabel") });
     const before = list.innerHTML;
-    const info = screen.getByRole("button", { name: "More about Infantry regiment" });
+    const info = screen.getByRole("button", { name: t("card.moreOf", { name: "Infantry regiment" }) });
     await user.click(info);
     const pane = screen.getByRole("dialog", { name: "Infantry regiment" });
     expect(within(pane).getByRole("table", { name: "Infantry regiment" })).toBeVisible();
     expect(within(pane).getByRole("rowheader", { name: /Attack/u })).toBeVisible();
-    expect(within(pane).getByRole("button", { name: "Attack: what this means" })).toBeVisible();
+    expect(within(pane).getByRole("button", { name: t("common.iconTip", { name: "Attack" }) })).toBeVisible();
     // The pane is its own element, so nothing in the list is different with it open.
     expect(list.innerHTML.replace(/<dialog.*?<\/dialog>/gsu, "")).toBe(before.replace(/<dialog.*?<\/dialog>/gsu, ""));
     await user.click(within(pane).getByRole("button", { name: "Close" }));
@@ -316,26 +324,28 @@ describe("the info pane of a unit type and of a building (Milestone 5)", () => {
 
   it("opens a building's table from its row", async () => {
     const { user } = renderSection(true, territory("madrid"));
-    await user.click(screen.getAllByRole("button", { name: "More about Rail yard" })[0] as HTMLElement);
+    await user.click(
+      screen.getAllByRole("button", { name: t("card.moreOf", { name: "Rail yard" }) })[0] as HTMLElement
+    );
     const pane = screen.getByRole("dialog", { name: "Rail yard" });
     expect(within(pane).getByRole("rowheader", { name: /Rail places/u })).toBeInTheDocument();
-    expect(pane).toHaveTextContent("+2 units a turn by rail");
+    expect(pane).toHaveTextContent(t("common.effect.railUnits", { count: 2 }));
     await user.click(within(pane).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog", { name: "Rail yard" })).toBeNull();
   });
 
   it("closes its tooltip first on Escape, then itself, and closes on the dialog's own cancel", async () => {
     const { user } = renderSection(false, territory("madrid"));
-    await user.click(screen.getByRole("button", { name: "More about Infantry regiment" }));
+    await user.click(screen.getByRole("button", { name: t("card.moreOf", { name: "Infantry regiment" }) }));
     const pane = screen.getByRole("dialog", { name: "Infantry regiment" });
-    await user.click(within(pane).getByRole("button", { name: "Cost: what this means" }));
+    await user.click(within(pane).getByRole("button", { name: t("common.iconTip", { name: "Cost" }) }));
     expect(screen.getByRole("tooltip")).toBeVisible();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect(screen.getByRole("dialog", { name: "Infantry regiment" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Infantry regiment" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "More about Infantry regiment" }));
+    await user.click(screen.getByRole("button", { name: t("card.moreOf", { name: "Infantry regiment" }) }));
     fireEvent(screen.getByRole("dialog", { name: "Infantry regiment" }), new Event("cancel", { cancelable: true }));
     expect(screen.queryByRole("dialog", { name: "Infantry regiment" })).toBeNull();
   });

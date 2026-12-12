@@ -160,20 +160,21 @@
       ],
       "note": "design note: The opposite of the Court War Council's habit of directing the campaign from Vienna. Quick. Price 4 (suggested 4).",
       "excludedBy": [
-        "austria-war-council"
+        "austria-war-council",
+        "austria-ulm-entrenchments"
       ]
     },
     {
       "id": "austria-tyrolean-schutzen",
       "branch": "austria-tyrol",
       "name": "Tyrolean Schützen",
-      "description": "The marksmen of the Tyrol muster: 1 Light infantry brigade at Innsbruck.",
+      "description": "The marksmen of the Tyrol muster: 1 Light infantry brigade at Innsbruck, with +1 defence in Tyrol.",
       "kind": "unique",
       "factions": [
         "austria"
       ],
       "cost": {
-        "funds": 8,
+        "funds": 9,
         "manpower": 3
       },
       "turns": 2,
@@ -187,9 +188,18 @@
               "tyrol"
             ]
           }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "tyrol"
+            ]
+          }
         }
       ],
-      "note": "design note: Tyrol had its own militia of marksmen under the Landlibell of 1511; the Austrian Landwehr itself only dates from 1808. Price 11 (suggested 11)."
+      "note": "design note: Tyrol had its own militia of marksmen under the Landlibell of 1511; the Austrian Landwehr itself only dates from 1808. Price 12 (suggested 12)."
     },
     {
       "id": "austria-tyrolean-muster",
@@ -201,7 +211,7 @@
         "austria"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 1,
@@ -218,7 +228,7 @@
           }
         }
       ],
-      "note": "design note: The Tyrolean valleys turned out their militia whenever the frontier was threatened. Price 8 (suggested 8)."
+      "note": "design note: The Tyrolean valleys turned out their militia whenever the frontier was threatened. Price 7 (suggested 8), one Fund under the unit's price."
     },
     {
       "id": "austria-reserve-battalions",
@@ -250,15 +260,15 @@
       "id": "austria-vienna-citizens",
       "branch": "austria-tyrol",
       "name": "Citizens' Guard",
-      "description": "With the enemy near the capital, 2 Militia and landwehr units rise in Vienna.",
+      "description": "With the enemy near the capital, 2 Militia rise in Vienna, with +2 defence there.",
       "kind": "unique",
       "factions": [
         "austria"
       ],
       "setback": true,
       "cost": {
-        "funds": 6,
-        "manpower": 10
+        "funds": 12,
+        "manpower": 5
       },
       "turns": 1,
       "requires": [
@@ -282,21 +292,30 @@
               "austria"
             ]
           }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "austria"
+            ]
+          }
         }
       ],
-      "note": "design note: Vienna's citizens turned out in 1805, though the capital fell to Murat's army. Price 16 (suggested 16)."
+      "note": "design note: Vienna's citizens turned out in 1805, though the capital fell to Murat's army. Price 17 (suggested 17)."
     },
     {
       "id": "austria-military-frontier",
       "branch": "austria-crown",
       "name": "Military Frontier",
-      "description": "Border settlers of the Military Frontier send 2 Light infantry brigades to Croatia.",
+      "description": "Border settlers send 2 Light infantry brigades to Croatia, with +1 defence there and in Banat.",
       "kind": "unique",
       "factions": [
         "austria"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 17,
         "manpower": 6
       },
       "turns": 2,
@@ -319,6 +338,16 @@
               "banat"
             ]
           }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "croatia",
+              "banat"
+            ]
+          }
         }
       ],
       "sources": [
@@ -326,19 +355,19 @@
           "sourceId": "rothenberg-great-adversaries-1982"
         }
       ],
-      "note": "design note: The Grenzer of Croatia and the Banat were Austria's light troops. Price 22 (suggested 22)."
+      "note": "design note: The Grenzer of Croatia and the Banat were Austria's light troops. Price 23 (suggested 23)."
     },
     {
       "id": "austria-hungarian-levy",
       "branch": "austria-crown",
       "name": "Hungarian Levy",
-      "description": "The Hungarian nobles raise 2 Light cavalry brigades of hussars.",
+      "description": "The Hungarian nobles raise 2 Light cavalry brigades of hussars; Light cavalry costs 2 less Funds.",
       "kind": "unique",
       "factions": [
         "austria"
       ],
       "cost": {
-        "funds": 18,
+        "funds": 23,
         "manpower": 4
       },
       "turns": 2,
@@ -361,22 +390,31 @@
               "upper-hungary"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "light-cavalry",
+            "resource": "funds",
+            "amount": 2
+          }
         }
       ],
-      "note": "design note: The Hungarian Diet voted men and horses in 1805. Price 22 (suggested 22)."
+      "note": "design note: The Hungarian Diet voted men and horses in 1805. Price 27 (suggested 27)."
     },
     {
       "id": "austria-adige-army",
       "branch": "austria-crown",
       "name": "Army on the Adige",
-      "description": "One Line infantry division reinforces Archduke Charles in Italy.",
+      "description": "One Line infantry division reinforces Archduke Charles in Italy, with +1 defence in Venetia.",
       "kind": "unique",
       "factions": [
         "austria"
       ],
       "cost": {
-        "funds": 10,
-        "manpower": 6
+        "funds": 12,
+        "manpower": 5
       },
       "turns": 2,
       "requires": [
@@ -384,6 +422,12 @@
           "@type": "holds-territory",
           "@data": {
             "territoryId": "venetia"
+          }
+        },
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-charles-reforms"
           }
         }
       ],
@@ -398,6 +442,15 @@
               "tyrol"
             ]
           }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "venetia"
+            ]
+          }
         }
       ],
       "sources": [
@@ -405,19 +458,19 @@
           "sourceId": "duffy-austerlitz-1977"
         }
       ],
-      "note": "design note: The main Austrian army of 1805 was in Italy under Charles. Price 16 (suggested 16)."
+      "note": "design note: The main Austrian army of 1805 was in Italy under Charles. Price 17 (suggested 17)."
     },
     {
       "id": "austria-grenadier-battalions",
       "branch": "austria-arms",
       "name": "Grenadier Battalions",
-      "description": "One Grenadier division is formed at Vienna.",
+      "description": "One Grenadier division is formed at Vienna; Grenadiers cost 15% less Funds.",
       "kind": "unique",
       "factions": [
         "austria"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 21,
         "manpower": 5
       },
       "turns": 3,
@@ -431,6 +484,15 @@
               "austria"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "grenadiers",
+            "resource": "funds",
+            "share": 0.15
+          }
         }
       ],
       "sources": [
@@ -438,7 +500,7 @@
           "sourceId": "rothenberg-great-adversaries-1982"
         }
       ],
-      "note": "design note: The grenadier battalions were the army's picked troops, drawn from the line. Price 21 (suggested 21)."
+      "note": "design note: The grenadier battalions were the army's picked troops, drawn from the line. Price 26 (suggested 26)."
     },
     {
       "id": "austria-cuirassiers",
@@ -469,13 +531,13 @@
       "id": "austria-artillery-reserve",
       "branch": "austria-arms",
       "name": "Artillery Reserve",
-      "description": "The army's artillery reserve adds 1 Foot artillery at Vienna.",
+      "description": "The army's artillery reserve adds 1 Foot artillery at Vienna; Foot artillery costs 2 less Funds.",
       "kind": "unique",
       "factions": [
         "austria"
       ],
       "cost": {
-        "funds": 14,
+        "funds": 19,
         "manpower": 1
       },
       "turns": 2,
@@ -489,6 +551,15 @@
               "austria"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "foot-artillery",
+            "resource": "funds",
+            "amount": 2
+          }
         }
       ],
       "sources": [
@@ -496,7 +567,7 @@
           "sourceId": "rothenberg-great-adversaries-1982"
         }
       ],
-      "note": "design note: The Austrian artillery under its director general was the arm Charles and Mack both relied on. Price 15 (suggested 15)."
+      "note": "design note: The Austrian artillery under its director general was the arm Charles and Mack both relied on. Price 20 (suggested 20)."
     },
     {
       "id": "austria-bohemian-magazines",
@@ -557,27 +628,648 @@
         }
       ],
       "note": "design note: Austria paid for its wars by issuing Bancozettel; paper money let it build and equip on credit. Price 6 (suggested 6)."
+    },
+    {
+      "id": "austria-fourth-battalions",
+      "branch": "austria-reform",
+      "name": "Fourth Battalions",
+      "description": "Each regiment adds a battalion: 1 Line infantry at Vienna, and Line infantry costs 1 less Manpower.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 12,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-mack-reforms"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "austria"
+            ]
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "line-infantry",
+            "resource": "manpower",
+            "amount": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-karl-mack-von-leiberich"
+        }
+      ],
+      "note": "design note: Mack's reforms of 1805 added battalions to the regiments and cut companies to find the men. Price 18 (suggested 18)."
+    },
+    {
+      "id": "austria-danube-army",
+      "branch": "austria-reform",
+      "name": "Army of the Danube",
+      "description": "Mack's main army assembles: 2 Line infantry at Vienna, with its stores at 2 Funds a turn for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 17,
+        "manpower": 9
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-fourth-battalions"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 2,
+            "at": [
+              "austria"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 2
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: Mack's army on the Danube was Austria's largest field force in 1805, and its supply was always short. Price 26 (suggested 26)."
+    },
+    {
+      "id": "austria-bavarian-invasion",
+      "branch": "austria-reform",
+      "name": "Invasion of Bavaria",
+      "description": "The army crosses the Inn: 2 Light cavalry screen the advance; the Swabian states trust you less.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 4
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-danube-army"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-cavalry",
+            "count": 2,
+            "at": [
+              "austria"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "swabian-electorates",
+            "amount": -8
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "duffy-austerlitz-1977"
+        }
+      ],
+      "note": "design note: Austria marched into Bavaria in September 1805 to stop the Elector joining France. Price 18 (suggested 18)."
+    },
+    {
+      "id": "austria-ulm-entrenchments",
+      "branch": "austria-reform",
+      "name": "Ulm Entrenchments",
+      "description": "Mack digs in around Ulm: +2 defence in Austria, Tyrol and Bohemia. Closes Free Hand.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-bavarian-invasion"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "austria",
+              "tyrol",
+              "bohemia"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-karl-mack-von-leiberich"
+        }
+      ],
+      "note": "design note: Mack held at Ulm in October 1805, waiting for the Russians. Price 3 (suggested 3).",
+      "excludedBy": [
+        "austria-free-hand"
+      ]
+    },
+    {
+      "id": "austria-adige-fortresses",
+      "branch": "austria-reform",
+      "name": "Adige Fortresses",
+      "description": "The Adige forts are manned and supplied: a Fortress in Venetia.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 17
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-adige-army"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "fortress",
+            "at": [
+              "venetia"
+            ],
+            "each": false
+          }
+        }
+      ],
+      "note": "design note: The Quadrilateral fortresses on the Adige anchored the Austrian line in Italy. Price 17 (suggested 17)."
+    },
+    {
+      "id": "austria-caldiero-position",
+      "branch": "austria-reform",
+      "name": "Caldiero Position",
+      "description": "Charles holds the heights: a pushed-back defender loses 10%, not 20%, at 1 Manpower a turn for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-adige-fortresses"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "defender",
+            "gradeId": "defender-pushed-back",
+            "lossPercent": 10
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 1
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-archduke-charles-duke-of-teschen"
+        }
+      ],
+      "note": "design note: Archduke Charles fought Massena at Caldiero in October 1805 and fell back in good order. Price 7 (suggested 7)."
+    },
+    {
+      "id": "austria-italian-landwehr",
+      "branch": "austria-reform",
+      "name": "Italian Militia",
+      "description": "Militia rises in Venetia: 2 Militia in Venetia or Tyrol, and Militia costs 1 less Manpower.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 12,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-caldiero-position"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 2,
+            "at": [
+              "venetia",
+              "tyrol"
+            ]
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "manpower",
+            "amount": 1
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "rothenberg-great-adversaries-1982"
+        }
+      ],
+      "note": "design note: Archduke Charles wanted trained reserve battalions to back the line, and districts raised militia in Italy. Price 18 (suggested 18)."
+    },
+    {
+      "id": "austria-grenz-depots",
+      "branch": "austria-crown",
+      "name": "Grenz Depots",
+      "description": "The regimental districts register the border men: 1 more Recruit order a turn in Croatia and Banat.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 9
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-military-frontier"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "croatia",
+              "banat"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "rothenberg-great-adversaries-1982"
+        }
+      ],
+      "note": "design note: The border regiments kept registers of every settler fit for service. Price 9 (suggested 9)."
+    },
+    {
+      "id": "austria-sava-cordon",
+      "branch": "austria-crown",
+      "name": "Cordon on the Sava",
+      "description": "Watch-posts on the Ottoman border: +2 defence in four border lands; the Porte trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-grenz-depots"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "croatia",
+              "banat",
+              "transylvania",
+              "hungary"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "ottoman-empire",
+            "amount": -4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "rothenberg-great-adversaries-1982"
+        }
+      ],
+      "note": "design note: The border cordon kept plague and raiders out, and the Porte took its growth as a threat. Price 2 (suggested 2)."
+    },
+    {
+      "id": "austria-serbian-volunteers",
+      "branch": "austria-crown",
+      "name": "Serbian Volunteers",
+      "description": "Serb refugees fight for Vienna: 1 Light infantry in Banat or Croatia, and Serbia trusts you more.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 7,
+        "manpower": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-sava-cordon"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "banat",
+              "croatia"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "serbia",
+            "amount": 4
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-first-serbian-uprising"
+        }
+      ],
+      "note": "design note: Serbs fled over the Sava into the Habsburg lands after the rising of 1804 and many served as volunteers. Price 10 (suggested 13)."
+    },
+    {
+      "id": "austria-frontier-reserve",
+      "branch": "austria-crown",
+      "name": "Frontier Reserve",
+      "description": "The whole frontier turns out: 3 Militia at the border, at 2 Manpower a turn for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 12,
+        "manpower": 6
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-serbian-volunteers"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "militia",
+            "count": 3,
+            "at": [
+              "croatia",
+              "banat"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 2
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "note": "design note: The frontier could call out every settler, and the farms went untended. Price 18 (suggested 18)."
+    },
+    {
+      "id": "austria-landsturm",
+      "branch": "austria-tyrol",
+      "name": "Landsturm Edict",
+      "description": "Every valley man bears arms: 1 more Recruit order a turn in Tyrol and Inner Austria.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 9
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-tyrolean-schutzen"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "tyrol",
+              "inner-austria"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The Tyrol's old right of calling out every man to defend the land was renewed in 1805. Price 9 (suggested 9)."
+    },
+    {
+      "id": "austria-alpine-passes",
+      "branch": "austria-tyrol",
+      "name": "Alpine Passes",
+      "description": "Barricades and sharpshooters close the passes: +2 defence in Tyrol and Inner Austria.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 2
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-landsturm"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "tyrol",
+              "inner-austria"
+            ]
+          }
+        }
+      ],
+      "note": "design note: A few men on the passes could hold back a column, as the Tyroleans showed in the 1790s. Price 2 (suggested 2)."
+    },
+    {
+      "id": "austria-brenner-magazines",
+      "branch": "austria-tyrol",
+      "name": "Brenner Magazines",
+      "description": "Stores on the Brenner road: a Supply depot at Innsbruck.",
+      "kind": "unique",
+      "factions": [
+        "austria"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "austria-alpine-passes"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "tyrol"
+            ],
+            "each": false
+          }
+        }
+      ],
+      "note": "design note: The Brenner road joined the Danube lands to Italy and carried the army's stores. Price 10 (suggested 10)."
     }
   ],
   "plan": {
     "id": "austria-mack-plan",
     "items": [
       "austria-mack-reforms",
+      "austria-fourth-battalions",
       "austria-free-hand",
       "austria-tyrolean-schutzen",
       "austria-military-frontier",
       "austria-hungarian-levy",
-      "austria-adige-army",
+      "austria-danube-army",
       "austria-grenadier-battalions",
-      "austria-artillery-reserve",
       "austria-reserve-battalions",
+      "austria-artillery-reserve",
+      "austria-landsturm",
+      "austria-grenz-depots",
       "austria-bohemian-magazines",
       "austria-cuirassiers",
       "common-corps-organisation",
       "rivalry-british-subsidy",
+      "austria-bavarian-invasion",
       "rivalry-polish-lancers",
       "common-conscription-rolls",
-      "austria-tyrolean-muster"
+      "austria-tyrolean-muster",
+      "austria-sava-cordon",
+      "austria-alpine-passes",
+      "common-semaphore-telegraph"
     ]
   }
 }

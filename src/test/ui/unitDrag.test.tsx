@@ -41,6 +41,7 @@ import { draftOf, type DraftShape } from "../support/drafts";
 import { faction, move, spain, spainId, territory, testGame, testRegistry, testStore, unit } from "../support/support";
 import "../../main/i18n/en/card";
 import "../../main/i18n/en/drag";
+import "../../main/i18n/en/shell";
 
 // The app's lazy screens, loaded before any test looks for one.
 beforeAll(preloadLazyScreens);
@@ -110,7 +111,7 @@ function pointer(
   });
 }
 
-describe("Revision 3: the small unit card (item 21)", () => {
+describe("the small unit card", () => {
   it("prints the short name, attack-defence, the strength bar, and glows when ticked", () => {
     const first = start.units[own(madrid)[0]!]!;
     const view = unitCardView(scenario, start, first);
@@ -169,7 +170,7 @@ describe("Revision 3: the small unit card (item 21)", () => {
   });
 });
 
-describe("Revision 3: an opened stack's column beside its place (item 21)", () => {
+describe("an opened stack's column beside its place", () => {
   const sea: LandGrid = {
     bounds: { height: 1000, width: 1000, x: 0, y: 0 },
     cell: 1000,
@@ -253,7 +254,7 @@ describe("Revision 3: an opened stack's column beside its place (item 21)", () =
   });
 });
 
-describe("Revision 3: what a drop does (item 1)", () => {
+describe("what a drop does", () => {
   const session = planning();
   const units = own(madrid);
 
@@ -312,7 +313,7 @@ describe("Revision 3: what a drop does (item 1)", () => {
   });
 });
 
-describe("Revision 3: the drop gives the order at once, with Undo (item 1, item 13)", () => {
+describe("the drop gives the order at once, with Undo", () => {
   const attack = (): TerritoryId => placeWhere((verdict) => verdict.kind === "order" && verdict.relation === "attack");
   const entries = (store: ReturnType<typeof testStore>) =>
     (store.getState().game.session as PlanningSession).draft.plan.entries;
@@ -414,7 +415,7 @@ describe("Revision 3: the drop gives the order at once, with Undo (item 1, item 
   });
 });
 
-describe("Revision 3: the drag itself (item 1)", () => {
+describe("the drag itself", () => {
   it("starts only past the threshold, finds the place under the pointer, drops there, and swallows the click", () => {
     const dropped = vi.fn();
     const stop = setDropHandler(dropped);
@@ -514,7 +515,7 @@ describe("Revision 3: the drag itself (item 1)", () => {
   });
 });
 
-describe("Revision 3: dragging a unit from the card onto a place (item 1)", () => {
+describe("dragging a unit from the card onto a place", () => {
   function renderOrders() {
     const store = testStore({ game: { session: planning() } });
     const user = userEvent.setup();
@@ -545,7 +546,7 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
     expect((ticks[0] as HTMLInputElement).checked).toBe(!before);
     expect(ticks[0]).toHaveAccessibleDescription(/^Drag onto a place/u);
     // The map's units carry their cards, in a column beside the place.
-    const stack = screen.getByRole("group", { name: "Units in Madrid" });
+    const stack = screen.getByRole("group", { name: t("shell.map.stack", { place: "Madrid" }) });
     expect(stack.querySelectorAll(".unit-card").length).toBe(ticks.length);
     expect(document.querySelector(".unit-stack-leaders line")).not.toBeNull();
 
@@ -648,7 +649,7 @@ describe("Revision 3: dragging a unit from the card onto a place (item 1)", () =
   });
 });
 
-describe("Revision 3: markers are placed as before the callout search was shared", () => {
+describe("markers are placed as before the callout search was shared", () => {
   const land: LandGrid = {
     bounds: { height: 100, width: 100, x: 0, y: 0 },
     cell: 25,

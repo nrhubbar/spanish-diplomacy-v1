@@ -268,20 +268,21 @@
       ],
       "note": "design note: Corps commanders were trusted to march to the sound of the guns, the opposite choice to centralised command. Price 4 (suggested 4).",
       "excludedBy": [
-        "france-central-command"
+        "france-central-command",
+        "france-imperial-headquarters"
       ]
     },
     {
       "id": "france-imperial-guard",
       "branch": "france-staff",
       "name": "Imperial Guard",
-      "description": "One more Guard infantry unit joins the Emperor at Paris.",
+      "description": "One more Guard infantry unit joins the Emperor at Paris, and beaten units recover their morale.",
       "kind": "unique",
       "factions": [
         "france"
       ],
       "cost": {
-        "funds": 24,
+        "funds": 29,
         "manpower": 4
       },
       "turns": 3,
@@ -303,6 +304,9 @@
               "ile-de-france"
             ]
           }
+        },
+        {
+          "@type": "rally"
         }
       ],
       "sources": [
@@ -310,19 +314,19 @@
           "sourceId": "enwiki-grande-armee"
         }
       ],
-      "note": "design note: The Guard was the Emperor's reserve and was enlarged in the Empire's first years. Price 28 (suggested 28)."
+      "note": "design note: The Guard was the Emperor's reserve and was enlarged in the Empire's first years. Price 33 (suggested 33)."
     },
     {
       "id": "france-rhine-departments",
       "branch": "france-empire",
       "name": "Rhine Departments",
-      "description": "The annexed departments raise 2 Light infantry brigades at Mainz or Brussels.",
+      "description": "The annexed departments raise 2 Light infantry brigades at Mainz or Brussels, with +1 defence there.",
       "kind": "unique",
       "factions": [
         "france"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 17,
         "manpower": 6
       },
       "turns": 2,
@@ -345,22 +349,32 @@
               "belgium"
             ]
           }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "rhineland",
+              "belgium"
+            ]
+          }
         }
       ],
-      "note": "design note: Belgium and the left bank of the Rhine were French departments from 1795 and 1801, and conscripts were drawn from them. Price 22 (suggested 22)."
+      "note": "design note: Belgium and the left bank of the Rhine were French departments from 1795 and 1801, and conscripts were drawn from them. Price 23 (suggested 23)."
     },
     {
       "id": "france-army-of-italy",
       "branch": "france-empire",
       "name": "Army of Italy",
-      "description": "One Line infantry division is raised in Lombardy for the war against Austria.",
+      "description": "One Line infantry division is raised in Lombardy; the Papal States trust you less.",
       "kind": "unique",
       "factions": [
         "france"
       ],
       "cost": {
         "funds": 10,
-        "manpower": 6
+        "manpower": 4
       },
       "turns": 2,
       "requires": [
@@ -382,6 +396,13 @@
               "piedmont"
             ]
           }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "papal-states",
+            "amount": -5
+          }
         }
       ],
       "sources": [
@@ -389,7 +410,7 @@
           "sourceId": "enwiki-andre-massena"
         }
       ],
-      "note": "design note: Massena commanded the French army in northern Italy against Archduke Charles in 1805. Price 16 (suggested 16)."
+      "note": "design note: Massena commanded the French army in northern Italy against Archduke Charles in 1805. Price 14 (suggested 14)."
     },
     {
       "id": "france-mainz-arsenal",
@@ -429,7 +450,7 @@
       "id": "france-requisitions",
       "branch": "france-supply",
       "name": "Live off the Land",
-      "description": "Armies feed on the country they cross: 10 Funds now.",
+      "description": "Armies feed on the country they cross: 12 Funds now, but Hesse trusts you less.",
       "kind": "unique",
       "factions": [
         "france"
@@ -443,8 +464,15 @@
           "@type": "grant-stock",
           "@data": {
             "amount": {
-              "funds": 10
+              "funds": 12
             }
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "hesse",
+            "amount": -5
           }
         }
       ],
@@ -574,7 +602,7 @@
         "france"
       ],
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 2
       },
       "turns": 1,
@@ -590,7 +618,596 @@
           }
         }
       ],
-      "note": "design note: Regimental depots turned out new squadrons again and again. Price 11 (suggested 11)."
+      "note": "design note: Regimental depots turned out new squadrons again and again. Price lowered to 10 (suggested 11), one Fund under the unit's price."
+    },
+    {
+      "id": "france-artillery-train",
+      "branch": "france-army",
+      "name": "Artillery Train",
+      "description": "Soldier drivers replace hired wagoners: 1 Foot artillery at Strasbourg, and losses cost 10% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 17,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-grand-battery"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "alsace-lorraine",
+              "ile-de-france"
+            ]
+          }
+        },
+        {
+          "@type": "replenish-discount",
+          "@data": {
+            "resource": "funds",
+            "share": 0.1
+          }
+        }
+      ],
+      "note": "design note: In 1800 the artillery's hired civilian wagoners were replaced by soldiers of a military train. Price 18 (suggested 18)."
+    },
+    {
+      "id": "france-horse-gunners",
+      "branch": "france-army",
+      "name": "Horse Artillery Companies",
+      "description": "Gunners ride with the cavalry: 1 Horse artillery at Paris, and Horse artillery costs 2 less Funds.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 21,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-artillery-train"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "horse-artillery",
+            "count": 1,
+            "at": [
+              "ile-de-france"
+            ]
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "horse-artillery",
+            "resource": "funds",
+            "amount": 2
+          }
+        }
+      ],
+      "note": "design note: French horse artillery companies went with the cavalry and the Guard, and were multiplied under the Consulate. Price 22 (suggested 22)."
+    },
+    {
+      "id": "france-guard-artillery",
+      "branch": "france-army",
+      "name": "Guard Artillery",
+      "description": "The Guard's guns: 1 Foot artillery at Paris and +1 defence there, at 2 Funds a turn for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 9,
+        "manpower": 1
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-horse-gunners"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "foot-artillery",
+            "count": 1,
+            "at": [
+              "ile-de-france"
+            ]
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "ile-de-france"
+            ]
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "funds": 2
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-grande-armee"
+        }
+      ],
+      "note": "design note: The Guard's artillery was the best equipped and the best paid in the army. Price 10 (suggested 10)."
+    },
+    {
+      "id": "france-guard-cadres",
+      "branch": "france-staff",
+      "name": "Guard Cadres",
+      "description": "Veterans train the Guard's recruits: Guard infantry costs a fifth less Funds.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 11
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-imperial-guard"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "guard-infantry",
+            "resource": "funds",
+            "share": 0.2
+          }
+        }
+      ],
+      "note": "design note: Guard regiments drew picked veterans and kept the cadres that trained their newcomers. Price 11 (suggested 11)."
+    },
+    {
+      "id": "france-guard-cavalry",
+      "branch": "france-staff",
+      "name": "Guard Cavalry",
+      "description": "The Guard's horse grenadiers: 1 Heavy cavalry at Paris, and Heavy cavalry costs 15% less Funds.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 21,
+        "manpower": 2
+      },
+      "turns": 3,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-guard-cadres"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "heavy-cavalry",
+            "count": 1,
+            "at": [
+              "ile-de-france"
+            ]
+          }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "heavy-cavalry",
+            "resource": "funds",
+            "share": 0.15
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-grande-armee"
+        }
+      ],
+      "note": "design note: The Guard's horse grenadiers and chasseurs were the Emperor's mounted reserve. Price 23 (suggested 23)."
+    },
+    {
+      "id": "france-imperial-headquarters",
+      "branch": "france-staff",
+      "name": "Imperial Headquarters",
+      "description": "The Emperor's staff rides with the army: +2 defence in three home lands. Closes Marshals' Latitude.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 3
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-guard-cavalry"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 2,
+            "territoryIds": [
+              "ile-de-france",
+              "alsace-lorraine",
+              "belgium"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-napoleon"
+        }
+      ],
+      "note": "design note: The Emperor's Imperial Headquarters travelled with the army and ran it by his own orders. Price 3 (suggested 3).",
+      "excludedBy": [
+        "france-marshals-latitude"
+      ]
+    },
+    {
+      "id": "france-rhine-conscripts",
+      "branch": "france-empire",
+      "name": "Rhine Conscripts",
+      "description": "The annexed departments send their conscripts: 1 more Recruit order a turn in Rhineland and Belgium.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 9
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-rhine-departments"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "rhineland",
+              "belgium"
+            ]
+          }
+        }
+      ],
+      "note": "design note: The conscription laws applied in the annexed departments, and their classes filled French regiments. Price 9 (suggested 9)."
+    },
+    {
+      "id": "france-bavarian-alliance",
+      "branch": "france-empire",
+      "name": "Alliance with Bavaria",
+      "description": "A treaty binds Bavaria: it trusts you more, and its troops guard the flank: +1 defence in two territories.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-rhine-conscripts"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "bavaria",
+            "amount": 12
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "alsace-lorraine",
+              "rhineland"
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-treaty-of-bogenhausen"
+        }
+      ],
+      "note": "design note: Bavaria allied itself to France at Bogenhausen in August 1805 and its army joined the French. Price 7 (suggested 7)."
+    },
+    {
+      "id": "france-ansbach-march",
+      "branch": "france-empire",
+      "name": "Through Ansbach",
+      "description": "Bernadotte crosses Ansbach: 1 Line and 1 Light infantry at Mainz; Prussia trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 14,
+        "manpower": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-bavarian-alliance"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "line-infantry",
+            "count": 1,
+            "at": [
+              "rhineland"
+            ]
+          }
+        },
+        {
+          "@type": "grant-units",
+          "@data": {
+            "unitTypeId": "light-infantry",
+            "count": 1,
+            "at": [
+              "rhineland"
+            ]
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "prussia",
+            "amount": -12
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "enwiki-war-of-the-third-coalition"
+        }
+      ],
+      "note": "design note: In October 1805 Bernadotte's corps marched across Prussia's territory of Ansbach, which gave Prussia a grievance. Price 21 (suggested 21)."
+    },
+    {
+      "id": "france-ulm-manoeuvre",
+      "branch": "france-empire",
+      "name": "Manoeuvre of Ulm",
+      "description": "A wide turning march: a repulsed attack costs 10% of your men, not 20%, at 1 Manpower a turn for 3 turns.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-ansbach-march"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "battle-grade-modifier",
+          "@data": {
+            "side": "attacker",
+            "gradeId": "attacker-repulsed",
+            "lossPercent": 10
+          }
+        },
+        {
+          "@type": "later-cost",
+          "@data": {
+            "resources": {
+              "manpower": 1
+            },
+            "turns": 3
+          }
+        }
+      ],
+      "sources": [
+        {
+          "sourceId": "chandler-campaigns-napoleon-1966"
+        }
+      ],
+      "note": "design note: In October 1805 the Grande Armee swung around Mack's army at Ulm in a forced march that wore out men and boots. Price 7 (suggested 7)."
+    },
+    {
+      "id": "france-lombard-magazines",
+      "branch": "france-supply",
+      "name": "Lombard Magazines",
+      "description": "Stores are laid in at Milan: a Supply depot in Lombardy.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-paid-magazines"
+          }
+        },
+        {
+          "@type": "holds-territory",
+          "@data": {
+            "territoryId": "lombardy"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-building",
+          "@data": {
+            "buildingId": "depot",
+            "at": [
+              "lombardy"
+            ],
+            "each": false
+          }
+        }
+      ],
+      "note": "design note: Magazines in the Po valley fed the Army of Italy. Price 10 (suggested 10)."
+    },
+    {
+      "id": "france-ouvrard-contracts",
+      "branch": "france-supply",
+      "name": "Ouvrard's Contracts",
+      "description": "Paris contractors advance 14 Funds against Spanish silver; Spain trusts you less.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 10
+      },
+      "turns": 1,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-lombard-magazines"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "grant-stock",
+          "@data": {
+            "amount": {
+              "funds": 14
+            }
+          }
+        },
+        {
+          "@type": "trust-change",
+          "@data": {
+            "factionId": "spain",
+            "amount": -8
+          }
+        }
+      ],
+      "note": "design note: The financier Ouvrard bought and moved Spanish colonial silver for France in 1805 and the Spanish court paid for it. Price 10 (suggested 10)."
+    },
+    {
+      "id": "france-rhine-cantonments",
+      "branch": "france-supply",
+      "name": "Rhine Cantonments",
+      "description": "Troops are quartered on the Rhine: 1 more Recruit order a turn in Rhineland, and +1 defence in three lands.",
+      "kind": "unique",
+      "factions": [
+        "france"
+      ],
+      "cost": {
+        "funds": 7
+      },
+      "turns": 2,
+      "requires": [
+        {
+          "@type": "item-done",
+          "@data": {
+            "itemId": "france-ouvrard-contracts"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "@type": "recruit-slots",
+          "@data": {
+            "extra": 1,
+            "territoryIds": [
+              "rhineland"
+            ]
+          }
+        },
+        {
+          "@type": "defence-roll",
+          "@data": {
+            "roll": 1,
+            "territoryIds": [
+              "alsace-lorraine",
+              "rhineland",
+              "belgium"
+            ]
+          }
+        }
+      ],
+      "note": "design note: Regiments were quartered in the eastern departments between campaigns, near their depots. Price 7 (suggested 7)."
     }
   ],
   "plan": {
@@ -599,17 +1216,25 @@
       "france-camp-of-boulogne",
       "france-berthier-staff",
       "france-central-command",
-      "france-reserve-cavalry",
       "france-grand-battery",
-      "france-army-of-italy",
-      "france-rhine-departments",
+      "france-artillery-train",
       "france-imperial-guard",
+      "france-rhine-departments",
+      "france-rhine-conscripts",
+      "france-army-of-italy",
+      "france-reserve-cavalry",
       "france-mainz-arsenal",
+      "france-guard-cadres",
+      "france-horse-gunners",
+      "france-bavarian-alliance",
       "france-class-of-1806",
       "france-requisitions",
       "common-corps-organisation",
       "rivalry-hanoverian-levies",
+      "france-guard-cavalry",
+      "france-ansbach-march",
       "common-semaphore-telegraph",
+      "common-staff-college",
       "france-coastal-batteries",
       "france-chasseur-depots"
     ]

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { waitForCameraStill } from "./mapCamera";
-import { chooseMove, endTurn, selectTerritory, startGame } from "./turn";
+import { chooseMove, endTurn, selectTerritory, startButton, startGame } from "./turn";
 
 // Reviewed visual baselines. Chromium on Linux only: other engines
 // and operating systems raster WebGL and fonts differently, and CI runs on Linux. Refresh them
@@ -39,6 +39,8 @@ async function startSettled(page: Page): Promise<void> {
 test("setup", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { exact: true, name: "Local" }).click();
+  // The setup screen itself, not the loading line before it (whose dots move).
+  await expect(startButton(page)).toBeVisible();
   await expect(page).toHaveScreenshot("setup.png");
 });
 

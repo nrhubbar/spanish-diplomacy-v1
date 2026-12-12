@@ -51,7 +51,7 @@ describe("a statement that did not hold", () => {
     ]);
     renderChannel("pair:republic:south", state, { history: [{ outcomes: [broken({})], turnNumber: 1 }] });
     expect(
-      screen.getByText("The Southern Command told you it would not attack you, and then did.")
+      screen.getByText(t("chatScreen.brokeNoAttack", { side: "you", speaker: "The Southern Command", to: "you" }))
     ).toBeInTheDocument();
   });
 
@@ -119,8 +119,8 @@ describe("Europe", () => {
     inStore(europeStore(initialGameState(europe)), <LiveEurope />);
     await user.click(screen.getByRole("button", { name: "Groups" }));
     await user.click(await screen.findByRole("button", { name: "New group" }));
-    expect(screen.getByText("Choose 2 to 5 sides to join you. Who is in it cannot change.")).toBeInTheDocument();
-    const fold = screen.getByRole("button", { name: /^Neutral sides \(/u });
+    expect(screen.getByText(t("chatScreen.newGroupRange", { max: "5", min: "2" }))).toBeInTheDocument();
+    const fold = screen.getByRole("button", { name: /^Neutral factions \(/u });
     expect(fold).toHaveAttribute("aria-expanded", "false");
     await user.click(fold);
     const rows = screen.getAllByRole("button", { pressed: false });

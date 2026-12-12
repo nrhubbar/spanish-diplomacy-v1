@@ -42,6 +42,7 @@ export function mapFit(map: MapPackage, outlines: ReadonlyMap<TerritoryId, Shape
   const territories = new Map<TerritoryId, TerritoryRoom>();
   let deepestScale = 0;
   let smallest: TerritoryId | undefined;
+  const seaZoneIds = new Set(map.seaZones?.regions.values());
   for (const [territoryId, entry] of map.territories) {
     const shape =
       outlines.get(territoryId) ?? circleShape(entry.shape ?? entry.unitAnchor, entry.shape?.r ?? fallbackRadius(map));
@@ -56,8 +57,9 @@ export function mapFit(map: MapPackage, outlines: ReadonlyMap<TerritoryId, Shape
   return {
     aspect,
     deepestScale,
+    // Callouts go over the sea, so a sea zone is not land.
     land: landGrid(
-      [...territories.values()].map((room) => room.shape),
+      [...territories].filter(([id]) => !seaZoneIds.has(id)).map(([, room]) => room.shape),
       map.viewBox
     ),
     smallest,

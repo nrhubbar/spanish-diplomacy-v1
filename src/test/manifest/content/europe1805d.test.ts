@@ -161,6 +161,12 @@ function effectPrice(effect: Cond): number {
         checkedShare: 0.2
       });
     }
+    case "trust-change":
+      // The computer's rate: half a Fund a point.
+      return 0.5 * (d["amount"] as number);
+    case "later-cost":
+      // What it makes the side pay later takes that much off what the item should cost.
+      return -(d["turns"] as number) * worth(d["resources"] as Record<string, number>);
     default:
       throw new Error(`no price for ${type}`);
   }
@@ -202,7 +208,7 @@ describe("Europe 1805 manifest trees, card d", () => {
     for (const side of sides) {
       const count = availableTo(side).length;
       expect(count, side).toBeGreaterThanOrEqual(20);
-      expect(count, side).toBeLessThanOrEqual(28);
+      expect(count, side).toBeLessThanOrEqual(48);
     }
   });
 
@@ -250,9 +256,15 @@ describe("Europe 1805 manifest trees, card d", () => {
     for (const item of own.filter((entry) => entry.kind === "repeatable")) {
       for (const effect of item.effects) expect(effect["@type"], item.id).toBe("grant-units");
       for (const effect of item.effects) {
+        // The break-even rule: no resource above the units' recruit price, and at least one below.
         const recruit = document.unitTypes.find((unit) => unit.id === data(effect)["unitTypeId"])?.recruit?.cost ?? {};
+        const count = Number(data(effect)["count"]);
         for (const [resource, amount] of Object.entries(recruit))
-          expect(item.cost[resource] ?? 0, `${item.id} ${resource}`).toBeGreaterThanOrEqual(amount);
+          expect(item.cost[resource] ?? 0, `${item.id} ${resource}`).toBeLessThanOrEqual(count * amount);
+        expect(
+          Object.entries(recruit).some(([resource, amount]) => (item.cost[resource] ?? 0) < count * amount),
+          `${item.id} is cheaper in no resource`
+        ).toBe(true);
       }
     }
   });

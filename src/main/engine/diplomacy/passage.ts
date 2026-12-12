@@ -37,11 +37,7 @@ function computeOpen(scenario: Scenario, state: PassageBoard, grantee: FactionId
   const grantors = treaties
     .filter((treaty) => isActive(treaty, state.turnNumber))
     .flatMap((treaty) =>
-      treaty.clauses.flatMap((clause) =>
-        clause.type === "passage" && clause.to === grantee && clause.territoryIds.includes(territoryId)
-          ? [clause.from]
-          : []
-      )
+      treaty.clauses.flatMap((clause) => (clause.type === "passage" && clause.to === grantee ? [clause.from] : []))
     );
   return grantors.some(
     (grantor) =>
@@ -52,7 +48,7 @@ function computeOpen(scenario: Scenario, state: PassageBoard, grantee: FactionId
           unit.factionId !== grantor &&
           unit.factionId !== grantee &&
           onGroundBoard(scenario, state.raised, unit.id) &&
-          !hasMilitaryAccess(state, grantor, unit.factionId, territoryId)
+          !hasMilitaryAccess(state, grantor, unit.factionId)
       )
   );
 }

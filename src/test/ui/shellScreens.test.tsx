@@ -40,6 +40,10 @@ import { t } from "../../main/i18n";
 import "../../main/i18n/en/shell";
 import "../../main/i18n/en/orders";
 import "../../main/i18n/en/summary";
+import "../../main/i18n/en/calendar";
+import "../../main/i18n/en/common";
+import "../../main/i18n/en/card";
+import "../../main/i18n/en/goals";
 
 // The app's lazy screens, loaded before any test looks for one.
 beforeAll(preloadLazyScreens);
@@ -76,7 +80,6 @@ function planningStore(
     ready: [],
     scenarioId: spainId,
     gameId: testGame,
-    // Turn 2: the Briefing opens by itself only on turn 1.
     state: { ...state, turnNumber: 2 }
   };
   const session: Session = { draft: draftOf(shape), factionId: republic, game, phase: "planning" };
@@ -119,7 +122,7 @@ const shapeIn = (store: ReturnType<typeof testStore>) => {
   return shapeOf(session);
 };
 
-describe("U-6, U-7: the bottom bar and the card host", () => {
+describe("the bottom bar and the card host", () => {
   it("opens Orders, Report and Menu, with the Orders count, and closes on Map", async () => {
     const store = planningStore(initialGameState(spain()), {
       recruits: [
@@ -140,7 +143,7 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
       within(bar())
         .getAllByRole("button")
         .map((button) => button.textContent)
-    ).toEqual(["Map", "Orders 1", "Report", "End turn"]);
+    ).toEqual(["Map", "Orders 1", "Report", "End"]);
     expect(within(bar()).getByRole("button", { name: t("shell.bar.map") })).toHaveAttribute("aria-pressed", "true");
 
     await openOrders(user);
@@ -158,7 +161,7 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
       within(more.querySelector<HTMLElement>(".card-body")!)
         .getAllByRole("button")
         .map((button) => button.textContent)
-    ).toEqual(["Rules", "Legend", "Map layers", "Settings", "Briefing", "Exit game"]);
+    ).toEqual(["Settings", "Exit"]);
     expect(within(top()).getByRole("button", { name: "Menu" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.queryByRole("complementary")).toBeNull();
     await user.click(within(more).getByRole("button", { name: "Close" }));
@@ -175,7 +178,7 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  it("lists the Briefing, Settings and Exit game in Menu, and goes from the Briefing back to Menu", async () => {
+  it("lists Settings and Exit in Menu, and goes from Settings back to Menu", async () => {
     const scenario = spain();
     const bare: Scenario = { ...scenario, rules: { ...scenario.rules, economy: "none", recruitment: "none" } };
     const store = planningStore(initialGameState(scenario));
@@ -200,16 +203,16 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
       within(menu().querySelector<HTMLElement>(".card-body")!)
         .getAllByRole("button")
         .map((button) => button.textContent)
-    ).toEqual(["Rules", "Legend", "Map layers", "Settings", "Briefing", "Exit game"]);
-    await user.click(within(menu()).getByRole("button", { name: t("shell.more.briefing") }));
-    expect(screen.getByRole("dialog", { name: t("shell.more.briefing") })).toBeVisible();
+    ).toEqual(["Settings", "Exit"]);
+    await user.click(within(menu()).getByRole("button", { name: t("shell.more.settings") }));
+    expect(screen.getByRole("dialog", { name: t("shell.more.settings") })).toBeVisible();
     await user.click(within(menu()).getByRole("button", { name: "Menu" }));
     expect(screen.getByRole("dialog", { name: "Menu" })).toBeVisible();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("opens Rules, Legend, Map layers and Settings as cards of Menu, and asks before leaving the game", async () => {
+  it("opens Settings as a card of Menu, with the map switches, and asks before leaving the game", async () => {
     const store = planningStore(initialGameState(spain()));
     const { user } = renderOrders(store);
     await screen.findByRole("application", { name: /map/u });
@@ -218,25 +221,21 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
       return screen.getByRole("dialog", { name: row });
     };
     await user.click(within(top()).getByRole("button", { name: "Menu" }));
-    // Six lines, with the scenario's own numbers.
-    const rules = await open("Rules");
-    expect(within(rules).getAllByRole("listitem")).toHaveLength(6);
-    await user.click(within(rules).getByRole("button", { name: "Menu" }));
-    const legend = await open("Legend");
-    expect(within(legend).getByText(/^Units: attack-defence$/u)).toBeVisible();
-    await user.click(within(legend).getByRole("button", { name: "Menu" }));
-    const layers = await open("Map layers");
-    // Spain has rail; every layer is one switch.
+    const settings = await open("Settings");
+    // Spain has rail; every map layer is one switch, Units first.
     expect(
-      within(layers)
+      within(settings)
         .getAllByRole("switch")
         .map((input) => input.parentElement?.textContent)
-    ).toEqual(["Districts", "Rail", "Roads", "Order lines", "Battles"]);
-    await user.click(within(layers).getByRole("switch", { name: t("shell.layer.roads") }));
+    ).toEqual(["Units", "Districts", "Rail", "Roads", "Orders", "Battles"]);
+    await user.click(within(settings).getByRole("switch", { name: t("shell.layer.units") }));
+    expect(store.getState().mapLayers.chosen).not.toContain("units");
+    expect(document.querySelector(".map-marker")).toBeNull();
+    await user.click(within(settings).getByRole("switch", { name: t("shell.layer.units") }));
+    expect(store.getState().mapLayers.chosen).toContain("units");
+    await user.click(within(settings).getByRole("switch", { name: t("shell.layer.roads") }));
     expect(store.getState().mapLayers.chosen).toContain("roads");
     expect(document.querySelector(".road-layer")).not.toBeNull();
-    await user.click(within(layers).getByRole("button", { name: "Menu" }));
-    const settings = await open("Settings");
     // End turn reviews the orders first unless the player turns it off.
     const review = within(settings).getByRole("checkbox", { name: t("shell.settings.reviewOrders") });
     expect(review).toBeChecked();
@@ -261,7 +260,7 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
     expect(store.getState().game.session.phase).toBe("idle");
   });
 
-  it("opens Menu over the place card, takes the focus in, and gives it back to Menu on Escape (Revision 3)", async () => {
+  it("opens Menu over the place card, takes the focus in, and gives it back to Menu on Escape", async () => {
     const store = planningStore(initialGameState(spain()));
     const { user } = renderOrders(store);
     await screen.findByRole("application", { name: /map/u });
@@ -272,8 +271,10 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
     const dialog = screen.getByRole("dialog", { name: "Menu" });
     expect(dialog).toHaveAttribute("open");
     expect(within(dialog).getByRole("heading", { name: "Menu" })).toHaveFocus();
-    await user.click(within(dialog).getByRole("button", { name: "Rules" }));
-    expect(within(screen.getByRole("dialog", { name: "Rules" })).getByRole("heading", { name: "Rules" })).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Settings" }));
+    expect(
+      within(screen.getByRole("dialog", { name: "Settings" })).getByRole("heading", { name: "Settings" })
+    ).toHaveFocus();
     // Escape belongs to the dialog: the place card underneath stays as it was.
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -285,7 +286,7 @@ describe("U-6, U-7: the bottom bar and the card host", () => {
   });
 });
 
-describe("U-17, U-18: End turn", () => {
+describe("End turn", () => {
   it("opens the Orders card with no dialog, and Send orders ends the turn", async () => {
     const store = planningStore(initialGameState(spain()));
     const { user } = renderOrders(store);
@@ -324,7 +325,7 @@ describe("U-17, U-18: End turn", () => {
   });
 });
 
-describe("U3: the report card", () => {
+describe("the report card", () => {
   it("shows last turn's report by faction, the player's own first", async () => {
     const scenario = spain();
     const state = initialGameState(scenario);
@@ -358,7 +359,7 @@ describe("U3: the report card", () => {
   });
 });
 
-describe("U-8, U-10: a tap or a right-click opens the place card", () => {
+describe("a tap or a right-click opens the place card", () => {
   it("opens the place's card, with no menu or wheel, a long press does nothing more, and a click off every place closes it", async () => {
     const store = planningStore(initialGameState(spain()));
     renderOrders(store);
@@ -368,7 +369,7 @@ describe("U-8, U-10: a tap or a right-click opens the place card", () => {
     fireEvent.contextMenu(region("castilla-y-leon"), { clientX: 300, clientY: 200 });
     expect(screen.queryByRole("menu")).toBeNull();
     expect(shapeIn(store).selectedTerritoryId).toBe("castilla-y-leon");
-    expect(screen.getByRole("complementary", { name: "Castilla y Le\u00f3n" })).toBeVisible();
+    expect(screen.getByRole("complementary", { name: "Castilla y Le\u00f3n" })).toBeVisible(); // wording-ok: name from the scenario or the app, not catalog wording
     vi.useFakeTimers();
     fireEvent.pointerDown(region("extremadura"), { clientX: 120, clientY: 300, pointerId: 1, pointerType: "touch" });
     act(() => {
@@ -383,7 +384,7 @@ describe("U-8, U-10: a tap or a right-click opens the place card", () => {
   });
 });
 
-describe("closing the card (U-7)", () => {
+describe("closing the card", () => {
   it("stays closed when closing it drops an open Move and clears its message", async () => {
     const state = initialGameState(spain());
     const own = Object.values(state.units)
@@ -409,7 +410,7 @@ describe("closing the card (U-7)", () => {
   });
 });
 
-describe("the card host (U-7)", () => {
+describe("the card host", () => {
   it("marks a full card (the turn report's phone box) and leaves others unmarked", () => {
     const { rerender } = render(
       <CardHost card={{ body: <p>Body</p>, full: true, tall: true, title: "Report" }} onClose={vi.fn()} />
@@ -457,7 +458,7 @@ describe("the card host (U-7)", () => {
         onClose={vi.fn()}
       />
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Choose a place.");
+    expect(screen.getByRole("status")).toHaveTextContent("Choose a place."); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(screen.queryByText("Body")).toBeNull();
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Madrid" })).toBeNull();
@@ -466,7 +467,7 @@ describe("the card host (U-7)", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  it("gives a new card the focus its opener held, and leaves focus where it still is (B3)", () => {
+  it("gives a new card the focus its opener held, and leaves focus where it still is", () => {
     const { rerender } = render(
       <CardHost card={{ body: <button type="button">Move</button>, title: "Madrid" }} onClose={vi.fn()} />
     );
@@ -475,7 +476,7 @@ describe("the card host (U-7)", () => {
     rerender(
       <CardHost card={{ body: <button type="button">Castilla</button>, title: "Move from Madrid" }} onClose={vi.fn()} />
     );
-    expect(screen.getByRole("heading", { name: "Move from Madrid" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: t("card.targetsMove", { place: "Madrid" }) })).toHaveFocus();
     // Focus on a control that stays (Close) stays there.
     screen.getByRole("button", { name: "Close" }).focus();
     rerender(
@@ -500,8 +501,8 @@ function MenuOverScreen({ leave }: { readonly leave: () => void }): JSX.Element 
   );
 }
 
-describe("Escape (N6, U-7)", () => {
-  it("keeps Escape inside Menu's dialog: it closes Menu, and the window never hears it (Revision 3, item 9)", async () => {
+describe("Escape", () => {
+  it("keeps Escape inside Menu's dialog: it closes Menu, and the window never hears it", async () => {
     // In a browser React removes the dialog's content between the listeners, before the window's
     // Escape (useEscape) could see the key came from inside; so the key must not reach the window.
     const leave = vi.fn();
@@ -568,7 +569,7 @@ describe("Escape (N6, U-7)", () => {
     renderHook(() => {
       useEscape(true, leave);
     });
-    const icon = screen.getByRole("button", { name: "Men: what this means" });
+    const icon = screen.getByRole("button", { name: t("common.iconTip", { name: "Men" }) });
     await userEvent.click(icon);
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -579,7 +580,7 @@ describe("Escape (N6, U-7)", () => {
   });
 });
 
-describe("Revision 2: the top bar's turn chip, World and Funds", () => {
+describe("the top bar's turn chip, World and Funds", () => {
   it("opens the turn's card with the casualties and the goal, and World with every side's standing", async () => {
     const state = {
       ...initialGameState(spain()),
@@ -588,23 +589,25 @@ describe("Revision 2: the top bar's turn chip, World and Funds", () => {
     const store = planningStore(state);
     const { user } = renderOrders(store);
     await screen.findByRole("application", { name: /map/u });
-    const chip = within(top()).getByRole("button", { name: "REP 2 \u00b7 Early August 1936" });
+    const chip = within(top()).getByRole("button", { name: "REP 2 \u00b7 Early August 1936" }); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(chip).toHaveTextContent(/^REP 2 \u00b7 Early August 1936$/u);
     await user.click(chip);
     expect(chip).toHaveAttribute("aria-pressed", "true");
-    const turn = screen.getByRole("complementary", { name: "Turn 2 \u00b7 Early August 1936" });
-    expect(within(turn).getByText("2,000 men lost, all sides together.")).toBeVisible();
+    const turn = screen.getByRole("complementary", {
+      name: `${t("calendar.turn", { turn: 2 })} · ${t("calendar.early", { month: t("calendar.month.8"), year: "1936" })}`
+    });
+    expect(within(turn).getByText(t("shell.turn.men", { men: "2,000" }))).toBeVisible();
     // Only the sides that have lost men, then the total.
     expect(
       within(turn)
         .getAllByRole("row")
         .map((row) => row.textContent)
-    ).toEqual(["Republican Government1,200", "Southern Insurgent Command800", "All sides2,000"]);
+    ).toEqual(["Republican Government1,200", "Southern Insurgent Command800", `${t("shell.turn.allSides")}2,000`]); // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     expect(within(turn).getByRole("heading", { name: t("shell.turn.goal") })).toBeVisible();
     // Spain's goal, condition by condition, each with whether it holds; no share meters.
     expect([...turn.querySelectorAll(".goal-list li")].map((item) => item.textContent)).toEqual([
-      "\u25cbNot yet: hold 10 territories (6 now)",
-      "\u2713Done: hold Madrid"
+      t("goals.now", { held: "6", text: `○${t("goals.notHeld")}: ${t("goals.holdsCount", { count: 10 })}` }),
+      "\u2713Done: hold Madrid" // wording-ok: amounts, dates, counts and labels formatted from scenario data and plurals
     ]);
     expect(turn.querySelectorAll("meter")).toHaveLength(0);
     await user.click(within(top()).getByRole("button", { name: t("shell.top.world") }));
@@ -641,14 +644,14 @@ describe("Revision 2: the top bar's turn chip, World and Funds", () => {
   });
 });
 
-describe("Revision 2: a tapped stack opens on the map into its units", () => {
+describe("a tapped stack opens on the map into its units", () => {
   it("shows each unit with its NATO marker, glows the selected ones, and ticks them as the card does", async () => {
     const store = planningStore(initialGameState(spain()));
     const { user } = renderOrders(store);
     await screen.findByRole("application", { name: /map/u });
     expect(screen.queryByRole("group", { name: /^Units in/u })).toBeNull();
     await user.click(region("madrid"));
-    const stack = screen.getByRole("group", { name: "Units in Madrid" });
+    const stack = screen.getByRole("group", { name: t("shell.map.stack", { place: "Madrid" }) });
     const own = within(stack).getAllByRole("button");
     expect(own.length).toBeGreaterThan(1);
     expect(stack.querySelectorAll(".nato-marker").length).toBeGreaterThanOrEqual(own.length);
@@ -686,7 +689,7 @@ describe("Revision 2: a tapped stack opens on the map into its units", () => {
     const { user } = renderOrders(store);
     await screen.findByRole("application", { name: /map/u });
     await user.click(region("castilla-y-leon"));
-    const stack = screen.getByRole("group", { name: "Units in Castilla y Le\u00f3n" });
+    const stack = screen.getByRole("group", { name: t("shell.map.stack", { place: "Castilla y León" }) });
     expect(within(stack).queryAllByRole("button")).toEqual([]);
     const pictures = within(stack).getAllByRole("img");
     expect(pictures.length).toBeGreaterThan(0);

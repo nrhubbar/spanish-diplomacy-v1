@@ -20,6 +20,7 @@ import {
 } from "./harness";
 import { t } from "../../../main/i18n";
 import "../../../main/i18n/en/manifestScreen";
+import "../../../main/i18n/en/manifest";
 
 beforeEach(() => {
   localStorage.clear();
@@ -47,20 +48,39 @@ describe("the list view", () => {
     );
     expect(screen.getByRole("heading", { name: "Army" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Common technology" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Parade drill, done" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Foreign volunteers, in progress, 1 of 2 turns" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Anti-tank guns, locked" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Infiltration tactics, available, 1 turn" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.done", { name: "Parade drill" }) })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: t("manifestScreen.spoken.active", { done: "1", name: "Foreign volunteers", turns: "2" })
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.locked", { name: "Anti-tank guns" }) })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.open", { name: "Infiltration tactics", turns: 1 }) })
+    ).toBeInTheDocument();
   });
 
   it("opens an item's details under its row, and closes them with the row or the close button, keeping the place", async () => {
     const { user } = show();
-    const row = screen.getByRole("button", { name: "Parade drill, available, 1 turn" });
+    const row = screen.getByRole("button", {
+      name: t("manifestScreen.spoken.open", { name: "Parade drill", turns: 1 })
+    });
     await user.click(row);
     expect(row).toHaveAttribute("aria-expanded", "true");
     const panel = screen.getByRole("region", { name: "Parade drill" });
     expect(within(panel).getByText(/3 Funds/u)).toBeInTheDocument();
-    expect(within(panel).getByText("Recruits march in step and fight with a steadier line.")).toBeInTheDocument();
+    expect(
+      within(panel).getByText(
+        t("manifest.need.hasBuildingIn", {
+          building: "Recruits march",
+          territory: "step and fight with a steadier line."
+        })
+      )
+    ).toBeInTheDocument();
     await user.click(within(panel).getByRole("button", { name: t("manifestScreen.close") }));
     expect(screen.queryByRole("region", { name: "Parade drill" })).toBeNull();
     expect(row).toHaveFocus();
@@ -79,7 +99,9 @@ describe("the list view", () => {
     act(() => {
       store.dispatch(manifestItemSelected(undefined));
     });
-    const row = screen.getByRole("button", { name: "Parade drill, available, 1 turn" });
+    const row = screen.getByRole("button", {
+      name: t("manifestScreen.spoken.open", { name: "Parade drill", turns: 1 })
+    });
     row.focus();
     await user.keyboard("{Enter}");
     const start = screen.getByRole("button", { name: t("manifestScreen.start") });
@@ -92,11 +114,15 @@ describe("the list view", () => {
 
   it("starts an item, shows it in the slot and the row, and takes it back", async () => {
     const { store, user } = show();
-    await user.click(screen.getByRole("button", { name: "Parade drill, available, 1 turn" }));
+    await user.click(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.open", { name: "Parade drill", turns: 1 }) })
+    );
     await user.click(screen.getByRole("button", { name: t("manifestScreen.start") }));
     expect(planOf(store)).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Parade drill, starts this turn, ready on turn 1" })).toBeInTheDocument();
-    expect(screen.getByText("Starts this turn in slot 1. It is in your orders.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.planned", { name: "Parade drill", turn: "1" }) })
+    ).toBeInTheDocument();
+    expect(screen.getByText(t("manifestScreen.planned", { number: "1" }))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Slot 1: Parade drill, Starts this turn/u })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: t("manifestScreen.takeBackLabel") }));
     expect(planOf(store)).toEqual([]);
@@ -107,11 +133,17 @@ describe("the list view", () => {
     const { store, user } = show(
       withEntry(started(), { progress: { volunteers: 1 }, slots: [item("volunteers"), null] })
     );
-    await user.click(screen.getByRole("button", { name: "Infiltration tactics, available, 1 turn" }));
-    expect(screen.getByText("Foreign volunteers pauses and keeps its progress.")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.open", { name: "Infiltration tactics", turns: 1 }) })
+    );
+    expect(screen.getByText(t("manifestScreen.pausesOne", { item: "Foreign volunteers" }))).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: t("manifestScreen.switch") }));
     expect(planOf(store)).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Foreign volunteers, paused, 1 of 2 turns" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: t("manifestScreen.spoken.paused", { done: "1", name: "Foreign volunteers", turns: "2" })
+      })
+    ).toBeInTheDocument();
   });
 
   it("offers each slot when both are full", async () => {
@@ -132,27 +164,33 @@ describe("the list view", () => {
     const { store, user } = show(two);
     expect(screen.getAllByRole("listitem").some((li) => li.className === "manifest-slot")).toBe(true);
     expect(screen.queryByText(/gives a second slot/u)).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Infiltration tactics, available, 1 turn" }));
+    await user.click(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.open", { name: "Infiltration tactics", turns: 1 }) })
+    );
     expect(screen.getByText(t("manifestScreen.pausesPick"))).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Switch with War loan" }));
+    await user.click(screen.getByRole("button", { name: t("manifestScreen.switchWith", { item: "War loan" }) }));
     expect(planOf(store).map((entry) => entry.key)).toEqual(["manifest:1"]);
   });
 
   it("refuses in place, with the engine's words, and does not plan", async () => {
     const { store, user } = show(withFunds(started(), 0));
-    await user.click(screen.getByRole("button", { name: "Infiltration tactics, available, 1 turn" }));
+    await user.click(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.open", { name: "Infiltration tactics", turns: 1 }) })
+    );
     const start = screen.getByRole("button", { name: t("manifestScreen.start") });
     expect(start).toHaveAttribute("aria-disabled", "true");
     expect(start).toHaveAccessibleDescription("Not enough Funds.");
-    expect(screen.getByText("Not enough Funds.")).toBeInTheDocument();
+    expect(screen.getByText(t("manifest.refusal.short", { resources: "Funds" }))).toBeInTheDocument();
     await user.click(start);
     expect(planOf(store)).toEqual([]);
   });
 
   it("says why a locked or closed item is, with every need ticked or crossed", async () => {
     const { user } = show();
-    await user.click(screen.getByRole("button", { name: "Volunteer columns, locked" }));
-    expect(screen.getByText("Needs Parade drill.")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.locked", { name: "Volunteer columns" }) })
+    );
+    expect(screen.getByText(t("manifest.refusal.locked", { conditions: "Parade drill" }))).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: t("manifestScreen.start") })).toBeNull();
     expect(screen.getByText("Not yet")).toBeInTheDocument();
   });
@@ -163,8 +201,10 @@ describe("the list view", () => {
       ...state,
       manifest: { ...state.manifest!, held: { ["condor" as never]: "blue" as never } }
     });
-    await user.click(screen.getByRole("button", { name: "Air legion, taken by Blue Union" }));
-    expect(screen.getByText("Blue Union holds it already.")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: t("manifestScreen.spoken.taken", { name: "Air legion", side: "Blue Union" }) })
+    );
+    expect(screen.getByText(t("manifest.refusal.taken", { side: "Blue Union" }))).toBeInTheDocument();
   });
 });
 
@@ -172,7 +212,11 @@ describe("the slots", () => {
   it("show what is in each, its progress, and open its details", async () => {
     const { user } = show(withEntry(started(), { progress: { volunteers: 1 }, slots: [item("volunteers"), null] }));
     const chip = screen.getByRole("button", {
-      name: "Slot 1: Foreign volunteers, In progress, 1 of 2 turns. Show details."
+      name: t("manifestScreen.slotOpen", {
+        item: "Foreign volunteers",
+        slot: "Slot 1",
+        status: "In progress, 1 of 2 turns"
+      })
     });
     expect(chip).toHaveTextContent("1 of 2 turns");
     await user.click(chip);
@@ -183,7 +227,7 @@ describe("the slots", () => {
   it("say when empty, and tell in one line how to get a second", () => {
     show();
     expect(screen.getByLabelText("Slot 1: empty")).toHaveTextContent(t("manifestScreen.slotEmpty"));
-    expect(screen.getByText("The Foreign Office gives a second slot.")).toBeInTheDocument();
+    expect(screen.getByText(t("manifestScreen.secondSlot", { building: "Foreign Office" }))).toBeInTheDocument();
   });
 });
 

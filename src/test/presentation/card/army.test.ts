@@ -5,7 +5,7 @@ import type { CombatRole } from "../../../main/engine/types";
 import { armyFigures, groupFigures, printedValue } from "../../../main/presentation/card/army";
 import { shippedRegistry, spainId } from "../../support/support";
 
-describe("printed values (D7: zero stays 0)", () => {
+describe("printed values (zero stays 0)", () => {
   const { scenario } = shippedRegistry().require(spainId);
   const state = initialGameState(scenario);
   const units = Object.values(state.units);

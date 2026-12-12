@@ -1,7 +1,14 @@
+import { refusalStatuses } from "../../src/api/operations";
+
 /**
  * Every refusal code the API may return, with the HTTP status it must come with. A reply whose
- * code is not here, or whose status is not the one here, fails the run (see recorder.ts): a new
- * code or a changed status is a contract change somebody must choose on purpose, here.
+ * code is not here, or whose status is not the one here, fails the run (see recorder.ts).
+ *
+ * The codes and their statuses come from the Smithy model (`model/errors.smithy`, through the
+ * generated `src/api/operations.ts`): a new code or a changed status is a model change, made on
+ * purpose there. This file adds only what the model can't say: the codes the gateway answers
+ * before the model runs, the extra statuses the gateway may use, and which codes a caller can't
+ * provoke from outside.
  *
  * `reachable: false` codes cannot be provoked from outside (they need a broken store or an old
  * game record); `why` says so.
@@ -12,50 +19,34 @@ export interface CodeInfo {
   readonly why?: string;
 }
 
-export const codes: Readonly<Record<string, CodeInfo>> = {
-  // Before any action runs
-  unauthorized: { reachable: true, status: 401 },
-  "unknown-action": { reachable: true, status: [404, 405] },
-  malformed: { reachable: true, status: [400, 413] },
-  // Who you are to the game
-  "unknown-game": { reachable: true, status: 404 },
-  "not-host": { reachable: true, status: 403 },
-  "not-your-seat": { reachable: true, status: 403 },
-  // The lobby
-  "not-lobby": { reachable: true, status: 409 },
-  "not-ready": { reachable: true, status: 409 },
-  "in-lobby": { reachable: true, status: 409 },
-  "not-started": { reachable: true, status: 409 },
-  "unknown-seat": { reachable: true, status: 409 },
-  "seat-taken": { reachable: true, status: 409 },
-  "request-pending": { reachable: true, status: 409 },
-  "no-request": { reachable: true, status: 409 },
-  // Playing
-  "game-stopped": { reachable: true, status: 409 },
-  "game-ended": { reachable: true, status: 409 },
-  "wrong-turn": { reachable: true, status: 409 },
-  "wrong-revision": { reachable: true, status: 409 },
-  "stale-revision": { reachable: true, status: 409 },
-  "bad-orders": { reachable: true, status: 409 },
-  "turn-ended": { reachable: true, status: 409 },
-  "too-many-changes": { reachable: true, status: 409 },
-  "deadline-passed": { reachable: true, status: 409 },
-  "cannot-pause": { reachable: true, status: 409 },
-  // Treaties: the engine's own reason rides in `refusal`; two reasons are codes of their own too
-  "bad-treaty": { reachable: true, status: 409 },
-  "draft-changed": { reachable: true, status: 409 },
-  "party-committed": { reachable: true, status: 409 },
-  "draft-limit": { reachable: true, status: 429 },
-  "bad-chat": { reachable: true, status: 409 },
-  "chat-limit": { reachable: true, status: 429 }, // Push subscriptions
-  "endpoint-not-allowed": { reachable: true, status: 409 },
-  "too-many-subscriptions": { reachable: true, status: 409 },
-  unavailable: { reachable: false, status: 409, why: "needs a server with no push store" },
-  // Not provokable from outside
-  busy: { reachable: false, status: 503, why: "needs three lost save races in a row" },
-  internal: { reachable: false, status: 500, why: "needs the server to throw" },
-  "version-mismatch": { reachable: false, status: 409, why: "needs a game saved by older rules" }
+/** Answered before any action runs, or with more than the model's status. */
+const transport: Readonly<Record<string, readonly number[]>> = {
+  unauthorized: [401],
+  "unknown-action": [404, 405],
+  malformed: [400, 413]
 };
+
+const unreachable: Readonly<Record<string, string>> = {
+  unavailable: "needs a server with no push store",
+  "setting-up": "needs a call to land before the setup job finishes",
+  "game-stuck": "needs a job to fail every retry",
+  busy: "needs three lost save races in a row",
+  internal: "needs the server to throw",
+  "version-mismatch": "needs a game saved by older rules"
+};
+
+const fromModel = Object.entries(refusalStatuses).map(([code, status]): [string, CodeInfo] => {
+  const why = unreachable[code];
+  const statuses = transport[code];
+  return [code, { reachable: why === undefined, status: statuses ?? status, ...(why === undefined ? {} : { why }) }];
+});
+
+export const codes: Readonly<Record<string, CodeInfo>> = Object.fromEntries([
+  ...fromModel,
+  ...Object.entries(transport)
+    .filter(([code]) => !(code in refusalStatuses))
+    .map(([code, status]): [string, CodeInfo] => [code, { reachable: true, status }])
+]);
 
 export const statusMatches = (code: string, status: number): boolean => {
   const expected = codes[code]?.status;

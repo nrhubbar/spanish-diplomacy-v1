@@ -53,7 +53,7 @@ for (const [label, scenario] of [
   ["Europe 1805", europe],
   ["Spain 1936", undefined]
 ] as const) {
-  test.describe(`${label} on a phone`, () => {
+  test.describe(`@phone ${label} on a phone`, () => {
     test.use({ deviceScaleFactor: 2, hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } });
 
     test.beforeEach(({ browserName }) => {
@@ -90,7 +90,7 @@ for (const [label, scenario] of [
   });
 }
 
-test.describe("the first prompt on Europe's phone screen", () => {
+test.describe("@phone the first prompt on Europe's phone screen", () => {
   test.use({ deviceScaleFactor: 2, hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } });
 
   test("names Picardy, draws it as a box in the middle of the map, with a ring big enough to see", async ({
@@ -144,7 +144,7 @@ for (const setting of [
   { height: 844, label: "390 Large", size: "large", width: 390 },
   { height: 640, label: "320", size: "standard", width: 320 }
 ] as const) {
-  test(`End turn stays on one line at ${setting.label}`, async ({ browserName, page }) => {
+  test(`@phone End turn stays on one line at ${setting.label}`, async ({ browserName, page }) => {
     test.skip(browserName !== "chromium", "Measured in Chromium only.");
     await page.setViewportSize({ height: setting.height, width: setting.width });
     await page.addInitScript(

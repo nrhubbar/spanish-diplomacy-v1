@@ -12,12 +12,33 @@ import {
   deadlineWhenSent,
   resolveIfReady,
   resolveTurn,
-  sweepDeadlines,
+  sweepDeadlines as requestDue,
   type CommittedTurn,
   type LogLine,
   type TurnDeps
 } from "../../server/turn";
 import { type Emulator, localClient, requireEmulator, startDynamoLocal } from "./dynamoLocal";
+
+/**
+ * A sweep pass, then the resolve job of every game it asked for, run at once, as the worker would.
+ * A job that throws is counted as failed (by the error's name) and blocks no other.
+ */
+async function sweepDeadlines(deps: TurnDeps, limit?: number) {
+  const swept = await requestDue(deps, limit);
+  const results: Awaited<ReturnType<typeof resolveTurn>>[] = [];
+  const failed = [...swept.failed];
+  for (const job of swept.requested) {
+    if (job.kind !== "resolve") continue;
+    try {
+      results.push(await resolveTurn(deps, job.gameId, "deadline", { turnNumber: job.turnNumber }));
+    } catch (error) {
+      failed.push({ error: error instanceof Error ? error.name : "Error", gameId: job.gameId });
+    }
+    // Done or given up on, as the worker and its fail step leave it: the item goes.
+    await deps.store.deleteJob(job);
+  }
+  return { failed, results };
+}
 import { ana, bea, makeTable, nextCode, nextId, north, republic, scenario, scenarioVersion, south } from "./fixtures";
 
 const started: Emulator | undefined = await startDynamoLocal();
@@ -394,7 +415,8 @@ function suites(name: string, make: () => Promise<GameStore>, skip: boolean): vo
       const gameId = await addGame(store, { allSent: true, humans: [ana, bea] });
       expect((await resolveIfReady(h.deps, gameId)).outcome).toBe("resolved");
       expect(h.lines.map((line) => line.outcome)).toEqual(["resolved", "after-commit-failed"]);
-      expect(JSON.stringify(h.lines)).not.toContain("socket down");
+      // The failure is named on its line (its name and message, never its properties).
+      expect(h.lines.at(-1)).toMatchObject({ error: "Error: socket down", outcome: "after-commit-failed" }); // wording-ok: author or tool message, fixture or id, not player wording
       expect((await resolveTurn(h.deps, gameId, "all-sent", { turnNumber: 1 })).outcome).toBe("already-resolved");
       expect((await load(store, gameId)).turnCount).toBe(1);
     });

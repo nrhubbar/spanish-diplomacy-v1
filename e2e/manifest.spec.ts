@@ -2,6 +2,10 @@ import { mkdirSync } from "node:fs";
 import { afterMove, waitForStill } from "./settle";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { cardHost, endTurn, openFold, selectTerritory, startGame, topBar } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/manifestScreen";
+import "../src/main/i18n/en/manifest";
+import "../src/main/i18n/en/buy";
 
 // The Manifest screen (manifest-ui), on the fixture scenario "Manifest Front": World opens on
 // Manifest, a drawn tree to pan and zoom (or a list), the detail panel and its action; an item
@@ -45,7 +49,7 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 async function planTurn(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /^Start planning/ }).click();
+  await page.getByRole("button", { name: /^Plan/ }).click();
   await expect(page.locator(".map-vector")).toBeVisible();
 }
 
@@ -71,7 +75,7 @@ test.describe("Manifest on a phone", () => {
     await expect(panel).toContainText("4 Funds");
     await panel.getByRole("button", { exact: true, name: "Start" }).tap();
     await expect(host.getByRole("button", { name: /^Slot 1: Foreign volunteers, Starts this turn/ })).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Take back this order" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: t("manifestScreen.takeBackLabel") })).toBeVisible();
     await expect(topBar(page)).toContainText("6");
     // In the Orders list, one line.
     await page.locator('.bottom-bar [data-bar="orders"]').click();
@@ -111,7 +115,7 @@ test.describe("Manifest on a phone", () => {
     const host = await openWorld(page);
     await tapItem(host, "Volunteer columns, locked");
     const panel = host.getByRole("region", { name: "Volunteer columns" });
-    await expect(panel).toContainText("Needs Parade drill.");
+    await expect(panel).toContainText(t("manifest.refusal.locked", { conditions: "Parade drill" }));
     await expect(panel.getByRole("button", { exact: true, name: "Start" })).toHaveCount(0);
     await shot(page, "locked-with-unmet-need");
     await tapItem(host, "Home militias, available, 1 turn");
@@ -121,7 +125,7 @@ test.describe("Manifest on a phone", () => {
     await topBar(page).getByRole("button", { name: /World/ }).click();
     await tapItem(cardHost(page), "Volunteer columns, closed");
     await expect(cardHost(page).getByRole("region", { name: "Volunteer columns" })).toContainText(
-      "Closed by Home militias."
+      t("manifest.refusal.closed", { items: "Home militias" })
     );
     await shot(page, "closed-item");
   });
@@ -135,7 +139,7 @@ test.describe("Manifest on a phone", () => {
     await topBar(page).getByRole("button", { name: /World/ }).click();
     await selectTerritory(page, "westfold", { units: false });
     await openFold(page, "recruit");
-    const more = cardHost(page).getByRole("button", { exact: true, name: "One more Foot" });
+    const more = cardHost(page).getByRole("button", { exact: true, name: t("buy.moreOf", { name: "Foot" }) });
     await more.click();
     // 10 Funds, 4 for the item, 4 for the first recruit: the second recruit cannot be paid.
     await expect(more).toHaveAttribute("aria-disabled", "true");
@@ -146,17 +150,16 @@ test.describe("Manifest on a phone", () => {
     await orders.getByRole("button", { name: /^Remove Foreign volunteers/ }).click();
     await selectTerritory(page, "westfold", { units: false });
     await openFold(page, "recruit");
-    await expect(cardHost(page).getByRole("button", { exact: true, name: "One more Foot" })).not.toHaveAttribute(
-      "aria-disabled",
-      "true"
-    );
+    await expect(
+      cardHost(page).getByRole("button", { exact: true, name: t("buy.moreOf", { name: "Foot" }) })
+    ).not.toHaveAttribute("aria-disabled", "true");
   });
 
   test("refuses in place, with the engine's words, when the funds are spent", async ({ page }) => {
     await openWorld(page);
     await selectTerritory(page, "westfold", { units: false });
     await openFold(page, "recruit");
-    const more = cardHost(page).getByRole("button", { exact: true, name: "One more Foot" });
+    const more = cardHost(page).getByRole("button", { exact: true, name: t("buy.moreOf", { name: "Foot" }) });
     await more.click();
     await more.click();
     await topBar(page).getByRole("button", { name: /World/ }).click();
@@ -164,7 +167,9 @@ test.describe("Manifest on a phone", () => {
     await tapItem(host, "Parade drill, available, 1 turn");
     const start = host.getByRole("button", { exact: true, name: "Start" });
     await expect(start).toHaveAttribute("aria-disabled", "true");
-    await expect(host.getByRole("region", { name: "Parade drill" })).toContainText("Not enough Funds.");
+    await expect(host.getByRole("region", { name: "Parade drill" })).toContainText(
+      t("manifest.refusal.short", { resources: "Funds" })
+    );
     await shot(page, "refusal-in-place");
   });
 
@@ -172,12 +177,16 @@ test.describe("Manifest on a phone", () => {
     const host = await openWorld(page);
     await host.getByRole("button", { exact: true, name: "List" }).tap();
     const list = host.getByRole("group", { name: "Manifest items" });
-    await expect(list.getByRole("button", { name: "Parade drill, available, 1 turn" })).toBeVisible();
-    await list.getByRole("button", { name: "Parade drill, available, 1 turn" }).focus();
+    await expect(
+      list.getByRole("button", { name: t("manifestScreen.spoken.open", { name: "Parade drill", turns: 1 }) })
+    ).toBeVisible();
+    await list
+      .getByRole("button", { name: t("manifestScreen.spoken.open", { name: "Parade drill", turns: 1 }) })
+      .focus();
     await page.keyboard.press("Enter");
     await host.getByRole("button", { exact: true, name: "Start" }).focus();
     await page.keyboard.press("Enter");
-    await expect(host.getByRole("button", { name: "Take back this order" })).toBeFocused();
+    await expect(host.getByRole("button", { name: t("manifestScreen.takeBackLabel") })).toBeFocused();
     await shot(page, "list-view");
     expect(await page.evaluate(() => window.localStorage.getItem("spanish-diplomacy.manifest.view.v1"))).toBe("list");
   });
@@ -204,7 +213,9 @@ test.describe("Manifest at 320", () => {
     const canvas = await host.locator(".manifest-canvas").boundingBox();
     expect(canvas?.height ?? 0).toBeGreaterThanOrEqual(150);
     await panel.getByRole("button", { name: "Details" }).tap();
-    await expect(host.getByRole("region", { name: "Parade drill" })).toContainText("Recruits march in step");
+    await expect(host.getByRole("region", { name: "Parade drill" })).toContainText(
+      t("manifest.need.hasBuildingIn", { building: "Recruits march", territory: "step" })
+    );
     await shot(page, "320-full-panel");
   });
 });
@@ -254,11 +265,11 @@ for (const setting of settings) {
       await afterMove(page, viewport, "style", () => page.keyboard.press("+"));
       await expect(tree).toHaveAttribute("data-level", "near");
       await shot(page, `${setting.label}-tree-near`);
-      await host.getByRole("button", { name: "Show the whole tree" }).click();
+      await host.getByRole("button", { name: t("manifestScreen.allLabel") }).click();
       await expect(tree).toHaveAttribute("data-level", "far");
       await waitForStill(page, viewport, "style");
       await shot(page, `${setting.label}-tree-far`);
-      await host.getByRole("button", { name: "Fit the screen to your next options" }).click();
+      await host.getByRole("button", { name: t("manifestScreen.fitLabel") }).click();
       // The first view reads at "mid" where two columns fit and at "near" where one larger column does.
       await expect(tree).toHaveAttribute("data-level", /^(mid|near)$/);
       await waitForStill(page, viewport, "style");

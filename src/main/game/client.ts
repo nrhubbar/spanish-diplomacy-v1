@@ -51,9 +51,13 @@ export const onlineRefusalCodes = [
   "draft-limit",
   "game-ended",
   "game-stopped",
+  "game-stuck",
   "in-lobby",
   "internal",
   "malformed",
+  "name-blocked",
+  "name-invalid",
+  "name-taken",
   "network",
   "no-request",
   "not-host",
@@ -64,6 +68,7 @@ export const onlineRefusalCodes = [
   "orders-changed",
   "request-pending",
   "seat-taken",
+  "setting-up",
   "signed-out",
   "stale-revision",
   "too-many-changes",
@@ -77,8 +82,8 @@ export const onlineRefusalCodes = [
 ] as const;
 export type OnlineRefusalCode = (typeof onlineRefusalCodes)[number];
 
-/** A game's place in its life, as the server words it. */
-export type OnlineStatus = "ENDED" | "LOBBY" | "PLAYING" | "STOPPED";
+/** A game's place in its life, as the server words it. SETTING_UP: just made, its first turn not ready yet. STUCK: the server could not go on with it. */
+export type OnlineStatus = "ENDED" | "LOBBY" | "PLAYING" | "SETTING_UP" | "STOPPED" | "STUCK";
 
 export interface OnlineSeat {
   readonly factionId: FactionId;
@@ -90,6 +95,8 @@ export interface OnlineSeat {
   readonly planning: boolean;
   /** Lobby: the person holding it pressed Ready. */
   readonly ready: boolean;
+  /** The display name of the person holding it, when they have chosen one. */
+  readonly name?: string;
   /** Someone asked the host for this computer seat. */
   readonly requested?: boolean;
   /** Mine: the server would take my End Turn back now. */
@@ -113,6 +120,8 @@ export interface OnlineGame {
   readonly gameId: GameId;
   /** The signed-in player is the host. */
   readonly host: boolean;
+  /** The host's display name, when they have chosen one. */
+  readonly hostName?: string;
   /** Only the host and seat holders are told. */
   readonly inviteCode?: string;
   /** Why a STOPPED game stopped. */
@@ -149,6 +158,10 @@ export interface OnlineApi {
   readonly deleteGame: (gameId: GameId) => Promise<OnlineResult<GameId>>;
   /** One look at a game by id or invite code (the way a stranger finds it). Does not open it. */
   readonly find: (reference: GameReference) => Promise<OnlineResult<OnlineGame>>;
+  /** The signed-in player's own display name; none until they choose one. */
+  readonly profile: () => Promise<OnlineResult<{ readonly name?: string }>>;
+  /** Sets the display name. A name that breaks the rules, is blocked or is taken is refused with its own code. */
+  readonly setName: (name: string) => Promise<OnlineResult<string>>;
   /** Every game the player is in, all pages. */
   readonly list: () => Promise<OnlineResult<readonly OnlineGame[]>>;
   /** The table talk of a lobby, read as one of my sides. */

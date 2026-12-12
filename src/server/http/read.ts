@@ -1,7 +1,7 @@
 import type { FactionId } from "../../main/engine/types";
-import type { ParsedRequest } from "../../main/game/api";
+import type { ParsedRequest } from "./request";
 import { StoreError } from "../store/port";
-import { findGame, shapeFor, type Found } from "./load";
+import { findGame, namedIn, shapeFor, type Found } from "./load";
 import { isReply, ok, refuse } from "./reply";
 import type { Caller, Deps, Reply } from "./types";
 import { chatShape, currentTurn, diplomacyShape, hostReports, pastTurn } from "./view";
@@ -46,12 +46,15 @@ export async function listGames(deps: Deps, caller: Caller, body: ParsedRequest<
     throw error;
   });
   if (page === undefined) return refuse("malformed");
-  const games = await Promise.all(
+  const looked = await Promise.all(
     page.items.map(async ({ gameId }) => {
       const found = await findGame(deps, caller, { gameId }, "show");
-      return isReply(found) ? [] : [await shapeFor(deps, found, found.record)];
+      return isReply(found) ? [] : [found];
     })
   );
+  // Each person's name is read once for the whole page, not once per game.
+  const names = await deps.store.getNames([...new Set(looked.flat().flatMap(namedIn))]);
+  const games = await Promise.all(looked.flat().map((found) => shapeFor(deps, found, found.record, names)));
   return ok({ games: games.flat(), ...(page.nextToken === undefined ? {} : { nextToken: page.nextToken }) });
 }
 

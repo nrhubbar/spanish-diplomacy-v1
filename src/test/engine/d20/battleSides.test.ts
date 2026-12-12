@@ -83,15 +83,10 @@ const state0Control = (): GameState["control"] =>
 /** Spain starts with every pair at war; these battles are fought at peace unless a test says otherwise. */
 const peace: DiplomacyState = { drafts: [], next: {}, treaties: [] };
 const everyoneAtWar = atWar([north, republic], [north, south], [republic, south]);
-/** A treaty in force from `signedTurn`: `from` grants `to` Military Access to `places`. */
-const access = (
-  from: FactionId,
-  to: FactionId,
-  places: readonly TerritoryId[],
-  signedTurn = 0
-): DiplomacyState["treaties"][number] => ({
+/** A treaty in force from `signedTurn`: `from` grants `to` Military Access to every territory it holds. */
+const access = (from: FactionId, to: FactionId, signedTurn = 0): DiplomacyState["treaties"][number] => ({
   author: from,
-  clauses: [{ from, territoryIds: places, to, type: "passage" } satisfies Clause],
+  clauses: [{ from, to, type: "passage" } satisfies Clause],
   endTurn: 20,
   id: `${from}-t1`,
   parties: [from, to],
@@ -306,7 +301,7 @@ describe("attackers not at war: the combined operation", () => {
   });
 
   it("lets a partner with Military Access from the holder stay as a guest: no crisis and no contest", () => {
-    const { scenario, state } = rioja3(2, 3, { drafts: [], next: {}, treaties: [access(south, republic, [rioja])] });
+    const { scenario, state } = rioja3(2, 3, { drafts: [], next: {}, treaties: [access(south, republic)] });
     const result = play(scenario, state, orders(2, 3), loadedDice([17]));
     expect(story(result)).toMatchObject({ contested: false });
     expect(story(result).crises).toBeUndefined();
@@ -332,7 +327,7 @@ describe("the crisis", () => {
       ...state,
       diplomacy: {
         ...(state.diplomacy as DiplomacyState),
-        treaties: [access(south, republic, [rioja], state.turnNumber)]
+        treaties: [access(south, republic, state.turnNumber)]
       }
     };
     const result = play(scenario, granted, [], loadedDice([]));
@@ -355,6 +350,18 @@ describe("the crisis", () => {
     );
     expect(ended(result).map((outcome) => outcome.how)).toEqual(["withdrawn"]);
     expect(battlesOf(result)).toEqual([]);
+    expect(result.finalState.diplomacy?.wars).toBeUndefined();
+  });
+
+  it("ends as withdrawn, with no war, when the holder moves every unit out at the deadline", () => {
+    const { scenario, state } = begun();
+    const result = play(
+      scenario,
+      state,
+      ["s1", "s2", "s3"].map((id) => move("south", id, "la-rioja", "castilla-y-leon")),
+      loadedDice([])
+    );
+    expect(ended(result).map((outcome) => outcome.how)).toEqual(["withdrawn"]);
     expect(result.finalState.diplomacy?.wars).toBeUndefined();
   });
 
@@ -415,17 +422,16 @@ describe("guests under Military Access", () => {
       { state: { diplomacy } }
     );
 
-  it("reads Military Access from a treaty in force, signed by now, for the place it names", () => {
-    const board = { diplomacy: { drafts: [], next: {}, treaties: [access(north, south, [rioja], 2)] }, turnNumber: 2 };
-    expect(hasMilitaryAccess(board, north, south, rioja)).toBe(true);
-    expect(hasMilitaryAccess({ ...board, turnNumber: 1 }, north, south, rioja)).toBe(false);
-    expect(hasMilitaryAccess(board, north, south, territory("navarra"))).toBe(false);
-    expect(hasMilitaryAccess(board, south, north, rioja)).toBe(false);
-    expect(hasMilitaryAccess(board, north, north, rioja)).toBe(false);
+  it("reads Military Access from a treaty in force, signed by now", () => {
+    const board = { diplomacy: { drafts: [], next: {}, treaties: [access(north, south, 2)] }, turnNumber: 2 };
+    expect(hasMilitaryAccess(board, north, south)).toBe(true);
+    expect(hasMilitaryAccess({ ...board, turnNumber: 1 }, north, south)).toBe(false);
+    expect(hasMilitaryAccess(board, south, north)).toBe(false);
+    expect(hasMilitaryAccess(board, north, north)).toBe(false);
   });
 
   it("moves into the host's ground without a battle, stays its guest, and takes nothing", () => {
-    const { scenario, state } = hosted({ drafts: [], next: {}, treaties: [access(north, south, [rioja])] });
+    const { scenario, state } = hosted({ drafts: [], next: {}, treaties: [access(north, south)] });
     expect(hostOf(scenario, state, south, rioja)).toBe(north);
     const result = play(scenario, state, [move("south", "s1", "castilla-y-leon", "la-rioja")]);
     expect(battlesOf(result)).toEqual([]);
@@ -445,7 +451,7 @@ describe("guests under Military Access", () => {
       {
         drafts: [],
         next: {},
-        treaties: [access(north, south, [rioja])],
+        treaties: [access(north, south)],
         wars: [pair(north, republic), pair(republic, south)]
       },
       [regiment("s1", "south", "la-rioja"), regiment("r1", "republic", "pais-vasco")]
@@ -513,13 +519,8 @@ describe("the review round", () => {
       )
     }
   });
-  const secretAccess = (
-    from: FactionId,
-    to: FactionId,
-    places: readonly TerritoryId[],
-    signedTurn = 0
-  ): DiplomacyState["treaties"][number] => {
-    const open = access(from, to, places, signedTurn);
+  const secretAccess = (from: FactionId, to: FactionId, signedTurn = 0): DiplomacyState["treaties"][number] => {
+    const open = access(from, to, signedTurn);
     return { ...open, clauses: open.clauses.map((clause) => ({ ...clause, secret: true as const })) };
   };
 
@@ -550,7 +551,7 @@ describe("the review round", () => {
   it("takes the holder from this turn's battle when two sides grant each other access: the other is its guest", () => {
     const both = {
       ...atWar([north, republic], [north, south]),
-      treaties: [access(south, republic, [rioja]), { ...access(republic, south, [rioja]), id: "republic-t1" }]
+      treaties: [access(south, republic), { ...access(republic, south), id: "republic-t1" }]
     };
     const { scenario, state } = rioja3(2, 3, both);
     const result = play(scenario, state, orders(2, 3), loadedDice([17]));
@@ -584,7 +585,7 @@ describe("the review round", () => {
         state: { diplomacy: { ...peace, intents, treaties: [treaty] } }
       });
     // Ran out: the treaty's last turn has passed.
-    const expired = hosted({ ...access(north, south, [rioja]), endTurn: 0 });
+    const expired = hosted({ ...access(north, south), endTurn: 0 });
     const ran = play(expired.scenario, expired.state, [], loadedDice([]));
     expect(ran.outcomes).toContainEqual({
       crisis: expect.objectContaining({ holder: north, other: south, territoryId: rioja }),
@@ -592,7 +593,7 @@ describe("the review round", () => {
     });
     expect(battlesOf(ran)).toEqual([]);
     // Taken back: the clause goes at the income step, and the next turn the guest is in a crisis.
-    const kept = hosted(access(north, south, [rioja]), [{ by: north, how: "now", id: `${north}-t1` }]);
+    const kept = hosted(access(north, south), [{ by: north, how: "now", id: `${north}-t1` }]);
     const revoked = play(kept.scenario, kept.state, [], loadedDice([]));
     expect(revoked.outcomes.some((outcome) => outcome.kind === "crisis-started")).toBe(false);
     const after = play(kept.scenario, next(revoked), [], loadedDice([]));
@@ -609,7 +610,7 @@ describe("the review round", () => {
       ...begun,
       diplomacy: {
         ...(begun.diplomacy as DiplomacyState),
-        treaties: [secretAccess(south, republic, [rioja], begun.turnNumber)]
+        treaties: [secretAccess(south, republic, begun.turnNumber)]
       }
     };
     expect(ended(play(scenario, granted, [], loadedDice([]))).map((outcome) => outcome.how)).toEqual(["settled"]);
@@ -622,7 +623,7 @@ describe("the review round", () => {
       ],
       {
         state: {
-          diplomacy: { ...atWar([north, republic], [republic, south]), treaties: [secretAccess(north, south, [rioja])] }
+          diplomacy: { ...atWar([north, republic], [republic, south]), treaties: [secretAccess(north, south)] }
         }
       }
     );
@@ -741,7 +742,7 @@ describe("the review round", () => {
       {
         state: {
           control: { ...state0Control(), [rioja]: { factionIds: [north, republic], kind: "contested" } },
-          diplomacy: { ...atWar([north, republic], [republic, south]), treaties: [access(north, south, [rioja])] },
+          diplomacy: { ...atWar([north, republic], [republic, south]), treaties: [access(north, south)] },
           standingRoles: { [rioja]: { attacker: republic, defender: north } },
           subTerritories: {}
         }
@@ -763,7 +764,7 @@ describe("the review round", () => {
     const start = withControl(state, { "castilla-y-leon": north });
     const board = {
       ...start,
-      diplomacy: { ...peace, treaties: [access(north, south, [territory("navarra")], start.turnNumber)] }
+      diplomacy: { ...peace, treaties: [access(north, south, start.turnNumber)] }
     };
     expect(retreatDestination(scenario, start, [], south, rioja)).toBeUndefined();
     expect(retreatDestination(scenario, start, [], south, rioja, undefined, board)).toBe("navarra");

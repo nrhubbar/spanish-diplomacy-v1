@@ -36,7 +36,7 @@ const march: Order = {
   to: place,
   unitId: "rep-wad-ras-1" as never
 };
-const demand: Clause = { from: north, territoryIds: [place], to: republic, type: "passage" };
+const demand: Clause = { from: north, to: republic, type: "passage" };
 const ultimatum = (orders: readonly Order[] = [march], extra: Partial<DraftBody> = {}): DraftBody =>
   body([republic, north], [demand], 2, { ultimatum: { orders, threat: place }, ...extra });
 const sent = (orders: readonly Order[] = [march]) => drafted(scenario, board, republic, ultimatum(orders));
@@ -352,12 +352,7 @@ describe("through the game service: whose seat sends it", () => {
   it("lets a computer target answer by its plain policy: it yields to a demand it can meet", () => {
     const game = record();
     const command: GameCommand = {
-      body: body(
-        [republic, south],
-        [{ from: south, territoryIds: [territory("ceuta")], to: republic, type: "passage" }],
-        2,
-        { ultimatum: { orders: [] } }
-      ),
+      body: body([republic, south], [{ from: south, to: republic, type: "passage" }], 2, { ultimatum: { orders: [] } }),
       factionId: republic,
       kind: "draft-treaty",
       turnNumber: 1

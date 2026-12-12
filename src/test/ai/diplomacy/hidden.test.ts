@@ -132,10 +132,11 @@ describe("hidden state", () => {
       for (const id of computers.filter((candidate) => candidate !== a && candidate !== b)) {
         expect(result.orders[id], `${id} orders when ${a} and ${b} act in secret`).toEqual(base.orders[id]);
         expect(result.records[id], `${id} records`).toEqual(base.records[id]);
+        // The draft numbers count every draft the seat made, including those with a or b, which may differ: compare what each says.
         const own = (board: GameState) =>
-          diplomacyOf(board).drafts.filter(
-            (draft) => draft.author === id && !draft.parties.includes(a) && !draft.parties.includes(b)
-          );
+          diplomacyOf(board)
+            .drafts.filter((draft) => draft.author === id && !draft.parties.includes(a) && !draft.parties.includes(b))
+            .map((draft) => ({ ...draft, id: "" }));
         expect(own(result.state), `${id} drafts`).toEqual(own(base.state));
       }
     }

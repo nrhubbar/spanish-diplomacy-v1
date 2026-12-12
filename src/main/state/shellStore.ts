@@ -18,7 +18,7 @@ import type { commandsFor } from "./commands";
 
 /**
  * The store's skeleton: the slices the first screens need, and none that needs the engine. The
- * game's own (`game`, `briefing`, `standing`, `mapLayers`; see `store.ts`) are injected when the
+ * game's own (`game`, `standing`, `mapLayers`; see `store.ts`) are injected when the
  * game loads (`provideGame`), so the Start, Settings and Credits screens never carry them.
  */
 export const shellReducers = {

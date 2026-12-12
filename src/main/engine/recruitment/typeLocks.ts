@@ -7,6 +7,7 @@ import type {
   RecruitRequirement,
   Refusal,
   Scenario,
+  SubTerritoryState,
   TerritoryId,
   UnitTypeDefinition,
   ValidationResult
@@ -17,20 +18,39 @@ import { capitalBuildings, recruitSiteProblem } from "./sites";
 
 /**
  * Whether the territory meets one requirement of a type for this recruiter: a building in its
- * capital, or level 1 or more of a track in any of its sub-territories the recruiter holds.
+ * capital, or level 1 or more of a track in any of its sub-territories the recruiter holds. A
+ * ship's building stands in a shipyard instead: a sub-territory with a port that the recruiter holds.
  */
 export function meetsRequirement(
   scenario: Scenario,
   state: Pick<GameState, "subTerritories">,
   factionId: FactionId,
   territoryId: TerritoryId,
-  requirement: RecruitRequirement
+  requirement: RecruitRequirement,
+  naval = false
 ): boolean {
+  if (requirement.kind === "building" && naval)
+    return shipyards(scenario, state, factionId, territoryId).some((site) =>
+      site.buildings.includes(requirement.buildingId)
+    );
   if (requirement.kind === "building")
     return capitalBuildings(scenario, state, territoryId).includes(requirement.buildingId);
   return subTerritoriesOf(scenario, territoryId).some((sub) => {
     const site = state.subTerritories[sub.id];
     return site?.holder === factionId && (site.development[requirement.developmentId] ?? 0) > 0;
+  });
+}
+
+/** The recruiter's ports in the territory (level 1 or more), where ships are built and launched. */
+export function shipyards(
+  scenario: Scenario,
+  state: Pick<GameState, "subTerritories">,
+  factionId: FactionId,
+  territoryId: TerritoryId
+): readonly SubTerritoryState[] {
+  return subTerritoriesOf(scenario, territoryId).flatMap((sub) => {
+    const site = state.subTerritories[sub.id];
+    return site !== undefined && site.holder === factionId && site.port > 0 ? [site] : [];
   });
 }
 
@@ -59,10 +79,13 @@ export function typeLock(
   if (recruit.factionIds !== undefined && !recruit.factionIds.includes(factionId)) {
     refusals.push({ code: "type-not-raised-by", factionId });
   }
+  const naval = type.kind === "naval";
   const missing = recruit.requires.filter(
-    (requirement) => !meetsRequirement(scenario, state, factionId, territoryId, requirement)
+    (requirement) => !meetsRequirement(scenario, state, factionId, territoryId, requirement, naval)
   );
   const capital = capitalOf(scenario, territoryId);
+  // A ship is built in a port: without one held here there is nowhere to launch it.
+  if (naval && shipyards(scenario, state, factionId, territoryId).length === 0) refusals.push({ code: "needs-port" });
   if (missing.length > 0) refusals.push({ code: "requirements-missing", missing, territoryId });
   if (capital !== undefined) {
     refusals.push(

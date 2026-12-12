@@ -35,7 +35,7 @@ export const info = addMessages({
   "info.unitRequires": "Needed to recruit",
   "info.unitRequiresNote": "A place that recruits it must have this.",
   "info.unitSides": "Raised by",
-  "info.unitSidesNote": "Only these sides raise it.",
+  "info.unitSidesNote": "Only these factions raise it.",
   "info.unitBonus": "Bonus",
   "info.unitBonusNote": "What it adds to a roll.",
   "info.unitRule": "Special rule",

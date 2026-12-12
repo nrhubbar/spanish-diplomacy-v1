@@ -1,3 +1,4 @@
+import { isSeaZone, placeIds } from "../engine/lookup";
 import { unitKind } from "../engine/units/lookup";
 import type { FactionDefinition, FactionId, GameState, Scenario, TerritoryId, UnitState } from "../engine/types";
 import { groupFigures } from "../presentation/card/army";
@@ -11,7 +12,7 @@ export interface MarkerRow {
   readonly aircraft: number;
   readonly attack: number;
   readonly color: string;
-  /** Armies and generals: everything but aircraft. */
+  /** Armies and generals: everything but aircraft and ships. */
   readonly count: number;
   readonly defence: number;
   readonly factionId: FactionId;
@@ -19,6 +20,8 @@ export interface MarkerRow {
   readonly flag?: FactionDefinition["flag"];
   /** On a contested place, whether this side attacks or defends there. */
   readonly role?: StandingRoleKind;
+  /** Ships here: their figures are in `attack` and `defence` with the armies', and the count prints after them. */
+  readonly ships?: number;
 }
 
 /** The one marker of a territory, with a row for each side there. */
@@ -28,9 +31,9 @@ export interface TerritoryMarker {
 }
 
 /**
- * Every territory with units in it, in the scenario's territory order, each with one row per
- * side in the scenario's faction order. Armies' values are summed as their counters were
- * (`groupFigures`); aircraft are only counted. On a contested place the marker reads attacker to
+ * Every place with units in it (territories in the scenario's order, then the sea zones), each
+ * with one row per side in the scenario's faction order. Armies' and ships' values are summed as
+ * their counters were (`groupFigures`); aircraft are only counted. On a contested place the marker reads attacker to
  * defender: the attacking sides first, then the defender, then any other.
  */
 export function territoryMarkers(scenario: Scenario, game: GameState): readonly TerritoryMarker[] {
@@ -40,30 +43,36 @@ export function territoryMarkers(scenario: Scenario, game: GameState): readonly 
     sides.set(unit.factionId, [...(sides.get(unit.factionId) ?? []), unit]);
     byPlace.set(unit.territoryId, sides);
   }
-  return scenario.territories.flatMap((territory): TerritoryMarker[] => {
-    const sides = byPlace.get(territory.id);
+  return placeIds(scenario).flatMap((placeId): TerritoryMarker[] => {
+    const sides = byPlace.get(placeId);
     if (sides === undefined) return [];
     const rows = scenario.factions.flatMap((faction): MarkerRow[] => {
       const units = sides.get(faction.id);
       if (units === undefined) return [];
-      const armies = units.filter((unit) => unitKind(scenario, game.raised, unit.id) !== "air");
-      const figures = armies.length === 0 ? { attack: 0, defence: 0 } : groupFigures(scenario, game, armies);
+      const fighting = units.filter((unit) => unitKind(scenario, game.raised, unit.id) !== "air");
+      const ships = fighting.filter((unit) => unitKind(scenario, game.raised, unit.id) === "naval").length;
+      // Ships fight only at sea: in a port the figures are the soldiers', and the ships are only counted.
+      const afloat = isSeaZone(scenario, placeId)
+        ? fighting
+        : fighting.filter((unit) => unitKind(scenario, game.raised, unit.id) !== "naval");
+      const figures = afloat.length === 0 ? { attack: 0, defence: 0 } : groupFigures(scenario, game, afloat);
       return [
         {
-          aircraft: units.length - armies.length,
+          aircraft: units.length - fighting.length,
           attack: figures.attack,
           color: faction.color,
-          count: armies.length,
+          count: fighting.length - ships,
           defence: figures.defence,
           factionId: faction.id,
-          ...(faction.flag === undefined ? {} : { flag: faction.flag })
+          ...(faction.flag === undefined ? {} : { flag: faction.flag }),
+          ...(ships === 0 ? {} : { ships })
         }
       ];
     });
     return [
       {
-        rows: rows.length < 2 ? rows : byRole(rows, standingSides(scenario, game, territory.id)),
-        territoryId: territory.id
+        rows: rows.length < 2 ? rows : byRole(rows, standingSides(scenario, game, placeId)),
+        territoryId: placeId
       }
     ];
   });
@@ -87,21 +96,25 @@ function byRole(rows: readonly MarkerRow[], sides: StandingSides | undefined): r
 }
 
 /**
- * A row's text: `12-23`, then `✈︎2` for aircraft; aircraft alone print only their count. The count
+ * A row's text: `12-23`, then `⚓2` for ships and `✈︎2` for aircraft; aircraft alone print only their count. The count
  * of armies is not printed ("×6 20-24" read as six times 20-24); the spoken name of
  * the marker still says it. At the compact level (`aircraft: false`) only the figures print; a
  * side with aircraft alone still prints its count, so its box is not empty.
  */
 export function markerRowText(
-  row: Pick<MarkerRow, "aircraft" | "attack" | "count" | "defence">,
+  row: Pick<MarkerRow, "aircraft" | "attack" | "count" | "defence" | "ships">,
   options: { readonly aircraft?: boolean } = {}
 ): string {
-  const armies = row.count === 0 ? [] : [`${String(row.attack)}-${String(row.defence)}`];
+  const ships = row.ships ?? 0;
+  const armies =
+    row.count === 0 && row.attack + row.defence === 0 ? [] : [`${String(row.attack)}-${String(row.defence)}`];
+  const afloat =
+    ships === 0 || (options.aircraft === false && row.count > 0) ? [] : [`${glyphs.anchor}${String(ships)}`];
   const aircraft =
     row.aircraft === 0 || (options.aircraft === false && row.count > 0)
       ? []
       : [`${glyphs.plane}${String(row.aircraft)}`];
-  return [...armies, ...aircraft].join(" ");
+  return [...armies, ...afloat, ...aircraft].join(" ");
 }
 
 /** Sizes of a marker, from its text size in pixels (`--text-small`). */
@@ -150,7 +163,7 @@ export function markerMetrics(declaredPx: number): MarkerMetrics {
   };
 }
 
-type Sizable = { readonly rows: readonly Pick<MarkerRow, "aircraft" | "attack" | "count" | "defence">[] };
+type Sizable = { readonly rows: readonly Pick<MarkerRow, "aircraft" | "attack" | "count" | "defence" | "ships">[] };
 
 /** A flag's width over its height, as `Flag` draws it by default. */
 const flagRatio = 1.5;

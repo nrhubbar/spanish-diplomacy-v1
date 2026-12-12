@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import type { ActionOffer } from "../../engine/actions";
+import { isSeaZone } from "../../engine/lookup";
 import type { Scenario, TerritoryId, UnitId } from "../../engine/types";
 import { Fold } from "../../components/Fold";
 import { DieChip } from "../../components/DieChip";
@@ -122,10 +123,18 @@ function SideTable({ scenario, session, side }: CardProps & { readonly side: Ene
           {side.role === undefined ? null : <RoleBadge role={side.role} />}
         </caption>
         <tbody>
-          <tr>
-            <th scope="row">{t("card.unitsColumn")}</th>
-            <td>{side.units}</td>
-          </tr>
+          {side.units === 0 && side.ships > 0 ? null : (
+            <tr>
+              <th scope="row">{t("card.unitsColumn")}</th>
+              <td>{side.units}</td>
+            </tr>
+          )}
+          {side.ships === 0 ? null : (
+            <tr>
+              <th scope="row">{t("card.shipsColumn")}</th>
+              <td>{side.ships}</td>
+            </tr>
+          )}
           <tr>
             <th scope="row">{t("card.attackColumn")}</th>
             <td>{side.attack}</td>
@@ -168,7 +177,7 @@ function EnemyForces({
       icon={<OrderIcon kind="enemy" />}
       key={territoryId}
       section="enemy"
-      title={t("card.enemyTitle")}
+      title={t(isSeaZone(props.scenario, territoryId) ? "card.enemyTitleSea" : "card.enemyTitle")}
     >
       {enemy.sides.map((side) => (
         <SideTable key={side.factionId} {...props} side={side} />
@@ -248,7 +257,7 @@ function PlaceTop({ card, ...props }: CardProps & { readonly card: PlaceCardView
   return (
     <>
       <StandingBanner standing={card.standing} />
-      <HolderLine facts={card.facts} scenario={props.scenario} />
+      {card.sea ? null : <HolderLine facts={card.facts} scenario={props.scenario} />}
       {card.facts.contested === undefined ? null : <p className="card-contested">{card.facts.contested}</p>}
       <FactsGrid facts={card.grid} />
       <EnemyForces enemy={card.enemy} territoryId={card.territoryId} {...props} />

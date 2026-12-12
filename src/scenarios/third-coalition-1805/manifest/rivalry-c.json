@@ -5,7 +5,7 @@
       "id": "rivalry-knights-lands",
       "branch": "rivalry",
       "name": "Knights' Lands",
-      "description": "Two militia units from the knights' retinues join you at your first territory.",
+      "description": "Two militia units from the knights' retinues join you, and Militia costs 1 less Manpower.",
       "kind": "contested",
       "factions": [
         "bavaria",
@@ -13,8 +13,8 @@
         "hesse"
       ],
       "cost": {
-        "funds": 6,
-        "manpower": 10
+        "funds": 12,
+        "manpower": 6
       },
       "turns": 2,
       "effects": [
@@ -29,9 +29,18 @@
               "hesse"
             ]
           }
+        },
+        {
+          "@type": "cost-modifier",
+          "@data": {
+            "target": "unit",
+            "id": "militia",
+            "resource": "manpower",
+            "amount": 1
+          }
         }
       ],
-      "note": "Design note: The southern states occupied the estates of the Imperial Knights in 1805-06, each taking what lay within its borders; the troops are a play device. Priced 16 by the table."
+      "note": "Design note: The southern states occupied the estates of the Imperial Knights in 1805-06, each taking what lay within its borders; the troops are a play device. Priced 18 by the table."
     },
     {
       "id": "rivalry-free-cities",

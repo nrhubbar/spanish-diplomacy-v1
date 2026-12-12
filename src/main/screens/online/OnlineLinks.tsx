@@ -8,6 +8,7 @@ import { useT } from "../../i18n/useT";
 import { onlinePaths, paths } from "../../state/routing";
 import { joinCodeFromAddress, lastGame, takeGameId, takeJoinCode } from "./joinLink";
 import { useOnline } from "./OnlineContext";
+import { LucideIcon } from "../../components/icons/lucide";
 
 /**
  * A link with `?join=CODE` opens the join screen for that code (after sign-in, if need be). The
@@ -73,11 +74,13 @@ function ContinueNote({ game, remote }: { readonly game: string; readonly remote
     <div className="online-continue" role="status">
       <p>{out ? t("onlineMore.continue.signedOut") : t("onlineMore.continue.signedIn")}</p>
       <button
+        className="with-icon"
         onClick={() => {
           void navigate(onlinePaths.game(game));
         }}
         type="button"
       >
+        <LucideIcon name={out ? "log-in" : "play"} />
         {out ? t("onlineMore.continue.signIn") : t("onlineMore.continue.back")}
       </button>
     </div>

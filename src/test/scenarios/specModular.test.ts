@@ -118,7 +118,7 @@ describe("spec version 2 contract", () => {
     expect(scenario.calendar?.start).toEqual({ half: "late", month: 7, year: 1936 });
   });
 
-  it("starts each sub-territory with its start holder and data, and each treasury with its stock (P1, $7)", () => {
+  it("starts each sub-territory with its start holder and data, and each treasury with its stock", () => {
     const { scenario } = load();
     const state = initialGameState(scenario);
     expect(state.subTerritories["port-quarter" as never]).toEqual({
@@ -134,7 +134,7 @@ describe("spec version 2 contract", () => {
     expect(state).toMatchObject({ raidCuts: [], raised: {}, reveals: [], training: [] });
   });
 
-  it("gives a package that selects no optional system none of them (declog D3)", () => {
+  it("gives a package that selects no optional system none of them", () => {
     const scenario = tiny();
     expect(scenario.rules).toEqual({
       air: "none",
@@ -163,35 +163,35 @@ describe("rule-module loader rules", () => {
 
   it.each([
     [
-      "L1 spec version 1",
+      "spec version 1",
       (s: Json) => {
         s["specVersion"] = 1;
       },
       "specVersion"
     ],
     [
-      "L1 unknown ruleset",
+      "unknown ruleset",
       (s: Json) => {
         s["ruleset"] = "m2-strength";
       },
       "ruleset"
     ],
     [
-      "L14 unknown module",
+      "unknown module",
       (s: Json) => {
         block(s, "rules")["air"] = "zeppelins";
       },
       'rules.air: unknown air module "zeppelins" (L14)'
     ],
     [
-      "L15 missing module data",
+      "missing module data",
       (s: Json) => {
         delete s["weather"];
       },
       'weather: required by the weather module "seasonal-zones" (L15)'
     ],
     [
-      "L15 empty sub-territories",
+      "empty sub-territories",
       (s: Json) => {
         s["subTerritories"] = [];
         s["subTerritoryBorders"] = [];
@@ -199,189 +199,189 @@ describe("rule-module loader rules", () => {
       "subTerritories: required by"
     ],
     [
-      "L16 territory without a capital",
+      "territory without a capital",
       (s: Json) => {
         delete list(s["territories"])[1]!["capitalSubTerritoryId"];
       },
       "needs a capitalSubTerritoryId (L16)"
     ],
     [
-      "L16 capital in another territory",
+      "capital in another territory",
       (s: Json) => {
         list(s["territories"])[1]!["capitalSubTerritoryId"] = "isle";
       },
       'is not in "highlands" (L16)'
     ],
     [
-      "L16 unknown capital",
+      "unknown capital",
       (s: Json) => {
         list(s["territories"])[1]!["capitalSubTerritoryId"] = "nowhere";
       },
       'unknown sub-territory "nowhere" (L3)'
     ],
     [
-      "L16 city without a sub-territory",
+      "city without a sub-territory",
       (s: Json) => {
         delete list(s["cities"])[0]!["subTerritoryId"];
       },
       "needs a subTerritoryId (L16)"
     ],
     [
-      "L16 city in another territory's sub-territory",
+      "city in another territory's sub-territory",
       (s: Json) => {
         list(s["cities"])[0]!["subTerritoryId"] = "isle";
       },
       'is not in "westfold" (L16)'
     ],
     [
-      "L16 city in an unknown sub-territory",
+      "city in an unknown sub-territory",
       (s: Json) => {
         list(s["cities"])[0]!["subTerritoryId"] = "nowhere";
       },
       "unknown sub-territory"
     ],
     [
-      "L17 air type without range",
+      "air type without range",
       (s: Json) => {
         delete list(s["unitTypes"])[2]!["air"];
       },
       '"wing" needs an air block (L17)'
     ],
     [
-      "L17 ground type with range",
+      "ground type with range",
       (s: Json) => {
         list(s["unitTypes"])[0]!["air"] = { range: 1, missions: ["recon"] };
       },
       '"foot" cannot have an air block (L17)'
     ],
     [
-      "L17 unknown required building",
+      "unknown required building",
       (s: Json) => {
         block(list(s["unitTypes"])[0]!, "recruit")["requires"] = ["foundry"];
       },
       'unknown building or development track "foundry"'
     ],
     [
-      "L17 unknown recruiting faction",
+      "unknown recruiting faction",
       (s: Json) => {
         block(list(s["unitTypes"])[0]!, "recruit")["factionIds"] = ["green"];
       },
       'unknown faction "green"'
     ],
     [
-      "L17 unknown weather in an effect",
+      "unknown weather in an effect",
       (s: Json) => {
         data(list(list(s["unitTypes"])[1]!["effects"])[0]!)["exceptWeather"] = ["fog"];
       },
       'unknown weather outcome "fog"'
     ],
     [
-      "L18 unknown source",
+      "unknown source",
       (s: Json) => {
         list(s["subTerritories"])[5]!["sources"] = [{ sourceId: "rumour" }];
       },
       'unknown source "rumour"'
     ],
     [
-      "L18 development above its cap",
+      "development above its cap",
       (s: Json) => {
         list(s["subTerritories"])[1]!["development"] = { farms: 4 };
       },
       "level 4 is above 3 (L18)"
     ],
     [
-      "L18 unknown development track",
+      "unknown development track",
       (s: Json) => {
         list(s["subTerritories"])[1]!["development"] = { vineyards: 1 };
       },
       "unknown development track"
     ],
     [
-      "L18 city-only track without a city",
+      "city-only track without a city",
       (s: Json) => {
         list(s["subTerritories"])[1]!["development"] = { industry: 1 };
       },
       'needs a city in "west-hills" (L18)'
     ],
     [
-      "L18 unknown building",
+      "unknown building",
       (s: Json) => {
         list(s["subTerritories"])[1]!["buildings"] = ["castle"];
       },
       'unknown building "castle"'
     ],
     [
-      "L18 capital-only building elsewhere",
+      "capital-only building elsewhere",
       (s: Json) => {
         list(s["subTerritories"])[1]!["buildings"] = ["palace"];
       },
       "is built only in a capital (L18)"
     ],
     [
-      "L18 city-only building without a city",
+      "city-only building without a city",
       (s: Json) => {
         list(s["subTerritories"])[2]!["buildings"] = ["palace"];
       },
       "needs a city (L18)"
     ],
     [
-      "L18 upgrade without its base",
+      "upgrade without its base",
       (s: Json) => {
         list(s["subTerritories"])[0]!["buildings"] = ["paved-airfield"];
       },
       'needs "airfield" first (L18)'
     ],
     [
-      "L18 building listed twice",
+      "building listed twice",
       (s: Json) => {
         list(s["subTerritories"])[0]!["buildings"] = ["barracks", "barracks"];
       },
       "listed twice (L18)"
     ],
     [
-      "L28 link to an unknown sub-territory",
+      "link to an unknown sub-territory",
       (s: Json) => {
         list(s["links"])[1]!["a"] = "nowhere";
       },
       'links[1].a: unknown sub-territory "nowhere"'
     ],
     [
-      "L28 duplicate link",
+      "duplicate link",
       (s: Json) => {
         list(s["links"]).push(structuredClone(list(s["links"])[1]!));
       },
       "duplicate link west-town-quarter - west-hills (L28)"
     ],
     [
-      "L28 link off the borders",
+      "link off the borders",
       (s: Json) => {
         list(s["links"]).push({ a: "isle", b: "highlands", note: "x", modifiers: [] });
       },
       "isle - highlands is not a sub-territory border (L28)"
     ],
     [
-      "L28 border without a link",
+      "border without a link",
       (s: Json) => {
         list(s["links"]).splice(1, 1);
       },
       "west-town-quarter - west-hills has no link (L28)"
     ],
     [
-      "L28 link citing an unknown source",
+      "link citing an unknown source",
       (s: Json) => {
         list(s["links"])[1]!["sources"] = [{ sourceId: "nope" }];
       },
       'links[1].sources: unknown source "nope"'
     ],
     [
-      "L28 modifier listed twice",
+      "modifier listed twice",
       (s: Json) => {
         list(list(s["links"])[1]!["modifiers"]).push({ "@type": "road", "@data": { level: "main" } });
       },
       '"road" is listed twice (L28)'
     ],
     [
-      "L28 modifier without rules",
+      "modifier without rules",
       (s: Json) => {
         s["linkModifiers"] = list(s["linkModifiers"]).filter((entry) => entry["@type"] !== "pass");
         list(list(s["links"])[1]!["modifiers"]).push({ "@type": "pass", "@data": { name: "Gap" } });
@@ -389,147 +389,147 @@ describe("rule-module loader rules", () => {
       '"pass" has no entry in linkModifiers (L28)'
     ],
     [
-      "L28 modifier rules twice",
+      "modifier rules twice",
       (s: Json) => {
         list(s["linkModifiers"]).push(structuredClone(list(s["linkModifiers"])[0]!));
       },
       'linkModifiers: "road" is defined twice (L28)'
     ],
     [
-      "L29 unknown buildable",
+      "unknown buildable",
       (s: Json) => {
         (list(s["subTerritories"])[1]!["buildable"] as string[]).push("moat");
       },
       'unknown building, development track or improvement "moat" (L29)'
     ],
     [
-      "L29 buildable listed twice",
+      "buildable listed twice",
       (s: Json) => {
         (list(s["subTerritories"])[1]!["buildable"] as string[]).push("rail");
       },
       '"rail" is listed twice (L29)'
     ],
     [
-      "L29 capital-only buildable elsewhere",
+      "capital-only buildable elsewhere",
       (s: Json) => {
         (list(s["subTerritories"])[1]!["buildable"] as string[]).push("palace");
       },
       '"palace" is built only in a capital (L29)'
     ],
     [
-      "L29 city-only buildable without a city",
+      "city-only buildable without a city",
       (s: Json) => {
         (list(s["subTerritories"])[1]!["buildable"] as string[]).push("industry");
       },
       '"industry" needs a city (L29)'
     ],
     [
-      "L18 port above the cap",
+      "port above the cap",
       (s: Json) => {
         block(block(s, "improvements"), "port")["maxLevel"] = 1;
       },
       "port: above 1 (L18)"
     ],
     [
-      "L19 border to itself",
+      "border to itself",
       (s: Json) => {
         list(s["subTerritoryBorders"]).push(["isle", "isle"] as never);
       },
       "cannot border itself (L19)"
     ],
     [
-      "L19 duplicate border",
+      "duplicate border",
       (s: Json) => {
         list(s["subTerritoryBorders"]).push(["west-hills", "west-town-quarter"] as never);
       },
       "duplicate border west-hills - west-town-quarter (L19)"
     ],
     [
-      "L19 unknown border",
+      "unknown border",
       (s: Json) => {
         list(s["subTerritoryBorders"]).push(["isle", "atlantis"] as never);
       },
       'unknown sub-territory "atlantis"'
     ],
     [
-      "L19 connection without entries",
+      "connection without entries",
       (s: Json) => {
         delete data(list(s["connections"])[0]!)["entry"];
       },
       "needs entry sub-territories (L19)"
     ],
     [
-      "L19 entry on the wrong side",
+      "entry on the wrong side",
       (s: Json) => {
         data(list(s["connections"])[0]!)["entry"] = ["highlands", "west-town-quarter"];
       },
       'is not in "westfold" (L19)'
     ],
     [
-      "L19 unknown entry",
+      "unknown entry",
       (s: Json) => {
         data(list(s["connections"])[0]!)["entry"] = ["nowhere", "highlands"];
       },
       'unknown sub-territory "nowhere"'
     ],
     [
-      "L20 territory without a zone",
+      "territory without a zone",
       (s: Json) => {
         delete list(s["territories"])[0]!["weatherZone"];
       },
       "needs a weatherZone (L20)"
     ],
     [
-      "L20 unknown zone",
+      "unknown zone",
       (s: Json) => {
         list(s["territories"])[0]!["weatherZone"] = "tundra";
       },
       'unknown weather zone "tundra"'
     ],
     [
-      "L20 seasons miss a month",
+      "seasons miss a month",
       (s: Json) => {
         list(block(s, "weather")["seasons"])[0]!["months"] = [4, 5];
       },
       "cover each month once (L20)"
     ],
     [
-      "L20 zone without a season",
+      "zone without a season",
       (s: Json) => {
         delete block(list(block(s, "weather")["zones"])[0]!, "tables")["winter"];
       },
       'missing season "winter" (L20)'
     ],
     [
-      "L20 table for an unknown season",
+      "table for an unknown season",
       (s: Json) => {
         block(list(block(s, "weather")["zones"])[0]!, "tables")["monsoon"] = [{ outcome: "clear", upTo: 20 }];
       },
       'unknown season "monsoon"'
     ],
     [
-      "L20 bands short of 20",
+      "bands short of 20",
       (s: Json) => {
         block(list(block(s, "weather")["zones"])[0]!, "tables")["summer"] = [{ outcome: "clear", upTo: 19 }];
       },
       "must rise and end at 20 (L20)"
     ],
     [
-      "L20 unknown outcome",
+      "unknown outcome",
       (s: Json) => {
         block(list(block(s, "weather")["zones"])[0]!, "tables")["summer"] = [{ outcome: "fog", upTo: 20 }];
       },
       'unknown weather outcome "fog"'
     ],
     [
-      "L21 short roster",
+      "short roster",
       (s: Json) => {
         block(s, "generals")["roster"] = list(block(s, "generals")["roster"]).slice(1);
       },
       '"red" has 2 generals; each faction needs 3 to 12 (L21)'
     ],
     [
-      "L21 long roster",
+      "long roster",
       (s: Json) => {
         const roster = list(block(s, "generals")["roster"]);
         const red = roster.find((general) => general["factionId"] === "red")!;
@@ -548,175 +548,175 @@ describe("rule-module loader rules", () => {
       'unknown building "hangar"'
     ],
     [
-      "L21 unknown trait",
+      "unknown trait",
       (s: Json) => {
         list(block(s, "generals")["roster"])[0]!["trait"] = "lucky";
       },
       'unknown trait "lucky"'
     ],
     [
-      "L21 general without a source",
+      "general without a source",
       (s: Json) => {
         list(block(s, "generals")["roster"])[0]!["sources"] = [{ sourceId: "rumour" }];
       },
       'unknown source "rumour"'
     ],
     [
-      "L21 faction without a seat",
+      "faction without a seat",
       (s: Json) => {
         delete list(s["factions"])[0]!["seatTerritoryId"];
       },
       "needs a seatTerritoryId (L21)"
     ],
     [
-      "L21 unknown seat",
+      "unknown seat",
       (s: Json) => {
         list(s["factions"])[0]!["seatTerritoryId"] = "atlantis";
       },
       'unknown territory "atlantis"'
     ],
     [
-      "L22 unknown grade",
+      "unknown grade",
       (s: Json) => {
         (list(block(s, "d20")["table"])[0] as unknown as string[])[0] = "rout";
       },
       'd20.table[0][0]: unknown grade "rout" (L3)'
     ],
     [
-      "L22 fatigue out of order",
+      "fatigue out of order",
       (s: Json) => {
         block(block(s, "d20"), "fatigue")["fatiguedLevel"] = 3;
       },
       "fatiguedLevel must be below demoralizedLevel (L22)"
     ],
     [
-      "L22 works step above the cap",
+      "works step above the cap",
       (s: Json) => {
         block(block(s, "d20"), "modifiers")["worksPerTurn"] = 10;
       },
       "worksPerTurn cannot exceed worksMax (L22)"
     ],
     [
-      "L22 d20 modifier for an unknown faction",
+      "d20 modifier for an unknown faction",
       (s: Json) => {
         list(block(s, "d20")["factionModifiers"])[0]!["factionId"] = "green";
       },
       'unknown faction "green"'
     ],
     [
-      "L23 faction without a profile",
+      "faction without a profile",
       (s: Json) => {
         delete block(block(s, "ai"), "profiles")["red"];
       },
       'ai.profiles: missing a profile for "red" (L23)'
     ],
     [
-      "L27 economy without a Build budget",
+      "economy without a Build budget",
       (s: Json) => {
         delete block(block(block(s, "ai"), "profiles"), "red")["builds"];
       },
       'ai.profiles.red: needs a builds budget with the economy module "development" (L27)'
     ],
     [
-      "L27 Build budget share above 1",
+      "Build budget share above 1",
       (s: Json) => {
         block(block(block(block(s, "ai"), "profiles"), "red"), "builds")["spendShare"] = 1.5;
       },
       "spendShare"
     ],
     [
-      "L23 profile for an unknown faction",
+      "profile for an unknown faction",
       (s: Json) => {
         block(block(s, "ai"), "profiles")["green"] = block(block(s, "ai"), "profiles")["red"];
       },
       'ai.profiles: unknown faction "green" (L3)'
     ],
     [
-      "L21 general unit without a roster entry",
+      "general unit without a roster entry",
       (s: Json) => {
         delete list(s["units"])[3]!["generalId"];
       },
       "is a general and needs a generalId (L21)"
     ],
     [
-      "L21 unknown general",
+      "unknown general",
       (s: Json) => {
         list(s["units"])[3]!["generalId"] = "napoleon";
       },
       'unknown general "napoleon"'
     ],
     [
-      "L21 general of another faction",
+      "general of another faction",
       (s: Json) => {
         list(s["units"])[3]!["generalId"] = "blue-1";
       },
       "serves another faction (L21)"
     ],
     [
-      "L21 general id on a line unit",
+      "general id on a line unit",
       (s: Json) => {
         list(s["units"])[0]!["generalId"] = "red-2";
       },
       "only units of a general type name a generalId (L21)"
     ],
     [
-      "L21 general fielded twice",
+      "general fielded twice",
       (s: Json) => {
         list(s["units"]).push({ ...list(s["units"])[3]!, id: "red-staff-2" });
       },
       '"red-1" is fielded twice (L21)'
     ],
     [
-      "L24 faction without a stock",
+      "faction without a stock",
       (s: Json) => {
         delete list(s["factions"])[0]!["startingStock"];
       },
       "needs a startingStock (L24)"
     ],
     [
-      "L24 unknown resource",
+      "unknown resource",
       (s: Json) => {
         list(s["factions"])[0]!["startingStock"] = { gold: 5 };
       },
       'unknown resource "gold"'
     ],
     [
-      "L24 track of an unknown resource",
+      "track of an unknown resource",
       (s: Json) => {
         list(s["development"])[0]!["resource"] = "food";
       },
       'unknown resource "food"'
     ],
     [
-      "L3 unknown source behind a block",
+      "unknown source behind a block",
       (s: Json) => {
         block(s, "d20")["sources"] = [{ sourceId: "rumour" }];
       },
       'd20.sources: unknown source "rumour" (L3)'
     ],
     [
-      "L3 unknown source behind a catalogue entry",
+      "unknown source behind a catalogue entry",
       (s: Json) => {
         list(s["buildings"])[0]!["sources"] = [{ sourceId: "rumour" }];
       },
       "buildings[0].sources: unknown source"
     ],
     [
-      "L3 unknown source behind the AI profiles",
+      "unknown source behind the AI profiles",
       (s: Json) => {
         block(s, "ai")["sources"] = [{ sourceId: "rumour" }];
       },
       "ai.sources: unknown source"
     ],
     [
-      "L25 air battle table short of 20",
+      "air battle table short of 20",
       (s: Json) => {
         list(block(s, "air")["battleTable"]).pop();
       },
       "air.battleTable: rows must rise and end at 20 (L25)"
     ],
     [
-      "L25 raid table short of 20",
+      "raid table short of 20",
       (s: Json) => {
         list(block(s, "air")["raidTable"]).pop();
       },
@@ -726,7 +726,7 @@ describe("rule-module loader rules", () => {
     expect(issuesFor(mutate)).toContain(expected);
   });
 
-  it("accepts a sea lane beside a land connection (R3), and a package without link works (R7)", () => {
+  it("accepts a sea lane beside a land connection, and a package without link works", () => {
     expect(
       issuesFor((s) => {
         list(s["connections"]).push({
@@ -762,7 +762,7 @@ describe("rule-module loader rules", () => {
   });
 });
 
-describe("map sub-territory entries (L10)", () => {
+describe("map sub-territory entries", () => {
   const subs = [
     { id: "west-hills", territoryId: "westfold" },
     { id: "isle", territoryId: "isle" }
@@ -775,13 +775,13 @@ describe("map sub-territory entries (L10)", () => {
     expect(
       checkSubTerritoryMap(subs, { "west-hills": { territoryId: "harbor" }, atlantis: { territoryId: "isle" } })
     ).toEqual([
-      'map.subTerritories.entries.west-hills: territory "harbor" is not "westfold" (L10)',
-      'map.subTerritories.entries: missing "isle" (L10)',
-      "map.subTerritories.entries.atlantis: unknown sub-territory (L10)"
+      'map.subTerritories.entries.west-hills: territory "harbor" is not "westfold" (L10)', // wording-ok: author or tool message, fixture or id, not player wording
+      'map.subTerritories.entries: missing "isle" (L10)', // wording-ok: author or tool message, fixture or id, not player wording
+      "map.subTerritories.entries.atlantis: unknown sub-territory (L10)" // wording-ok: author or tool message, fixture or id, not player wording
     ]);
   });
 
-  it("indexes a general unit's roster entry (U5)", () => {
+  it("indexes a general unit's roster entry", () => {
     expect(load().scenario.index.units.get("red-staff" as never)?.generalId).toBe("red-1");
   });
 });

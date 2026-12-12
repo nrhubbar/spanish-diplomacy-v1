@@ -7,7 +7,7 @@ import { addMessages } from "../index";
 export const manifest = addMessages({
   "manifest.refusal.unavailable": "This game has no Manifest tree.",
   "manifest.refusal.unknownItem": "There is no such item.",
-  "manifest.refusal.notForFaction": "This item belongs to another side.",
+  "manifest.refusal.notForFaction": "This item belongs to another faction.",
   "manifest.refusal.noSuchSlot": "You have {slots, plural, one {# Manifest slot} other {# Manifest slots}}.",
   "manifest.refusal.alreadyDone": "Already done.",
   "manifest.refusal.alreadyActive": "Already being worked on.",
@@ -31,7 +31,8 @@ export const manifest = addMessages({
   "manifest.need.hasBuildingIn": "{building} in {territory}",
   "manifest.need.turnAtLeast": "turn {turn} or later",
   "manifest.need.turnAtMost": "turn {turn} or earlier",
-  "manifest.need.enemyNext": "an enemy next to your seat",
+  "manifest.need.enemyNext": "hostile units next to {faction}'s seat",
+  "manifest.need.enemyNextYou": "hostile units next to your seat",
   "manifest.need.holdsCount": "you hold {count, plural, one {# territory} other {# territories}}",
   "manifest.need.holdsCountOf": "you hold {count} of {places}",
   "manifest.need.sideAtMost": "{side} holds {count, plural, one {# territory} other {# territories}} or fewer",
@@ -79,6 +80,10 @@ export const manifest = addMessages({
   "manifest.gives.moraleNone": "no unit is demoralized",
   "manifest.gives.moraleHalf": "half your strength is demoralized",
   "manifest.gives.moraleAll": "all your units are demoralized",
+  "manifest.gives.trustUp": "{side} trusts you {points} more",
+  "manifest.gives.trustDown": "{side} trusts you {points} less",
+  "manifest.gives.laterCost":
+    "then costs {amount} at the start of each of the next {turns, plural, one {turn} other {# turns}}",
 
   "manifest.report.started": "{item} started. Paid {amount}.",
   "manifest.report.resumed": "{item} resumed.",
@@ -99,5 +104,12 @@ export const manifest = addMessages({
   "manifest.report.grantedUnits": "{units} at {place}",
   "manifest.report.grantedBuildings": "{building} at {districts}",
   "manifest.report.closed": "{item} closed: {by} is done. You are paid back {amount}.",
-  "manifest.report.rallied": "{item} rallied {units}."
+  "manifest.report.rallied": "{item} rallied {units}.",
+  "manifest.report.trustUp": "{item}: {side} trusts you {points} more.",
+  "manifest.report.trustDown": "{item}: {side} trusts you {points} less.",
+  "manifest.report.trustSame": "{item}: {side}'s trust in you stays where it was.",
+  "manifest.report.owed":
+    "{item} cost {amount} this turn. {left, plural, =0 {That was the last payment.} one {# payment to go.} other {# payments to go.}}",
+  "manifest.report.owedShort":
+    "{item} cost {amount} this turn, but you could only pay part of it. {short} is owed and comes out of your next income. Until it is paid your stock is too low for upkeep, and men can leave."
 });

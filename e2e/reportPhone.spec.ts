@@ -71,7 +71,7 @@ async function measure(page: Page): Promise<Figures> {
 }
 
 for (const setting of settings) {
-  test.describe(`@density report ${setting.label}`, () => {
+  test.describe(`@density @phone report ${setting.label}`, () => {
     test.use({
       deviceScaleFactor: 2,
       hasTouch: true,

@@ -11,6 +11,7 @@ import * as sqs from "aws-cdk-lib/aws-sqs";
 import type { Construct } from "constructs";
 import { googleSecretName, siteDomain, vapidSecretName, type StageConfig } from "./config.ts";
 import { bundled, gameLambda } from "./game-lambda.ts";
+import { Jobs } from "./jobs.ts";
 import { SocketApi } from "./socket-stack.ts";
 import { grantVapid, TurnService } from "./turn-stack.ts";
 import { actionNames, type ActionName } from "../../src/server/http/types.ts";
@@ -46,6 +47,12 @@ export const talkThrottle = { burstLimit: 10, rateLimit: 5 } as const;
 
 const allowListDir = new URL("../lambda/allow-list", import.meta.url).pathname;
 
+/**
+ * The table's one stream serves two readers: the purge (`gameExpiry`, which needs the old image of an
+ * expired game) and the job pipe (the new image of a job item). So it carries both.
+ */
+export const streamViewType = dynamodb.StreamViewType.NEW_AND_OLD_IMAGES;
+
 /** What the game Lambda does with the table: the store's reads and writes, no scans, no table management. */
 const gameTableActions = [
   "dynamodb:GetItem",
@@ -65,7 +72,9 @@ const purgeTableActions = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:Delet
  *   at sign-up and at every token;
  * - an HTTP API with the Cognito JWT authorizer on every route, throttled;
  * - the game Lambda (the actions) and the purge Lambda (removes what an expired game left behind);
- * - the push-only WebSocket and the turn service, on the same table.
+ * - the push-only WebSocket and the turn service, on the same table;
+ * - the job path (jobs.ts): the table's stream, through an EventBridge Pipe, to a Step Functions state
+ *   machine that runs the worker Lambda. The game Lambda only writes job items; it cannot reach either.
  * Nothing is public that a token does not open: a call with no or a bad token never reaches a Lambda.
  * Every construct is a direct child of the stack under its original id: the table, pool and log
  * groups are retained, so a moved id would orphan them (test/logical-ids.test.ts).
@@ -74,6 +83,7 @@ export class GameApiStack extends Stack {
   readonly api: apigwv2.HttpApi;
   readonly apiStage: apigwv2.HttpStage;
   readonly game: lambda.Function;
+  readonly jobs: Jobs;
   readonly purge: lambda.Function;
   readonly purgeFailures: sqs.Queue;
   readonly socket: SocketApi;
@@ -101,6 +111,7 @@ export class GameApiStack extends Stack {
     // The push-only WebSocket. The game and turn Lambdas tell it a game changed; it holds no state.
     this.socket = new SocketApi(this, "Socket", {
       clientId: this.userPoolClient.userPoolClientId,
+      logLevel: stage.logLevel,
       stage: stage.name,
       tableArn: this.table.tableArn,
       tableName: this.table.tableName,
@@ -112,12 +123,14 @@ export class GameApiStack extends Stack {
     grantVapid(this.game, vapid);
     this.game.addEnvironment("SOCKET_ENDPOINT", this.socket.pushEndpoint);
     this.turn = new TurnService(this, "Turn", {
+      logLevel: stage.logLevel,
       socket: this.socket,
       stage: stage.name,
       tableArn: this.table.tableArn,
       tableName: this.table.tableName,
       vapid
     });
+    this.jobs = new Jobs(this, "Jobs", { socket: this.socket, stage, table: this.table, vapid });
 
     this.outputs(signIn.domain);
   }
@@ -134,7 +147,8 @@ export class GameApiStack extends Stack {
       partitionKey: attribute(gameTable.keySchema.partitionKey),
       removalPolicy: RemovalPolicy.RETAIN,
       sortKey: attribute(gameTable.keySchema.sortKey),
-      stream: dynamodb.StreamViewType[gameExpiry.streamViewType],
+      // Both images: the purge reads an expired game's old image, the job pipe a new job item's new image.
+      stream: streamViewType,
       timeToLiveAttribute: gameTable.ttlAttribute
     });
     for (const index of gameTable.globalSecondaryIndexes)
@@ -157,6 +171,7 @@ export class GameApiStack extends Stack {
       description: "Refuses sign-ins whose email is not on this stage's allow-list",
       environment: { ALLOWED_EMAILS: props.allowedEmails.join(",") },
       handler: "handler.handler",
+      logLevel: props.stage.logLevel,
       logsId: "AllowListLogs",
       memorySize: 128,
       timeout: Duration.seconds(5)
@@ -207,6 +222,7 @@ export class GameApiStack extends Stack {
       code: bundled("http.ts"),
       description: "The game's public actions (one line of structured log each)",
       environment: { STAGE: stage.name, TABLE_NAME: this.table.tableName },
+      logLevel: stage.logLevel,
       logsId: "GameLogs",
       memorySize: 1024,
       timeout: Duration.seconds(29)
@@ -238,7 +254,9 @@ export class GameApiStack extends Stack {
       description: `Spanish Diplomacy game API (${stage.name})`
     });
     const integration = new HttpLambdaIntegration("Game", this.game);
-    for (const action of actionNames)
+    // The shared integration takes its logical id from the first route that uses it: CreateGame's, as deployed.
+    const first = (action: ActionName): number => (action === "CreateGame" ? 0 : 1);
+    for (const action of [...actionNames].sort((a, b) => first(a) - first(b)))
       api.addRoutes({ integration, methods: [apigwv2.HttpMethod.POST], path: `/${action}` });
     return api;
   }
@@ -262,6 +280,7 @@ export class GameApiStack extends Stack {
       code: bundled("purge.ts"),
       description: "Removes what an expired game left in the table",
       environment: { STAGE: stage.name, TABLE_NAME: this.table.tableName },
+      logLevel: stage.logLevel,
       logsId: "PurgeLogs",
       memorySize: 256,
       timeout: Duration.minutes(1)
@@ -307,5 +326,6 @@ export class GameApiStack extends Stack {
     new CfnOutput(this, "HostedUiDomain", { value: domain.baseUrl() });
     new CfnOutput(this, "TableName", { value: this.table.tableName });
     new CfnOutput(this, "GameFunctionName", { value: this.game.functionName });
+    new CfnOutput(this, "JobStateMachineArn", { value: this.jobs.stateMachine.stateMachineArn });
   }
 }

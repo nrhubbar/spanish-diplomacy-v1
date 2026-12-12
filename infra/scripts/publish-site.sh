@@ -45,7 +45,8 @@ for audio in ogg:audio/ogg m4a:audio/mp4 mp3:audio/mpeg; do
     --content-type "${audio#*:}" --cache-control "$immutable" --no-progress
 done
 # The service worker and manifest keep their names across releases, so they must not be immutable.
-aws s3 sync "$dist" "s3://$bucket" --exclude '*.html' --exclude '*.ogg' --exclude '*.m4a' --exclude '*.mp3' \
+# Source maps are built but never published: they stay in the CI artifact (the build references none).
+aws s3 sync "$dist" "s3://$bucket" --exclude '*.map' --exclude '*.html' --exclude '*.ogg' --exclude '*.m4a' --exclude '*.mp3' \
   --exclude 'sw.js' --exclude 'manifest.webmanifest' --exclude 'icons/*' --cache-control "$immutable" --no-progress
 # Icons keep their names across releases, so they get a short cache, not immutable.
 aws s3 sync "$dist" "s3://$bucket" --exclude '*' --include 'icons/*' \

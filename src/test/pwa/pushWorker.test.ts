@@ -118,6 +118,7 @@ describe("the worker's push handler", () => {
     const w = run();
     await w.push({ gameId: "g-1", kind: "turn", turnNumber: 7 });
     expect(w.shown).toHaveLength(1);
+    // wording-ok: the worker's own string
     expect(w.shown[0]?.title).toBe("Turn 7 is ready");
     expect(w.shown[0]?.options).toMatchObject({
       body: "Your report is in. Your move.",

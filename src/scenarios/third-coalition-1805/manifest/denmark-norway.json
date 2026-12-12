@@ -266,7 +266,7 @@
         "denmark-norway"
       ],
       "cost": {
-        "funds": 10,
+        "funds": 9,
         "manpower": 6
       },
       "turns": 2,
@@ -295,7 +295,7 @@
           "sourceId": "enwiki-johann-ewald"
         }
       ],
-      "note": "design note: Danish troops stood in Holstein to guard neutrality. Price 16 (suggested 16)."
+      "note": "design note: Danish troops stood in Holstein to guard neutrality. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "denmark-norway-army-commission",
@@ -370,7 +370,7 @@
         "denmark-norway"
       ],
       "cost": {
-        "funds": 8,
+        "funds": 7,
         "manpower": 3
       },
       "turns": 2,
@@ -387,7 +387,7 @@
           }
         }
       ],
-      "note": "design note: The Norwegian ski corps was formed in 1747. Price 11 (suggested 11)."
+      "note": "design note: The Norwegian ski corps was formed in 1747. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "denmark-norway-kongsberg-silver",
@@ -510,7 +510,7 @@
         "denmark-norway"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 2,
@@ -527,7 +527,7 @@
           }
         }
       ],
-      "note": "design note: Denmark-Norway enrolled seamen by district; priced at the unit's own recruit price. Price 8 (suggested 8)."
+      "note": "design note: Denmark-Norway enrolled seamen by district; one Fund under the unit's recruit price. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "denmark-norway-man-the-batteries",
@@ -587,7 +587,7 @@
         "denmark-norway"
       ],
       "cost": {
-        "funds": 9,
+        "funds": 8,
         "manpower": 2
       },
       "turns": 2,
@@ -611,7 +611,7 @@
           }
         }
       ],
-      "note": "design note: Holstein bred good cavalry horses. Price 11 (suggested 11)."
+      "note": "design note: Holstein bred good cavalry horses. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "denmark-norway-eider-canal",
@@ -657,7 +657,7 @@
         "denmark-norway"
       ],
       "cost": {
-        "funds": 16,
+        "funds": 14,
         "manpower": 5
       },
       "turns": 2,
@@ -682,7 +682,7 @@
           }
         }
       ],
-      "note": "design note: The Life Guards were the king's household regiment. Price 21 (suggested 21)."
+      "note": "design note: The Life Guards were the king's household regiment. Lowered below the recruit price so it is a real saving, not a plain sale."
     }
   ],
   "plan": {

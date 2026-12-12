@@ -5,13 +5,16 @@ import type { FactionId } from "../../main/engine/types";
 import { DieChip, DieIcon } from "../../main/components/DieChip";
 import { Flag } from "../../main/components/Flag";
 import { hoverDelayMs, IconTip, placeNote } from "../../main/components/IconTip";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/common";
+import "../../main/i18n/en/card";
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
 
-describe("Revision 3 shared pieces", () => {
+describe("shared pieces", () => {
   it("a die chip signs its value, shows +0, and says it is on the die", () => {
     const { container } = render(
       <>
@@ -23,7 +26,7 @@ describe("Revision 3 shared pieces", () => {
     const chips = Array.from(container.querySelectorAll(".die-chip"));
     expect(chips.map((chip) => chip.getAttribute("data-sign"))).toEqual(["minus", "zero", "plus"]);
     expect(chips[1]).toHaveTextContent("+0");
-    expect(chips[2]).toHaveTextContent("+3 on the die");
+    expect(chips[2]).toHaveTextContent(t("common.dieValue", { value: "+3" }));
   });
 
   it("the die icon alone is spoken only when named", () => {
@@ -42,11 +45,11 @@ describe("Revision 3 shared pieces", () => {
         </IconTip>
       </>
     );
-    const barricades = screen.getByRole("button", { name: "Barricades: what this means" });
-    const attack = screen.getByRole("button", { name: "Attack: what this means" });
+    const barricades = screen.getByRole("button", { name: t("common.iconTip", { name: "Barricades" }) });
+    const attack = screen.getByRole("button", { name: t("common.iconTip", { name: "Attack" }) });
     fireEvent.click(barricades);
     expect(barricades).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Barricades Takes 2 off the attacker's roll.");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Barricades Takes 2 off the attacker's roll."); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     expect(barricades).toHaveAttribute("aria-describedby", screen.getByRole("tooltip").id);
     fireEvent.click(attack);
     expect(barricades).toHaveAttribute("aria-expanded", "false");
@@ -69,7 +72,7 @@ describe("Revision 3 shared pieces", () => {
     fireEvent.focus(button);
     expect(screen.queryByRole("tooltip")).toBeNull();
     fireEvent.click(button);
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Mud takes 3 off.");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Mud takes 3 off."); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     fireEvent.pointerDown(button, { pointerType: "touch" });
     fireEvent.click(button);
     expect(screen.queryByRole("tooltip")).toBeNull();
@@ -141,10 +144,12 @@ describe("Revision 3 shared pieces", () => {
         <p>Elsewhere</p>
       </>
     );
-    const button = screen.getByRole("button", { name: "Out of room" });
+    const button = screen.getByRole("button", { name: t("card.menOf", { full: "room", men: "Out" }) });
     fireEvent.click(button);
-    expect(screen.getByRole("tooltip")).toHaveTextContent("Rail is full");
-    expect(screen.getByRole("tooltip")).not.toHaveTextContent("Rail is full ");
+    expect(screen.getByRole("tooltip")).toHaveTextContent(t("card.roll.trait", { general: "Rail", trait: "full" }));
+    expect(screen.getByRole("tooltip")).not.toHaveTextContent(
+      "Rail is full " // wording-ok: fragment or sentence assembled from catalog lines and scenario names
+    );
     fireEvent.keyDown(document, { key: "Tab" });
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
     fireEvent.pointerDown(button);

@@ -236,7 +236,7 @@ describe("what reaches the socket", () => {
     const r = await rig();
     await say(r, "ana", republic, "table", "Words that must not be logged.");
     await say(r, "ana", republic, "table", "   ");
-    expect(JSON.stringify(r.logs)).not.toContain("must not be logged");
+    expect(JSON.stringify(r.logs)).not.toContain("must not be logged"); // wording-ok: author or tool message, fixture or id, not player wording
     expect(r.logs.some((line) => line.outcome === "bad-chat")).toBe(true);
   });
 });

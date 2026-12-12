@@ -55,9 +55,16 @@ export function IosInstallSheet({ onClose, open }: IosInstallSheetProps): JSX.El
     >
       {open ? (
         <>
-          <h2 id={titleId} ref={titleRef} tabIndex={-1}>
-            {t(device === "ipad" ? "pwa.ios.title.ipad" : "pwa.ios.title.iphone")}
-          </h2>
+          <div className="sheet-head">
+            <h2 id={titleId} ref={titleRef} tabIndex={-1}>
+              {t(device === "ipad" ? "pwa.ios.title.ipad" : "pwa.ios.title.iphone")}
+            </h2>
+            <button aria-label={t("pwa.ios.close")} className="card-close" onClick={onClose} type="button">
+              <svg aria-hidden="true" className="shell-icon" focusable="false" viewBox="0 0 24 24">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
           <ol className="install-steps">
             <li>
               {t("pwa.ios.step1")}
@@ -68,9 +75,6 @@ export function IosInstallSheet({ onClose, open }: IosInstallSheetProps): JSX.El
             <li>{t("pwa.ios.step2")}</li>
           </ol>
           <p className="pane-hint">{t("pwa.ios.note")}</p>
-          <button onClick={onClose} type="button">
-            {t("pwa.ios.close")}
-          </button>
         </>
       ) : null}
     </dialog>

@@ -33,7 +33,7 @@ export function amendBuild(draft: TreatyDraft, viewer: FactionId): Build {
  */
 export function accessBuild(scenario: Scenario, viewer: FactionId, crisis: Crisis): Build {
   const counterpart = viewer === crisis.holder ? crisis.other : crisis.holder;
-  const clause: Clause = { from: crisis.holder, territoryIds: [crisis.territoryId], to: crisis.other, type: "passage" };
+  const clause: Clause = { from: crisis.holder, to: crisis.other, type: "passage" };
   const base = emptyBuild([counterpart]);
   if (scenario.diplomacy?.clauses.includes("passage") !== true) return base;
   return viewer === crisis.holder ? { ...base, offers: [clause] } : { ...base, asks: [clause] };

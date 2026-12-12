@@ -36,7 +36,7 @@ function bombersFlying(missions: readonly ("raid" | "support")[]): Scenario {
   };
 }
 
-describe("the computer player's air missions (H5)", () => {
+describe("the computer player's air missions", () => {
   const state = initialGameState(spainWithAir());
 
   it("flies every aircraft that can: bombers raid, fighters intercept, recon looks at the enemy", () => {
@@ -161,7 +161,7 @@ describe("the computer player's air missions (H5)", () => {
   });
 });
 
-describe("the computer player's generals (H5)", () => {
+describe("the computer player's generals", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
 

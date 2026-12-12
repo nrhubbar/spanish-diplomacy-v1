@@ -18,11 +18,10 @@ import type {
 } from "../../engine/types";
 import { formatNumber, t } from "../../i18n";
 import "../../i18n/en/card";
-import { groupFigures } from "./army";
 import { signedResourceAmount } from "../economy/amounts";
 import { dieEffect, type DieKind } from "../battle/dieEffects";
 import { factionName, listNames } from "../words/names";
-import { groundHere } from "./forces";
+import { fightingFigures, groundHere } from "./forces";
 
 /**
  * The top of a place's card: who holds it and the contested line, and the facts grid (each
@@ -251,7 +250,7 @@ export function factGrid(
 ): readonly Fact[] {
   const here = groundHere(scenario, view, territoryId);
   const own = here.filter((unit) => unit.factionId === factionId);
-  const figures = groupFigures(scenario, view, own.length > 0 ? own : here);
+  const figures = fightingFigures(scenario, view, own.length > 0 ? own : here, territoryId);
   return [
     { kind: "attack", label: t("card.factAttack"), note: t("card.note.attack"), value: String(figures.attack) },
     { kind: "defence", label: t("card.factDefence"), note: t("card.note.defence"), value: String(figures.defence) },

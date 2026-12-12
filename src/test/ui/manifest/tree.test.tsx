@@ -19,6 +19,7 @@ import {
 } from "./harness";
 import { t } from "../../../main/i18n";
 import "../../../main/i18n/en/manifestScreen";
+import "../../../main/i18n/en/manifest";
 
 beforeEach(() => {
   localStorage.clear();
@@ -72,14 +73,14 @@ describe("the tree", () => {
 
   it("opens an item's details under the tree, and Start plans the order", async () => {
     const { store, tree, user } = await drawn();
-    expect(screen.getByText("Tap an item to see its price and what it needs.")).toBeInTheDocument();
+    expect(screen.getByText(t("manifestScreen.hint"))).toBeInTheDocument();
     fireEvent.click(node(tree, "Parade drill, available, 1 turn"));
     expect(screen.getByRole("region", { name: "Parade drill" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: t("manifestScreen.start") }));
     expect(planOf(store)).toHaveLength(1);
     expect(node(tree, "Parade drill, starts this turn, ready on turn 1")).toBeDefined();
     await user.click(screen.getByRole("button", { name: t("manifestScreen.close") }));
-    expect(screen.getByText("Tap an item to see its price and what it needs.")).toBeInTheDocument();
+    expect(screen.getByText(t("manifestScreen.hint"))).toBeInTheDocument();
   });
 
   it("starts at a level that shows names, and the buttons change the view and the level", async () => {
@@ -150,14 +151,18 @@ describe("the tree", () => {
       fireEvent.click(node(tree, "Parade drill, available, 1 turn"));
       const panel = screen.getByRole("region", { name: "Parade drill" });
       expect(panel).toHaveAttribute("data-compact", "true");
-      expect(panel).not.toHaveTextContent("Recruits march in step");
+      expect(panel).not.toHaveTextContent(
+        t("manifest.need.hasBuildingIn", { building: "Recruits march", territory: "step" })
+      );
       expect(document.querySelector(".manifest")).toHaveAttribute("data-open", "compact");
       await user.click(within(panel).getByRole("button", { name: t("manifestScreen.start") }));
       expect(planOf(store)).toHaveLength(1);
       await user.click(screen.getByRole("button", { name: t("manifestScreen.takeBackLabel") }));
       expect(planOf(store)).toHaveLength(0);
       await user.click(screen.getByRole("button", { name: "Details" }));
-      expect(screen.getByRole("region", { name: "Parade drill" })).toHaveTextContent("Recruits march in step");
+      expect(screen.getByRole("region", { name: "Parade drill" })).toHaveTextContent(
+        t("manifest.need.hasBuildingIn", { building: "Recruits march", territory: "step" })
+      );
       expect(document.querySelector(".manifest")).toHaveAttribute("data-open", "true");
       await user.click(screen.getByRole("button", { name: "Less" }));
       expect(screen.getByRole("region", { name: "Parade drill" })).toHaveAttribute("data-compact", "true");
@@ -172,9 +177,9 @@ describe("the tree", () => {
       const { tree } = await drawn(withFunds(started(), 0));
       fireEvent.click(node(tree, "Infiltration tactics, available, 1 turn"));
       expect(screen.getByRole("button", { name: t("manifestScreen.start") })).toHaveAttribute("aria-disabled", "true");
-      expect(screen.getByText("Not enough Funds.")).toBeInTheDocument();
+      expect(screen.getByText(t("manifest.refusal.short", { resources: "Funds" }))).toBeInTheDocument();
       fireEvent.click(node(tree, "Volunteer columns, locked"));
-      expect(screen.getByText("Needs Parade drill.")).toBeInTheDocument();
+      expect(screen.getByText(t("manifest.refusal.locked", { conditions: "Parade drill" }))).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: t("manifestScreen.start") })).toBeNull();
     } finally {
       delete document.documentElement.dataset["size"];

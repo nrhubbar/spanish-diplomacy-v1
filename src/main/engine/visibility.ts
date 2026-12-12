@@ -1,4 +1,5 @@
-import { requireSubTerritory, subTerritoriesOf } from "./lookup";
+import { isSeaZone, requireSubTerritory, subTerritoriesOf } from "./lookup";
+import { seaSight, seenAtSea } from "./sea/sight";
 import { chatView } from "./chat/view";
 import { assertNever } from "./exhaustive";
 import { type AllFields, withoutUndefined } from "./objects";
@@ -28,7 +29,8 @@ import type {
  * items and units in training are hidden, except where the viewer's recon reveals them this
  * turn: a revealed territory shows its holders' balances and its queues and training. The
  * viewer's own reveals stay; other factions' reveals are dropped. Everything on the board
- * (units, control, buildings, development) stays public.
+ * (units, control, buildings, development) stays public, except at sea: units in a sea zone the
+ * viewer does not see are left out (`sea/sight.ts`).
  * With no viewer (a report several local players share) only public information is left.
  */
 export function viewFor(scenario: Scenario, state: GameState, viewer: FactionId | undefined): GameState {
@@ -54,6 +56,9 @@ export function viewFor(scenario: Scenario, state: GameState, viewer: FactionId 
     );
   }
   const { carry } = state;
+  const sight = seaSight(scenario, state, viewer);
+  const hiddenAtSea = (unit: UnitState): boolean =>
+    unit.factionId !== viewer && isSeaZone(scenario, unit.territoryId) && !sight.has(unit.territoryId);
   const visible: AllFields<GameState> = {
     builtLinks: state.builtLinks,
     // The carry is the viewer's own bookkeeping; nobody else's shows.
@@ -83,7 +88,9 @@ export function viewFor(scenario: Scenario, state: GameState, viewer: FactionId 
     ),
     turnNumber: state.turnNumber,
     units: Object.fromEntries(
-      (Object.entries(state.units) as [UnitId, UnitState][]).map(([id, unit]) => [id, unitView(unit)])
+      (Object.entries(state.units) as [UnitId, UnitState][])
+        .filter(([, unit]) => !hiddenAtSea(unit))
+        .map(([id, unit]) => [id, unitView(unit)])
     ),
     weather: state.weather
   };
@@ -132,7 +139,12 @@ function manifestView(manifest: ManifestState | undefined, viewer: FactionId | u
     (Object.entries(manifest.factions) as [FactionId, FactionManifest][]).map(([factionId, entry]) => [
       factionId,
       factionId === viewer
-        ? { done: doneView(entry, true), progress: { ...entry.progress }, slots: [...entry.slots] }
+        ? {
+            done: doneView(entry, true),
+            ...(entry.owing === undefined ? {} : { owing: entry.owing.map((owed) => ({ ...owed })) }),
+            progress: { ...entry.progress },
+            slots: [...entry.slots]
+          }
         : { done: doneView(entry, false), progress: {}, slots: entry.slots.map(() => null) }
     ])
   );
@@ -240,6 +252,8 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
     case "manifest-closed":
     case "manifest-aid":
     case "manifest-granted":
+    case "manifest-trust":
+    case "manifest-owed":
       return { factionIds: [outcome.factionId], scope: "owner" };
     case "manifest-refused":
       return { factionIds: [outcome.order.factionId], scope: "owner" };
@@ -328,6 +342,8 @@ function privacyOf(scenario: Scenario, state: GameState, outcome: TurnOutcome): 
     case "move-held-back":
     case "move-intercepted":
     case "move-transit":
+    case "ships-lost":
+    case "ships-put-to-sea":
     case "no-move":
     case "path-surrender":
     case "pocket-cut":
@@ -389,7 +405,12 @@ export function outcomesFor(
   viewer: FactionId | undefined
 ): readonly TurnOutcome[] {
   const revealed = activeReveals(state, viewer).map((reveal) => reveal.territoryId);
-  return outcomes.filter((outcome) => opens(scenario, state, privacyOf(scenario, state, outcome), viewer, revealed));
+  const sight = seaSight(scenario, state, viewer);
+  return outcomes.filter(
+    (outcome) =>
+      opens(scenario, state, privacyOf(scenario, state, outcome), viewer, revealed) &&
+      seenAtSea(scenario, state, outcome, viewer, sight)
+  );
 }
 
 /** Whose private plans an order carries: purchases, replenishment and recon. Moves and visible actions are public. */
@@ -456,7 +477,12 @@ export function ordersFor(
   viewer: FactionId | undefined
 ): readonly Order[] {
   const revealed = activeReveals(state, viewer).map((reveal) => reveal.territoryId);
-  return orders.filter((order) => opens(scenario, state, orderPrivacy(scenario, state, order), viewer, revealed));
+  const sight = seaSight(scenario, state, viewer);
+  return orders.filter(
+    (order) =>
+      opens(scenario, state, orderPrivacy(scenario, state, order), viewer, revealed) &&
+      seenAtSea(scenario, state, order, viewer, sight)
+  );
 }
 
 /** Whether the viewer's recon reveals this territory now (a viewer's state from `viewFor` keeps only its own reveals). */

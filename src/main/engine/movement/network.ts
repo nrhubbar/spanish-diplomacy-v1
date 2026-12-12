@@ -1,6 +1,6 @@
 import { findTypeOfUnit, onGroundBoard } from "../units/lookup";
 import { passageOpen } from "../diplomacy/passage";
-import { capitalOf, neighborsOf, requireBuilding, subTerritoriesOf } from "../lookup";
+import { capitalOf, isSeaZone, neighborsOf, requireBuilding, subTerritoriesOf } from "../lookup";
 import { linksOf, railOn, railRank, territoryOfSub } from "../network/links";
 import { holdsWhole as partitionHoldsWhole } from "../partition/holders";
 import { isSeaRouteClosed } from "../weather";
@@ -323,6 +323,9 @@ export function seaEndPort(
   to: TerritoryId,
   end: TerritoryId
 ): SubTerritoryId | undefined {
+  // A connection to a sea zone names its coast, the sub-territory of the land end.
+  const coast = connectionBetween(scenario, from, to, "sea")?.coast;
+  if (coast !== undefined) return isSeaZone(scenario, end) ? undefined : coast;
   return end === to ? entrySubTerritory(scenario, from, to, "sea") : entrySubTerritory(scenario, to, from, "sea");
 }
 

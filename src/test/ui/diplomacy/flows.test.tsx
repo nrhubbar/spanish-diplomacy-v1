@@ -13,13 +13,7 @@ import { builderOpened, uiScopeChanged } from "../../../main/state/uiSlice";
 import { useDiplomacy } from "../../../main/screens/diplomacy/context";
 import { openDraft, openSide } from "../../../main/screens/diplomacy/nav";
 import DiplomacyScreen from "../../../main/screens/diplomacy/DiplomacyScreen";
-import {
-  groundOf,
-  startClause,
-  wholeGroundOf,
-  groundKey,
-  placesOf
-} from "../../../main/presentation/screens/diplomacy/clauseKit";
+import { groundOf, startClause, placesOf } from "../../../main/presentation/screens/diplomacy/clauseKit";
 import { move, spainM2 } from "../../support/support";
 import {
   inStore,
@@ -61,7 +55,7 @@ async function builderWith(state: GameState = started(), orders: readonly Order[
   act(() => {
     toScreen(openSide(others[0] ?? north));
   });
-  await user.click(screen.getByRole("button", { name: "Propose a treaty" }));
+  await user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
   return { store, user };
 }
 
@@ -69,11 +63,11 @@ describe("leaving the builder", () => {
   it("goes back to the side it came from, to the list from several, and to the draft being changed", async () => {
     const { user } = await builderWith();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("heading", { name: "Northern Insurgent Command" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Propose a treaty" }));
-    await user.selectOptions(screen.getByRole("combobox", { name: /Up to 3 sides/u }), south);
+    expect(screen.getByRole("heading", { name: "Northern Insurgent Command" })).toBeInTheDocument(); // wording-ok: name from the scenario or the app, not catalog wording
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
+    await user.selectOptions(screen.getByRole("combobox", { name: /Up to 3 factions/u }), south);
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: t("diplomacyScreen.sidesHeading") })).toBeInTheDocument();
     cleanup();
     const made = createDraft(spainFull, started(), republic, {
       clauses: [{ amount: 1, from: republic, resourceId: funds, to: north, type: "transfer" }],
@@ -98,7 +92,7 @@ describe("leaving the builder", () => {
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
     expect(screen.queryByRole("button", { name: t("diplomacyScreen.choice.transfer") })).toBeNull();
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
-    await user.click(screen.getByRole("button", { name: "Ground" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.handGround") }));
     const select = within(document.querySelector('[data-clause="hand-ground"]') as HTMLElement).getByRole("combobox");
     await user.selectOptions(select, within(select).getAllByRole("option")[1]?.getAttribute("value") ?? "");
     expect(document.querySelector('[data-clause="hand-ground"]')).not.toBeNull();
@@ -109,7 +103,7 @@ describe("leaving the builder", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    expect(screen.queryByRole("button", { name: "Propose a treaty" })).toBeNull();
+    expect(screen.queryByRole("button", { name: t("diplomacyScreen.propose") })).toBeNull();
   });
 });
 
@@ -141,26 +135,18 @@ describe("a demand's orders", () => {
 });
 
 describe("clauses with places, items and pacts", () => {
-  it("adds and takes out the places of a passage, up to the most the scenario allows", async () => {
+  it("adds Access with no places to name", async () => {
     const { user } = await builderWith();
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
-    await user.click(screen.getByRole("button", { name: "Military Access" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.passage") }));
     const row = document.querySelector('[data-clause="passage"]') as HTMLElement;
-    for (let count = 0; count < 4; count += 1) {
-      const add = within(row).queryByRole("combobox", { name: t("diplomacyScreen.addPlace") });
-      if (add === null) break;
-      await user.selectOptions(add, within(add).getAllByRole("option")[1]?.getAttribute("value") ?? "");
-    }
-    expect(within(row).queryByRole("combobox", { name: t("diplomacyScreen.addPlace") })).toBeNull();
-    const chips = within(row).getAllByRole("button", { name: /^Take out / });
-    expect(chips.length).toBeGreaterThan(1);
-    await user.click(chips[0] as HTMLElement);
+    expect(within(row).queryByRole("combobox")).toBeNull();
   });
 
   it("joins a pact from the table that holds it", async () => {
     const state = pact(started(), [republic, north]);
     const { user } = await builderWith(state);
-    await user.selectOptions(screen.getByRole("combobox", { name: /Up to 3 sides/u }), south);
+    await user.selectOptions(screen.getByRole("combobox", { name: /Up to 3 factions/u }), south);
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.joinPact") }));
     const row = document.querySelector('[data-clause="non-aggression"]') as HTMLElement;
@@ -228,7 +214,9 @@ describe("cards and screens in their other states", () => {
       toScreen(openSide(north));
     });
     // A pact of defence is left with notice or at once; leaving at once is a breach, so the warning asks first.
-    await userEvent.setup().click(screen.getByRole("button", { name: /^Leave now/u }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: new RegExp(`^${t("diplomacyScreen.leaveNow")}`, "u") }));
     await userEvent.setup().click(screen.getByRole("button", { name: t("diplomacyScreen.breachLeave") }));
     await waitFor(() => {
       expect(store.getState().game.view?.state.diplomacy?.intents).toEqual([{ by: republic, how: "now", id: "p1" }]);
@@ -277,7 +265,7 @@ describe("cards and screens in their other states", () => {
         />
       </Provider>
     );
-    expect(screen.getByText(/the sides you wrong/u)).toBeInTheDocument();
+    expect(screen.getByText(/the factions you wrong/u)).toBeInTheDocument();
     view.unmount();
     expect(button).toHaveFocus();
     button.remove();
@@ -296,7 +284,6 @@ describe("the kit where nothing can be filled in", () => {
 
   it("has no ground, no passage and no target to start from", () => {
     expect(startClause(kit(), "offer", "hand-ground")).toBeUndefined();
-    expect(startClause(kit(), "offer", "passage")).toBeUndefined();
     expect(startClause(kit(), "ask", "joint-attack")).toBeUndefined();
     expect(startClause(kit(), "ask", "act-for-me")).toBeUndefined();
     expect(placesOf(bare)).toEqual([]);
@@ -305,10 +292,7 @@ describe("the kit where nothing can be filled in", () => {
 
   it("reads ground whole where a scenario has no districts, and keys a district by itself", () => {
     const flat = spainM2();
-    expect(groundOf(flat, started(), republic).every((ground) => ground.subTerritoryId === undefined)).toBe(true);
-    expect(wholeGroundOf(flat, started(), republic).length).toBeGreaterThanOrEqual(0);
-    expect(groundKey({ subTerritoryId: "x" as never, territoryId: "y" as never })).toBe("x");
-    expect(groundKey({ territoryId: "y" as never })).toBe("y");
+    expect(groundOf(flat, started(), republic).length).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -319,12 +303,12 @@ describe("the tab across turns and in scenarios with other limits", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    expect(screen.getByRole("heading", { name: "Northern Insurgent Command" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Northern Insurgent Command" })).toBeInTheDocument(); // wording-ok: name from the scenario or the app, not catalog wording
     // The session's turn moves on (the `ui` slice follows it, `uiScopeMiddleware`).
     act(() => {
       store.dispatch(uiScopeChanged({ ...store.getState().ui.scope, turn: 2 }));
     });
-    expect(screen.getByRole("heading", { name: "Other sides" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: t("diplomacyScreen.sidesHeading") })).toBeInTheDocument();
   });
 
   it("offers no demand where a scenario lets none carry orders", () => {
@@ -339,7 +323,7 @@ describe("the tab across turns and in scenarios with other limits", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    expect(screen.getByRole("button", { name: "Propose a treaty" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("diplomacyScreen.propose") })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: t("diplomacyScreen.demand") })).toBeNull();
   });
 
@@ -349,7 +333,7 @@ describe("the tab across turns and in scenarios with other limits", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    await user.click(screen.getByRole("button", { name: "Propose a treaty" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.opinionsHeading") }));
     expect(screen.getByText(t("diplomacyScreen.opinionsNone"))).toBeInTheDocument();
   });

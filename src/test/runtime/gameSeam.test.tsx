@@ -28,6 +28,9 @@ import { createShellStore } from "../../main/state/shellStore";
 import { gamePartsFor } from "../../main/state/store";
 import { spainId, testRegistry } from "../support/support";
 import { flushPromises } from "../support/flush";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/home";
+import "../../main/i18n/en/app";
 
 /** The idle warm-up runs only when a test asks for it: on its own it would race the screen's first load on a real timer. */
 const neverIdle = (): void => undefined;
@@ -117,7 +120,6 @@ describe("the store without the game", () => {
     expect(store.getState().game.session).toEqual({ assignments, phase: "setup", scenarioId: spainId });
     expect(store.getState().display.size).toBe("large");
     expect(store.getState().standing).toEqual({ dugIn: [] });
-    expect(store.getState().briefing).toEqual({ autoOpenedFor: [] });
     expect(store.getState().mapLayers.chosen.length).toBeGreaterThan(0);
     store.dispatch(chooseScenario(spainId));
     store.dispatch(startGame());
@@ -292,13 +294,13 @@ describe("the Start screen before the game has loaded", () => {
     const note = screen.getByRole("status");
     expect(note).toBeEmptyDOMElement();
     await user.click(screen.getByRole("button", { name: "Local" }));
-    expect(note).toHaveTextContent("Setting up the board.");
+    expect(note).toHaveTextContent(t("home.loading.board"));
     expect(store.getState().game.session.phase).toBe("idle");
     await act(async () => {
       finish();
       await seam.load();
     });
-    expect(await screen.findByRole("heading", { name: "Choose the players" })).toBeVisible();
+    expect(await screen.findByRole("heading", { name: t("app.setup.title") })).toBeVisible();
     expect(store.getState().game.session.phase).toBe("setup");
   });
 
@@ -310,8 +312,8 @@ describe("the Start screen before the game has loaded", () => {
     await user.click(screen.getByRole("button", { name: "Local" }));
     expect(await screen.findByText(/could not be loaded/u)).toBeVisible();
     net.goOnline();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("heading", { name: "Choose the players" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("heading", { name: t("app.setup.title") })).toBeVisible();
   });
 
   it("leaves a player who went to Settings meanwhile where they are", async () => {
@@ -359,9 +361,9 @@ describe("the Start screen before the game has loaded", () => {
       </Provider>
     );
     expect(await screen.findByText(/could not be loaded/u)).toBeVisible();
-    expect(screen.queryByText("This screen could not be shown")).toBeNull();
+    expect(screen.queryByText(t("home.error.title"))).toBeNull();
     net.goOnline();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
     // The game loads this time; the online screens then render without their provider here, which is no business of the gate's.
     await waitFor(() => {
       expect(screen.queryByText(/could not be loaded/u)).toBeNull();
@@ -411,7 +413,7 @@ describe("the Start screen before the game has loaded", () => {
     await user.click(create);
     expect(guide).toHaveAttribute("aria-busy", "true");
     expect(create).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("status")).toHaveTextContent("Setting up the board.");
+    expect(screen.getByRole("status")).toHaveTextContent(t("home.loading.board"));
     await act(async () => {
       release();
       await seam.load();
@@ -454,9 +456,9 @@ describe("the Start screen before the game has loaded", () => {
     });
     const user = startScreen(seam, store);
     await user.click(screen.getByRole("button", { name: "Local" }));
-    expect(await screen.findByRole("button", { name: "Try again" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Reload" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("button", { name: "Reload" })).toBeVisible();
   });
 
@@ -471,7 +473,7 @@ describe("the Start screen before the game has loaded", () => {
       expect(net.calls()).toBeGreaterThan(0);
     });
     await act(flushPromises);
-    expect(screen.queryByText("This screen could not be shown")).toBeNull();
+    expect(screen.queryByText(t("home.error.title"))).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Credits" })).toBeVisible();
     expect(screen.queryByText(/geoBoundaries/)).toBeNull();
     net.goOnline();
@@ -493,7 +495,7 @@ describe("the Start screen before the game has loaded", () => {
     );
     expect(await screen.findByText(/could not be loaded/u)).toBeVisible();
     online = true;
-    await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByText("The screen.")).toBeVisible();
   });
 });

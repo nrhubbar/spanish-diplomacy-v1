@@ -9,12 +9,14 @@ import {
   outcomesByFaction
 } from "../../main/presentation/screens/report/factions";
 import { faction, spainWithAir, territory, unit } from "../support/support";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/summary";
 
 const republic = faction("republic");
 const sub = (id: string): SubTerritoryId => id as SubTerritoryId;
 const hospital = { buildingId: "hospital" as BuildingId, kind: "building" as const };
 
-describe("U10: the report by faction", () => {
+describe("the report by faction", () => {
   const scenario = spainWithAir();
   const state = initialGameState(scenario);
   const militiaId = raisedUnitId(republic, "militia-column" as UnitTypeId, 3);
@@ -76,7 +78,9 @@ describe("U10: the report by faction", () => {
   });
 
   it("titles and counts each faction's part", () => {
-    expect(factionReportTitle(scenario, republic, republic)).toBe("Republican Government (you)");
+    expect(factionReportTitle(scenario, republic, republic)).toBe(
+      t("summary.scoreYou", { side: "Republican Government" })
+    );
     expect(factionReportTitle(scenario, republic, faction("south"))).toBe("Republican Government");
     expect(factionReportTitle(scenario, undefined, republic)).toBe("Other events");
     expect(eventCount(1)).toBe("1 event");

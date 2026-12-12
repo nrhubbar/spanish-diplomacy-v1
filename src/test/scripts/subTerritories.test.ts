@@ -159,7 +159,7 @@ const containing = (point: Point): string[] =>
   [...parts].filter(([, partRingList]) => containsPoint(partRingList, point)).map(([id]) => id);
 
 describe("sub-territory ids", () => {
-  it("are exactly the agreed D8 list, everywhere", () => {
+  it("are exactly the agreed list, everywhere", () => {
     const sorted = [...d8].sort();
     expect(Object.keys(entries).sort()).toEqual(sorted);
     expect(Object.keys(subTerritoryConfig).sort()).toEqual(sorted);

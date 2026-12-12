@@ -27,7 +27,7 @@ function Card({ hold }: { readonly hold: boolean }): JSX.Element {
   );
 }
 
-describe("a pressed control holds still (Revision 2, Revision 3 item 12)", () => {
+describe("a pressed control holds still", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();

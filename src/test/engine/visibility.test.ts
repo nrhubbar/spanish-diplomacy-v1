@@ -54,7 +54,7 @@ function busyState(): GameState {
   };
 }
 
-describe("per-viewer state ($6, U4)", () => {
+describe("per-viewer state", () => {
   it("hides other factions' balances, queues and training", () => {
     const view = viewFor(scenario, busyState(), faction("red"));
     expect(Object.keys(view.treasuries)).toEqual(["red"]);
@@ -86,7 +86,7 @@ describe("per-viewer state ($6, U4)", () => {
   });
 });
 
-describe("order planner stubs (H5)", () => {
+describe("order planner stubs", () => {
   it("plan no orders until their slices land", () => {
     const context: PlanningContext = {
       factionId: faction("red"),

@@ -29,6 +29,7 @@ import { BattleRoll } from "../../main/screens/report/BattleRoll";
 import { army, madridRepulsed, resistance, side } from "../support/battleFixtures";
 import { faction, spainWithAir, territory } from "../support/support";
 import "../../main/i18n/en/app";
+import "../../main/i18n/en/card";
 
 const minus = "\u2212";
 const dot = "\u00b7";
@@ -71,7 +72,7 @@ function grade(
 
 const none = { demoralized: "none", lossPercent: 0 } as const;
 
-describe("d20 grades in words (D1, D2, D8)", () => {
+describe("d20 grades in words", () => {
   const scenario = spainWithAir();
 
   it("tells battles from other outcomes", () => {
@@ -153,7 +154,7 @@ describe("d20 grades in words (D1, D2, D8)", () => {
   });
 });
 
-describe("modifier names and odds words (C15, A2, D5, D7)", () => {
+describe("modifier names and odds words", () => {
   const scenario = spainWithAir();
   const general = "jose-miaja" as GeneralId;
 
@@ -220,7 +221,7 @@ describe("modifier names and odds words (C15, A2, D5, D7)", () => {
   });
 });
 
-describe("the d20 battle card's roll (D8)", () => {
+describe("the d20 battle card's roll", () => {
   const scenario = spainWithAir();
 
   it("shows the odds, the die, every term, the score and the column's bands", () => {
@@ -233,7 +234,7 @@ describe("the d20 battle card's roll (D8)", () => {
       within(ledger)
         .getAllByRole("rowheader")
         .map((cell) => cell.textContent)
-    ).toEqual(["Dug in, level 2", "Popular resistance", "Total"]);
+    ).toEqual([t("card.dieWorks", { level: "2" }), "Popular resistance", "Total"]);
     // Each effect's value is a die chip; the total stays a number.
     expect(
       [...ledger.querySelectorAll(".roll-ledger-value")].map((cell) => [
@@ -246,7 +247,7 @@ describe("the d20 battle card's roll (D8)", () => {
       [undefined, `${minus}3`]
     ]);
     expect(container.querySelector(".battle-outcome")).toHaveTextContent(/^Outcome: 9$/u);
-    const table = screen.getByRole("table", { name: "What each score does at 2:1" });
+    const table = screen.getByRole("table", { name: t("battle.bandsCaption", { column: "2:1" }) });
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.length).toBe(battleBands(scenario, battle).length);
     const current = rows.filter((row) => row.getAttribute("aria-current") === "true");

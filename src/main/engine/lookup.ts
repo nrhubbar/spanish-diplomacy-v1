@@ -22,7 +22,8 @@ import type {
   UnitId,
   UnitState,
   UnitTypeDefinition,
-  UnitTypeId
+  UnitTypeId,
+  WeatherZoneId
 } from "./types";
 
 /**
@@ -35,6 +36,26 @@ export function requireFaction(scenario: Scenario, id: FactionId): FactionDefini
 
 export function requireTerritory(scenario: Scenario, id: TerritoryId): TerritoryDefinition {
   return required(scenario.index.territories.get(id), "territory", id);
+}
+
+/** Whether a place is a sea zone rather than a territory. */
+export function isSeaZone(scenario: Scenario, id: TerritoryId): boolean {
+  return scenario.index.seaZones.has(id);
+}
+
+/** The weather zone of a territory or of a sea zone, when the scenario has weather. */
+export function weatherZoneOf(scenario: Scenario, id: TerritoryId): WeatherZoneId | undefined {
+  return (scenario.index.seaZones.get(id) ?? scenario.index.territories.get(id))?.weatherZoneId;
+}
+
+/** Every place a unit may stand: the territories in scenario order, then the sea zones. */
+export function placeIds(scenario: Scenario): readonly TerritoryId[] {
+  return [...scenario.territories.map((territory) => territory.id), ...scenario.seaZones.map((zone) => zone.id)];
+}
+
+/** A territory's or a sea zone's name. */
+export function placeName(scenario: Scenario, id: TerritoryId): string {
+  return scenario.index.seaZones.get(id)?.name ?? requireTerritory(scenario, id).name;
 }
 
 export function requireSubTerritory(scenario: Scenario, id: SubTerritoryId): SubTerritoryDefinition {

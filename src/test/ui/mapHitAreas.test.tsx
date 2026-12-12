@@ -76,7 +76,7 @@ function tapThieves(surface: HTMLElement): readonly string[] {
     .map((each) => `${each.tagName.toLowerCase()}.${each.getAttribute("class") ?? ""}`);
 }
 
-describe("Revision 4: a tap on a place reaches it (items 1 and 5)", () => {
+describe("a tap on a place reaches it", () => {
   it("lets every tap through the air layer, the leader lines, the pins and the stacks to the place beneath", async () => {
     const surface = await renderSpain({
       ...staticMapView,

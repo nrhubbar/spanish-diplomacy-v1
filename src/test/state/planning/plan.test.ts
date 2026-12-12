@@ -45,6 +45,8 @@ import {
 } from "../../../main/state/planning";
 import { draftOf } from "../../support/drafts";
 import { faction, move, spainId, spainWithAir, territory, testGame, told, unit } from "../../support/support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/feedback";
 
 /** The plan, keyed, apart from the cursor. */
 
@@ -228,11 +230,11 @@ describe("the order-given feedback", () => {
     const at = territory("aragon");
     const units = [unit("rep-wad-ras-1"), unit("rep-covadonga-4")];
     expect(told(scenario, { code: "order-given", order: "move", territoryId: at, unitIds: units })).toBe(
-      "2 units ordered to Aragón."
+      t("feedback.moveGiven", { count: 2, place: "Aragón" })
     );
     expect(
       told(scenario, { code: "order-given", order: "withdraw", territoryId: at, unitIds: units.slice(0, 1) })
-    ).toBe("1 unit falls back to Aragón.");
+    ).toBe(t("feedback.withdrawGiven", { count: 1, place: "Aragón" }));
     expect(
       told(scenario, {
         code: "order-given",
@@ -247,7 +249,7 @@ describe("the order-given feedback", () => {
   });
 });
 
-describe("Remove (U-15): the one way to take an order out", () => {
+describe("Remove: the one way to take an order out", () => {
   const scenario = spainWithAir();
   const start = initialGameState(scenario);
   const state: GameState = {

@@ -2,6 +2,7 @@ import { onGroundBoard } from "../units/lookup";
 import type { NonEmptyArray } from "../objects";
 import { compareIds } from "../board";
 import { atWar } from "../diplomacy/trust";
+import { isSeaZone } from "../lookup";
 import { holdsWhole } from "../partition/holders";
 import type { Crisis, FactionId, GameState, Scenario, TerritoryId, UnitState } from "../types";
 
@@ -86,21 +87,14 @@ export function splitDefence(defence: number, attacks: readonly number[]): reado
 export function hasMilitaryAccess(
   board: Pick<GameState, "diplomacy" | "turnNumber">,
   grantor: FactionId,
-  grantee: FactionId,
-  territoryId: TerritoryId
+  grantee: FactionId
 ): boolean {
   if (grantor === grantee) return false;
   return (board.diplomacy?.treaties ?? []).some(
     (treaty) =>
       treaty.signedTurn <= board.turnNumber &&
       board.turnNumber <= treaty.endTurn &&
-      treaty.clauses.some(
-        (clause) =>
-          clause.type === "passage" &&
-          clause.from === grantor &&
-          clause.to === grantee &&
-          clause.territoryIds.includes(territoryId)
-      )
+      treaty.clauses.some((clause) => clause.type === "passage" && clause.from === grantor && clause.to === grantee)
   );
 }
 
@@ -112,19 +106,12 @@ export function hasMilitaryAccess(
 export function secretAccess(
   board: Pick<GameState, "diplomacy" | "turnNumber">,
   grantor: FactionId,
-  grantee: FactionId,
-  territoryId: TerritoryId
+  grantee: FactionId
 ): boolean {
   const giving = (board.diplomacy?.treaties ?? [])
     .filter((treaty) => treaty.signedTurn <= board.turnNumber && board.turnNumber <= treaty.endTurn)
     .flatMap((treaty) =>
-      treaty.clauses.filter(
-        (clause) =>
-          clause.type === "passage" &&
-          clause.from === grantor &&
-          clause.to === grantee &&
-          clause.territoryIds.includes(territoryId)
-      )
+      treaty.clauses.filter((clause) => clause.type === "passage" && clause.from === grantor && clause.to === grantee)
     );
   return giving.length > 0 && giving.every((clause) => clause.secret === true);
 }
@@ -147,18 +134,13 @@ export function hostOf(
   territoryId: TerritoryId
 ): FactionId | undefined {
   const grantors = (board.diplomacy?.treaties ?? []).flatMap((treaty) =>
-    treaty.clauses.flatMap((clause) =>
-      clause.type === "passage" && clause.to === factionId && clause.territoryIds.includes(territoryId)
-        ? [clause.from]
-        : []
-    )
+    treaty.clauses.flatMap((clause) => (clause.type === "passage" && clause.to === factionId ? [clause.from] : []))
   );
   if (grantors.length === 0) return undefined;
   return [...new Set(grantors)]
     .sort(compareIds)
     .find(
-      (grantor) =>
-        holdsWhole(scenario, board, territoryId, grantor) && hasMilitaryAccess(board, grantor, factionId, territoryId)
+      (grantor) => holdsWhole(scenario, board, territoryId, grantor) && hasMilitaryAccess(board, grantor, factionId)
     );
 }
 
@@ -188,7 +170,7 @@ export function guestSidesAt(
     .filter((crisis) => crisis.territoryId === territoryId && present.includes(crisis.holder))
     .map((crisis) => crisis.other);
   if ((board.diplomacy?.treaties.length ?? 0) === 0) return new Set(disputing);
-  const granted = (from: FactionId, to: FactionId): boolean => hasMilitaryAccess(board, from, to, territoryId);
+  const granted = (from: FactionId, to: FactionId): boolean => hasMilitaryAccess(board, from, to);
   // This turn's battle names the holder first: with access both ways, the treaties alone cannot say who hosts whom.
   const held = board.heldThisTurn?.[territoryId];
   const heldHere = held !== undefined && present.includes(held) ? held : undefined;
@@ -214,7 +196,10 @@ export function hostileGround<Unit extends UnitState>(
   board: SidesBoard & Pick<GameState, "raised">,
   units: readonly Unit[]
 ): readonly Unit[] {
-  const ground = units.filter((unit) => onGroundBoard(scenario, board.raised, unit.id));
+  // Armies at sea hold nothing and contest nothing: what happens at sea is the sea rules' (`sea/battles.ts`).
+  const ground = units.filter(
+    (unit) => onGroundBoard(scenario, board.raised, unit.id) && !isSeaZone(scenario, unit.territoryId)
+  );
   if ((board.diplomacy?.treaties.length ?? 0) === 0 && crisesOf(board).length === 0) return ground;
   const places = new Map<TerritoryId, FactionId[]>();
   for (const unit of ground)

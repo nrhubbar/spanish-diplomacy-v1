@@ -2,8 +2,8 @@ import { addMessages } from "../index";
 
 /**
  * The turn report's lines: moves, contested ground, building, recruiting, generals, morale and
- * weather. Each row sits under its side's heading, so a row names no side of its own unless the
- * side is the news. Past tense, one fact per sentence, no colon-and-clause.
+ * weather. Each row sits under its faction's heading, so a row names no faction of its own unless the
+ * faction is the news. Past tense, one fact per sentence, no colon-and-clause.
  */
 export const report = addMessages({
   "report.noUnits": "{side} had no units to order.",
@@ -65,12 +65,16 @@ export const report = addMessages({
   "report.leg": "{place} ({mode})",
   "report.travelled": "{units} travelled {route}.",
   "report.stayed": "{units} stayed in {from}. {reason}",
+  "report.shipsPutToSea":
+    "{units} {count, plural, one {was} other {were}} no longer welcome in the port at {from} and put to sea in {to}.",
+  "report.shipsLost": "{units} {count, plural, one {was} other {were}} lost when the port at {place} fell.",
   "report.tooFar": "{to} was too far to reach this turn.",
   "report.trainsFull": "The trains at {station} were full.",
   "report.trainsShort":
     "The trains at {station} had {left, plural, one {# place} other {# places}} for {places} units.",
   "report.portFull": "The port at {to} had no room left.",
   "report.laneUsed": "The sea lane to {to} already carried a landing.",
+  "report.fleetInTheWay": "An enemy fleet barred the way to {to}.",
   "report.cannotFight": "With no fighting unit, it could not enter {to} alone.",
   "report.intercepted":
     "{units} stopped in {at} on the way to {to}. {sides} entered it, so {count, plural, one {it} other {they}} will defend it.",

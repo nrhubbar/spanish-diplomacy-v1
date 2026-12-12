@@ -19,6 +19,8 @@ import type {
 } from "../../../main/engine/types";
 import { faction, spainWithAir, unit, withoutUpkeep } from "../../support/support";
 import { pinned } from "../../support/pinned";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/common";
 
 /** Replenish prices with a per-faction carry; the Hospital and the Depot. */
 
@@ -55,7 +57,7 @@ function short(
 const ofKind = <Kind extends TurnOutcome["kind"]>(outcomes: readonly TurnOutcome[], kind: Kind) =>
   outcomes.filter((outcome): outcome is Extract<TurnOutcome, { kind: Kind }> => outcome.kind === kind);
 
-describe("Replenish prices carry their fractions (B2, D28.3)", () => {
+describe("Replenish prices carry their fractions", () => {
   it("a small top-up owes its true share and pays no whole point until the carry adds up", () => {
     const { state, unit: regiment } = short(100);
     const quote = replenishQuote(scenario, state, regiment)!;
@@ -65,7 +67,7 @@ describe("Replenish prices carry their fractions (B2, D28.3)", () => {
     expect(quote.men).toBe(100);
     // The card and the report say so rather than "nothing".
     expect(replenishPriceLabel(scenario, priceReplenishments(scenario, state, republic, [regiment]).total)).toBe(
-      "under a point, added to later orders"
+      t("common.underAPoint")
     );
     expect(replenishPriceLabel(scenario, amount(1, 0))).toBe("1 Funds");
   });
@@ -141,7 +143,7 @@ describe("Replenish prices carry their fractions (B2, D28.3)", () => {
   });
 });
 
-describe("the Hospital and the Depot do different things (D28.1)", () => {
+describe("the Hospital and the Depot do different things", () => {
   const missing = 700;
   const quoteWith = (buildings: readonly string[]) =>
     replenishQuote(scenario, short(missing, buildings).state, short(missing, buildings).unit)!;

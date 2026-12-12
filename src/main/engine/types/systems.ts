@@ -27,6 +27,8 @@ export interface GradeDefinition {
 export interface D20Modifiers {
   /** An amphibious assault (negative). */
   readonly amphibious: number;
+  /** An army at sea attacked by a fleet, from the army's view (negative). Absent: 0. */
+  readonly atSeaDefence?: number;
   /** City barricades, for the defender. */
   readonly barricades: number;
   /** Per halving of the odds below 1:1 (positive, subtracted). */
@@ -289,6 +291,8 @@ export interface AiMotives {
 
 /** Diplomacy, the computer players' data: shared numbers, then each faction's motives. */
 export interface AiDiplomacyRules {
+  /** Cut-offs for the computer players' treaty choices; any left out takes its default. */
+  readonly thresholds?: Partial<AiThresholds>;
   readonly breaks: {
     /** Turns before the first break at which a break costs extra; `earlyBonus` is added to what a break must gain. */
     readonly earlyBonus: number;
@@ -383,4 +387,26 @@ export interface AiDiplomacyRules {
     /** After this many yes answers to the same side in the window, it refuses its demands outright. */
     readonly refuseAfter: number;
   };
+}
+
+/** The cut-offs the computer players' treaty choices turn on (`ai.diplomacy.thresholds`). */
+export interface AiThresholds {
+  /** Trust below which another side counts as cold toward it. */
+  readonly coldTrust: number;
+  /** Hostility at or above which a side counts as an enemy. */
+  readonly enemyLevel: number;
+  /** Fear at or above which it seeks peace. */
+  readonly fearLevel: number;
+  /** Trust at or above which another side counts as a friend. */
+  readonly friendTrust: number;
+  /** Hostility at or above which it asks for passage through the holder's ground. */
+  readonly hatedLevel: number;
+  /** Chance each turn that it weighs trading an item. */
+  readonly tradeItemOdds: number;
+  /** The most of one resource a drafted treaty asks or offers. */
+  readonly transferCap: number;
+  /** Chance each turn that a drafted ultimatum is sent. */
+  readonly ultimatumOdds: number;
+  /** Trust at or above which another side counts as warm toward it. */
+  readonly warmTrust: number;
 }

@@ -79,6 +79,7 @@ export default async function setup(project: TestProject): Promise<() => void> {
       maxActors: target.people.length,
       minGapMs: 120,
       realTimers: target.realTimers,
+      seeds: false,
       socket: target.socketUrl !== undefined
     };
     const provided: Provided = {
@@ -121,7 +122,7 @@ export default async function setup(project: TestProject): Promise<() => void> {
   }
   project.provide("target", {
     baseUrl: main.value.url,
-    capabilities: { fastClock: true, maxActors: 8, minGapMs: 0, realTimers: false, socket: true },
+    capabilities: { fastClock: true, maxActors: 8, minGapMs: 0, realTimers: false, seeds: true, socket: true },
     downUrl: down.value.url,
     fastUrl: fast.value.url,
     orderedUrl: ordered.value.url,

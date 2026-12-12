@@ -34,6 +34,7 @@ import {
   type DetailRequest,
   levelsOf,
   nameRequests,
+  nameBox,
   nameWidth,
   settleDetail
 } from "./detail";
@@ -133,6 +134,8 @@ export function MapLayers({
   });
   const borders = showsSubTerritoryBorders(camera.zoom, layers);
   const showBattles = layers.includes("battles");
+  // With Units off no marker is drawn, so none takes room from a name.
+  const showUnits = layers.includes("units");
   const battleMarks = useMemo(
     () =>
       showBattles
@@ -194,7 +197,7 @@ export function MapLayers({
   const strongest = useMemo(() => strongestForce(markers.list), [markers]);
   const requests = useMemo(
     () =>
-      markers.list.map((marker): DetailRequest => ({
+      (showUnits ? markers.list : []).map((marker): DetailRequest => ({
         minimum: minimumPipsSize(marker, markerMetrics),
         own: marker.rows.some((row) => row.factionId === viewer),
         sizes: {
@@ -209,7 +212,7 @@ export function MapLayers({
         strength: marker.rows.reduce((sum, row) => sum + row.attack + row.defence, 0),
         territoryId: marker.territoryId
       })),
-    [fit, map, markerMetrics, markers, strongest, viewer]
+    [fit, map, markerMetrics, markers, showUnits, strongest, viewer]
   );
   const labels = useMemo(
     () => nameRequests(scenarioPackage, fit, game, level, markerMetrics.text, viewer),
@@ -281,7 +284,7 @@ export function MapLayers({
   }, [detail]);
   const { hiddenNames, hiddenOrnaments, placements } = detail;
   const landLabels = labelObstacles(scenarioPackage, level, toScreen, hiddenNames, markerMetrics.text);
-  const drawn = placements.filter((placement) => placement.level < 4);
+  const drawn = showUnits ? placements.filter((placement) => placement.level < 4) : [];
   const iconRects = battleIconRects(battleMarks, toScreen);
   const markerRects = [...drawn.map((placement) => screenBox(placement.box, toScreen)), ...iconRects];
   // Notes 1 and 6: each attack box along its line, clear of the markers where the line leaves room.
@@ -408,25 +411,29 @@ export function MapLayers({
         rows={boxRows}
         viewport={viewport}
       />
-      <MarkerLayer
-        describe={describeMarker}
-        {...(dragsFrom === undefined ? {} : { drag: { hint: dragHint.marker, unitIds: dragsFrom } })}
-        markers={markers.byTerritory}
-        metrics={markerMetrics}
-        placements={placements}
-        selectedTerritoryId={selected}
-        strongest={strongest}
-        toScreen={toScreen}
-        viewport={viewport}
-      />
-      <UnitStackLayer
-        card={cardOf}
-        columns={columns}
-        describe={describeStack}
-        hint={dragHint.card}
-        name={describeUnit}
-        stacks={stacks}
-      />
+      {showUnits ? (
+        <>
+          <MarkerLayer
+            describe={describeMarker}
+            {...(dragsFrom === undefined ? {} : { drag: { hint: dragHint.marker, unitIds: dragsFrom } })}
+            markers={markers.byTerritory}
+            metrics={markerMetrics}
+            placements={placements}
+            selectedTerritoryId={selected}
+            strongest={strongest}
+            toScreen={toScreen}
+            viewport={viewport}
+          />
+          <UnitStackLayer
+            card={cardOf}
+            columns={columns}
+            describe={describeStack}
+            hint={dragHint.card}
+            name={describeUnit}
+            stacks={stacks}
+          />
+        </>
+      ) : null}
       {view.destinationPins === undefined ? null : (
         <DestinationPinLayer
           counters={markerRects}
@@ -476,8 +483,8 @@ function ringAvoids(
   const entry = map.territories.get(territoryId);
   if (entry === undefined || hidden.has(territoryId)) return boxes;
   const point = toScreen(entry.label);
-  const width = nameWidth(territoryName(scenario, territoryId), labelPx);
-  return [{ height: labelPx * 1.3, width, x: point.x - width / 2, y: point.y - labelPx * 0.93 }, ...boxes];
+  const { ascent, descent, width } = nameBox(territoryName(scenario, territoryId), labelPx);
+  return [{ height: ascent + descent, width, x: point.x - width / 2, y: point.y - ascent }, ...boxes];
 }
 
 /** The ringed place's marker on screen, else a bare point where its marker would stand. */

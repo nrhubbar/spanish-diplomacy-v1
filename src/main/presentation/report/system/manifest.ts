@@ -25,7 +25,7 @@ export const manifestLines: ReportLines<ManifestTurnOutcome> = {
   "manifest-refused": (outcome, { scenario }) =>
     t("manifest.report.notStarted", {
       item: itemName(scenario, outcome.order.itemId),
-      reason: manifestRefusalText(scenario, outcome.refusal)
+      reason: manifestRefusalText(scenario, outcome.refusal, outcome.order.factionId)
     }),
   "manifest-progressed": (outcome, { scenario }) =>
     t("manifest.report.progressed", {
@@ -103,6 +103,28 @@ export const manifestLines: ReportLines<ManifestTurnOutcome> = {
     return t("manifest.report.granted", {
       gifts: listNames(gifts),
       item: itemOf(scenario, outcome.itemId)?.name ?? ""
+    });
+  },
+  "manifest-trust": (outcome, { scenario }) =>
+    t(
+      outcome.change > 0
+        ? "manifest.report.trustUp"
+        : outcome.change < 0
+          ? "manifest.report.trustDown"
+          : "manifest.report.trustSame",
+      {
+        item: itemName(scenario, outcome.itemId),
+        points: Math.abs(outcome.change),
+        side: factionLabel(scenario, outcome.toward)
+      }
+    ),
+  "manifest-owed": (outcome, { scenario }) => {
+    const short = Object.values(outcome.short).some((amount) => amount > 0);
+    return t(short ? "manifest.report.owedShort" : "manifest.report.owed", {
+      amount: amountText(scenario, outcome.paid, " and "),
+      item: itemName(scenario, outcome.itemId),
+      left: outcome.turnsLeft,
+      short: amountText(scenario, outcome.short, " and ")
     });
   }
 };

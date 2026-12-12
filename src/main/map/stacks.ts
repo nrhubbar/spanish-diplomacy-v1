@@ -1,3 +1,4 @@
+import { placeIds } from "../engine/lookup";
 import { findTypeOfUnit } from "../engine/units/lookup";
 import type { FactionId, GameState, Scenario, TerritoryId, UnitId, UnitSymbol } from "../engine/types";
 import type { MapPoint, MapRect } from "../scenarios/loader";
@@ -53,9 +54,9 @@ export function openStacks(
     ...scenario.factions.filter((faction) => faction.id !== viewer)
   ];
   const units = Object.values(game.units);
-  return scenario.territories.flatMap((territory): OpenStack[] => {
-    if (!places.has(territory.id)) return [];
-    const here = units.filter((unit) => unit.territoryId === territory.id);
+  return placeIds(scenario).flatMap((placeId): OpenStack[] => {
+    if (!places.has(placeId)) return [];
+    const here = units.filter((unit) => unit.territoryId === placeId);
     const sides = factions.flatMap((faction): StackSide[] => {
       const own = here.filter((unit) => unit.factionId === faction.id);
       return own.length === 0
@@ -73,7 +74,7 @@ export function openStacks(
             }
           ];
     });
-    return sides.length === 0 ? [] : [{ sides, territoryId: territory.id }];
+    return sides.length === 0 ? [] : [{ sides, territoryId: placeId }];
   });
 }
 

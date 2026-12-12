@@ -1,4 +1,4 @@
-import { requireFaction, requireTerritory, requireGeneral, requireUnitType } from "../../engine/lookup";
+import { placeName, requireFaction, requireGeneral, requireUnitType } from "../../engine/lookup";
 import { unitIdentityFromId } from "../../engine/units/lookup";
 import type { FactionId, MoveOrder, Scenario, TerritoryControl, TerritoryId, UnitId } from "../../engine/types";
 import { glyphs } from "./glyphs";
@@ -14,8 +14,9 @@ export function factionName(scenario: Scenario, id: FactionId): string {
   return requireFaction(scenario, id).name;
 }
 
+/** A territory's name, or a sea zone's. */
 export function territoryName(scenario: Scenario, id: TerritoryId): string {
-  return requireTerritory(scenario, id).name;
+  return placeName(scenario, id);
 }
 
 /** Names joined as a list in the current language: "A", "A and B", "A, B and C". */

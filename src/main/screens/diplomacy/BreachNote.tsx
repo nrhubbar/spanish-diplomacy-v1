@@ -3,6 +3,7 @@ import type { Breach, FactionId, GameState, Scenario } from "../../engine/types"
 import { useT } from "../../i18n/useT";
 import "../../i18n/en/diplomacyScreen";
 import { rulesOf } from "../../presentation/screens/diplomacy/model";
+import { IconWord } from "./parts";
 import { breachWhat, sideNames } from "../../presentation/screens/diplomacy/words";
 
 /**
@@ -50,7 +51,7 @@ export function BreachNote({ breaches, confirm, onCancel, onGive, scenario, stat
           {t("diplomacyScreen.breachCancel")}
         </button>
         <button className="dip-button" data-quiet onClick={onGive} type="button">
-          {confirm}
+          <IconWord icon="check" word={confirm} />
         </button>
       </div>
     </section>

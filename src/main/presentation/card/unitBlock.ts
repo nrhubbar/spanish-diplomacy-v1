@@ -59,6 +59,10 @@ export function blockKindOf(refusal: Refusal): BlockKind {
     case "port-full":
     case "lane-used":
     case "lane-port-not-held":
+    case "hostile-fleet-in-zone":
+    case "hostile-fleet-on-the-way":
+    case "ship-needs-port":
+    case "ships-keep-to-the-sea":
     case "no-sea-lane":
     case "sea-closed":
       return "sea";

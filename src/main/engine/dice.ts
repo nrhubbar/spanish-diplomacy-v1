@@ -28,6 +28,8 @@ export const rollStreamTags = {
   manifest: 0x6d616e69,
   /** "dipl": the diplomacy salt, drawn once for a game's pact ids and breach references. */
   diplomacy: 0x6469706c,
+  /** "nava": a battle at sea; the index is the battle's index in the turn, after every land battle. */
+  naval: 0x6e617661,
   /** "raid": an air raid's roll; the index is the raid's order in the turn. */
   raid: 0x72616964,
   /** "weat": the turn's weather roll; index 0 is the turn, 1 the forecast. */

@@ -25,6 +25,8 @@ export interface Capabilities {
   readonly minGapMs: number;
   /** Run the deadline suite on the real timer (hours of wall clock on a real stage: opt-in). */
   readonly realTimers: boolean;
+  /** `CreateGame` takes `x-dev-seed` (the local servers): a game's dice repeat. A deployed stage refuses the header, so the driver leaves it off. */
+  readonly seeds: boolean;
   /** A WebSocket endpoint exists. */
   readonly socket: boolean;
 }

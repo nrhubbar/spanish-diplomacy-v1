@@ -1,3 +1,4 @@
+import { choiceName } from "../../../main/presentation/screens/diplomacy/words";
 // @vitest-environment jsdom
 // diplomacy-ui: every clause kind of the menu can be added, edited by its one control, and sits in the treaty in words; the held-order warning card gives or drops its order.
 import { act, cleanup, screen, within } from "@testing-library/react";
@@ -67,7 +68,7 @@ describe("every clause of the menu", () => {
     act(() => {
       toScreen(openSide(others[0] ?? north));
     });
-    await user.click(screen.getByRole("button", { name: "Propose a treaty" }));
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
     return user;
   };
 
@@ -75,17 +76,8 @@ describe("every clause of the menu", () => {
     "asks for %s with its own controls",
     async (choice) => {
       const user = await open();
-      const names: Record<string, string> = {
-        "act-for-me": "An action you pay for",
-        "hand-ground": "Ground",
-        "joint-attack": "An attack together",
-        "open-books": "A look at the books",
-        passage: "Military Access",
-        subsidy: "Regular payments",
-        transfer: "A payment"
-      };
       await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToAsk") }));
-      await user.click(screen.getByRole("button", { name: names[choice] ?? "" }));
+      await user.click(screen.getByRole("button", { name: choiceName(choice) }));
       const row = document.querySelector(`[data-clause="${choice}"]`) as HTMLElement;
       expect(row).not.toBeNull();
       for (const select of within(row).queryAllByRole("combobox")) {
@@ -117,20 +109,8 @@ describe("every clause of the menu", () => {
     "leave-pact"
   ] as const)("offers %s", async (choice) => {
     const user = await open(pacted(started()));
-    const names: Record<string, string> = {
-      coalition: "A coalition",
-      defensive: "A defensive pact",
-      "hand-ground": "Ground",
-      "leave-pact": "Leave a pact",
-      "non-aggression": "Peace",
-      "open-books": "A look at the books",
-      passage: "Military Access",
-      subsidy: "Regular payments",
-      "trade-agreement": "Trade",
-      transfer: "A payment"
-    };
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
-    await user.click(screen.getByRole("button", { name: names[choice] ?? "" }));
+    await user.click(screen.getByRole("button", { name: choiceName(choice) }));
     const row = document.querySelector(
       `[data-clause="${choice === "defensive" || choice === "coalition" ? "non-aggression" : choice}"]`
     ) as HTMLElement;
@@ -153,15 +133,15 @@ describe("every clause of the menu", () => {
     act(() => {
       toScreen(openSide(north));
     });
-    await user.click(screen.getByRole("button", { name: "Propose a treaty" }));
-    await user.selectOptions(screen.getByRole("combobox", { name: /Up to 3 sides/u }), south);
+    await user.click(screen.getByRole("button", { name: t("diplomacyScreen.propose") }));
+    await user.selectOptions(screen.getByRole("combobox", { name: /Up to 3 factions/u }), south);
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.choice.transfer") }));
     await user.selectOptions(screen.getByRole("combobox", { name: t("diplomacyScreen.with") }), south);
     expect(screen.getByRole("heading", { name: t("diplomacyScreen.summaryHeading") }).parentElement).toHaveTextContent(
-      "gives Southern Insurgent Command"
+      "gives Southern Insurgent Command" // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     );
-    await user.click(screen.getByRole("button", { name: "Southern Insurgent Command" }));
+    await user.click(screen.getByRole("button", { name: "Southern Insurgent Command" })); // wording-ok: name from the scenario or the app, not catalog wording
     expect(screen.queryByRole("combobox", { name: t("diplomacyScreen.with") })).toBeNull();
   });
 
@@ -170,7 +150,11 @@ describe("every clause of the menu", () => {
     const max = rules?.limits.maxClauses ?? 0;
     for (let count = 0; count < max; count += 1) {
       await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToOffer") }));
-      await user.click(screen.getByRole("button", { name: count % 2 === 0 ? "A payment" : "Regular payments" }));
+      await user.click(
+        screen.getByRole("button", {
+          name: t(count % 2 === 0 ? "diplomacyScreen.choice.transfer" : "diplomacyScreen.choice.subsidy")
+        })
+      );
     }
     await user.click(screen.getByRole("button", { name: t("diplomacyScreen.addToAsk") }));
     expect(screen.getByRole("button", { name: t("diplomacyScreen.choice.transfer") })).toBeDisabled();

@@ -14,6 +14,8 @@ export function checkCore(document: ScenarioDocument, issues: Issues): void {
 
   const factions = idSet(document.factions);
   const territories = idSet(document.territories);
+  // Units and connections may name a sea zone as well as a territory.
+  const places = new Set([...territories, ...document.seaZones.map((zone) => zone.id)]);
   const cities = new Map(document.cities.map((city) => [city.id, city]));
   const unitTypes = idSet(document.unitTypes);
   const sources = idSet(document.sources);
@@ -55,7 +57,7 @@ export function checkCore(document: ScenarioDocument, issues: Issues): void {
   document.units.forEach((unit, index) => {
     const path = `units[${index}]`;
     issues.ref(`${path}.factionId`, unit.factionId, factions, "faction");
-    issues.ref(`${path}.territoryId`, unit.territoryId, territories, "territory");
+    issues.ref(`${path}.territoryId`, unit.territoryId, places, "territory");
     issues.ref(`${path}.type`, unit.type, unitTypes, "unit type");
     if (unit.strength > unit.fullStrength) {
       issues.add(
@@ -73,7 +75,7 @@ export function checkCore(document: ScenarioDocument, issues: Issues): void {
     }
   });
 
-  checkConnections(document, territories, issues);
+  checkConnections(document, places, issues);
   for (const faction of document.factions) {
     const hasUnit = document.units.some((unit) => unit.factionId === faction.id);
     const hasTerritory = document.territories.some(
@@ -98,6 +100,9 @@ function checkConnections(document: ScenarioDocument, territories: ReadonlySet<s
     edges.add(key);
     degree.set(a, (degree.get(a) ?? 0) + 1);
     degree.set(b, (degree.get(b) ?? 0) + 1);
+  });
+  document.seaZones.forEach((zone, index) => {
+    if ((degree.get(zone.id) ?? 0) === 0) issues.add(`seaZones[${index}]: "${zone.id}" has no connections (L7)`);
   });
   document.territories.forEach((territory, index) => {
     const connected = (degree.get(territory.id) ?? 0) > 0;

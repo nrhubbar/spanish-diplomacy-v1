@@ -31,6 +31,8 @@ import { t } from "../../main/i18n";
 import "../../main/i18n/en/summary";
 import "../../main/i18n/en/app";
 import "../../main/i18n/en/battle";
+import "../../main/i18n/en/common";
+import "../../main/i18n/en/card";
 
 // The app's lazy screens, loaded before any test looks for one.
 beforeAll(preloadLazyScreens);
@@ -65,7 +67,7 @@ afterEach(() => {
 
 function renderSession(session: Session, path: string) {
   const user = userEvent.setup();
-  const store = testStore({ briefing: { autoOpenedFor: [faction("republic")] }, game: { session } });
+  const store = testStore({ game: { session } });
   const view = render(
     <Provider store={store}>
       <RegistryContext value={testRegistry()}>
@@ -109,10 +111,10 @@ function shakenMadrid(): GameState {
   };
 }
 
-describe("turn report battle cards (C14)", () => {
+describe("turn report battle cards", () => {
   afterEach(cleanup);
 
-  it("lists the battles worst first, each a row that folds open onto its card, with no Next battle (U-23, Revision 3)", async () => {
+  it("lists the battles worst first, each a row that folds open onto its card, with no Next battle", async () => {
     const { user } = renderSession(resolution(spainShowcaseOutcomes()), "/resolution");
     await screen.findByRole("application", { name: /map/ });
     const report = screen.getByRole("complementary", { name: t("summary.turnReport") });
@@ -151,11 +153,13 @@ describe("turn report battle cards (C14)", () => {
     const scope = within(card);
     expect(card.querySelector(".battle-title")).toHaveTextContent(/ · Costly victory$/);
     expect(scope.getByText(/attack: Attacker repulsed$/)).toBeVisible();
-    expect(scope.getAllByRole("rowheader", { name: "Dug in, level 1" })).toHaveLength(2);
+    expect(scope.getAllByRole("rowheader", { name: t("card.dieWorks", { level: "1" }) })).toHaveLength(2);
     expect(scope.getAllByRole("rowheader", { name: "Popular resistance" })).toHaveLength(2);
-    expect(scope.getByRole("rowheader", { name: "Odds below 1:1 (1 halving)" })).toBeVisible();
+    expect(scope.getByRole("rowheader", { name: t("common.mod.below", { count: 1 }) })).toBeVisible();
     expect(scope.getAllByRole("table", { name: t("app.ledger.dieModifiers") })).toHaveLength(2);
-    expect(scope.getByText("Wad-Ras Infantry Regiment No. 1 was destroyed, losing 550 men.")).toBeVisible();
+    expect(
+      scope.getByText(t("battle.effect.destroyed", { men: "550", unit: "Wad-Ras Infantry Regiment No. 1" }))
+    ).toBeVisible();
     expect(card.querySelector(".battle-flavor")?.textContent).toMatch(/\S/);
     const rule = scope.getByText(t("battle.assaultTitle"));
     await userEvent.setup().click(rule);
@@ -215,7 +219,7 @@ describe("turn report battle cards (C14)", () => {
   });
 });
 
-describe("planning with strength and morale (C5, C6)", () => {
+describe("planning with strength and morale", () => {
   afterEach(cleanup);
 
   const planning = (): Session => ({
@@ -225,7 +229,7 @@ describe("planning with strength and morale (C5, C6)", () => {
     phase: "planning"
   });
 
-  it("prints the side's sums on its marker, and a tap on it opens the place (U-10, U-11)", async () => {
+  it("prints the side's sums on its marker, and a tap on it opens the place", async () => {
     const { user } = renderSession(planning(), "/orders");
     await screen.findByRole("application", { name: /map/ });
     const marker = document.querySelector<HTMLElement>('.map-marker[data-territory-id="madrid"]')!;

@@ -6,11 +6,14 @@ import type * as cognito from "aws-cdk-lib/aws-cognito";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import { Construct } from "constructs";
+import type { LogLevel } from "./config.ts";
 import { bundled, gameLambda } from "./game-lambda.ts";
 
 export interface SocketApiProps {
   /** The Cognito app client whose tokens may connect. */
   readonly clientId: string;
+  /** The Lambdas' `LOG_LEVEL`. */
+  readonly logLevel: LogLevel;
   /** "dev" or "prod": the WebSocket stage is named after it, and goes to the Lambdas' log lines. */
   readonly stage: string;
   readonly tableArn: string;
@@ -49,6 +52,7 @@ export class SocketApi extends Construct {
       code: bundled("authorizer.ts"),
       description: "Checks the Cognito token of a WebSocket connect (never logs it)",
       environment: { ...environment, CLIENT_ID: props.clientId, USER_POOL_ID: props.userPool.userPoolId },
+      logLevel: props.logLevel,
       logsId: "AuthorizerLogs",
       memorySize: 256,
       timeout: Duration.seconds(5)
@@ -58,6 +62,7 @@ export class SocketApi extends Construct {
       code: bundled("socket.ts"),
       description: "WebSocket connect, disconnect and watch",
       environment: { ...environment, TABLE_NAME: props.tableName },
+      logLevel: props.logLevel,
       logsId: "HandlerLogs",
       memorySize: 256,
       timeout: Duration.seconds(10)

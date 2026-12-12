@@ -12,6 +12,7 @@ import { Progress, refusalWords, useHeadingFocus } from "./common";
 import { useOnline } from "./OnlineContext";
 import { signOutOf } from "./push";
 import { timeLeftText } from "../../presentation/screens/online/time";
+import { LucideIcon } from "../../components/icons/lucide";
 
 /** How often the list looks again while it is on screen. It is not pushed, so a modest timer and the page coming back keep it fresh. */
 const refreshMs = 30_000;
@@ -20,7 +21,12 @@ const refreshMs = 30_000;
 export function gameStatus(
   game: OnlineGame,
   now: number
-): { readonly key: "ended" | "lobby" | "others" | "sent" | "stopped" | "you"; readonly left?: string } {
+): {
+  readonly key: "ended" | "lobby" | "others" | "sent" | "settingUp" | "stopped" | "stuck" | "you";
+  readonly left?: string;
+} {
+  if (game.status === "SETTING_UP") return { key: "settingUp" };
+  if (game.status === "STUCK") return { key: "stuck" };
   if (game.status === "LOBBY") return { key: "lobby" };
   if (game.status === "ENDED") return { key: "ended" };
   if (game.status === "STOPPED") return { key: "stopped" };
@@ -33,7 +39,7 @@ export function gameStatus(
 const rank = (game: OnlineGame): number =>
   game.status === "ENDED"
     ? 3
-    : game.status === "STOPPED"
+    : game.status === "STOPPED" || game.status === "STUCK"
       ? 2
       : game.status === "PLAYING" && game.seats.some((seat) => seat.mine && seat.planning)
         ? 0
@@ -97,20 +103,23 @@ export function GamesList({
       {name === undefined ? null : <p className="screen-copy online-who">{t("online.games.signedIn", { name })}</p>}
       <div className="screen-actions online-actions">
         <button
+          className="with-icon"
           onClick={() => {
             void navigate(onlinePaths.new);
           }}
           type="button"
         >
+          <LucideIcon name="plus" />
           {t("online.games.new")}
         </button>
         <button
-          className="secondary-button"
+          className="secondary-button with-icon"
           onClick={() => {
             void navigate(onlinePaths.join());
           }}
           type="button"
         >
+          <LucideIcon name="hash" />
           {t("online.games.join")}
         </button>
       </div>
@@ -145,10 +154,18 @@ export function GamesList({
                     {faction === undefined ? <span className="game-row-flag" /> : <Flag faction={faction} />}
                     <span className="game-row-name">{scenario.name}</span>
                     <span className="game-row-turn">
-                      {game.status === "LOBBY" ? "" : t("online.games.turn", { turn: game.turnNumber })}
+                      {game.status === "LOBBY" || game.status === "SETTING_UP"
+                        ? ""
+                        : t("online.games.turn", { turn: game.turnNumber })}
                     </span>
                     <span className="game-row-status">
                       {t(`online.status.${status.key}`)}
+                      {game.hostName === undefined || game.host ? null : (
+                        <>
+                          {" "}
+                          {"·"} {t("online.games.host", { name: game.hostName })}
+                        </>
+                      )}
                       {status.left === undefined ? null : (
                         <>
                           {" "}
@@ -166,12 +183,13 @@ export function GamesList({
       <div className="screen-actions online-foot">
         <BackButton to={paths.home} />
         <button
-          className="text-button online-signout"
+          className="text-button online-signout with-icon"
           onClick={() => {
             void signOutOf(remote);
           }}
           type="button"
         >
+          <LucideIcon name="log-out" />
           {t("online.signOut")}
         </button>
       </div>

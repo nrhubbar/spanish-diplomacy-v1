@@ -59,7 +59,7 @@ describe("die effects", () => {
     ]);
     expect(effects.every((effect) => effect.name !== "" && effect.note !== "")).toBe(true);
     expect(effects.map((effect) => effect.value)).toEqual(modifiers.map((modifier) => modifier.roll));
-    expect(effects[0]?.name).toBe("Dug in, level 2");
+    expect(effects[0]?.name).toBe(t("card.dieWorks", { level: "2" }));
     expect(effects[1]?.name).toBe("Popular resistance");
     expect(effects[9]?.weatherId).toBe("mud");
     expect(effects[11]?.name).toBe("Somosierra pass");
@@ -103,7 +103,7 @@ describe("die effects", () => {
   });
 });
 
-describe("the mountain passes (item 10)", () => {
+describe("the mountain passes", () => {
   it("share one cell, whose note names them all and says only one counts", () => {
     const names = passesInto(scenario, castilla);
     expect(names.length).toBeGreaterThan(1);
@@ -111,12 +111,12 @@ describe("the mountain passes (item 10)", () => {
     expect(cells).toHaveLength(1);
     expect(cells[0]).toMatchObject({ die: -2, label: "Mountain passes" });
     for (const name of names) expect(cells[0]?.note).toContain(name);
-    expect(cells[0]?.note).toContain("Only one counts");
+    expect(cells[0]?.note).toContain("Only one counts"); // wording-ok: sentence assembled from several catalog lines, scenario names or fragments of one
     expect(passesInto(tiny(), tiny().territories[0]!.id)).toEqual([]);
   });
 });
 
-describe("a unit's details (item 14)", () => {
+describe("a unit's details", () => {
   it("are its attack, defence, men of full strength, fatigue, morale, moves and upkeep in each resource", () => {
     const stats = unitStats(scenario, start, wadRas);
     expect(stats.map((stat) => stat.kind)).toEqual([
@@ -163,7 +163,7 @@ describe("a unit's details (item 14)", () => {
   });
 });
 
-describe("another side's forces (item 8)", () => {
+describe("another side's forces", () => {
   it("are a row per side, and its units as small cards", () => {
     const sides = enemySides(scenario, start, republic, castilla);
     expect(sides).toHaveLength(1);

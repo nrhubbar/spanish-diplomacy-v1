@@ -16,6 +16,8 @@ import { neighbour } from "../../../main/presentation/screens/manifest/navigate"
 import { markWord, spoken, stateLine } from "../../../main/presentation/screens/manifest/words";
 import type { GameState, ManifestOrder } from "../../../main/engine/types";
 import { blue, front, item, red, started, withEntry } from "./harness";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/manifestScreen";
 
 const order = (id: string, slot = 0): ManifestOrder => ({ factionId: red, itemId: item(id), kind: "manifest", slot });
 const modelOf = (state: GameState = started(), ordered: readonly ManifestOrder[] = [], side = red): ManifestModel =>
@@ -187,20 +189,30 @@ describe("the words", () => {
     });
     const model = modelOf(base);
     const say = (id: string): string => spoken(front, model.byId.get(item(id))!);
-    expect(say("volunteers")).toBe("Foreign volunteers, in progress, 1 of 2 turns");
-    expect(say("drill")).toBe("Parade drill, done");
-    expect(say("columns")).toBe("Volunteer columns, paused, 1 of 2 turns");
-    expect(say("infiltration")).toBe("Infiltration tactics, available, 1 turn");
-    expect(say("anti-tank")).toBe("Anti-tank guns, locked");
-    expect(say("militias")).toBe("Home militias, locked");
+    expect(say("volunteers")).toBe(
+      t("manifestScreen.spoken.active", { done: "1", name: "Foreign volunteers", turns: "2" })
+    );
+    expect(say("drill")).toBe(t("manifestScreen.spoken.done", { name: "Parade drill" }));
+    expect(say("columns")).toBe(
+      t("manifestScreen.spoken.paused", { done: "1", name: "Volunteer columns", turns: "2" })
+    );
+    expect(say("infiltration")).toBe(t("manifestScreen.spoken.open", { name: "Infiltration tactics", turns: 1 }));
+    expect(say("anti-tank")).toBe(t("manifestScreen.spoken.locked", { name: "Anti-tank guns" }));
+    expect(say("militias")).toBe(t("manifestScreen.spoken.locked", { name: "Home militias" }));
     expect(spoken(front, modelOf(started(), [order("drill")]).byId.get(item("drill"))!)).toBe(
-      "Parade drill, starts this turn, ready on turn 1"
+      t("manifestScreen.spoken.planned", { name: "Parade drill", turn: "1" })
     );
     const taken = { ...started(), manifest: { ...started().manifest!, held: { ["condor" as never]: blue } } };
-    expect(spoken(front, modelOf(taken).byId.get(item("condor"))!)).toBe("Air legion, taken by Blue Union");
-    expect(markWord("taken", front, modelOf(taken).byId.get(item("condor")))).toBe("Taken by Blue Union");
+    expect(spoken(front, modelOf(taken).byId.get(item("condor"))!)).toBe(
+      t("manifestScreen.spoken.taken", { name: "Air legion", side: "Blue Union" })
+    );
+    expect(markWord("taken", front, modelOf(taken).byId.get(item("condor")))).toBe(
+      t("manifestScreen.taken", { side: "Blue Union" })
+    );
     expect(markWord("taken", front)).toBe("Taken");
-    expect(stateLine(front, model.byId.get(item("volunteers"))!)).toBe("In progress · 1 of 2 turns");
+    expect(stateLine(front, model.byId.get(item("volunteers"))!)).toBe(
+      "In progress · 1 of 2 turns" // wording-ok: fragment or sentence assembled from catalog lines and scenario names
+    );
     expect(stateLine(front, model.byId.get(item("drill"))!)).toBe("Done");
   });
 });

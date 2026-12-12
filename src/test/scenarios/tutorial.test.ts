@@ -108,10 +108,18 @@ describe("the tutorial package", () => {
       ...opening,
       cityControl: { ...opening.cityControl, ["seville" as CityId]: republic, ["cordoba" as CityId]: republic }
     };
-    expect(goalHolds(tutorial, won, republic)).toBe(true);
-    const result = evaluateVictory(tutorial, won);
-    expect(result?.ended).toBe("goal");
-    expect(result?.factionIds).toEqual([republic]);
+    // Only from the end of turn 3: the two cities held earlier do not end the game.
+    for (const early of [1, 2]) {
+      expect(goalHolds(tutorial, { ...won, turnNumber: early }, republic)).toBe(false);
+      expect(evaluateVictory(tutorial, { ...won, turnNumber: early })).toBeUndefined();
+    }
+    for (const late of [3, 4]) {
+      const held = { ...won, turnNumber: late };
+      expect(goalHolds(tutorial, held, republic)).toBe(true);
+      const result = evaluateVictory(tutorial, held);
+      expect(result?.ended).toBe("goal");
+      expect(result?.factionIds).toEqual([republic]);
+    }
   });
 
   it("lets the Republic's bombers fly Air Support over Andalucía on turn 1", () => {

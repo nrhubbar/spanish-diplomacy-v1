@@ -37,6 +37,8 @@ function heldBackText(scenario: Scenario, cause: HeldBackCause, to: TerritoryId)
       return t("report.laneUsed", { to: destination });
     case "cannot-fight":
       return t("report.cannotFight", { to: destination });
+    case "fleet-in-the-way":
+      return t("report.fleetInTheWay", { to: destination });
   }
 }
 
@@ -52,6 +54,19 @@ export const movementLines: ReportLines<MovementTurnOutcome> = {
       at: territoryLabel(scenario, outcome.stoppedAt),
       count: outcome.unitIds.length,
       sides: listNames(outcome.byFactionIds.map((id) => factionLabel(scenario, id))),
+      to: territoryLabel(scenario, outcome.to),
+      units: unitsLabel(scenario, outcome.unitIds)
+    }),
+  "ships-lost": (outcome, { scenario }) =>
+    t("report.shipsLost", {
+      count: outcome.unitIds.length,
+      place: territoryLabel(scenario, outcome.territoryId),
+      units: unitsLabel(scenario, outcome.unitIds)
+    }),
+  "ships-put-to-sea": (outcome, { scenario }) =>
+    t("report.shipsPutToSea", {
+      count: outcome.unitIds.length,
+      from: territoryLabel(scenario, outcome.from),
       to: territoryLabel(scenario, outcome.to),
       units: unitsLabel(scenario, outcome.unitIds)
     }),

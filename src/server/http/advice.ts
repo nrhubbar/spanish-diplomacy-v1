@@ -1,6 +1,6 @@
 import type { Reason } from "../../main/engine/types";
 import { adviseOnDraft } from "../../main/game/advice";
-import type { ParsedRequest } from "../../main/game/api";
+import type { ParsedRequest } from "./request";
 import { parseCommand } from "../../main/game/commandSchema";
 import { notPlaying } from "../../main/game/online";
 import { findGame } from "./load";

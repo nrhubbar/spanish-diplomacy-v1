@@ -20,6 +20,9 @@ import { seededEntropy } from "../../sim/entropy";
 import { playerView } from "../../main/game/projection";
 import { faction, move, spain, territory, tiny, unit, withUnits, testGame, testPlayer } from "../support/support";
 import { unfortified } from "../support/pinned";
+import { t } from "../../main/i18n";
+import "../../main/i18n/en/report";
+import "../../main/i18n/en/calendar";
 
 const zones = ["cantabrian", "meseta", "mediterranean", "south"] as const;
 
@@ -35,7 +38,7 @@ function withWeather(
   return { ...state, turnNumber, weather: weatherOf(outcomes) };
 }
 
-describe("the calendar (T1)", () => {
+describe("the calendar", () => {
   const calendar = { start: { half: "late", month: 7, year: 1936 }, turnsPerYear: 24 } as const;
 
   it("starts in Late July 1936 and moves by half-months", () => {
@@ -47,13 +50,17 @@ describe("the calendar (T1)", () => {
   });
 
   it("puts the date in every turn label of a scenario with a calendar", () => {
-    expect(turnLabel(spain(), 7)).toBe("Turn 7 \u00b7 Late October 1936");
-    expect(turnLabel(spain(), 1)).toBe("Turn 1 \u00b7 Late July 1936");
+    expect(turnLabel(spain(), 7)).toBe(
+      `${t("calendar.turn", { turn: 7 })} · ${t("calendar.late", { month: t("calendar.month.10"), year: "1936" })}`
+    );
+    expect(turnLabel(spain(), 1)).toBe(
+      `${t("calendar.turn", { turn: 1 })} · ${t("calendar.late", { month: t("calendar.month.7"), year: "1936" })}`
+    );
     expect(turnLabel(tiny(), 2)).toBe("Turn 2");
   });
 });
 
-describe("the weather roll (T2)", () => {
+describe("the weather roll", () => {
   it("is one seeded d20 a turn, the same wherever it is computed", () => {
     const a = rollWeather(spain(), 42, 5);
     expect(a).toEqual(rollWeather(spain(), 42, 5));
@@ -111,7 +118,7 @@ describe("the weather roll (T2)", () => {
     expect(playerView(spain(), game, testPlayer).state.weather).toEqual(game.state.weather);
   });
 
-  it("forecasts a turn from its season's table, most likely first (T3)", () => {
+  it("forecasts a turn from its season's table, most likely first", () => {
     const summer = forecast(spain(), "meseta" as WeatherZoneId, 1);
     expect(summer.map((entry) => [entry.outcome.id, entry.chance])).toEqual([
       ["clear", 0.5],
@@ -135,7 +142,7 @@ describe("the weather roll (T2)", () => {
   });
 });
 
-describe("the weather's effects (T4)", () => {
+describe("the weather's effects", () => {
   const madrid = territory("madrid");
   const base = () =>
     withUnits(spain(), [
@@ -143,7 +150,7 @@ describe("the weather's effects (T4)", () => {
       ["n1", "north", "castilla-y-leon"]
     ]);
 
-  it("puts the soft attack modifier on battles (D7)", () => {
+  it("puts the soft attack modifier on battles", () => {
     const context = (scenario: Scenario, state: GameState) => ({
       attackerFactionId: faction("north"),
       defenderFactionIds: [faction("republic")],
@@ -186,7 +193,7 @@ describe("the weather's effects (T4)", () => {
     expect(delta(withWeather(unfortified(base()), { meseta: "severe-cold" }))).toBe(0);
   });
 
-  it("grounds aircraft in Rain, Mud and Snow unless their airfield is paved (R10)", () => {
+  it("grounds aircraft in Rain, Mud and Snow unless their airfield is paved", () => {
     const muddy = withWeather(unfortified(base()), { meseta: "mud" });
     const grounded = (state: GameState) =>
       hookedGrounded({ scenario: spain(), state, territoryId: madrid, unitId: unit("r1") });
@@ -242,7 +249,7 @@ describe("the weather's effects (T4)", () => {
     expect(weatherIn(spain(), state, madrid)?.name).toBe("Severe cold");
   });
 
-  it("costs a unit that withdraws in Severe cold too, read where it ends up (m2)", () => {
+  it("costs a unit that withdraws in Severe cold too, read where it ends up", () => {
     const start = initialGameState(spain());
     const militia = unit("rep-asturian-militia");
     const state = withWeather(start, { cantabrian: "severe-cold" });
@@ -267,7 +274,7 @@ describe("the weather's effects (T4)", () => {
   });
 });
 
-describe("time running out (T5, T6)", () => {
+describe("time running out", () => {
   it("reports whose time ran out and how many units held", () => {
     const state = withUnits(spain(), [
       ["r1", "republic", "madrid"],
@@ -302,18 +309,18 @@ describe("time running out, said to the reader", () => {
     const { describeTimeRanOutFor } = await import("../../main/presentation/report/system/weather");
     const outcome = { factionId: faction("republic"), heldUnitCount: 2, kind: "time-ran-out" } as const;
     expect(describeTimeRanOutFor(spain(), outcome, faction("republic"), 3)).toBe(
-      "You did not send orders in time. Your saved orders were used. 2 units without orders held."
+      [t("report.lateSaved"), t("report.lateHeld", { count: 2 })].join(" ")
     );
     expect(describeTimeRanOutFor(spain(), { ...outcome, heldUnitCount: 0 }, faction("republic"), 0)).toBe(
-      "You did not send orders in time, and no orders were saved."
+      t("report.lateNoneSaved")
     );
     expect(describeTimeRanOutFor(spain(), { ...outcome, heldUnitCount: 1 }, faction("north"), 0)).toBe(
-      "Republican Government did not send orders in time. 1 unit without orders held."
+      [t("report.lateOther", { side: "Republican Government" }), t("report.lateHeld", { count: 1 })].join(" ")
     );
   });
 });
 
-describe("the weather modifier in the odds and battle text (D7)", () => {
+describe("the weather modifier in the odds and battle text", () => {
   it("names the weather and its roll change on battle cards", () => {
     const state = withWeather(initialGameState(spain()), { meseta: "mud" });
     const attackers = Object.values(state.units).filter(

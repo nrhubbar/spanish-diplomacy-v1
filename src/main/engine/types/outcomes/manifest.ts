@@ -109,6 +109,26 @@ export interface ManifestGrantedOutcome {
   readonly unitIds: readonly UnitId[];
 }
 
+/** Training: a finished item moved a side's trust in the faction (`trust-change`). `change` is what the ledger took, after its limits. */
+export interface ManifestTrustOutcome {
+  readonly change: number;
+  readonly factionId: FactionId;
+  readonly itemId: ItemId;
+  readonly kind: "manifest-trust";
+  /** The side whose trust moved. */
+  readonly toward: FactionId;
+}
+
+/** Reveal: a `later-cost` payment of a finished item. `short` is what the stock could not cover; it became a debt the next income pays first. */
+export interface ManifestOwedOutcome {
+  readonly factionId: FactionId;
+  readonly itemId: ItemId;
+  readonly kind: "manifest-owed";
+  readonly paid: Resources;
+  readonly short: Resources;
+  readonly turnsLeft: number;
+}
+
 export type ManifestTurnOutcome =
   | ManifestStartedOutcome
   | ManifestRefusedOutcome
@@ -121,4 +141,6 @@ export type ManifestTurnOutcome =
   | ManifestClosedOutcome
   | ManifestRalliedOutcome
   | ManifestAidOutcome
-  | ManifestGrantedOutcome;
+  | ManifestGrantedOutcome
+  | ManifestTrustOutcome
+  | ManifestOwedOutcome;

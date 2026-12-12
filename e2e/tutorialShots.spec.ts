@@ -2,6 +2,9 @@ import { mkdirSync } from "node:fs";
 import { waitForAnimations } from "./settle";
 import { expect, type Page, test } from "@playwright/test";
 import { cardHost, openFold, unitsSection } from "./turn";
+import { t } from "../src/main/i18n";
+import "../src/main/i18n/en/tutorial";
+import "../src/main/i18n/en/card";
 
 // Review captures of the guide's first turn (tag @capture, so `npm run test:e2e` skips them):
 // every step at 390 Standard, 390 Large and 320, and two at 1440, into build/shots/tutorial/.
@@ -47,21 +50,23 @@ for (const setting of settings) {
       await expect(line(page)).toHaveText("Tap Madrid.");
       await shot("01-open");
       await page.locator('.map-marker[data-territory-id="madrid"]').click();
-      await expect(line(page)).toHaveText("Tick your units.");
+      await expect(line(page)).toHaveText(t("tutorial.tick"));
       await shot("02-tick");
       await unitsSection(cardHost(page)).locator("> summary").click();
       await shot("02b-tick-all");
       await cardHost(page).locator(".tick-all").click();
       await expect(line(page)).toHaveText("Attack Andalucía.");
       await shot("03-attack-move");
-      await cardHost(page).getByRole("button", { exact: true, name: "Move or attack" }).click();
+      await cardHost(page)
+        .getByRole("button", { exact: true, name: t("card.rowMove") })
+        .click();
       await shot("03b-attack-pick");
       await cardHost(page)
         .locator(".pick-list")
         .getByRole("button", { name: /^Andalucía\b/ })
         .first()
         .click();
-      await expect(line(page)).toHaveText("Recruit at Madrid.");
+      await expect(line(page)).toHaveText(t("tutorial.recruit", { place: "Madrid" }));
       await shot("04-recruit-place");
       await page.locator("body").press("Escape");
       // The card closed: the ring is on the place again.
@@ -74,16 +79,16 @@ for (const setting of settings) {
         .locator('details[data-section="recruit"] .buy-type:not([data-greyed="true"]) .step-button:last-child')
         .first()
         .click();
-      await expect(line(page)).toHaveText("End your turn.");
+      await expect(line(page)).toHaveText(t("tutorial.end"));
       await shot("05-end");
-      await page.getByRole("button", { exact: true, name: "End turn" }).click();
-      await expect(line(page)).toHaveText("Send your orders.");
+      await page.getByRole("button", { exact: true, name: "End" }).click();
+      await expect(line(page)).toHaveText(t("tutorial.send"));
       await shot("05b-send");
       await page
         .getByRole("complementary", { exact: true, name: "Orders" })
-        .getByRole("button", { exact: true, name: "Send orders" })
+        .getByRole("button", { exact: true, name: "Send" })
         .click();
-      await expect(line(page)).toHaveText("Open a battle.");
+      await expect(line(page)).toHaveText(t("tutorial.report"));
       await shot("06-report");
       await page.locator(".report-battle-list summary").first().click();
       await shot("06b-battle-open");

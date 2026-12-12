@@ -48,9 +48,7 @@ export function rulesOf(scenario: Scenario): DiplomacyRules {
   return scenario.diplomacy;
 }
 
-/** Turns of a treaty still to run, counting this one. */
-export const turnsLeft = (treaty: Pick<Treaty, "endTurn">, state: Pick<GameState, "turnNumber">): number =>
-  Math.max(0, treaty.endTurn - state.turnNumber + 1);
+export { turnsLeft } from "../../../engine/diplomacy/state";
 
 /** The pacts two sides are both in. */
 export function sharedPacts(state: GameState, a: FactionId, b: FactionId): readonly PactRecord[] {

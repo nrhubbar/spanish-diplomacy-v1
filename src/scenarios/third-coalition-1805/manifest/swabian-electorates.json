@@ -241,7 +241,7 @@
         "swabian-electorates"
       ],
       "cost": {
-        "funds": 6,
+        "funds": 5,
         "manpower": 10
       },
       "turns": 2,
@@ -257,7 +257,7 @@
           }
         }
       ],
-      "note": "Design note: The Black Forest supplied hunters and foresters for the militia. Priced 16 by the table."
+      "note": "Design note: The Black Forest supplied hunters and foresters for the militia. Priced 16 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     },
     {
       "id": "swabian-electorates-stuttgart-fortress",
@@ -566,7 +566,7 @@
         "swabian-electorates"
       ],
       "cost": {
-        "funds": 3,
+        "funds": 2,
         "manpower": 5
       },
       "turns": 1,
@@ -582,7 +582,7 @@
           }
         }
       ],
-      "note": "Design note: Both states called out forest villages for the militia; this is the price of one more unit. Priced 8 by the table."
+      "note": "Design note: Both states called out forest villages for the militia; this is the price of one more unit. Priced 8 by the table. Lowered below the recruit price so it is a real saving, not a plain sale."
     }
   ],
   "plan": {

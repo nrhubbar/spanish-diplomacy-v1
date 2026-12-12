@@ -28,6 +28,10 @@ import { projectBaseName, projectEffectText, projectName } from "../../../main/p
 import { airLines } from "../../../main/presentation/report/system/air";
 import { contestedLines } from "../../../main/presentation/report/system/contested";
 import { faction, said, spain, territory, unit, withUnits } from "../../support/support";
+import { t } from "../../../main/i18n";
+import "../../../main/i18n/en/report";
+import "../../../main/i18n/en/common";
+import "../../../main/i18n/en/refusals";
 
 const scenario = spain();
 const start = initialGameState(scenario);
@@ -39,7 +43,7 @@ const link = (work: "new-rail" | "rail-upgrade" | "road-upgrade", a = "madrid", 
   work
 });
 
-describe("links (D2, network/links.ts)", () => {
+describe("links", () => {
   it("finds the link between two bordering sub-territories either way round, with its modifiers", () => {
     const somosierra = linkBetween(scenario, sub("segovia"), sub("guadarrama"));
     expect(somosierra).toBe(linkBetween(scenario, sub("guadarrama"), sub("segovia")));
@@ -55,7 +59,7 @@ describe("links (D2, network/links.ts)", () => {
     expect(linkKey("b", "a")).toBe("a|b");
   });
 
-  it("ships one link per border, the pass rules, and Málaga's sea lane (R3, R6)", () => {
+  it("ships one link per border, the pass rules, and Málaga's sea lane", () => {
     expect(scenario.links).toHaveLength(scenario.subTerritoryBorders.length);
     expect(scenario.linkModifiers.pass).toEqual({
       defenderRoll: -2,
@@ -153,7 +157,7 @@ describe("air battle (air/airBattle.ts)", () => {
   });
 });
 
-describe("link works (R7; the rules are in networkEngine.test.ts)", () => {
+describe("link works (the rules are in networkEngine.test.ts)", () => {
   it("keys, prices and levels them", () => {
     expect(projectKey(link("new-rail"))).toBe(projectKey(link("new-rail", "guadarrama", "madrid")));
     expect(projectKey(link("new-rail"))).not.toBe(projectKey(link("road-upgrade")));
@@ -163,7 +167,7 @@ describe("link works (R7; the rules are in networkEngine.test.ts)", () => {
     expect(madrid === undefined ? undefined : currentLevel(madrid, link("rail-upgrade"))).toBe(0);
     expect(maxLevel(scenario, link("rail-upgrade"))).toBe(0);
     expect(said(scenario, siteRefusal(scenario, start, faction("republic"), sub("madrid"), link("road-upgrade")))).toBe(
-      "Trucks can use this road already."
+      t("refusals.linkRoadServes")
     );
   });
 
@@ -191,16 +195,16 @@ describe("link works (R7; the rules are in networkEngine.test.ts)", () => {
   });
 
   it("names them and their icons in plain words", () => {
-    expect(projectBaseName(scenario, link("new-rail"))).toBe("New rail line");
+    expect(projectBaseName(scenario, link("new-rail"))).toBe(t("common.work.newRail"));
     expect(projectName(scenario, start.subTerritories[sub("madrid")], link("rail-upgrade"))).toBe("Rail upgrade");
-    expect(projectEffectText(scenario, link("road-upgrade"))).toBe("a road trucks can use");
-    expect(projectEffectText(scenario, link("new-rail"))).toBe("longer rail moves");
+    expect(projectEffectText(scenario, link("road-upgrade"))).toBe(t("common.effect.truckRoad"));
+    expect(projectEffectText(scenario, link("new-rail"))).toBe(t("common.effect.longerRail"));
     expect(projectIcon(scenario, link("road-upgrade"))).toBe("flag");
     expect(projectIcon(scenario, link("rail-upgrade"))).toBe("rail");
   });
 });
 
-describe("the new report events (R1, R2, R11)", () => {
+describe("the new report events", () => {
   const battle: Extract<TurnOutcome, { readonly kind: "air-battle" }> = {
     aircraftLost: [],
     battleIndex: 0,
@@ -291,13 +295,13 @@ describe("the new report events (R1, R2, R11)", () => {
       `${start}. Attacker commands the air (19). No Air Support counted. Republican Government lost ${unitName(scenario, fighter.unitId)}.`
     );
     expect(contestedLines["pocket-cut"](cut as never, context)).toBe(
-      "1 unit is cut off in Andalucía, in a pocket of Málaga."
+      t("report.pocketCut", { count: 1, districts: "Málaga", territory: "Andalucía" })
     );
     expect(contestedLines["pocket-cut"]({ ...cut, unitIds: [unit("a"), unit("b")] }, context)).toMatch(
       /^2 units are cut off/u
     );
     expect(contestedLines["territory-flipped"](flipped as never, context)).toBe(
-      "Northern Insurgent Command holds all of País Vasco."
+      t("report.territoryFlipped", { side: "Northern Insurgent Command", territory: "País Vasco" })
     );
   });
 

@@ -24,7 +24,7 @@ function planning(state: GameState): PlanningSession {
   };
 }
 
-describe("note 7: a bomber raid's order line ends at the target sub-territory", () => {
+describe("a bomber raid's order line ends at the target sub-territory", () => {
   it("draws the raid line to Burgos, not to the Castilla y Leon label", () => {
     const scenario = spainWithAir();
     const pkg = shippedRegistry().require(spainId);
@@ -122,7 +122,7 @@ describe("note 7: a bomber raid's order line ends at the target sub-territory", 
   });
 });
 
-describe("aircraft on the map (U-11)", () => {
+describe("aircraft on the map", () => {
   it("draws the selected aircraft's range ring at its base, and nothing without a ring or a mission", () => {
     const scenario = spainWithAir();
     const scenarioPackage = { ...shippedRegistry().require(spainId), scenario };
@@ -157,7 +157,7 @@ describe("aircraft on the map (U-11)", () => {
   });
 });
 
-describe("U14: opening an aircraft offers only air orders", () => {
+describe("opening an aircraft offers only air orders", () => {
   const scenario = spainWithAir();
   const bomber = unit("rep-breguet-bombers");
 
