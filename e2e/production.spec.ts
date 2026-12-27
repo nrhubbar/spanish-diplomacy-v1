@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { cardHost, endTurn } from "./turn";
 import { t } from "../src/main/i18n";
@@ -7,6 +8,25 @@ import "../src/main/i18n/en/home";
 // Smoke test against a production build, served the way `npm run personal-prod` serves it.
 // Run with: npm run build, serve build/dist, then PROD_URL=http://127.0.0.1:8090/ npx playwright test e2e/production.spec.ts
 const productionUrl = process.env["PROD_URL"];
+
+/** The picker's options for the scenarios this repository ships (`src/scenarios/`), in the picker's order, by id. */
+function shippedScenarioOptions(): string[] {
+  const root = new URL("../src/scenarios/", import.meta.url);
+  return readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(
+      (entry) =>
+        JSON.parse(readFileSync(new URL(`${entry.name}/scenario.json`, root), "utf8")) as {
+          readonly experimental?: boolean;
+          readonly id: string;
+          readonly listed?: boolean;
+          readonly name: string;
+        }
+    )
+    .filter((scenario) => scenario.listed !== false)
+    .sort((a, b) => (a.id < b.id ? -1 : 1))
+    .map(({ experimental, name }) => (experimental === true ? t("app.setup.experimentalName", { name }) : name));
+}
 
 test("the production build plays without test fixtures or console errors", async ({ page, browserName }) => {
   test.skip(productionUrl === undefined || browserName !== "chromium", "Set PROD_URL to a served production build.");
@@ -20,7 +40,7 @@ test("the production build plays without test fixtures or console errors", async
   await expect(page.getByRole("heading", { name: t("app.setup.title") })).toBeVisible();
   // Exactly the shipped scenarios, so no test fixture is among them, with Spain chosen.
   const scenarios = page.getByLabel("Scenario");
-  await expect(scenarios.locator("option")).toHaveText(["Spain, July 1936", "Europe, September 1805"]);
+  await expect(scenarios.locator("option")).toHaveText(shippedScenarioOptions());
   await expect(scenarios).toHaveValue("spanish-civil-war-1936");
   await page.getByRole("button", { name: /^Start/ }).click();
   await expect(page.locator(".map-vector")).toBeVisible();
